@@ -18,10 +18,18 @@ function faceOf(entity: string): IAutoMovieMotionFrameTarget {
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },
+};
+
+const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
+  ...WATCH_TARGET,
+  facing: {
+    y: { x: 0, y: 0, z: -1 },
+    z: { x: 0, y: 1, z: 0 },
+  },
 };
 
 const SHOULDER_ORBIT = {
@@ -139,7 +147,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         // The tote crosses the counter as left luggage is returned: the
         // attendant sets it down on the traveller's side of the top, and the
         // traveller takes it up by its strap once it is let go.
-        act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "putDown",
           {
@@ -147,6 +155,11 @@ export const SCENES_PLACES: readonly IScene[] = [
             prop: "bag",
             hand: "right",
             to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+            carry: 0.45,
+            releaseSeconds: 0.2,
+            release: 0.35,
+            setback: 0.05,
+            retreat: 0.05,
           },
           { anchor: "ll-set" },
         ),
@@ -161,15 +174,25 @@ export const SCENES_PLACES: readonly IScene[] = [
           recoverSeconds: 0.45,
         }),
       ]),
-      // Near enough to take up the tote from the counter's corner by him.
-      person("trv", "m2", -0.55, 0.05, 90, [
+      // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
+      person("trv", "m2", -0.42, 0.3, 65, [
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
         // His grip closes a beat (the scene's 0.6 s) after the attendant's
         // fingers have opened.
         act(
           "pickUp",
-          { prop: "bag", handle: "handle", hand: "right", lift: 0.1 },
+          {
+            prop: "bag",
+            handle: "handle",
+            hand: "right",
+            lift: 0.1,
+            reach: 0.45,
+            gripClosed: 0.12,
+            liftOff: 0.2,
+            lifted: 0.35,
+            carry: SceneBuild.carryTarget("right"),
+          },
           {
             sync: {
               of: "ll-set",
@@ -185,7 +208,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "bag",
         "createBag",
@@ -194,6 +217,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         0.42,
         90,
         SceneBuild.COUNTER_TOP,
+        { width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45 },
       ),
     ],
   ),
@@ -223,7 +247,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.4,
           fall: 0.3,
         }),
-        act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5 }),
+        act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
         act("dontKnow"),
         act("look", {
           target: faceOf("bea"),
@@ -232,8 +256,8 @@ export const SCENES_PLACES: readonly IScene[] = [
           fall: 0.3,
         }),
         act("gestureBeckon", {}, { anchor: "door-beckon" }),
-        act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
         act("checkPhone", {
@@ -242,7 +266,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           recover: 0.35,
           hand: "right",
           head: 22,
-          target: WATCH_TARGET,
+          target: PHONE_TARGET,
         }),
         act("look", {
           target: faceOf("ada"),
@@ -305,6 +329,11 @@ export const SCENES_PLACES: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
           use: {
             tip: "wear",
             line: "worn",
@@ -355,16 +384,18 @@ export const SCENES_PLACES: readonly IScene[] = [
           recover: 0.25,
           orbits: [SHOULDER_ORBIT],
         }),
-        act("rest", { left: "hip", right: "hip", hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
         act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
       ]),
     ],
     [
-      object("bag", "createBag", "tote", -0.3, 0.55),
+      object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
+        width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
+      }),
       // A counter to the left of the bag and the hat near its front edge in
       // line with the left shoulder, the mirror of `SceneBuild.counter`'s
       // place for the right hand, so the left hand takes it standing.
-      object("counter", "createTable", "counter", 0.6, 0.53, 180),
+      object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "hat",
         "createHat",
@@ -373,6 +404,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { thickness: 0.004, mass: 0.12 },
       ),
     ],
   ),
@@ -404,7 +436,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("gesture", galleryGestureStroke({ kind: "cheer" })),
         act("gesture", galleryGestureStroke({ kind: "clap", count: 4 })),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
@@ -453,20 +485,24 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
     ],
     [
-      object(
-        "stairs",
-        "createStairs",
-        undefined,
-        -1.5,
-        TOE + STAIRS.start,
-        0,
-        0,
-        {
-          steps: STAIRS.count,
-          riser: STAIRS.riser,
-          tread: STAIRS.tread,
-        },
-      ),
+      {
+        ...object(
+          "stairs",
+          "createStairs",
+          undefined,
+          -1.5,
+          TOE + STAIRS.start,
+          0,
+          0,
+          {
+            steps: STAIRS.count,
+            riser: STAIRS.riser,
+            tread: STAIRS.tread,
+            mass: 40,
+          },
+        ),
+        fixed: true,
+      },
       // A fixture, so the hands that grip its rungs bear on it.
       {
         ...object(
@@ -480,6 +516,9 @@ export const SCENES_PLACES: readonly IScene[] = [
           {
             rungs: LADDER.placed,
             spacing: LADDER.spacing,
+            width: 0.41,
+            rungDiameter: 0.03,
+            mass: 1.5,
           },
         ),
         fixed: true,

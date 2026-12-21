@@ -18,10 +18,50 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
   type Refusal = IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 
-  /** Preserve the requested race line until the compiler can admit the measured sole plant. */
-  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer): Refusal {
-    return unavailable("bikeTransfer", "line", props,
-      "The compiler cannot yet test the planted sole against the oriented race line.");
+  /** Two successive swings between a stopped bicycle and the ground. */
+  export type IBikeTransfer = IAutoMovieMotionHumanBikeTransfer & {
+    /** Saddle site. */
+    seat: string;
+    /** Pedal sites. */
+    feet: Record<AutoMovieHumanSide, string>;
+    /** Last foot off the floor or first foot back on it. */
+    pivot: AutoMovieHumanSide;
+    /**
+     * Total transfer duration in local seconds.
+     * @exclusiveMinimum 0
+     */
+    seconds: number;
+    /**
+     * Local seconds from entry to the foot exchange, strictly before the end.
+     * @exclusiveMinimum 0
+     */
+    switchAt: number;
+    /**
+     * Sole lift above the higher endpoint in metres.
+     * @exclusiveMinimum 0
+     */
+    lift: number;
+  } & ( { mode: "mount"; stance?: never } |
+    { mode: "dismount"; stance: IAutoMovieMotionHumanBikeTransfer.ILine } );
+
+  /** Keep both grounded soles on the prescribed side of the race line. */
+  export function bikeTransfer(props: IBikeTransfer): Play;
+  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer): Refusal;
+  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer | IBikeTransfer): Play | Refusal {
+    if (!("seconds" in props))
+      return unavailable("bikeTransfer", "line", props,
+        "Testing the race line requires both pedal sites, a saddle, foot timing and sole lift.");
+    const site = (name: string): IAutoMovieMotionFrameTargetSite =>
+      ({ type: "site", entity: props.on, site: name });
+    return carried("bikeTransfer", Base.ride<string>({
+      posture: "seat", share: 0, site: site(props.seat),
+      feet: { left: site(props.feet.left), right: site(props.feet.right) },
+      transfer: { mode: props.mode, line: props.line, pivot: props.pivot, lift: props.lift,
+        switchAt: "switch", ...(props.mode === "dismount" && { stance: props.stance }) },
+    }), [
+      { name: "transfer", length: props.switchAt, fixed: true },
+      { name: "switch", length: props.seconds - props.switchAt, fixed: true },
+    ], "switch");
   }
 
   export interface IRollerSkate extends Omit<

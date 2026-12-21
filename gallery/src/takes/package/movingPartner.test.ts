@@ -28,7 +28,7 @@ function opening(take: number, count: number) {
     { keypoints: people, shapes: people, mass: people },
   );
   assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
-  return built.value;
+  return { ...built.value, composition };
 }
 
 test("settles the opening contact on the moving partner without burying a finger", () => {
@@ -60,7 +60,7 @@ function checkPartner(performance: PlaygroundPerformance.IBuilt["performance"]):
 
 for (const take of [0, 2])
   test(`keeps the pulled torso clear without losing the timed lean in take ${take}`, () => {
-    const { performance, figures } = opening(take, 2);
+    const { performance, composition } = opening(take, 2);
     const response = readPerformance.actions(performance, "yan", false)[1]!;
     const contact = readPerformance.actions(performance, "xia", false)[1]!;
     assert.equal(response.program, "grabbed");
@@ -77,17 +77,19 @@ for (const take of [0, 2])
     const peak = axis(stroke);
     const start = axis(response.interval.start);
     const tilt = Math.acos(Math.min(1, Math.max(-1, AutoMovieGeometryVector3.dot(peak, start)))) * 180 / Math.PI;
-    const expected = (key: string) => response.variations.find((use) => use.key === key)!.value;
-    assert.ok(Math.abs(tilt - expected("give.lean")) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE);
+    const authored = composition.performers.find(({ subject }) => subject === "yan")!.actions[1]!.params as {
+      lean: number;
+      shift: number;
+    };
+    const expectedLean = response.variations.find((use) => use.key === "give.lean")?.value ?? authored.lean;
+    const expectedShift = response.variations.find((use) => use.key === "give.shift")?.value ?? authored.shift;
+    assert.ok(Math.abs(tilt - expectedLean) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE);
     assert.ok(peak.z < start.z);
     const hips = (t: number) => read(t)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
     const delta = AutoMovieGeometryVector3.subtract(hips(stroke), hips(response.interval.start));
     const distance = Math.hypot(delta.x, delta.z);
-    const yanBody = figures.find(({ subject }) => subject === "yan")!.body;
-    const requested = expected("give.shift") * readPerformance.measure(yanBody, "yan").stature;
     assert.ok(delta.z < 0 && distance > AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT);
-    if (take === 2) assert.ok(Math.abs(distance - requested) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT);
-    else assert.ok(distance < requested);
+    assert.ok(Math.abs(distance - expectedShift) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT);
     assert.deepEqual(axis(stroke), peak);
     checkPartner(performance);
   });

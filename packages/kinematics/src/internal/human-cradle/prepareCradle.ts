@@ -96,7 +96,7 @@ export function prepareCradle(
         sway ? (end - held) / sway.period : 0)))
     return motionFailure("motion.custody", "reach", prop, "a nape within the opposite arm's reach",
       "The supporting wrist cannot keep its bend plane and reach throughout the hold.", ["prop"]);
-  const entered = previous?.bend?.(instant, owner);
+  const entered = previous?.bend?.(instant, owner, Rigid.prepareCompose(entry)(grip.local));
   const pole: Point = entered ? local({ ...entry, position: entered }).position : elbow;
   const transfer = prepareCradleReach(start, held, shoulder, from, pole, pose.hand, pose.middle);
   const freePole: Point = { ...opposite, y: opposite.y - upper };

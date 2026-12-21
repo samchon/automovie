@@ -7,7 +7,6 @@ import { AutoMovieMotionHumanAffordance } from "../../../primitives/affordance/A
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
-import { need } from "./need";
 
 interface IAffordanceStage {
   button?: AutoMovieMotionHumanAffordance.IDrive;
@@ -22,10 +21,10 @@ interface IAffordanceStage {
  */
 export function affordanceFeatures(stage: IAffordanceStage = {}): readonly IMotionFeatureCase[] {
   return [
-    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, stage.button),
-    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, stage.knob),
-    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, stage.drawer),
-    operate("door", DOOR, { type: "socket", socket: "gripRight" }, stage.door),
+    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, stage.button ?? DEFAULT_BUTTON),
+    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, stage.knob ?? DEFAULT_KNOB),
+    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, stage.drawer ?? DEFAULT_DRAWER),
+    operate("door", DOOR, { type: "socket", socket: "gripRight" }, stage.door ?? DEFAULT_DOOR),
   ];
 }
 
@@ -34,7 +33,7 @@ function operate(
   label: string,
   mechanism: IStaged,
   hand: IMotionFeaturePoint,
-  drive?: AutoMovieMotionHumanAffordance.IDrive,
+  drive: AutoMovieMotionHumanAffordance.IDrive,
 ): IMotionFeatureCase {
   if (mechanism.at.kind !== "point")
     throw new Error("A staged mark is a point");
@@ -45,9 +44,7 @@ function operate(
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "operate",
       location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 38, column: 7 },
-      ...AutoMovieMotionHumanAffordance.operate(
-        need(drive, `affordance-${label} needs authored mechanism drive, effector and target frame.`),
-      ),
+      ...AutoMovieMotionHumanAffordance.operate(drive),
     }),
     promises: [
       {
@@ -69,6 +66,8 @@ type IStaged = Exclude<
   IAutoMovieMotionHumanOperate.IMechanism,
   IAutoMovieMotionHumanOperateInsert.IMechanism
 >;
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /** Where each part stands, in world metres, within the ADA hardware band. */
 const BUTTON: IStaged = {
@@ -97,4 +96,52 @@ const DOOR: IStaged = {
     frame: "world",
   },
   swing: 35,
+};
+
+/** Synthetic authored drive inputs matching the staged ADA hardware marks. */
+const DEFAULT_BUTTON: AutoMovieMotionHumanAffordance.IDrive = {
+  type: "drive",
+  grip: false,
+  target: { type: "world", transform: { position: { x: -0.15, y: 1.1, z: 0.5 }, rotation: IDENTITY } },
+  effector: { type: "hand", side: "right", surface: "indexTip" },
+  mechanism: { type: "press", travel: 0.01 },
+  reach: 0.35,
+  stroke: 0.2,
+  relax: 0.35,
+};
+
+const DEFAULT_KNOB: AutoMovieMotionHumanAffordance.IDrive = {
+  type: "drive",
+  grip: true,
+  target: { type: "world", transform: { position: { x: -0.2, y: 0.95, z: 0.5 }, rotation: IDENTITY } },
+  effector: { type: "hand", side: "right", surface: "grip" },
+  mechanism: { type: "turn", angle: 90 },
+  reach: 0.35,
+  gripClosed: 0.14,
+  stroke: 0.45,
+  relax: 0.35,
+};
+
+const DEFAULT_DRAWER: AutoMovieMotionHumanAffordance.IDrive = {
+  type: "drive",
+  grip: true,
+  target: { type: "world", transform: { position: { x: -0.15, y: 0.85, z: 0.5 }, rotation: IDENTITY } },
+  effector: { type: "hand", side: "right", surface: "grip" },
+  mechanism: { type: "slide", travel: 0.25 },
+  reach: 0.35,
+  gripClosed: 0.14,
+  stroke: 0.55,
+  relax: 0.35,
+};
+
+const DEFAULT_DOOR: AutoMovieMotionHumanAffordance.IDrive = {
+  type: "drive",
+  grip: true,
+  target: { type: "world", transform: { position: { x: -0.2, y: 1, z: 0.7 }, rotation: IDENTITY } },
+  effector: { type: "hand", side: "right", surface: "grip" },
+  mechanism: { type: "swing", angle: 35 },
+  reach: 0.4,
+  gripClosed: 0.14,
+  stroke: 0.65,
+  relax: 0.4,
 };

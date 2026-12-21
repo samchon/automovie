@@ -10,5 +10,6 @@ Start every model and environment change with the [declaration boundary](.agents
 | Write or change an object or animal family, its dimensions, connections and contact sites | [Construction](.agents/skills/construction/SKILL.md) |
 | Declare or verify a garment, its material or its fit | [Garments](.agents/skills/garments/SKILL.md) |
 | Define how a space accommodates an action | [Environment design](.agents/skills/environments/SKILL.md) |
-| Trace an incorrect assembly or placement to its owner | [Model and environment queries](../geometry/.agents/skills/compiler/SKILL.md) |
+| Trace an incorrect assembly or placement to its owner | [Declaration owners](.agents/skills/construction/principle.md#owners) |
+| Measure the cost of a selected product or an edit | [Optimization](.agents/skills/optimization/SKILL.md) |
 | Check a declaration, the finished form, an edit or the cost | [Verification](.agents/skills/verification/SKILL.md) |

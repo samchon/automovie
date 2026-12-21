@@ -8,7 +8,7 @@ import { modelCourse } from "./modelCourse";
 import { modelPartName } from "./modelPartName";
 
 /** Expand declaration occurrences while keeping their course frames lazy and outside the published model. */
-export function expandModel(input: IModelInput): {
+export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
   model: IModelInput;
   frame(node: object, resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform): IAutoMovieTransform | undefined;
 } {
@@ -29,6 +29,7 @@ export function expandModel(input: IModelInput): {
     const contacts = new Set([...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id));
     const row: Row = { spec, course, contacts };
     for (const name of spec.parts ?? []) {
+      if (blocked.has(name)) continue;
       if (!templates.has(name) || owners.has(name)) throw new RangeError(`Missing or repeated template ${name}`);
       owners.set(name, row);
     }

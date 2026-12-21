@@ -1,8 +1,10 @@
 import {
   AutoMovieArchetypeClub,
+  AutoMovieArchetypeSword,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionFrameTarget,
@@ -18,7 +20,6 @@ import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/stri
 import { AutoMovieMotionHumanStrike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -58,13 +59,8 @@ interface IWeaponStage {
   figureEight?: Omit<AutoMovieMotionHumanStageFight.IShow, "prop" | "hand" | "performer">;
 }
 
-function required<T>(value: T | undefined, fields: string): T {
-  if (!value) throw new MissingMotionFeatureInput(`Missing ${fields}.`);
-  return value;
-}
-
-function guardPose(pose: Guard | undefined) {
-  const { raise, goal } = required(pose, "guard blade frame and raise duration");
+function guardPose(pose: Guard | undefined, fallback: Guard) {
+  const { raise, goal } = pose ?? fallback;
   return { blade: "sword", side: "right", goal, raise, hold: 1 - raise } as const;
 }
 
@@ -77,8 +73,8 @@ const parry = { performer: "b", action: "parry" };
  * point higher than a lower one, and a dropped weapon leaves the hand.
  */
 export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatureCase[] {
-  const sword = () => lying("sword", required(stage.sword, "arming sword model"));
-  const knife = () => lying("knife", required(stage.knife, "knife model"));
+  const sword = () => lying("sword", stage.sword ?? DEFAULT_SWORD_MODEL);
+  const knife = () => lying("knife", stage.knife ?? DEFAULT_KNIFE_MODEL);
   return [
     {
       name: "weapon-guard-low-then-high",
@@ -90,12 +86,12 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
           .play({
             id: "low",
             location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 91, column: 13 },
-            ...AutoMovieMotionHumanFencing.guard({ ...guardPose(stage.low), guard: "low" }),
+            ...AutoMovieMotionHumanFencing.guard({ ...guardPose(stage.low, DEFAULT_LOW_GUARD), guard: "low" }),
           })
           .play({
             id: "high",
             location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 96, column: 13 },
-            ...AutoMovieMotionHumanFencing.guard({ ...guardPose(stage.high), guard: "high" }),
+            ...AutoMovieMotionHumanFencing.guard({ ...guardPose(stage.high, DEFAULT_HIGH_GUARD), guard: "high" }),
           });
       },
       promises: [
@@ -116,7 +112,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "thrust",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 116, column: 9 },
         ...AutoMovieMotionHumanFencing.thrust({
-          ...required(stage.thrust, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.thrust ?? DEFAULT_THRUST),
           side: "right", blade: "sword", target: TARGET,
         }),
       }),
@@ -126,7 +122,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "swing",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 126, column: 9 },
         ...AutoMovieMotionHumanMelee.clubSwing({
-          ...required(stage.clubSwing, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.clubSwing ?? DEFAULT_SWING),
           side: "right", blade: "club", target: TARGET,
         }),
       }),
@@ -136,7 +132,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "chop",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 136, column: 9 },
         ...AutoMovieMotionHumanMelee.clubStrike({
-          ...required(stage.clubStrike, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.clubStrike ?? DEFAULT_SWING),
           side: "right", blade: "club", target: TARGET,
         }),
       }),
@@ -146,7 +142,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "stab",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 146, column: 9 },
         ...AutoMovieMotionHumanMelee.knifeStab({
-          ...required(stage.knifeStab, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.knifeStab ?? DEFAULT_KNIFE_STAB),
           side: "right", blade: "knife", target: TARGET,
         }),
       }),
@@ -162,7 +158,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
           id: "stab",
           location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 162, column: 11 },
           ...AutoMovieMotionHumanMelee.stabOverhand({
-            ...required(stage.stabOverhand, "weapon stroke speed, outcome, direction and phases"),
+            ...(stage.stabOverhand ?? DEFAULT_SWING),
             side: "right", blade: "knife", target: TARGET,
           }),
         }),
@@ -178,7 +174,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
             id: stroke,
             location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 178, column: 13 },
             ...AutoMovieMotionHumanMelee[stroke]({
-              ...required(stage[stroke], "weapon stroke speed, outcome, direction and phases"),
+              ...(stage[stroke] ?? DEFAULT_SWING),
               side: "right", blade: "knife", target: TARGET,
             }),
           });
@@ -202,7 +198,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "cut",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 202, column: 9 },
         ...AutoMovieMotionHumanFencing.cut({
-          ...required(stage.cut, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.cut ?? DEFAULT_CUT),
           side: "right", blade: "sword", target: TARGET, from: "above",
         }),
       }),
@@ -212,7 +208,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "cut",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 212, column: 9 },
         ...AutoMovieMotionHumanStrike.cut({
-          ...required(stage.strikeCut, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.strikeCut ?? DEFAULT_SWING),
           side: "right", blade: "sword", target: TARGET,
         }),
       }),
@@ -222,7 +218,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         id: "riposte",
         location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 222, column: 9 },
         ...AutoMovieMotionHumanStrike.riposte({
-          ...required(stage.riposte, "weapon stroke speed, outcome, direction and phases"),
+          ...(stage.riposte ?? DEFAULT_THRUST),
           side: "right", blade: "sword", target: TARGET,
         }),
       }),
@@ -240,7 +236,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
           id: "lunge",
           location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 240, column: 11 },
           ...AutoMovieMotionHumanStrike.lunge({
-            ...required(stage.lunge, "weapon stroke speed, outcome, direction and phases"),
+            ...(stage.lunge ?? DEFAULT_LUNGE),
             side: "right", blade: "sword", target: LUNGE_TARGET,
           }),
         }),
@@ -255,7 +251,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         return armed("sword", "grip").play({
           id: "guard",
           location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 256, column: 11 },
-          ...AutoMovieMotionHumanStrike.enGarde(guardPose(stage.middle)),
+          ...AutoMovieMotionHumanStrike.enGarde(guardPose(stage.middle, DEFAULT_MIDDLE_GUARD)),
         });
       },
       promises: [
@@ -270,7 +266,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         performers: [PERFORMER],
         get props() { return [sword()]; },
         get composition() {
-          const drill = required(stage[stroke], "high outside line, blade share and timing");
+          const drill = stage[stroke] ?? DEFAULT_PARRY;
           return armed("sword", "grip").play({
             id: stroke,
             location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 275, column: 13 },
@@ -294,9 +290,9 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         PERFORMER,
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: DUEL }, yaw: 180 },
       ],
-      get props() { return [sword(), facing("rival", required(stage.rival, "partner arming sword model"))]; },
+      get props() { return [sword(), facing("rival", stage.rival ?? DEFAULT_RIVAL_MODEL)]; },
       get composition() {
-        const duel = required(stage.duel, "partner thrust, parry and blade contact staging");
+        const duel = stage.duel ?? DEFAULT_DUEL;
         return [
           armed("sword", "grip")
             .play({
@@ -316,7 +312,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
             .play({
               id: "take",
               location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 317, column: 15 },
-              ...AutoMovieMotionHumanHandling.pickUp({ prop: "rival", handle: "grip", hand: "right", lift: 0 }),
+              ...AutoMovieMotionHumanHandling.pickUp({ prop: "rival", handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
             })
             .play({
               id: "parry",
@@ -349,7 +345,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         return armed("sword", "grip").play({
           id: "taken",
           location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 350, column: 11 },
-          ...AutoMovieMotionHumanStrike.taken({ ...required(stage.unplaced, "blade contact shares"), blade: "sword", side: "right", axis, against: parry, until: parry }),
+          ...AutoMovieMotionHumanStrike.taken({ ...(stage.unplaced ?? DEFAULT_UNPLACED), blade: "sword", side: "right", axis, against: parry, until: parry }),
         });
       },
       promises: [{ type: "refuse", axis: "against", value: "parry" }],
@@ -363,7 +359,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
         return armed("sword", "grip").play({
           id: "beat",
           location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 364, column: 11 },
-          ...AutoMovieMotionHumanStageFight.stageProp({ ...required(stage.figureEight, "figure-eight path, frame and phase durations"), performer: "a", hand: "right", prop: "sword" }),
+          ...AutoMovieMotionHumanStageFight.stageProp({ ...(stage.figureEight ?? DEFAULT_FIGURE_EIGHT), performer: "a", hand: "right", prop: "sword" }),
         });
       },
       promises: [
@@ -548,7 +544,7 @@ function armed(prop: string, handle: string): AutoMovieMotionHumanChainCore {
     .play({
       id: "take",
       location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 549, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand: "right", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
 
@@ -573,7 +569,7 @@ function at(action: string, event: string = "stroke"): IMotionFeatureCase.IEvent
 }
 
 function baton(input: IWeaponStage["baton"]): IAutoMovieMotionPerformance.IProp {
-  const { mass, seed } = required(input, "baton mass and seed");
+  const { mass, seed } = input ?? DEFAULT_BATON;
   return lying(
     "club",
     AutoMovieArchetypeClub.create({ location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 578, column: 5 }, kind: "baton", id: "club", mass }, seed),
@@ -627,3 +623,157 @@ const DISPLAY: IAutoMovieVector3 = { x: -0.2, y: 1.4, z: 0.35 };
 
 /** Where the armed walk ends. */
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
+
+const WEAPON_LOCATION: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts",
+  line: 630,
+  column: 7,
+};
+
+const IDENTITY = AutoMovieGeometryQuaternion.identity();
+
+const DEFAULT_SWORD_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeSword.create({
+  location: WEAPON_LOCATION,
+  kind: "armingSword",
+  id: "sword",
+}, 1);
+
+const DEFAULT_RIVAL_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeSword.create({
+  location: WEAPON_LOCATION,
+  kind: "armingSword",
+  id: "rival",
+}, 2);
+
+const DEFAULT_KNIFE_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeSword.create({
+  location: WEAPON_LOCATION,
+  kind: "knife",
+  bladeLength: 0.178,
+  bladeWidth: 0.028,
+  hiltLength: 0.12,
+  balance: 0.02,
+  mass: 0.28,
+  id: "knife",
+}, 1);
+
+const DEFAULT_BATON: NonNullable<IWeaponStage["baton"]> = {
+  mass: 0.55,
+  seed: 1,
+};
+
+const DEFAULT_LOW_GUARD: Guard = {
+  goal: { type: "world", transform: { position: { x: -0.25, y: 0.95, z: 0.25 }, rotation: IDENTITY } },
+  raise: 0.45,
+};
+
+const DEFAULT_MIDDLE_GUARD: Guard = {
+  goal: { type: "world", transform: { position: { x: -0.2, y: 1.18, z: 0.32 }, rotation: IDENTITY } },
+  raise: 0.45,
+};
+
+const DEFAULT_HIGH_GUARD: Guard = {
+  goal: { type: "world", transform: { position: { x: -0.2, y: 1.4, z: 0.35 }, rotation: IDENTITY } },
+  raise: 0.45,
+};
+
+const DEFAULT_THRUST: NonNullable<IWeaponStage["thrust"]> = {
+  outcome: { type: "land" },
+  speed: 6,
+  through: { x: 0, y: 0, z: 1 },
+  delivery: 0.35,
+  follow: 0,
+  followSeconds: 0,
+  recovery: 0.45,
+};
+
+const DEFAULT_KNIFE_STAB: NonNullable<IWeaponStage["knifeStab"]> = {
+  outcome: { type: "land" },
+  speed: 6,
+  delivery: 0.35,
+  follow: 0,
+  followSeconds: 0,
+  recovery: 0.45,
+};
+
+const DEFAULT_WINDUP: AutoMovieMotionHumanFencing.ILine["windup"] = {
+  target: {
+    type: "world",
+    transform: { position: { x: -0.25, y: 1.55, z: 0.35 }, rotation: IDENTITY },
+  },
+};
+
+const DEFAULT_SWING: NonNullable<IWeaponStage["clubSwing"]> = {
+  outcome: { type: "land" },
+  speed: 8,
+  swing: 60,
+  windup: DEFAULT_WINDUP,
+  windupSeconds: 0.35,
+  delivery: 0.35,
+  follow: 0.1,
+  followSeconds: 0.15,
+  recovery: 0.45,
+};
+
+const DEFAULT_CUT: NonNullable<IWeaponStage["cut"]> = {
+  outcome: { type: "land" },
+  speed: 8,
+  through: { x: 0, y: -1, z: 0 },
+  swing: 60,
+  windup: DEFAULT_WINDUP,
+  windupSeconds: 0.35,
+  delivery: 0.35,
+  follow: 0.1,
+  followSeconds: 0.15,
+  recovery: 0.45,
+};
+
+const DEFAULT_LUNGE: NonNullable<IWeaponStage["lunge"]> = {
+  ...DEFAULT_THRUST,
+  lead: "right",
+  travel: 0.6,
+};
+
+const DEFAULT_PARRY: NonNullable<IWeaponStage["parry"]> = {
+  approach: 0.4,
+  hold: 0.5,
+  along: 0.35,
+  highOutside: { type: "world", transform: { position: { x: -0.22, y: 1.32, z: 0.42 }, rotation: IDENTITY } },
+};
+
+const DEFAULT_DUEL: NonNullable<IWeaponStage["duel"]> = {
+  thrust: {
+    target: { type: "site", entity: "b", site: "sternum" },
+    speed: 6,
+    through: { x: 0, y: 0, z: 1 },
+    delivery: 0.35,
+  },
+  parry: {
+    approach: 0.35,
+    hold: 0.5,
+    along: 0.35,
+    share: 0.5,
+  },
+  taken: {
+    along: 0.65,
+    share: 0.35,
+  },
+};
+
+const DEFAULT_UNPLACED: AxisContact = {
+  along: 1,
+  share: 0,
+};
+
+const DEFAULT_FIGURE_EIGHT: NonNullable<IWeaponStage["figureEight"]> = {
+  frame: { type: "root" },
+  path: [
+    { time: "start", pose: { type: "root", entity: "sword" } },
+    { time: "strokeStart", pose: { position: { x: -0.28, y: 1.28, z: 0.35 }, rotation: IDENTITY } },
+    { time: "stroke", pose: { position: { x: -0.15, y: 1.2, z: 0.45 }, rotation: IDENTITY } },
+    { time: "strokeEnd", pose: { position: { x: -0.05, y: 1.25, z: 0.38 }, rotation: IDENTITY } },
+    { time: "end", pose: { type: "root", entity: "sword" } },
+  ],
+  windup: 0.3,
+  approach: 0.35,
+  hold: 0.3,
+  recover: 0.35,
+};

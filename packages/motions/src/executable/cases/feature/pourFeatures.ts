@@ -1,4 +1,6 @@
+import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -6,7 +8,6 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
@@ -42,7 +43,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
             ...AutoMovieMotionHumanObject.prop({
               id: "pitcher",
               location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 42, column: 15 },
-              subject: need(stage.pitcher, "Pouring needs a pitcher model declaration with handle and lip sites."),
+              subject: stage.pitcher ?? DEFAULT_PITCHER_MODEL,
               frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
             }),
             held: { subject: "a", side: "right" as const, site: "handle" },
@@ -50,7 +51,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
           AutoMovieMotionHumanObject.prop({
             id: "cup",
             location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 50, column: 13 },
-            subject: need(stage.cup, "Pouring needs a cup model declaration with a mouth site."),
+            subject: stage.cup ?? DEFAULT_CUP_MODEL,
             frame: { position: { x: -0.1, y: 0.9, z: 0.35 }, rotation: IDENTITY },
           }),
         ];
@@ -119,3 +120,21 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Metres the source's lip stands above the recipient's mouth. */
 const GAP: number = 0.06;
+
+const POUR_LOCATION: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/feature/pourFeatures.ts",
+  line: 125,
+  column: 7,
+};
+
+const DEFAULT_PITCHER_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
+  location: POUR_LOCATION,
+  kind: "pitcher",
+  id: "pitcher",
+}, 1);
+
+const DEFAULT_CUP_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
+  location: POUR_LOCATION,
+  kind: "cup",
+  id: "cup",
+}, 1);

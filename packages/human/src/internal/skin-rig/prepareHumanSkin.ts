@@ -55,6 +55,7 @@ import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
+import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
@@ -81,7 +82,6 @@ import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
-import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
 import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -113,7 +113,7 @@ export function prepareHumanSkin(
   source: Pick<
     IAutoMovieConstructionRealization.IMesh,
     "positions" | "indices" | "coordinates" | "owners"
-  >,
+  > | IRegisteredHumanConstruction.IPacked["mesh"],
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   options: IPrepareHumanSkinOptions,
   onRemap?: (rawToRetained: Int32Array | null) => void,
@@ -187,13 +187,9 @@ export function prepareHumanSkin(
       ],
     };
   }
-  const rig: IHumanDerivedSkinRig = registered
-    ? { ...registered, jointAxes: { ...registered.jointAxes, ...humanSkinFaceAxes(jaw) } }
-    : deriveHumanSkinSkeleton(frames, jaw, skeletonId, options.leftFrames);
-  if (registered)
-    for (const entry of rig.skeleton.bones)
-      if (entry.bone === "jaw" || entry.bone === "leftEye" || entry.bone === "rightEye")
-        entry.axes = rig.jointAxes[entry.bone]!;
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames, jaw, skeletonId, options.leftFrames, registered,
+  );
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,

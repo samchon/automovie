@@ -22,7 +22,7 @@ function separation(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 
 /** Stage the three honey bees as a swarm and return each bee's frame reader. */
 function swarmOf(seed: string) {
-  const insect: IMovementModel = movementModel(AutoMovieArchetypeInsect.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionFlock.test.ts", line: 25, column: 48 } }));
+  const insect: IMovementModel = movementModel(AutoMovieArchetypeInsect.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionFlock.test.ts", line: 25, column: 48 } }, 1));
   const length: number | undefined = movementDimensions(insect).length;
   assert.ok(length !== undefined);
   const moved = playMovement(

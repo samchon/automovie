@@ -5,6 +5,18 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanCrossing as Crossing } from "./AutoMovieMotionHumanCrossing";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
+test("vault recovery starts when the second landing frees the palm", () => {
+  const { clock, operation } = Crossing.prepareVault({
+    kind: "vault", hand: "right", over: { prop: "box", point: "top" },
+    palmDepth: 0.2, footDepth: 0.4, spread: 0.4, clearance: 1.2, landing: "entered",
+    timing: { planting: 0.7, palmBearing: 0.8, stepBearing: 1.1, throughLanded: 1.3, recovery: 0.55 },
+  });
+  assert.deepEqual(clock.phases.at(-1), { name: "bothLanded", length: 0.55 });
+  assert.equal(operation.props.contacts?.[2]?.end, "bothLanded");
+  assert.equal(operation.props.contacts?.[5]?.start, "bothLanded");
+  assert.equal(operation.props.keys?.at(-1)?.time, "end");
+});
+
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing.test.ts",
   line: 10,
@@ -12,6 +24,18 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 describe("AutoMovieMotionHumanCrossing", () => {
+  test("an authored vault preserves each unequal phase length and its contact boundaries", () => {
+    const timed = Crossing.prepareVault({
+      kind: "vault", over: { prop: "bench", point: "surface" }, hand: "right",
+      palmDepth: 0.2, footDepth: 0.4, spread: 0.4, clearance: 1.2, landing: "entered",
+      timing: { planting: 0.7, palmBearing: 0.8, stepBearing: 1.1, throughLanded: 1.3 },
+    });
+    assert.deepEqual(timed.clock.phases.map(({ name, length }) => [name, length]), [
+      ["planting", 0.7], ["palmBearing", 0.8], ["stepBearing", 1.1], ["throughLanded", 1.3],
+    ]);
+    assert.equal(timed.operation.props.contacts?.[2]?.start, "palmBearing");
+    assert.equal(timed.operation.props.contacts?.[3]?.end, "throughLanded");
+  });
   for (const hand of ["left", "right"] as const) {
     test(`prepareVault declares a four-phase support crossing for the ${hand} palm and opposite foot`, () => {
       const timed = Crossing.prepareVault({

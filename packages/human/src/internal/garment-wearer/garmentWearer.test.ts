@@ -5,6 +5,38 @@ import { it } from "vitest";
 
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { prepareHumanGarmentTube } from "../test/skin-rig/prepareHumanGarmentTube";
+import { poseGarmentWearer } from "./poseGarmentWearer";
+
+it("opens the fitting stance with one released skin instance and preserves the rest rows", () => {
+  const original = prepareHumanGarmentTube();
+  const instances: IAutoMovieHumanSkinInstance[] = [];
+  const instantiate = original.instantiate.bind(original);
+  original.instantiate = () => {
+    const instance = instantiate();
+    instances.push(instance);
+    return instance;
+  };
+  const neutral = poseGarmentWearer(original, []);
+  assert.ok(neutral.success);
+  assert.equal(instances.length, 0);
+  const posed = poseGarmentWearer(original, [
+    { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
+    { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+  ]);
+  if (!posed.success) assert.fail(JSON.stringify(posed.errors));
+  assert.equal(instances.length, 1);
+  assert.ok(instances[0]!.disposed);
+  assert.ok(posed.value.joints.leftLowerLeg!.z < neutral.value.joints.leftLowerLeg!.z);
+  assert.ok(posed.value.joints.rightLowerLeg!.z > neutral.value.joints.rightLowerLeg!.z);
+  assert.deepEqual(posed.value.indices, neutral.value.indices);
+  assert.ok(Array.from(posed.value.positions).some((x, i) => x !== neutral.value.positions[i]));
+  const invalid = poseGarmentWearer(original, [
+    { bone: "leftUpperLeg", abduction: 180, flexion: null, twist: null },
+  ]);
+  assert.ok(!invalid.success);
+  assert.equal(instances.length, 2);
+  assert.ok(instances[1]!.disposed);
+});
 
 it("keeps the leg and seat in a paired loft's envelope through the root blend", () => {
   const skin = prepareHumanGarmentTube();

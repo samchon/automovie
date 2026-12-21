@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDraw } from "@automovie/interface";
 
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_KINDS } from "./WORN_PROP_DRAW_KINDS";
 import { WORN_PROP_DRAW_UNITS } from "./WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "./WornPropDrawDimension";
 import type { WornPropDrawKind } from "./WornPropDrawKind";
@@ -40,8 +41,14 @@ export function drawWearable(
     units: WORN_PROP_DRAW_UNITS,
     seed,
     fixed,
-    bands: WORN_PROP_DRAW_BANDS[kind],
-    limits: limits[kind],
+    choices: {
+      kind: {
+        value: kind,
+        options: Object.fromEntries(WORN_PROP_DRAW_KINDS.map((name) => [
+          name, { bands: WORN_PROP_DRAW_BANDS[name], limits: limits[name] },
+        ])),
+      },
+    },
     constraints: kind === "hat" ? [
       { terms: { width: 1, depth: -1 }, minimum: 0.04, reason: "Leave a 20 mm pinch on each side of the brim." },
       { terms: { height: 1, thickness: -2 }, minimum: 0, reason: "The crown wall lies between brim and top." },

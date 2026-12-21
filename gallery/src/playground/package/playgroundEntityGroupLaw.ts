@@ -69,7 +69,10 @@ export function playgroundEntityGroupLaw(
       if (!moved.success) return {
         ...moved,
         errors: moved.errors.map((error): IAutoMovieError =>
-          PlaygroundConstraintRefusal.placed(error, law.subjects[error.domain === "motion" ? 0 : 1]!)),
+          PlaygroundConstraintRefusal.placed(
+            error,
+            law.subjects[error.domain !== "motion" || !error.path.startsWith("move.guide.leader") ? 1 : 0]!,
+          )),
         value: leader === null ? null : [leader, null],
       };
       if (leader === null || trailing === undefined) throw new Error("A tow requires both rigs.");

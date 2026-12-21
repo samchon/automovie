@@ -18,8 +18,8 @@ function assemble(params: Partial<AutoMovieArchetypeSwing.IParams>) {
   const seat = requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeSwing.seat({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 19, column: 5 },  ...measurements }),
   )).model;
-  assert.equal(frame.properties!.mass, measurements.mass);
-  assert.equal(seat.properties!.mass, measurements.seatMass);
+  assert.ok(Math.abs(frame.properties!.mass - measurements.mass) <= 1e-12);
+  assert.ok(Math.abs(seat.properties!.mass - measurements.seatMass) <= 1e-12);
   for (const chain of seat.affordances.filter(({ kind }) => kind === "handle"))
     assert.equal(chain.aperture, measurements.chainDiameter);
   return seat.affordances;

@@ -2,6 +2,7 @@ import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
+import { HUMAN_HAIR_FOLD } from "./HUMAN_HAIR_FOLD";
 
 /**
  * Keep the end of one fixed-length step clear of the head.
@@ -28,6 +29,7 @@ import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
  * @param gap Distance to keep from the skin along the ray from the centre.
  * @param least Distance at which the proposed end may stay where it is. The
  *   source's fairing moves only points nearer than 2.8 mm, and to 3.2 mm.
+ * @param incoming Unit direction of the previous step of a straight guide.
  */
 export function clearHumanHairStep(
   cranium: Pick<IHumanHairCranium, "centre" | "obstruct" | "radius">,
@@ -36,6 +38,7 @@ export function clearHumanHairStep(
   length: number,
   gap: number,
   least: number = gap,
+  incoming?: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   const start: AutoMovieVector3Tuple = Vector.sub(from, cranium.centre);
   const distance: number = Vector.norm(start);
@@ -75,8 +78,11 @@ export function clearHumanHairStep(
       up === null ||
       skin === null ||
       Math.max(Vector.norm(ray), reached) >= skin + (end === to ? least : gap)
-    )
-      return end;
+    ) {
+      if (incoming === undefined || end === to ||
+          Vector.dot(incoming, Vector.sub(end, from)) > length * HUMAN_HAIR_FOLD) return end;
+      break;
+    }
     shell = Math.max(shell, skin + gap);
     const rise: number = (shell * shell -
       distance * distance -
@@ -84,7 +90,10 @@ export function clearHumanHairStep(
       (2 *
       distance *
       length);
-    if (rise >= 1) return Vector.combine([[1, from], [length, up]]);
+    if (rise >= 1) {
+      end = Vector.combine([[1, from], [length, up]]);
+      break;
+    }
     const step: AutoMovieVector3Tuple = Vector.sub(end, from);
     const aside: AutoMovieVector3Tuple | null =
       Vector.unit(Vector.combine([[1, step], [-Vector.dot(step, up), up]])) ??
@@ -96,7 +105,72 @@ export function clearHumanHairStep(
     ]);
     reached = shell;
   }
-  return end;
+  // A radial push at the ear can run into the underside of the helix again.
+  // Check the final chord too, including a step too short to reach its gap.
+  if (up === null) return end;
+  const open: boolean = cranium.obstruct(from, end) === null;
+  if (open && (incoming === undefined ||
+      Vector.dot(incoming, Vector.sub(end, from)) > length * HUMAN_HAIR_FOLD)) return end;
+  return detour(cranium, from, Vector.sub(to, from), up, length, gap, incoming);
+}
+
+/** Find a clear step under an overhang that a radial push cannot clear. */
+function detour(
+  cranium: Pick<IHumanHairCranium, "centre" | "obstruct" | "radius">,
+  from: AutoMovieVector3Tuple,
+  aim: AutoMovieVector3Tuple,
+  up: AutoMovieVector3Tuple,
+  length: number,
+  gap: number,
+  incoming?: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
+  const axis: AutoMovieVector3Tuple = incoming ?? up;
+  const side: AutoMovieVector3Tuple | null =
+    Vector.unit(Vector.cross(axis, incoming === undefined ? aim : up)) ??
+    Vector.unit(Vector.cross(axis, Math.abs(axis[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
+  if (side === null) throw new Error("Cannot construct a hair step tangent");
+  const forward: AutoMovieVector3Tuple = Vector.cross(side, axis);
+
+  // Test the faces, edges and corners of a cube in the step's frame. Keep
+  // the smallest turn reaching the gap, or the greatest attainable clearance
+  // among these directions if the step cannot reach that far. Keep moving
+  // forward along a straight guide even when trapped under the ear. Bisect
+  // the last octant so a lateral step still advances along the guide.
+  let best: AutoMovieVector3Tuple | null = null;
+  let space: number = 0;
+  let alignment: number = -Infinity;
+  for (const y of incoming === undefined ? [1, 0, -1] : [1, 0])
+    for (const x of [1, 0, -1])
+      for (const z of [0, 1, -1]) {
+        if (x === 0 && y === 0 && z === 0) continue;
+        const advance: number = incoming !== undefined && y === 0
+          ? Math.hypot(x, z) * Math.tan(Math.PI / 8)
+          : y;
+        const along: AutoMovieVector3Tuple | null = Vector.unit(
+          Vector.combine([[x, forward], [advance, axis], [z, side]]),
+        );
+        if (along === null) continue;
+        const score: number = Vector.dot(along, aim);
+        if (space === gap && score <= alignment) continue;
+        const candidate: AutoMovieVector3Tuple = Vector.combine([[1, from], [length, along]]);
+        if (incoming !== undefined &&
+            Vector.dot(incoming, Vector.sub(candidate, from)) <= HUMAN_HAIR_FOLD * length) continue;
+        if (cranium.obstruct(from, candidate) !== null) continue;
+        const ray: AutoMovieVector3Tuple = Vector.sub(candidate, cranium.centre);
+        const direction: AutoMovieVector3Tuple | null = Vector.unit(ray);
+        if (direction === null) continue;
+        const available: number = Math.min(gap, Vector.norm(ray) - (cranium.radius(direction) ?? 0));
+        if (available < space || (available === space && score <= alignment)) continue;
+        best = candidate;
+        space = available;
+        alignment = score;
+      }
+  // A recess can have no forward exit. Clear the skin first and let the
+  // length cut round the resulting turn, as it does with a wound guide.
+  if (best === null && incoming !== undefined)
+    return detour(cranium, from, aim, up, length, gap);
+  if (best === null) throw new Error("No clear direction found for a hair step.");
+  return best;
 }
 
 /** Passes of clearing one step, the fairing passes of the ported source. */

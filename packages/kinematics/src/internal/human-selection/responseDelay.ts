@@ -1,0 +1,28 @@
+import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import type { IAutoMovieMotionHumanResponse as Response } from "@automovie/interface";
+
+import { readHumanNormalQuantile } from "./readHumanNormalQuantile";
+
+/** A keyed cue response. The stream and warning belong to the triggering event. */
+export function responseDelay(
+  latency: Response.Latency, seed: string | undefined, morale = 1, anticipation = 0,
+): number {
+  if (latency !== "reaction") {
+    if (!Number.isFinite(latency.mean) || !Number.isFinite(latency.spread) || latency.spread < 0)
+      return NaN;
+    if (latency.spread === 0) return Math.max(0, latency.mean);
+    if (seed === undefined) return NaN;
+    const random = Random.createRandom(seed);
+    const z = Math.sqrt(-2 * Math.log(Math.max(1e-12, random.float(0)))) * Math.cos(2 * Math.PI * random.float(1));
+    return Math.max(0, latency.mean + latency.spread * z);
+  }
+  if (seed === undefined || !(morale >= 0 && morale <= 1 && anticipation >= 0 && anticipation <= 1))
+    return NaN;
+  // HUMAN_REACTION_BANDS.heard and Phi(-2), 7d7e401303 seeded-variation.
+  const draw: number = Random.createRandom(seed).float(0);
+  const tail: number = 0.022750131948179195;
+  const z: number = readHumanNormalQuantile(tail + draw * (1 - 2 * tail));
+  const sigma: number = Math.sqrt(Math.log(1 + 0.207 ** 2));
+  const lead = 0.05 * anticipation * anticipation * (3 - 2 * anticipation);
+  return Math.max(0.1, 0.183 * Math.exp(sigma * z - sigma * sigma / 2) * (1.3 + (1 - 1.3) * morale) - lead);
+}

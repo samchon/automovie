@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
 
+import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
@@ -99,10 +100,11 @@ export function prepareHumanLidSurface(
   // See docs/sources/eyelid-closure.md.
   const blink: number = HUMAN_LID_LAW.channels.blink.upper.flexion /
     HUMAN_LID_LAW.contact;
-  prepareHumanLidSeam(margins, points, blink, matched, splits, opening);
+  const owner = owners[coordinates[3 * margins[0][0]!]!]!;
+  const generated: boolean = stations?.[owner] !== undefined;
+  prepareHumanLidSeam(margins, points, blink, matched, splits, opening, generated);
   const width: number = side.contact * Math.PI / 180;
   const blinkPitch: number = (blink - 0.5) * width;
-  const owner = owners[coordinates[3 * margins[0][0]!]!]!;
   prepareHumanLidShelf(
     points,
     columns,
@@ -112,6 +114,22 @@ export function prepareHumanLidSurface(
     host,
     stations?.[owner]?.anterior,
   );
+  // The first return row of the generated lining runs straight back
+  // from each contact. Preserve that correspondence through closure.
+  const returns: [number, number][] = [];
+  if (generated) {
+    const contacts = new Map<number, number>();
+    for (const v of opening.keys()) contacts.set(coordinates[3 * v + 2]!, v);
+    let station: number = Infinity;
+    for (const v of lining)
+      if (!rim.has(v)) station = Math.min(station, coordinates[3 * v + 1]!);
+    for (const v of lining) {
+      if (coordinates[3 * v + 1] !== station) continue;
+      const contact = contacts.get(coordinates[3 * v + 2]!);
+      if (contact === undefined) throw new Error("Missing eyelid return contact");
+      returns.push([v, contact]);
+    }
+  }
   const free: Uint8Array = new Uint8Array(coincident.length);
   for (const v of lining) free[coincident[v]!] = 1;
   const fixed: Map<number, number> = new Map();
@@ -152,14 +170,21 @@ export function prepareHumanLidSurface(
   );
   if (field !== null)
     for (const key of ["spread", "turn"] as const) {
+      // Latitude must stop at either pole. Extend the differential of
+      // asinh(tan(latitude)) and convert back at each lining sample.
+      // Its inverse derivative cos(latitude) vanishes at both poles.
+      const scaled: boolean = generated && key === "spread";
       const rhs: Float64Array = new Float64Array(field.nodes.length);
       field.boundary((i: number, v: number, weight: number): void => {
-        rhs[i]! += weight * points.get(v)![key];
+        const point = points.get(v)!;
+        rhs[i]! += weight * point[key] / (scaled ? Math.cos(point.latitude) : 1);
       });
       const values: Float64Array = field.solve(rhs);
       for (const v of lining) {
         const i: number = field.unknown[coincident[v]!]!;
-        if (i >= 0) points.get(v)![key] = values[i]!;
+        if (i < 0) continue;
+        const point = points.get(v)!;
+        point[key] = values[i]! * (scaled ? Math.cos(point.latitude) : 1);
       }
     }
   const cheek: IHumanHarmonicField | null = prepareHumanHarmonicField(
@@ -190,6 +215,9 @@ export function prepareHumanLidSurface(
     side.equator) * nu /
     (1 -
     nu);
+  // Keep one tear film between the two generated margin paths. Each
+  // face carries half its thickness, the same as the return-row inset.
+  const inset: number = generated ? humanEyelidRule.gap / 2000 : error;
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
@@ -217,15 +245,15 @@ export function prepareHumanLidSurface(
       p[2] *= distance;
     }
     if (closure === 1) {
-      // Sample opposite ends of the same rounding interval. Leave
-      // each shared canthus untouched and split chords afterwards.
+      // Offset both sides of the contact equally. Leave each shared
+      // canthus untouched and split chords afterwards.
       for (const [v, source] of matched) {
         const upper: AutoMovieVector3Tuple = samples.get(source)!.point;
         const lower: AutoMovieVector3Tuple = samples.get(v)!.point;
         lower[0] = upper[0];
-        lower[1] = upper[1] - error;
+        lower[1] = upper[1] - inset;
         lower[2] = upper[2];
-        upper[1] += error;
+        upper[1] += inset;
       }
       for (const [v, a, b, f] of splits) {
         const p: AutoMovieVector3Tuple = samples.get(v)!.point;
@@ -234,6 +262,14 @@ export function prepareHumanLidSurface(
         for (let i: number = 0; i < 3; ++i) p[i] = x[i]! + f * (y[i]! - x[i]!);
       }
     }
+    if (close > 0)
+      for (const [v, contact] of returns) {
+        const a = samples.get(contact)!.point;
+        const p = samples.get(v)!.point;
+        p[0] = a[0] - inset;
+        p[1] = a[1];
+        p[2] = a[2];
+      }
     chords(samples, radius);
     outer?.project(samples, radius, carried);
   }

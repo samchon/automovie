@@ -154,7 +154,7 @@ const CUT_LINES: Readonly<
 /** Solo drill target directly ahead of the chest at arm's reach. */
 const DRILL_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   z: { shares: { upperArm: 0.9, forearm: 0.9 } },
 };
@@ -537,9 +537,15 @@ export const SCENES_BLADES: readonly IScene[] = [
     ],
     [
       carrier("sheathC", "sheath", "knife", "cal", "right", 0),
-      seated("knife", "knife", "sheathC"),
+      {
+        ...seated("knife", "knife", "sheathC"),
+        params: { bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32 },
+      },
       carrier("sheathD", "sheath", "dagger", "dee", "right", 0),
-      seated("dagger", "dagger", "sheathD"),
+      {
+        ...seated("dagger", "dagger", "sheathD"),
+        params: { bladeLength: 0.33, bladeWidth: 0.022, hiltLength: 0.145, balance: 0.015, mass: 0.35 },
+      },
     ],
   ),
   scene(
@@ -555,7 +561,7 @@ export const SCENES_BLADES: readonly IScene[] = [
     "range-counter",
     [
       person("eve", "m2", 0, 0.12, 0, [
-        act("draw", { prop: "gun", hand: "right" }),
+        act("draw", { prop: "gun", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
         act("present", presentParams("aim")),
         act("fire", FIRE_DOWNRANGE),
@@ -575,11 +581,16 @@ export const SCENES_BLADES: readonly IScene[] = [
           prop: "gun",
           hand: "right",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "gun",
         "createHandgun",
@@ -588,6 +599,7 @@ export const SCENES_BLADES: readonly IScene[] = [
         0.42,
         0,
         SceneBuild.COUNTER_TOP,
+        { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
       ),
     ],
   ),
@@ -604,7 +616,7 @@ export const SCENES_BLADES: readonly IScene[] = [
     "reload-drill",
     [
       person("fil", "m2", 0, 0.12, 0, [
-        act("draw", { prop: "gun", hand: "right" }),
+        act("draw", { prop: "gun", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
         act("touch", {
           approach: 0.35,
@@ -624,11 +636,16 @@ export const SCENES_BLADES: readonly IScene[] = [
           prop: "gun",
           hand: "right",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "gun",
         "createHandgun",
@@ -637,6 +654,7 @@ export const SCENES_BLADES: readonly IScene[] = [
         0.42,
         0,
         SceneBuild.COUNTER_TOP,
+        { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
       ),
     ],
   ),

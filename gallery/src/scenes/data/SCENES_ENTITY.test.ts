@@ -39,6 +39,8 @@ test("each public entity and legged law has a composition or a reason", (): void
       if (object.sheath !== undefined) staged.add("AutoMovieMotionProp.sheathe");
       if (object.worn !== undefined && "hip" in object.worn && object.worn.hip !== undefined)
         staged.add("AutoMovieMotionProp.hang");
+      if (object.worn !== undefined && !("bone" in object.worn) && !("hip" in object.worn))
+        staged.add("AutoMovieMotionProp.wear");
     }
   }
   const entityOwners = Object.entries(motions).filter(([name]) =>
@@ -288,9 +290,11 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
     fps: 12,
     composition: {
       ...composition,
-      objects: composition.objects.map((object) => object.subject === "ox"
-        ? { ...object, params: { mass: 300 } }
-        : object),
+      objects: composition.objects.map((object) => {
+        if (object.subject !== "ox") return object;
+        const { equipment: _removed, ...rest } = object.params ?? {};
+        return { ...object, params: { ...rest, mass: 300 } };
+      }),
     },
   };
   const strict: ITakeResponse = TakeCompute.answer(request);
@@ -298,7 +302,7 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
   assert.ok(strict.kind === "refusal" && strict.value === null);
   assert.ok(preview.kind === "refusal" && preview.value !== null);
   assert.deepEqual(preview.refusal, strict.refusal);
-  assert.equal(preview.refusal.errors?.[0]?.path, "$input.cart.site");
+  assert.equal(preview.refusal.errors?.[0]?.path, "move.guide.site");
   assert.equal(preview.refusal.errors?.[0]?.location?.subject, "cart");
   assert.deepEqual(preview.value.timeline.tracks.map(({ subject }) => subject), ["ox"]);
   const { track, props } = preview.value;

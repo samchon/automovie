@@ -87,3 +87,25 @@ test("a hug reaches both back sites while a clasp leaves one arm free", () => {
   assert.equal(hugs[0].binding?.groups?.contact?.length, 2);
   assert.equal(clasps[1].binding?.groups?.contact?.length, 1);
 });
+
+test("fistBump, lowFive, pinkyPromise and toast keep exact agreed action ids", () => {
+  const participants = [
+    { performer: "ada", action: "greet", role: "initiator", side: "right" },
+    { performer: "ben", action: "greet", role: "responder", side: "right" },
+  ] as const;
+  const spec = { ...timing, participants, width: 0.08 };
+  const cases: readonly [string, Play][] = [
+    ["fistBump", Social.fistBump({ ...spec, role: "initiator" })],
+    ["lowFive", Social.lowFive({ ...spec, role: "initiator" })],
+    ["pinkyPromise", Social.pinkyPromise({ ...spec, role: "initiator" })],
+    ["toast", Social.toast(spec)[0]],
+  ];
+  admit(cases.map(([, play]) => play));
+  for (const [expected, play] of cases) {
+    assert.equal(play.name, expected);
+    assert.ok(play.law.timing.type === "agreed");
+    assert.equal(play.law.timing.act, expected);
+    assert.equal(play.law.timing.roles.initiator?.action, expected);
+    assert.equal(play.law.timing.roles.responder?.action, expected);
+  }
+});

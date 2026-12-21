@@ -37,8 +37,17 @@ export function bindLeggedAction(
   if (route === null)
     errors.push(movementFinding(occurrence, "trajectory", trajectory, "Unsupported moving support.", "service"));
   const clock = prepareLeggedKeys(movement, route?.end);
-  if (!clock)
-    errors.push(movementFinding(occurrence, "keys", movement.type, "Posture intervals and keys must advance in film time."));
+  if (!clock) {
+    const bad = movement.type === "leggedPose" ? movement.keys.findIndex(({ time }, i, keys) =>
+      !Number.isFinite(time) || (i > 0 && time <= keys[i - 1]!.time)) : -1;
+    if (movement.type === "leggedPose" && bad >= 0) {
+      const path = "keys[" + bad + "].time";
+      errors.push({ ...movementFinding(occurrence, path, movement.keys[bad]!.time,
+        "Posture keys must advance in film time."), path, act: "pose", location: { act: "pose" },
+        segments: [...occurrence.path, "keys", bad, "time"],
+        fix: "Order the posture keys by strictly increasing film seconds." });
+    } else errors.push(movementFinding(occurrence, "keys", movement.type, "Posture intervals and keys must advance in film time."));
+  }
   if (!errors.length && clock && model.success && model.value && ground.type === "plane" && route !== null) {
     let withers: number | undefined;
     if (clock.keys.some((key) => key.heading)) {

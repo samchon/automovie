@@ -16,33 +16,16 @@ export function createRowingMachineArchetype(
   const measured = {
     required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured RowingMachine geometry.",
   } as const;
+  const fixed: Partial<Record<AutoMovieArchetypeRowingMachine.Dimension, number>> = {};
+  for (const key of Object.keys(ROWING_MACHINE_UNITS) as AutoMovieArchetypeRowingMachine.Dimension[]) {
+    const value: unknown = Reflect.get(params, key);
+    if (typeof value === "number") fixed[key] = value;
+  }
   return declareRowingMachine({
     family: "rowingMachine",
     units: ROWING_MACHINE_UNITS,
     seed,
-    fixed: {
-      handleWidth: params.handleWidth,
-      rail: params.rail,
-      seatWidth: params.seatWidth,
-      seatDepth: params.seatDepth,
-      seatThickness: params.seatThickness,
-      reach: params.reach,
-      plateWidth: params.plateWidth,
-      plateHeight: params.plateHeight,
-      plateThickness: params.plateThickness,
-      tilt: params.tilt,
-      grip: params.grip,
-      footDepth: params.footDepth,
-      caseWidth: params.caseWidth,
-      caseHeight: params.caseHeight,
-      caseDepth: params.caseDepth,
-      handleRise: params.handleRise,
-      handleInset: params.handleInset,
-      plateInset: params.plateInset,
-      plateGap: params.plateGap,
-      seatTravel: params.seatTravel,
-      handleTravel: params.handleTravel,
-    },
+    fixed,
     limits: {
       handleWidth: measured,
       rail: measured,

@@ -23,10 +23,11 @@ import { MotionEnvelope } from "./MotionEnvelope";
 import { prepareEntityTracks } from "./prepareEntityTracks";
 import { preparePropSites } from "./preparePropSites";
 import { prepareRootTracks } from "./prepareRootTracks";
+import { lookOrder } from "./lookOrder";
 import { prepareSubject } from "./prepareSubject";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
-import type { IRig } from "./retainedRigs";
+import { type IRig, rigSite } from "./retainedRigs";
 
 export function bindPerformance(
   request: IAutoMovieCompilerRequest,
@@ -127,14 +128,31 @@ export function bindPerformance(
   }
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
   const pending = new Set<IHumanAction.Part>();
-  for (const row of performers) {
+  const index = new Map(performers.map(({ id }, i) => [id, i]));
+  const order = lookOrder(index, timing.humans ?? []);
+  if (!order) return motionFailure("motion.look", "service", selection.id,
+    "an independent gaze target", "The performers' gaze targets form a cycle.");
+  function observe(id: string, site: string) {
+    const i = index.get(id);
+    const rig = rigs.get(id);
+    const plan = i === undefined ? undefined : plans[i];
+    if (!plan || !rig?.human || !rig.sites.has(site)) return undefined;
+    // The material is fixed to a retained bone. Its pose needs neither
+    // publication of every frame nor reconstruction of collision geometry.
+    return (time: number, left: boolean) => {
+      const { root, bones } = plan.pose(time, left);
+      return Rigid.prepareCompose(root)(rigSite(rig, bones!, site)!);
+    };
+  }
+  for (const i of order) {
+    const row = performers[i]!;
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen);
+    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen, props.value, observe, sources);
     if (!animation.success) return animation;
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
-    plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value));
+    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value);
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };

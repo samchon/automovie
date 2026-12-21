@@ -51,7 +51,7 @@ function declareChariot(): ICartForm[] {
       id: "floor",
       size: [d.floorWidth, 0.03, d.floorDepth],
       // From the axle's middle, forward.
-      on: AXLE_MIDDLE,
+      on: { ...AXLE_MIDDLE, ...UPRIGHT },
       by: { y: "min", z: "min" },
       ...wood,
       density: 0.4,

@@ -10,6 +10,7 @@ export const CUE_TABLE_UNITS: Readonly<
   length: "m",
   height: "m",
   nose: "",
+  ballDiameter: "m",
   rail: "m",
   mass: "kg",
 };

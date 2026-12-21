@@ -181,7 +181,7 @@ test("equine ride swim compiles the diagonal stroke figure", (): void => {
 });
 
 /** Breathing swells the ribcage and breathes with the stride at the canter and gallop. */
-test("equine ride breathe compiles breathing that changes the horse's pose", (): void => {
+test("equine ride breathe compiles breathing on the horse's skin", (): void => {
   const horse = walkingHorse("horse");
   const sound = playMovementRig(
     AutoMovieMotionLegged.move({ ...horse.walk, trajectory: horse.route }),
@@ -194,11 +194,17 @@ test("equine ride breathe compiles breathing that changes the horse's pose", ():
     }),
   }, horse.model);
   assert.ok(breathing.end > breathing.start);
-  let differs: boolean = false;
-  for (const t of [0.5, 1, 2, 3]) {
-    if (JSON.stringify(sound.pose(t)) !== JSON.stringify(breathing.pose(t))) differs = true;
+  assert.equal(sound.skin, undefined);
+  assert.ok(breathing.skin !== undefined, "breathing did not attach skin deformation");
+  const samples = [0.5, 1, 2, 3].map((t) => breathing.skin!(t).breath);
+  for (const breath of samples) {
+    assert.ok(breath !== undefined);
+    assert.equal(breath.ribcage, "trunk");
+    assert.deepEqual(breath.nostrils, ["leftNostril", "rightNostril"]);
+    assert.ok(breath.expansion > 0 && breath.expansion <= 0.004);
+    assert.ok(breath.widening > 0);
   }
-  assert.ok(differs, "breathing did not change the horse's pose");
+  assert.ok(new Set(samples.map((b) => b!.expansion)).size > 1, "breathing expansion did not vary over time");
 });
 
 /** A foal keeps its place beside the mare while walking her route. */

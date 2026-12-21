@@ -93,10 +93,11 @@ export const SCENE_FINGERS: IScene = scene(
       act("play", GUITAR, { anchor: "guitar-phrase" }),
     ]),
     person("wri", "f1", 3, 0, 0, [
-      act("pickUp", { prop: "pen", handle: "grip", hand: "right", lift: 0.06 }),
+      act("pickUp", { prop: "pen", handle: "grip", hand: "right", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       act("bring", {
         width: 0.06,
         hold: 0.2,
+        approach: 0.4,
         hands: { right: { prop: "pen", site: "face", target: {
           type: "offset", of: PAPER, transform: { position: READY, rotation: { x: 1, y: 0, z: 0, w: 0 } },
         } } },
@@ -111,11 +112,12 @@ export const SCENE_FINGERS: IScene = scene(
         lifted: { x: 0.007, y: 0.018, z: -0.018 }, approach: 0.2, lift: 0.25,
       }, { anchor: "written-mark" }),
       act("regrasp", { prop: "pen", side: "right", move: { type: "twist", axis: "grip", angle: 25 }, duration: 0.55 }, { anchor: "pen-turn" }),
-      act("putDown", { type: "world", prop: "pen", hand: "right", to: { x: 2.78, y: BAR_TOP, z: 0.45 } }),
-      act("pickUp", { prop: "phone", handle: "grip", hand: "left", lift: 0.06 }),
+      act("putDown", { type: "world", prop: "pen", hand: "right", to: { x: 2.78, y: BAR_TOP, z: 0.45 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
+      act("pickUp", { prop: "phone", handle: "grip", hand: "left", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
       act("bring", {
         width: 0.08,
         hold: 0.2,
+        approach: 0.4,
         hands: { left: { prop: "phone", site: "screen", target: {
           type: "world",
           transform: {
@@ -132,21 +134,28 @@ export const SCENE_FINGERS: IScene = scene(
     ]),
   ],
   [
-    object("typing-counter", "createTable", "bar", -3, 0.68, 180, 0, BAR_PARAMS),
-    object("keyboard", "createDesktopKeyboard", undefined, -3, 0.36, 180, BAR_TOP),
-    object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180, 0, PIANO_PARAMS),
-    object("piano-seat", "createSeat", "dining", -1, -0.18),
-    object("guitar-seat", "createSeat", "dining", 1, -0.18),
+    { ...object("typing-counter", "createTable", "bar", -3, 0.68, 180, 0, BAR_PARAMS), fixed: true },
+    object("keyboard", "createDesktopKeyboard", undefined, -3, 0.36, 180, BAR_TOP, { margin: 0.01 }),
+    { ...object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180, 0, PIANO_PARAMS), fixed: true },
+    { ...object("piano-seat", "createSeat", "dining", -1, -0.18, 0, 0, { mass: 5 }), fixed: true },
+    { ...object("guitar-seat", "createSeat", "dining", 1, -0.18, 0, 0, { mass: 5 }), fixed: true },
     {
-      ...object("guitar", "createGuitar", undefined, 1, 0),
+      ...object("guitar", "createGuitar", undefined, 1, 0, 0, 0, {
+        bodyLength: 0.5, bodyWidth: 0.39, bodyDepth: 0.12, neckThickness: 0.022, mass: 2.1,
+        head: 0.19, headWidthRatio: 1.6,
+      }),
       worn: {
         subject: "gui", bone: "leftUpperLeg", contact: { site: "lap", region: "thighFrontLeft" },
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       },
     },
-    object("writing-counter", "createTable", "bar", 3, 0.68, 180, 0, BAR_PARAMS),
-    object("paper", "createPaper", "sheet", 2.93, 0.39, 0, BAR_TOP),
-    object("pen", "createPen", undefined, 2.78, 0.39, 0, BAR_TOP),
+    { ...object("writing-counter", "createTable", "bar", 3, 0.68, 180, 0, BAR_PARAMS), fixed: true },
+    object("paper", "createPaper", "sheet", 2.93, 0.39, 0, BAR_TOP, {
+      width: 0.21, length: 0.29, thickness: 0.0002, mass: 0.005,
+    }),
+    object("pen", "createPen", undefined, 2.78, 0.39, 0, BAR_TOP, {
+      length: 0.14, thickness: 0.009, mass: 0.012,
+    }),
     object("phone", "createPhone", undefined, 3.22, 0.4, 180, BAR_TOP),
   ],
 );

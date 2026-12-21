@@ -10,6 +10,7 @@ import { SCENE_FPS } from "../../scenes/SCENE_FPS";
 import { SceneTrack } from "../../scenes/SceneTrack";
 import { SCENE_CHARIOT_DRIVE } from "../../scenes/data/SCENE_CHARIOT_DRIVE";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { SceneBuild } from "../../scenes/data/SceneBuild";
 import type { ITake } from "../structures/ITake";
 import { TakeCompute } from "./TakeCompute";
 
@@ -40,7 +41,7 @@ test("editing one figure's bind pose leaves its twin and later takes intact", ()
 test("baked animal parts follow the same moving links as the live ride", (): void => {
   const scene: IPlaygroundComposition = SCENE_CHARIOT_DRIVE.composition!;
   const take: ReturnType<typeof TakeCompute.take> = TakeCompute.take(scene, SCENE_FPS);
-  assert("track" in take);
+  assert("track" in take, "track" in take ? undefined : take.message);
   const baked: ITake = BakedTake.decode(BakedTake.encode(take));
   // Nearest integer packing moves a coordinate by at most half a unit.
   const positionError: number = 0.5 / SceneTrack.POSITION_SCALE + Number.EPSILON * 4;
@@ -87,4 +88,66 @@ test("baked animal parts follow the same moving links as the live ride", (): voi
   }
   for (const { subject, strides } of horses)
     assert(strides, `${subject} moves its foreleg relative to the trunk`);
+});
+
+/** A moving vehicle whose joint opens mid-film and returns to rest keeps its part motion. */
+test("baked moving vehicle parts record intermediate-only joint travel", (): void => {
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "car-door-intermediate",
+    mutuals: [],
+    performers: [{
+      subject: "observer", x: -2, z: 0, yaw: 0, body: "m1", proficiency: "trained",
+      actions: [{ name: "stand", params: { hold: 1 } }],
+    }],
+    objects: [{
+      ...SceneBuild.object("car", "createCar", "sedan", 0, 0),
+      trajectory: {
+        at: 2,
+        cruise: 1,
+        acceleration: 1,
+        deceleration: 1,
+        legs: [{ kind: "straight", length: 2 }],
+      },
+      joints: {
+        driverDoor: [
+          { seconds: 0, value: 0 },
+          { seconds: 0.5, value: 30 },
+          { seconds: 1, value: 0 },
+        ],
+      },
+    }],
+  };
+  const take = TakeCompute.take(composition, 12);
+  assert("track" in take, "track" in take ? undefined : take.message);
+  const group: number = take.figures.length + take.props.indexOf("car");
+  const track: SceneTrack.IPrepared = SceneTrack.prepare(take.track);
+  const at = (seconds: number): Map<string, SceneTrack.IPlacement> =>
+    new Map(track.sample(seconds)[group]!.map((placement) => [placement.bone, placement]));
+  const start = at(0);
+  const mid = at(0.5);
+  const end = at(1);
+  const moved: string[] = [...start.keys()].filter(
+    (bone) => bone.startsWith(SceneTrack.PROP_PART) &&
+      !qclose(start.get(bone)!.rotation, mid.get(bone)!.rotation, 1e-4),
+  );
+  assert(moved.length > 0, "intermediate door opening moves baked car door parts");
+  for (const bone of moved)
+    assert(qclose(start.get(bone)!.rotation, end.get(bone)!.rotation, 1e-4), `${bone} returns to rest at end`);
+
+  const invalid = TakeCompute.take({
+    ...composition,
+    objects: [{
+      ...composition.objects![0]!,
+      joints: {
+        driverDoor: [
+          { seconds: 0, value: 0 },
+          { seconds: 0.5, value: 180 },
+          { seconds: 1, value: 0 },
+        ],
+      },
+    }],
+  }, 12);
+  assert(!("track" in invalid), "out-of-range intermediate joint travel refuses the take");
+  assert(invalid.errors !== undefined && invalid.errors.length > 0, "refusal preserves the underlying finding");
 });

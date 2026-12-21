@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { FIREARM_SIEGE_INPUTS } from "../cases/internal/FIREARM_SIEGE_INPUTS";
@@ -13,8 +14,8 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    "siege-engines": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject(
+    "siege-engines": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject(compiler,
         archetypeCaptureKinds(
           "siege",
           AutoMovieArchetypeSiegeEngine.KINDS,
@@ -34,8 +35,8 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
             ),
         ),
       ),
-    "armour-pieces": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject(
+    "armour-pieces": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject(compiler,
         archetypeCaptureKinds(
           "armour",
           AutoMovieArchetypeArmour.KINDS,

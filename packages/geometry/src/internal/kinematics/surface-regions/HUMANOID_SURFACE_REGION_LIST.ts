@@ -133,6 +133,12 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
       station: chest(0.55),
       direction: create(0.45 * x, 0, 1),
     });
+    // Paired dorsal supports lie opposite the pectoral stations. Keep
+    // upperBack for one contact on the thoracic midline.
+    set("back", {
+      station: chest(0.55),
+      direction: create(0.45 * x, 0, -1),
+    });
     set("ribs", {
       station: costal,
       direction: create(x, 0, 0.15),

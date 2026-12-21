@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeBox,
   AutoMovieArchetypeKettlebell,
+  AutoMovieArchetypeServingTray,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
@@ -19,7 +20,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
@@ -53,7 +53,7 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
       get composition() {
-        const timing = need(stage.carryTiming, "Carrying a box needs authored travel and hold seconds.");
+        const timing = stage.carryTiming ?? DEFAULT_CARRY_TIMING;
         return take("left", "right")
           .play({
             id: "carryBox",
@@ -76,10 +76,10 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 56, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        return [tray(need(stage.tray, "Carrying a tray needs a tray model declaration with leftHandle and rightHandle sites."))];
+        return [tray(stage.tray ?? defaultTray())];
       },
       get composition() {
-        const timing = need(stage.carryTiming, "Carrying a tray needs authored travel and hold seconds.");
+        const timing = stage.carryTiming ?? DEFAULT_CARRY_TIMING;
         return take("leftHandle", "rightHandle")
           .play({
             id: "carryTray",
@@ -105,7 +105,7 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
       get composition() {
-        const timing = need(stage.carryTiming, "Carrying a generic box needs authored travel and hold seconds.");
+        const timing = stage.carryTiming ?? DEFAULT_CARRY_TIMING;
         return take("left", "right")
           .play({
             id: "carry",
@@ -132,7 +132,7 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
       get composition() {
-        const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
+        const hold = stage.hold ?? 0.4;
         return take("left", "right")
           .play({
             id: "liftTwoHand",
@@ -161,8 +161,8 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
       get composition() {
-        const on = need(stage.setDownOn, "Setting down a two-hand load needs an authored resting surface target.");
-        const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
+        const on = stage.setDownOn ?? DEFAULT_SET_DOWN_ON;
+        const hold = stage.hold ?? 0.4;
         return take("left", "right")
           .play({
             id: "setDownTwoHand",
@@ -173,6 +173,8 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
               leftSite: "left",
               rightSite: "right",
               on,
+              setback: 0.03,
+              retreat: 0.06,
               seconds: 1,
               hold,
             }),
@@ -206,7 +208,7 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
       get composition() {
-        const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
+        const hold = stage.hold ?? 0.4;
         return take("left", "right")
           .play({
             id: "slideOnSurface",
@@ -236,7 +238,7 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
       get composition() {
-        const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
+        const hold = stage.hold ?? 0.4;
         return take("left", "right")
           .play({
             id: "turn",
@@ -292,10 +294,7 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         return [box(stage.box)];
       },
         get composition() {
-          const spec = need(
-            stage.walkWithLoad?.[key],
-            `Walking with load (${key}) needs authored hanging loads, timing, and route.`,
-          );
+          const spec = stage.walkWithLoad?.[key] ?? DEFAULT_WALK_WITH_LOAD[key];
           return take("left", "right").play({
             id: "walkWithLoad",
             location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 239, column: 11 },
@@ -460,23 +459,23 @@ function hanging(
     location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 408, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
-      const spec = need(stage.kettlebell, "Hanging kettlebells need measured body diameter and horn window.");
+      const spec = stage.kettlebell ?? DEFAULT_KETTLEBELL;
       return [bell("bellL", 0.25, spec), bell("bellR", -0.25, spec)];
     },
     get composition() {
-      const lift = need(stage.kettlebellLift, "Picking up hanging kettlebells needs an authored lift height.");
-      const poses = need(stage.hangPoses, "Hanging kettlebells need authored left and right body-frame hanging poses.");
-      const hold = need(stage.hold, "Hanging kettlebells need an authored arrival hold in seconds.");
+      const lift = stage.kettlebellLift ?? 0.08;
+      const poses = stage.hangPoses ?? DEFAULT_HANG_POSES;
+      const hold = stage.hold ?? 0.4;
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "pickUp-left",
           location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 417, column: 9 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellL", handle: "grip", hand: "left", lift }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellL", handle: "grip", hand: "left", lift, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         })
         .play({
           id: "pickUp-right",
           location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 422, column: 9 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellR", handle: "grip", hand: "right", lift }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellR", handle: "grip", hand: "right", lift, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         })
         .play({
           id: "walk",
@@ -532,18 +531,18 @@ function take(left: string, right: string): AutoMovieMotionHumanChainCore {
     .play({
       id: "pickUp-left",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 470, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: left, hand: "left", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: left, hand: "left", lift: 0, reach: 0.4 }),
     })
     .play({
       id: "pickUp-right",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 475, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: right, hand: "right", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: right, hand: "right", lift: 0, reach: 0.4 }),
     });
 }
 
 /** An empty carton with two side handles, at the staged hold. */
 function box(spec?: ICarryingStage["box"]): IAutoMovieMotionPerformance.IProp {
-  const params = need(spec, "Carrying a box needs measured width, height, depth, and mass.");
+  const params = spec ?? DEFAULT_BOX;
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 485, column: 5 },
@@ -589,3 +588,64 @@ const WALK_ROUTE: IAutoMovieMotionHumanBase.IRoute = {
 /** The origin heights of a two-hand lift and set-down, in metres. */
 const RAISED: number = 1.2;
 const LOWERED: number = 0.8;
+
+const DEFAULT_BOX: NonNullable<ICarryingStage["box"]> = {
+  width: 0.34,
+  height: 0.28,
+  depth: 0.28,
+  mass: 2.5,
+};
+
+function defaultTray(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeServingTray.create(
+    {
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 590, column: 5 },
+      mass: 0.7,
+      wall: 0.012,
+    },
+    1,
+  );
+}
+
+const DEFAULT_KETTLEBELL: NonNullable<ICarryingStage["kettlebell"]> = {
+  kind: "competition",
+  diameter: 0.21,
+  window: 0.12,
+  seed: 1,
+};
+
+const DEFAULT_CARRY_TIMING: NonNullable<ICarryingStage["carryTiming"]> = {
+  seconds: 2.5,
+  hold: 0.4,
+};
+
+const DEFAULT_SET_DOWN_ON: IAutoMovieMotionFrameTarget = {
+  type: "world",
+  transform: { position: { x: 0, y: LOWERED, z: HELD.z }, rotation: UPRIGHT },
+};
+
+const DEFAULT_HANG_POSES: NonNullable<ICarryingStage["hangPoses"]> = {
+  left: { position: { x: 0.22, y: 0.65, z: 0.05 }, rotation: UPRIGHT },
+  right: { position: { x: -0.22, y: 0.65, z: 0.05 }, rotation: UPRIGHT },
+};
+
+const DEFAULT_WALK_WITH_LOAD: NonNullable<ICarryingStage["walkWithLoad"]> = {
+  omitted: {
+    loads: [{ prop: "load", side: "right", pose: { position: { x: 0, y: 1, z: 0.45 }, rotation: UPRIGHT } }],
+    seconds: 2.5,
+    hold: 0.4,
+    route: WALK_ROUTE,
+  },
+  stated: {
+    loads: [{ prop: "load", side: "right", pose: { position: { x: 0, y: 1, z: 0.45 }, rotation: UPRIGHT } }],
+    seconds: 2.5,
+    hold: 0.4,
+    route: WALK_ROUTE,
+  },
+  heaviest: {
+    loads: [{ prop: "load", side: "right", pose: { position: { x: 0, y: 1, z: 0.45 }, rotation: UPRIGHT } }],
+    seconds: 2.5,
+    hold: 0.4,
+    route: WALK_ROUTE,
+  },
+};

@@ -12,14 +12,18 @@ export function createRack(
   AutoMovieArchetypeRack.Affordance,
   AutoMovieArchetypeRack.Dimension
 > {
-  const { height, width, mass, post, hook, lip, barDiameter, pin } = params;
+  const fixed: Partial<Record<AutoMovieArchetypeRack.Dimension, number>> = {};
+  for (const key of Object.keys(RACK_UNITS) as AutoMovieArchetypeRack.Dimension[]) {
+    const value: unknown = Reflect.get(params, key);
+    if (typeof value === "number") fixed[key] = value;
+  }
   const length = {
     unit: "m", minimum: 0, maximum: null, open: "minimum", required: true,
     source: "Measured rack and bar dimensions.",
   } as const;
   return declareRack({
     family: "rack", units: RACK_UNITS, seed,
-    fixed: { height, width, mass, post, hook, lip, barDiameter, pin },
+    fixed,
     choices: { kind: { value: params.kind ?? "squat", options: { squat: { bands: RACK_BANDS.squat } } } },
     limits: {
       height: { ...length, minimum: 1.7, open: undefined, source: "The posts carry the highest pin." },

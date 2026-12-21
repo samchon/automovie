@@ -5,16 +5,17 @@ import type {
   IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearance } from "@automovie/physics";
+import { AutoMoviePhysicsClearance, AutoMoviePhysicsCompositionContact as Contact } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
-import { MotionEnvelope } from "../performance/MotionEnvelope";
+import { prepareAuditBounds } from "./prepareAuditBounds";
 import { readPhysicalShape } from "../performance/readPhysicalShape";
 
 export function assess(
   reader: Reader,
   input: Reader.IInspection,
   samples: readonly number[] = [],
+  enclose = prepareAuditBounds(reader, input.interval),
 ): ReturnType<Motion["inspect"]> {
   const { interval, pair, representation, clearance } = input;
   const { start, end } = interval;
@@ -23,16 +24,9 @@ export function assess(
     return motionFailure("motion.inspect", "range", null, "two distinct subjects and a covered interval",
       "Invalid comparison domain or clearance.");
 
-  const envelope = MotionEnvelope.of(reader);
-  const bounds = pair.map((id) => envelope?.bound(id, interval));
+  const bounds = pair.map(enclose);
   const keys = new Set([start, end]);
-  for (const bound of bounds) {
-    for (const entry of bound?.boundaries ?? []) keys.add(entry.filmSecond);
-    for (const piece of bound?.pieces ?? []) {
-      keys.add(piece.interval.start);
-      keys.add(piece.interval.end);
-    }
-  }
+  for (const bound of bounds) if (bound) for (const time of bound.keys) keys.add(time);
   for (const time of samples) keys.add(time);
   if (bounds.some((bound) => !bound)) {
     for (const action of reader.actions) if (pair.includes(action.performer)) {
@@ -77,10 +71,7 @@ export function assess(
     return actual.length === expected.length &&
       expected.every((a) => actual.some((b) => same(a, b)));
   }
-  function speed(i: number, shape: Shape, lo: number, hi: number): number | null {
-    return bounds[i]?.pieces.find((p) => p.body === pair[i] && p.shape === shape.id &&
-      p.interval.start <= lo && hi <= p.interval.end)?.maximumSpeed ?? null;
-  }
+  const sweeps = new Map<number, ReturnType<typeof Contact.prepareSweep>>();
 
   // hpp-core bc815168 src/continuous-validation/body-pair-collision.cc:70-128,
   // tests/test-continuous-validation.cc:134-153. Each continuous path needs its
@@ -92,16 +83,16 @@ export function assess(
     const second = select(open, pair[1]);
     const closing = lo === hi ? [first, second] : pair.map((id) => select(close, id));
     if (representation === "display") return;
+    const spans = lo === hi ? [] : bounds.map((bound) => bound?.cover(lo, hi));
     let changed = false;
     for (const [i, shapes] of [first, second].entries()) {
       const id = pair[i]!;
       const ids = new Set(shapes.map((s) => s.id));
-      const openingKey = bounds[i]?.boundaries.find((b) => b.filmSecond === lo);
-      const closingKey = bounds[i]?.boundaries.find((b) => b.filmSecond === hi);
+      const openingKey = bounds[i]?.boundaries.get(lo);
+      const closingKey = bounds[i]?.boundaries.get(hi);
       const expected = lo === hi ? [openingKey?.at] : [
         openingKey?.right, closingKey?.left,
-        bounds[i]?.pieces.filter((p) => p.body === id && p.interval.start <= lo &&
-          hi <= p.interval.end).map((p) => p.shape),
+        spans[i] === null ? null : spans[i]?.shapes,
       ];
       if (!shapes.length || ids.size !== shapes.length ||
           expected.some((list) => list === null || (list !== undefined &&
@@ -118,25 +109,76 @@ export function assess(
       check(close, close, { filmSecond: hi, side: "left" });
       return;
     }
-    for (const a of first) for (const b of second) {
-      const x = readPhysicalShape(a);
-      const y = readPhysicalShape(b);
+    // Each pair refines the same interval. Keep only the validated shapes
+    // at each distinct split, including a failed observation. The end is
+    // the left limit and must never be read as the exact boundary pose.
+    function index(shapes: Shape[]) {
+      return new Map(shapes.map((s) => [s.id, s.frame]));
+    }
+    const limits = closing.map(index);
+    const interior = new Map<number, typeof limits | null>();
+    function at(t: number) {
+      if (t === hi) return limits;
+      const known = interior.get(t);
+      if (known !== undefined) return known;
+      const sample = reader.read({ filmSecond: t });
+      const rows = sample.success ? pair.map((id) => select(sample.value, id)) : null;
+      const result = rows && matching(rows[0]!, first) && matching(rows[1]!, second) ? rows.map(index) : null;
+      interior.set(t, result);
+      return result;
+    }
+    function bind(shapes: Shape[], i: number) {
+      const pieces = spans[i]?.pieces;
+      return shapes.map((shape) => {
+        const solid = readPhysicalShape(shape);
+        const piece = pieces?.get(shape.id);
+        const rate = lo === hi ? 0 : piece?.maximumSpeed ?? null;
+        // A spatial enclosure remains valid at a straight knee where
+        // joint speed is unbounded. Overlapping boxes still need rates.
+        const box = !solid ? null : lo === hi
+          ? Geometry.preparePhysicalShapeBounds(solid)(shape.frame) : piece?.bounds;
+        return { shape, solid, rate, box };
+      });
+    }
+    const left = bind(first, 0);
+    const right = bind(second, 1);
+    function certify(i: number, j: number) {
+      const { shape: a, solid: x, rate: u } = left[i]!;
+      const { shape: b, solid: y, rate: v } = right[j]!;
       const distance = x && y ? Geometry.preparePhysicalShapePairDistance(x, y) : null;
-      const result = AutoMoviePhysicsClearance.certify(lo, hi, speed(0, a, lo, hi),
-        speed(1, b, lo, hi), clearance, 0, (filmSecond) => {
+      const result = AutoMoviePhysicsClearance.certify(lo, hi, u, v, clearance, 0, (filmSecond) => {
           if (!distance) return null;
           if (filmSecond === lo) return distance(a.frame, b.frame);
-          const row = filmSecond === hi ? close : reader.read({ filmSecond }).value;
-          if (!row) return null;
-          const one = select(row, pair[0]);
-          const two = select(row, pair[1]);
-          if (!matching(one, first) || !matching(two, second)) return null;
-          const u = one.find((s) => s.id === a.id)!;
-          const v = two.find((s) => s.id === b.id)!;
-          return distance(u.frame, v.frame);
+          const placed = at(filmSecond);
+          return placed ? distance(placed[0]!.get(a.id)!, placed[1]!.get(b.id)!) : null;
         });
       record(result, domain, a, b);
     }
+    // An unknown rate still needs both endpoint witnesses. Only a complete
+    // swept enclosure can eliminate a pair without a distance query.
+    const all = [...left, ...right];
+    const boxes = new Float64Array(6 * all.length);
+    let offset = 0;
+    for (const { box } of all) {
+      if (!box) {
+        for (let i = 0; i < left.length; ++i) for (let j = 0; j < right.length; ++j) certify(i, j);
+        return;
+      }
+      const margin = offset < 6 * left.length ? clearance : 0;
+      for (const axis of ["x", "y", "z"] as const) boxes[offset++] = box.min[axis] - margin;
+      for (const axis of ["x", "y", "z"] as const) boxes[offset++] = box.max[axis] + margin;
+    }
+    let sweep = sweeps.get(all.length);
+    if (!sweep) {
+      sweep = Contact.prepareSweep(all.length);
+      sweeps.set(all.length, sweep);
+    }
+    const candidates: number[] = [];
+    sweep(boxes, (i, j) => {
+      if (i < left.length && j >= left.length) candidates.push(i * right.length + j - left.length);
+    });
+    for (const key of candidates.sort((a, b) => a - b))
+      certify(Math.floor(key / right.length), key % right.length);
   }
 
   for (const [i, filmSecond] of times.entries()) {

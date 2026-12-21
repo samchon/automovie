@@ -6,6 +6,8 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieHumanInput,
   IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain, AutoMovieMotionHumanGait } from "@automovie/motions";
@@ -37,8 +39,12 @@ export function createExportWalker() {
   const body = compiler.model.product(human, { type: "humanoid" });
   if (!body.success) assert.fail(JSON.stringify(body.errors));
   const { skeleton } = body.value;
-  const rest = compiler.model.product(human, { type: "polygonModules" });
-  if (!rest.success) assert.fail(JSON.stringify(rest.errors));
+  const modules = (pose?: IAutoMoviePose): IAutoMovieModelProducts["polygonModules"] => {
+    const result = compiler.model.product(human, { type: "polygonModules", ...(pose ? { pose } : {}) });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value;
+  };
+  const rest = modules();
   const take = compiler.motion.prepare({
     type: "performance", id: "sdk-human-export", location,
     performers: [{
@@ -107,7 +113,7 @@ export function createExportWalker() {
   const frames = [];
   const radii = skeleton.bones.map(() => 0);
   try {
-    const mesh = exportPolygonMesh(skeleton, rest.value);
+    const mesh = exportPolygonMesh(skeleton, rest);
     const origins: THREE.Vector3[] = [];
     for (const { parent, rest } of skeleton.bones) {
       const origin = new THREE.Vector3().copy(rest.translation);
@@ -134,12 +140,11 @@ export function createExportWalker() {
       const { frame, root, bones } = pose(t);
       const joints = bones.filter((bone): bone is IAutoMovieResolvedBone => bone !== undefined);
       frames.push({ root, joints });
-      const posed = compiler.model.product(human, { type: "polygonModules", pose: frame });
-      if (!posed.success) assert.fail(JSON.stringify(posed.errors));
-      assert.equal(posed.value.length, rest.value.length);
-      for (const [index, part] of posed.value.entries()) {
-        assert.equal(part.bone, rest.value[index]!.bone);
-        assert.equal(part.positions.length, rest.value[index]!.positions.length);
+      const posed = modules(frame);
+      assert.equal(posed.length, rest.length);
+      for (const [index, part] of posed.entries()) {
+        assert.equal(part.bone, rest[index]!.bone);
+        assert.equal(part.positions.length, rest[index]!.positions.length);
         const xyz = part.positions;
         for (let i = 0; i < xyz.length; i += 3)
           reference.push(xyz[i + 2]!, xyz[i + 1]!, xyz[i]!);

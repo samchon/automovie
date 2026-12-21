@@ -37,18 +37,23 @@ export const SCENES_ACTING: readonly IScene[] = [
     "tray-service",
     [
       person("ana", "m2", 0, 0, 0, [
-        act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0 }),
-        act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0 }),
+        act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0, reach: 0.4 }),
+        act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0, reach: 0.4 }),
         // Draw the tray in before lifting it clear of its 30 mm rim height.
         act("slideOnSurface", { ...tray, to: { x: 0, z: 0.3 } }),
         act("liftTwoHand", { ...tray, height: SceneBuild.COUNTER_TOP + 0.06 }),
-        act("setDownTwoHand", { ...tray, on: world(0, SceneBuild.COUNTER_TOP, 0.3) }),
+        act("setDownTwoHand", {
+          ...tray,
+          on: world(0, SceneBuild.COUNTER_TOP, 0.3),
+          setback: 0.05,
+          retreat: 0.05,
+        }),
       ]),
     ],
     [
       // The near edge at 0.12 m supports the tray's 0.175 m half-depth.
-      { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6 }), fixed: true },
-      object("tray", "createTray", "tray", 0.06, 0.36, 0, SceneBuild.COUNTER_TOP),
+      { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6, length: 1.8, mass: 65 }), fixed: true },
+      object("tray", "createTray", "tray", 0.06, 0.36, 0, SceneBuild.COUNTER_TOP, { mass: 0.4, wall: 0.004 }),
     ],
   ),
   scene(
@@ -86,8 +91,8 @@ export const SCENES_ACTING: readonly IScene[] = [
       ]),
     ],
     [
-      object("chair", "createSeat", "office", 0, 0),
-      { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736 }), fixed: true },
+      { ...object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
+      { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736, mass: 34 }), fixed: true },
     ],
   ),
   scene(

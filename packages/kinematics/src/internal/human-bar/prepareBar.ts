@@ -1,5 +1,7 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -23,6 +25,7 @@ import { supportTrajectory } from "../human-support/supportTrajectory";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
+import { barArc } from "./barArc";
 import { barArms } from "./barArms";
 import { barFeet } from "./barFeet";
 import { barGrips } from "./barGrips";
@@ -100,6 +103,7 @@ export function prepareBar(
     time: string;
     second: number;
     position: Frame["position"];
+    pivot?: Frame["position"];
     stop: boolean;
     posture: NonNullable<ReturnType<typeof read>>["posture"];
   }[] = [];
@@ -136,7 +140,12 @@ export function prepareBar(
           return fail("support", "A hanging sole has not cleared the floor.", time);
       }
     }
+    let pivot: Frame["position"] | undefined;
     if (grip <= second && second <= release) {
+      // Both wrists must prescribe the same circle centre in world space.
+      const centres = grips.map(({ side, wrist }) => V.subtract(wrist.position,
+        Q.rotateVector(root.rotation, preferred.bones[Index[`${side}LowerArm`]]!.worldPosition)));
+      if (V.equals(centres[0]!, centres[1]!)) pivot = centres[0];
       const fitted = arms.fit(frame, preferred.pose, preferred.bones, row.action);
       if (!fitted.success) return fitted;
       for (const j of fitted.value.joints) {
@@ -147,7 +156,7 @@ export function prepareBar(
       }
     }
     for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
-    keys.push({ time, second, position: frame.position, stop: key?.stop ?? boundaries.has(second), posture });
+    keys.push({ time, second, position: frame.position, pivot, stop: key?.stop ?? boundaries.has(second), posture });
   }
   for (const key of keys) for (const bone of selected) {
     const rest = Rest[bone], joint = entry.get(bone);
@@ -163,11 +172,23 @@ export function prepareBar(
   const path = supportTrajectory(keys, []);
   if (!body || !path || [...body.rates.values()].some((rate) => !(rate <= Number.MAX_VALUE)))
     return fail("timing", "The bar motion cannot be represented on the action clock.");
+  const arcs = keys.slice(1).map((key, i) => barArc(keys[i]!, key));
+  const fallback = path.at;
+  const trajectory = arcs.some(Boolean) ? function arcAt(second: number, left: boolean) {
+    let lo = 0, hi = keys.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (keys[mid]!.second <= second) lo = mid;
+      else hi = mid - 1;
+    }
+    const arc = arcs[lo];
+    return arc && keys[lo]!.second < second ? arc(second) : fallback(second, left);
+  } : fallback;
   return { success: true, value: {
     contacts, footfalls, knots: [...knots.filter((t) => t < cut), cut],
     at(second, left): ITravelPose {
       const sample = body.read(second, left);
-      const { position, velocity } = path.at(second, left);
+      const { position, velocity } = trajectory(second, left);
       const frame: Frame = { position, rotation: root.rotation };
       const loaded = (second > grip || (second === grip && !left)) &&
         (second < release || (second === release && (left || release === end)));

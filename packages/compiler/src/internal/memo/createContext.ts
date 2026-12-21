@@ -12,6 +12,9 @@ import { projectMember } from "./projectMember";
 import { record } from "./record";
 
 export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompilerQueryContext {
+  // The outer operation runs afresh on every request. Only registered
+  // queries retain projections for later verification.
+  const tracking = request.stack.size > 0;
   function check(): void {
     if (request.context !== context) throw new Error("Expired compiler context");
   }
@@ -22,7 +25,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
     const collection: string = collectionKey(type, scope);
     const group: ICollection | undefined = request.forest.collections.get(collection);
     const node: IMember | undefined = group?.members.get(id);
-    record(frame, {
+    if (tracking) record(frame, {
       type: "input", collection, id, path: [], mode: "presence", digest: node && "present",
       revision: group?.revision ?? request.forest.revision, durability: durability(type),
     });
@@ -35,7 +38,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
     check();
     const collection: string = collectionKey(type, scope);
     const group: ICollection | undefined = request.forest.collections.get(collection);
-    record(frame, {
+    if (tracking) record(frame, {
       type: "input", collection, id: undefined, path: [], mode: "index",
       digest: digest([...(group?.members.keys() ?? [])]),
       revision: group?.revision ?? request.forest.revision, durability: durability(type),

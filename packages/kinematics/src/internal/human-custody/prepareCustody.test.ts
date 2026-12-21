@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations as K, AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMoviePerformanceReader as Reader,
@@ -17,12 +18,27 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import { prepareCustody } from "./prepareCustody";
+import { transverseGrip } from "./transverseGrip";
 
 function frame(x: number, y: number, z: number): Frame {
   return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
 
 const origin: Frame = frame(0, 0, 0);
+
+test("a transverse power grip stays tangent to the cylinder for either direction of its axis", () => {
+  const handle = { position: { x: -0.15, y: 0.106, z: 0.31 },
+    rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90) };
+  const radius = 0.0325;
+  for (const sign of [1, -1]) for (const angle of [0, 145, -90]) {
+    const grip = Rigid.prepareRelative(handle)(transverseGrip(handle, 2 * radius, sign, angle));
+    const normal = Q.rotateVector(grip.rotation, { x: 0, y: 1, z: 0 });
+    const shaft = Q.rotateVector(grip.rotation, { x: 0, y: 0, z: 1 });
+    // Two unit quaternion products and a cancellation of the common origin.
+    assert.ok(vclose(shaft, { x: sign, y: 0, z: 0 }, 16 * Number.EPSILON));
+    assert.ok(vclose(grip.position, V.scale(normal, -radius), 16 * Number.EPSILON));
+  }
+});
 const rigs: Rigs = new Map([["a", {
   parents: new Map(), sites: new Map([
     ["gripLeft", { bone: "leftHand" as const, frame: origin }],
@@ -92,6 +108,52 @@ function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Fra
   assert.ok(target);
   return target;
 }
+
+test("a held bearing advances by its tip and loads only after settling", () => {
+  const effector = { type: "held", prop: "box", site: "foot" } as const;
+  function run(share: number, reads: number[], retained: IRetainedProps = props, bodies: Rigs = rigs) {
+    return prepare([action("brace", 0, 3, [{
+      type: "support", props: { ends: "standing", contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector, end: "close", lift: 0.125 },
+        { effector, start: "plant", lift: 0.125, load: { start: "load", share },
+          target: { type: "offset", axes: "world", transform: frame(0, 0, 0.25),
+            of: { type: "site", entity: "box", site: "foot" } } },
+      ] },
+    }, {
+      type: "gripOn", props: { side: "right", time: "close", take: true,
+        target: { type: "site", entity: "box", site: "R" } },
+    }], { close: 1, plant: 2, load: 2.5 })], retained, bodies, reads);
+  }
+  const reads: number[] = [];
+  const result = run(0.25, reads);
+  assert.ok(result.success);
+  const count: number = reads.length;
+  for (const time of [3, 2, 2.75, 1.5, 2.5]) {
+    const point = hand(result.value, "right", time, time === 3).position;
+    // Binary fractional tips and offsets, rigid frame round-off in metres.
+    assert.ok(vclose(point, frame(-0.25, time === 1.5 ? 1.125 : 1, time === 1.5 ? 1.125 : 1.25).position, 1e-12));
+  }
+  assert.equal(reads.length, count);
+  assert.deepEqual(result.value.contacts.filter((c) => c.kind === "grip").map((c) => [c.start, c.end, c.load]),
+    [[1, 2.5, undefined], [2.5, 3, 0.25]]);
+  for (const invalid of [NaN, 0, 1]) assert.ok(!run(invalid, []).success);
+  const bar: IRetainedProps = { ...props, participants: new Map([["box", {
+    subject: "box", frame: frame(0, 1, 1), points: {}, affordances: [{
+      id: "R", kind: "handle", symmetry: "round", aperture: 0.04, extent: null,
+      frame: { translation: frame(-0.25, 0, 0).position, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } },
+    }],
+  }]]) };
+  const bodies: Rigs = new Map([["a", { parents: new Map(), human: true, sites: new Map([
+    ["gripRight", { bone: "rightHand", frame: origin }],
+    ["palmRight", { bone: "rightHand", frame: frame(0, -0.01, 0) }],
+  ]) }]]);
+  const tangent = run(0.25, [], bar, bodies);
+  assert.ok(tangent.success);
+  // The facing palm lies 10 mm above the socket and one radius above the axis.
+  for (const t of [1, 2.75, 1.5])
+    assert.ok(nclose(hand(tangent.value, "right", t).position.y, (t === 1.5 ? 1.125 : 1) + 0.01, 1e-12));
+});
 
 const pickup: IHumanAction = action("take", 0, 2, [{
   type: "gripOn", props: {
@@ -469,4 +531,27 @@ test("hoist admission requires two declared subjects and the specified textile e
   assert.equal(admit([panel]), false);
   assert.equal(admit([pole, { ...panel, soft: { ...panel.soft, staff: "other" } }]), false);
   assert.equal(admit([{ ...pole, subject: undefined }, panel]), false);
+});
+
+test("a resting slab keeps the entered heading at the destination socket without solving again", () => {
+  const mark = { type: "world", transform: { position: frame(0, 0, 2).position,
+    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } } } as const;
+  function deposit(normal: Frame["position"], reads: number[]) {
+    return prepare([pickup, action("put", 2, 5, [{ type: "custodyPlace", props: {
+      prop: "box", side: "right", via: "L", target: { type: "rest", on: mark },
+      freedom: { type: "slab", of: mark, normal },
+      start: "start", time: "settle", end: "end", setback: 0, retreat: 0.25,
+    } }], { settle: 4 })], props, rigs, reads);
+  }
+  const reads: number[] = [];
+  const result = deposit({ x: 0, y: 1, z: 0 }, reads);
+  assert.ok(result.success);
+  const count = reads.length;
+  for (const second of [7, 4, 5, 6, 4.5]) {
+    const pose = result.value.placed("box", { filmSecond: second })!;
+    assert.ok(vclose(pose.position, { x: -0.25, y: 0, z: 2 }, 1e-12));
+    assert.ok(nclose(pose.rotation.w, 1, 1e-12));
+  }
+  assert.equal(reads.length, count);
+  assert.ok(!deposit({ x: 0, y: 0, z: 0 }, []).success);
 });

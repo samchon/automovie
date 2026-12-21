@@ -8,12 +8,12 @@ import type { IAutoMovieGarmentStretchFit } from "@automovie/interface";
  * cause would otherwise lose. The regions keep the report's order.
  */
 export function describeHumanGarmentCoverage(
-  { regions }: IAutoMovieGarmentStretchFit.IReport,
+  { regions, findings = [] }: IAutoMovieGarmentStretchFit.IReport,
 ): string {
-  if (!regions.length) return "no required region";
-  return regions.filter(({ success }) => !success).map(
+  if (!regions.length && !findings.length) return "no required region";
+  return [...findings, ...regions.filter(({ success }) => !success).map(
     ({ name, required, uncovered, unresolved, reason }) => `${name}: ${
       reason ?? `${uncovered.toPrecision(6)} uncovered and ${unresolved.toPrecision(6)} unresolved of ${
         required.toPrecision(6)} m^2`}`,
-  ).join("; ");
+  )].join("; ");
 }

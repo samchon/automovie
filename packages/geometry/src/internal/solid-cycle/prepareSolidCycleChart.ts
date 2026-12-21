@@ -2,6 +2,7 @@ import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import type { ISolidCycleWindingEnd } from "./ISolidCycleWindingEnd";
+import { solidCyclePhaseIndex } from "./solidCyclePhaseIndex";
 import { solidCycleWindingEnd } from "./solidCycleWindingEnd";
 
 /** Cache the chart invariants used by either cycle reader. */
@@ -45,5 +46,5 @@ export function prepareSolidCycleChart(
     ends[k + 4] = a[0];
     ends[k + 5] = end.u - a[0];
   }
-  return { ends };
+  return { ends, candidates: solidCyclePhaseIndex(ends, p) };
 }

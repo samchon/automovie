@@ -5,11 +5,23 @@ import type {
 } from "@automovie/interface";
 
 export interface ITravelClock {
+  /** Ordered local clocks for routes with changes of heading or waypoints. */
+  readonly spans?: readonly ITravelClock[];
+  /** Signed yaw in degrees for two alternating placements about a fixed station. */
+  readonly turn?: number;
+  /** Fraction of a two-step running stride spent on one supporting foot. */
+  readonly duty?: number;
+  /** Direction in the chest frame for a leading step and closing step. */
+  readonly together?: { x: number; z: number };
+  readonly armSwing?: number;
+  readonly elbows?: number;
   readonly entry: IAutoMovieRigidTransform;
   readonly exit: IAutoMovieRigidTransform;
   readonly seconds: number;
   readonly period: number;
   readonly lift: number;
+  /** Peak lift constrained by the measured unloaded ankle at trailing toe-off. */
+  readonly delayedLift?: boolean;
   readonly advance: number;
   // World route stations, before applying the rig's individual ankle offsets.
   readonly footfalls: readonly {

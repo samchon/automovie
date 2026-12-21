@@ -3,7 +3,7 @@ import { nclose } from "@automovie/config";
 
 import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkSection } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieHumanTrunkQuadrant } from "./AutoMovieHumanTrunkQuadrant";
 
@@ -79,6 +79,30 @@ describe("AutoMovieHumanTrunkQuadrant", (): void => {
         const inward: number[] = [20 - jet.point[0]!, -jet.point[1]!];
         assert.ok(jet.curvature[0]! * inward[0]! + jet.curvature[1]! * inward[1]! > 0);
       }
+    }
+  });
+
+  test("evaluates only the two ordinate powers at each chord vertex", (): void => {
+    const section = { ...SECTION, squareFront: 2.35 };
+    const pow = vi.spyOn(AutoMovieGeometryMath, "pow");
+    try {
+      const arc = AutoMovieHumanTrunkQuadrant.arclength(section, "front", 0, 1);
+      assert.equal(pow.mock.calls.length, 2 * 129);
+      let previous = SECTION.front;
+      let lateral = 0;
+      let expected = 0;
+      for (let i = 1; i <= 128; i++) {
+        const zeta = 1 - (1 - i / 128) ** 2;
+        const x = section.middle + (section.front - section.middle) *
+          AutoMovieHumanTrunkQuadrant.quadrant(zeta, section.squareFront)[0];
+        const z = section.width * zeta;
+        expected += Math.hypot(x - previous, z - lateral);
+        previous = x;
+        lateral = z;
+      }
+      assert.equal(arc, expected);
+    } finally {
+      pow.mockRestore();
     }
   });
 

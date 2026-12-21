@@ -16,6 +16,7 @@ export function prepareLines(
 ): (
   movePart: (part: IAutoMovieModelPart, index: number) => IAutoMovieModelPart,
   moveSite: (site: IAutoMovieAffordance) => IAutoMovieAffordance,
+  workingSite?: (site: IAutoMovieAffordance) => IAutoMovieAffordance,
 ) => ILinePose {
   type Line = IAutoMovieCompiledModel.ILine;
   const drawings: Map<string, Line> = new Map();
@@ -29,7 +30,7 @@ export function prepareLines(
     for (const end of [line.from, line.to])
       if (end.overhang !== undefined) grips.set(end.affordance, line);
   }
-  return (movePart, moveSite): ILinePose => {
+  return (movePart, moveSite, workingSite): ILinePose => {
     const resolved: Map<string, IResolvedLine> = new Map();
     const carriers: IAutoMovieModelPart[] = [];
     const contacts: IAutoMovieAffordance[] = [];
@@ -46,7 +47,9 @@ export function prepareLines(
       get affordances(): IAutoMovieAffordance[] {
         frames ??= affordances.map((site: IAutoMovieAffordance, i: number): IAutoMovieAffordance => {
           const line: Line | undefined = grips.get(site.id);
-          const raw: IAutoMovieAffordance = contact(i);
+          // A line fastened to a joint uses its base. The working frame
+          // exposed to the hand also travels relative to that base.
+          const raw: IAutoMovieAffordance = workingSite && site.parts ? workingSite(site) : contact(i);
           return line ? { ...raw, frame: read(line).frames.get(site.id)! } : raw;
         });
         return frames;

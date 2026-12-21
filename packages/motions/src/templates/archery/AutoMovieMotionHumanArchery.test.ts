@@ -92,12 +92,17 @@ const LINE: IAutoMovieMotionFrameTargetAimed = {
 
 /** A hand-held bow fixture with grip, sliding string and nocking point. */
 function bowProp(): Prop {
+  // Match declareHandBow. The upright grip and nock face the string (+Z),
+  // and the slider travels along +Z. Both sites on the moving link are
+  // local to its origin, which already accounts for the brace height.
+  const upright = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
+  const slide = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-90);
   const string: IAutoMovieAffordance = {
     id: "string",
     kind: "slider",
     extent: null,
     travel: 0.55,
-    frame: { translation: { x: 0, y: 0, z: 0.18 }, rotation: IDENTITY, scale: ONE },
+    frame: { translation: ZERO, rotation: slide, scale: ONE },
   };
   const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
     {
@@ -108,7 +113,7 @@ function bowProp(): Prop {
         kind: "handle",
         symmetry: "none",
         extent: null,
-        frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
+        frame: { translation: ZERO, rotation: upright, scale: ONE },
       },
     },
     { id: "string", link: "string", affordance: string },
@@ -120,7 +125,7 @@ function bowProp(): Prop {
         kind: "socket",
         rides: "string",
         extent: null,
-        frame: { translation: { x: 0, y: 0, z: 0.18 }, rotation: IDENTITY, scale: ONE },
+        frame: { translation: ZERO, rotation: upright, scale: ONE },
       },
     },
   ];
@@ -157,6 +162,7 @@ function arrowProp(held: boolean): Prop {
       affordance: {
         id: "nockGrip",
         kind: "handle",
+        grip: "precision",
         symmetry: "round",
         extent: null,
         frame: { translation: { x: 0, y: 0.04, z: 0 }, rotation: IDENTITY, scale: ONE },
@@ -250,6 +256,11 @@ describe("AutoMovieMotionHumanArchery", () => {
     if (!startGrip.success) assert.fail(JSON.stringify(startGrip.errors));
     if (!endGrip.success) assert.fail(JSON.stringify(endGrip.errors));
     assert.ok(endGrip.value.position.y - startGrip.value.position.y >= 0.15);
+    const again = reader.prop("arrow", { filmSecond: gripClosed }, "nockGrip");
+    if (!again.success) assert.fail(JSON.stringify(again.errors));
+    assert.deepEqual(again.value, startGrip.value);
+    assert.ok(reader.contacts.some((item) => item.kind === "grip" && item.part === "rightHand" &&
+      item.counterpart === "arrow" && item.start <= gripClosed && item.end >= drawn));
   });
 
   test("quiverDraw and nock refuse through IAutoMovieResult when required timing evidence is omitted", () => {

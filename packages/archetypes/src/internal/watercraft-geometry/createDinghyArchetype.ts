@@ -185,7 +185,7 @@ export function createDinghyArchetype(
       },
     },
     parts: [
-      declareHullWall<Dimension>("shell", DINGHY_PAINT, [
+      ...declareHullWall<Dimension>("shell", DINGHY_PAINT, [
         stern,
         section(scale(-0.3, length), scale(0.5, beam), -0.2),
         section(scale(0.17, length), scale(0.5, beam), -0.2),

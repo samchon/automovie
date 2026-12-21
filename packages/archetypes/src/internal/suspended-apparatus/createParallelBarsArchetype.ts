@@ -15,16 +15,16 @@ export function createParallelBarsArchetype(
   const size = {
     required: true, unit: "m", minimum: 0, maximum: null, open: "minimum", source: "Measured assembly dimension.",
   } as const;
+  const fixed: Partial<Record<AutoMovieArchetypeParallelBars.Dimension, number>> = {};
+  for (const key of Object.keys(PARALLEL_BARS_UNITS) as AutoMovieArchetypeParallelBars.Dimension[]) {
+    const value: unknown = Reflect.get(params, key);
+    if (typeof value === "number") fixed[key] = value;
+  }
   return declareParallelBars({
     family: "parallelBars",
     units: PARALLEL_BARS_UNITS,
     seed,
-    fixed: {
-      upright: params.upright, spacing: params.spacing, mass: params.mass,
-      ...(params.kind === "dipStation" ? {
-        diameter: params.diameter, length: params.length, height: params.height, posts: params.posts,
-      } : {}),
-    },
+    fixed,
     limits: {
       upright: size, spacing: size,
       mass: { ...size, unit: "kg", source: "Weighed apparatus." },

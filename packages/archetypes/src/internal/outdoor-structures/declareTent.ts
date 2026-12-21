@@ -62,15 +62,16 @@ export function declareTent(
         color,
         shape: {
           type: "plate" as const,
-          width: slab,
-          thickness: ridge,
+          width: ridge,
+          thickness: slab,
+          across: { x: 0, y: 0, z: eave === "max" ? 1 : -1 },
           from: {
             part: "walls",
-            align: { x: eave, y: "max" as const, z: "max" as const },
+            align: { x: eave, y: "max" as const },
           },
           to: {
             part: "walls",
-            align: { y: "max" as const, z: "max" as const },
+            align: { y: "max" as const },
             offset: { y: rise },
           },
           lies: "above" as const,

@@ -164,7 +164,7 @@ const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -173,16 +173,20 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
 
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },
   z: { shares: { forearm: 0.9 } },
+  facing: {
+    y: { x: 0, y: 0, z: -1 },
+    z: { x: 0, y: 1, z: 0 },
+  },
 };
 
 const SELFIE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.4 } },
   y: { metres: 0.15 },
@@ -440,6 +444,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "handle",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.DRINK_USE,
         }),
         act("handToFace", {
@@ -457,6 +466,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           prop: "mugA",
           hand: "right",
           to: ANA_MUG,
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("gestureNod"),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
@@ -476,6 +490,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "handle",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.DRINK_USE,
         }),
         act("handToFace", {
@@ -493,21 +512,30 @@ export const SCENES_DAILY: readonly IScene[] = [
           prop: "mugB",
           hand: "right",
           to: BEN_MUG,
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
-        act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5 }),
+        act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
         act("gestureBeckon"),
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 1.5),
-      object("chairA", "createSeat", "dining", -0.9, 1.5, 90),
-      object("chairB", "createSeat", "dining", 0.9, 1.5, 270),
+      { ...object("table", "createTable", "dining", 0, 1.5, 0, 0, { mass: 34 }), fixed: true },
+      { ...object("chairA", "createSeat", "dining", -0.9, 1.5, 90, 0, { mass: 5 }), fixed: true },
+      { ...object("chairB", "createSeat", "dining", 0.9, 1.5, 270, 0, { mass: 5 }), fixed: true },
       // The +Z lip faces the diner and the +X handle opens to the right.
-      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y),
-      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y),
+      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
+      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
     ],
   ),
   scene(
@@ -582,14 +610,17 @@ export const SCENES_DAILY: readonly IScene[] = [
           effector: { type: "hand", side: "right", surface: "indexTip" },
           mechanism: { type: "press", travel: 0.003 },
           grip: false,
+          reach: 0.35,
+          stroke: 0.15,
+          relax: 0.35,
         }),
       ]),
     ],
     [
       // Deep enough that its front edge, at z 0.4, lies under the keyboard
       // where the seated typist reaches it.
-      object("deskD", "createTable", "desk", -1.2, 0.75, 0, 0, { depth: 0.7 }),
-      object("chairD", "createSeat", "office", -1.2, 0.08),
+      { ...object("deskD", "createTable", "desk", -1.2, 0.75, 0, 0, { depth: 0.7, length: 1.4, mass: 30 }), fixed: true },
+      { ...object("chairD", "createSeat", "office", -1.2, 0.08, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
       // Turned half round, so its typist's +Z side faces the chair.
       object(
         "keyboard",
@@ -599,11 +630,12 @@ export const SCENES_DAILY: readonly IScene[] = [
         0.48,
         180,
         DESK_TOP,
+        { margin: 0.01 },
       ),
-      object("deskE", "createTable", "desk", 1, 0.75),
-      object("chairE", "createSeat", "office", 1, -0.15),
-      object("switch", "createSwitch", "rocker", 2.2, 0, 270),
-      object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP),
+      { ...object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }), fixed: true },
+      { ...object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
+      object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, { size: 0.105, width: 0.04, travel: 0.003, mass: 0.075 }),
+      object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP, { mass: 0.81 }),
     ],
   ),
   scene(
@@ -698,9 +730,10 @@ export const SCENES_DAILY: readonly IScene[] = [
     "smoke",
     [
       person("gus", "m2", 0, 0.12, 0, [
-        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("smoke", {
           approach: 0.45,
+          hold: 1.8,
           recover: 0.45,
           hand: "right",
           prop: "cig",
@@ -709,6 +742,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("gesture", TAP_ASH),
         act("smoke", {
           approach: 0.45,
+          hold: 1.8,
           recover: 0.45,
           hand: "right",
           prop: "cig",
@@ -761,7 +795,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             z: { metres: 0.1 },
           },
         }),
-        act("rest", { left: "pocket", right: "pocket", hold: 0.9 }),
+        act("rest", { left: "pocket", right: "pocket", hold: 0.9, approach: 0.35 }),
         act("look", {
           target: { type: "site", entity: "gus", site: "face" },
           rise: 0.3,
@@ -769,7 +803,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           fall: 0.3,
         }),
         act("gesturePalmsUp"),
-        act("rest", { left: "crossed", right: "crossed", hold: 1.1 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
         act("gestureNod"),
         act("thinking", { hold: 1.1 }),
         act("stand", { hold: 0.75 }),
@@ -783,7 +817,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "cig",
         "createCigarette",
@@ -792,6 +826,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         0.42,
         90,
         SceneBuild.COUNTER_TOP,
+        { length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 },
       ),
     ],
   ),
@@ -823,6 +858,11 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.05,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
         act("photograph", {

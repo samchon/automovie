@@ -11,6 +11,9 @@ export namespace AutoMovieMotionHumanMovingSupport {
     /** Scene subject of the prop already bearing both soles. */
     carrier: string;
 
+    /** Named deck plane for a passenger starting on the carrier. */
+    deck?: string;
+
     /** Ride duration in seconds, fixed and greater than zero. */
     duration: number;
 
@@ -67,7 +70,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
   }
 
   /** Keep both soles on the carrier while leaving the head, hands and trunk turn free. */
-  export function ride({ carrier, duration, sway }: IRide): Play {
+  export function ride({ carrier, deck, duration, sway }: IRide): Play {
     return {
       name: "rideMovingSupport",
       law: {
@@ -80,7 +83,8 @@ export namespace AutoMovieMotionHumanMovingSupport {
           phases: [{ name: "riding", length: duration, fixed: true }],
           names: { end: "rideEnd" },
         },
-        operands: { deck: Base.stand({ on: carrier, ...(sway === undefined ? {} : { sway }) }) },
+        operands: { deck: Base.stand({ on: carrier, ...(deck === undefined ? {} : { deck }),
+          ...(sway === undefined ? {} : { sway }) }) },
         interrupts: {
           rideMovingSupport: [{
             window: { start: "rideEnd", end: 1 }, kind: "redirect", entry: 0, keep: ["stanceFoot"],

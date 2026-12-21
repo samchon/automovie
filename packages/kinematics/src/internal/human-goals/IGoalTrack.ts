@@ -3,12 +3,38 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 export interface IGoalTrack {
+  /** The arm is free outside the stated contact spans. */
+  readonly freeArm?: {
+    /** The held target is fixed in world coordinates. */
+    readonly fixed?: boolean;
+    /** Interpolate the fitted clavicle along with the arm. */
+    readonly collar?: boolean;
+    /** Open the thumb web as the palm approaches an arm. */
+    readonly thumb?: boolean;
+    /** Keep the paired wrists on their shared spatial approach near a clasp. */
+    readonly clasp?: boolean;
+    /** Enter from and return to the preceding hold on the same arm. */
+    readonly guard?: boolean;
+    /** Further contacts separated by unconstrained reaches, in film seconds. */
+    readonly stages?: readonly { readonly start: number; readonly end: number }[];
+    readonly arrival: number;
+    readonly release: number;
+    base(instant: Reader.IInstant): Reader.ISubject | undefined;
+  };
+  /** An unconstrained pickup can travel between two admitted joint poses. */
+  pickup?(second: number, pose: IAutoMoviePose, root: Reader.ISubject["root"]): {
+    pose: IAutoMoviePose; bones: IAutoMovieResolvedBones; goal: IAutoMovieHumanLimbGoal;
+  };
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
+  /** An extended reach solves the shoulder girdle as well as the arm. */
+  readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
   readonly transport?: { readonly prop: string; readonly stop: number };
   /** Release whose incoming derivative requires an interior, unclamped fit. */
@@ -22,5 +48,7 @@ export interface IGoalTrack {
   at(
     instant: Reader.IInstant,
     owner: Reader.ISubject,
-  ): IAutoMovieResult<IAutoMovieHumanLimbGoal | null, IAutoMovieCompilerFinding, null>;
+  ): IAutoMovieResult<(IAutoMovieHumanLimbGoal & {
+    readonly fitted?: { pose: IAutoMoviePose; bones: IAutoMovieResolvedBones };
+  }) | null, IAutoMovieCompilerFinding, null>;
 }

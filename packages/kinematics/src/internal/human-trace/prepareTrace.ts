@@ -10,12 +10,14 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IPreparedTrace } from "./IPreparedTrace";
 import { prepareTracePath } from "./prepareTracePath";
 import { prepareTraceTrack } from "./prepareTraceTrack";
+import type { TraceEntry } from "./TraceEntry";
 
 export { traceSites } from "./traceSites";
 
 export function prepareTrace(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
+  entered: TraceEntry = context.base,
 ): Result<IPreparedTrace, Finding, null> {
   const arms: IGoalTrack[] = [];
   const consumed: Set<IHumanAction.Part> = new Set();
@@ -27,7 +29,7 @@ export function prepareTrace(
       const path = prepareTracePath(row, part.props);
       if (!path.success) return path;
       if (path.value.start > row.interval.end) continue;
-      const track = prepareTraceTrack(context, row, part.props, path.value);
+      const track = prepareTraceTrack(context, row, part.props, path.value, entered);
       if (!track.success) return track;
       arms.push(track.value);
     }

@@ -65,13 +65,11 @@ export function create(
   for (let i: number = 0; range !== undefined && i < n; i++) {
     // The parameter jets are multiplied before the control arithmetic;
     // recheck that actual arithmetic rather than assuming associativity.
-    const inside = (f: number): boolean => {
+    const inside = (m: number, a: number): boolean => {
       for (const sign of [-1, 1]) {
         const neighbour: number = i + sign;
         if (neighbour < 0 || neighbour >= n) continue;
         const h: number = Math.abs(xs[neighbour]! - xs[i]!);
-        const m: number = first[i]! * f;
-        const a: number = second[i]! * f;
         const controls: number[] = [
           ys[i]! + (sign * h * m) / 5,
           ys[i]! + (sign * 2 * h * m) / 5 + (h * (h * a)) / 20,
@@ -91,7 +89,7 @@ export function create(
     // An authored jet is never scaled, so its actual controls alone decide;
     // the quotient bound below can round under one while they lie in range.
     if (authored) {
-      if (!inside(1))
+      if (!inside(first[i]!, second[i]!))
         return refuseGeometry("surface", `source knot ${knots[i]!.site}: authored jet has no admitted range control hull; this sufficient hull refusal does not prove an actual curve violation`);
       continue;
     }
@@ -111,9 +109,16 @@ export function create(
         factor,
         d > 0 ? (maximum - ys[i]!) / d : d < 0 ? (minimum - ys[i]!) / d : 1,
       );
-    for (let step: number = 0; !inside(factor) && step < 64; step++)
+    // A downstream connection can retain this knot as a normalized jet.
+    // Check that round trip too, before the jet becomes immutable.
+    const transferable = (f: number): boolean => {
+      const m: number = first[i]! * f;
+      const a: number = second[i]! * f;
+      return inside(m, a) && inside((m * span) / span, (a * span * span) / span / span);
+    };
+    for (let step: number = 0; !transferable(factor) && step < 64; step++)
       factor = lowerFactor(factor);
-    if (!inside(factor))
+    if (!transferable(factor))
       return refuseGeometry("surface", `source knot ${knots[i]!.site}: parameter jets have no representable in-range control hull within 64 inward binary64 steps`);
     first[i] = first[i]! * factor;
     second[i] = second[i]! * factor;

@@ -121,7 +121,7 @@ function crossbowProp(frame: IAutoMovieRigidTransform, held: boolean): Prop {
         kind: "socket",
         rides: "string",
         extent: null,
-        frame: { translation: { x: 0, y: 0.05, z: 0.7 }, rotation: IDENTITY, scale: ONE },
+        frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
       },
     },
   ];
@@ -161,7 +161,11 @@ function boltProp(): Prop {
         kind: "handle",
         symmetry: "round",
         extent: null,
-        frame: { translation: { x: 0, y: 0.03, z: 0 }, rotation: IDENTITY, scale: ONE },
+        frame: {
+          translation: { x: 0, y: 0.03, z: 0 },
+          rotation: { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 },
+          scale: ONE,
+        },
       },
     },
     {
@@ -191,6 +195,12 @@ function boltProp(): Prop {
 
 const REST_FRAME: IAutoMovieRigidTransform = {
   position: { x: -0.2, y: 0.9, z: 0.1 },
+  rotation: IDENTITY,
+};
+
+/** Crossbow resting ahead of the loader so its nock at local z = 0.7 m lies within arm reach. */
+const LOAD_FRAME: IAutoMovieRigidTransform = {
+  position: { x: -0.2, y: 0.95, z: -0.35 },
   rotation: IDENTITY,
 };
 
@@ -308,7 +318,7 @@ describe("AutoMovieMotionHumanCrossbow", () => {
         setback: 0.04,
         retreat: 0.04,
       })],
-      [crossbowProp(REST_FRAME, false), boltProp()],
+      [{ ...crossbowProp(LOAD_FRAME, false), fixed: true }, boltProp()],
     );
     const placed = cue(reader, "loadBolt", "placed");
     const release = cue(reader, "loadBolt", "release");

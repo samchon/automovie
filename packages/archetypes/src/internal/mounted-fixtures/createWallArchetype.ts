@@ -29,7 +29,8 @@ export function createWallArchetype(
     type: "model", id: params.id ?? "wall", location: params.location,
     name: low ? "low wall" : "wall",
     draw: {
-      family: "wall", units: WALL_UNITS, seed, fixed: params,
+      family: "wall", units: WALL_UNITS, seed,
+      fixed: { height, length, thickness, mass: params.mass, fractureEnergy },
       limits: {
         height: measure, length: measure, thickness: measure,
         mass: { ...measure, unit: "kg", source: "Weigh the intact wall." },

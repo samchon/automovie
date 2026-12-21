@@ -22,9 +22,14 @@ import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSub
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { editNativeSections } from "./capture/editNativeSections";
+import { handSourceFigure } from "./capture/handSourceFigure";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { nativeCapture } from "./capture/nativeCapture";
+import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
+import { registeredCaptureFigure } from "./capture/registeredCaptureFigure";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
@@ -62,10 +67,15 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
  * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
  *
+ * With explicit human parameters, `human@registered` draws the neutral
+ * construction. `human@registered-inputs` also reads its actual section
+ * records and bind paths for the curve/section and bind marks.
+ *
  * `f-average` and `m-average` are generated from parameters alone and draw
  * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.
  * `lash-matrix` measures each drawn lash on the posed lids through blinking,
- * gaze and a turned head.
+ * gaze and a turned head. Their `hand-sources` views draw both arms and
+ * each digit before joining, with the original sections under `curve/section`.
  */
 export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -84,9 +94,38 @@ export function subjects(props?: unknown): Readonly<
     );
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    return commission("human", admission.value.parameters);
+    return {
+      ...commission("human", admission.value.parameters),
+      "human@registered": {
+        create: async () => neutralScene(registeredCaptureFigure(admission.value, false)),
+      },
+      "human@registered-inputs": {
+        create: async () => neutralScene(registeredCaptureFigure(admission.value, true)),
+      },
+    };
   }
+  const native = (person: string) => nativeCapture(person, (reference) => {
+    const { forearmMm: forearm, sections } = (props ?? {}) as { forearmMm?: unknown; sections?: unknown };
+    const fields = sections === undefined ? reference : editNativeSections(reference, sections);
+    if (forearm === undefined) return fields;
+    if (typeof forearm !== "number" || !Number.isFinite(forearm) || forearm <= 0)
+      throw new Error("Expected a positive forearm length in millimetres.");
+    return { ...fields, lengths: { ...fields.lengths, forearm } };
+  });
   return {
+    "f1-registered": {
+      create: async () => neutralScene(native("f1-registered").figure()),
+    },
+    "f1-registered@inputs": {
+      create: async () => neutralScene(native("f1-registered").inputs()),
+    },
+    "f1-registered@body-matrix": {
+      create: async () => {
+        const person = "f1-registered";
+        const { prepared } = bindRegisteredHumanSkin(native(person).construct(), person);
+        return buildPreparedPoseMatrix(person, "body-matrix", prepared, () => {});
+      },
+    },
     ...Object.fromEntries(
       AutoMovieHumanCaptureSubjects.list().map(
         (name: string): [string, IAutoMovieRenderDrawSubject] => [
@@ -97,6 +136,18 @@ export function subjects(props?: unknown): Readonly<
     ),
     ...commission("f-average", F_AVERAGE_PARAMETERS),
     ...commission("m-average", M_AVERAGE_PARAMETERS),
+    "f-average@hand-sources": {
+      create: async () => neutralScene(handSourceFigure("f-average", F_AVERAGE_PARAMETERS)),
+    },
+    "m-average@hand-sources": {
+      create: async () => neutralScene(handSourceFigure("m-average", M_AVERAGE_PARAMETERS)),
+    },
+    "f-average@hand-joined": {
+      create: async () => neutralScene(handSourceFigure("f-average", F_AVERAGE_PARAMETERS, true)),
+    },
+    "m-average@hand-joined": {
+      create: async () => neutralScene(handSourceFigure("m-average", M_AVERAGE_PARAMETERS, true)),
+    },
   };
 }
 
@@ -195,7 +246,12 @@ async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
     AutoMovieHumanCaptureFigure.build({ name });
   if (!built.success) for (const error of built.errors) console.error(error);
   for (const warning of built.warnings ?? []) console.warn(warning);
-  const figure: AutoMovieHumanCaptureFigure.IOutput = built.value;
+  return neutralScene(built.value);
+}
+
+function neutralScene(
+  figure: AutoMovieHumanCaptureFigure.IOutput,
+): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));

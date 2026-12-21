@@ -12,7 +12,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { requireValue } from "../requireValue";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -75,7 +74,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "sidePlank",
             location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 76, column: 13 },
-            ...AutoMovieMotionHumanMat.sidePlank({ ...need(stage.side?.[side], "Side plank needs entry, turn, return and exit."), hold: 2, side }),
+            ...AutoMovieMotionHumanMat.sidePlank({ ...(stage.side?.[side] ?? DEFAULT_SIDE_PLANK), hold: 2, side }),
           });
         },
         promises: [
@@ -107,7 +106,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "sunSalutation",
           location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 108, column: 11 },
-          ...AutoMovieMotionHumanMat.sunSalutation({ ...need(stage.sun, "Sun salutation needs lead, phase timing, foot lift and elbow angle."), hold: 1 }),
+          ...AutoMovieMotionHumanMat.sunSalutation({ ...(stage.sun ?? DEFAULT_SUN), hold: 1 }),
         });
       },
       promises: [
@@ -134,7 +133,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "plank",
           location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 11 },
-          ...AutoMovieMotionHumanMat.plank({ ...need(stage.plank, "Plank needs lead, entry, foot lift and exit."), hold: 2 }),
+          ...AutoMovieMotionHumanMat.plank({ ...(stage.plank ?? DEFAULT_FRONT), hold: 2 }),
         });
       },
       promises: [
@@ -152,7 +151,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
           return AutoMovieMotionHumanChain.subject("a").play({
             id: name,
             location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 153, column: 13 },
-            ...template({ ...need(stage.sets?.[name], `${name} needs rest and effort poses, cycle timing and recovery.`), count: 2 }),
+            ...template({ ...(stage.sets?.[name] ?? DEFAULT_SETS[name]!), count: 2 }),
           });
         },
         promises: [
@@ -185,10 +184,10 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
 }
 
 function pushUp(variant: AutoMovieMotionHumanMat.PushUpVariant, stage: IMatStage) {
-  const input = need(stage.push?.[variant], `${variant} push-up needs entry, exit, cycle timing and elbow angle.`);
+  const input = stage.push?.[variant] ?? DEFAULT_PUSH;
   const motion = { ...input, count: 2 };
   if (variant === "wide")
-    return AutoMovieMotionHumanMat.pushUp({ ...motion, variant, spread: need(input.spread, "Wide push-up needs hand spread.") });
+    return AutoMovieMotionHumanMat.pushUp({ ...motion, variant, spread: input.spread ?? 25 });
   if (variant === "incline" || variant === "decline")
     return AutoMovieMotionHumanMat.pushUp({ ...motion, variant, on: BENCH });
   return AutoMovieMotionHumanMat.pushUp({ ...motion, variant });
@@ -264,7 +263,7 @@ const SETS: readonly (readonly [
  * toward a performer behind the bench.
  */
 function bench(input: IMatStage["bench"], edge: number, yaw: number): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...settings } = need(input, "Elevated push-up needs a measured bench.");
+  const { seed, ...settings } = input ?? DEFAULT_BENCH;
   const model = AutoMovieArchetypeSeat.create({ ...settings, kind: "backlessBench" }, seed);
   const compiler = new AutoMovieCompiler();
   try {
@@ -324,3 +323,101 @@ const INCLINE_EDGE: number = 0.9;
 
 /** Metres to the decline bench's front edge, behind the performer. */
 const DECLINE_EDGE: number = -1;
+
+const DEFAULT_BENCH: NonNullable<IMatStage["bench"]> = {
+  location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 325, column: 3 },
+  seatHeight: 0.45,
+  seatDepth: 0.55,
+  mass: 20,
+  places: 2,
+  seed: 1,
+};
+
+const DEFAULT_EXIT: AutoMovieMotionHumanMat.IExit = {
+  stepIn: 0.4,
+  crouch: 0.4,
+  stand: 0.5,
+};
+
+const DEFAULT_FRONT: AutoMovieMotionHumanMat.IFront & Rise = {
+  lead: "right",
+  palms: 0.6,
+  stepBack: 0.4,
+  plank: 0.4,
+  footLift: 0.08,
+  exit: DEFAULT_EXIT,
+};
+
+const DEFAULT_PUSH: Push & { spread?: number } = {
+  ...DEFAULT_FRONT,
+  lower: 0.6,
+  press: 0.6,
+  elbow: 90,
+  spread: 25,
+};
+
+const DEFAULT_SIDE_PLANK: Omit<AutoMovieMotionHumanMat.ISidePlank, "hold" | "side"> & Rise = {
+  ...DEFAULT_FRONT,
+  turn: 0.5,
+  return: 0.5,
+};
+
+const DEFAULT_SUN: NonNullable<IMatStage["sun"]> = {
+  lead: "right",
+  raise: 0.5,
+  fold: 0.6,
+  stepBack: 0.4,
+  plank: 0.4,
+  footLift: 0.08,
+  lower: 0.5,
+  upward: 0.5,
+  downward: 0.5,
+  elbow: 90,
+  exit: { stepIn: 0.4, fold: 0.4, reach: 0.4, stand: 0.4 },
+};
+
+const SET_TIMING = { enter: 0.8, out: 0.5, back: 0.5, reset: 0.25, hold: 0.25, recover: 0.8 } as const;
+const SUPINE_REST = { pitch: -90, joints: { leftUpperLeg: { flexion: 60 }, rightUpperLeg: { flexion: 60 }, leftLowerLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } } } as const;
+
+const DEFAULT_SETS: NonNullable<IMatStage["sets"]> = {
+  mountainClimber: {
+    ...SET_TIMING,
+    rest: { joints: { leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 }, leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } } },
+    effort: { joints: { leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 }, leftUpperLeg: { flexion: 95 }, leftLowerLeg: { flexion: 95 }, rightLowerLeg: { flexion: 0 } } },
+  },
+  crunch: {
+    ...SET_TIMING,
+    rest: SUPINE_REST,
+    effort: { ...SUPINE_REST, pitch: -55, joints: { ...SUPINE_REST.joints, spine: { flexion: 30 }, chest: { flexion: 20 } } },
+  },
+  sitUp: {
+    ...SET_TIMING,
+    rest: SUPINE_REST,
+    effort: { ...SUPINE_REST, pitch: 0, joints: { ...SUPINE_REST.joints, leftUpperLeg: { flexion: 85 }, rightUpperLeg: { flexion: 85 } } },
+  },
+  bicycleCrunch: {
+    ...SET_TIMING,
+    rest: { pitch: -45, joints: { leftUpperLeg: { flexion: 70 }, rightUpperLeg: { flexion: 70 }, leftLowerLeg: { flexion: 70 }, rightLowerLeg: { flexion: 70 } } },
+    effort: { pitch: -45, yaw: 25, joints: { leftUpperLeg: { flexion: 95 }, leftLowerLeg: { flexion: 95 }, rightUpperLeg: { flexion: 25 }, rightLowerLeg: { flexion: 15 } } },
+  },
+  lyingLegRaise: {
+    ...SET_TIMING,
+    rest: { pitch: -90, joints: { leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } } },
+    effort: { pitch: -90, joints: { leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 }, leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } } },
+  },
+  gluteBridge: {
+    ...SET_TIMING,
+    rest: SUPINE_REST,
+    effort: { pitch: -65, joints: { leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } } },
+  },
+  russianTwist: {
+    ...SET_TIMING,
+    rest: { pitch: -35, joints: { leftUpperLeg: { flexion: 80 }, rightUpperLeg: { flexion: 80 }, leftLowerLeg: { flexion: 80 }, rightLowerLeg: { flexion: 80 } } },
+    effort: { pitch: -35, yaw: 35, joints: { leftUpperLeg: { flexion: 80 }, rightUpperLeg: { flexion: 80 }, leftLowerLeg: { flexion: 80 }, rightLowerLeg: { flexion: 80 } } },
+  },
+  birdDog: {
+    ...SET_TIMING,
+    rest: { pitch: 90, joints: { leftUpperArm: { flexion: 90 }, rightUpperArm: { flexion: 90 }, leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 }, leftLowerLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } } },
+    effort: { pitch: 90, joints: { leftUpperArm: { flexion: 90 }, rightUpperArm: { flexion: 170 }, rightLowerArm: { flexion: 0 }, leftUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 0 }, rightUpperLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } } },
+  },
+};

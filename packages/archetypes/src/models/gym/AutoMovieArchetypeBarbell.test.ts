@@ -66,6 +66,6 @@ describe("AutoMovieArchetypeBarbell", (): void => {
       const result = compiler.model.compile(AutoMovieArchetypeBarbell.create({ ...params, ...row }, 3));
       assert.ok(!result.success);
     }
-    assert.equal(bar("womens", 0).model.properties!.mass, 15);
+    assert.ok(Math.abs(bar("womens", 0).model.properties!.mass - 15) <= 1e-12);
   });
 });

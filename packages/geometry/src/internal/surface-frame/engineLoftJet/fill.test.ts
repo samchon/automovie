@@ -1,6 +1,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import type { IStation } from "./IStation";
 import { fill } from "./fill";
 
@@ -38,6 +39,21 @@ void test("keeps a control already filled", (): void => {
   s.controls!.c[0]![0] = -1;
   fill(s, N, 0);
   assert.equal(s.controls!.c[0]![0], -1);
+});
+
+void test("sparse support and both spline readers choose the same cell just below a knot", () => {
+  // A phase translated by one turn rounds onto the following cell here.
+  // A fresh station leaves every control outside the four-point stencil absent.
+  for (const turns of [0.5 - Number.EPSILON / 4, 1 - Number.EPSILON / 2]) {
+    const phase = turns * (2 * Math.PI);
+    const s = station();
+    fill(s, N, phase);
+    assert.equal(s.filled!.reduce((sum, used) => sum + used, 0), 4);
+    const sparse = s.controls!.c[0]!;
+    const full = values(100, 2 * N);
+    for (const read of [AutoMovieGeometrySplineCurve.evaluate, AutoMovieGeometrySplineCurve.jet])
+      assert.deepEqual(read(sparse, N, phase), read(full, N, phase));
+  }
 });
 
 void test("fills the lift rows with the same value in both blocks", (): void => {

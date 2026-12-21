@@ -56,7 +56,7 @@ export function humanFootSite(
     if (!(length > 0 && Number.isFinite(length)))
       throw new Error("The heel and hallux must define a horizontal axis.");
     const forward: Point = V.scale(axis, 1 / length);
-    const instep: boolean = site.startsWith("instep");
+    const instep: boolean = /^(instep|footTop)/.test(site);
     const normal: Point = { x: 0, y: instep ? 1 : -1, z: 0 };
     const ankle: Point = foot.frame.point(foot.item.center);
     let point: Point;

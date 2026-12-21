@@ -1,5 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryGravity } from "@automovie/geometry";
+import { createProfileCompiler } from "./profileCompiler";
 import type {
   IAutoMovieMotionDefinition,
   IAutoMovieMotionFlightContinuation,
@@ -44,7 +44,7 @@ export function profileCompiledBall(): IProfileEntityPlan {
     ],
     outputs: ["drop", "bounce"],
   };
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     const plan: IAutoMovieMotionPlan = admitted(compiler.motion.program(definition));
     const [incoming, outgoing]: readonly IAutoMovieMotionOutput[] = admitted(plan.bind([

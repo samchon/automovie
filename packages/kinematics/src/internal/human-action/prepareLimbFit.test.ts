@@ -19,10 +19,17 @@ import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { plantPeaks } from "../audit/plantPeaks";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
+import { boundHuman } from "../performance/boundHuman";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { prepareArmPath } from "./prepareArmPath";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { prepareGoalFits } from "./prepareGoalFits";
+import { prepareGripGoals } from "./prepareGripGoals";
 import { prepareHumanTracks } from "./prepareHumanTracks";
 import { prepareLimbFit } from "./prepareLimbFit";
+import { prepareLimbBinder } from "./prepareLimbBinder";
+import { prepareUseHandle } from "../human-custody/prepareUseHandle";
 
 const frame = { position: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const rest: IAutoMoviePose = { skeleton: "walker", root: null, joints: [] };
@@ -46,9 +53,279 @@ function rig(locked = false): IRig {
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
 
-test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {
-  const body: IRig = { ...rig(), human: true };
+test("a held tool unwinds through neutral controls with one FK per random seek", () => {
+  const resolve = rig().resolve!;
+  const key = (twist: number): IAutoMoviePose => ({ ...rest, joints: [
+    { bone: "rightUpperArm", flexion: 0, abduction: 0, twist },
+  ] });
+  let calls = 0;
+  const path = prepareArmPath("right", (pose) => {
+    ++calls;
+    return resolve(pose);
+  }, 0, 1, key(-40), key(-72), undefined, true);
+  assert.equal(calls, 0);
+  const midpoint = AutoMovieHumanoidRestFrame.rightUpperArm?.twist?.neutral ?? 0;
+  for (const [t, expected] of [[1, -72], [0.5, 0.75 * midpoint - 14], [0, -40], [1, -72]] as const)
+    assert.equal(path(t, rest, frame).pose.joints[0]!.twist, expected);
+  assert.equal(calls, 4);
+  assert.ok(path.rates.get("rightUpperArm")! >= 72 * Math.PI / 180);
+});
+
+test("pickup and refits bind each rig and limb only once inside their reader", () => {
+  const base = rig();
+  let accesses = 0;
+  const body = { ...base, get skeleton() { ++accesses; return base.skeleton; } };
+  const bind = prepareLimbBinder();
+  const first = bind(body, "rightArm");
+  assert.ok(first && accesses > 0);
+  const count = accesses;
+  for (let i = 0; i < 100; ++i) assert.equal(bind(body, "rightArm"), first);
+  assert.equal(accesses, count);
+  assert.notEqual(bind(body, "rightLeg"), first);
+  assert.notEqual(bind(base, "rightArm"), first);
+  assert.notEqual(prepareLimbBinder()(body, "rightArm"), first);
+});
+
+test("a use fitted at closure retains its tangent and removes the second pickup solve", () => {
+  const body = rig();
   const bones = body.resolve!(rest);
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones, frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: frame.rotation };
+  const grip = { ...origin, position: { x: -0.07, y: 0, z: 0 } };
+  const tip = { ...origin, position: { x: 0.1, y: 0, z: 0 } };
+  const target = Rigid.prepareCompose(frame)(Rigid.prepareCompose(Rigid.bone(bones[Index.rightHand]!))(grip));
+  const attachment = { position: { x: 0, y: 0.01, z: 0 },
+    rotation: { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 } };
+  const entry = Rigid.prepareParent(attachment)(target);
+  const use = { tip: "tip", line: "square" } as const;
+  let resolutions = 0;
+  const actor: IRig = { ...body, sites: new Map([["gripRight", { bone: "rightHand", frame: grip }]]),
+    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const select = (placement: typeof frame, working: typeof frame | undefined) =>
+    prepareUseHandle(actor, subject, "right", "take", placement, origin, grip, working, use, "half", 0.02);
+  assert.ok(!select(entry, undefined).success && !select(entry, origin).success);
+  assert.ok(!select({ ...entry, position: { ...entry.position, y: 10 } }, tip).success);
+  assert.equal(resolutions, 0);
+  const result = select(entry, tip);
+  assert.ok(result.success, JSON.stringify(result));
+  assert.deepEqual(result.value.handle, attachment);
+  const before = resolutions;
+  const goals = prepareGripGoals([{ performer: "a", action: "take", side: "right", start: 0, end: 1,
+    pickup: { opening: subject, closure: subject, fitted: result.value.pose },
+    at() { return assert.fail("the admitted closure must not be fitted again"); },
+  }], new Map([["a", { ...actor, human: true }]]));
+  assert.ok(goals.success && goals.value[0]!.pickup);
+  assert.equal(resolutions, before);
+
+  // An axial tool held at full reach cannot take a transverse grip.
+  // The wrist must already coincide with the entered wrist at closure.
+  const axial = { position: attachment.position, rotation: { x: 1, y: 0, z: 0, w: 0 } };
+  const bench = Rigid.prepareParent(axial)(target);
+  const driver = prepareUseHandle(actor, subject, "right", "take", bench, origin, grip, tip,
+    { tip: "tip", line: "forearm" }, "round", 0.02);
+  assert.ok(driver.success, JSON.stringify(driver));
+  assert.deepEqual(driver.value.handle, axial);
+});
+
+test("a lifted sphere uses one FK per free transfer seek and retains the rigid lift and tail", () => {
+  const body = rig();
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const closure: IAutoMoviePose = { ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] };
+  let resolutions = 0;
+  const actor: IRig = { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame }]]),
+    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const rigs = new Map([["a", actor]]);
+  const goals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3,
+    carry: { start: 1, end: 2, opening: rest, closure }, transport: { prop: "sphere", stop: 2 },
+    at() { assert.fail("the rigid path must not be sampled during free transport"); },
+  }], rigs);
+  assert.ok(goals.success);
+  assert.deepEqual(goals.value.map((g) => [g.start, g.end, !!g.pickup]),
+    [[0, 1, false], [1, 2, true], [2, 3, false]]);
+  const fits = prepareGoalFits(goals.value, rigs, 3);
+  assert.ok(fits.success);
+  const before = resolutions;
+  for (const filmSecond of [1.5, 1.25, 1.75, 1.5]) {
+    const result = fits.value.get("a")!({ filmSecond }, subject);
+    assert.ok(result.success);
+    assert.equal(result.value.limbs[0]!.limits.length, 0);
+    assert.ok(result.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
+  }
+  assert.equal(resolutions - before, 4);
+});
+
+test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {
+  const body = rig();
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const hand = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] })[Index.rightHand]!;
+  const grip = { position: { x: -0.07, y: 0, z: 0 }, rotation: frame.rotation };
+  const target = Rigid.prepareCompose(frame)(Rigid.prepareCompose({
+    position: hand.worldPosition, rotation: hand.worldRotation,
+  })(grip));
+  let resolutions = 0, reads = 0;
+  const actor: IRig = { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame: grip }]]),
+    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const rigs = new Map([["a", actor]]);
+  const goals = prepareGripGoals([{ performer: "a", action: "take", side: "right", start: 0, end: 1,
+    pickup: { opening: subject, closure: subject }, at(instant) {
+      ++reads;
+      assert.equal(instant.filmSecond, 1);
+      return target;
+    } }], rigs);
+  assert.ok(goals.success && goals.value[0]!.pickup);
+  const fits = prepareGoalFits(goals.value, rigs, 1);
+  assert.ok(fits.success);
+  const apply = fits.value.get("a")!;
+  const before = resolutions;
+  for (const filmSecond of [0.5, 0.1, 0.9, 0.5]) {
+    const result = apply({ filmSecond }, subject);
+    assert.ok(result.success, JSON.stringify(result.value?.limbs));
+    assert.equal(result.value.limbs[0]!.limits.length, 0);
+    if (filmSecond === 0.5) {
+      const elbow = result.value.motion!.pose.joints.find((joint) => joint.bone === "rightLowerArm")!;
+      assert.ok(Math.abs(elbow.flexion! - 45) < 1e-8);
+    }
+  }
+  assert.equal(resolutions - before, 4);
+  assert.equal(reads, 1);
+  const close = apply({ filmSecond: 1 }, subject);
+  assert.ok(close.success);
+  assert.equal(reads, 2);
+  assert.ok(close.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
+});
+
+test("free reach and return fit only their contact boundaries and retain the live hold", () => {
+  const body = rig();
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const bones = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] });
+  const wrist = Rigid.prepareCompose(frame)(Rigid.bone(bones[Index.rightHand]!));
+  const bend = Rigid.preparePoint(frame)(bones[Index.rightLowerArm]!.worldPosition);
+  let resolutions = 0, reads = 0;
+  const actor: IRig = { ...body, human: true, resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const fits = prepareGoalFits([{
+    performer: "a", action: "reach", limb: "rightArm", start: 0, end: 3,
+    freeArm: { arrival: 1, release: 2, base: () => subject },
+    at(instant) {
+      ++reads;
+      assert.ok(instant.filmSecond >= 1 && instant.filmSecond <= 2);
+      return { success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } };
+    },
+  }], new Map([["a", actor]]), 3);
+  assert.ok(fits.success);
+  const apply = fits.value.get("a")!;
+  const before = resolutions;
+  for (const filmSecond of [0.0001, 2.9999, 2.5, 0.5]) {
+    const result = apply({ filmSecond }, subject);
+    assert.ok(result.success);
+    const arm = result.value.motion!.pose.joints.find((joint) => joint.bone === "rightLowerArm")!;
+    assert.ok(Math.abs(arm.flexion! - (filmSecond % 1 === 0.5 ? 45 : 0)) < 1e-8);
+  }
+  assert.equal(resolutions - before, 4);
+  assert.equal(reads, 2);
+  for (const filmSecond of [1, 1.5, 2]) assert.ok(apply({ filmSecond }, subject).success);
+  assert.equal(reads, 5);
+  assert.equal(apply.spans, undefined);
+
+  const repeated = prepareGoalFits([0, 3].map((start): IGoalTrack => ({
+    performer: "a", action: "reach", limb: "rightArm", start, end: start + 3,
+    freeArm: { arrival: start + 1, release: start + 2, base: () => subject, fixed: true },
+    at: () => ({ success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } }),
+  })), new Map([["a", actor]]), 6);
+  assert.ok(repeated.success);
+  assert.deepEqual(repeated.value.get("a")!.spans?.map((span) => [span.start, span.end]),
+    [[0, 1], [2, 3], [3, 4], [5, 6]]);
+
+  const spatial: number[] = [];
+  const paired = prepareGoalFits([{
+    performer: "a", action: "clasp", limb: "rightArm", start: 0, end: 3,
+    freeArm: { arrival: 1, release: 2, clasp: true, base: () => subject },
+    at({ filmSecond }) {
+      spatial.push(filmSecond);
+      return { success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } };
+    },
+  }], new Map([["a", actor]]), 3);
+  assert.ok(paired.success);
+  const clasp = paired.value.get("a")!;
+  const count = resolutions;
+  for (const filmSecond of [2.75, 0.25, 0, 3, 0.25]) assert.ok(clasp({ filmSecond }, subject).success);
+  assert.equal(resolutions - count, 5);
+  assert.deepEqual(spatial, [0.5, 2.5]);
+  for (const filmSecond of [0.75, 1.5, 2.25]) assert.ok(clasp({ filmSecond }, subject).success);
+  assert.deepEqual(spatial, [0.5, 2.5, 0.75, 1.5, 2.25]);
+});
+
+test("a fixed hand offer bounds the reach and return and leaves a stationary hold", () => {
+  const body: IRig = { ...rig(), human: true, geometry: { joints: [], segments: [] } };
+  const bones = body.resolve!(rest);
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones, frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const world = Rigid.prepareCompose(frame);
+  const raised = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 0 },
+  ] });
+  const wrist = world(Rigid.bone(raised[Index.rightHand]!));
+  const bend = world(Rigid.bone(raised[Index.rightLowerArm]!)).position;
+  const interval = { start: 0, end: 3 };
+  const fits = prepareGoalFits([{
+    ...interval, performer: "a", action: "offer", limb: "rightArm",
+    freeArm: { arrival: 1, release: 2, base: () => subject, fixed: true },
+    at: () => ({ success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } }),
+  }], new Map([["a", body]]), 3);
+  assert.ok(fits.success);
+  const apply = fits.value.get("a")!;
+  const plan = prepareRootTracks(subject, [{
+    id: "palm", partId: "rightHand", entryId: "a", anchored: false, material: null,
+    geometry: { kind: "sphere", radius: 0.05 }, frame: world(Rigid.bone(bones[Index.rightHand]!)),
+    bounds: { min: frame.position, max: frame.position },
+  }], [], interval, [], body);
+  assert.equal(boundHuman(plan, body, (instant, owner) => apply(instant, owner), interval), null);
+  const bound = boundHuman(plan, body, apply, interval);
+  assert.ok(bound);
+  assert.deepEqual(bound.boundaries.map((b) => b.filmSecond), [0, 1, 2, 3]);
+  assert.equal(bound.pieces[1]!.maximumSpeed, 0);
+  for (const [i, piece] of bound.pieces.entries()) {
+    let previous = plan.sample({ filmSecond: i }, undefined, apply).shapes[0]!.frame.position;
+    for (let j = 1; j <= 32; ++j) {
+      const point = plan.sample({ filmSecond: i + j / 32 }, undefined, apply).shapes[0]!.frame.position;
+      assert.ok(32 * Math.hypot(point.x - previous.x, point.y - previous.y, point.z - previous.z) <= piece.maximumSpeed!);
+      previous = point;
+    }
+  }
+});
+
+test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {
+  const base: IRig = rig();
+  const bones = base.resolve!(rest);
+  let resolutions: number = 0;
+  const body: IRig = { ...base, human: true, resolve(pose) {
+    ++resolutions;
+    return base.resolve!(pose);
+  } };
   const world = Rigid.preparePoint(frame);
   const solve = prepareLimbFit(body, "rightLeg")!;
   const foot = bones[Index.rightFoot]!;
@@ -57,6 +334,8 @@ test("a straight supporting leg preserves the foot attitude despite a lateral kn
     bend: world({ ...foot.worldPosition, x: -1 }),
   }, "side-step");
   assert.ok(result.success, JSON.stringify(result.value?.observation));
+  assert.equal(resolutions, 0);
+  assert.equal(result.value.bones, bones);
   assert.ok(result.value.observation.positionErrorMetres < 1e-12);
   assert.ok(result.value.observation.orientationErrorDegrees! <= 0.01);
   assert.deepEqual(result.value.observation.limits, []);
@@ -78,6 +357,16 @@ test("a reachable grip swivels away from a pole that would overbend the wrist", 
   assert.ok(result.value.observation.positionErrorMetres < 1e-12);
   assert.ok(result.value.observation.orientationErrorDegrees! <= 0.01);
   assert.deepEqual(result.value.observation.limits, []);
+  const goal = { point: world(hand.worldPosition), rotation: hand.worldRotation, reach: "exact" as const,
+    bend: world({ ...hand.worldPosition, x: 0 }) };
+  const cold = prepareLimbFit(body, "rightArm")!(frame, rest, body.resolve!(rest), goal, "grasp");
+  result.value.pose.joints[0]!.flexion = -1;
+  assert.deepEqual(solve(frame, rest, body.resolve!(rest), goal, "grasp"), cold);
+  // Sharing the swivel does not discharge a new material obligation.
+  const invalid = solve(frame, rest, body.resolve!(rest), { ...goal,
+    limits: [{ contact: frame.position, bound: -1 }] }, "grasp");
+  assert.ok(!invalid.success);
+  assert.deepEqual(solve(frame, rest, body.resolve!(rest), goal, "grasp"), cold);
 });
 
 test("an exact straight entry reuses displayed bones and checks contact without inventing a bend plane", () => {
@@ -187,6 +476,14 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
   assert.deepEqual(contacts.map(({ part, start, end }) => [part, start, end]), [
     ["leftFoot", 0.4, 0.5], ["rightFoot", 0.4, 1], ["leftFoot", 0.9, 1.5], ["rightFoot", 1.4, 1.9],
   ]);
+  const hold = prepareHumanTracks(subject, body, [{ row, parts: [part], travel: planned.value }, {
+    row: { ...row, action: "hold", entry: 1.9, interval: { start: 1.9, end: 2.9 },
+      instants: [{ name: "start", filmSecond: 1.9 }, { name: "end", filmSecond: 2.9 }] },
+    parts: [{ type: "entered", props: { require: { planted: ["left", "right"] } } }],
+  }]);
+  assert.ok(hold.success);
+  assert.deepEqual(hold.value.contacts.slice(contacts.length).map(({ part, start, end }) => [part, start, end]),
+    [["rightFoot", 1.9, 2.9], ["leftFoot", 1.9, 2.9]]);
   const cut = prepareHumanTracks(subject, body, [{ row: { ...row, interval: { start: 0.4, end: 1.2 } },
     parts: [part], travel: planned.value }]);
   assert.ok(cut.success);

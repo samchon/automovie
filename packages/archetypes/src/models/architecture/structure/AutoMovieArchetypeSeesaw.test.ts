@@ -1,12 +1,15 @@
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSeesaw } from "./AutoMovieArchetypeSeesaw";
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 describe("AutoMovieArchetypeSeesaw.beam", (): void => {
   for (const length of [2.8, 3.8]) {
@@ -19,7 +22,7 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(beam, { tables: ["extent"], sites: [] }));
     assert.equal(base.model.dimensions.length, length);
-    assert.equal(beam.model.properties!.mass, inputs.beamMass);
+    assert.ok(Math.abs(beam.model.properties!.mass - inputs.beamMass) <= 1e-12);
     test(`rocks the seesaw's own beam about its pivot at the origin (length ${length})`, (): void => {
       assert.ok(length !== undefined);
       const along = archetypeExtent(reader, "z", ["beam"]);

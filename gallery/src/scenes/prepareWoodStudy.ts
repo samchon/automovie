@@ -116,14 +116,24 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
     plants: study.plants.map(
       (plant: IWoodStudy.IPlant): prepareWoodStudy.IObject => ({
         id: plant.id,
-        model: ArchetypeRegistry.build(plant.producer, { id: plant.id }, plant.seed),
+        model: ArchetypeRegistry.build(
+          plant.producer,
+          plant.producer === "createFlower" ? { id: plant.id, mass: 0.00213 } : { id: plant.id },
+          plant.seed,
+        ),
         transform: place(plant, { x: 0, y: 1, z: 0 }, 0),
       }),
     ),
     rocks: study.rocks.map((rock: IWoodStudy.IRock): prepareWoodStudy.IObject => {
       const model: SceneArchetype.Model = ArchetypeRegistry.build(
         "createRock",
-        { id: rock.id, kind: "boulder", diameter: rock.diameter },
+        {
+          id: rock.id,
+          kind: "boulder",
+          diameter: rock.diameter,
+          form: "irregular",
+          outline: rock.seed.toString(16).padStart(16, "0"),
+        },
         rock.seed,
       );
       const height: number = model.affordance("top").frame.translation.y;

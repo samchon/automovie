@@ -23,6 +23,7 @@ export function preparePaths(
   reader: Reader,
   request: Pick<IAutoMovieCompilerRequest, "model" | "environment"> | undefined,
   releases: ReadonlyMap<string, Parameters<typeof prepareLaunch>[0]>,
+  relays: readonly Parameters<typeof prepareLaunch>[0][] = [],
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
   interface IPath {
     readonly prop: string;
@@ -41,7 +42,7 @@ export function preparePaths(
   const paths: IPath[] = [];
   const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number; dragSpeedBound?: number }>();
   const errors: IAutoMovieCompilerFinding[] = [];
-  for (const release of releases.values()) {
+  for (const release of relays.length ? [...releases.values(), ...relays] : releases.values()) {
     const { prop, row, time } = release;
     const { performer, action, occurrence } = row;
     const retained = bodies?.get(prop);
@@ -82,13 +83,30 @@ export function preparePaths(
       if (caught !== undefined)
         return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
           "More than one receiver claims this flight.");
-      if (!sameRelease(intercept.release, event, launch.value))
+      if (intercept.release && !sameRelease(intercept.release, event, launch.value))
         return motionFailure("motion.intercept", "timing", prop, "a stable release before reception",
           "The full performance changed the launch used by the receiver.");
+      if (!intercept.release) {
+        const { after } = intercept.part.props;
+        if (typeof after !== "number" || !(after > 0) || time + after !== intercept.clock.caught)
+          return motionFailure("motion.intercept", "timing", prop, "the named release plus the meeting delay",
+            "The placed catch disagrees with the launch time.", ["after"]);
+      }
       if (body.value.body?.drag && typeof intercept.part.props.after !== "number")
         return motionFailure("motion.intercept", "service", prop, "a timed reception under drag",
           "The crossing clock assumes constant horizontal velocity.", ["after"]);
       caught = intercept.clock.caught;
+    }
+    // Stop at an authored strike as well. The incoming left limit
+    // supplies the measured ball frame for the next launch.
+    for (const action of timing.humans ?? []) for (const part of action.parts) {
+      if (part.type !== "custodyStrike" || part.props.prop !== prop || action.row === row) continue;
+      const hit = action.row.instants.find((mark) => mark.name === part.props.time)?.filmSecond;
+      if (hit === undefined || hit <= time || hit > action.row.interval.end || hit >= timing.interval.end) continue;
+      if (caught !== undefined)
+        return motionFailure("motion.flight", "conflict", prop, "one terminal contact per flight",
+          "A strike competes with another claim on the incoming ball.");
+      caught = hit;
     }
     // The left limit at catch is the last incoming sample. Searching the
     // uncut leg could invent a later landing on an already captured ball.

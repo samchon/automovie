@@ -1,14 +1,18 @@
 import type {
   AutoMovieHumanSide,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 export interface IArmTrack {
+  /** The free hand has no prescribed path before it takes a stationary prop. */
+  readonly pickup?: { opening: Reader.ISubject; closure: Reader.ISubject; fitted?: IAutoMoviePose };
+  readonly carry?: { start: number; end: number; opening: IAutoMoviePose; closure: IAutoMoviePose };
   readonly follows?: AutoMovieHumanSide;
   readonly station?: string;
   readonly site?: "palm";
-  bend?(instant: Reader.IInstant, owner: Reader.ISubject): Frame["position"] | undefined;
+  bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
   readonly transport?: { readonly prop: string; readonly stop: number };
   readonly performer: string;
   readonly side: AutoMovieHumanSide;

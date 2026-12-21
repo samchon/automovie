@@ -3,23 +3,30 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { boundHuman } from "../performance/boundHuman";
+import { prepareRootTracks } from "../performance/prepareRootTracks";
 import type { IRig } from "../performance/retainedRigs";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelPose } from "./ITravelPose";
 import { prepareTravelClock } from "./prepareTravelClock";
 import { prepareTravelTrack } from "./prepareTravelTrack";
+import { prepareWindowTravel } from "./prepareWindowTravel";
 
 const entry: IAutoMovieRigidTransform = {
   position: { x: 2, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -64,6 +71,36 @@ function rig(measure: () => void): IRig {
   };
 }
 
+test("a delayed route and in-place turn bind one rest pose apiece for arbitrary seeks", () => {
+  const measure = { hipHeight: 0.9, thigh: 0.4, shank: 0.4 };
+  const phases = (seconds: number) => ({ seconds: 2 + seconds, spans: [2, seconds], events: [],
+    instants: [{ name: "move", filmSecond: 2 }, { name: "hold", filmSecond: 2 + seconds }] });
+  const walk = { type: "stepLocomote", props: { mode: "walk", start: "move", end: "hold",
+    path: [{ x: 2.762, y: 1, z: 1.524 }] } } as const;
+  const turn = { type: "travel", props: { target: { type: "root" }, arrivalFacing: { type: "yaw", yaw: 90 },
+    start: "move", end: "hold" } } as const;
+  let reads = 0;
+  for (const [part, seconds] of [[walk, 10], [turn, 0.8]] as const) {
+    const plan = prepareWindowTravel(part, phases(seconds), entry, measure);
+    assert.ok(plan.success);
+    const { clock } = plan.value;
+    assert.equal(clock.seconds, (2 + seconds) - 2);
+    assert.equal(clock.footfalls.at(-1)?.time, clock.seconds);
+    assert.deepEqual(clock.exit.position, part === walk ? walk.props.path[0] : entry.position);
+    const bound = prepareTravelTrack(clock, rig(() => ++reads));
+    assert.ok(bound.success);
+    for (let i = 128; i >= 0; --i) {
+      const pose = bound.value.at(i * clock.seconds / 128);
+      assert.equal(pose.root.position.x, bound.value.at(i * clock.seconds / 128).root.position.x);
+    }
+  }
+  assert.equal(reads, 2);
+  assert.equal(prepareWindowTravel(walk, phases(0.05), entry, measure).success, false);
+  assert.equal(prepareWindowTravel(turn, phases(0), entry, measure).success, false);
+  assert.equal(prepareWindowTravel({ ...walk, props: { ...walk.props, mode: "hop" } },
+    phases(10), entry, measure).success, false);
+});
+
 test("seek order preserves measured planted ankles and the closing footfall", () => {
   let reads: number = 0;
   const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(plan(0.6, steps), rig(() => ++reads));
@@ -97,6 +134,43 @@ test("seek order preserves measured planted ankles and the closing footfall", ()
   assert.equal(reads, 1);
 });
 
+test("open walk enclosures keep the interior pelvis drop and ankle lift across a cropped interval", () => {
+  const body: IRig = { ...rig(() => {}), geometry: { joints: [], segments: [], collisionExclusions: [] } };
+  const owner: Reader.ISubject = {
+    id: "a", root: entry, motion: null, placement: null, frames: [], velocity: null, angularVelocity: null,
+    bones: body.resolve!({ skeleton: "walker", joints: [], root: null }), clinical: null, polygon: null,
+    limbs: [], travel: [], layers: [], bindings: [], surfaces: [], coverage: null,
+  };
+  const travel = plan(0.6, steps);
+  const interval = { start: 0, end: travel.seconds };
+  const tracks = prepareHumanTracks(owner, body, [{ travel, row: {
+    performer: "a", action: "walk", program: "walk", role: null, overlay: null,
+    occurrence: { root: "walk", path: [], iterations: [] }, entry: 0, interval, requested: undefined,
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], decisive: null, instants: [], events: [],
+  }, parts: [{ type: "travel", props: { target: { type: "world", transform: travel.exit },
+    start: "start", end: "end", arrivalFacing: "path", gait: {} } }] }]);
+  assert.ok(tracks.success);
+  const solids = [["hips", 2, 1.9], ["leftFoot", 2.1, 1.1]] as const;
+  const root = prepareRootTracks(owner, solids.map(([partId, x, y]) => ({
+    id: partId, entryId: "a", partId, material: null, anchored: false,
+    geometry: { kind: "sphere", radius: 0.01 }, frame: { ...entry, position: { x, y, z: 0 } },
+    bounds: { min: { x: x - 0.01, y: y - 0.01, z: -0.01 }, max: { x: x + 0.01, y: y + 0.01, z: 0.01 } },
+  })), [], interval, [], body, tracks.value);
+  for (const window of [interval, { start: 0.16, end: 1.35 }]) {
+    const bound = boundHuman(root, body, undefined, window);
+    assert.ok(bound && bound.maximumSpeed === null);
+    for (const filmSecond of [1.3, 0.5, 0.3, 0.8]) {
+      const sample = root.sample({ filmSecond });
+      assert.equal(sample.errors?.length ?? 0, 0);
+      for (const shape of sample.shapes) {
+        const box = bound.pieces.find((piece) => piece.shape === shape.id)!.bounds;
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(box.min[axis] <= shape.bounds.min[axis] && box.max[axis] >= shape.bounds.max[axis]);
+      }
+    }
+  }
+});
+
 test("a full-period swing changes support at the exact contact without losing the planted endpoint", () => {
   const clock: ITravelClock = plan(0.25, { ...steps, swing: 1, lead: "right" });
   const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(clock, rig(() => {}));
@@ -128,6 +202,126 @@ test("the mid-foot root stays inside both reach spheres and reports its displaye
   for (const axis of ["y", "z"] as const)
     assert.ok(nclose(pose.velocity[axis],
       (after.root.position[axis] - before.root.position[axis]) / 2e-6, 1e-9));
+});
+
+test("generated flat steps keep the unloaded ankle in range and transfer only after clearance", () => {
+  const planned = prepareTravelClock({
+    entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+    part: { type: "travel", props: {
+      start: "start", end: "end", arrivalFacing: "path",
+      target: { type: "world", transform: { ...entry, position: { ...entry.position, z: 4 } } },
+    } },
+  });
+  assert.ok(planned.success && planned.value.delayedLift);
+  let reads = 0;
+  const result = prepareTravelTrack(planned.value, rig(() => ++reads));
+  assert.ok(result.success);
+  for (const { side, leave, time } of planned.value.footfalls) {
+    const key = side === "left" ? "leftLeg" : "rightLeg";
+    const from = result.value.at(leave).limbs[key]!.point;
+    const to = result.value.at(time).limbs[key]!.point;
+    for (let i = 1; i < 100; ++i) {
+      const pose = result.value.at(leave + (time - leave) * i / 100);
+      const point = pose.limbs[key]!.point;
+      if (point.y - from.y <= FOOT_BEARING)
+        assert.ok(point.z === from.z || point.z === to.z);
+      const x = pose.root.position.z - point.z;
+      const y = pose.root.position.y + 0.9 - point.y;
+      const r = Math.hypot(x, y);
+      const shank = side === "left" ? 0.4 : 0.42;
+      const angle = Math.atan2(x, y) + Math.acos(Math.min(1, (r * r + shank * shank - 0.16) / (2 * r * shank)));
+      assert.ok(angle <= 20 * Math.PI / 180, String(angle));
+    }
+  }
+  assert.equal(reads, 1);
+});
+
+test("one measured rig binds a waypoint, two turns and opposed arm swing for arbitrary seeks", () => {
+  const middle = { ...entry, position: { ...entry.position, z: 2 } };
+  const end = { ...entry, position: { ...middle.position, x: 4 } };
+  const plan = prepareTravelClock({
+    entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+    part: { type: "travel", props: { start: "start", end: "end", arrivalFacing: "entry",
+      armSwing: 0.8, via: [{ type: "world", transform: middle }],
+      target: { type: "world", transform: end } } },
+  });
+  assert.ok(plan.success && plan.value.spans);
+  let reads = 0;
+  const track = prepareTravelTrack(plan.value, rig(() => ++reads));
+  assert.ok(track.success);
+  const { at, footfalls } = track.value;
+  assert.deepEqual(at(plan.value.seconds).root, end);
+  assert.deepEqual(at(plan.value.spans[0]!.seconds).root, middle);
+  assert.deepEqual(at(footfalls[0]!.time).joints.map((j) => j.flexion), [12, -12]);
+  for (const [i, step] of plan.value.footfalls.entries()) {
+    const leg = step.side === "left" ? "leftLeg" : "rightLeg";
+    const stance = step.side === "left" ? "rightLeg" : "leftLeg";
+    const fixed = at(step.leave).limbs[stance]!.point;
+    const foot = at(step.time).limbs[leg]!;
+    assert.ok(foot.planted && foot.contact);
+    assert.ok(vclose(V.add(foot.point, foot.contact), footfalls[i]!.point, rounding));
+    for (let j = 32; j >= 0; --j) {
+      const pose = at(step.leave + (step.time - step.leave) * j / 32);
+      assert.ok(vclose(pose.limbs[stance]!.point, fixed, rounding));
+    }
+  }
+  assert.equal(reads, 1);
+});
+
+test("fixed-facing walkers open toward the route and close each pair without crossing their feet", () => {
+  for (const sign of [-1, 1]) {
+    const destination = { ...entry.position, x: entry.position.x + sign * 1.25, z: -0.15 };
+    const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+      part: { type: "travel", props: { start: "start", end: "end", facing: "entry",
+        target: { type: "world", transform: { ...entry, position: destination } } } } });
+    assert.ok(plan.success);
+    let reads = 0;
+    const track = prepareTravelTrack(plan.value, rig(() => ++reads));
+    assert.ok(track.success);
+    const { footfalls, seconds } = plan.value;
+    assert.ok(footfalls.length >= 4);
+    for (let i = 0; i < footfalls.length; i += 2) {
+      assert.equal(footfalls[i]!.side, sign > 0 ? "left" : "right");
+      assert.deepEqual(footfalls[i]!.point, footfalls[i + 1]!.point);
+    }
+    for (let i = 256; i >= 0; --i) {
+      const pose: ITravelPose = track.value.at(seconds * i / 256);
+      assert.deepEqual(pose.root.rotation, entry.rotation);
+      assert.ok(pose.limbs.leftLeg!.point.x > pose.limbs.rightLeg!.point.x);
+    }
+    assert.ok(vclose(track.value.at(seconds).root.position, destination, rounding));
+    assert.equal(reads, 1);
+  }
+});
+
+test("each running stance gives way to projectile flight without stepping through earlier samples", () => {
+  for (const [pace, duty] of [["jog", 0.4], ["run", 0.35], ["sprint", 0.25]] as const) {
+    const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+      part: { type: "travel", props: { start: "start", end: "end", pace, arrivalFacing: "path",
+        target: { type: "world", transform: { ...entry, position: { ...entry.position, z: 4 } } } } } });
+    assert.ok(plan.success);
+    let reads = 0;
+    const track = prepareTravelTrack(plan.value, rig(() => ++reads));
+    assert.ok(track.success);
+    const { footfalls, period, seconds } = plan.value;
+    const { at } = track.value;
+    assert.ok(vclose(at(seconds).root.position, plan.value.exit.position, rounding));
+    for (let i = footfalls.length - 1; i > 0; --i) {
+      const start = footfalls[i]!.leave, end = footfalls[i - 1]!.time;
+      assert.ok(nclose(end - start, period * (1 - 2 * duty), rounding));
+      const apex = at((start + end) / 2);
+      assert.ok(!apex.limbs.leftLeg!.planted && !apex.limbs.rightLeg!.planted);
+      assert.ok(nclose(apex.root.position.y - at(start).root.position.y,
+        9.80665 * (end - start) * (end - start) / 8, rounding));
+      assert.ok(nclose(apex.velocity!.z, plan.value.advance / period, rounding));
+    }
+    for (let j = 500; j >= 0; --j) {
+      const pose = at(seconds * j / 500);
+      for (const [leg, length] of [[pose.limbs.leftLeg!, 0.8], [pose.limbs.rightLeg!, 0.82]] as const)
+        assert.ok(Math.hypot(pose.root.position.y + 0.9 - leg.point.y, pose.root.position.z - leg.point.z) <= length + rounding);
+    }
+    assert.equal(reads, 1);
+  }
 });
 
 test("missing legs, excessive lift and a step beyond the legs' reach refuse before sampling", () => {

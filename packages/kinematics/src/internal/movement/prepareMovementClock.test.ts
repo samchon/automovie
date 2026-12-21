@@ -10,10 +10,16 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
+import { preparePerformanceClock } from "../performance/preparePerformanceClock";
 import { bindEntity } from "./bindEntity";
+import { prepareClinicalLimb } from "./prepareClinicalLimb";
+import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareMovementClock } from "./prepareMovementClock";
+import { prepareTow } from "./prepareTow";
 import { publishFootfalls } from "./publishFootfalls";
 import { sampleRoute } from "./sampleRoute";
+import { stanceStation } from "./stanceStation";
 
 const reference = { type: "reference", target: "supplied-model", id: "rig" } as const;
 const x = { x: 1, y: 0, z: 0 };
@@ -89,6 +95,32 @@ test("a measured footfall clock needs neither a model nor a ground reader", () =
   }
 });
 
+test("speed marks select measured gaits and seek on the same changing footfall clock", () => {
+  const walk = gait.table.gaits.walk!;
+  const table = { ...gait.table, order: ["walk", "trot"], gaits: {
+    walk: { ...walk, phases: { a: 0, b: 0.75 },
+      rows: [...walk.rows, { ...walk.rows[0]!, speed: 2 }] },
+    trot: { ...walk, change: { type: "speed" as const, speed: 1.5 },
+      rows: [1.5, 2].map(speed => ({ speed, stride: 0.5, deviation: 0, stance: 0.2 })) },
+  } };
+  const trajectory = { start: { x: 0, z: 0, heading: 0 }, cruise: 2, startSpeed: 1,
+    speeds: [1, 2], acceleration: 1,
+    legs: [{ kind: "straight" as const, length: 2 }, { kind: "straight" as const, length: 5.5 }] };
+  const clock = prepareMovementClock({ ...gait, model: reference, table, trajectory });
+  assert.ok(clock?.stride);
+  const { cycle, stances, instants } = publishFootfalls(clock.stride);
+  assert.equal(clock.end, 5);
+  assert.deepEqual(instants.filter(row => row.name.startsWith("gait:")), [{ name: "gait:walk-trot", time: 3 }]);
+  assert.equal(cycle.period(3), 0.5);
+  assert.equal(cycle.period(2.5), 1);
+  assert.equal(cycle.footfalls(3)[1]!.touchdown, 0);
+  assert.equal(cycle.footfalls(2.5)[1]!.touchdown, 0.75);
+  assert.equal(stances.find(row => row.effector === "b" && row.start === 2.75)!.end, 2.8125);
+  for (const time of [3.75, 3, 0.5, 5, 2.75, 3.75]) assert.equal(cycle.when(cycle.turns(time)), time);
+  assert.equal(prepareMovementClock({ ...gait, model: reference, trajectory,
+    table: { ...table, gaits: { ...table.gaits, trot: { ...table.gaits.trot, change: undefined } } } }), null);
+});
+
 test("the stance keeps its world contact during root travel and the swing clears the plane", () => {
   const animal = rig();
   for (const id of ["a", "b"]) {
@@ -115,6 +147,12 @@ test("the stance keeps its world contact during root travel and the swing clears
   }
   assert.ok(Math.abs(body.frame("effector", "a", 30.75)!.position.y - 2.1) < 1e-12);
   assert.equal(body.pose(41).root.position.z, 10);
+  const out = body.pose(31);
+  const expected = structuredClone(out);
+  out.root.position.y = 47;
+  out.links.a!.w = 0;
+  assert.deepEqual(body.pose(31), expected);
+  assert.deepEqual(body.root!(31), expected.root);
   assert.equal(prepareMovementClock({ ...gait, model: reference, tempo: 2 }), null);
   assert.equal(prepareMovementClock({ ...gait, model: reference, lean: true }), null);
 });
@@ -151,6 +189,29 @@ test("a folded digit lands about the limb attachment and respects its measured f
   }
   assert.ok(Math.abs(body.frame("effector", "a", 30.75)!.position.y - 2.1) < 1e-12);
   assert.equal(fitted(31), null);
+});
+
+test("clinical follow keeps prescribed flexion while the shoulder reaches across the course", () => {
+  assert.equal(stanceStation(1, 4, 2), 2.5);
+  assert.equal(stanceStation(2, 1, -4), -1);
+  const animal = rig();
+  const joint: IAutoMovieJoint = { ...free, limit: { type: "clinical", constraint: {
+    flexion: { min: -30, max: 30 }, abduction: { min: -20, max: 20 }, twist: null,
+  } } };
+  animal.rig.bones.push({ bone: "blade", parent: "body", rest: at(0, 1, 0), joint });
+  animal.effectors.push({ id: "foot", kind: "paw", link: "blade", chain: ["blade"],
+    contact: { position: { x: 0, y: -1, z: 0 }, rotation: Q.identity() } });
+  const rigged = prepareEntityRig(animal, new Set())!.prepared;
+  const root = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+  const solve = prepareClinicalLimb(animal, rigged.pose({ root, links: {}, travels: {} }), animal.effectors[0]!)!;
+  const blade = Q.prepareAxisAngle(x)(10);
+  const links = { blade: Q.identity() };
+  const target = rigged.pose({ root, links: { blade: Q.multiply(Q.prepareAxisAngle(z)(15), blade) },
+    travels: {} }).effectors.foot!.position;
+  assert.equal(solve(target, links, { blade }), null);
+  const point = rigged.pose({ root, links, travels: {} }).effectors.foot!.position;
+  assert.ok(Math.hypot(point.x - target.x, point.y - target.y, point.z - target.z) <= Math.sqrt(Number.EPSILON));
+  assert.ok(solve({ ...target, x: 1 }, links, { blade }));
 });
 
 test("Ackermann front cotangents encode the measured track and rear turns differ by swept heading", () => {
@@ -260,4 +321,123 @@ test("a serialized flight shares the exact leg boundary with its shaft ramp", ()
   assert.equal(body.root(4).position.z, 20);
   assert.equal(body.root(1).position.z, 0);
   assert.equal(body.root(6).position.z, 30);
+});
+
+test("a bicycle rolls on the eased ride, retains its gearing and refuses excess lean", () => {
+  const bicycle = rig();
+  for (const [bone, z] of [["front", 0.6], ["rear", -0.4], ["crank", 0]] as const)
+    bicycle.rig.bones.push({ bone, parent: "body", rest: at(0, 0.3, z), joint: spin });
+  const guide: IAutoMovieMotionMovementVehicle["guide"] = { type: "trajectory", trajectory: {
+    start: { x: 0, z: 0, heading: 0 }, time: 5.6, cruise: 0.5, acceleration: 0.6, deceleration: 0.6,
+    transition: 0.5, legs: [
+      { kind: "straight", length: 1.2 }, { kind: "turn", radius: 3, angle: 15 }, { kind: "straight", length: 0.6 },
+    ],
+  } };
+  const clock = prepareMovementClock({ type: "vehicle", model: reference, guide });
+  assert.ok(clock);
+  const gear = { type: "two-wheel" as const, wheelbase: 1, rear: 0.4, lean: 35,
+    wheels: [{ spin: "front", radius: 0.3 }, { spin: "rear", radius: 0.3 }],
+    chain: { crank: "crank", driven: "rear", gears: [{ chainring: 34, sprocket: 17 }] } };
+  const body = bindEntity(structuredClone(clock), bicycle, undefined, { gear });
+  assert.ok(body);
+  const finish = body.pose(clock.end);
+  const planned = planTrajectory(guide.trajectory);
+  assert.ok(planned.success);
+  let reads = 0;
+  const trajectory = { ...planned.value, at(t: number) { ++reads; return planned.value.at(t); } };
+  const measured = bindEntity(clock, bicycle, undefined, { gear, trajectory });
+  assert.ok(measured);
+  reads = 0;
+  assert.deepEqual(measured.pose(clock.end), finish);
+  assert.equal(reads, 1);
+  reads = 0;
+  const easing = trajectory.easements[0]!;
+  const middle = trajectory.when(easing.from + easing.span / 2);
+  assert.deepEqual(measured.pose(middle), body.pose(middle));
+  // One root sample and one shared ten-point rule for both wheels and the crank.
+  assert.equal(reads, 11);
+  reads = 0;
+  measured.pose(clock.start + 0.1);
+  assert.equal(reads, 1);
+  assert.equal(finish.travels.crank, finish.travels.rear! / 2);
+  assert.ok(finish.travels.front! > finish.travels.rear!);
+  assert.equal(body.pose(clock.start).travels.crank, 0);
+  assert.deepEqual(body.pose(clock.end), finish);
+  assert.ok(body.pose(clock.start + 3.6).root.rotation.z < 0);
+  assert.equal(bindEntity(clock, bicycle, undefined, { gear: { ...gear, lean: 0.1 } }), null);
+  assert.equal(bindEntity(clock, bicycle, undefined, { gear: { ...gear, wheels: [gear.wheels[0]!] } }), null);
+});
+
+test("the tow keeps the scaled leader's clock through a scoped model edit", () => {
+  const leader = { ...gait, model: reference, table: { ...gait.table, scaling: undefined } };
+  const source = { type: "vehicle", model: { ...reference, id: "cart" },
+    guide: { type: "leader", leader, site: "hitch" } } as const;
+  const key = preparePerformanceClock.key(reference);
+  const facts = { stations: [], measures: [], withers: { [key]: 1 } };
+  const clock = preparePerformanceClock(source, facts);
+  assert.ok(clock);
+  assert.deepEqual([clock.start, clock.end], [30, 40]);
+  assert.equal(preparePerformanceClock(source, { ...facts, withers: { [key]: 4 } }), null);
+  assert.equal(preparePerformanceClock({ ...source, guide: { ...source.guide, start: 29 } }, facts), null);
+});
+
+test("the chariot and planted limbs follow the braking clock through the halt", () => {
+  const trajectory = { start: { x: 0, z: 0, heading: 0 }, cruise: 0.8, startSpeed: 0.8,
+    deceleration: 0.8, legs: [{ kind: "straight" as const, length: 4 }] };
+  const clock = prepareMovementClock({ type: "vehicle", model: reference, guide: { type: "trajectory", trajectory } });
+  assert.ok(clock);
+  const cart = rig();
+  cart.rig.bones.push({ bone: "L", parent: "body", rest: at(0.5, 0.5, 0), joint: spin },
+    { bone: "R", parent: "body", rest: at(-0.5, 0.5, 0), joint: spin });
+  const gear = { type: "towed" as const, axle: { x: 0, y: 0.5, z: 0 }, coupling: { x: 0, y: 1, z: 2 },
+    wheels: [{ spin: "L", radius: 0.5 }, { spin: "R", radius: 0.5 }] };
+  const body = bindEntity(clock, cart, undefined, { gear });
+  assert.ok(body);
+  assert.equal(body.end, 5.5);
+  assert.equal(body.pose(5).root.position.z, 3.9);
+  assert.equal(body.pose(6).travels.L, 8 * 180 / Math.PI);
+  assert.equal(bindEntity(clock, cart, undefined, { gear: { ...gear, axle: { ...gear.axle, z: 1 } } }), null);
+  let reads = 0;
+  const leader = { ...body, frame: (_type: string, id: string, t: number) => {
+    ++reads;
+    return id === "hitch" ? { position: { x: 0, y: 1 + t / 10, z: t }, rotation: Q.identity() } : null;
+  } };
+  const base = bindEntity({ ...clock, source: { type: "entity" } }, cart);
+  assert.ok(base);
+  const drawn = prepareTow(leader, "hitch", 0, base, cart, gear);
+  reads = 0;
+  const first = drawn.pose(3);
+  const center = drawn.frame("link", "L", 3)!.position;
+  assert.equal(reads, 1);
+  assert.ok(Math.abs(center.y - 0.5) < 1e-12);
+  const delta = Q.rotateVector(first.root.rotation, gear.coupling);
+  assert.ok(Math.abs(first.root.position.y + delta.y - 1.3) < 1e-12);
+  assert.ok(Math.abs(first.root.position.z + delta.z - 3) < 1e-12);
+  drawn.pose(0);
+  assert.deepEqual(drawn.pose(3), first);
+  assert.throws(() => prepareTow(leader, "absent", 0, base, cart, gear), /hitch/);
+  const animal = rig();
+  for (const id of ["a", "b"]) {
+    const side = id === "a" ? 1 : -1;
+    animal.rig.bones.push(
+      { bone: id, parent: "body", rest: at(side, 1, 0), joint: free },
+      { bone: id + "knee", parent: id, rest: at(0, -0.5, 0.25), joint: free },
+    );
+    animal.effectors.push({ id, kind: "paw", link: id + "knee", chain: [id, id + "knee"],
+      contact: { position: { x: 0, y: -0.5, z: -0.25 }, rotation: Q.identity() } });
+  }
+  const table = structuredClone(gait.table);
+  const walk = table.gaits["walk"]!;
+  walk.rows = [...walk.rows, { ...walk.rows[0]!, speed: 2 }];
+  for (const course of [trajectory, { ...trajectory, legs: [{ kind: "turn" as const, angle: 90, radius: 5 }] }]) {
+    const plan = prepareMovementClock({ ...gait, table, model: reference, trajectory: course });
+    assert.ok(plan);
+    const walker = bindEntity(plan, animal, undefined, { dimensions: { withersHeight: 1 } });
+    assert.ok(walker);
+    const point = walker.frame("effector", "a", 5)!.position;
+    for (const t of [5.5, 5.1, 5.3, 5.5]) {
+      const held = walker.frame("effector", "a", t)!.position;
+      assert.ok(Math.hypot(held.x - point.x, held.y - 2, held.z - point.z) < 1e-12);
+    }
+  }
 });

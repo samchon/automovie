@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
@@ -13,8 +14,8 @@ const OPENINGS = {
 } as const satisfies Record<AutoMovieArchetypeCar.Kind, readonly AutoMovieArchetypeCar.Affordance[]>;
 
 /** Demand every opening designed for the class, including both window slides. */
-export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
-  return createStillArchetypeCaptureSubject(Object.fromEntries(
+export function archetypeCaptureCarOpenings(compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject {
+  return createStillArchetypeCaptureSubject(compiler, Object.fromEntries(
     AutoMovieArchetypeCar.KINDS.flatMap((kind) => {
       const declaration = captureCar(kind, { file: "src/executable/internal/archetypeCaptureCarOpenings.ts", line: 25, column: 27 });
       return [

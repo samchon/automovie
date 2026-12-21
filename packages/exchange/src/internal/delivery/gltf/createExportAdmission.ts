@@ -92,7 +92,11 @@ export function createExportAdmission(
       );
       clearCatalog();
       if (interrupted()) return failure(errors);
-      if (errors.length > 0) return failure(errors);
+      if (errors.length > 0) {
+        // A production only publishes its shot outcomes after capture.
+        if (report.request.type !== "production") checkRequired();
+        return failure(errors);
+      }
       for (const resource of report.resources) {
         const bindings: ((bytes: Uint8Array<ArrayBuffer>) => void)[] | undefined = pending.get(
           resource.id,
@@ -127,7 +131,10 @@ export function createExportAdmission(
       capture?.();
       if (interrupted()) return failure(errors);
       const measured: boolean = errors.length === 0;
-      if (measured && report.request.required.length) {
+      if (measured || errors.some((error) => error.kind === "interval" && error.path === "clips"))
+        checkRequired();
+      function checkRequired(): void {
+        if (!report.request.required.length) return;
         const missing: Set<AutoMovieExportFeature> = new Set(
           report.request.required,
         );

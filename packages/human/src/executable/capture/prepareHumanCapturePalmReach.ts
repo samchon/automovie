@@ -35,7 +35,8 @@ import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
  * https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/samples/foot_ik/sample_foot_ik.cc#L192-L337
  *
  * The cheek is lateral to the midpoint between the jaw pivot and the eye.
- * The chest target lies anterior to the opposite clavicle. The fingers point
+ * The chest target lies anterior to the opposite midclavicle. Its medial
+ * joint alone sits beside the sternum and misses the opposite side. The fingers point
  * up on the face and across the chest. The elbow bends down for a vertical
  * hand and forward for a horizontal reach. A missed goal remains visible as
  * an absent contact in the triangle survey.
@@ -135,7 +136,7 @@ export function prepareHumanCapturePalmReach(
     const face: boolean = region === "cheek";
     const landmark: THREE.Vector3 = face
       ? origin("jaw").lerp(origin("rightEye"), 0.5)
-      : origin("leftShoulder");
+      : origin("leftShoulder").lerp(origin("leftUpperArm"), 0.5);
     const normal: THREE.Vector3 = face
       ? new THREE.Vector3(0, 0, 1)
       : new THREE.Vector3(1, 0, 0);

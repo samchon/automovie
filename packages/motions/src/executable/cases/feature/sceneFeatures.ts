@@ -1,3 +1,4 @@
+import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
@@ -10,7 +11,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -32,7 +32,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 31, column: 7 },
       performers: [LISTENER, SPEAKER],
       get composition() {
-        const gaze = need(stage.look, "scene-respond-look needs authored gaze rise, hold and fall durations.");
+        const gaze = stage.look ?? DEFAULT_LOOK;
         return addressed({ response: "look", gaze });
       },
       promises: [
@@ -70,7 +70,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
           AutoMovieMotionHumanObject.prop({
             id: "cup",
             location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 68, column: 13 },
-            subject: need(stage.cup, "Clearing a mug needs a cup model declaration with a handle site."),
+            subject: stage.cup ?? defaultCup(),
             frame: { position: TAKEN, rotation: IDENTITY },
           }),
         ];
@@ -83,8 +83,10 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
             mug: "cup",
             handle: "handle",
             hand: "right",
-            lift: need(stage.lift, "scene-clear-mug needs authored pickup lift in metres."),
+            lift: stage.lift ?? 0.08,
             deposit: { type: "mark", to: { ...TAKEN, x: TAKEN.x - 0.2 } },
+            pickUp: { reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 },
+            putDown: { carry: 0.45, placed: 0.12, release: 0.35, releaseSeconds: 0.15 },
           },
         );
       },
@@ -114,7 +116,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
       get composition() {
-        const timing = need(stage.look, "scene-look-back-planted needs authored gaze rise, hold and fall durations.");
+        const timing = stage.look ?? DEFAULT_LOOK;
         return AutoMovieMotionHumanScene.lookBack(
           standing("a", "wait", 0.5),
           {
@@ -136,6 +138,19 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
     },
   ];
 }
+
+function defaultCup(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypePourVessel.create(
+    { location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 138, column: 5 }, kind: "cup", id: "cup" },
+    1,
+  );
+}
+
+const DEFAULT_LOOK: NonNullable<ISceneStage["look"]> = {
+  rise: 0.35,
+  hold: 0.6,
+  fall: 0.35,
+};
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 

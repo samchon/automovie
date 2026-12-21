@@ -42,7 +42,7 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
     // Both slap with the right hand, so the runner-up stands at the winner's
     // right and faces him: neither right forearm crosses its own trunk.
     person("w2", "f1", -0.72, 0.3, 120, [
-      act("rest", { left: "hip", right: "hip", hold: 0.8 }),
+      act("rest", { left: "hip", right: "hip", hold: 0.8, approach: 0.35 }),
       act(
         "lowFive",
         {
@@ -58,9 +58,9 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
       act("thumbsUp"),
     ]),
     person("w3", "m2", 0.55, 0.05, 270, [
-      act("rest", { left: "behindHead", right: "behindHead", hold: 0.8 }),
+      act("rest", { left: "behindHead", right: "behindHead", hold: 0.8, approach: 0.35 }),
       // Both hands leave the paired head rest before the right arm reaches.
-      act("rest", { left: "hip", right: "hip", hold: 0.8 }),
+      act("rest", { left: "hip", right: "hip", hold: 0.8, approach: 0.35 }),
       // Still the right hand that pressed from the winner's other side.
       act("firmPress", {
         side: "right",

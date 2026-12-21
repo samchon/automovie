@@ -40,7 +40,11 @@ export function environmentPassage(
       count = stepCount(Math.abs(rise), form.steps, run);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      fail(["form", "steps", "count"], error.message);
+      const { count, minimumCount = 1, maximumCount } = form.steps;
+      const range = maximumCount !== undefined && count !== undefined &&
+        (count < minimumCount || count > maximumCount || !Number.isInteger(count))
+        ? { kind: "range" as const, minimum: minimumCount, maximum: maximumCount, unit: "", whole: true } : undefined;
+      throw new EnvironmentFault(["entries", id, "content", "form", "steps", "count"], error.message, range);
     }
   }
   const owner: string = qualify([id]);
@@ -97,8 +101,9 @@ export function environmentPassage(
       const right = anchor([...path, "clear", "right"]).position;
       const head = anchor([...path, "clear", "head"]).position;
       const span: number = Math.hypot(right.x - left.x, right.z - left.z);
-      if (span + SURFACE_EDGE_TOLERANCE < width || head.y - land.position.y < (headroom ?? 0))
-        fail([side], "Passage does not fit its opening");
+      if (span + SURFACE_EDGE_TOLERANCE < width) fail(["width"], "Passage exceeds the " + side + " opening width");
+      if (head.y - land.position.y < (headroom ?? 0))
+        fail(["headroom"], "Passage exceeds the " + side + " opening height");
     }
     return { id: owner + "/" + side, spaceId: builder.landings.get(key) ?? owner,
       kind: "landing", frame: { ...frame, position: land.position }, width, height: headroom ?? null };

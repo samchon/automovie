@@ -169,8 +169,11 @@ export function humanHeadInnerPartsOf(
     middle,
     0,
   ];
-  const philtralHalf: number =
-    Math.hypot(m.subnasale[0] - ls[0], m.subnasale[1] - ls[1]) / 2;
+  // Reserve the common transition at both ends of the cut.
+  const philtralHalf: number = Math.max(0,
+    Math.hypot(m.subnasale[0] - ls[0], m.subnasale[1] - ls[1]) / 2 -
+    HUMAN_HEAD_INNER_PARTS_INSET,
+  );
   out.push(
     ...part(
       "philtrum",
@@ -198,14 +201,23 @@ export function humanHeadInnerPartsOf(
     0,
   ];
   const sulcusLevel: number = (li[1] + m.pogonion[1]) / 2;
+  // The lower vermilion and the chin bound the material span. Use the
+  // geometric mean of the prior depth and available span for the roll,
+  // leaving skin on both sides for the adjacent seams.
+  const chinHalf: number = Math.hypot(li[0] - m.pogonion[0], li[1] - m.pogonion[1]) / 2;
   const sulcusCentre: [number, number, number] = [
     humanHeadMassPartFrontAt(mass, sulcusLevel, 0),
     sulcusLevel,
     0,
   ];
-  const sulcus: number =
+  // The prior is measured from the Li-Pg chord. The sagittal section
+  // already supplies part of that recess, so cut only the remainder.
+  const recess: number = (sulcusCentre[0] - (li[0] + m.pogonion[0]) / 2) * sulcusInward[0];
+  const sulcus: number = Math.max(0,
     HUMAN_HEAD_PRIOR_PRIOR.profile.sulcus *
-    (plan.faceHeight / HUMAN_HEAD_PRIOR_PRIOR.profile.unit);
+    (plan.faceHeight / HUMAN_HEAD_PRIOR_PRIOR.profile.unit) - recess,
+  );
+  const roll: number = Math.sqrt(sulcus * chinHalf);
   out.push(
     ...part(
       "sulcus.mentolabial",
@@ -214,7 +226,7 @@ export function humanHeadInnerPartsOf(
       sub(sulcusCentre, scale(sulcusInward, HUMAN_HEAD_INNER_PARTS_INSET)),
       sulcusInward,
       [0, 0, 1],
-      [plan.mouthWidth, sulcus, plan.mouthWidth, sulcus],
+      [plan.mouthWidth, roll, plan.mouthWidth, roll],
       HUMAN_HEAD_INNER_PARTS_INSET + sulcus,
       sulcusCentre,
       mass,
@@ -278,8 +290,12 @@ function part(
     });
     return [];
   }
+  const depth: number = h - HUMAN_HEAD_INNER_PARTS_INSET;
   const source: IAutoMovieHumanHeadDome.IPart | null =
-    humanHeadDomeAttempt(dome, host, seed, attempts, alarRoot);
+    humanHeadDomeAttempt(
+      dome, host, seed, attempts, alarRoot,
+      name === "philtrum" || name === "sulcus.mentolabial" ? depth : undefined,
+    );
   return source === null
     ? []
     : [
@@ -292,7 +308,7 @@ function part(
               ? HUMAN_HEAD_INNER_PARTS_INSET
               : source.stations.at(-1)! - h + source.attachment.parameter,
           size: {
-            height: h - HUMAN_HEAD_INNER_PARTS_INSET,
+            height: depth,
             halfExtent: Math.min(...e),
           },
           parent,

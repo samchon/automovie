@@ -1,11 +1,12 @@
+import { AutoMovieArchetypeNecklace } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieMotionHumanGesture, IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -30,7 +31,7 @@ export function medalFeatures(stage?: {
             ...AutoMovieMotionHumanObject.prop({
               id: "medal",
               location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 31, column: 15 },
-              subject: need(stage, "Awarding a medal needs a ribbon model and recipient bow.").ribbon,
+              subject: stage?.ribbon ?? defaultRibbon(),
               frame: { position: { x: 0, y: 1, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
             }),
             held: { subject: "a", side: "right", site: "holdRight" },
@@ -42,7 +43,7 @@ export function medalFeatures(stage?: {
           AutoMovieMotionHumanChain.subject("b").play({
             id: "bow",
             location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 43, column: 13 },
-            ...AutoMovieMotionHumanEveryday.gesture(need(stage, "The recipient needs an authored bow.").bow),
+            ...AutoMovieMotionHumanEveryday.gesture(stage?.bow ?? DEFAULT_BOW),
           }),
           AutoMovieMotionHumanChain.subject("a").play({
             id: "award",
@@ -78,3 +79,34 @@ export function medalFeatures(stage?: {
     },
   ];
 }
+
+function defaultRibbon(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeNecklace.create(
+    {
+      location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 87, column: 5 },
+      kind: "ribbon",
+      id: "medal",
+    },
+    1,
+  );
+}
+
+const DEFAULT_BOW: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0.5, fixed: true },
+      { name: "strokeStart", length: 1.5, fixed: true },
+      { name: "strokeEnd", length: 0.4, fixed: true },
+      { name: "retract", length: 0.5, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanPose.add({
+      angles: { neck: [20, 0, 0], head: [15, 0, 0] },
+      start: "prepare",
+      end: "end",
+      rise: { start: "prepare", end: "strokeStart" },
+      fall: { start: "retract", end: "end" },
+    }),
+  ],
+};

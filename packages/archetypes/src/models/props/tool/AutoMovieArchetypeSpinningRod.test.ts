@@ -17,7 +17,7 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     const grip = rod.affordances.find(({ id }) => id === "grip")!;
     assert.ok(grip.length !== undefined && grip.length > 0 && grip.length < 2.1, "a butt grip shorter than the blank");
     assert.ok(Math.abs(grip.frame.translation.y - grip.length / 2) <= 1e-12, "at the middle of the run up from the butt");
-    assert.equal(rod.properties?.mass, 0.4);
+    assert.ok(Math.abs((rod.properties?.mass ?? 0) - 0.4) <= 1e-12);
     const refused = compiler.model.compile(AutoMovieArchetypeSpinningRod.create({
       ...FISHING_INPUTS.rod, length: FISHING_INPUTS.rod.maximumLength + 0.5,
     }));

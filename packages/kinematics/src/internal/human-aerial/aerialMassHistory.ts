@@ -12,7 +12,11 @@ import type {
 import { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
 
 import type { IRig } from "../performance/retainedRigs";
-import type { aerialPosture } from "./aerialPosture";
+
+interface IPosture {
+  readonly times: readonly number[];
+  read(time: number, left: boolean): { joints: readonly IAutoMovieJointPose[] };
+}
 
 /**
  * Reduce posed segments once per integration stage, independently of the
@@ -24,7 +28,7 @@ import type { aerialPosture } from "./aerialPosture";
 export function aerialMassHistory(
   rig: IRig,
   entered: readonly IAutoMovieJointPose[],
-  posture: ReturnType<typeof aerialPosture>,
+  posture: IPosture | null,
   start: number,
   end: number,
 ) {

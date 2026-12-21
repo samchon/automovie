@@ -135,7 +135,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           recover: 0.25,
           orbits: [SHOULDER_ORBIT, SHOULDER_ORBIT],
         }),
-        act("rest", { left: "hip", hold: 0.8 }),
+        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("touch", {
           approach: 0.35,
           hold: 0.25,
@@ -150,7 +150,7 @@ export const SCENES_UPPER: readonly IScene[] = [
         }),
       ]),
     ],
-    [object("bench", "createTable", "counter", 0, 0.53, 180)],
+    [object("bench", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 })],
   ),
   scene(
     {
@@ -166,12 +166,17 @@ export const SCENES_UPPER: readonly IScene[] = [
     [
       person("tai", "f2", 0, 0, 0, [
         act("look", { target: world(0.18, 1, 0.3), rise: 0.3, hold: 0.4, fall: 0.3 }),
-        act("rest", { right: "chinRest", hold: 1 }),
+        act("rest", { right: "chinRest", hold: 1, approach: 0.35 }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
           hand: "left",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
           use: {
             tip: "wear",
             line: "worn",
@@ -197,7 +202,7 @@ export const SCENES_UPPER: readonly IScene[] = [
 
         // A mirror would stand ahead of her: she checks the hat in it.
         act("look", { target: world(0, 1.6, 1.2), rise: 0.3, hold: 0.4, fall: 0.3 }),
-        act("rest", { left: "hip", hold: 0.8 }),
+        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("gestureChinLift"),
         act("gestureBow", { depth: 20 }),
         act("victorySign"),
@@ -207,7 +212,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     ],
     [
       // Keep the existing dressing scene's left-hand counter and hat placement.
-      object("counter", "createTable", "counter", 0.6, 0.53, 180),
+      object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "hat",
         "createHat",
@@ -216,6 +221,7 @@ export const SCENES_UPPER: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { thickness: 0.004, mass: 0.12 },
       ),
     ],
   ),
@@ -237,6 +243,11 @@ export const SCENES_UPPER: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
@@ -246,6 +257,8 @@ export const SCENES_UPPER: readonly IScene[] = [
           on: NAIL,
           count: 2,
           cycleSeconds: 0.45,
+          approach: 0.45,
+          recover: 0.45,
           windup: 0.16,
         }),
         act("look", { target: NAIL, rise: 0.25, hold: 0.3, fall: 0.25 }),
@@ -256,6 +269,8 @@ export const SCENES_UPPER: readonly IScene[] = [
           on: NAIL,
           count: 7,
           cycleSeconds: 0.4,
+          approach: 0.45,
+          recover: 0.45,
           windup: 0.22,
         }),
         act("touch", {
@@ -277,6 +292,8 @@ export const SCENES_UPPER: readonly IScene[] = [
           on: NAIL,
           count: 2,
           cycleSeconds: 0.45,
+          approach: 0.45,
+          recover: 0.45,
           windup: 0.16,
         }),
         act("putDown", {
@@ -284,12 +301,17 @@ export const SCENES_UPPER: readonly IScene[] = [
           prop: "hammer",
           hand: "right",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("gestureRubHands"),
       ]),
     ],
     [
-      object("bench", "createTable", "counter", 0, 0.65, 180),
+      object("bench", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
 
       // The hammer's +Y working line lies forward on the bench.
       {
@@ -301,6 +323,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           0.42,
           0,
           SceneBuild.COUNTER_TOP,
+          { length: 0.32, gripDiameter: 0.028, mass: 0.6, headMass: 0.45 },
         ),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },

@@ -42,11 +42,54 @@ test("indexed trips release, travel, engage and hold their link frames in world 
   assert.equal(body.frame("site", "door", 5), null);
 });
 
+test("four wing hinges share one stroke and an interrupted beat holds the tuck", () => {
+  const bird: IAutoMovieEntity = { ...rig, rig: { id: "bird", bones: [
+    { bone: "body", parent: null, rest, joint: { type: "fixed" } },
+    ...["l", "r", "lf", "rf"].map((bone) => ({
+      bone, rest, parent: bone.length === 1 ? "body" : bone[0]!,
+      joint: { type: "revolute" as const, axis, limit: { min: -40, max: 60, type: "range" as const } },
+    })),
+  ] } };
+  const wings = { type: "wings", mode: "flapBound", frequency: 2, duty: 0.5, amplitude: 80,
+    area: 0.064, mass: 0.25, span: 0.647, shoulders: { left: "l", right: "r" },
+    folds: { left: { link: "lf", folded: 60 }, right: { link: "rf", folded: 60 } } } as const;
+  const source = { type: "entity", model, start: 1, end: 3, travels: [wings] } as const;
+  const clock = prepareEntityClock(source);
+  assert.ok(clock);
+  const body = bindEntity(clock, bird);
+  assert.ok(body);
+  assert.deepEqual(body.pose(1.25).travels, { l: -40, r: -40, lf: 0, rf: 0 });
+  assert.deepEqual(body.pose(1.75).travels, { l: 40, r: 40, lf: 60, rf: 60 });
+  assert.deepEqual(body.pose(2.25).travels, body.pose(1.25).travels);
+  assert.equal(body.cycles.length, 0);
+  const steady = prepareEntityClock({ ...source, travels: [{ ...wings, mode: "flap" }] });
+  assert.ok(steady);
+  assert.equal(bindEntity(steady, bird)?.cycles[0]?.phase(1.25), 0.5);
+  assert.equal(prepareEntityClock({ ...source, travels: [{ ...wings, duty: 0 }] }), null);
+  const large = prepareEntityClock({ ...source, travels: [{ ...wings, amplitude: 81 }] });
+  assert.ok(large);
+  assert.equal(bindEntity(large, bird), null);
+});
+
 test("indexed trips cannot overlap, drive a missing stop or conflict with another writer", () => {
   for (const trips of [[{ start: 0, to: 2 }], [{ start: 0, to: 1 }, { start: 4, to: 0 }]])
     assert.equal(prepareEntityClock({ type: "entity", model, travels: [{ ...travel, trips }] }), null);
   assert.equal(prepareEntityClock({ type: "entity", model, travels: [travel,
     { type: "held", link: "door", value: 0 }] }), null);
+});
+
+test("route cues keep their own endpoints when a joint moves before departure", () => {
+  const clock = prepareEntityClock({
+    type: "entity", model,
+    course: { type: "trajectory", trajectory: {
+      start: { x: 0, z: 0, heading: 0 }, time: 2, cruise: 1, acceleration: 1, deceleration: 1,
+      legs: [{ kind: "straight", length: 4 }],
+    } },
+    travels: [{ type: "track", link: "door", profile: { type: "linear", start: 0, end: 1, from: 0, to: 1 } }],
+  });
+  assert.ok(clock);
+  assert.equal(clock.start, 0);
+  assert.deepEqual(clock.instants, [{ name: "depart", time: 2 }, { name: "stop", time: 7 }]);
 });
 
 test("a path dwell is constant and endpoint holds use the same pose and root", () => {

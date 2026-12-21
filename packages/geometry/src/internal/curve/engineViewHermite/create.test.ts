@@ -81,6 +81,24 @@ describe("create", () => {
     );
   });
 
+  test("a bounded natural jet survives transfer to normalized source knots", () => {
+    const xs = [0, 5, 6];
+    const spline = { xs, ys: [0.5, 0.5, 0.5], curvatures: [-12, 0, 0] };
+    const knots = xs.map((station) => ({ site: String(station), station, value: 0.5 }));
+    const range = { minimum: 0, maximum: 1 };
+    const curve = create(spline, knots, range);
+    assert.ok(curve.success);
+    const span = xs[2]! - xs[0]!;
+    const transferred = create(spline, knots.map((knot, i) => ({
+      ...knot,
+      jet: {
+        first: curve.value.first[i]! * span,
+        second: curve.value.second[i]! * span * span,
+      },
+    })), range);
+    assert.ok(transferred.success, transferred.success ? "" : readGeometryFailureReason(transferred));
+  });
+
   test("keeps every jet when no range is declared", () => {
     const knots: IAutoMovieViewPart.IKnot[] = [
       { site: "low", station: 0, value: 0.5, jet: { first: 8, second: -2 } },

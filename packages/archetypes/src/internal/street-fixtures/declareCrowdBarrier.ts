@@ -121,6 +121,7 @@ export function declareCrowdBarrier(
           align: { y: "min" },
           axes: "model",
           offset: { x: radius },
+          turn: {},
         },
         course: {
           type: "line",

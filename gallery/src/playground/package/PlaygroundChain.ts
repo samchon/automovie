@@ -180,10 +180,10 @@ export namespace PlaygroundChain {
     );
     const value: IPart[] = binding
       .play(params.value, mutual.cast, actionIds)
-      .map(({ role, subject, play }) => ({
-        role,
+      .map(({ role, subject, play }, index) => ({
+        role: play.role ?? role,
         subject,
-        id: actionIds[role]!,
+        id: actionIds[binding.roles[index]!] ?? actionIds[role]!,
         play,
         act: { name: play.name },
       }));

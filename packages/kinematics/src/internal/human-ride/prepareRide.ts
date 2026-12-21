@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
@@ -20,6 +21,9 @@ interface ISpan {
   readonly start: number;
   readonly end: number;
   readonly at: RideRoot;
+  readonly seated?: Reader.ISubject;
+  readonly bars?: Reader.ISubject;
+  readonly mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"];
 }
 
 export function prepareRide(
@@ -27,6 +31,7 @@ export function prepareRide(
   context: IGoalContext,
   prior: readonly Reader.IContact[] = [],
   mounted?: ReadonlyMap<string, ReadonlySet<number>>,
+  grips?: ReadonlyMap<string, ApplyGoals>,
 ): Result<IRide, Finding, null> {
   const roots: Map<string, RideRoot> = new Map();
   const contacts: Reader.IContact[] = [];
@@ -58,7 +63,12 @@ export function prepareRide(
         "A ride must be the sole controller of the base.", [performer, row.action]);
     const transferred = mounted?.get(performer)?.has(start);
     const instant: Reader.IInstant = { filmSecond: start, side: transferred ? "left" : "right" };
-    let owner = context.base(performer, instant);
+    const trip = parts.find((part) => part.type === "ride");
+    // A dismount needs the carried pelvis and neutral sole sockets. Fitting
+    // the outgoing handlebar grips against the uncarried spawn is circular.
+    const carried = previous?.end === start && trip?.type === "ride" &&
+      trip.props.transfer?.mode === "dismount" ? previous.seated : undefined;
+    let owner = carried ?? context.base(performer, instant);
     if (!owner) return motionFailure("motion.ride", "reference", performer, "a posed rider",
       "The entered body is unavailable.", [row.action]);
     if (previous?.end === start) {
@@ -66,11 +76,21 @@ export function prepareRide(
       if (!entry.success) return entry;
       if (entry.value) owner = { ...owner, ...entry.value };
     }
+    let release: Reader.ISubject | undefined;
+    if (carried && previous?.bars) {
+      // Fit the incoming hands against the final steering frame only once,
+      // after replacing the spawn placement with the carried root.
+      const held = grips?.get(performer)?.({ filmSecond: start, side: "left" },
+        { ...previous.bars, root: owner.root });
+      if (!held) return motionFailure("motion.ride", "reference", performer,
+        "the final steering pose", "The releasing hands have no entry solve.", [row.action]);
+      if (!held.success) return { ...held, value: null };
+      release = held.value;
+    }
     const queued = pending.get(performer);
     const candidates = active.get(performer) ?? [];
     while (queued?.length && queued.at(-1)!.start < start) candidates.push(queued.pop()!);
     const inherited = candidates.filter((item) => item.end >= start);
-    const trip = parts.find((part) => part.type === "ride");
     if (trip?.type === "ride" && trip.props.posture === "astride")
       for (const side of ["left", "right"] as const) {
         const target = trip.props.feet?.[side];
@@ -82,10 +102,14 @@ export function prepareRide(
             "The rider did not transfer this foot onto the carrier.", [performer, row.action, side]);
       }
     const first: number = contacts.length;
-    const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed);
+    const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed,
+      previous?.end === start ? previous.mounted : undefined, release);
     if (!result.success) return result;
     active.set(performer, [...inherited.filter((item) => item.end > start), ...contacts.slice(first)]);
-    list.push({ start, end, at: result.value });
+    list.push({ start, end, at: result.value,
+      bars: context.handlebars?.get(row)?.seated,
+      seated: trip?.type === "ride" && trip.props.posture === "seat" && !trip.props.transfer ? owner : undefined,
+      mounted: trip?.type === "ride" && trip.props.transfer?.mode === "mount" ? trip.props : undefined });
     spans.set(performer, list);
   }
   const terminal: number = context.terminal;

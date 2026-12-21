@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -23,9 +24,11 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { rigSite } from "../performance/retainedRigs";
 import type { RideRoot } from "./RideRoot";
 import type { RideState } from "./RideState";
+import { prepareBikeTransfer } from "./prepareBikeTransfer";
 import { rideFoot } from "./rideFoot";
 import { rideMeets } from "./rideMeets";
 import { rideStation } from "./rideStation";
+import { saddleSocket } from "./saddleSocket";
 
 type Plant = Extract<IHumanAction.Part, { type: "footPlant" }>;
 
@@ -39,6 +42,8 @@ export function prepareRideSpan(
   contacts: Reader.IContact[],
   goals: IGoalTrack[],
   consumed: Set<IHumanAction.Part>,
+  mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"],
+  release?: Reader.ISubject,
 ): Result<RideRoot, Finding, null> {
   const { performer, action, interval: { start, end } } = row;
   const fail = (kind: string, field: string, reason: string) =>
@@ -48,11 +53,30 @@ export function prepareRideSpan(
     item.type === "ride" || item.type === "stand");
   const part = bases[0];
   if (!part || bases.length !== 1) return fail("conflict", "base", "Two parts control the ride.");
+  if (part.type === "ride" && part.props.transfer) {
+    if (part.props.posture !== "seat" || part.props.average || part.props.share !== 0 ||
+        part.props.attitude || riders.has(part.props.site.entity ?? ""))
+      return fail("conflict", "transfer", "A stopped transfer needs an independent, upright seat.");
+    const result = prepareBikeTransfer(snapshot, context, row, owner, part, contacts, goals, release);
+    if (result.success) consumed.add(part);
+    return result;
+  }
   const props = part.type === "ride" ? part.props : undefined;
   const posture = props?.posture ?? "stand";
   const feet = props?.feet;
   const standing: boolean = posture === "stand";
+  if (mounted && (!feet || posture !== "seat" || props?.site.type !== "site" ||
+      mounted.site.type !== "site" || props.site.entity !== mounted.site.entity || props.site.site !== mounted.site.site ||
+      (["left", "right"] as const).some((side) => mounted.feet?.[side].entity !== feet[side].entity ||
+        mounted.feet?.[side].site !== feet[side].site)))
+    return fail("contact", "feet", "The ride must retain the saddle and both pedals used to mount.");
   if (posture === "hang") return fail("service", "posture", "Suspension needs a grip-supported body solve.");
+  // At spawn a named seat and both stretchers establish the crew's
+  // placement. A continuation must already have reached all three sites.
+  const initialSeat = posture === "seat" && props?.site.type === "site" &&
+    feet !== undefined && feet.left.entity === props.site.entity && feet.right.entity === props.site.entity &&
+    start === snapshot.timing.interval.start && prior.length === 0 &&
+    snapshot.timing.entities?.some((item) => item.performer === props.site.entity && item.clock.route?.rowing);
   if (row.entryBase !== (standing ? "standing" : "seated"))
     return fail("base", "posture", "The previous action did not establish the requested support.");
   if (props && (props.average || (props.attitude ?? 0) !== 0 ||
@@ -61,17 +85,20 @@ export function prepareRideSpan(
   if (part.type === "stand" && part.props.sway !== 0)
     return fail("service", "sway", "A moving stance needs an explicit rigid stance or a measured sway law.");
   const rig = context.rigs.get(performer);
-  if (!rig || !owner.bones) return fail("reference", "rig", "The entry has no measured body.");
+  const bones = owner.bones;
+  if (!rig || !bones) return fail("reference", "rig", "The entry has no measured body.");
   const entered = prior.filter((item) => item.kind === "plant" &&
     (item.part === "leftFoot" || item.part === "rightFoot"));
   let site: Site | Root;
   if (part.type === "stand") {
     const id = part.props.on;
     const points = new Set(entered.map(({ support }) => support.kind === "prop" ? support.point : undefined));
-    if (entered.length !== 2 || entered[0]!.part === entered[1]!.part ||
-        entered.some(({ support }) => support.kind !== "prop" || support.subject !== id) || points.size !== 1)
+    const initial = start === snapshot.timing.interval.start && !prior.length && part.props.deck !== undefined;
+    if (!initial && (entered.length !== 2 || entered[0]!.part === entered[1]!.part ||
+        entered.some(({ support }) => support.kind !== "prop" || support.subject !== id) || points.size !== 1 ||
+        (part.props.deck !== undefined && !points.has(part.props.deck))))
       return fail("contact", "on", "Both feet must enter on the same deck.");
-    const [point] = points;
+    const point = part.props.deck ?? points.values().next().value;
     if (id && point === undefined && context.props.drives?.has(id))
       return fail("reference", "on", "A driven deck needs its entered material site.");
     site = point === undefined ? { type: "root", entity: id } : { type: "site", entity: id, site: point };
@@ -101,10 +128,16 @@ export function prepareRideSpan(
   if (!initial) return fail("reference", "site", "The carrying station is unavailable at entry.");
   const checks: ((time: Reader.IInstant, root: Frame) => boolean)[] = [];
   if (!standing) {
-    const seat = rigSite(rig, owner.bones, "seat");
+    const seat = saddleSocket(rig, bones, mounted && site.type === "site"
+      ? context.rigs.get(id)?.saddleDepths?.get(site.site) : undefined);
     if (!seat) return fail("reference", "seat", "The pelvis has no measured seat socket.");
     let seatSupport: Reader.IContact["support"] = support;
     if (site.type === "site") {
+      if (initialSeat) {
+        const rotation = owner.root.rotation;
+        const position = V.subtract(initial.root.position, Q.rotateVector(rotation, seat.position));
+        owner = { ...owner, root: { position, rotation } };
+      }
       if (!rideMeets(Rigid.prepareCompose(owner.root)(seat), initial.root))
         return fail("contact", "seat", "The pelvis has not reached the moving seat.");
     } else {
@@ -123,7 +156,7 @@ export function prepareRideSpan(
         checks.push(matches);
       }
     }
-    contacts.push({ performer, action, start, end, part: "seat", kind: "seat", support: seatSupport, counterpart: null });
+    contacts.push({ performer, action, start, end, part: "seat", kind: "seat", support: seatSupport, counterpart: initialSeat ? id : null });
   }
   const plants = parts.filter((item): item is Plant => item.type === "footPlant");
   for (const side of ["left", "right"] as const) {
@@ -150,10 +183,12 @@ export function prepareRideSpan(
     if (!target && !standing && (posture !== "seat" || !previous)) continue;
     if (!target && !standing && previous?.support.kind !== "ground")
       return fail("service", side, "An inherited moving rest needs its own target.");
-    const name: string = supportSite({ type: "foot", side, point: plant?.props.point })!;
+    const name: string = supportSite({ type: "foot", side,
+      point: mounted && rig.human ? "ball" : plant?.props.point })!;
     const result = rideFoot(context, row, owner, rig, side, name, target,
       target ? { kind: "prop", subject: target.entity!, point: target.site } : standing ? support : previous!.support,
-      target ? posture === "astride" ? "rigid" : "live" : standing ? "plane" : "ground",
+      (initialSeat || mounted) && target
+        ? "seated" : target ? posture === "astride" ? "rigid" : "live" : standing ? "plane" : "ground",
       contacts, goals, checks, standing ? initial.root : undefined);
     if (!result.success) return result;
   }
@@ -164,7 +199,7 @@ export function prepareRideSpan(
       const flank = prior.find((item) => item.kind === "bear" && item.part === thigh &&
         item.support.kind === "prop" && item.support.subject === id);
       const point = flank?.support.kind === "prop" ? flank.support.point : undefined;
-      const local = rigSite(rig, owner.bones, region);
+      const local = rigSite(rig, bones, region);
       if (!flank || !point || points.has(point) || !local || rig.sites.get(region)?.bone !== thigh)
         return fail("reference", region, "An astride ride needs measured inner thighs on distinct flank sites.");
       points.add(point);
@@ -184,6 +219,7 @@ export function prepareRideSpan(
   // and unittest/frames.cpp:153-180. Preserve the entered placement in the
   // station, then shift the station velocity to the rider's origin.
   const local: Frame = Rigid.prepareRelative(initial.root)(owner.root);
+  const bars = context.handlebars?.get(row);
   const legs = posture === "astride" ? owner.motion?.pose.joints.filter(({ bone }) =>
     /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone)) : undefined;
   return { success: true, value(time) {
@@ -197,6 +233,6 @@ export function prepareRideSpan(
     const linear = velocity && angularVelocity && V.add(velocity, V.cross(angularVelocity, arm));
     if (!(V.length(root.position) <= Number.MAX_VALUE && (!linear || V.length(linear) <= Number.MAX_VALUE)))
       return fail("range", "site", "The carried position or velocity exceeds the representable range.");
-    return { success: true, value: { root, angularVelocity, velocity: linear, legs } };
+    return { success: true, value: { root, angularVelocity, velocity: linear, legs, trunk: bars?.at(time.filmSecond) } };
   } };
 }

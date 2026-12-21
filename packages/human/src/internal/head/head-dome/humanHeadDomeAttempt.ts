@@ -28,6 +28,7 @@ export function humanHeadDomeAttempt(
   point: AutoMovieVector3Tuple,
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   alarRoot?: AutoMovieVector3Tuple,
+  grooveDepth?: number,
 ): IAutoMovieHumanHeadDome.IPart | null {
   let host: IAutoMovieHumanHeadDomeHost.IHost | null = null;
   function record(error: string | null): void {
@@ -50,7 +51,7 @@ export function humanHeadDomeAttempt(
     host = parent === undefined ? null : humanHeadDomeHostContact(parent, dome);
     const part: IAutoMovieHumanHeadDome.IPart = {
       ...(alarRoot === undefined
-        ? humanHeadDomeOf({ ...dome, ...(host === null ? {} : { host }) })
+        ? humanHeadDomeOf({ ...dome, ...(host === null ? {} : { host }) }, grooveDepth)
         : humanHeadNoseAlaPart(dome, alarRoot)),
       attachment: host,
     };

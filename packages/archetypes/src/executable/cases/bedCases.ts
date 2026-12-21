@@ -1,4 +1,5 @@
 ﻿import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
@@ -110,7 +111,7 @@ function crib(
     [name]: {
       create: () =>
         AutoMovieArchetypeCrib.create(
-          { location, width: width * INCH, length: length * INCH },
+          { location, ...FURNITURE_INPUTS.bed.crib, width: width * INCH, length: length * INCH },
           2,
         ),
       promises: [
@@ -161,7 +162,11 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   ...crib(27.375, 51.75),
   ...crib(28.625, 53),
   "bed-dispatch-single": {
-    create: () => AutoMovieArchetypeBed.create({ location, kind: "single" }, 1),
+    create: () =>
+      AutoMovieArchetypeBed.create(
+        { location, kind: "single", ...FURNITURE_INPUTS.bed.single },
+        1,
+      ),
     promises: [
       siteOnTop("surface", "mattress"),
       ...siteSpans("surface", "mattress"),
@@ -180,7 +185,10 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-bunk": {
     create: () =>
-      AutoMovieArchetypeBunkBed.create({ location, thickness: 0.15 }, 4),
+      AutoMovieArchetypeBunkBed.create(
+        { location, ...FURNITURE_INPUTS.bed.bunk, thickness: 0.15 },
+        4,
+      ),
     promises: [
       {
         name: "a post stands on the floor",
@@ -245,17 +253,25 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bed-gurney": {
-    create: () => AutoMovieArchetypeGurney.create({ location, litter: 0.6 }, 5),
+    create: () =>
+      AutoMovieArchetypeGurney.create(
+        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.6 },
+        5,
+      ),
     promises: GURNEY,
   },
   "bed-gurney-raised": {
-    create: () => AutoMovieArchetypeGurney.create({ location, litter: 0.8 }, 5),
+    create: () =>
+      AutoMovieArchetypeGurney.create(
+        { location, ...FURNITURE_INPUTS.bed.gurney, litter: 0.8 },
+        5,
+      ),
     promises: GURNEY,
   },
   "bed-platform-double": {
     create: () =>
       AutoMovieArchetypePlatformBed.create(
-        { location, kind: "double", height: 0.5, thickness: 0.2 },
+        { location, kind: "double", ...FURNITURE_INPUTS.bed.double, height: 0.5, thickness: 0.2 },
         6,
       ),
     promises: [
@@ -309,7 +325,10 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-hospital": {
     create: () =>
-      AutoMovieArchetypeHospitalBed.create({ location, litter: 0.5 }, 3),
+      AutoMovieArchetypeHospitalBed.create(
+        { location, ...FURNITURE_INPUTS.bed.hospital, litter: 0.5 },
+        3,
+      ),
     promises: [
       castersOnFloor,
       mattressOnSupport("base", "mattress"),

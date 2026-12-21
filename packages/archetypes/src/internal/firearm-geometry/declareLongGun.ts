@@ -151,7 +151,7 @@ export function declareLongGun(
       },
       {
         // The receiver ends where the barrel starts.
-        parent: rear,
+        parent: { ...rear, turn: {} },
         child: { part: "receiver", align: { z: "max" } },
       },
       {

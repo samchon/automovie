@@ -1,4 +1,3 @@
-import { AutoMovieMotionHumanVerdictInspection } from "@automovie/motions";
 import {
   type AutoMovieRenderDrawSubjects,
   AutoMovieRenderFilm,
@@ -6,14 +5,6 @@ import {
 
 import { films } from "./composition/films";
 
-/**
- * The registered films as the subjects the inspector and capture draw.
- *
- * A film exposes verdicts and findings from its prepared human motion.
- */
+/** Expose the same films to inspection and capture. Each mount owns its playback. */
 export const subjects: AutoMovieRenderDrawSubjects =
-  AutoMovieRenderFilm.subjects(
-    films,
-    AutoMovieMotionHumanVerdictInspection.read,
-    AutoMovieMotionHumanVerdictInspection.readPreparedMotion,
-  );
+  AutoMovieRenderFilm.subjects(films);

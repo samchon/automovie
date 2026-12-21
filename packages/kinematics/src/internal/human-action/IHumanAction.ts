@@ -14,18 +14,22 @@ import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
+import type { ITumbleClock } from "../human-tumble/ITumbleClock";
 
 export interface IHumanAction {
   readonly force?: IForceClock;
   readonly intercept?: Omit<IInterceptBinding, "terminal"> & {
-    readonly release: NonNullable<IClockFacts["releases"]>[number];
+    /** A solved approach depends on a prefix. A pinned one verifies the named flight at binding. */
+    readonly release?: NonNullable<IClockFacts["releases"]>[number];
   };
   readonly barEntry?: IAutoMovieRigidTransform;
+  readonly standingEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
   readonly climb?: IClimbClock;
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
   readonly travel?: ITravelClock;
+  readonly tumble?: ITumbleClock;
   readonly travelOffset?: number;
   readonly row: Reader.IAction;
   readonly parts: readonly IHumanAction.Part[];

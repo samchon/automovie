@@ -45,12 +45,20 @@ const RACK_Y: number = 0.92;
 const RACK_Z: number = 0.32;
 
 const PROPS: IPlaygroundComposition.IObject[] = [
-  object("javelin", "createJavelin", "men", LANES[0] - 0.24, RACK_Z, 0, 0),
-  object("spear", "createPolearm", "spear", LANES[0] - 0.16, RACK_Z + 0.08, 0, RACK_Y - 0.7),
-  object("knife", "createSword", "knife", LANES[1] - 0.24, RACK_Z, 0, RACK_Y),
-  object("grenade", "createStageGrenadeProp", undefined, LANES[1] - 0.16, RACK_Z + 0.08, 0, RACK_Y),
+  object("javelin", "createJavelin", "men", LANES[0] - 0.24, RACK_Z, 0, 0, { cordThickness: 0.003 }),
+  object("spear", "createPolearm", "spear", LANES[0] - 0.16, RACK_Z + 0.08, 0, RACK_Y - 0.7, {
+    length: 2.5, diameter: 0.02,
+  }),
+  object("knife", "createSword", "knife", LANES[1] - 0.24, RACK_Z, 0, RACK_Y, {
+    bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32,
+  }),
+  object("grenade", "createStageGrenadeProp", undefined, LANES[1] - 0.16, RACK_Z + 0.08, 0, RACK_Y, {
+    fuzeRadius: 0.015,
+  }),
   object("stone", "createStageStoneProp", undefined, LANES[2] - 0.22, RACK_Z, 0, RACK_Y),
-  object("sling", "createStageSling", undefined, LANES[3] - 0.22, RACK_Z, 0, RACK_Y),
+  object("sling", "createStageSling", undefined, LANES[3] - 0.22, RACK_Z, 0, RACK_Y, {
+    loop: 0.025, knot: 0.015, mass: 0.075,
+  }),
   object("slingStone", "createStageStoneProp", undefined, LANES[3] - 0.22, RACK_Z, 0, RACK_Y),
 ];
 
@@ -73,7 +81,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
   "throwing-weapons",
   [
     person("t1", "m1", LANES[0], 0, 0, [
-      act("pickUp", { prop: "javelin", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "javelin", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "javelin",
         side: "right",
@@ -83,7 +91,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
         approach: OVERARM_APPROACH,
         recover: 0.4,
       }),
-      act("pickUp", { prop: "spear", handle: "shaft", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "spear", handle: "shaft", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "spear",
         side: "right",
@@ -95,7 +103,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       }),
     ]),
     person("t2", "f1", LANES[1], 0, 0, [
-      act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "knife",
         side: "right",
@@ -105,7 +113,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
         approach: OVERARM_APPROACH,
         recover: 0.4,
       }),
-      act("pickUp", { prop: "grenade", handle: "body", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "grenade", handle: "body", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "grenade",
         side: "right",
@@ -116,7 +124,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       }),
     ]),
     person("t3", "m2", LANES[2], 0, 0, [
-      act("pickUp", { prop: "stone", handle: "body", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "stone", handle: "body", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "stone",
         side: "right",
@@ -127,7 +135,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       }),
     ]),
     person("t4", "f2", LANES[3], 0, 0, [
-      act("pickUp", { prop: "sling", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "sling", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "slingStone",
         side: "right",

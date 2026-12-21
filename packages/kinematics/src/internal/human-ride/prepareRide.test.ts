@@ -18,9 +18,13 @@ import { test } from "vitest";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IDrives } from "../human-drive/IDrives";
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareMovementClock } from "../movement/prepareMovementClock";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareRide, rideSites } from "./prepareRide";
+import { checkCarrier } from "./checkCarrier";
+import { prepareHandlebars } from "./prepareHandlebars";
+import { saddleSocket } from "./saddleSocket";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
 const origin: Frame = { position: zero, rotation: Q.identity() };
@@ -79,6 +83,27 @@ function snapshot(...humans: IHumanAction[]): IPerformanceSnapshot {
       tracks: [], calls: [], cues: [], events: [], interactions: [] } };
 }
 
+test("admitted rides use the staged sets and only a missing glide foot reads the source order", () => {
+  let reads = 0;
+  const timing = { ...snapshot().timing, get performers() { ++reads; return ["a", "bike"]; } };
+  const actors = new Set(["a", "bike"]);
+  const props = new Set(["deck"]);
+  function inspect(item: IHumanAction) { return checkCarrier(timing, props, actors, item, item.parts[0]!); }
+  assert.equal(inspect(action({ type: "glide", props: { on: { type: "deck",
+    feet: { left: { type: "site", site: "left" }, right: { type: "site", site: "right" } },
+  } } })), undefined);
+  assert.equal(reads, 0);
+  const ride = action(astride);
+  for (let i = 0; i < 128; ++i) assert.equal(inspect(ride), undefined);
+  assert.equal(reads, 0);
+  const failure = inspect(action({ type: "glide", props: { on: { type: "deck",
+    feet: { left: { ...rests.left, entity: "deck" }, right: { ...rests.right, entity: "missing" } },
+  } } }));
+  assert.equal(failure?.errors[0]?.value, "missing");
+  assert.deepEqual(failure?.errors[0]?.segments.slice(-4), ["on", "feet", "right", "entity"]);
+  assert.equal(reads, 1);
+});
+
 function context(move?: (name: string, t: number, local: Frame) => Frame): IGoalContext {
   const sites: Map<string, Vector> = new Map([
     ["seat", { ...zero, y: 1 }], ["leftPeg", { ...zero, x: 0.25 }], ["rightPeg", { ...zero, x: -0.25 }],
@@ -101,6 +126,144 @@ function context(move?: (name: string, t: number, local: Frame) => Frame): IGoal
     },
   };
 }
+
+test("a stopped transfer checks both sole projections once before arbitrary seeks", () => {
+  const source = context();
+  let reads = 0;
+  const fixed: IGoalContext = { ...source, base(id, time) {
+    if (id === "a") return source.base(id, time);
+    ++reads;
+    return { ...source.base(id, { filmSecond: 1 })!, velocity: zero };
+  } };
+  function crossing(mode: "mount" | "dismount", x: number): IHumanAction {
+    const transfer = { mode, pivot: "left" as const, switchAt: "switch", line: { x, z: 0, heading: 90 },
+      lift: 0.08, ...(mode === "dismount" && { stance: { x: 0, z: 0, heading: 0 } }) };
+    const item = action({ type: "ride", props: { ...seated.props, feet: rests, transfer } });
+    return { ...item, row: { ...item.row, entryBase: mode === "mount" ? "standing" : "seated",
+      instants: [...item.row.instants, { name: "switch", filmSecond: 2 }] } };
+  }
+  for (const mode of ["mount", "dismount"] as const) {
+    const valid = snapshot(crossing(mode, mode === "mount" ? -0.5 : 0.5));
+    assert.ok(!prepareRide(valid, source).success);
+    const split = prepareRide(snapshot(crossing(mode, 0)), fixed);
+    assert.ok(!split.success && split.errors[0]?.segments.at(-1) === "line");
+    const result = prepareRide(valid, fixed);
+    assert.ok(result.success, JSON.stringify(result));
+    const count = reads;
+    const at = result.value.roots.get("a")!;
+    for (let i = 0; i <= 128; ++i) {
+      const instant = { filmSecond: 3 - i / 64 };
+      assert.ok(at(instant).success);
+      for (const goal of result.value.arms) assert.ok(goal.at(instant, rider()).success);
+    }
+    assert.equal(reads, count);
+    assert.equal(result.value.contacts.length, 2);
+    assert.equal(result.value.contacts.find((item) => item.part === "leftFoot")?.support.kind, "ground");
+  }
+  const leave = crossing("dismount", 0.5);
+  const trip = snapshot(action(seated, 0, 1), leave);
+  let riderReads = 0;
+  const chained = prepareRide(trip, { ...fixed, base(id, instant) {
+    if (id === "a") {
+      ++riderReads;
+      if (instant.filmSecond !== 0) return undefined;
+    }
+    return fixed.base(id, instant);
+  } });
+  assert.ok(chained.success);
+  assert.equal(riderReads, 1);
+  const sites = new Map(body.sites);
+  sites.set("ballRight", { bone: "rightFoot", frame: { ...down, position: { ...zero, z: 0.25 } } });
+  const staged = prepareRide(snapshot(crossing("mount", -0.5)), {
+    ...fixed, rigs: new Map([["a", { ...body, sites, human: true }]]),
+  });
+  assert.ok(staged.success);
+  const goal = staged.value.arms.find((track) => track.limb === "rightLeg")!;
+  for (const filmSecond of [2, 1.5, 1, 1.5]) {
+    const instant = { filmSecond };
+    const root = staged.value.roots.get("a")!(instant);
+    assert.ok(root.success && root.value);
+    const sample = goal.at(instant, { ...rider(), root: root.value.root });
+    assert.ok(sample.success && sample.value?.rotation && sample.value.contact);
+    const target = sample.value;
+    const point = Rigid.preparePoint({ position: target.point, rotation: sample.value.rotation })(sample.value.contact);
+    assert.ok(vclose(point, { x: -0.25, y: filmSecond === 1.5 ? 0.08 : 0, z: (2 - filmSecond) / 4 }, tolerance));
+    assert.equal(target.planted, filmSecond !== 1.5);
+    if (filmSecond === 1.5) assert.ok(target.point.y > point.y);
+    else assert.ok(nclose(target.point.y, point.y, tolerance));
+  }
+  const peg = { x: 0.25, y: 0.3, z: 0.25 };
+  const raised = context((name, _, frame) => name === "leftPeg" ? { ...frame, position: peg } : frame);
+  for (const mode of ["mount", "dismount"] as const) {
+    const trial = prepareRide(snapshot(crossing(mode, mode === "mount" ? -0.5 : 0.5)), {
+      ...fixed, rigs: new Map([["a", { ...body, sites, human: true }]]),
+      base(id, instant) {
+        if (id === "a") return fixed.base(id, instant);
+        ++reads;
+        return { ...raised.base(id, { filmSecond: 1 })!, velocity: zero };
+      },
+    });
+    assert.ok(trial.success);
+    const count = reads;
+    const bearing = trial.value.contacts.find((c) => c.part === "leftFoot" && c.counterpart === "bike")!;
+    assert.ok(bearing.start < bearing.end);
+    const pivot = trial.value.arms.find((track) => track.limb === "leftLeg")!;
+    for (let i = 32; i >= 0; --i) {
+      const instant = { filmSecond: bearing.start + (bearing.end - bearing.start) * i / 32 };
+      const root = trial.value.roots.get("a")!(instant);
+      assert.ok(root.success && root.value);
+      const sample = pivot.at(instant, { ...rider(), root: root.value.root });
+      assert.ok(sample.success && sample.value?.rotation && sample.value.contact && sample.value.planted);
+      const { point, rotation, contact } = sample.value;
+      assert.ok(vclose(Rigid.preparePoint({ position: point, rotation })(contact), peg, tolerance));
+      if (i === (mode === "mount" ? 0 : 32)) assert.ok(point.y > peg.y);
+      if (i === (mode === "mount" ? 32 : 0)) assert.ok(nclose(point.y, peg.y, tolerance));
+    }
+    assert.equal(reads, count);
+  }
+});
+
+test("the seated approach binds two round handles, one saddle and one closure pose for all seeks", () => {
+  const actor = rider();
+  const bones = [...actor.bones!];
+  for (const [name, x] of [["spine", 0], ["leftUpperArm", 0.2], ["rightUpperArm", -0.2],
+    ["leftLowerArm", 0.5], ["rightLowerArm", -0.5], ["leftHand", 0.8], ["rightHand", -0.8]] as const) {
+    bones[Index[name]] = { bone: name, localRotation: origin.rotation, worldRotation: origin.rotation,
+      worldPosition: { x, y: name === "spine" ? 1.2 : 1.6, z: 0 } };
+  }
+  const sites = new Map(body.sites);
+  sites.set("gripLeft", { bone: "leftHand", frame: down });
+  sites.set("gripRight", { bone: "rightHand", frame: down });
+  let reads = 0, poses = 0;
+  const rig: IRig = { ...body, human: true, sites, measures: new Map([["thighRadius", 0.1]]),
+    skeleton: { id: "rider", bones: [] }, resolve: () => { ++poses; return bones; } };
+  const edge = saddleSocket(rig, bones, 0.2);
+  assert.ok(edge && nclose(edge.position.z, 0.18, tolerance));
+  assert.equal(saddleSocket(rig, bones, 0.02), undefined);
+  const carrier: IRig = { ...body, saddleDepths: new Map([["seat", 0.2]]),
+    roundHandles: new Set(["left", "right"]) };
+  const ride = action({ type: "ride", props: { ...seated.props, feet: rests } });
+  const plan = prepareHandlebars({
+    row: ride.row, rigs: new Map([["a", rig], ["bike", carrier]]), times: new Map([["held", 2]]), arms: [],
+    base: () => ({ ...actor, bones }), moving: () => false, resolve: () => assert.fail(),
+    props: { declarations: [], sites: new Map(), carrier: (_, name) => {
+      ++reads;
+      return { rotation: origin.rotation, position: name === "seat" ? { ...zero, y: 0.65 }
+        : { x: name === "left" ? 0.2 : -0.2, y: 1, z: 0.46 } };
+    } },
+  }, [...ride.parts, ...(["left", "right"] as const).map((side) => ({
+    type: "gripOn" as const, props: { target: { ...seat, site: side }, side, time: "held", take: false },
+  }))]);
+  assert.ok(plan);
+  const held = plan.at(2);
+  const flexion = held[0]!.flexion;
+  assert.ok(typeof flexion === "number" && flexion > 0 && flexion <= 80);
+  assert.equal(plan.at(1)[0]!.flexion, 0);
+  assert.equal(held.reduce((sum, item) => sum + (item.flexion ?? 0), 0), 0);
+  for (let i = 256; i >= 0; --i) assert.equal(plan.at(2 + i / 256), held);
+  assert.equal(reads, 3);
+  assert.equal(poses, 1);
+});
 
 function prior(part: Reader.IContact["part"], point: string): Reader.IContact {
   return { performer: "a", action: "mount", part, kind: part.endsWith("Foot") ? "plant" : "bear",
@@ -144,6 +307,20 @@ test("an offset rider follows a turning deck through a cut without re-binding at
   assert.equal(preparations, 2);
   assert.equal(result.value.contacts.length, 4);
   assert.equal(at({ filmSecond: 3, side: "right" }).value, null);
+});
+
+test("only a spawn can establish two new plants from a measured deck plane", () => {
+  const part = { type: "stand", props: { on: "bike", deck: "leftPeg", sway: 0 } } as const;
+  const start = action(part, 0, 1);
+  const ride = action({ type: "stand", props: { on: "bike", sway: 0 } });
+  assert.deepEqual(rideSites([start, ride], "bike"), ["leftPeg"]);
+  const result = prepareRide(snapshot(start, ride), context());
+  assert.ok(result.success);
+  assert.equal(result.value.contacts.length, 4);
+  assert.equal(result.value.arms.length, 0);
+  assert.ok(!prepareRide(snapshot(action(part)), context()).success);
+  assert.ok(!prepareRide(snapshot(start), context((_name, _time, local) =>
+    ({ ...local, position: { ...local.position, y: 0.1 } }))).success);
 });
 
 test("standing on a carrier requires two distinct entered plants on the same deck", () => {
@@ -195,7 +372,16 @@ test("a ball plant reads the moving pedal, independent of the carried saddle", (
     track: "live", start: "start", end: "end", fall: 0,
   } };
   const ride: IHumanAction = { ...action(seated), parts: [seated, plant] };
-  const result = prepareRide(snapshot(ride), context((name, t, local) => name === "pedal"
+  const clock = prepareMovementClock({ type: "vehicle",
+    model: { type: "reference", target: "supplied-model", id: "rig" },
+    guide: { type: "trajectory", trajectory: { kind: "timed", samples: [
+      { time: 1, x: 0, z: 0 }, { time: 2, x: 0, z: 1 }, { time: 3, x: 0, z: 2 },
+    ] } } });
+  assert.ok(clock);
+  const trip = snapshot(ride);
+  const result = prepareRide({ ...trip, timing: { ...trip.timing,
+    entities: [{ performer: "bike", action: "roll", clock, stop: 3 }] } },
+    context((name, t, local) => name === "pedal"
     ? { ...local, position: { ...local.position, y: t / 4 } } : local));
   assert.ok(result.success);
   assert.deepEqual(rideSites([ride], "bike"), ["seat", "pedal"]);
@@ -208,6 +394,7 @@ test("a ball plant reads the moving pedal, independent of the carried saddle", (
     const actual = Rigid.preparePoint({ position: foot.value.point, rotation: foot.value.rotation })(foot.value.contact);
     assert.ok(vclose(actual, { x: 0.25, y: (filmSecond - 1) / 4, z: filmSecond - 0.75 }, tolerance));
     assert.equal(sample.value.root.position.y, 0);
+    assert.equal(sample.value.velocity, null);
   }
 });
 

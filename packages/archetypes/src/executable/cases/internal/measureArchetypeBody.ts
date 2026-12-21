@@ -5,9 +5,9 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 
 /** Compare physical outputs independently of draw provenance and source location. */
 export function measureArchetypeBody(
-  compiler: AutoMovieCompiler,
+  compiler: Pick<AutoMovieCompiler, "model">,
   publication: IAutoMovieModelPublication,
-  consumers?: (compiler: AutoMovieCompiler, publication: IAutoMovieModelPublication) => unknown,
+  consumers?: (compiler: Pick<AutoMovieCompiler, "model">, publication: IAutoMovieModelPublication) => unknown,
 ): string {
   const { model } = publication;
   const bounds = requireArchetypeFixture(compiler.model.product(publication, { type: "restExtent" }));

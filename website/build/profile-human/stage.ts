@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import { ArchetypeRegistry, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
@@ -94,7 +94,7 @@ export function humanPlan(
         actions: chains.get(subject)?.actions ?? [],
       })),
     };
-    const compiler = new AutoMovieCompiler();
+    const compiler = createProfileCompiler();
     try {
       const film: IAutoMoviePerformanceReader = admitted(compiler.motion.prepare(source, {
         keypoints: performers.map(({ subject }) => subject),
@@ -274,7 +274,7 @@ export function rod(
 
 /** Read a compiled model declaration's physical shapes through the compiler. */
 export function modelSolids(declaration: IAutoMovieModelDeclaration): IAutoMoviePhysicalShape[] {
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     return Object.values(admitted(compiler.model.product(declaration, { type: "solids" }))).flat();
   } finally {
@@ -284,7 +284,7 @@ export function modelSolids(declaration: IAutoMovieModelDeclaration): IAutoMovie
 
 /** Read one named body measure for a playground body through the compiler. */
 export function bodyMeasure(bodyId: string, name: keyof IAutoMovieBodyMeasure): number {
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     return admitted(compiler.model.product(PlaygroundBodies.source(bodyId, bodyId), {
       type: "bodyMeasure",

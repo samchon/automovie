@@ -105,6 +105,29 @@ const SNAKE = {
   radii: [0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.008, 0.002],
 } as const;
 
+const AIRCRAFT = {
+  spinnerAheadRatio: 0.3, firewallAheadRatio: 0.18, wingLeadAheadRatio: 0.1,
+  fuselageBottomRatio: 0.25, roofRatio: 0.72, tailBottomRatio: 0.42, tailTopRatio: 0.53,
+  fuselageWidthRatio: 0.1, tailHalfWidthRatio: 0.15, cowlHalfWidthRatio: 0.55, cowlHalfHeight: 0.25,
+  wingThicknessRatio: 0.12, strutChordRatio: 0.3, strutRootRatio: 0.2, strutReachRatio: 0.55,
+  strutRadius: 0.04, tailplaneSpanRatio: 0.42, tailplaneChordRatio: 0.13, tailplaneThicknessRatio: 0.08,
+  finRootRatio: 0.17, finTipRatio: 0.07, finThickness: 0.08, trackRatio: 0.23,
+  mainTyreRadius: 0.22, noseTyreRadius: 0.18, tyreWidth: 0.15, gearLegRadius: 0.03,
+  spinnerRadius: 0.17, bladeChord: 0.12, bladeThickness: 0.03,
+} as const;
+
+const HELICOPTER = {
+  noseAheadRatio: 0.16, shoulderBehindRatio: 0.07, cabinBackRatio: 0.06, skidAheadRatio: 0.03,
+  finRatio: 0.05, floorRatio: 0.15, roofRatio: 0.64, boomRatio: 0.42, chinRatio: 0.15,
+  noseTopRatio: 0.6, noseHalfRatio: 0.4, boomHalfRatio: 0.25, boomTaperRatio: 0.4,
+  treadRatio: 1.7, hubRadius: 0.15, mastRadius: 0.07, skidRadius: 0.04, mainChord: 0.254,
+  tailChord: 0.1, bladeThickness: 0.03, tailHubOffset: 0.12, finThickness: 0.05,
+} as const;
+
+const TREBUCHET = {
+  release: 70, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000,
+} as const;
+
 function study(
   id: string,
   title: string,
@@ -210,7 +233,7 @@ function sailingStudy(
     composition: {
       version: 3, seed: id, performers: [], mutuals: [],
       objects: [
-        SceneBuild.object("dinghy", "createDinghy", undefined, 0, 0),
+        SceneBuild.object("dinghy", "createDinghy", undefined, 0, 0, 0, 0, { mass: 82 }),
         SceneBuild.object("water", "createPoolWater", undefined, 0, water === undefined ? 0 : 6, 0, 0, {
           width: 10, length: 21,
         }),
@@ -235,9 +258,11 @@ export const SCENES_ENTITY: readonly IScene[] = [
       version: 3, seed: "capsule-cloth", performers: [], mutuals: [],
       objects: [
         SceneBuild.object("towel", "createCloth", "towel", 0, 0, 0, 2.12, {
-          width: 0.65, length: 1.25,
+          width: 0.65, length: 1.25, thickness: 0.0045, arealMass: 0.55,
         }),
-        SceneBuild.object("pike", "createStageWeaponProp", "pike", 0.04, 0),
+        SceneBuild.object("pike", "createStageWeaponProp", "pike", 0.04, 0, 0, 0, {
+          height: 2.1, mass: 1.8,
+        }),
       ],
       entityMotion: {
         end: 1.5, laws: [],
@@ -297,7 +322,12 @@ export const SCENES_ENTITY: readonly IScene[] = [
             hook: { radius: 0.01, opening: 0.06, depth: 0.05 },
           } },
         }),
-        SceneBuild.object("cart", "createCart", "cart", 0, -2),
+        SceneBuild.object("cart", "createCart", "cart", 0, -2, 0, 0, {
+          mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
+          saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
+          draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
+          lineGripHeight: 1.55, lineGripAhead: 0.35,
+        }),
       ],
       entityMotion: {
         end: 4,
@@ -332,7 +362,12 @@ export const SCENES_ENTITY: readonly IScene[] = [
       mutuals: [],
       objects: [
         SceneBuild.object("horse", "createHorse", undefined, 0, 0, 0, 0, { tack: "harness" }),
-        SceneBuild.object("cart", "createCart", "cart", 0, 0),
+        SceneBuild.object("cart", "createCart", "cart", 0, 0, 0, 0, {
+          mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
+          saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
+          draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
+          lineGripHeight: 1.55, lineGripAhead: 0.35,
+        }),
       ],
       entityMotion: {
         end: 5,
@@ -367,7 +402,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
         acceleration: 2, deceleration: 2,
       },
     },
-  }, 1.8),
+  }, 1.8, { params: AIRCRAFT }),
   study("aircraft-bank", "Banked aircraft pass", "A powered aircraft banks into a curved pass.", "createAircraft", {
     name: "AutoMovieMotionAircraft.along",
     params: {
@@ -378,7 +413,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
         startSpeed: 8, endSpeed: 8, legs: [{ kind: "turn", radius: 16, angle: 65 }],
       },
     },
-  }, 2.4),
+  }, 2.4, { params: AIRCRAFT }),
   study("helicopter-autorotation", "Helicopter autorotation", "The helicopter flares, levels and settles onto its skids while its main rotor turns.", "createHelicopter", {
     name: "AutoMovieMotionRotorcraft.autorotate",
     params: {
@@ -393,7 +428,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
         ],
       },
     },
-  }, 4.5),
+  }, 4.5, { params: HELICOPTER }),
   study("bird-flight", "Bounding bird flight", "The bird alternates wing beats and tucked bounds as it crosses the shot.", "createBird", {
     name: "AutoMovieMotionBird.flight", params: { course: BIRD_COURSE, wings: WING },
   }, 2),
@@ -402,6 +437,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   }, 2),
   study("bird-walk", "Pigeon walking", "The pigeon alternates its two contacts along a straight course.", "createBird", {
     name: "AutoMovieMotionBird.walk", params: {
+      ground: { type: "plane", height: 0 },
       trajectory: {
         start: { x: 0, z: -0.12, heading: 0 },
         legs: [{ kind: "straight", length: 0.24 }],
@@ -446,7 +482,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("flower-wind", "Flower bending in wind", "The flower's stem bends downwind at its own hinge.", "createFlower", {
     name: "AutoMovieMotionProp.vegetationPose",
     params: { link: "stem", branch: STEM, wind: GUSTS, start: 0, end: 3 },
-  }, 3),
+  }, 3, { params: { mass: 0.00213 } }),
   study("shrub-wind", "Shrub in wind", "Separate branches respond to a common wind at their own rest hinges.", "createShrub", {
     name: "AutoMovieMotionProp.vegetationSiblingPose",
     params: { branches: [
@@ -457,12 +493,12 @@ export const SCENES_ENTITY: readonly IScene[] = [
   }, 3),
   study("hinge", "Articulated throwing arm", "A joint profile raises the trebuchet's arm and its mechanical followers.", "createSiegeEngine", {
     name: "AutoMovieMotionProp.articulate", params: { tracks: [{ link: "arm", profile: HINGE }] },
-  }, 3, { kind: "trebuchet" }),
+  }, 3, { kind: "trebuchet", params: TREBUCHET }),
   study("mechanism", "Motor-driven arm", "The motor moves between two rests on a jerk-limited stroke.", "createSiegeEngine", {
     name: "AutoMovieMotionMachine.stroke", params: { motor: "arm", stroke: {
       from: 0, to: 35, start: 0, rate: 30, acceleration: 45, jerk: 80,
     } },
-  }, 3, { kind: "trebuchet" }),
+  }, 3, { kind: "trebuchet", params: TREBUCHET }),
   study("rolling-ball", "Rolling ball", "The ball rolls forward and slows from rolling resistance.", "createSphericalBall", {
     name: "AutoMovieMotionProp.roll", params: { motion: {
       from: { position: { x: 0, y: 0.12, z: -2 }, rotation: IDENTITY },
@@ -567,13 +603,13 @@ export const SCENES_ENTITY: readonly IScene[] = [
     name: "AutoMovieMotionQuadruped.stand", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG }),
   study("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "createDog", {
-    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { head: [0, 12, 0] } },
+    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { neck: [0, 12, 0] } },
   }, 2, { params: DOG }),
   study("quadruped-shake", "Dog shakes in place", "The dog shakes its head and returns to rest with its feet planted.", "createDog", {
     name: "AutoMovieMotionQuadruped.shake", params: {
       ground: { type: "plane", height: 0 },
       window: {
-        start: 0.25, end: 1.5, links: ["head"], rate: 3, amplitude: 9,
+        start: 0.25, end: 1.5, links: ["neck"], rate: 3, amplitude: 9,
       },
     },
   }, 2, { params: DOG }),

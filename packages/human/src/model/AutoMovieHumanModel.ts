@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
   IAutoMovieHumanBindBone,
 } from "@automovie/interface";
@@ -40,7 +41,8 @@ export namespace AutoMovieHumanModel {
 
   export function install(
     registry: IAutoMovieCompilerRegistry,
+    solver?: IAutoMovieGarmentSolver,
   ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> {
-    return installHumanModel(registry);
+    return installHumanModel(registry, solver);
   }
 }

@@ -3,7 +3,6 @@ import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion }
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSurfaceTasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 interface ISurfaceStage {
   wipe?: Pick<
@@ -28,7 +27,7 @@ export function surfaceFeatures(stage: ISurfaceStage = {}): readonly IMotionFeat
       location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 20, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const wipe = need(stage.wipe, "surface-wipe-counter needs authored wipe radius, speed, approach and recover durations.");
+        const wipe: NonNullable<ISurfaceStage["wipe"]> = stage.wipe ?? DEFAULT_WIPE;
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "wipe",
           location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 24, column: 9 },
@@ -69,3 +68,11 @@ export function surfaceFeatures(stage: ISurfaceStage = {}): readonly IMotionFeat
 
 /** The counter's top, metres. */
 const COUNTER: number = 0.87;
+
+/** Synthetic authored circular wipe inputs over the counter patch. */
+const DEFAULT_WIPE: NonNullable<ISurfaceStage["wipe"]> = {
+  radius: 0.08,
+  speed: 0.4,
+  approachSeconds: 0.5,
+  recoverSeconds: 0.5,
+};

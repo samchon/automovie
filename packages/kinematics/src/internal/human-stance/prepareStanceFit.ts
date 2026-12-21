@@ -1,9 +1,12 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -18,6 +21,7 @@ import type { ISupportInput } from "../human-support/ISupportInput";
 import { supportBalance } from "../human-support/supportBalance";
 import { rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
 import type { prepareStanceJoints } from "./prepareStanceJoints";
 
 const up: Vector = { x: 0, y: 1, z: 0 };
@@ -48,10 +52,35 @@ export function prepareStanceFit(
   floor: number,
 ) {
   const { rig, root } = input;
+  const crossing = input.crossing && prepareCrossingClearance(input);
+  // Two palm centres alone span a line. Retain the supporting vertices
+  // of the hand solids in the palm plane, once for each loaded hand.
+  const palms = new Map<string, readonly Vector[]>();
+  function palmPatch(name: string): readonly Vector[] {
+    const saved = palms.get(name);
+    if (saved) return saved;
+    const palm = rig.sites.get(name)!;
+    const local = Rigid.prepareLocalPoint(palm.frame);
+    const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === palm.bone)?.shapes;
+    const patch: Vector[] = [];
+    for (const shape of shapes ?? []) {
+      const core = Geometry.modelSolidCore(shape);
+      for (const point of core.points) {
+        const { x, y, z } = local(point);
+        if (Math.abs(y + core.radius) <= precision) patch.push({ x, y: 0, z });
+      }
+    }
+    palms.set(name, patch);
+    return patch;
+  }
   function site(task: IStanceTask, bones: Bones): Frame {
     return task.shin ? task.shin.read(bones) : rigSite(rig, bones, task.bearing.site)!;
   }
   const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
+  // A planted point and its normal still permit a turn around the normal.
+  // Only a crossing without an authored heading may spend this freedom.
+  const count = model.middle.length;
+  const pivot = crossing && K.prepareDescendDigitTasks(count + 1, model.project, Rom.ROM_TOLERANCE);
   const soles = model.links.flatMap(({ bone }) => {
     if (bone !== "leftFoot" && bone !== "rightFoot") return [];
     const side = bone === "leftFoot" ? "Left" : "Right";
@@ -59,18 +88,25 @@ export function prepareStanceFit(
   });
   return function fit(
     tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
-    prior: readonly number[], entered: boolean, equilibrium: boolean = true,
+    prior: readonly number[], entered: boolean, equilibrium: boolean = true, pelvis?: Vector,
+    freeHeading = false,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
     const first = (pin ?? tasks[0])!;
+    const clearance = crossing?.();
+    const transfer = tasks.some((t) => t.tangent);
+    const bracing = equilibrium && tasks.some((t) => t.tangent === "relative");
+    const feet = transfer ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
+      ? [t.target.position] : []) : [];
     const turn = Q.multiply(root.rotation, yaw(heading));
-    const free = soles.filter((name) => !tasks.some((task) => !task.moving &&
+    const free = soles.filter((name) => !tasks.some((task) => !task.moving && !task.relative &&
       task.bearing.part === (name.endsWith("Left") ? "leftFoot" : "rightFoot")));
-    function read(x: readonly number[]): IReading {
+    function read(x: readonly number[], interior = false): IReading {
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
-      const rotation = Q.multiply(Q.multiply(turn, pitch(x[0]!)), roll(x[1]!));
+      const facing = x[count] ? Q.multiply(turn, yaw(x[count]!)) : turn;
+      const rotation = Q.multiply(Q.multiply(facing, pitch(x[0]!)), roll(x[1]!));
       const local = site(first, bones);
       const offset = Q.rotateVector(rotation, local.position);
       const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
@@ -82,19 +118,30 @@ export function prepareStanceFit(
       let miss: number = 0;
       let where: string = "";
       for (const task of tasks) {
-        const { bearing, target, moving, shin, patch } = task;
+        const { bearing, moving, shin, patch, relative } = task;
+        const target = relative
+          ? world(Rigid.prepareCompose(Rigid.bone(bones[Index[relative.bone]]!))(relative.frame)) : task.target;
         const actual = world(task === first ? local : site(task, bones));
         const goal = target?.position ?? { ...actual.position, y: floor };
         const delta = V.subtract(actual.position, goal);
         primary.push(delta.x, delta.y, delta.z);
         let error = V.length(delta);
-        if (!moving) {
+        if (!moving || task.tangent) {
           const normal = Q.rotateVector(actual.rotation, up);
           const face = target ? Q.rotateVector(target.rotation, up) : up;
           const angle = V.scale(V.add(normal, face), lever);
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
-          points.push(goal);
+          if (task.tangent) {
+            const forward = { x: 0, y: 0, z: 1 };
+            const tangent = task.tangent === "relative" ? Q.rotateVector(target!.rotation, forward) : task.tangent;
+            const drift = V.scale(V.subtract(Q.rotateVector(actual.rotation, forward), tangent), lever);
+            primary.push(drift.x, drift.y, drift.z);
+            error = Math.max(error, V.length(drift));
+          }
+          if (!relative && !moving) points.push(goal);
+          if (equilibrium && !relative && !moving && !bracing && !crossing && bearing.site.startsWith("palm"))
+            for (const p of palmPatch(bearing.site)) points.push(V.add(goal, Q.rotateVector(actual.rotation, p)));
           if (shin) {
             // Even a small tilt can put a different solid below the
             // retained feature. Check the actual minimum at every fit.
@@ -111,12 +158,14 @@ export function prepareStanceFit(
               points.push(fixed);
             }
           }
-          if (bearing.part === "leftFoot" || bearing.part === "rightFoot") {
+          if (!relative && !moving && (bearing.part === "leftFoot" || bearing.part === "rightFoot")) {
             const side: string = bearing.part === "leftFoot" ? "Left" : "Right";
             // The heel and ball share the sole datum. The terminal toe
             // can sit above it. A raised toe supplies no bearing area.
-            for (const prefix of ["heel", "toe"]) {
-              const p = world(rigSite(rig, bones, prefix + side)!).position;
+            for (const prefix of ["heel", "ball", "toe"]) {
+              const socket = rigSite(rig, bones, prefix + side);
+              if (!socket) continue;
+              const p = world(socket).position;
               const gap = V.dot(V.subtract(p, goal), face);
               // A toe-tip bearing permits a raised heel. A sole bearing
               // still requires its heel on the supporting plane.
@@ -143,9 +192,32 @@ export function prepareStanceFit(
           where = name;
         }
       }
-      const outside: number = equilibrium ? supportBalance(rig, frame, bones, points) ?? Infinity : 0;
+      // A lifted leg can satisfy the same target by thrusting the
+      // pelvis past its fixed foot. Keep the hips on the transfer chord.
+      if (pelvis) {
+        const actual = world(Rigid.bone(bones[Index.hips]!)).position;
+        primary.push(actual.x - pelvis.x, actual.z - pelvis.z);
+      }
+      // A palm on the front of a thigh can be reached by bending
+      // forward. Avoid winding the spine into the free arm.
+      if (bracing) for (const { bone, active, from } of model.links) {
+        if (bone !== "spine" && bone !== "chest") continue;
+        for (const [i, axis] of active.entries())
+          if (axis !== "flexion") primary.push((x[from + i]! - preferred[from + i]!) * Q.DEG2RAD * lever);
+      }
+      if (clearance) for (const gap of clearance.active.values()) {
+        const error = gap(frame, bones);
+        primary.push(error);
+        if (error > miss) {
+          miss = error;
+          where = "crossing clearance";
+        }
+      }
+      const outside: number = equilibrium ? supportBalance(rig, frame, bones, points,
+        transfer ? { residual: primary, feet } : undefined,
+        interior ? { margin: precision, residual: primary } : undefined) ?? Infinity : 0;
       primary.push(outside);
-      return { primary, secondary: x.map((value, i) => (value - preferred[i]!) * Q.DEG2RAD * lever),
+      return { primary, secondary: x.map((value, i) => (value - (preferred[i] ?? 0)) * Q.DEG2RAD * lever),
         root: frame, joints, bones, outside, miss, where };
     }
     function valid(r: IReading): boolean {
@@ -156,13 +228,69 @@ export function prepareStanceFit(
     // a stationary hold needs no Jacobian and no iterative fit.
     let x = entered ? preferred : model.project(preferred);
     let result = read(x);
-    if (!entered && !valid(result)) {
-      for (const seed of equilibrium ? [prior, model.middle] : [x]) {
+    // A bent knee and a planted foot share the same chain. Accepting a
+    // predictor at the film threshold while solving its neighbours to a
+    // quarter of it creates a speed spike on the planted foot.
+    const tolerance = transfer ? precision / 4 : precision;
+    const refine = !equilibrium && transfer && result.miss > tolerance && tasks.some((task) => task.shin);
+    if (!entered && (!valid(result) || refine)) {
+      const seeds: (readonly number[])[] = [];
+      if (equilibrium) {
+        if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent ||
+            (!crossing && Math.abs(preferred[0]!) >= 90 && t.bearing.site.startsWith("palm"))))
+          seeds.push(x);
+        // At full extension a knee has zero derivative along the leg.
+        // Solve the sagittal triangle to the lifted socket. Removing
+        // its horizontal travel would seed a vertical lift even when
+        // the leg has to swing behind the hip.
+        for (const task of tasks) {
+          if (!task.moving || !task.target) continue;
+          const side = task.bearing.part === "leftFoot" ? "left" : task.bearing.part === "rightFoot" ? "right" : null;
+          if (!side) continue;
+          const hip = input.bones[Index[`${side}UpperLeg` as const]];
+          const knee = input.bones[Index[`${side}LowerLeg` as const]];
+          const ankle = input.bones[Index[`${side}Foot` as const]];
+          if (!hip || !knee || !ankle) continue;
+          const a: number = V.distance(hip.worldPosition, knee.worldPosition);
+          const b: number = V.distance(knee.worldPosition, ankle.worldPosition);
+          const local = rigSite(rig, input.bones, task.bearing.site)!;
+          const shift = V.subtract(Rigid.prepareLocalPoint(root)(task.target.position), local.position);
+          const down: number = a + b - shift.y;
+          const length: number = Math.hypot(down, shift.z);
+          if (!(a > 0 && b > 0 && Number.isFinite(a + b) && Math.abs(a - b) < length && length < a + b)) continue;
+          const { lift, bend } = Triangle.prepareSolveTwoBoneIK(a, b)(length);
+          const flexion: number = lift + Math.atan2(shift.z, down) / Q.DEG2RAD;
+          const seed: number[] = [...prior];
+          for (const { bone, active, from } of model.links) {
+            if (active[0] !== "flexion") continue;
+            if (bone === side + "UpperLeg") seed[from] = flexion;
+            if (bone === side + "LowerLeg") seed[from] = 180 - bend;
+            if (bone === side + "Foot") seed[from] = 180 - bend - flexion;
+          }
+          seeds.push(model.project(seed));
+        }
+        seeds.push(prior, model.middle);
+      } else seeds.push(x);
+      for (const [i, seed] of seeds.entries()) {
+        if (seeds.slice(0, i).some((s) => s.every((value, j) => value === seed[j]))) continue;
         const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
           primary: read(x).primary, secondary: [],
-        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium,
-          tolerance: () => precision, maxIterations: 50 });
+        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium || transfer,
+          tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
         const candidate = read(attempt.values);
+        if (candidate.outside > 0 && candidate.outside <= precision && candidate.miss <= precision) {
+          // A metric tolerance is insufficient to establish inclusion.
+          // Continue toward the interior by one refinement before admission.
+          const inset = descend({ start: attempt.values, read: (v) => ({
+            primary: read(v, true).primary, secondary: [],
+          }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
+          const corrected = read(inset.values);
+          if (valid(corrected)) {
+            result = corrected;
+            x = inset.values;
+            break;
+          }
+        }
         const accepted = valid(candidate);
         if (accepted || Math.hypot(...candidate.primary) < Math.hypot(...result.primary)) {
           result = candidate;
@@ -171,6 +299,19 @@ export function prepareStanceFit(
         if (accepted) break;
       }
     }
-    return { ...result, x, accepted: valid(result) };
+    while (clearance && valid(result)) {
+      const violated = clearance.inspect(result.root, result.bones);
+      if (violated === undefined) return { ...result, where: "crossing geometry", x, heading, accepted: false };
+      if (!violated) break;
+      if (entered) return { ...read(x), x, heading, accepted: false };
+      const correct = freeHeading && pivot ? pivot : descend;
+      const correction = correct({ start: freeHeading && pivot && x.length === count ? [...x, 0] : x, read: (v) => ({
+        primary: read(v, equilibrium).primary, secondary: [],
+      }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
+      x = correction.values;
+      result = read(x);
+    }
+    return { ...result, x: x.length === count ? x : x.slice(0, count),
+      heading: heading + (x[count] ?? 0), accepted: valid(result) };
   };
 }

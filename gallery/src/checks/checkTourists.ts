@@ -76,7 +76,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const body = readPerformance.bodyOf(input, "ivy");
   const nose = readPerformance.prepareBoneSite(body, "noseBridge", "ivy");
   const segments = readPerformance.colliderSegments(body, "ivy");
-  const place = readPerformance.prepareColliderPlacement(body, "ivy");
+  const place = readPerformance.prepareColliderPlacement(body, "ivy", segments);
   type Distance = ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
   const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
   for (const segment of segments) {

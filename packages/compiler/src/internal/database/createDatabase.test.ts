@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
@@ -73,6 +73,8 @@ test("membership, optional fields, entry isolation and remove/recreate", (): voi
   assert.equal(value(), undefined);
   const pin: ISourcePin = db.pin("entry");
   const prior: IAutoMovieCompilerRequest["run"] = db.bind(pin, []);
+  db.submit("entry", { update: [program("a")] });
+  assert.equal(value(), "absent");
   db.submit("entry", { remove: [program("a")] });
   db.submit("entry", { add: [program("a", "new")] });
   assert.equal(value(), "new");
@@ -96,7 +98,13 @@ test("bound owners shadow the live source without advancing its revision", (): v
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(db.snapshot("")!.revision, 0);
   assert.equal(db.store.memos.values().next().value!.changed, 0);
+  assert.equal(call({ local }, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "mutated");
+  local.name = "changed";
+  assert.equal(call({ local }, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "changed");
+  assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   db.submit("", [program("a", "published")]);
+  db.submit("", { add: [program("b", "sibling")] });
+  assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "b") })).value, "sibling");
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(read(db, (ctx) => name(ctx, "a")), "published");
 });
@@ -174,6 +182,21 @@ test("isolate an exposure edit from the model and program nested under a play", 
   assert.deepEqual(calls, ["body", "motion", "gain", "gain"]);
 });
 
+test("only mutually exclusive part options may share an id", (): void => {
+  const db = createDatabase();
+  const model = box();
+  const part = model.parts[0];
+  const small = { ...part, when: { axis: "size", option: "small" } };
+  const large = { ...part, when: { axis: "size", option: "large" } };
+  const blue = { ...part, when: { axis: "color", option: "blue" } };
+  assert.ok(db.submit("", [{ ...model, parts: [small, large] }]).success);
+  for (const parts of [[small, large, large], [small, blue], [part, large], [small, part]]) {
+    const result = db.submit("", [{ ...model, parts }]);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0].kind, "duplicate");
+  }
+});
+
 test("named projections survive reordering while ordinal projections follow the new slot", (): void => {
   const db: IDatabase = createDatabase();
   const model: IAutoMovieModelDeclaration = box();
@@ -183,7 +206,11 @@ test("named projections survive reordering while ordinal projections follow the 
   let ordinal: number = 0;
   const byName: ReturnType<typeof query<string | undefined>> = query(db, "byName", (ctx, id) => {
     ++named;
-    return ctx.member("model", id)?.child("parts")?.named("shape")?.child("color")?.value;
+    const color: IAutoMovieCompilerQueryContext.IField<string | undefined> | undefined =
+      ctx.member("model", id)?.child("parts")?.named("shape")?.child("color");
+    const value: string | undefined = color?.value;
+    for (let i: number = 0; i < 32; ++i) assert.equal(color?.value, value);
+    return value;
   });
   const byIndex: ReturnType<typeof query<string | undefined>> = query(db, "byIndex", (ctx, id) => {
     ++ordinal;
@@ -196,6 +223,12 @@ test("named projections survive reordering while ordinal projections follow the 
   }
   assert.equal(named, 3);
   assert.equal(ordinal, 3);
+  // Verification visits the model, its parts, the selected part and its color once each.
+  for (const memo of db.store.memos.values()) assert.equal(memo.reads.length, 4);
+  const recolored: typeof first = { ...first, color: "#abcdef" };
+  assert.ok(db.submit("", [{ ...model, parts: [recolored] }]).success);
+  assert.equal(read(db, (ctx) => byName(ctx, model.id)), recolored.color);
+  assert.equal(named, 4);
 });
 
 test("verify in order, backdate equal output and propagate decreased durability", (): void => {
@@ -232,6 +265,54 @@ test("verify in order, backdate equal output and propagate decreased durability"
   db.submit("", { update: [env, program("a", "7")] });
   assert.equal(result(), 2);
   assert.deepEqual(events, ["choose", "parent"]);
+});
+
+test("verify a shared dependency once across all branches of an edit", (): void => {
+  const db = createDatabase();
+  const leaf = query(db, "leaf", (ctx, id) => Number(ctx.member("program", id)?.field("name")?.value));
+  const branch = query(db, "branch", (ctx, id) => leaf(ctx, "x") + Number(id));
+  const sum = query(db, "sum", (ctx) => {
+    let total = 0;
+    for (let i = 0; i < 32; ++i) total += branch(ctx, String(i));
+    return total;
+  });
+  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "")), 592);
+  assert.ok(db.submit("", { add: [program("other")] }).success);
+  const lookups = vi.spyOn(db.store.queries, "get");
+  assert.equal(read(db, (ctx) => sum(ctx, "")), 592);
+  assert.equal(lookups.mock.calls.filter(([name]) => name === "leaf").length, 1);
+  lookups.mockRestore();
+  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "")), 688);
+  db.close();
+});
+
+test("an edit verifies only the dependencies that can change a derived answer", (): void => {
+  const verified: string[] = [];
+  const executed: string[] = [];
+  const db = createDatabase({ observe(event) {
+    if (event.type === "verify") verified.push(event.name);
+    if (event.type === "execute") executed.push(event.name);
+  } });
+  const constant = query(db, "constant", (_ctx, id) => Number(id));
+  const sum = query(db, "sum", (ctx, id) => {
+    let total = 0;
+    for (let i = 1; i <= 32; ++i) total += constant(ctx, String(i));
+    return total + Number(ctx.member("program", id)?.field("name")?.value);
+  });
+  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "x")), 531);
+  assert.equal(executed.splice(0).length, 33);
+  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "x")), 531);
+  assert.deepEqual(executed, []);
+  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "x")), 534);
+  assert.deepEqual(executed, ["sum"]);
+  const edges = [...db.store.memos.values()].reduce((n, memo) => n + memo.references, 0);
+  assert.deepEqual({ edges, visits: verified.length }, { edges: 0, visits: 2 });
+  db.close();
 });
 
 test("switching equal sources replaces dependencies without rebuilding the consumer", (): void => {

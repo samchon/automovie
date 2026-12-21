@@ -88,7 +88,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       const count: number = span.clip?.channels?.length ?? 0;
       const captured: ReturnType<typeof captureDelivery> = captureDelivery(span, bindings.slice(used, used + count),
         limits.samples - samples, options, studies.some((study): boolean =>
-          study.document === (span.source ? span.entryId : spans[0]!.entryId)));
+          study.document === (span.source ? span.entryId : spans[0]!.entryId)), samples);
       if (!captured.success) return { ...captured, value: structuredClone(outcomes) };
       samples += captured.value.samples;
       used += count;
@@ -108,8 +108,20 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         ? { ...item, value: item.value.map(Math.fround) } : item);
     const measured: ReturnType<typeof measureDelivery> = measureDelivery({ resources, channels },
       { resources: projected, channels: narrowed }, captures, options, outcomes);
-    if (!measured.success) return measured;
-    const influences: ReturnType<typeof measureDeliveryInfluences> = measureDeliveryInfluences(studies, resources, captures);
+    if (!measured.success && (!studies.length || !measured.value)) return measured;
+    const influences: ReturnType<typeof measureDeliveryInfluences> = studies.length
+      ? measureDeliveryInfluences(studies, resources, captures) : [];
+    if (!measured.success) {
+      // A rejected curve still has measured poses. Preserve the spatial
+      // reduction evidence without sampling the source again.
+      if (!influences?.length || !measured.value) return measured;
+      const observations: IAutoMovieExportOutcome[] = influences.map((item, index) => ({
+        source: ["influences", String(index)], destination: null, feature: "influences",
+        status: item.type === "measured" && item.maximum === 0 ? "preserved" : "approximated",
+        evidence: [item],
+      }));
+      return { ...measured, value: [...measured.value, ...observations] };
+    }
     if (!influences) return { ...deliveryFailure("Invalid palette, node hierarchy or packed influence.", ["influences"]),
       value: structuredClone(measured.value.outcomes) };
     const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, outcomes,

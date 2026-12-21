@@ -44,6 +44,11 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0.02,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
         }),
         // The carrying hand releases at the collar. The right arm threads
         // first, then the left arm follows.
@@ -56,7 +61,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           recover: 0.45,
           seat: {
             type: "offset",
-            of: { type: "site", site: "chest" },
+            of: { type: "link", link: "chest" },
             transform: { position: { x: 0, y: 0.12, z: -0.02 }, rotation: IDENTITY },
           },
         }),
@@ -71,6 +76,11 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0.04,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
         }),
         // The hand that holds the shoe dons the opposite foot.
         act("thread", {
@@ -94,6 +104,11 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           prop: "shoe",
           to: { x: 0.43, y: DESK_TOP, z: 0.12 },
           hand: "left",
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right", ...ZIP_TIMING }),
         act("thread", {
@@ -113,23 +128,39 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0,
+          reach: 0.4,
         }),
         act("putDown", {
           type: "world",
           prop: "jacket",
           to: { x: 0, y: 1.06, z: 0.24 },
           hand: "left",
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("walk", { to: to(0.65, 0.4) }),
       ]),
     ],
     [
-      object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
-        seatHeight: 0.42,
-      }),
-      object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
-        height: DESK_TOP,
-      }),
+      {
+        ...object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
+          seatHeight: 0.42,
+          mass: 14,
+          seatWidth: 0.48,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
+          height: DESK_TOP,
+          length: 1.4,
+          mass: 30,
+        }),
+        fixed: true,
+      },
       object("jacket", "createStageJacket", undefined, 0, 0.24, 0, 1.06, {
         width: 0.39,
         depth: 0.3,
@@ -137,6 +168,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         sleeveLength: 0.04,
         length: 0.48,
         zipTravel: 0.15,
+        mass: 0.46,
       }),
       // The opening clears every stock body's foot, heel included, by the
       // dressing law's air, the shoe fitted along the foot's own axis: m2's

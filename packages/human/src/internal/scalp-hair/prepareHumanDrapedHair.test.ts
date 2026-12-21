@@ -19,6 +19,7 @@ import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { curlHumanHair } from "./curlHumanHair";
 import { emitHumanHairCards } from "./emitHumanHairCards";
 import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
+import { roundHumanHairTurns } from "./roundHumanHairTurns";
 import { prepareHumanHeadHair } from "./prepareHumanHeadHair";
 
 /** Curve diameters that define the classes, centimetres: Richena et al. 2025, figure S2. */
@@ -142,6 +143,25 @@ test("draped guides keep their roots and straightened length and stay outside tw
       folded.push(folds(hair));
     }
   assert.deepEqual(folded, [0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test("rounding a right angle preserves both ends and never bridges through skin", (): void => {
+  const { cranium }: ReturnType<typeof sphere> = sphere(0.1);
+  const guide: number[] = [0, 0.1, 0, 0, 0.11, 0, 0.02, 0.11, 0];
+  const rounded: number[] = [...guide];
+  assert.ok(roundHumanHairTurns(cranium, rounded));
+  assert.equal(rounded.length, 12);
+  assert.deepEqual(rounded.slice(0, 3), guide.slice(0, 3));
+  assert.deepEqual(rounded.slice(-3), guide.slice(-3));
+  assert.ok(nclose(rounded[4]!, 0.105, 1e-12));
+  assert.ok(nclose(rounded[6]!, 0.005, 1e-12));
+  const contact: AutoMovieVector3Tuple = [0.0025, 0.1075, 0];
+  const blocked: number[] = [...guide];
+  assert.equal(roundHumanHairTurns({ ...cranium, obstruct: () => contact }, blocked), false);
+  assert.deepEqual(blocked, guide);
+  const reversed: number[] = [0, 0.1, 0, 0, 0.11, 0, 0, 0.105, 0];
+  assert.ok(roundHumanHairTurns(cranium, reversed));
+  assert.deepEqual(reversed, [0, 0.1, 0, 0, 0.105, 0]);
 });
 
 test("a short cut is longest at the crown, shorter at the sides and shortest at the back", (): void => {

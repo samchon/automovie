@@ -73,11 +73,16 @@ function judgeRefusal(
   promise: IMotionFeaturePromise.IRefuse,
   errors: readonly IAutoMovieCompilerMotion.IFinding[],
 ): IMotionCaptureCase.IVerdict {
+  const first = errors[0];
+  const axis = !first ? undefined : "axis" in first ? first.axis :
+    first.domain === "compiler" && first.producer.startsWith("motion.") &&
+    (first.kind === "reference" || first.kind === "reach" || first.kind === "range")
+      ? first.segments.at(-1) : undefined;
   return {
     name: `refused on ${promise.axis}`,
     passed:
-      errors[0] !== undefined && "axis" in errors[0] && errors[0].axis === promise.axis &&
-      (!("value" in promise) || errors[0]?.value === promise.value),
+      first !== undefined && axis === promise.axis &&
+      (!("value" in promise) || first.value === promise.value),
     detail:
       errors.length === 0
         ? "the compiler played it"

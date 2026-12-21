@@ -23,6 +23,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 export function locomotionFeatures(cane?: {
   model: IAutoMovieModelDeclaration;
   clearance: number;
+  footLift?: number;
   reach: number;
   plantAt: number;
   stepAt: number;
@@ -150,12 +151,13 @@ export function locomotionFeatures(cane?: {
       },
       get composition() {
         if (!cane) throw new MissingMotionFeatureInput("Missing cane clearance, reach, plant and toe-off times.");
-        const { clearance, reach, plantAt, stepAt, trailAt } = cane;
+        const { clearance, footLift, reach, plantAt, stepAt, trailAt } = cane;
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "aidWalk",
           location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 146, column: 11 },
           ...AutoMovieMotionHumanLocomotion.aidWalk({
             kind: "cane", hand: "right", clearance, reach,
+            ...(footLift === undefined ? {} : { footLift }),
             prop: "cane",
             stations: [{ plantAt, stepAt, trailAt, x: 0, z: 1.5, duration: 4 }],
           }),

@@ -1,3 +1,5 @@
+import type { IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
+
 /**
  * The second and shot a placement's last own seek left the subject at, and the
  * subject's seek count right after it.
@@ -9,6 +11,12 @@
  * included.
  */
 export interface IDrawSettledPlacement {
+  /** A new edit can change the local time without changing the shot or ordinal. */
+  readonly production: IAutoMovieProductionReader | undefined;
+
+  /** Only an internally planned layer establishes the shown shot for later passes. */
+  readonly planned: IAutoMoviePlaybackLayer | undefined;
+
   /** The output second placed. */
   readonly seconds: number;
 

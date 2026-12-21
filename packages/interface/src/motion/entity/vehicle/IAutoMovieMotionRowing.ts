@@ -90,6 +90,18 @@ export namespace IAutoMovieMotionRowing {
   /** The seats' timing on the stroke. */
   export interface ISlide {
     /**
+     * A partial stroke on the rail, in metres from the zero of each seat joint.
+     * The catch must precede the finish. Absent for the full slide from zero
+     * to each seat's upper limit.
+     */
+    readonly travel?: {
+      /** @minimum 0 */
+      readonly catch: number;
+      /** @exclusiveMinimum 0 */
+      readonly finish: number;
+    };
+
+    /**
      * Share of the drive at which each seat reaches its greatest travel.
      *
      * @exclusiveMinimum 0

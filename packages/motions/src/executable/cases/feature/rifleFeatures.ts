@@ -1,5 +1,9 @@
+import { AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -10,7 +14,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRifle } from "../../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IRifleStage {
@@ -30,7 +33,7 @@ interface IRifleStage {
  */
 export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureCase[] {
   const gun = (subject: string, x: number) =>
-    rifle(subject, x, need(stage.rifle, "Rifle drill needs a rifle model declaration with grip, foreEnd, butt and muzzle sites."));
+    rifle(subject, x, stage.rifle ?? DEFAULT_RIFLE_MODEL);
   return [
     {
       name: "rifle-make-ready",
@@ -42,7 +45,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
           id: "makeReady",
           location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 42, column: 11 },
           ...AutoMovieMotionHumanRifle.makeReady({
-            ...need(stage.makeReady, "Make-ready needs goal frame, trunk yaw, raise and hold durations."),
+            ...(stage.makeReady ?? DEFAULT_MAKE_READY),
             rifle: "rifle",
           }),
         });
@@ -59,7 +62,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
           id: "presentRifle",
           location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 59, column: 11 },
           ...AutoMovieMotionHumanRifle.presentRifle({
-            ...need(stage.presentRifle, "Presenting a rifle needs goal frame, trunk yaw, raise and hold durations."),
+            ...(stage.presentRifle ?? DEFAULT_PRESENT),
             rifle: "rifle",
           }),
         });
@@ -85,7 +88,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             id: "presentRifle",
             location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 84, column: 13 },
             ...AutoMovieMotionHumanRifle.presentRifle({
-              ...need(stage.presentRifle, "Rifle fire needs present-rifle goal, yaw and timings."),
+              ...(stage.presentRifle ?? DEFAULT_PRESENT),
               rifle: "rifle",
             }),
           })
@@ -93,7 +96,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             id: "fireRifle",
             location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 92, column: 13 },
             ...AutoMovieMotionHumanRifle.fireRifle({
-              ...need(stage.fireRifle, "Rifle fire needs goal, recoil frame, yaw and press, rise, recover and hold durations."),
+              ...(stage.fireRifle ?? DEFAULT_FIRE),
               rifle: "rifle",
             }),
           });
@@ -120,7 +123,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             id: "presentRifle",
             location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 119, column: 13 },
             ...AutoMovieMotionHumanRifle.presentRifle({
-              ...need(stage.presentRifle, "Rifle misfire needs present-rifle goal, yaw and timings."),
+              ...(stage.presentRifle ?? DEFAULT_PRESENT),
               rifle: "rifle",
             }),
           })
@@ -128,7 +131,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             id: "misfireRifle",
             location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 127, column: 13 },
             ...AutoMovieMotionHumanRifle.misfireRifle({
-              ...need(stage.misfireRifle, "Rifle misfire needs goal, misfire goal, yaw and press, recover and hold durations."),
+              ...(stage.misfireRifle ?? DEFAULT_MISFIRE),
               rifle: "rifle",
             }),
           });
@@ -173,14 +176,14 @@ function volley(stage: IRifleStage): IMotionFeatureCase {
       { subject: "b", body: "m-average", at: { x: FILE, y: 0, z: 0 }, yaw: 0 },
     ],
     get props() {
-      const model = need(stage.rifle, "Volley needs a rifle model declaration.");
+      const model = stage.rifle ?? DEFAULT_RIFLE_MODEL;
       return [rifle("rifle", 0, model), rifle("rifleB", FILE, model)];
     },
     cues: { drum: track.drum, commands: track.commands },
     get composition() {
-      const present = need(stage.presentRifle, "Volley needs present-rifle staging.");
-      const fire = need(stage.fireRifle, "Volley needs fire-rifle staging.");
-      const misfire = need(stage.misfireRifle?.misfire, "Volley needs misfire goal and recover duration.");
+      const present = stage.presentRifle ?? DEFAULT_PRESENT;
+      const fire = stage.fireRifle ?? DEFAULT_FIRE;
+      const misfire = stage.misfireRifle?.misfire ?? DEFAULT_MISFIRE.misfire;
       const soldier = (subject: string, prop: string): AutoMovieMotionHumanChainCore =>
         held(subject, prop)
           .play({
@@ -245,7 +248,7 @@ function held(subject: string, prop: string): AutoMovieMotionHumanChainCore {
     .play({
       id: "pickUp",
       location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 242, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle: "grip", hand: "right", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
 
@@ -292,6 +295,69 @@ function rifle(
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const BORE_FORWARD: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+);
+
+function buttGoal(y: number, pitchDegrees: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: {
+      position: { x: -0.14, y, z: 0.02 },
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
+        BORE_FORWARD,
+      ),
+    },
+  };
+}
+
+const AIM_GOAL: IAutoMovieMotionFrameTarget = buttGoal(1.4, 0);
+
+const DEFAULT_MAKE_READY: NonNullable<IRifleStage["makeReady"]> = {
+  goal: buttGoal(1.22, -25),
+  yaw: -20,
+  raise: 0.5,
+  hold: 0.5,
+};
+
+const DEFAULT_PRESENT: NonNullable<IRifleStage["presentRifle"]> = {
+  goal: AIM_GOAL,
+  yaw: -25,
+  raise: 0.6,
+  hold: 0.5,
+};
+
+const DEFAULT_FIRE: NonNullable<IRifleStage["fireRifle"]> = {
+  goal: AIM_GOAL,
+  recoil: buttGoal(1.42, -8),
+  yaw: -25,
+  press: 0.12,
+  rise: 0.08,
+  recover: 0.25,
+  hold: 0.4,
+};
+
+const DEFAULT_MISFIRE: NonNullable<IRifleStage["misfireRifle"]> = {
+  goal: AIM_GOAL,
+  yaw: -25,
+  press: 0.12,
+  hold: 0.4,
+  misfire: { goal: buttGoal(1.38, 4), recover: 0.36 },
+};
+
+const RIFLE_LOCATION: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts",
+  line: 345,
+  column: 7,
+};
+
+const DEFAULT_RIFLE_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeStagePercussionRifle.create({
+  location: RIFLE_LOCATION,
+  id: "rifle",
+});
 
 /** Metres between the two soldiers' places along the line. */
 const FILE = 1;

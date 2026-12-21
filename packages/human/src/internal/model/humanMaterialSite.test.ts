@@ -60,6 +60,102 @@ test("one hand supplies distinct local palm, back and grip frames without drives
   assert.ok(!materialSiteMesh(materialSiteInput("palmRight", [...observations, observations[0]!])).success);
 });
 
+test("a supporting palm clears the fixed thumb root on either side", () => {
+  for (const side of ["left", "right"] as const) {
+    const sign = side === "left" ? 1 : -1;
+    const rows = hand().map((item): Observation => ({
+      ...item, joint: item.joint.replace("right", side) as Observation["joint"],
+      center: { ...item.center, z: sign * Math.abs(item.center.z) },
+    }));
+    const site = side === "left" ? "palmBearingLeft" : "palmBearingRight";
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows)).success);
+    rows.push({
+      ...rows[0]!, joint: `${side}ThumbMetacarpal`, radius: 10,
+      center: { x: 130, y: 1188, z: sign * 620 },
+    });
+    const mesh = materialSiteMesh(materialSiteInput(site, rows));
+    assert.ok(mesh.success && "mesh" in mesh.value && mesh.value.thumb);
+    const palm = humanMaterialSite(site, mesh);
+    assert.ok(palm.success);
+    const { point, normal, forward } = palm.value;
+    const { origin, thumb, mesh: { positions } } = mesh.value;
+    const contact = V.add(origin, point);
+    assert.ok(Math.abs(V.dot(V.subtract(thumb.centre, contact), normal) + thumb.radius) < 1e-12);
+    assert.ok(normal.y < 0 && forward.x * sign > 0);
+    assert.ok(Math.abs(V.dot(forward, normal)) < 1e-12);
+    for (let i = 0; i < positions.length; i += 3) {
+      const p = { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
+      assert.ok(V.dot(V.subtract(p, contact), normal) <= 1e-12);
+    }
+  }
+});
+
+test("the fist advances from the middle knuckle by its measured radius", (): void => {
+  const rows = hand();
+  for (const radius of [9, 11]) {
+    rows[2] = { ...rows[2]!, radius };
+    const fist = humanMaterialSite("fistRight", materialSiteMesh(materialSiteInput("fistRight", rows)));
+    assert.ok(fist.success);
+    const knuckle = { x: -0.1, y: 0, z: 0.01 };
+    const normal = V.scale(knuckle, 1 / V.length(knuckle));
+    assert.ok(V.distance(fist.value.point, V.addScaled(knuckle, normal, radius / 1000)) < 1e-12);
+    assert.ok(V.distance(fist.value.normal, normal) < 1e-12);
+    assert.equal(fist.value.forward.y, -1);
+  }
+});
+
+test("a pitched grip exits at the measured knuckle cap on either hand", (): void => {
+  for (const sign of [-1, 1]) {
+    for (const pitch of [1, 3, 7, 10, 12, 17, 20, 25]) {
+      const rows: Observation[] = hand().map((item: Observation, index: number): Observation => ({
+        ...item,
+        joint: sign < 0 ? item.joint : item.joint.replace("right", "left") as Observation["joint"],
+        center: {
+          x: item.center.x + (index ? 8 : 0),
+          y: index ? 1200 - pitch : 1200,
+          z: -sign * (item.center.z - (index === 2 ? 3.75 : 0)),
+        },
+      }));
+      const site = sign < 0 ? "gripRight" : "gripLeft";
+      const hit = humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
+      assert.ok(hit.success, JSON.stringify({ sign, pitch, hit }));
+      // The middle knuckle sets the tilted end plane. Moving down from the middle
+      // knuckle immediately leaves the inclined polygon through its cap.
+      assert.ok(V.distance(hit.value.point, { x: sign * 0.10375, y: -pitch / 1000 - 0.025, z: 0.018 }) < 1e-12);
+    }
+  }
+});
+
+test("each selected joint is read once even for a duplicate knuckle", (): void => {
+  for (const duplicate of [false, true]) {
+    const input = materialSiteInput("gripRight", hand());
+    let reads: number = 0;
+    const rows: Observation[] = [...input.observations];
+    if (duplicate) rows.push(rows[1]!);
+    const observations: Observation[] = rows.map((row: Observation): Observation => ({
+      ...row,
+      get joint(): Observation["joint"] {
+        ++reads;
+        return row.joint;
+      },
+    }));
+    let probes: number = 0;
+    const names: string[] = [];
+    for (const [i, name] of input.names.entries())
+      Object.defineProperty(names, i, {
+        get(): string {
+          ++probes;
+          return name;
+        },
+      });
+    assert.equal(materialSiteMesh({ ...input, names, observations }).success, !duplicate);
+    assert.equal(reads, rows.length);
+    // At most 1+2+3+4+5 searches and five ordered validations for
+    // a complete hand. A duplicate index knuckle stops validation early.
+    assert.ok(probes <= 20);
+  }
+});
+
 test("independent hands retain their own reach and calipers across survey frames", () => {
   const left: Observation[] = (["leftHand", "leftIndexProximal", "leftMiddleProximal",
     "leftRingProximal", "leftLittleProximal"] as const).map((joint, i) => ({
@@ -130,6 +226,31 @@ test("sternum uses the anterior chest exit in the carrier frame with mixed surve
   assert.ok(section && !read([bare, ...rest]).success);
 });
 
+test("the abdomen and lower back share a measured lumbar socket", (): void => {
+  const base = { posture: "T", frame: "left-up-forward-m", source: "synthetic" } as const;
+  const rows: Observation[] = [
+    { ...base, joint: "spine", center: { x: 0, y: 1.08, z: 0 }, radius: 0.1,
+      section: { depth: 0.18, breadth: 0.24, height: 1.09 } },
+    { ...base, joint: "chest", center: { x: 0, y: 1.21, z: 0 }, radius: 0.12,
+      section: { depth: 0.20, breadth: 0.30, height: 1.23 } },
+    { ...base, joint: "leftUpperArm", center: { x: 0.19, y: 1.37, z: 0 }, radius: 0.05 },
+    { ...base, joint: "rightUpperArm", center: { x: -0.19, y: 1.37, z: 0 }, radius: 0.05 },
+  ];
+  const input = materialSiteInput("abdomen", rows);
+  assert.deepEqual(input, materialSiteInput("lowerBack", rows));
+  const mesh = materialSiteMesh(input);
+  for (const site of ["abdomen", "lowerBack"] as const) {
+    const result = humanMaterialSite(site, mesh);
+    assert.ok(result.success);
+    const { bone, point, normal, forward } = result.value;
+    assert.equal(bone, "spine");
+    assert.ok(Math.abs(point.y - 0.4 * 0.13) < 1e-12);
+    assert.ok(point.z * (site === "abdomen" ? 1 : -1) > 0 && point.z * normal.z > 0);
+    assert.ok(Math.abs(V.dot(normal, forward)) < 1e-12);
+  }
+  assert.ok(!materialSiteMesh(materialSiteInput("abdomen", rows.slice(0, -1))).success);
+});
+
 test("the seat follows the lower cap of the observed pelvis in the hips frame", (): void => {
   const hips: Observation = {
     posture: "T", source: "synthetic", frame: "forward-up-left-mm", joint: "hips",
@@ -168,6 +289,41 @@ test("the seat follows the lower cap of the observed pelvis in the hips frame", 
   assert.ok(!read(hips, waist, { ...left, source: " " }, right).success);
   const { section, ...bare } = hips;
   assert.ok(section && !read(bare, waist, left, right).success);
+});
+
+test("the elbow exits the posterior forearm at the shared hinge", (): void => {
+  for (const side of ["left", "right"] as const) {
+    const sign = side === "left" ? 1 : -1;
+    const common = { posture: "T", source: "synthetic", frame: "left-up-forward-m" } as const;
+    const rows: Observation[] = [
+      { ...common, joint: `${side}UpperArm`, center: { x: 0.2 * sign, y: 1.4, z: 0 }, radius: 0.05 },
+      { ...common, joint: `${side}LowerArm`, center: { x: 0.5 * sign, y: 1.4, z: 0 }, radius: sign > 0 ? 0.04 : 0.06 },
+      { ...common, joint: `${side}Hand`, center: { x: 0.75 * sign, y: 1.4, z: 0 }, radius: 0.04, wristRadius: 0.03 },
+    ];
+    const site = side === "left" ? "elbowLeft" : "elbowRight";
+    const result = humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
+    assert.ok(result.success);
+    const { bone, point, normal, forward } = result.value;
+    assert.equal(bone, `${side}LowerArm`);
+    // The shared hinge takes the smaller adjoining radius, to metre roundoff.
+    assert.ok(V.distance(point, { x: 0, y: 0, z: sign > 0 ? -0.04 : -0.05 }) < 1e-12);
+    assert.ok(normal.z < 0 && forward.x * sign > 0 && Math.abs(V.dot(normal, forward)) < 1e-12);
+    const forearm = materialSiteMesh(materialSiteInput(site, rows));
+    for (const [station, share] of [
+      [side === "left" ? "wristLeft" : "wristRight", 0.95],
+      [side === "left" ? "forearmLeft" : "forearmRight", 0.5],
+    ] as const) {
+      assert.deepEqual(materialSiteInput(station, rows), materialSiteInput(site, rows));
+      const hit = humanMaterialSite(station, forearm);
+      assert.ok(hit.success);
+      assert.equal(hit.value.bone, bone);
+      assert.ok(Math.abs(hit.value.point.x - sign * share * 0.25) < 1e-12);
+      assert.ok(hit.value.point.y > 0 && hit.value.normal.y > 0);
+      assert.ok(Math.abs(V.dot(hit.value.forward, hit.value.normal)) < 1e-12);
+    }
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(1))).success);
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(0, -1))).success);
+  }
 });
 
 test("the knee exits the anterior shank at its hinge using both adjoining radii", (): void => {
@@ -218,6 +374,18 @@ test("each inner thigh uses its own tapered polygon and the outward facet at mid
     assert.ok(result.success);
     const { bone, point, normal, forward } = result.value;
     assert.equal(bone, thigh.joint);
+    const mesh = materialSiteMesh(materialSiteInput(site, [thigh, joint]));
+    const side = site === "thighInnerLeft" ? "Left" : "Right";
+    for (const name of ["thighOuter", "thighFront", "hip"] as const) {
+      const target = `${name}${side}` as const;
+      assert.deepEqual(materialSiteInput(target, [thigh, joint]), materialSiteInput(site, [thigh, joint]));
+      const hit = humanMaterialSite(target, mesh);
+      assert.ok(hit.success);
+      const expected = name === "hip" ? { x: -Math.sign(x) * thigh.radius!, y: 0, z: 0 }
+        : name === "thighFront" ? { x: 0, y: -0.2, z: Math.abs(x) } : { x: -x, y: -0.2, z: 0 };
+      assert.ok(V.distance(hit.value.point, expected) < 1e-12);
+      assert.ok(Math.abs(V.dot(hit.value.forward, hit.value.normal)) < 1e-12);
+    }
     assert.ok(V.distance(point, { x, y: -0.2, z: 0 }) < 1e-12);
     // Either incident facet contains the medial edge, which narrows by
     // 40 mm over 400 mm. Its outward normal also points toward the knee.

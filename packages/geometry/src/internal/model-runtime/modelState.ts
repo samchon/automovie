@@ -4,6 +4,7 @@ import type {
 
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import type { IModelRecord } from "./IModelRecord";
+import { lineTurn } from "./lineTurn";
 
 export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.IState) => IAutoMovieModelReader.IState {
   const joints: Map<string, IAutoMovieModelProducts.IJoint> = new Map(record.joints.map((j) => [j.id, j]));
@@ -24,12 +25,17 @@ export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.
         if (!(b.leader > a.leader) || (follows.reversible && !(sign * (b.follower - a.follower) > 0)))
           throw new RangeError(`Ambiguous transmission table at ${id}`);
       }
-      const xs = points.map((p) => p.leader);
-      const ys = points.map((p) => p.follower);
-      forward.set(follows, prepareInterpolateCoupling(xs, ys));
-      if (follows.reversible)
-        backward.set(follows, sign > 0 ? prepareInterpolateCoupling(ys, xs)
-          : prepareInterpolateCoupling([...ys].reverse(), [...xs].reverse()));
+      if (record.drives && Object.hasOwn(record.drives, id)) {
+        const drive = record.drives[id]!;
+        forward.set(follows, (x: number): number => lineTurn(drive, x) * (180 / Math.PI));
+      } else {
+        const xs = points.map((p) => p.leader);
+        const ys = points.map((p) => p.follower);
+        forward.set(follows, prepareInterpolateCoupling(xs, ys));
+        if (follows.reversible)
+          backward.set(follows, sign > 0 ? prepareInterpolateCoupling(ys, xs)
+            : prepareInterpolateCoupling([...ys].reverse(), [...xs].reverse()));
+      }
     } else if (!follows.ratio && follows.reversible) throw new RangeError("Cannot invert a zero ratio");
     followers.set(id, follows);
   }

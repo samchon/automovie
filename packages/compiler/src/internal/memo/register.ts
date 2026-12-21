@@ -54,15 +54,22 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       else if (encoded.unordered) ordered = orderMaps(key);
     }
     const content: string = digest([query.name, key.type, input, key.occurrence]);
-    const local: string = digest([request.namespace, content]);
-    const id: string = store.memos.has(content) ? content : local;
+    const capture = !request.stack.size ? store.capture : undefined;
+    const shared = store.memos.has(content);
+    // An immutable hit needs a local address only when archiving the request.
+    const local = !shared || capture ? digest([request.namespace, content]) : content;
+    const id: string = shared ? content : local;
     const memo: IMemo = evaluate(request, id, query, ordered, true, content);
-    if (!request.stack.size && !memo.untracked)
-      store.capture?.set(local, memo.value!.result);
-    frame.reads.push({ type: "query", id: memo.id });
-    frame.durability = Math.min(frame.durability, memo.durability);
-    frame.changed = Math.max(frame.changed, memo.changed);
-    frame.untracked ||= memo.untracked;
+    if (!request.stack.size) {
+      if (!memo.untracked) capture?.set(local, memo.value!.result);
+    } else if (memo.durability !== 2 || memo.untracked) {
+      // An immutable answer cannot invalidate its caller. Retaining a
+      // reference would keep a header alive even after value eviction.
+      frame.reads.push({ type: "query", id: memo.id });
+      frame.durability = Math.min(frame.durability, memo.durability);
+      frame.changed = Math.max(frame.changed, memo.changed);
+      frame.untracked ||= memo.untracked;
+    }
     const result: ReturnType<IQuery["execute"]> = memo.value!.result;
     return (request.stack.size === 0 ? structuredClone(result) : result) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;

@@ -36,9 +36,9 @@ export function test_sdk_motion_author(): void {
       type: "sequence",
       props: {
         phases: [
-          { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
+          { name: "reach", length: { type: "transport", reach: 0.5, pace: { amount: 0.5, seconds: 0.5 } }, event: false },
           { name: "press", length: 0.3, still: true },
-          { name: "release", length: { type: "transport", reach: 0.5 } },
+          { name: "release", length: { type: "transport", reach: 0.5, pace: { amount: 0.5, seconds: 0.5 } } },
         ],
       },
     },
@@ -120,7 +120,7 @@ export function test_sdk_motion_author(): void {
   try {
     const started: number = performance.now();
     const played: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input(), {
-      display: ["a"],
+      shapes: ["a"], keypoints: ["a"], mass: ["a"],
       frames: [{ type: "display-site", performer: "a", path: ["indexTipRight"] }],
     });
     if (!played.success) assert.fail(JSON.stringify(played.errors));
@@ -128,8 +128,10 @@ export function test_sdk_motion_author(): void {
     const prepared: number = performance.now() - started;
     assert.deepEqual(take.actions.map(({ program }) => program), ["quiet", "pressBell", "quiet"]);
     const ring: IAutoMoviePerformanceReader.IAction = take.actions[1]!;
+    assert.equal(ring.interval.start, 0.6);
     const press: IAutoMoviePerformanceReader.IEvent | undefined = ring.events.find(({ name }) => name === "press");
     assert.ok(press);
+    assert.equal(press.filmSecond, ring.interval.start + 0.5);
     assert.equal(ring.decisive, press.filmSecond);
     const sample: ReturnType<typeof take.read> = take.read({ filmSecond: press.filmSecond });
     if (!sample.success) assert.fail(JSON.stringify(sample.errors));

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionBandEdge,
@@ -10,7 +10,6 @@ import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
-const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /*
  * The loop of a band of a split into more than two as one curve of its clock,
@@ -29,7 +28,7 @@ export function constructionSplitRealizeFanLoop(
   const turn: number = 2 * Math.PI;
   const step: number = turn / count;
   return (clock: number): ReturnType<IAutoMovieConstructionBandEdge.Loop> => {
-    const x: number = positiveModulo(clock, turn) / step;
+    const x: number = constructionPhase(clock, turn) / step;
     let k: number = 0;
     for (const [i, s] of stretches.entries()) {
       if (x < k + s.columns || i === stretches.length - 1) {

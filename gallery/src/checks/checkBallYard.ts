@@ -88,7 +88,7 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
     const body = readPerformance.bodyOf(composition, hold.subject);
     const segments = readPerformance.colliderSegments(body, hold.subject);
     const skeleton = readPerformance.skeleton(body, hold.subject);
-    const place = readPerformance.prepareColliderPlacement(body, hold.subject);
+    const place = readPerformance.prepareColliderPlacement(body, hold.subject, segments);
     const demand = new Set(segments.map(({ bone }) => bone).filter((bone) => HAND.test(bone)));
     demand.add("rightHand");
     if (hold.caught) demand.add("leftHand");

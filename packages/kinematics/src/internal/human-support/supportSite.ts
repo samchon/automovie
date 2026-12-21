@@ -1,12 +1,13 @@
 import type { IAutoMovieMotionHumanBase as Base } from "@automovie/interface";
 
-export function supportSite(effector: Base.ISupportEffector): string | undefined {
+export function supportSite(effector: Base.ISupportEffector, crossing = false): string | undefined {
   switch (effector.type) {
     case "foot":
       if (effector.point === "instep") return undefined;
       return (effector.point ?? "sole") + (effector.side === "left" ? "Left" : "Right");
     case "hand":
       if (effector.surface && effector.surface !== "palm") return undefined;
+      if (crossing) return effector.side === "left" ? "palmBearingLeft" : "palmBearingRight";
       return effector.side === "left" ? "palmLeft" : "palmRight";
     case "knee": return effector.side === "left" ? "kneeLeft" : "kneeRight";
     case "back": return "back";

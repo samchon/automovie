@@ -153,8 +153,8 @@ export namespace AutoMovieMotionHumanCourt {
         return AutoMovieMotionHumanReach.arm({
           side, recourse: [], elbow: { type: "preset", preset: "akimbo" },
           stages: [
-            { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", touch: true },
-            { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", touch: true },
+            { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", end: "ready", touch: true },
+            { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", end: "stroke", touch: true },
             { type: "goal", goal: palm(side, keys.strokeEnd, props.prop, false), start: "strokeEnd", end: "relax" },
           ],
           back: "end",
@@ -164,7 +164,13 @@ export namespace AutoMovieMotionHumanCourt {
         { type: "holdsProp", side, prop: props.prop, operation: reach(true), otherwise: reach(false) },
         {
           type: "holdsProp", side, prop: props.prop,
-          operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "stroke" }),
+          operation: AutoMovieMotionHumanHand.sequence({
+            side, start: "ready", keys: [{
+              time: "stroke", stop: true,
+              digits: (["thumb", "index", "middle", "ring", "little"] as const).map((digit) =>
+                ({ type: "pose", digit, flexion: [0, 0, 0] })),
+            }],
+          }),
           otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
         },
       );

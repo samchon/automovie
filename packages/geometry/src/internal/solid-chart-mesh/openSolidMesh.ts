@@ -24,6 +24,7 @@ export function openSolidMesh(
   first: number,
   last: number,
   period?: number,
+  facePath?: string,
 ): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> {
   let maxId: number = -1;
   for (let i: number = 0; i < constraints.length; ++i) {
@@ -45,45 +46,69 @@ export function openSolidMesh(
     const edge: IAutoMovieSolidMeshConstraints.IEdge = constraints[i]!;
     provenance.set(edgeKey(edge.a, edge.b, edge.turn), edge);
   }
-  const uses: Map<number | string, IOpenSolidMeshEdge> = new Map();
-  const counts: Map<number | string, number> = new Map();
+  // A public native plan can contain different turns between two ids.
+  // For publication the projected pair itself must determine the turn.
+  const bound: number = maxId + 1;
+  const packed: boolean = bound * bound <= Number.MAX_SAFE_INTEGER;
+  // Signed (corner ordinal + 1) retains the first occurrence for cover
+  // validation even after pairing. Negative means both sides are occupied.
+  const pairs: Map<number | string, number> = new Map();
+  let invalid: boolean = false;
   for (let ti: number = 0; ti < triangles.length; ++ti) {
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[ti]!;
-    const v0: number = triangle.vertices[0];
-    const v1: number = triangle.vertices[1];
-    const v2: number = triangle.vertices[2];
-    const l0: number = triangle.lifts[0];
-    const l1: number = triangle.lifts[1];
-    const l2: number = triangle.lifts[2];
+    const { vertices, lifts } = triangle;
+    if (facePath !== undefined && period !== undefined) {
+      const x: number = chart.get(vertices[0])![1] + lifts[0] * period;
+      const y: number = chart.get(vertices[1])![1] + lifts[1] * period;
+      const z: number = chart.get(vertices[2])![1] + lifts[2] * period;
+      if (Math.max(x, y, z) - Math.min(x, y, z) >= period / 2)
+        return refuseGeometry("mesh", "indexed triangle has no unique sub-half-period cover",
+          { path: facePath, value: triangle });
+    }
     for (let k: number = 0; k < 3; ++k) {
-      const a: number = k === 0 ? v0 : k === 1 ? v1 : v2;
-      const b: number = k === 0 ? v1 : k === 1 ? v2 : v0;
-      const turn: number =
-        k === 0 ? l1 - l0 : k === 1 ? l2 - l1 : l0 - l2;
-      const identity: number | string = edgeKey(a, b, turn);
-      const count: number = (counts.get(identity) ?? 0) + 1;
-      counts.set(identity, count);
-      const previous: IOpenSolidMeshEdge | undefined = uses.get(identity);
-      if (
-        count > 2 ||
-        (previous !== undefined &&
-          !(
-            previous.a === b &&
-            previous.b === a &&
-            previous.turn === -turn
-          ))
-      )
-        return refuseGeometry(
-          "mesh",
-          "triangle edge has nonmanifold or equally directed incidence",
-        );
-      if (previous === undefined)
-        uses.set(identity, { a, b, turn, domain: false });
-      else uses.delete(identity);
+      const next: number = (k + 1) % 3;
+      const a: number = vertices[k]!;
+      const b: number = vertices[next]!;
+      const turn: number = lifts[next]! - lifts[k]!;
+      const identity: number | string = facePath === undefined ? edgeKey(a, b, turn)
+        : packed ? Math.min(a, b) * bound + Math.max(a, b)
+          : `${Math.min(a, b)}/${Math.max(a, b)}`;
+      const firstUse: number | undefined = pairs.get(identity);
+      if (firstUse === undefined) {
+        pairs.set(identity, 3 * ti + k + 1);
+        continue;
+      }
+      const ordinal: number = Math.abs(firstUse) - 1;
+      const prior: IAutoMovieSolidMeshPlan.ITriangle = triangles[Math.floor(ordinal / 3)]!;
+      const j: number = ordinal % 3;
+      const after: number = (j + 1) % 3;
+      const previous: number = prior.lifts[after]! - prior.lifts[j]!;
+      if (facePath !== undefined && previous !== (prior.vertices[j] === a ? turn : -turn))
+        return refuseGeometry("mesh", "distinct cover edges project onto one straight global mesh edge",
+          { path: facePath, value: { a, b, turn: a < b ? turn : -turn } });
+      // Finish checking covers before reporting incidence, as cover errors
+      // precede this check in the face admission order.
+      if (firstUse < 0 || prior.vertices[j] !== b || prior.vertices[after] !== a ||
+        previous !== -turn || (facePath !== undefined && a === b))
+        invalid = true;
+      else pairs.set(identity, -firstUse);
     }
   }
-  for (const entry of uses) {
-    const [identity, edge]: [number | string, IOpenSolidMeshEdge] = entry;
+  if (invalid)
+    return refuseGeometry("mesh", "triangle edge has nonmanifold or equally directed incidence");
+  const uses: Map<number | string, IOpenSolidMeshEdge> = new Map();
+  for (const firstUse of pairs.values()) {
+    if (firstUse < 0) continue;
+    const ordinal: number = firstUse - 1;
+    const { vertices, lifts } = triangles[Math.floor(ordinal / 3)]!;
+    const k: number = ordinal % 3;
+    const next: number = (k + 1) % 3;
+    const a: number = vertices[k]!;
+    const b: number = vertices[next]!;
+    const turn: number = lifts[next]! - lifts[k]!;
+    const identity: number | string = edgeKey(a, b, turn);
+    const edge: IOpenSolidMeshEdge = { a, b, turn, domain: false };
+    uses.set(identity, edge);
     const source: IAutoMovieSolidMeshConstraints.IEdge | undefined =
       provenance.get(identity);
     if (source === undefined)

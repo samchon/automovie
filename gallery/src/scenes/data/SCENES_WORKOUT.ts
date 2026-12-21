@@ -958,7 +958,7 @@ const FARMER_CARRY: AutoMovieMotionHumanCarrying.IHang = {
     { prop: "bellR", side: "right", pose: { position: { x: -0.28, y: 0.72, z: 0 }, rotation: IDENTITY } },
   ],
   seconds: 0.4,
-  hold: 2.6,
+  hold: 1.8,
 };
 
 const SLED_STEPS = {
@@ -1259,7 +1259,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rest: PRESS_REST,
           tempo: { eccentricDuration: 1, bottomPauseDuration: 0, concentricDuration: 1 },
         }),
-        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act("benchPress", {
           count: 2,
           on: { kind: "prop", subject: "bench", point: "surface" },
@@ -1272,10 +1272,20 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("bench", "createBench", "flat", 2.4, -0.56, 0), fixed: true },
+      {
+        ...object("bench", "createBench", "flat", 2.4, -0.56, 0, 0, {
+          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+        }),
+        fixed: true,
+      },
       // The rack's rest lies 70 mm in front of its posts, on the bar axis.
-      { ...object("rack", "createRack", "squat", 2.4, 0.35, 0, 0, { rest: 0.9 }), fixed: true },
-      object("pressBar", "createBarbell", "womens", 2.4, 0.28, 0, 0.9, { load: 0 }),
+      {
+        ...object("rack", "createRack", "squat", 2.4, 0.35, 0, 0, {
+          width: 1.1, height: 2, post: 0.06, hook: 0.08, lip: 0.02, barDiameter: 0.028, mass: 54,
+        }),
+        fixed: true,
+      },
+      object("pressBar", "createBarbell", "womens", 2.4, 0.28, 0, 0.9, { load: 0, grip: 0.6, hand: 0.1 }),
     ],
   ),
   scene(
@@ -1353,11 +1363,22 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           height: BOX.height,
           width: BOX.side,
           depth: BOX.side,
+          mass: 19,
         }),
         fixed: true,
       },
-      { ...object("bench", "createBench", "flat", 2.4, -0.6, 270), fixed: true },
-      { ...object("wall", "createWall", "full", -2.4, -0.6), fixed: true },
+      {
+        ...object("bench", "createBench", "flat", 2.4, -0.6, 270, 0, {
+          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("wall", "createWall", "full", -2.4, -0.6, 0, 0, {
+          height: 2.5, length: 2.4384, thickness: 0.2, mass: 1250,
+        }),
+        fixed: true,
+      },
     ],
   ),
   scene(
@@ -1410,13 +1431,23 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("oz", "m2", 2.4, 0, 0, [
         highKneesDrill(4, 0.35),
         workoutBurpee(2.4),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         highKneesDrill(4, 0.35),
       ]),
     ],
     [
-      object("bench", "createBench", "flat", -0.8, 1.1, 90),
-      object("backBench", "createBench", "flat", -0.8, -1, 90),
+      {
+        ...object("bench", "createBench", "flat", -0.8, 1.1, 90, 0, {
+          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("backBench", "createBench", "flat", -0.8, -1, 90, 0, {
+          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+        }),
+        fixed: true,
+      },
     ],
   ),
   scene(
@@ -1480,8 +1511,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
       ]),
       person("rio", "m2", 1.5, -1, 0, [
-        act("bearCrawl", { count: 2 }),
-        act("inchworm", { count: 1 }),
+        act("inchworm", { count: 1, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
+        act("bearCrawl", { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
       ]),
     ],
   ),
@@ -1542,8 +1573,18 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("barS", "createPullUpBar", "gym", -0.8, 0, 0, 0, { height: 2 }), fixed: true },
-      { ...object("barT", "createPullUpBar", "gym", 0.8, 0, 0, 0, { height: 2 }), fixed: true },
+      {
+        ...object("barS", "createPullUpBar", "gym", -0.8, 0, 0, 0, {
+          height: 2, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("barT", "createPullUpBar", "gym", 0.8, 0, 0, 0, {
+          height: 2, length: 1.15, diameter: 0.031, upright: 0.03, mass: 27.5,
+        }),
+        fixed: true,
+      },
     ],
   ),
   scene(
@@ -1629,13 +1670,32 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     [
       // The seat front at the catch is 0.3192 m ahead of the rail centre.
       // Start with it a handbreadth behind Uli's standing position.
-      { ...object("erg", "createRowingMachine", undefined, -2.4, -0.42), fixed: true },
-      { ...object("bike", "createExerciseBike", undefined, -2.4, 2.65, 0, 0, {
-        saddleHeight: 0.80, handlebarWidth: 0.48, crank: 0.165,
-      }), fixed: true },
-      { ...object("rope", "createJumpRope", undefined, -0.8, 0.12, 0, 0.94, {
-        swing: { separation: 0.48, reach: 0.93 },
-      }), fixed: true },
+      {
+        ...object("erg", "createRowingMachine", undefined, -2.4, -0.42, 0, 0, {
+          handleWidth: 0.5, rail: 0.08, seatWidth: 0.3, seatDepth: 0.25, seatThickness: 0.05,
+          reach: 0.9, plateWidth: 0.12, plateHeight: 0.28, plateThickness: 0.02, tilt: 40,
+          grip: 0.032, footDepth: 0.06, caseWidth: 0.5, caseHeight: 0.5, caseDepth: 0.3,
+          handleRise: 0.35, handleInset: 0.32, plateInset: 0.55, plateGap: 0.04,
+          seatTravel: 0.8, handleTravel: 1.1,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("bike", "createExerciseBike", undefined, -2.4, 2.65, 0, 0, {
+          saddleHeight: 0.80, handlebarWidth: 0.48, crank: 0.165, handlebarHeight: 1.075,
+          saddleWidth: 0.16, bracket: 0.3, reach: 0.45, setback: 0.2, stance: 0.16, grip: 0.03,
+          hand: 0.12, pedalWidth: 0.09, pedalDepth: 0.08, pedalThickness: 0.02,
+          saddleDepth: 0.26, saddleThickness: 0.03, baseHeight: 0.06, tube: 0.025, crankRadius: 0.01,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("rope", "createJumpRope", undefined, -0.8, 0.12, 0, 0.94, {
+          cable: "10ft", handle: "SR-1", mass: 0.15,
+          swing: { separation: 0.48, reach: 0.93 },
+        }),
+        fixed: true,
+      },
     ],
   ),
   scene(
@@ -1667,13 +1727,13 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }, { anchor: "heavy-sled" }),
         shoulderRoll(1),
         act("walk", { to: to(-1, -2) }),
-        act("rest", { left: "hip", right: "hip", hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
       ]),
       // A farmer's walk, as farmers-carry lays it out: the bells stand before
       // her feet, and she sets them down before her feet on her return.
       person("zed", "f1", 1, -2, 0, [
-        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08 }),
-        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
+        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "walk",
           { to: to(1, 2), stride: 0.85 },
@@ -1684,23 +1744,25 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           { to: to(1, -2), stride: 0.85 },
           { over: [act("carryHang", FARMER_CARRY)] },
         ),
-        act("putDown", { prop: "bellL", hand: "left", to: { x: 0.75, y: 0, z: -2.3 } }),
-        act("putDown", { prop: "bellR", hand: "right", to: { x: 1.25, y: 0, z: -2.3 } }),
+        act("putDown", { prop: "bellL", hand: "left", to: { x: 0.75, y: 0, z: -2.3 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
+        act("putDown", { prop: "bellR", hand: "right", to: { x: 1.25, y: 0, z: -2.3 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
         shoulderRoll(1),
       ]),
     ],
     [
-      object("sled", "createSled", undefined, WORK_SLED.x, WORK_SLED.z, 0, 0, { model: WORK_SLED.model, spacing: 0.45 }),
+      object("sled", "createSled", undefined, WORK_SLED.x, WORK_SLED.z, 0, 0, {
+        model: WORK_SLED.model, spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+      }),
       {
         ...object("sled-load", "createKettlebell", "competition", WORK_SLED.x,
           WORK_SLED.z + AutoMovieArchetypeSled.MODELS[WORK_SLED.model].length! / 2,
-          0, WORK_SLED.base, { mass: 20 }),
+          0, WORK_SLED.base, { diameter: 0.21, window: 0.12 }),
         mounted: { prop: "sled", point: "deck", offset: {
           position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
         } },
       },
-      object("bellL", "createKettlebell", "competition", 1.25, -1.7),
-      object("bellR", "createKettlebell", "competition", 0.75, -1.7),
+      object("bellL", "createKettlebell", "competition", 1.25, -1.7, 0, 0, { diameter: 0.21, window: 0.12 }),
+      object("bellR", "createKettlebell", "competition", 0.75, -1.7, 0, 0, { diameter: 0.21, window: 0.12 }),
     ],
   ),
   scene(
@@ -1717,8 +1779,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "farmers-carry",
     [
       person("ari", "f1", 0, -2, 0, [
-        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08 }),
-        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
+        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "walk",
           { to: to(0, 2), stride: 0.85 },
@@ -1729,8 +1791,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      object("bellL", "createKettlebell", "competition", 0.25, -1.7),
-      object("bellR", "createKettlebell", "competition", -0.25, -1.7),
+      object("bellL", "createKettlebell", "competition", 0.25, -1.7, 0, 0, { diameter: 0.21, window: 0.12 }),
+      object("bellR", "createKettlebell", "competition", -0.25, -1.7, 0, 0, { diameter: 0.21, window: 0.12 }),
     ],
   ),
   scene(

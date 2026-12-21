@@ -2,12 +2,14 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieCompilerSelection,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
+import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { prepareBarRig } from "./prepareBarRig";
 import { readCalls } from "./readCalls";
@@ -20,6 +22,7 @@ export function readTiming(
   clock: ReturnType<typeof registerPhaseClock>,
   facts?: IClockFacts,
   list?: ICallList,
+  diagnose = false,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming | null> {
   if (!list) {
     const source = readCalls(context, selection);
@@ -29,15 +32,26 @@ export function readTiming(
   const root = context.member("performance", selection.id, selection.scope)!;
   const members = root.child("performers")!;
   const bars = new Map(facts?.bars?.map((data) => [data.actor, data]));
-  const rigs = new Map<string, ReturnType<typeof prepareBarRig>>();
+  const entries = new Map<string, ReturnType<NonNullable<IPerformanceCall["bar"]>>>();
   const calls = list.calls.map((call) => ({ ...call, facts,
     bar: () => {
       const data = bars.get(call.performer);
       if (!data) return undefined;
-      if (!rigs.has(data.actor)) rigs.set(data.actor, prepareBarRig(data));
+      if (entries.has(data.actor)) return entries.get(data.actor);
       const pose = members.child(call.index)!.child("pose")?.value;
       if (pose && ("type" in pose || pose.root)) return undefined;
-      return { rig: rigs.get(data.actor)!, joints: pose?.joints ?? [] };
+      const rig = prepareBarRig(data);
+      const joints = pose?.joints ?? [];
+      let bones: IAutoMovieResolvedBones | undefined;
+      const entry = {
+        rig, joints,
+        get bones() {
+          bones ??= rig.resolve!({ skeleton: data.skeleton.id, root: null, joints: [...joints] });
+          return bones;
+        },
+      };
+      entries.set(data.actor, entry);
+      return entry;
     },
     entry: () => {
       const source = members.child(call.index)!.child("source")!;
@@ -65,5 +79,5 @@ export function readTiming(
       props = held;
       return props;
     },
-  });
+  }, diagnose);
 }

@@ -7,7 +7,7 @@ import {
   sceneCoverage,
 } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
-import type { IAutoMoviePerformanceReader, IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMoviePerformanceReader, IAutoMoviePreparationHost } from "@automovie/interface";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { createHash } from "node:crypto";
 
@@ -25,7 +25,6 @@ import type {
 
 // The standard build substitutes undefined and emits no observer.
 declare const PROFILE_WORK: typeof import("./profileWork").PROFILE_WORK | undefined;
-declare const PROFILE_MODE: import("./profileTypes.mjs").ProfileMode;
 
 /** A selectable case with the input to measure. */
 export interface IProfileJob extends IProfileCase {
@@ -40,6 +39,21 @@ function locate({
   kind, act, performer, instance, axis, feasible, fix,
 }: NonNullable<IProfileResult["refusal"]>): NonNullable<IProfileResult["refusal"]> {
   return { kind, act, performer, instance, axis, feasible, fix };
+}
+
+/** Map any SDK finding (motion, compiler, archetype, etc.) to a located refusal. */
+function locateError(error: IAutoMovieError): NonNullable<IProfileResult["refusal"]> {
+  return {
+    kind: error.kind,
+    performer: error.domain === "motion" ? error.performer : error.location?.subject ?? "",
+    act: error.domain === "motion"
+      ? error.act
+      : error.location?.act ?? (error.domain === "compiler" ? error.producer : ""),
+    instance: error.domain === "motion" ? error.instance : error.location?.instance ?? 0,
+    axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : error.path,
+    feasible: "feasible" in error && error.feasible !== undefined ? error.feasible : null,
+    fix: error.fix,
+  };
 }
 
 function enter(stage: IProfileStage["stage"]): void {
@@ -93,6 +107,7 @@ async function measure(
   const start: number = performance.now();
   try {
     if (job.prepare) return await direct(job.prepare);
+    PROFILE_WORK?.unobserve("gallery:TakeCompute");
     const composition: IPlaygroundComposition = job.composition!;
     let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
     let built: IAutoMoviePerformanceReader | undefined;
@@ -130,10 +145,12 @@ async function measure(
     return result;
   } catch (error: unknown) {
     if (error instanceof ProfileEntityRefusal) {
-      const first = error.findings[0];
+      const first: IAutoMovieError | undefined = error.findings.find(
+        (finding: IAutoMovieError): boolean => !(finding.domain === "motion" && finding.causedBy !== undefined),
+      ) ?? error.findings[0];
       return {
         status: "refused", elapsedMs: performance.now() - start, timing: null, reason: error.message,
-        ...(first?.domain === "motion" && { refusal: locate(first) }),
+        ...(first !== undefined && { refusal: locateError(first) }),
       };
     }
     return {
@@ -198,8 +215,8 @@ export function serveProfile(jobs: IProfileJob[]): void {
         process.send!(checkpoint);
       },
     );
-    PROFILE_WORK?.start(jobs[index]!.id, PROFILE_MODE);
-    host.__automovieMotionPhase = phase;
+    PROFILE_WORK?.start(jobs[index]!.id);
+    host.__automovieMotionPhase = PROFILE_WORK?.listenPhase(phase) ?? phase;
     host.__automovieMotionProgress = PROFILE_WORK?.listen(observe) ?? observe;
     const placed = (): Pick<IProfileResult, "placements"> =>
       completed.count || completed.phases !== undefined ? { placements: { ...completed } } : {};

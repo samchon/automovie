@@ -29,19 +29,21 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
     const deltas: Map<string, IAutoMovieTransform> = new Map();
     for (const { joint, frame, inverse, turns } of steps) {
       const parent = joint.parent && deltas.get(joint.parent);
-      let value: IAutoMovieTransform = parent ? compose(parent, frame) : frame;
+      let value: IAutoMovieTransform | undefined;
       for (const [i, axis] of joint.axes.entries()) {
         const coordinate: number = state[joint.id]![i]!;
         if (!coordinate) continue;
+        value ??= parent ? compose(parent, frame) : frame;
         const offset: IAutoMovieTransform = identity();
         if (axis.unit === "deg") offset.rotation = turns[i]!(coordinate);
         else offset.translation = scale(axis.direction, coordinate);
         value = compose(value, offset);
       }
-      if (value !== frame) deltas.set(joint.id, compose(value, inverse));
+      if (value) deltas.set(joint.id, compose(value, inverse));
+      else if (parent) deltas.set(joint.id, parent);
     }
     if (!deltas.size) return atRest;
-    if (lines) return lines(movePart, moveSite);
+    if (lines) return lines(movePart, moveBase, moveSite);
     let parts: IAutoMovieModelPart[] | undefined;
     let affordances: IAutoMovieAffordance[] | undefined;
     return {
@@ -62,6 +64,11 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
     }
 
     function moveSite(site: IAutoMovieAffordance): IAutoMovieAffordance {
+      const delta = deltas.get(site.id);
+      return delta ? { ...site, frame: compose(delta, site.frame) } : moveBase(site);
+    }
+
+    function moveBase(site: IAutoMovieAffordance): IAutoMovieAffordance {
       const delta = site.rides && deltas.get(site.rides);
       return delta ? { ...site, frame: compose(delta, site.frame) } : site;
     }

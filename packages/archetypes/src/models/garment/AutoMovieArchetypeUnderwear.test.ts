@@ -159,6 +159,52 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       compiler.close();
     }
   });
+  test("holds the Bruce rim one rise above the high hip and keeps the bra at its own origin", (): void => {
+    const set = AutoMovieArchetypeUnderwear.draft({
+      file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 156, column: 17,
+    }, PARAMS, BOTH);
+    const [boxer, bra] = set.layers;
+    assert.ok(boxer && bra);
+    // A 100 mm thigh drop gives a 10 mm rise from the 800 mm hip plane.
+    assert.deepEqual(boxer.support.at, { x: 0, y: 0.81, z: 0 });
+    assert.deepEqual(bra.support.at, { x: 0, y: 1, z: 0 });
+    const compiler = new AutoMovieCompiler();
+    try {
+      const cut = compiler.model.product(boxer.garment, { type: "cut" });
+      assert.ok(cut.success, JSON.stringify(cut));
+      for (const placement of Object.values(cut.value.placements))
+        assert.equal(boxer.support.at.y + placement.translation.y, 0.8);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("the close cut changes the block ease without changing the wearer or fit gates", () => {
+    const location = { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 184, column: 5 };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const normal = AutoMovieArchetypeUnderwear.draft(location, PARAMS, BOTH);
+      const close = AutoMovieArchetypeUnderwear.draft(location, { ...PARAMS, fit: "close" }, BOTH);
+      assert.deepEqual(close.coverage, normal.coverage);
+      assert.deepEqual(close.layers.map(({ support }) => support), normal.layers.map(({ support }) => support));
+      for (const set of [normal, close]) {
+        const [boxer, bra] = set.layers;
+        const lower = compiler.model.product(boxer!.garment, { type: "cut" });
+        const upper = compiler.model.product(bra!.garment, { type: "cut" });
+        assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
+        assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
+        const fitted = set === close;
+        assert.equal(lower.value.solution.girth, 0.96 * (1 / (fitted ? 1.25 : 1.15)));
+        assert.equal(lower.value.solution.thigh, 0.55 * (1 / (fitted ? 1.25 : 1.4)));
+        assert.equal(upper.value.solution.chestWidth, (fitted ? 0.95 : 1.02) / 4);
+        assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * (fitted ? 0.15 : 0.1));
+        assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * (fitted ? 1.1 : 0.955));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("omits a garment chosen as none, leaving no layer to cover its region", (): void => {
     const skin: IAutoMovieDressingSurface = wearer();
     const bare = fitUnderwear(
@@ -183,7 +229,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       );
       assert.ok(!fit.success, field);
       assert.ok(
-        fit.errors.some((error) => error.path === `layers[0].${field}`),
+        fit.errors.some((error) => error.path === `$.layers[0].${field}`),
         `${field}: ${JSON.stringify(fit.errors)}`,
       );
     }
@@ -197,7 +243,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     });
     assert.ok(!fit.success);
     assert.ok(
-      fit.errors.some((error) => error.path === "layers[0].color"),
+      fit.errors.some((error) => error.path === "$.layers[0].color"),
       JSON.stringify(fit.errors),
     );
   });

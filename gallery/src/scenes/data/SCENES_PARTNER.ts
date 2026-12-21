@@ -79,7 +79,7 @@ const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -88,11 +88,15 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
 
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },
   z: { shares: { forearm: 0.9 } },
+  facing: {
+    y: { x: 0, y: 0, z: -1 },
+    z: { x: 0, y: 1, z: 0 },
+  },
 };
 
 const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
@@ -165,6 +169,13 @@ const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
+    at: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 1.15, z: 0 },
+        rotation: { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0, w: 0 },
+      },
+    },
     roles: [
       { name: "initiator", subject: "b", side: "right" },
       { name: "responder", subject: "a", side: "right" },
@@ -176,6 +187,13 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.0,
+    at: {
+      type: "world",
+      transform: {
+        position: { x: -0.23, y: 1.15, z: 0.305 },
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    },
     roles: [
       { name: "initiator", subject: "red", side: "right" },
       { name: "responder", subject: "blue", side: "right" },
@@ -305,9 +323,10 @@ function tool(
   producer: string,
   x: number,
   z: number,
+  params?: Record<string, IPlaygroundComposition.IObjectParameter>,
 ): ReturnType<typeof object> {
   return {
-    ...object(subject, producer, undefined, x, z, 0, SceneBuild.COUNTER_TOP),
+    ...object(subject, producer, undefined, x, z, 0, SceneBuild.COUNTER_TOP, params),
     rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
   };
 }
@@ -335,11 +354,26 @@ function use(kind: string): IAutoMovieMotionHumanGraspUse.IUse {
  * @returns The pick-up.
  */
 function taken(subject: string, kind: string): ReturnType<typeof act> {
+  const baseCarry = SceneBuild.carryTarget("right");
+  const carry = kind === "screwdriver"
+    ? {
+        ...baseCarry,
+        facing: {
+          y: { x: 0, y: 1, z: 0 },
+          z: { x: -1, y: 0, z: 0 },
+        },
+      }
+    : baseCarry;
   return act("pickUp", {
     prop: subject,
     handle: "grip",
     hand: "right",
     lift: 0.08,
+    reach: 0.45,
+    gripClosed: 0.12,
+    liftOff: 0.2,
+    lifted: 0.35,
+    carry,
     use: use(kind),
   });
 }
@@ -374,6 +408,8 @@ interface IEntryStep extends IPlaygroundComposition.IObjectParameters {
 const GOODNIGHT_STEP: IEntryStep = {
   height: 0.196,
   depth: 0.254,
+  length: 1,
+  mass: 60,
 };
 
 /** The partner, riding and work scenes of #3392. */
@@ -418,6 +454,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
             partnerAction: "greet-shake",
             hand: "right",
             hold: 1.2,
+            approach: 0.4,
+            release: 0.4,
             outcome: "shake",
             role: "responder",
             meeting: GREET_SHAKE,
@@ -455,6 +493,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
             partnerAction: "greet-shake-a",
             hand: "right",
             hold: 1.2,
+            approach: 0.4,
+            release: 0.4,
             outcome: "shake",
             role: "initiator",
             meeting: GREET_SHAKE,
@@ -856,8 +896,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           0,
           -0.0127,
           {
-            length: 1.87,
-            width: 0.6096,
+            size: "74in",
           },
         ),
         fixed: true,
@@ -920,6 +959,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
             partnerAction: "wr-shake-blue",
             hand: "right",
             hold: 1,
+            approach: 0.4,
+            release: 0.4,
             outcome: "shake",
             role: "initiator",
             meeting: WRESTLE_SHAKE,
@@ -961,6 +1002,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
             partnerAction: "wr-shake",
             hand: "right",
             hold: 1,
+            approach: 0.4,
+            release: 0.4,
             outcome: "shake",
             role: "responder",
             meeting: WRESTLE_SHAKE,
@@ -1110,7 +1153,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("sitCarried", { seat: seat("horse"), ...SEAT_TIMING, hold: 0.5 }),
         act(
           "rideSeated",
-          { on: "horse", duration: 10 },
+          { on: "horse", duration: 10, posture: "astride", share: 0 },
           {
             over: [
               act("look", {
@@ -1151,7 +1194,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     // height (1.70 m), rather than a seed-drawn length that may not fit her leg.
     [
       object("horse", "createHorse", undefined, 0, 0, 90, 0, {
-        seat: "18in",
+        seatSize: 0.4572,
         stirrupDrop: 0.675,
       }),
     ],
@@ -1182,11 +1225,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
         trooper.z - 0.2,
         0,
         [
-          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08 }),
+          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
-            { on: `h${k}`, duration: CHARGE_RIDE, hands: { left: "leftRein" } },
+            { on: `h${k}`, duration: CHARGE_RIDE, posture: "astride", share: 0, hands: { left: "leftRein" }, approach: 0.4 },
             { over: [act("propCue", {
               performer: `r${k}`,
               prop: `s${k}`,
@@ -1214,6 +1257,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           trooper.z + 0.1,
           0,
           0.9,
+          { length: 1.15, mass: 0.55 },
         ),
       ),
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
@@ -1263,6 +1307,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           handle: "driverDoorHandle",
           hand: "right",
           duration: 0.9,
+          reach: 0.4,
         }),
         act("walk", { to: to(0.75, -0.2), face: 90 }),
         act("getIn", {
@@ -1292,6 +1337,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           handle: "passengerDoorHandle",
           hand: "left",
           duration: 0.9,
+          reach: 0.4,
         }),
         act("walk", { to: to(-0.75, -0.2), face: 270 }),
         act("getIn", {
@@ -1333,12 +1379,19 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-1.05),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
         act("putDown", {
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         taken("sawA", "saw"),
         act("useTool", {
@@ -1350,11 +1403,18 @@ export const SCENES_PARTNER: readonly IScene[] = [
           to: work(-1.05, 0.5),
           count: 5,
           cycleSeconds: 0.7,
+          approach: 0.45,
+          recover: 0.45,
         }),
         act("putDown", {
           prop: "sawA",
           hand: "right",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         taken("hammerA", "hammer"),
         act("useTool", {
@@ -1364,12 +1424,19 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-1.05),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
         act("putDown", {
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
       person("w2", "f1", -0.05, 0, 0, [
@@ -1381,12 +1448,19 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-0.15),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
         act("putDown", {
           prop: "hammerB",
           hand: "right",
           to: { ...HAMMER_B, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("wipe", {
           on: work(-0.05),
@@ -1409,6 +1483,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-0.15),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
       ]),
@@ -1437,12 +1513,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // ahead, turns and carries it to the counter behind, setting it down in
       // line with the right shoulder.
       person("w4", "f2", -2.5, 1, 0, [
-        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
           prop: "basket",
           hand: "right",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act(
           "gesture",
@@ -1451,11 +1532,29 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
     [
-      object("bench", "createTable", "counter", -0.5, 0.65, 180),
-      tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z),
-      tool("sawA", "createHandSaw", SAW_A.x, SAW_A.z),
-      tool("hammerB", "createHammer", HAMMER_B.x, HAMMER_B.z),
-      object("trolley", "createCart", "trolley", 1.5, -0.09),
+      object("bench", "createTable", "counter", -0.5, 0.65, 180, 0, { length: 1.8, mass: 65 }),
+      tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z, {
+        length: 0.32,
+        gripDiameter: 0.028,
+        mass: 0.6,
+        headMass: 0.45,
+      }),
+      tool("sawA", "createHandSaw", SAW_A.x, SAW_A.z, {
+        length: 0.55,
+        blade: 0.42,
+        bladeWidth: 0.1,
+        gripDiameter: 0.028,
+        mass: 0.45,
+      }),
+      tool("hammerB", "createHammer", HAMMER_B.x, HAMMER_B.z, {
+        length: 0.32,
+        gripDiameter: 0.028,
+        mass: 0.6,
+        headMass: 0.45,
+      }),
+      object("trolley", "createCart", "trolley", 1.5, -0.09, 0, 0, {
+        handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
+      }),
       ...counter(
         "basket-counter",
         "basket",
@@ -1463,8 +1562,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         undefined,
         -2.5,
         1,
+        { mass: 0.8, wall: 0.006, grip: 0.02, clearance: 0.06 },
       ),
-      object("shelf", "createTable", "counter", -2.5, -1.13),
+      object("shelf", "createTable", "counter", -2.5, -1.13, 0, 0, { length: 1.8, mass: 65 }),
     ],
   ),
   scene(
@@ -1488,15 +1588,21 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: { type: "site", entity: "bench", site: "top" },
           count: 4,
           cycleSeconds: 0.6,
+          approach: 0.45,
+          recover: 0.45,
           turn: 90,
         }),
       ]),
     ],
     [
-      object("bench", "createTable", "workbench", -0.1, 0.52, 180, 0, {
-        height: 0.9,
-      }),
-      { ...tool("driver", "createScrewdriver", -0.18, 0.4), y: 0.9 },
+      {
+        ...object("bench", "createTable", "workbench", -0.1, 0.38, 180, 0, {
+          height: 0.94,
+          mass: 50,
+        }),
+        fixed: true,
+      },
+      { ...tool("driver", "createScrewdriver", -0.18, 0.18, { gripDiameter: 0.028 }), y: 0.94 },
     ],
   ),
 ];

@@ -135,25 +135,42 @@ export namespace playgroundLeggedMove {
     ox: 0.22450064886615764,
   };
 
-  /** Build the staged lateral walk table for a quadruped archetype species. */
+  /** Build the staged gait table for a quadruped archetype species. */
   export function gaitTable(archetype: string): AutoMovieMotionQuadrupedGait.ITable {
     const kind: QuadrupedSpecies =
       archetype in REFERENCE_HEIGHT ? (archetype as QuadrupedSpecies) : "horse";
+    const pose: AutoMovieMotionEquineGait.IGaitPose = {
+      bob: 0,
+      nod: { range: 0, timing: "support" },
+      lift: { fore: 0.04, hind: 0.04 },
+      fold: { fore: 45, hind: 30 },
+    };
+    const follow = { fore: 0.3, hind: 0.3 } as const;
+    if (kind === "horse")
+      return AutoMovieMotionEquineGait.gaits({
+        reference: REFERENCE_HEIGHT.horse,
+        scaling: "absolute",
+        hysteresis: 0,
+        follow,
+        pose: { walk: pose, trot: pose, canter: pose, gallop: pose },
+        changes: {
+          trot: { type: "speed", speed: 2.5 },
+          canter: { type: "speed", speed: 5 },
+          gallop: { type: "speed", speed: 6.5 },
+        },
+      });
     const lag = CONTRALATERAL_LAG[kind];
     return AutoMovieMotionQuadrupedGait.walk({
       reference: REFERENCE_HEIGHT[kind],
-      rows: kind === "horse" ? AutoMovieMotionEquineGait.WALK : AutoMovieMotionQuadrupedGait.WALK[kind],
+      rows: AutoMovieMotionQuadrupedGait.WALK[kind],
       phases: {
         leftFore: 0,
         rightFore: 0.5,
         leftHind: 1 - lag,
         rightHind: 0.5 - lag,
       },
-      bob: 0,
-      nod: { range: 0, timing: "support" },
-      lift: { fore: 0.04, hind: 0.04 },
-      fold: { fore: 45, hind: 30 },
-      follow: { fore: 0.3, hind: 0.3 },
+      ...pose,
+      follow,
     });
   }
 
@@ -167,6 +184,7 @@ export namespace playgroundLeggedMove {
       table: gaitTable(animal.archetype),
       model: playMovement.reference(subject),
       trajectory,
+      ground: { type: "plane", height: 0 },
       neck: "neck",
     };
   }

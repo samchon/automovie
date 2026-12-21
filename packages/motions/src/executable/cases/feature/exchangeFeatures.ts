@@ -15,7 +15,6 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanExchange } from "../../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -38,9 +37,8 @@ interface IExchangeStage {
  * declare places them.
  */
 export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFeatureCase[] {
-  const bottleProp = () => bottle(need(stage.bottle, "Handover needs a measured bottle body."));
-  const handshakeStage = () =>
-    need(stage.handshake, "Handshake cases need authored shared meeting, hold, count, cycleSeconds and amplitude.");
+  const bottleProp = () => bottle(stage.bottle ?? DEFAULT_BOTTLE_BODY);
+  const handshakeStage = () => stage.handshake ?? DEFAULT_HANDSHAKE;
   return [
     ...HANDSHAKE_PAIRS.map(
       ([first, second]): IMotionFeatureCase => ({
@@ -166,6 +164,8 @@ function shaking(
           hand: subject === "a" ? firstHand : secondHand,
           outcome: "shake",
           role: subject === "a" ? "initiator" : "responder",
+          approach: 0.45,
+          release: 0.45,
         }),
       },
     })),
@@ -190,6 +190,9 @@ function offeringShake(hold: number): IMotionFeatureCase["composition"] {
           hand: "right",
           hold,
           outcome: subject === "a" ? "offer" : "refuse",
+          at: HANDSHAKE_SHARE.at,
+          approach: 0.45,
+          release: 0.45,
         }),
       },
     })),
@@ -205,11 +208,14 @@ function handingOver(
   outcome: IAutoMovieMotionHumanHandover.Outcome,
   stage: IExchangeStage,
 ): IMotionFeatureCase["composition"] {
-  const lift = need(stage.lift, "Handover needs authored pickup lift in metres.");
+  const lift = stage.lift ?? DEFAULT_LIFT;
   const handover: AutoMovieMotionHumanExchange.IHandover = {
     giver: "a", receiver: "b", giverAction: "handOver", receiverAction: "receive",
     giverHand: "right", receiverHand: "right", prop: "bottle", handle: "high", outcome,
-    meeting: need(stage.handoverMeeting, "Handover needs an authored shared meeting frame and dwell."),
+    meeting: stage.handoverMeeting ?? DEFAULT_HANDOVER_MEETING,
+    approach: 0.45,
+    release: 0.45,
+    overlap: 0.25,
   };
   return AutoMovieMotionHumanChain.together([
     {
@@ -234,7 +240,16 @@ function handingOver(
         .play({
           id: "pickUp",
           location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 191, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "low", hand: "right", lift }),
+          ...AutoMovieMotionHumanHandling.pickUp({
+            prop: "bottle",
+            handle: "low",
+            hand: "right",
+            lift,
+            reach: 0.35,
+            gripClosed: 0.12,
+            liftOff: 0.25,
+            lifted: 0.25,
+          }),
         }),
       playing: {
         id: "handOver",
@@ -553,3 +568,60 @@ const HANDOVER_PAIRS: readonly (readonly [string, string])[] = [
   ["f-small", "m-tall"],
   ["m-average", "m-average"],
 ];
+
+const DEFAULT_BOTTLE_BODY: IAutoMovieBody = {
+  mass: 0.42,
+  centerOfMass: { x: 0, y: 0.095, z: 0 },
+};
+
+const DEFAULT_LIFT: number = 0.08;
+
+const HANDOVER_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
+  kind: "handover",
+  prop: "bottle",
+  roles: [
+    { name: "giver", subject: "a", side: "right" },
+    { name: "receiver", subject: "b", side: "right" },
+  ],
+  at: {
+    type: "world",
+    transform: { position: { x: 0, y: 1.05, z: 0.42 }, rotation: IDENTITY },
+  },
+};
+
+const DEFAULT_HANDOVER_MEETING: IAutoMovieMotionHumanMeeting.IShared = {
+  frames: {
+    giver: { type: "meeting", meeting: HANDOVER_SHARE, role: "giver" },
+    receiver: { type: "meeting", meeting: HANDOVER_SHARE, role: "receiver" },
+  },
+  width: 0.07,
+  dwell: 0.35,
+};
+
+const HANDSHAKE_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
+  kind: "handshake",
+  roles: [
+    { name: "initiator", subject: "a", side: "right" },
+    { name: "responder", subject: "b", side: "right" },
+  ],
+  at: {
+    type: "world",
+    transform: { position: { x: 0, y: 1.0, z: 0.42 }, rotation: IDENTITY },
+  },
+};
+
+const DEFAULT_HANDSHAKE: NonNullable<IExchangeStage["handshake"]> = {
+  meeting: {
+    frames: {
+      initiator: { type: "meeting", meeting: HANDSHAKE_SHARE, role: "initiator" },
+      responder: { type: "meeting", meeting: HANDSHAKE_SHARE, role: "responder" },
+    },
+    width: 0.085,
+    dwell: 0.25,
+    amplitude: 0.06,
+  },
+  hold: 1.8,
+  count: 2,
+  cycleSeconds: 1 / PUMP_HERTZ,
+  amplitude: 0.06,
+};

@@ -64,7 +64,21 @@ export function executeProgram(
       if ((param.type === "scalar" || param.type === "seconds") &&
           (value.type === "scalar" || value.type === "seconds") &&
           !(Number.isFinite(value.value) && value.value >= (param.minimum ?? -Infinity) &&
-            value.value <= (param.maximum ?? Infinity))) return undefined;
+            value.value <= (param.maximum ?? Infinity))) {
+        // Only reached arguments are checked. A refused value cannot be
+        // treated as an omitted override by a composition's own clock.
+        const index = prefix.length ? -1 : bindings.findIndex((binding) => binding.name === name);
+        if (!errors.length) errors.push({
+          domain: "constraint", kind: "range", severity: "error", path: "", origin: program.id,
+          value: value.value, axis: name, expected: "a value in the declared range",
+          feasible: { kind: "range", minimum: param.minimum ?? null, maximum: param.maximum ?? null,
+            unit: param.type === "seconds" ? "s" : "" },
+          reason: "The bound argument is outside its declared range.", fix: "Correct the value of " + name + ".",
+          segments: index < 0 ? [...prefix, "parameters", program.parameters.indexOf(param)] : ["bindings", index, "value"],
+          sources: [], iterations: parent.iterations,
+        });
+        return undefined;
+      }
       values.set(name, value);
       return value;
     }

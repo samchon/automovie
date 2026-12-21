@@ -2,6 +2,8 @@ import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHu
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
+import { HUMAN_REFERENCE_SAMPLING } from "../internal/model/HUMAN_REFERENCE_SAMPLING";
+
 /**
  * Keep posed captures and archive lookups at the reference resolution.
  *
@@ -20,7 +22,7 @@ export function humanCaptureSkinSpec(
     revision,
     ...(detail === "master"
       ? serializeHumanMasterLodProfile(person.masterLod())
-      : { construction: person.assembly.params, chord: 0.001, piecesChord: 0.001 }),
+      : { construction: person.assembly.params, ...HUMAN_REFERENCE_SAMPLING }),
     contact: pose !== "contact-matrix-before",
     specimenDigest: person.assembly.sourceDigest(),
   };

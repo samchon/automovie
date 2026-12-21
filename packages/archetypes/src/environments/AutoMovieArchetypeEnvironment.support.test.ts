@@ -1,3 +1,4 @@
+import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
 import { MIRROR_INPUTS } from "../executable/cases/internal/MIRROR_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
@@ -68,7 +69,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "cafe",
             place: { on: ["land", "amenities", "cafe"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
-                { counterMass: 62, tableMass: 34, 
+                { counterMass: 62, tableMass: 34, chairMass: FURNITURE_INPUTS.seat.dining.mass,
                   room: { width: 10, depth: 8 },
                   tables: 2,
                 },
@@ -176,7 +177,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                 room: { width: 4, depth: 3.2 },
                 pieces: {
                   sofa: {
-                    model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa" }, 1022),
+                    model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa", ...FURNITURE_INPUTS.seat.sofa }, 1022),
                     place: { kind: "wall", wall: "-z", offset: 0.4 },
                   },
                   coffee: {
@@ -244,7 +245,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "bench",
             place: { on: ["land", "amenities", "bench"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 263, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({
-              model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 251, column: 22 },  kind: "bench" }, 1024),
+              model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 251, column: 22 },  kind: "bench", ...FURNITURE_INPUTS.seat.bench }, 1024),
             }),
           },
         ],

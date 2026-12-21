@@ -75,3 +75,52 @@ test("a staged miss follows a moving site without a touch demand", () => {
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 });
+
+test("indexTip touch integrates reachArm pointing shape, authored delay and strokeEnd alias for repeated strokes", () => {
+  const target = { type: "site", entity: "ben", site: "chestLeft" } as const;
+  const away = {
+    type: "offset",
+    of: target,
+    transform: { position: { x: 0, y: 0.08, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  } as const;
+  const effector = { type: "hand", side: "right", surface: "indexTip" } as const;
+  const play = Touch.touch({
+    ...timing,
+    hands: [{
+      ...effector,
+      target,
+      delay: 0.15,
+      repeat: {
+        count: 1,
+        cycleSeconds: timing.hold,
+        stroke: { type: "between", from: { effector, target }, to: { effector, target: away } },
+      },
+    }],
+  });
+  const ops = play.binding?.groups?.contact ?? [];
+  assert.equal(ops.filter((op) => op.type === "handShape").length, 0);
+  const reach = ops[0];
+  assert.ok(reach?.type === "reachArm");
+  assert.equal(reach.props.shape, "point");
+  const stage = reach.props.stages[0];
+  assert.ok(stage?.type === "goal");
+  assert.equal(stage.goal.delay, 0.15);
+  assert.deepEqual(play.binding?.timing?.names, { relax: "strokeEnd" });
+});
+
+test("highFive preserves authored kind in program name and agreed timing roles", () => {
+  const participants = [
+    { performer: "ada", action: "greet", role: "initiator", side: "right" },
+    { performer: "ben", action: "greet", role: "responder", side: "right" },
+  ] as const;
+  for (const kind of ["highFive", "lowFive", "fistBump", "toast"] as const) {
+    for (const role of ["initiator", "responder"] as const) {
+      const play = Touch.highFive({ ...timing, kind, participants, role, width: 0.08 });
+      assert.equal(play.name, kind);
+      assert.ok(play.law.timing.type === "agreed");
+      assert.equal(play.law.timing.act, kind);
+      assert.equal(play.law.timing.roles.initiator?.action, kind);
+      assert.equal(play.law.timing.roles.responder?.action, kind);
+    }
+  }
+});

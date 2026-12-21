@@ -47,8 +47,8 @@ describe("pickup custody from the real entry", () => {
       version: 3,
       seed: action.name,
       performers: [person("a", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "load", handle: "left", hand: "left", lift: 0 }),
-        act("pickUp", { prop: "load", handle: "right", hand: "right", lift: 0 }),
+        act("pickUp", { prop: "load", handle: "left", hand: "left", lift: 0, reach: 0.4 }),
+        act("pickUp", { prop: "load", handle: "right", hand: "right", lift: 0, reach: 0.4 }),
         action,
       ])],
       objects: [object("load", "createBox", undefined, 0, z, 0, y, {
@@ -107,7 +107,7 @@ describe("pickup custody from the real entry", () => {
       seed: "washDish",
       performers: [person("a", "m1", 0, 0, 0, [
         act("stand", { hold: 0.3 }),
-        act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0.05 }),
+        act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0.05, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("washDish", {
           sponge: "item", side: "right",
           dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },
@@ -115,7 +115,7 @@ describe("pickup custody from the real entry", () => {
           approachSeconds: 0.7, outSeconds: 0.4, backSeconds: 0.4, liftSeconds: 0.5,
         }),
       ])],
-      objects: [object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf)],
+      objects: [object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf, { mass: 0.05 })],
       mutuals: [],
     });
     const entry = readPerformance.actions(film.performance, "a", false)[1]!;

@@ -11,7 +11,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface ICustodyStage {
@@ -36,10 +35,7 @@ export function custodyFeatures(stage: ICustodyStage = {}): readonly IMotionFeat
       performers: [{ subject: "a", body: "m-average" }],
       composition: taken(),
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const spec = need(
-          stage.pole,
-          "Pole bending needs vaulting pole hold, spacing, diameter, mass and hand length.",
-        );
+        const spec = stage.pole ?? DEFAULT_POLE;
         const { seed, ...rest } = spec;
         const location = { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 44, column: 9 };
         const model = AutoMovieArchetypeVaultingPole.create({ ...rest, id: "pole", location }, seed);
@@ -104,7 +100,7 @@ function taken(): AutoMovieMotionHumanChainCore {
     .play({
       id: "pickUp",
       location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 106, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: "pole", handle: "topGrip", hand: "right", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "pole", handle: "topGrip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
 
@@ -183,3 +179,13 @@ const GRIP_HEIGHT: number = 1;
 
 /** The share of the pole's length the plant lies beyond what it can reach. */
 const FAR: number = 0.5;
+
+const DEFAULT_POLE: NonNullable<ICustodyStage["pole"]> = {
+  series: "305",
+  hold: 0.25,
+  spacing: 0.5,
+  diameter: 0.035,
+  mass: 2.2,
+  handLength: 0.19,
+  seed: 1,
+};

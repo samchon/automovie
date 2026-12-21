@@ -189,7 +189,7 @@ describe("a lift of the stock elevator", (): void => {
     );
     assert.deepEqual(
       errors.map(({ path }) => path),
-      ["entries.lift.content.stops.roof.at"],
+      ["$.entries.lift.content.stops.roof.at"],
     );
     assert.match(errors[0]!.reason, /above "lobby"/);
   });
@@ -263,7 +263,7 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(!off.success, "a sill off the shaft axis was admitted");
     assert.deepEqual(
       off.errors.map(({ path }) => path),
-      ["entries.lift.content.stops.deck.at.anchor"],
+      ["$.entries.lift.content.stops.deck.at.anchor"],
     );
     assert.match(off.errors[0]!.reason, /0\.2\d* m along \+X/);
   });

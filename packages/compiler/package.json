@@ -44,7 +44,8 @@
     "@automovie/geometry": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
-    "@automovie/kinematics": "workspace:^"
+    "@automovie/kinematics": "workspace:^",
+    "@automovie/physics": "workspace:^"
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",

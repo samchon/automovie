@@ -11,6 +11,7 @@ import { restExtent } from "../model-runtime/restExtent";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
+import { buildingRecord } from "./buildingRecord";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -116,8 +117,8 @@ export function environmentLayout(
       case "terrain": {
         const terrain = prepared.get(id)!;
         terrain.emit();
-        if (body.plantings?.length) terrainPlantings(builder, id, frame, source.seed, body.plantings,
-          terrain.drawing, terrain.exclusions);
+        if (body.plantings?.length) terrainPlantings(builder, id, frame, terrain.parcel, body.plantings,
+          terrain.drawing, terrain.exclusions, terrain.ground);
         space(owner, path, terrain.patches);
         const box = state.collisions.find((s) => s.entryId === owner && s.partId === null)?.bounds ?? null;
         placements.push({ id: owner, entryId: id, frame, path, iterations: [], model: null, formKey: digest(terrain.drawing),
@@ -128,6 +129,11 @@ export function environmentLayout(
         if (!(body.height > 0)) throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
         const { scene, shapes } = environmentMass(qualify([id, "facade"]), body);
         built([id, "facade"], frame, scene, shapes, body.finish.material);
+        const record = buildingRecord(owner);
+        record.models.push(scene);
+        record.elements.push({ id: "facade", kind: "facade", space: null, model: scene.id,
+          parent: owner, transform: of(frame.position, frame.rotation) });
+        state.buildings.push(record);
         break;
       }
       case "passage": environmentPassage(builder, id, body); break;

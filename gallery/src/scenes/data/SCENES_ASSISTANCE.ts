@@ -91,7 +91,11 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
       z,
       0,
       0,
-      { height },
+      kind === "crutch"
+        ? { height, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06 }
+        : kind === "cane"
+          ? { height, handleDiameter: 0.032, handleLength: 0.13, mass: 0.39 }
+          : { diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 },
     );
     return scene(
       {
@@ -121,6 +125,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
                   origin: to(0, 0),
                   reach: 0.45,
                   clearance: 0.06,
+                  footLift: 0.06,
                   stations: bracedStations(WALKER_ROUTE, load),
                 }
               : {
@@ -130,6 +135,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
                   origin: to(0, 0),
                   reach: 0.45,
                   clearance: 0.06,
+                  footLift: 0.06,
                   stations: bracedStations(ROUTE, load),
                 },
             { anchor: "aided-walk" },
@@ -159,8 +165,8 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
       ]),
     ],
     [
-      object("chair", "createSeat", "dining", 0.22, -0.72, -90),
-      object("bed", "createBed", "single", 0.45, 0.5, 0, 0, { height: 0.49 }),
+      { ...object("chair", "createSeat", "dining", 0.22, -0.72, -90, 0, { mass: 5 }), fixed: true },
+      { ...object("bed", "createBed", "single", 0.45, 0.5, 0, 0, { height: 0.49, mass: 40, thickness: 0.2 }), fixed: true },
     ],
     [
       mutual({
@@ -173,6 +179,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
           hand: "right",
           lead: "right",
           duration: 0.55,
+          footLift: 0.06,
           upright: "entered",
           seated: "entered",
         },

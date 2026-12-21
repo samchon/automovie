@@ -4,6 +4,7 @@ import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaceRegions, IAutoMovi
 
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
+import { regionSurfaceRay } from "./regionSurfaceRay";
 
 const PROFILE: IAutoMoviePhysicalProfile = {
   id: "human",
@@ -51,4 +52,19 @@ describe("regionRayOrigin", () => {
   test("starts any other region at its station even with an ear origin", () => {
     assert.equal(regionRayOrigin({ ...PROFILE, earRayOrigin: { x: 0.08, y: 0, z: 0 } }, RAYS, "crown", STATION), STATIONED);
   });
+});
+
+test("paired dorsal supports follow the actual breadth on each side of a shallow back", () => {
+  const spine = { x: 0, y: 1.4, z: -0.04 };
+  for (const [site, x] of [["backLeft", 0.16], ["backRight", -0.14]] as const) {
+    const ray = regionSurfaceRay(site, spine, { x: 0.45 * Math.sign(x), y: 0, z: -1 }, (start, direction) => {
+      assert.equal(start, spine);
+      assert.deepEqual(direction, { x: Math.sign(x), y: 0, z: 0 });
+      return { ...spine, x };
+    });
+    assert.deepEqual(ray.origin, { ...spine, x: x / 2 });
+    assert.deepEqual(ray.direction, { x: 0, y: 0, z: -1 });
+  }
+  const rear = { x: 0, y: 0, z: -1 };
+  assert.deepEqual(regionSurfaceRay("upperBack", spine, rear, unused), { origin: spine, direction: rear });
 });

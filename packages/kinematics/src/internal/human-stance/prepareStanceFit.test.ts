@@ -17,11 +17,14 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { ISupportInput } from "../human-support/ISupportInput";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
+import { prepareCrossingSwing } from "./prepareCrossingSwing";
+import { prepareRimPlane } from "./prepareRimPlane";
 import { prepareStanceClock } from "./prepareStanceClock";
 import { prepareStanceFit } from "./prepareStanceFit";
 import { prepareStanceJoints } from "./prepareStanceJoints";
@@ -70,6 +73,102 @@ function hinge(observe: () => void) {
   const folded = model.angles(0, 0, { rightLowerLeg: [90, 0, 0] }, false);
   return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
+
+test("the inclined shin escapes across a turned rim even when its axis extents still overlap", () => {
+  const { root } = hinge(() => {});
+  const slab = { kind: "box" as const, id: "top", material: "wood", transform: root,
+    halfExtents: { x: 1, y: 0.125, z: 0.5 } };
+  const shin: IAutoMoviePhysicalShape = { kind: "hull", id: "shin", material: "skin", transform: root,
+    points: [-0.125, 0.125].flatMap((x) => [{ x, y: 0.25, z: 0.25 }, { x, y: 0, z: 0.5 }, { x, y: 0.25, z: 0.5 }]) };
+  const placed = { position: { x: 1, y: 0.25, z: 2 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) };
+  const gap = prepareRimPlane(shin, slab, placed);
+  const project = vi.spyOn(Rigid, "preparePoint");
+  try {
+    const pose = { ...placed, position: { ...placed.position } };
+    for (let i = 0; i < 128; ++i)
+      assert.ok(nclose(gap(pose), 0.125 * Math.SQRT1_2, Number.EPSILON * 8));
+    assert.equal(project.mock.calls.length, 1);
+    pose.position.x = 1.125;
+    assert.ok(gap(pose) <= Number.EPSILON * 8);
+    const raised = Rigid.prepareCompose(placed)({ position: { x: 0, y: 0.25, z: -0.5 }, rotation: Q.identity() });
+    assert.equal(gap(raised), 0);
+    assert.ok(nclose(gap(placed), 0.125 * Math.SQRT1_2, Number.EPSILON * 8));
+  } finally {
+    project.mockRestore();
+  }
+});
+
+test("a fixed crossing rejects an embedded entry without moving it or resolving another pose", () => {
+  let calls = 0;
+  const { input, root, model, seated, folded } = hinge(() => ++calls);
+  const sphere: IAutoMoviePhysicalShape = { kind: "sphere", material: "test", id: "ball", transform: root, radius: 0.125 };
+  const crossing = { subject: "obstacle", frame: root, points: {}, shapes: [sphere] };
+  const rig = { ...input.rig, geometry: { joints: [], segments: [{ bone: "hips", shapes: [sphere] }] } };
+  const fit = prepareStanceFit({ ...input, rig, crossing }, model, 0);
+  const result = fit([seated], 0, folded, folded, true);
+  assert.equal(result.accepted, false);
+  assert.equal(result.miss, 0.25);
+  assert.equal(calls, 0);
+});
+
+test("only a free crossing can pivot about a loaded normal to clear an off-centre obstacle", () => {
+  const { input, root, model, seated, folded } = hinge(() => {});
+  const sphere: IAutoMoviePhysicalShape = { kind: "sphere", material: "test", id: "ball",
+    transform: { ...root, position: { x: 0.5, y: 0, z: 0 } }, radius: 0.0625 };
+  const crossing = { subject: "obstacle", frame: { ...root, position: { x: 0, y: 0, z: 0.1 } },
+    points: {}, shapes: [sphere] };
+  const rig = { ...input.rig, geometry: { joints: [], segments: [{ bone: "hips", shapes: [sphere] }] } };
+  const fit = prepareStanceFit({ ...input, rig, crossing }, model, 0);
+  assert.equal(fit([seated], 0, folded, folded, false, false).accepted, false);
+  const clear = fit([seated], 0, folded, folded, false, false, undefined, true);
+  assert.ok(clear.accepted);
+  assert.ok(clear.heading > 0);
+  assert.equal(clear.x.length, folded.length);
+  assert.ok(vclose(clear.root.position, root.position, Film.FILM_REFINEMENT));
+  assert.ok(Geometry.preparePhysicalShapePairDistance(sphere, sphere)(clear.root, crossing.frame) >= -Film.FILM_RIGID);
+});
+
+test("a foot crosses above the slab and reuses its measured sole and obstacle readers", () => {
+  const { input, root, rig } = hinge(() => assert.fail("swing must use the entered pose"));
+  const skeleton: IAutoMovieSkeleton = { id: "cross", bones: [...rig.skeleton!.bones,
+    { bone: "rightFoot", parent: "rightLowerLeg", constraint: null, rest: Transform.identity() },
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const bones = K.indexResolvedBones(resolve({ skeleton: skeleton.id, joints: [], root: null }));
+  const sites = new Map(rig.sites);
+  sites.set("soleRight", { bone: "rightFoot", frame: { ...root, position: { x: 0, y: -0.125, z: 0 } } });
+  const sphere: IAutoMoviePhysicalShape = { kind: "sphere", material: "skin", id: "foot", transform: root, radius: 0.125 };
+  const body = { ...rig, skeleton, sites, geometry: { joints: [], segments: [{ bone: "rightFoot", shapes: [sphere] }] } };
+  const frame = { ...root, position: { x: -0.125, y: 0.125, z: 0.5 } };
+  const crossing = { subject: "top", frame, points: {}, shapes: [sphere] };
+  const source = { ...input, rig: body, bones, crossing };
+  const inspect = prepareCrossingClearance(source)!();
+  assert.equal(inspect.inspect(root, bones), true);
+  assert.equal(inspect.inspect(root, bones), false);
+  assert.equal(inspect.active.size, 1);
+  const gap = inspect.active.get("rightFoot")!;
+  assert.equal(gap(root, bones), 0.25);
+  const from = { part: "rightFoot" as const, site: "soleRight", start: 0, end: 1, frame: root };
+  const to = { ...from, frame: { ...root, position: { x: 0, y: 0, z: 1 } }, start: 2, end: 3 };
+  const swing = prepareCrossingSwing(source, from, to, 0.25, Sampling.prepareMinimumJerk())!;
+  for (let i = 128; i >= 0; --i) {
+    const p = swing(i / 128).target!.position;
+    if (p.z > 0 && p.z < 1) {
+      assert.equal(p.y, 0.375);
+      assert.equal(gap({ ...root, position: { ...root.position, y: p.y } }, bones), 0);
+    }
+  }
+  assert.equal(prepareCrossingSwing(source, from, from, 0.25, Sampling.prepareMinimumJerk()), undefined);
+  const pass = prepareCrossingSwing(source, from, to, 0.25, Sampling.prepareMinimumJerk(), [
+    { part: "rightHand", site: "palmBearingRight", start: 1, end: 3,
+      frame: { ...root, position: { x: -0.125, y: 0.25, z: 0.5 } } },
+    { part: "leftFoot", site: "soleLeft", start: 1, end: 2,
+      frame: { ...root, position: { x: 0.375, y: 0.25, z: 0.5 } } },
+  ])!;
+  assert.deepEqual(pass(0).target!.position, from.frame.position);
+  assert.deepEqual(pass(1).target!.position, to.frame.position);
+  assert.equal(pass(0.5).target!.position.x, 0.125);
+});
 
 test("a measured hinge skips descent at the preferred pose and fits a displaced knee without moving the seat", () => {
   let calls = 0;
@@ -147,6 +246,35 @@ test("a floor knee selects the measured shank envelope and reads its new lowest 
   const bottom = Geometry.preparePhysicalShapeSupport(shank)(carrier, { x: 0, y: -1, z: 0 });
   assert.ok(nclose(read.lowest(facing), bottom.y, Film.FILM_REFINEMENT));
   assert.ok(nclose(bottom.y, 0, Film.FILM_REFINEMENT));
+});
+
+test("a tucked forefoot lifts the ankle and selects the proximal shank feature against the same floor", () => {
+  const { rig, root } = hinge(() => {});
+  const skeleton: IAutoMovieSkeleton = { id: "tucked", bones: [...rig.skeleton!.bones,
+    { bone: "rightFoot", parent: "rightLowerLeg", constraint: null,
+      rest: { ...Transform.identity(), translation: { x: 0, y: -0.5, z: 0 } } },
+    { bone: "rightToes", parent: "rightFoot", constraint: null,
+      rest: { ...Transform.identity(), translation: { x: 0, y: 0, z: 0.25 } } },
+  ] };
+  const sites = new Map(rig.sites);
+  sites.set("toeRight", { bone: "rightToes", frame: { ...root, position: { x: 0, y: -0.015, z: 0.05 } } });
+  const body = { ...rig, skeleton, sites, geometry: { joints: [], segments: [
+    { bone: "rightLowerLeg", shapes: [shank] },
+  ] } };
+  const shin = prepareStanceShin(body, "kneeRight", true)!;
+  assert.ok(shin.flexion && shin.flexion.knee > 90);
+  const { knee, ankle, toe } = shin.flexion;
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const bones = K.indexResolvedBones(resolve({ skeleton: skeleton.id, root: null, joints: [
+    { bone: "rightLowerLeg", flexion: knee, abduction: 0, twist: 0 },
+    { bone: "rightFoot", flexion: ankle, abduction: 0, twist: 0 },
+    { bone: "rightToes", flexion: toe, abduction: 0, twist: 0 },
+  ] }));
+  const surface = shin.read(bones);
+  const tip = rigSite(body, bones, "toeRight")!;
+  assert.ok(nclose(surface.position.y, tip.position.y, Film.FILM_REFINEMENT));
+  assert.ok(nclose(shin.lowest(surface), tip.position.y, Film.FILM_REFINEMENT));
+  assert.equal(shin.patch.length, 0);
 });
 
 test("a repeated floor knee binds the measured shank once and retains its supporting edge through seeks", () => {

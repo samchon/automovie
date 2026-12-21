@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import type {
   IAutoMovieAffordance,
@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
 import { origin, profileEntityLocation } from "../profile-entities/plan";
-import { held, inHand, modelSolids, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
+import { held, humanPlan, type IProfileHumanPlan, inHand, modelSolids, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
 
 /** A hand tool placed at working height so pickUp enters with a working wrist. */
 function stagedTrigger(name: string, at: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
@@ -101,33 +101,17 @@ export function tools(cases: HumanCases): void {
       held: { subject: "a", side: "right", site: "grip" },
     }];
   });
-  const knifeAt = pose(-0.18, 1.05, 0.24);
-  const knifeModel = ArchetypeRegistry.build("createTableKnife", {});
-  const bladeFace = knifeModel.affordance("face").frame.translation;
-  stage(cases, act("cutWithKnifeAndFork", {
-    knife: "knife", knifeSide: "right", blade: "face", fork: "fork", forkSide: "left",
-    course: {
-      type: "world",
-      transform: pose(
-        knifeAt.position.x + bladeFace.x,
-        knifeAt.position.y + bladeFace.y,
-        knifeAt.position.z + bladeFace.z,
-      ),
-    },
-    path: { type: "polyline", points: [origin.position, { x: 0, y: -0.008, z: 0.035 }] },
-    seconds: 0.625,
-  }), () => [
-    stock("knife", "createTableKnife", knifeAt),
-    stock("fork", "createFork", pose(0.18, 1.05, 0.24)),
-  ], [
-    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0 }),
-    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
-  ]);
+  cases.set("cutWithKnifeAndFork", {
+    motions: ["pickUp", "cutWithKnifeAndFork"],
+    actionCount: 3,
+    prepare: () => tableSetting().prepare(),
+    perform: () => tableSetting().perform!(),
+  });
   stage(cases, act("chopOnBoard", {
     knife: "knife", side: "right", board: frame,
     raised: pose(0, 0.025, 0), cut: pose(0, 0, 0.02), clear: pose(0, 0.025, 0.02),
     raiseSeconds: 0.4, cutSeconds: 0.35, liftSeconds: 0.35,
-  }), () => [inHand("knife", "createTableKnife", "grip")]);
+  }), () => [inHand("knife", "createTableKnife", "grip", "right", knifeInputs)]);
 
   const mouth: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 1.55, 0.13) };
   stage(cases, act("takeMedicine", {
@@ -169,4 +153,39 @@ export function tools(cases: HumanCases): void {
     act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0 }),
     act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0 }),
   ]);
+}
+
+const knifeInputs = { gripDiameter: 0.0095 };
+
+/** Resolve the cut and the held knife from the same model during preparation. */
+function tableSetting(): IProfileHumanPlan {
+  const { act } = SceneBuild;
+  // The stock blade extends along +Y with its cutting edge on +Z.
+  // Point the tip forward and the edge down through the stroke.
+  const knifeAt = {
+    position: { x: -0.18, y: 1.05, z: 0.24 },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+  };
+  const knifeModel = ArchetypeRegistry.build("createTableKnife", knifeInputs);
+  const bladeFace = AutoMovieGeometryRigidTransform.preparePoint(knifeAt)(
+    knifeModel.affordance("face").frame.translation,
+  );
+  const cut = act("cutWithKnifeAndFork", {
+    knife: "knife", knifeSide: "right", blade: "face", fork: "fork", forkSide: "left",
+    course: {
+      type: "world",
+      transform: { position: bladeFace, rotation: origin.rotation },
+    },
+    path: { type: "polyline", points: [origin.position, { x: 0, y: -0.008, z: 0.035 }] },
+    seconds: 0.625,
+  });
+  const props = [
+    AutoMovieMotionHumanObject.prop({ id: "knife", location: profileEntityLocation, subject: knifeModel.declaration, frame: knifeAt }),
+    stock("fork", "createFork", pose(0.18, 1.05, 0.24), { blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }),
+  ];
+  return humanPlan([SceneBuild.person("a", "m1", 0, 0, 0, [
+    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0 }),
+    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
+    cut,
+  ])], props);
 }

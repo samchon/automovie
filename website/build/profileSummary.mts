@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 
-import type { IProfileCheck, IProfilePlacement, IProfilePlacements, IProfileRow, IProfileTiming, IProfileWorkCount } from "./profileTypes.mjs";
+import type {
+  IProfileCheck,
+  IProfilePlacement,
+  IProfilePlacements,
+  IProfileRow,
+  IProfileShardDiagnostics,
+  IProfileTiming,
+  IProfileWorkCount,
+} from "./profileTypes.mjs";
 
 interface IAssertion {
   fullName: string;
@@ -32,7 +40,7 @@ export function summarizeTests(report: IReport): string[] {
   const rows: ITest[] = report.testResults.flatMap((file: ITestFile): ITest[] =>
     file.assertionResults.map((test: IAssertion): ITest => ({
       ...test,
-      file: file.name.split("/src/").pop()!,
+      file: file.name.replaceAll("\\", "/").split("/src/").pop()!,
     })),
   );
   assert(rows.length > 0, "No motion assertions reported");
@@ -132,18 +140,76 @@ export function alignmentExcess(row: IProfileRow): number {
   return Math.max(0, (phases?.alignmentTrial?.count ?? 0) - (phases?.alignment?.count ?? 0));
 }
 
+/** Parsed rows and line-level syntax errors from one shard JSONL stream. */
+export interface IParsedProfileLines {
+  rows: IProfileRow[];
+  parseErrors: string[];
+}
+
+/** Decode one shard JSONL stream, stripping a leading UTF-8 BOM and naming malformed lines. */
+export function parseProfileLines(source: string, content: string): IParsedProfileLines {
+  const rows: IProfileRow[] = [];
+  const parseErrors: string[] = [];
+  const normalized: string = content.startsWith("\uFEFF") ? content.slice(1) : content;
+  const lines: string[] = normalized.split(/\r?\n/);
+  for (let i: number = 0; i < lines.length; ++i) {
+    const line: string = lines[i]!;
+    if (!line.trim()) continue;
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed) ||
+          typeof (parsed as { id?: unknown }).id !== "string" ||
+          typeof (parsed as { status?: unknown }).status !== "string") {
+        parseErrors.push(`${source}:${i + 1}: expected a profile row object`);
+        continue;
+      }
+      rows.push(parsed as IProfileRow);
+    } catch (error: unknown) {
+      const detail: string = error instanceof Error ? error.message : String(error);
+      parseErrors.push(`${source}:${i + 1}: ${detail}`);
+    }
+  }
+  return { rows, parseErrors };
+}
+
 /**
  * Classified requests evaluated again. Each distinct request is computed once;
  * a repeat counts unless the owner reported it as a hit that evaluated nothing.
- * An entry-rate comparison counts its equal results as hits, which are not reuse.
  */
 export function evaluatedAgain(count: IProfileWorkCount): number {
-  const reused: number = count.operation === "sameHumanEntryRates" ? 0 : count.hits;
-  return Math.max(0, count.calls - count.unique - count.unclassified - reused);
+  return Math.max(0, count.calls - count.unique - count.unclassified - count.hits);
 }
 
 /** Require one result per inventory position, with no cross-revision joins. */
-export function summarizeProfiles(rows: readonly IProfileRow[], revision: string): IProfileSummary {
+export function summarizeProfiles(
+  rows: readonly IProfileRow[],
+  revision: string,
+  shards?: IProfileShardDiagnostics,
+): IProfileSummary {
+  const emptyFiles: readonly string[] = shards?.emptyFiles ?? [];
+  const parseErrors: readonly string[] = shards?.parseErrors ?? [];
+  if (rows.length === 0) {
+    return {
+      status: 1,
+      lines: [
+        "## Motion trials and scene takes",
+        "",
+        `0 results collected for revision ${cell(revision)}.`,
+        ...(shards === undefined ? [] : [
+          `${shards.files} shard file(s) read. ${emptyFiles.length} empty. ${parseErrors.length} malformed line(s).`,
+        ]),
+        ...(emptyFiles.length === 0 ? [] : [
+          "",
+          `Empty shard files (${emptyFiles.length}): ${emptyFiles.map(cell).join(", ")}.`,
+        ]),
+        ...(parseErrors.length === 0 ? [] : [
+          "",
+          `Malformed shard lines (${parseErrors.length}):`,
+          ...parseErrors.slice(0, 40).map((issue: string): string => `- ${cell(issue)}`),
+        ]),
+      ],
+    };
+  }
   const positions: Set<number> = new Set();
   const ids: Set<string> = new Set();
   const motions: Set<string> = new Set();
@@ -172,7 +238,6 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
       if (row.gap === "unstaged-law") ++unstaged;
     }
   }
-  assert(rows.length > 0, "No profile results");
   const total: number = rows[0]!.total;
   const played: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.played === true);
   const judged: IProfileRow[] = played.filter((row: IProfileRow): boolean => row.timing !== null);
@@ -191,8 +256,11 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
     (row.work ?? []).map((count: IProfileWorkCount): [IProfileRow, IProfileWorkCount, number] => [row, count, evaluatedAgain(count)]))
     .filter(([, , again]: [IProfileRow, IProfileWorkCount, number]): boolean => again > 0)
     .sort((a, b): number => b[2] - a[2]);
+  const unobservedBoundaries: string[] = [...new Set(rows.flatMap((row: IProfileRow): readonly string[] => row.unobserved ?? []))]
+    .sort((a: string, b: string): number => a.localeCompare(b));
   const status: 0 | 1 = rows.length === total && counts.get("measured") === total &&
-    failedChecks.length === 0 && excess.length === 0 && repeated.length === 0 ? 0 : 1;
+    failedChecks.length === 0 && excess.length === 0 && repeated.length === 0 &&
+    emptyFiles.length === 0 && parseErrors.length === 0 ? 0 : 1;
   const timed: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.timing !== null);
   const groups: Map<string, IProfileTiming[]> = new Map();
   const causes: Map<string, number> = new Map();
@@ -352,6 +420,9 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
       "### Requests evaluated again",
       "",
       `Classified requests computed more than once, less reported hits. ${repeated.length} work rows repeat.`,
+      ...(unobservedBoundaries.length === 0 ? [] : [
+        `Unobserved boundaries: ${unobservedBoundaries.map(cell).join(", ")}.`,
+      ]),
       ...(repeated.length === 0 ? [] : [
         "",
         "| Case | Stage | Phase | Consumer | Operation | Calls | Unique | Unclassified | Hits | Again |",
@@ -363,6 +434,15 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
     "",
     "### Incomplete measurements",
     "",
+    ...(emptyFiles.length === 0 ? [] : [
+      `Empty shard files (${emptyFiles.length}): ${emptyFiles.map(cell).join(", ")}.`,
+      "",
+    ]),
+    ...(parseErrors.length === 0 ? [] : [
+      `Malformed shard lines (${parseErrors.length}):`,
+      ...parseErrors.slice(0, 40).map((issue: string): string => `- ${cell(issue)}`),
+      "",
+    ]),
     ...(positions.size < total ? [
       `Missing inventory indices (zero-based) ${missingIndices(positions, total).join(", ")}.`,
       "",

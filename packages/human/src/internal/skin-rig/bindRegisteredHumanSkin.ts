@@ -16,7 +16,7 @@ import { registeredSkinMesh } from "./registeredSkinMesh";
 import { registeredToePalette } from "./registeredToePalette";
 
 export function bindRegisteredHumanSkin(
-  construction: IRegisteredHumanConstruction,
+  construction: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
   identity: string,
 ): IRegisteredHumanSkin {
   const { skeleton, bind, mesh, frames, options } = construction;

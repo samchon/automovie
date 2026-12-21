@@ -62,7 +62,7 @@ function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },
@@ -92,7 +92,7 @@ const BLADE_AXIS = { from: "grip", to: "point", edge: "edge" } as const;
 
 const GUARD_GOAL: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { metres: -0.18 },
   y: { metres: -0.05 },
@@ -110,7 +110,7 @@ const CUT_WINDUP: IAutoMovieMotionFrameTarget = {
 
 const PARRY_HIGH_OUTSIDE: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { metres: -0.24 },
   y: { metres: 0.16 },
@@ -165,10 +165,10 @@ const WAIST_LIFT_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   turn: 180,
   pitch: 0,
   legs: [20, 35, 10],
-  clings: ["shoulderLeft", "shoulderRight"],
+  clings: ["shoulderRight", "shoulderLeft"],
   holds: [
-    { grips: { type: "borne", region: "hipLeft" } },
     { grips: { type: "borne", region: "hipRight" } },
+    { grips: { type: "borne", region: "hipLeft" } },
   ],
 };
 
@@ -178,6 +178,7 @@ const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   turn: 90,
   pitch: 80,
   legs: [35, 50, 10],
+  arms: [[80, 20, 15], [80, 20, 15]],
   clings: [null, null],
   holds: [
     null,
@@ -584,8 +585,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6), trajectory: CARRIAGE_ROUTE },
-      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6), trajectory: CARRIAGE_ROUTE },
+      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
+      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -656,7 +657,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
       person("cly", "m1", 0, 0, 0, [
-        act("draw", { prop: "revolver", hand: "right" }),
+        act("draw", { prop: "revolver", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "revolver",
           hand: "right",
@@ -730,6 +731,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
@@ -793,6 +799,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
@@ -936,6 +947,10 @@ export const SCENES_PLANNED: readonly IScene[] = [
             effector: { type: "hand", side: "right", surface: "grip" },
             mechanism: { type: "swing", angle: REAR_DOOR_SWING },
             grip: true,
+            reach: 0.35,
+            gripClosed: 0.14,
+            stroke: 0.55,
+            relax: 0.35,
           }),
           act("walk", {
             to: to(VAN_STANCE.left.x, VAN_STANCE.left.z),
@@ -947,12 +962,16 @@ export const SCENES_PLANNED: readonly IScene[] = [
             effector: { type: "hand", side: "left", surface: "grip" },
             mechanism: { type: "swing", angle: REAR_DOOR_SWING },
             grip: true,
+            reach: 0.35,
+            gripClosed: 0.14,
+            stroke: 0.55,
+            relax: 0.35,
           }),
           act("walk", {
             to: to(VAN_HANDLE.right.x, VAN_REAR - CASE_STANCE),
             face: 0,
           }),
-          act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08 }),
+          act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("walk", {
             to: to(PARKED.van, VAN_REAR - VAN_LOAD.stance),
             face: 0,
@@ -966,6 +985,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
               y: vanAt("cargo").y,
               z: VAN_REAR + VAN_LOAD.inside,
             },
+            carry: 0.45,
+            releaseSeconds: 0.2,
+            release: 0.35,
+            setback: 0.05,
+            retreat: 0.05,
           }),
         ],
       ),
@@ -978,7 +1002,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         TAILGATE_OPENING - TOOLBOX_CARRY,
         0,
         [
-          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08 }),
+          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("walk", {
             to: to(TAILGATE_GRIP.x, TAILGATE_OPENING),
             face: TAILGATE_HEADING,
@@ -989,6 +1013,10 @@ export const SCENES_PLANNED: readonly IScene[] = [
             effector: { type: "hand", side: "left", surface: "grip" },
             mechanism: { type: "swing", angle: TAILGATE_SWING },
             grip: true,
+            reach: 0.35,
+            gripClosed: 0.14,
+            stroke: 0.55,
+            relax: 0.35,
           }),
           // Shift the carrying shoulder over the loading line once the left
           // hand releases the gate. Stay behind the same swept clearance.
@@ -1008,6 +1036,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
               y: TAILGATE.y,
               z: (TAILGATE.z + TAILGATE_END.z) / 2,
             },
+            carry: 0.45,
+            releaseSeconds: 0.2,
+            release: 0.35,
+            setback: 0.05,
+            retreat: 0.05,
           }),
         ],
       ),
@@ -1020,6 +1053,10 @@ export const SCENES_PLANNED: readonly IScene[] = [
           effector: { type: "hand", side: "right", surface: "grip" },
           mechanism: { type: "swing", angle: VAN.travel("bonnet") },
           grip: true,
+          reach: 0.35,
+          gripClosed: 0.14,
+          stroke: 0.55,
+          relax: 0.35,
         }),
         act("stand", { hold: 1 }),
       ]),
@@ -1217,11 +1254,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
           kind: "vault",
           over: { prop: "vault", point: "top" },
           hand: "right",
-          palmDepth: 0.18,
-          footDepth: 0.2,
-          spread: 0.35,
-          clearance: 0.12,
+          palmDepth: 0.5,
+          footDepth: 0.5,
+          spread: 0.75,
+          clearance: 1.2,
           landing: "entered",
+          timing: { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1, recovery: 1 },
         }),
         act("walk", { to: to(-1.5, 2.34), face: 0 }),
         act("scramble", {
@@ -1486,6 +1524,10 @@ function heavyHaul(): IScene {
             load: { ...resistance, maxForce: 35 },
           },
           grip: true,
+          reach: 0.35,
+          gripClosed: 0.14,
+          stroke: 0.55,
+          relax: 0.35,
         }, { anchor: "door-hinge" }),
       ]),
     ],
@@ -1575,9 +1617,11 @@ function rowing(): IScene {
           on: "scull",
           duration: 18,
           seat: seatName,
+          posture: "seat",
+          share: 0,
           feet: { left: `${station}LeftFoot`, right: `${station}RightFoot` },
-          placeFeet: true,
           hands: { left: `${station}LeftHandle`, right: `${station}RightHandle` },
+          approach: 0.4,
         },
         { until: { type: "anchor-event", of: "scull:trajectory", event: "stop" } },
       ),
@@ -1638,10 +1682,10 @@ function dinner(): IScene {
         act("everydaySit", { seat: seat("seatA"), ...SIT_TIMING, hold: 0.4 }, { anchor: "dinner-seated" }),
         // Turn the near rim toward each seated hand. Square the platter
         // between them for the change of grip.
-        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act(
           "putDown",
-          { type: "world", prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left" },
+          { type: "world", prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 },
           { anchor: "dinner-pass" },
         ),
       ]),
@@ -1649,14 +1693,14 @@ function dinner(): IScene {
         act("everydaySit", { seat: seat("seatB"), ...SIT_TIMING, hold: 0.4 }),
         act(
           "pickUp",
-          { prop: "platter", handle: "leftRim", hand: "right", lift: 0.08 },
+          { prop: "platter", handle: "leftRim", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") },
           { sync: { of: "dinner-pass", event: "release" } },
         ),
-        act("putDown", { type: "world", prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right" }),
+        act("putDown", { type: "world", prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
       ]),
       person("cam", "m2", -0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatC"), ...SIT_TIMING, hold: 0.4 }),
-        act("pickUp", { prop: "spoon", handle: "grip", hand: "right", lift: 0 }),
+        act("pickUp", { prop: "spoon", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
         act("scoop", {
           spoon: "spoon",
           side: "right",
@@ -1685,7 +1729,7 @@ function dinner(): IScene {
       ]),
       person("dee", "f2", 0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatD"), ...SIT_TIMING, hold: 0.6 }),
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, use: SceneBuild.DRINK_USE }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right"), use: SceneBuild.DRINK_USE }),
         act("handToFace", {
           approach: 0.4,
           hold: 0,
@@ -1697,15 +1741,15 @@ function dinner(): IScene {
           prop: "mug",
           strokeSeconds: 1.71,
         }),
-        act("putDown", { type: "world", prop: "mug", hand: "right", to: { x: 0.27, y: table, z: 0.27 } }),
+        act("putDown", { type: "world", prop: "mug", hand: "right", to: { x: 0.27, y: table, z: 0.27 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2, mass: 34 }),
-      object("seatA", "createSeat", "dining", -0.36, -0.61),
-      object("seatB", "createSeat", "dining", 0.36, -0.61),
-      object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
-      object("seatD", "createSeat", "dining", 0.36, 0.66, 180),
+      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2, mass: 34 }), fixed: true },
+      { ...object("seatA", "createSeat", "dining", -0.36, -0.61, 0, 0, { mass: 5 }), fixed: true },
+      { ...object("seatB", "createSeat", "dining", 0.36, -0.61, 0, 0, { mass: 5 }), fixed: true },
+      { ...object("seatC", "createSeat", "dining", -0.36, 0.66, 180, 0, { mass: 5 }), fixed: true },
+      { ...object("seatD", "createSeat", "dining", 0.36, 0.66, 180, 0, { mass: 5 }), fixed: true },
       object("platter", "createTableware", "platter", -0.1, -0.235, -35, table),
       object("plate", "createTableware", "plate", morsel.x, morsel.z, 0, table),
       {

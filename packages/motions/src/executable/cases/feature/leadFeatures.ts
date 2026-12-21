@@ -127,7 +127,7 @@ function dog(hand: "right" | "left"): IAutoMovieMotionPerformance.IProp {
         location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 127, column: 9 },
         mass: AutoMovieArchetypeDog.REFERENCE.mass,
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
-      }),
+      }, 1),
     frame: hand === "right"
       ? { position: { x: -0.75, y: 0, z: 0.05 }, rotation: AutoMovieGeometryQuaternion.identity() }
       : { position: { x: 0.75, y: 0, z: 0.05 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },

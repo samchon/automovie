@@ -12,7 +12,6 @@ async function main(): Promise<void> {
       list: { type: "boolean" },
       help: { type: "boolean" },
       work: { type: "boolean" },
-      explain: { type: "boolean" },
       case: { type: "string", multiple: true },
       shard: { type: "string", default: "0" },
       shards: { type: "string", default: "1" },
@@ -26,10 +25,8 @@ async function main(): Promise<void> {
       "  --case scene:mop-the-floor:1  Select a case, repeat for more cases",
       "  --shard N --shards M       Run zero-based shard N out of M",
       "  --timeout-ms N             Deadline per case, default 120000",
-      "  --work                     Count work crossing wrapped imports",
-      "  --explain                  Report human schedule decisions and refusal links",
-      "Combine --work and --explain to correlate both reports.",
-      "Diagnostic timings include observer costs. Use neither flag for timing comparisons.",
+      "  --work                     Record compiler execution and preparation host work",
+      "Diagnostic timings include observer costs. Omit --work for timing comparisons.",
     ].join("\n"));
     return;
   }
@@ -45,8 +42,7 @@ async function main(): Promise<void> {
   );
   const source: string = await bundleProfile(
     { entryPoints: [join(folder, "profileCases.ts")] },
-    values.work || values.explain ? join(folder, "profileWork.ts") : undefined,
-    values.explain ? (values.work ? "both" : "explain") : "work",
+    values.work ? join(folder, "profileWork.ts") : undefined,
   );
   await runProfile(source, { list: values.list, case: values.case, shard, shards, timeoutMs }, console.log);
 }

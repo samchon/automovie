@@ -11,7 +11,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -20,10 +19,10 @@ type Timing = Pick<AutoMovieMotionHumanSocial.IPartner, "approach" | "hold" | "w
 interface ISocialStage {
   kiss?: Timing;
   whisperOffset?: IAutoMovieRigidTransform;
-  palm?: Timing;
+  palm?: Timing & { delay?: number };
   shoulderPatAway?: IAutoMovieMotionFrameTarget;
   flickOffTo?: IAutoMovieMotionFrameTarget;
-  embrace?: Timing;
+  embrace?: Timing & { delay?: number };
   five?: Timing & { width: number };
   bump?: Timing & { width: number };
   toastOfFour?: Timing & { width: number };
@@ -44,12 +43,12 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 22, column: 9 },
         performers: FACING_PAIR,
         get composition() {
-          const timing = need(stage.kiss, "Social kiss and whisper cases need authored approach, hold, and withdraw seconds.");
+          const timing: Timing = stage.kiss ?? DEFAULT_KISS;
           const play = name === "whisper"
             ? AutoMovieMotionHumanSocial.whisper({
                 ...timing,
                 partner: "b",
-                offset: need(stage.whisperOffset, "Whisper needs an authored speaking offset in the listener ear frame."),
+                offset: stage.whisperOffset ?? DEFAULT_WHISPER_OFFSET,
               })
             : name === "cheekKiss"
               ? AutoMovieMotionHumanSocial.cheekKiss({ ...timing, partner: "b" })
@@ -81,7 +80,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 47, column: 9 },
         performers: FACING_PAIR,
         get composition() {
-          const timing = need(stage.palm, "Social palm contact cases need authored approach, hold, and withdraw seconds.");
+          const timing: Timing = stage.palm ?? DEFAULT_PALM;
           const base = {
             ...timing,
             side: "right" as const,
@@ -90,12 +89,12 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
           const play = name === "shoulderPat"
             ? AutoMovieMotionHumanSocial.shoulderPat({
                 ...base,
-                away: need(stage.shoulderPatAway, "Shoulder pat needs an authored clearance target."),
+                away: stage.shoulderPatAway ?? DEFAULT_SHOULDER_PAT_AWAY,
               })
             : name === "flickOff"
               ? AutoMovieMotionHumanSocial.flickOff({
                   ...base,
-                  to: need(stage.flickOffTo, "Flick off needs an authored sweep destination target."),
+                  to: stage.flickOffTo ?? DEFAULT_FLICK_OFF_TO,
                 })
               : name === "comfort"
                 ? AutoMovieMotionHumanSocial.comfort(base)
@@ -129,7 +128,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 76, column: 9 },
         performers: FACING_PAIR,
         get composition() {
-          const timing = need(stage.embrace, "Social embrace cases need authored approach, hold, and withdraw seconds.");
+          const timing: Timing = stage.embrace ?? DEFAULT_EMBRACE;
           return together(
             ["a", "b"], ["touch", "touch"],
             record({
@@ -166,7 +165,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 109, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        const five = need(stage.five, "Social meeting cases need authored timing and meeting surface width.");
+        const five: NonNullable<ISocialStage["five"]> = stage.five ?? DEFAULT_FIVE;
         return together(
           ["a", "b"], ["fistBump", "fistBump"],
           AutoMovieMotionHumanSocial.toast({ ...five, participants: hands("a", "b", "fistBump") }),
@@ -196,7 +195,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 136, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        const bump = need(stage.bump, "Social bump window needs authored timing and meeting surface width.");
+        const bump: NonNullable<ISocialStage["bump"]> = stage.bump ?? DEFAULT_BUMP;
         return together(
           ["a", "b"], ["fistBump", "fistBump"],
           AutoMovieMotionHumanSocial.bump({ ...bump, participants: hands("a", "b", "fistBump") }),
@@ -243,7 +242,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         { subject: "d", body: "m-average", at: { x: -0.6, y: 0, z: 0.6 }, yaw: 180 },
       ],
       get composition() {
-        const spec = need(stage.toastOfFour, "Toast of four needs authored timing and meeting surface width.");
+        const spec: NonNullable<ISocialStage["toastOfFour"]> = stage.toastOfFour ?? DEFAULT_TOAST_OF_FOUR;
         const at: IAutoMovieMotionFrameTarget = {
           type: "world",
           transform: { position: TOAST_POINT, rotation: IDENTITY },
@@ -286,7 +285,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 214, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        const spec = need(stage.thumbWrestle, "Thumb wrestle needs authored timing, clasp width, and pump amplitude.");
+        const spec: NonNullable<ISocialStage["thumbWrestle"]> = stage.thumbWrestle ?? DEFAULT_THUMB_WRESTLE;
         return together(
           ["a", "b"], ["handshake", "handshake"],
           AutoMovieMotionHumanSocial.thumbWrestle({
@@ -327,7 +326,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         { subject: "c", body: "m-average", at: { x: -0.5, y: 0, z: 0 } },
       ],
       get composition() {
-        const spec = need(stage.supportWalk, "Supported walk needs authored timing, route, and helper sites.");
+        const spec: NonNullable<ISocialStage["supportWalk"]> = stage.supportWalk ?? DEFAULT_SUPPORT_WALK;
         return together(
           ["a", "b", "c"], ["supportedWalk", "supportingWalk", "supportingWalk"],
           AutoMovieMotionHumanSocial.supportWalk({
@@ -350,7 +349,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
         location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 270, column: 9 },
         performers: ARMS_LENGTH_PAIR,
         get composition() {
-          const five = need(stage.five, "Social meeting cases need authored timing and meeting surface width.");
+          const five: NonNullable<ISocialStage["five"]> = stage.five ?? DEFAULT_FIVE;
           return AutoMovieMotionHumanChain.together(
             hands("a", "b", name).map(({ performer, role }) => ({
               chain: AutoMovieMotionHumanChain.subject(performer).play(STAND_1),
@@ -550,3 +549,83 @@ const SITE_RADIUS: number = 0.06;
 
 /** The fingertip pad allowed beyond that radius, in metres. */
 const PAD: number = 0.01;
+
+/** Synthetic authored kiss and whisper phase timings, seconds. */
+const DEFAULT_KISS: Timing = { approach: 0.5, hold: 0.8, withdraw: 0.4 };
+
+/** Synthetic speaking offset in the listener ear frame, metres. */
+const DEFAULT_WHISPER_OFFSET: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0.004, z: 0 },
+  rotation: IDENTITY,
+};
+
+/** Synthetic authored palm contact phase timings and partner reaction delay, seconds. */
+const DEFAULT_PALM: NonNullable<ISocialStage["palm"]> = { approach: 0.5, hold: 0.8, withdraw: 0.4, delay: 0.15 };
+
+/** Synthetic shoulder-pat lift target above the partner's left shoulder. */
+const DEFAULT_SHOULDER_PAT_AWAY: IAutoMovieMotionFrameTarget = {
+  type: "offset",
+  of: { type: "site", entity: "b", site: "shoulderLeft" },
+  transform: { position: { x: 0, y: 0.08, z: 0 }, rotation: IDENTITY },
+};
+
+/** Synthetic flick-off sweep destination off the partner's left shoulder. */
+const DEFAULT_FLICK_OFF_TO: IAutoMovieMotionFrameTarget = {
+  type: "offset",
+  of: { type: "site", entity: "b", site: "shoulderLeft" },
+  transform: { position: { x: 0.08, y: 0.04, z: 0 }, rotation: IDENTITY },
+};
+
+/** Synthetic authored mutual embrace phase timings and partner reaction delay, seconds. */
+const DEFAULT_EMBRACE: NonNullable<ISocialStage["embrace"]> = { approach: 0.5, hold: 0.8, withdraw: 0.4, delay: 0.15 };
+
+/** Synthetic authored hand/fist meeting timing and contact surface width. */
+const DEFAULT_FIVE: NonNullable<ISocialStage["five"]> = {
+  approach: 0.4,
+  hold: 0.2,
+  withdraw: 0.3,
+  width: 0.08,
+};
+
+/** Synthetic authored bump meeting scheduled inside BUMP_WINDOW after STAND_1 (0.3 s). */
+const DEFAULT_BUMP: NonNullable<ISocialStage["bump"]> = {
+  approach: 1.4,
+  hold: 0.3,
+  withdraw: 0.4,
+  width: 0.08,
+};
+
+/** Synthetic authored four-person toast timing and contact surface width. */
+const DEFAULT_TOAST_OF_FOUR: NonNullable<ISocialStage["toastOfFour"]> = {
+  approach: 0.4,
+  hold: 0.2,
+  withdraw: 0.3,
+  width: 0.08,
+};
+
+/** Synthetic authored thumb wrestle timing (hold > 5 / 2.43 s), clasp width and amplitude. */
+const DEFAULT_THUMB_WRESTLE: NonNullable<ISocialStage["thumbWrestle"]> = {
+  approach: 0.4,
+  hold: 2.4,
+  withdraw: 0.3,
+  width: 0.08,
+  amplitude: 0.02,
+};
+
+/** Synthetic authored three-person supported walk timing, forward route and cast sites. */
+const DEFAULT_SUPPORT_WALK: NonNullable<ISocialStage["supportWalk"]> = {
+  approach: 0.5,
+  hold: 2,
+  withdraw: 0.4,
+  route: {
+    target: {
+      type: "world",
+      transform: { position: { x: 0, y: 0, z: 1.2 }, rotation: IDENTITY },
+    },
+    steps: { lead: "left", length: 0.4, period: 0.5, swing: 0.8, lift: 0.04 },
+  },
+  sites: {
+    helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "backLeft" },
+    second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "backRight" },
+  },
+};

@@ -54,7 +54,7 @@ export function playgroundRefusal(
     message: lines.map(({ line, count }) =>
       count === 1 ? line : `${line} (${count} references)`,
     ).join("\n"),
-    performer: error.domain === "motion" ? error.performer : error.location?.subject ?? "",
+    performer: (error.domain === "motion" && error.performer !== "" ? error.performer : error.location?.subject) ?? "",
     act: error.domain === "motion" ? error.act : error.location?.act ?? "",
     instance: error.domain === "motion" ? error.instance : error.location?.instance ?? 0,
     axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : error.path,

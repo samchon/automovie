@@ -7,9 +7,10 @@ import { acousticClass } from "../family/acousticClass";
 import { placedExtent } from "../family/placedExtent";
 import { convexForm } from "../model-form/convexForm";
 import { restExtent } from "../model-runtime/restExtent";
-import { prepareCompose, preparePoint, prepareRelative } from "../rigid-transforms/rigidTransform";
+import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
-import { prepareSpatialPath } from "../spatial-path/prepareSpatialPath";
+import { spatialFrame } from "../spatial-path/spatialFrame";
+import { spatialPathTable } from "../spatial-path/spatialPathTable";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -19,6 +20,7 @@ import { environmentMaterial } from "./environmentMaterial";
 import { environmentOutline } from "./environmentOutline";
 import { environmentPatch } from "./environmentPatch";
 import { planOverlap } from "./planOverlap";
+import { platformClearance } from "./platformClearance";
 
 export function environmentRide(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentRide, frame: IAutoMovieRigidTransform,
@@ -29,9 +31,10 @@ export function environmentRide(
   const { rail, path } = body;
   const owner = qualify([entry]);
   const field = ["entries", entry, "content"];
-  const curve = prepareSpatialPath(path);
+  const curve = spatialPathTable(path);
   if (!curve) throw new EnvironmentFault([...field, "path"], "Invalid arc or initial normal");
-  const { length, at } = curve;
+  const { length } = curve;
+  const at = (distance: number) => spatialFrame(curve, distance);
   const world = prepareCompose(frame);
   const eps = SURFACE_EDGE_TOLERANCE;
   if (!(rail.gauge > rail.width && rail.width > 0 && rail.height > 0 && Number.isSafeInteger(rail.segments) &&
@@ -59,6 +62,8 @@ export function environmentRide(
       throw new EnvironmentFault([...field, "cars", a.car.id, "rest"], "Car rest bounds overlap " + b.car.id);
   const platforms = new Map<string, string>();
   const occupied: V[][] = [];
+  const clearance = body.stations?.length ? platformClearance(curve, cars.map((c) => c.extent)) : undefined;
+  const railChecks: { clear: (points: V[]) => boolean; loc: string[] }[] = [];
   for (const station of body.stations ?? []) {
     const { id, thickness, finish, width, gap = 0 } = station;
     const key: Path = [entry, "stops", id];
@@ -67,7 +72,8 @@ export function environmentRide(
     const row = cars.find((c) => c.car.id === station.car);
     const site = row?.site;
     if (!row || !site) throw new EnvironmentFault([...loc, "car"], "A station needs a car with a boarding site");
-    const held = world(at(station.at));
+    const stationFrame = at(station.at);
+    const held = world(stationFrame);
     const sill = prepareCompose(held)({ position: site.frame.translation, rotation: site.frame.rotation });
     if (Math.abs(held.rotation.x) > eps || Math.abs(held.rotation.z) > eps ||
       !(width > 0 && thickness > 0 && station.length > 0 && gap >= 0))
@@ -91,20 +97,12 @@ export function environmentRide(
     if (occupied.some((other) => planOverlap(ring, other) > eps)) throw new EnvironmentFault(loc, "Overlapping platforms");
     occupied.push(ring);
     platforms.set(signature, spaceId);
-    // Along a straight, unbanked span the extrema of every box projection
-    // are attained at the ends. Never certify a curved sweep by samples.
-    if (path.points.length !== 2 || path.closed || path.tilt?.some((v) => v !== 0))
-      throw new EnvironmentFault(loc, "Platform clearance requires a certified swept car envelope on this path");
-    const relative = prepareRelative(held);
-    for (const other of cars) {
-      const pose = relative(other.pose);
-      const bounds = placedExtent(other.extent, of(pose.position, pose.rotation));
-      const overlap = (sign > 0 ? bounds.max.x : -bounds.min.x) - edge;
-      if (overlap > eps && bounds.min.y < site.frame.translation.y && bounds.max.y > site.frame.translation.y - thickness)
-        throw new EnvironmentFault(loc, "Platform intersects " + other.car.id + " by " + overlap + " m");
-    }
-    if (edge < (rail.gauge + rail.width) / 2 && thickness > site.frame.translation.y)
-      throw new EnvironmentFault(loc, "Platform intersects a rail");
+    const clear = clearance!(stationFrame, {
+      min: { x: outline.x, y: site.frame.translation.y - thickness, z: outline.z },
+      max: { x: outline.x + width, y: site.frame.translation.y, z: outline.z + depth },
+    });
+    if (!clear) throw new EnvironmentFault(loc, "Cannot separate the platform from the swept car envelope");
+    railChecks.push({ clear, loc });
     emit.push(() => {
       const { scene, shapes } = environmentMass(spaceId, { type: "mass", outline, height: thickness, finish });
       const pose = prepareCompose(held)(environmentFrame({ x: 0, y: site.frame.translation.y - thickness, z: 0 }));
@@ -138,6 +136,8 @@ export function environmentRide(
         const points: V[] = [];
         for (const point of [start, end]) for (const edge of [-1, 1]) for (const y of [-rail.height, 0])
           points.push(point({ x: (side * rail.gauge + edge * rail.width) / 2, y, z: 0 }));
+        for (const check of railChecks)
+          if (!check.clear(points)) throw new EnvironmentFault(check.loc, "Cannot separate the platform from a rail");
         const form = convexForm(points);
         const name = String(shapes.length);
         scene.parts.push({ id: name, name, material: id, attachedBone: null, geometry: form.geometry, transform: form.frame });

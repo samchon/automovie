@@ -18,6 +18,7 @@ test("the hammer uses one stroke for the arm and the operation clock", () => {
   assert.equal(work.operation.props.cycleSeconds, 1);
   assert.equal(stage.events, "contact");
   assert.deepEqual(stage.stroke, { type: "pivot", goal: on, about: "wrist", angle: 45 });
+  assert.equal(operation.props.recourse, undefined);
 });
 
 test("both axe hands follow the same contact names and shaft slide", () => {
@@ -46,4 +47,30 @@ test("both axe hands follow the same contact names and shaft slide", () => {
     b: { type: "site", entity: "axe", site: "face" },
     share: 0.25,
   });
+});
+
+test("stir forwards an authored goal offset without inventing a default inclination or recourse", () => {
+  const on = { type: "site", entity: "pan", site: "inside" } as const;
+  const offset = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: Math.sin((112.5 * Math.PI) / 360), y: 0, z: 0, w: Math.cos((112.5 * Math.PI) / 360) },
+  } as const;
+  const inclined = AutoMovieMotionHumanTool.cycles({
+    side: "right", prop: "spoon", tool: "stir", count: 2, on, cycleSeconds: 0.7,
+    path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+    offset,
+  });
+  const setup = inclined.operation.props.stages[0];
+  assert.ok(setup && setup.type === "goal");
+  assert.equal(setup.goal.align, "frame");
+  assert.deepEqual(setup.goal.offset, offset);
+  assert.equal(inclined.operation.props.recourse, undefined);
+
+  const plain = AutoMovieMotionHumanTool.cycles({
+    side: "right", prop: "spoon", tool: "stir", count: 2, on, cycleSeconds: 0.7,
+    path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+  });
+  const plainSetup = plain.operation.props.stages[0];
+  assert.ok(plainSetup && plainSetup.type === "goal");
+  assert.equal(plainSetup.goal.offset, undefined);
 });

@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
@@ -134,7 +134,7 @@ export function combat(cases: HumanCases): void {
         location: profileEntityLocation,
         ...AutoMovieMotionHumanHostage.yieldWeapon(disarmProps),
       });
-      const compiler = new AutoMovieCompiler();
+      const compiler = createProfileCompiler();
       try {
         const film = admitted(compiler.motion.prepare({
           type: "performance",
@@ -338,7 +338,7 @@ export function combat(cases: HumanCases): void {
         ["a", handOverChain!.actions],
         ["b", receiveChain!.actions],
       ]);
-      const compiler = new AutoMovieCompiler();
+      const compiler = createProfileCompiler();
       try {
         const film = admitted(compiler.motion.prepare({
           type: "performance",

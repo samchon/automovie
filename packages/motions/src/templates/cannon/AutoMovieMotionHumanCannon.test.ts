@@ -55,6 +55,7 @@ function gunProp(): Prop {
     id: "screw",
     kind: "knob",
     extent: null,
+    aperture: 0.04,
     travel: 360,
     reverse: 360,
     frame: { translation: GUN_SITES.screw, rotation: IDENTITY, scale: ONE },
@@ -63,6 +64,7 @@ function gunProp(): Prop {
     id: "lanyard",
     kind: "slider",
     extent: null,
+    aperture: 0.025,
     travel: 0.15,
     frame: { translation: GUN_SITES.lanyard, rotation: back, scale: ONE },
   };
@@ -354,15 +356,24 @@ function crewChains(): Cannon.IDrillChains {
   };
 }
 
+/** Authored phase durations for the cannon drill test fixtures, seconds. */
+const BORE_TIMING = { reach: 0.35, stroke: 0.7, relax: 0.35 } as const;
+const LOAD_TIMING = {
+  carry: 0.4, releaseSeconds: 0.18, release: 0.35, setback: 0.04, retreat: 0.04,
+} as const;
+const PRICK_TIMING = { reach: 0.3, stroke: 0.4, relax: 0.3 } as const;
+const HOLD_TIMING = { reach: 0.35, relax: 0.35 } as const;
+const DRIVE_TIMING = { reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 } as const;
+
 function crewParams(chains: Cannon.IDrillChains): Cannon.ICrew {
   return {
     chains,
     location,
-    bore: { gun: "gun", rammer: "rammer", hand: "right" },
-    charge: { gun: "gun", charge: "charge", hand: "right" },
-    vent: { kind: "prick", gun: "gun", wire: "wire", hand: "right" },
-    aim: { kind: "traverse", gun: "gun", hand: "right", hold: 0.3 },
-    lanyard: { gun: "gun", hand: "right" },
+    bore: { gun: "gun", rammer: "rammer", hand: "right", ...BORE_TIMING },
+    charge: { gun: "gun", charge: "charge", hand: "right", ...LOAD_TIMING },
+    vent: { kind: "prick", gun: "gun", wire: "wire", hand: "right", ...PRICK_TIMING },
+    aim: { kind: "traverse", gun: "gun", hand: "right", hold: 0.3, ...HOLD_TIMING },
+    lanyard: { gun: "gun", hand: "right", ...DRIVE_TIMING },
   };
 }
 
@@ -372,7 +383,7 @@ describe("AutoMovieMotionHumanCannon", () => {
       const stand = facing(GUN_SITES.muzzle, 0.28, 0.28);
       const reader = runSolo(
         `cannon-${kind}`,
-        Cannon[kind]({ gun: "gun", rammer: "rammer", hand: "right" }),
+        Cannon[kind]({ gun: "gun", rammer: "rammer", hand: "right", ...BORE_TIMING }),
         stand,
         [gunProp(), rammerProp("a", stand)],
       );
@@ -397,7 +408,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.muzzle, -0.4, 0.4);
     const reader = runSolo(
       "cannon-load",
-      Cannon.load({ gun: "gun", charge: "charge", hand: "right" }),
+      Cannon.load({ gun: "gun", charge: "charge", hand: "right", ...LOAD_TIMING }),
       stand,
       [gunProp(), cartridgeProp("charge", "a", stand)],
     );
@@ -426,7 +437,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.vent, 0.3, -0.3);
     const reader = runSolo(
       "cannon-prime-prick",
-      Cannon.prime({ kind: "prick", gun: "gun", wire: "wire", hand: "right" }),
+      Cannon.prime({ kind: "prick", gun: "gun", wire: "wire", hand: "right", ...PRICK_TIMING }),
       stand,
       [gunProp(), wireProp("a", stand)],
     );
@@ -443,7 +454,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.vent, 0.3, -0.3);
     const reader = runSolo(
       "cannon-prime-seat",
-      Cannon.prime({ kind: "seat", gun: "gun", primer: "primer", hand: "right" }),
+      Cannon.prime({ kind: "seat", gun: "gun", primer: "primer", hand: "right", ...LOAD_TIMING }),
       stand,
       [gunProp(), cartridgeProp("primer", "a", stand)],
     );
@@ -463,7 +474,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.vent, 0.3, -0.3);
     const reader = runSolo(
       "cannon-prime-cover",
-      Cannon.prime({ kind: "cover", gun: "gun", hand: "right", hold: 0.3 }),
+      Cannon.prime({ kind: "cover", gun: "gun", hand: "right", hold: 0.3, ...HOLD_TIMING }),
       stand,
       [gunProp()],
       [{ type: "site", performer: "a", path: ["indexTipRight"] }],
@@ -484,7 +495,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.screw, 0.4, 0);
     const reader = runSolo(
       "cannon-point-elevate",
-      Cannon.point({ kind: "elevate", gun: "gun", hand: "right", turn: 30 }),
+      Cannon.point({ kind: "elevate", gun: "gun", hand: "right", turn: 30, ...DRIVE_TIMING }),
       stand,
       [gunProp()],
     );
@@ -505,7 +516,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.handspike, 0, -0.45);
     const reader = runSolo(
       "cannon-point-traverse",
-      Cannon.point({ kind: "traverse", gun: "gun", hand: "right", hold: 0.3 }),
+      Cannon.point({ kind: "traverse", gun: "gun", hand: "right", hold: 0.3, ...HOLD_TIMING }),
       stand,
       [gunProp()],
     );
@@ -526,7 +537,7 @@ describe("AutoMovieMotionHumanCannon", () => {
     const stand = facing(GUN_SITES.lanyard, 0, -0.45);
     const reader = runSolo(
       "cannon-pull-lanyard",
-      Cannon.pullLanyard({ gun: "gun", hand: "right" }),
+      Cannon.pullLanyard({ gun: "gun", hand: "right", ...DRIVE_TIMING }),
       stand,
       [gunProp()],
     );
@@ -540,6 +551,42 @@ describe("AutoMovieMotionHumanCannon", () => {
         contact.support.kind === "prop" && contact.support.subject === "gun" &&
         contact.start <= ready && contact.end >= strokeEnd,
       ),
+    );
+  });
+
+  test("cannon entry reach resolves explicitly paced transport and refuses omitted timing", () => {
+    const stand = facing(GUN_SITES.lanyard, 0, -0.45);
+    const paced = motionSession().motion.prepare({
+      type: "performance",
+      id: "cannon-pull-lanyard-paced",
+      location,
+      props: [gunProp()],
+      performers: [humanPerformer(location, "a", [
+        Cannon.pullLanyard({
+          gun: "gun", hand: "right",
+          reach: { amount: 1, seconds: 1 }, gripClosed: 0.14, stroke: 0.45,
+        }),
+      ], stand)],
+    });
+    if (!paced.success) assert.fail(JSON.stringify(paced.errors));
+    const ready = cue(paced.value, "a", "pullLanyard", "ready");
+    const strokeStart = cue(paced.value, "a", "pullLanyard", "strokeStart");
+    const strokeEnd = cue(paced.value, "a", "pullLanyard", "strokeEnd");
+    assert.ok(ready > 0 && strokeStart > ready && strokeEnd > strokeStart);
+
+    const omitted = motionSession().motion.prepare({
+      type: "performance",
+      id: "cannon-pull-lanyard-no-timing",
+      location,
+      props: [gunProp()],
+      performers: [humanPerformer(location, "a", [
+        Cannon.pullLanyard({ gun: "gun", hand: "right" }),
+      ], stand)],
+    });
+    assert.equal(omitted.success, false);
+    assert.ok(
+      omitted.errors.some((finding) => "producer" in finding && finding.producer === "motion.phase"),
+      JSON.stringify(omitted.errors),
     );
   });
 

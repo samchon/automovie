@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
 
@@ -66,27 +65,23 @@ export namespace checkPickupTakes {
     turnAt: number;
   }
 
-  /** Play one published take as the bake plays it, requesting audit shapes and mass on demand. */
+  /** Play one published take as the bake plays it, requesting audit shapes and mass in the same preparation. */
   export function play(id: string, index: number): checkSceneTakes.IPlayed {
     const job: checkSceneTakes.ITakeJob | undefined = checkSceneTakes.list([id])[index];
     assert.ok(job, `${id} has a take ${index}`);
     const composition = checkSceneTakes.compose(job);
-    const result: checkSceneTakes.IResult = checkSceneTakes.play(job, composition);
+    const people: string[] = composition.performers.map(({ subject }) => subject);
+    const result: checkSceneTakes.IResult = checkSceneTakes.play(job, composition, {
+      keypoints: people,
+      shapes: people,
+      mass: people,
+    });
     assert.ok(
       result.success,
       result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
     );
     assert.ok(result.value.performance, `${id}:${index} has performers`);
-    const people: string[] = composition.performers.map(({ subject }) => subject);
-    const audited = PlaygroundPerformance.prepare(
-      composition,
-      undefined,
-      undefined,
-      false,
-      { keypoints: people, shapes: people, mass: people },
-    );
-    assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
-    return { ...result.value, performance: audited.value.performance };
+    return { ...result.value, performance: result.value.performance };
   }
 
   /** The film second of an action's named event. */

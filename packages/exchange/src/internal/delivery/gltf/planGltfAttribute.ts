@@ -44,7 +44,9 @@ export function planGltfAttribute(
   const offset: number = 4 * Math.ceil(buffer.length / 4);
   const remaining: number = buffer.limit - offset;
   if (values.length > remaining / (indices ? 1 : 4)) return capacity();
-  const positions: Float32Array | undefined = position
+  // Surface frames and the writer must see the same rounded positions and UVs.
+  const packed: Float32Array | undefined = position ||
+    (semantic === "TEXCOORD_0" && !(values instanceof Float32Array))
     ? new Float32Array(values.length)
     : undefined;
   const min: number[] = [Infinity, Infinity, Infinity];
@@ -73,8 +75,8 @@ export function planGltfAttribute(
         return exportError("binding", path, i, "A representable glTF FLOAT",
           "Narrowing this component leaves the binary32 domain.",
           "Supply a representable attribute in the model's local frame.");
+      if (packed) packed[i] = encoded;
       if (position) {
-        positions![i] = encoded;
         if (encoded !== value) exactPositions = false;
         const axis: number = i % 3;
         min[axis] = Math.min(min[axis]!, encoded);
@@ -94,7 +96,7 @@ export function planGltfAttribute(
         if (semantic === "COLOR_0" && !(value >= 0 && value <= 1))
           return exportError("binding", path, i, "Linear color in the unit interval",
             "The color is outside the glTF range.", "Correct the vertex color.");
-        const delta: number = Math.abs(original[i]! - encoded);
+        const delta: number = Math.abs((original === values ? value : original[i]!) - encoded);
         if (delta > maximum) {
           maximum = delta;
           witness = i;
@@ -139,7 +141,7 @@ export function planGltfAttribute(
   buffer.streams.push({
     offset,
     component: componentType,
-    values: positions ?? values,
+    values: packed ?? values,
     exactPositions,
   });
   buffer.length = offset + byteLength;

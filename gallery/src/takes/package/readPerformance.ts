@@ -471,10 +471,11 @@ export namespace readPerformance {
   export function prepareColliderPlacement(
     body: string,
     id: string = body,
+    segments: ReturnType<typeof colliderSegments> = colliderSegments(body, id),
   ): (
     bones: IAutoMovieResolvedBones,
   ) => readonly { bone: AutoMovieHumanoidBone; pose: IAutoMovieRigidTransform; shapes: readonly IAutoMoviePhysicalShape[] }[] {
-    const entries = colliderSegments(body, id).map(({ bone, shapes }) => ({
+    const entries = segments.map(({ bone, shapes }) => ({
       bone,
       index: AutoMovieGeometryBoneIndex[bone],
       shapes,

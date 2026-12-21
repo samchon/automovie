@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import type { ILineDrive } from "./ILineDrive";
 import { mechanismRows } from "./mechanismRows";
 import type { placeModel } from "./placeModel";
 
@@ -10,6 +11,7 @@ import type { placeModel } from "./placeModel";
 export function modelCouplings(
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
   joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieAffordance[],
+  drives: Map<string, ILineDrive>,
 ): void {
   const byId = new Map(affordances.map((site) => [site.id, site]));
   const slots = new Map(joints.map((joint, i) => [joint.id, i]));
@@ -29,7 +31,7 @@ export function modelCouplings(
       if (spec.ratio) connect(follower, leader, spec.ratio, true);
       continue;
     }
-    const table = spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners);
+    const table = spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners, drives);
     const first = table[0];
     if (!first || table.length < 2) throw new RangeError(`Missing transmission intervals at ${source.id}`);
     const sign = Math.sign(table[1]!.follower - first.follower);

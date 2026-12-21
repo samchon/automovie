@@ -1,10 +1,10 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerQueryContext } from "@automovie/interface";
 
-import type { IForest } from "../inputs";
+import type { IForest, ISelection } from "../inputs";
 import type { IFrame } from "./IFrame";
 import type { IStore } from "./IStore";
 
-export interface IRequest {
+export interface IRequest extends ISelection {
   readonly store: IStore;
   readonly forest: IForest;
   readonly entry: string;

@@ -149,6 +149,28 @@ test("an invalid option cannot hide missing required author measurements", (): v
   assert.deepEqual(result.errors.map((e) => e.segments), [["choices", "variant", "value"], ["fixed", "mass"]]);
 });
 
+test("attribute an impossible selection to a measurement only when it rules out every candidate", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "catalogue", seed: 1, units: { width: "m", mass: "kg" }, fixed: { width: 4 },
+  };
+  const narrow = { bands: { width: { unit: "m", minimum: 1, maximum: 3, source: "catalogue" } } } as const;
+  const weighed = { limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "scale" } } } as const;
+  const mixed = drawModel({ ...input, choices: { model: { options: { narrow, weighed } } } });
+  assert.ok(!mixed.success);
+  assert.deepEqual(mixed.errors.map((error) => error.segments), [["choices", "model"]]);
+  const same = drawModel({ ...input, choices: { model: { options: { narrow, other: narrow } } } });
+  assert.ok(!same.success);
+  assert.deepEqual(same.errors.map((error) => error.segments), [["fixed", "width"]]);
+  assert.equal(same.errors[0]!.value, 4);
+  const catalogue = { figures: { width: 2 } };
+  const computed = { laws: { width: { operator: "+", left: 1, right: 2 } } } as const;
+  const nested = { choices: { fit: { options: { catalogue, computed } } } };
+  const derived = drawModel({ ...input, choices: { model: { options: { narrow, nested } } } });
+  assert.ok(!derived.success);
+  assert.deepEqual(derived.errors.map((error) => error.segments), [["fixed", "width"]]);
+  assert.equal(derived.errors[0]!.value, 4);
+});
+
 test("constraints on arithmetic results are checked after resolving their inputs", (): void => {
   const result: ReturnType<typeof drawModel> = drawModel({
     ...box, fixed: { width: 2, height: 2 },
@@ -168,9 +190,25 @@ test("lesser spans retain units and both operands must be valid", (): void => {
 test("a draw reports both fixed range errors, missing seeds and incompatible units", (): void => {
   const invalid: ReturnType<typeof drawModel> = drawModel({ ...box, fixed: { width: 0, height: 4 } });
   assert.ok(!invalid.success);
-  assert.deepEqual(invalid.errors.slice(0, 2).map((e) => e.segments), [["fixed", "height"], ["fixed", "width"]]);
+  assert.deepEqual(invalid.errors.map((e) => e.segments), [["fixed", "height"], ["fixed", "width"]]);
   assert.ok(!drawModel(box).success);
   assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
+});
+
+test("independent options never probe a fixed measurement outside their branches", (): void => {
+  let reads: number = 0;
+  const input: IAutoMovieModelDraw = {
+    family: "door", seed: 9, units: { width: "m", height: "m" },
+    fixed: { get width(): number { ++reads; return 0; } },
+    choices: {
+      kind: { value: "panel", options: { panel: { bands: box.bands } } },
+      trim: { options: { plain: {}, glazed: {} } },
+    },
+  };
+  const result = drawModel(input);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments), [["fixed", "width"]]);
+  assert.equal(reads, 2); // Finite input validation and measurement binding.
 });
 
 test("equivalent steel gauge uses full developed area and three independent roles", (): void => {

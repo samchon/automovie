@@ -5,6 +5,73 @@ import { test } from "vitest";
 
 import { preparePhaseClock } from "./preparePhaseClock";
 
+test("explicit transport pace shares the phase clock and respects fixed spans and overrides", () => {
+  const pace = { amount: 2, seconds: 3 };
+  const length = { type: "transport", reach: 0.5, pace } as const;
+  const phases = [
+    { name: "reach", length },
+    { name: "hold", length: 1, fixed: true },
+    { name: "return", length: { type: "paced", amount: 0.5, pace } as const },
+  ];
+  const clock = preparePhaseClock({ phases, manner: { pace: 2 } }, { start: 4 });
+  assert.ok(clock.success);
+  assert.deepEqual(clock.value.spans, [0.375, 1, 0.375]);
+  const edit = preparePhaseClock({ phases: [{ name: "reach", length: {
+    ...length, pace: { ...pace, seconds: 1 },
+  } }] }, { start: 4 });
+  assert.equal(edit.value?.seconds, 0.25);
+});
+
+test("transport rejects unrepresentable times but preserves finite spans at extreme scales", () => {
+  function duration(reach: number, amount: number, seconds: number) {
+    return preparePhaseClock({ phases: [{ name: "reach", length: {
+      type: "transport", reach, pace: { amount, seconds },
+    } }] }, { start: 0 });
+  }
+  assert.equal(duration(1e250, 1e250, 1e250).value?.seconds, 1e250);
+  assert.equal(duration(1e-250, 1e-250, 1e-250).value?.seconds, 1e-250);
+  for (const result of [duration(-1, 1, 1), duration(1, 0, 1), duration(1, 1, Infinity),
+    duration(1e250, 1, 1e250), duration(1e-250, 1, 1e-250)]) {
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, "timing");
+  }
+});
+
+test("a paced circular trace uses one circumference for any number of turns", () => {
+  let reads = 0;
+  function plan(turns: number, speed: number) {
+    return preparePhaseClock({ phases: [{ name: "wipe", length: {
+      type: "operation", operation: { type: "traceAlong", props: {
+        path: { type: "circle", turns, get radius() { ++reads; return 0.25; } },
+        frame: { type: "root" }, effector: { type: "hand", side: "left" }, start: "start", end: "end", speed,
+      } },
+    } }] }, { start: 0 });
+  }
+  assert.equal(plan(1000000, 0.5).value?.seconds, Math.PI * 1000000);
+  assert.equal(reads, 1);
+  assert.ok(!plan(1.5, 1).success);
+  assert.ok(!plan(1, 0).success);
+});
+
+test("a paced insertion times the outward turn and return without enumerating cycles", () => {
+  const target = { type: "site", entity: "socket", site: "mouth" } as const;
+  const from = { effector: { type: "held", prop: "rod", site: "tip" }, target, align: "contact" } as const;
+  const to = { ...from, target: { type: "within", of: target, depth: 0.25 } } as const;
+  const props = { stroke: { type: "between", from, to }, count: 1000000,
+    start: "start", end: "end", events: "home" } as const;
+  function read(speed?: number, end?: string, cycleSeconds?: number) {
+    return preparePhaseClock({ phases: [{ name: "press", length: {
+      type: "operation", operation: { type: "of", props: { ...props, speed, cycleSeconds } }, end,
+    } }] }, { start: 0 });
+  }
+  assert.equal(read(0.5).value?.seconds, 1000000);
+  assert.equal(read(0.5, "home999999").value?.seconds, 999998.5);
+  assert.equal(read(undefined, "home1", 3).value?.seconds, 1.5);
+  assert.ok(!read(0).success);
+  assert.ok(!read(0.5, "home1000001").success);
+  assert.ok(!read().success);
+});
+
 test("body-scaled spans retain the square-root time ratio inside a split duration", () => {
   const of = { type: "scaled", duration: 3, reference: 0.25, by: "legLength" } as const;
   const result = preparePhaseClock({ phases: [
@@ -156,4 +223,37 @@ test("reserved boundaries and duplicate aliases point to their authored names", 
     assert.ok(!alias.success);
     assert.deepEqual(alias.errors[0]!.segments, ["names", "a", 0]);
   }
+});
+
+test("aimed movements use measured millimetres and clamp short amplitudes", (): void => {
+  const aimed = { type: "aimed", reach: 1, target: 0.02 } as const;
+  const result = preparePhaseClock({ phases: [
+    { name: "reach", length: aimed },
+    { name: "lift", length: { ...aimed, reach: 0.1, target: 0 } },
+    { name: "short", length: { ...aimed, reach: 0.17, target: 0 } },
+  ] }, { start: 0 });
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.spans[0]!, 0.59874, 1e-14));
+  assert.equal(result.value.spans[1], result.value.spans[2]);
+  for (const length of [{ ...aimed, reach: -1 }, { ...aimed, target: -1 }, { ...aimed, reach: Infinity }]) {
+    const refusal = preparePhaseClock({ phases: [{ name: "reach", length }] }, { start: 0 });
+    assert.ok(!refusal.success && refusal.errors[0]!.kind === "timing");
+  }
+});
+
+test("invalid authored seconds and aliases are parameters, cue shortage retains the nested count", () => {
+  const invalid = preparePhaseClock({ phases: [{ name: "wait", length: -0.1 }] }, { start: 0 });
+  assert.ok(!invalid.success);
+  assert.equal(invalid.errors[0]!.kind, "parameter");
+  assert.equal(invalid.errors[0]!.value, -0.1);
+  const duplicate = preparePhaseClock({ phases: [{ name: "hold", length: 1 }], names: { hold: "hold" } }, { start: 0 });
+  assert.ok(!duplicate.success && duplicate.errors[0]!.kind === "parameter");
+  let lookups = 0;
+  const source = { type: "cues", entity: "drums" } as const;
+  const short = preparePhaseClock({ phases: [{ name: "hit", length: { type: "longest", of: [
+    { type: "beat", source, count: 1, index: 0 }, { type: "beat", source, count: 3, index: 1 },
+  ] } }] }, { start: 0, beats: () => { ++lookups; return [1, 2]; } });
+  assert.ok(!short.success);
+  assert.deepEqual(short.errors[0]!.segments, ["phases", 0, "length", "of", 1, "count"]);
+  assert.equal(lookups, 1);
 });

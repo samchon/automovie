@@ -22,6 +22,8 @@ export namespace AutoMovieMotionHumanTouch {
     target: IAutoMovieMotionFrameTarget;
     /** A staged miss follows this offset without requiring touching surfaces. */
     miss?: IAutoMovieRigidTransform;
+    /** Authored live approach reaction delay in seconds when tracking a moving partner. */
+    delay?: number;
     shape?: IAutoMovieMotionHumanHand.Shape;
     repeat?: Pick<IAutoMovieMotionHumanRepeat.IOf, "stroke" | "count" | "cycleSeconds">;
   }
@@ -34,28 +36,42 @@ export namespace AutoMovieMotionHumanTouch {
   export function touch(props: ITouch): Play {
     const parts: Operand[] = [];
     for (const hand of props.hands) {
-      const { side, surface, target, miss, shape, repeat } = hand;
+      const { side, surface, target, miss, delay, shape, repeat } = hand;
       const effector = { type: "hand" as const, side, surface };
+      const reachShape = shape === "point" || shape === "flat"
+        ? shape
+        : surface === "indexTip" && shape === undefined
+          ? "point"
+          : undefined;
       parts.push({
         type: "reachArm",
         props: {
           side, back: "end",
+          ...(reachShape ? { shape: reachShape } : {}),
           stages: [{
             type: "goal", start: "ready", end: "relax",
             goal: {
               effector, target, align: "contact", track: "live",
               ...(miss ? { offset: miss } : {}),
+              ...(delay === undefined ? {} : { delay }),
             },
             ...(miss ? {} : { touch: true }),
           }],
         },
       });
-      if (shape)
+      if (shape && !reachShape)
         parts.push({ type: "handShape", props: { side, shape, start: "start", end: "relax" } });
       if (repeat)
         parts.push({ type: "of", props: { ...repeat, effector, start: "ready", end: "relax" } });
     }
-    return contactPlay("touch", props, parts, "ready", "relax");
+    return contactPlay.sequence("touch", {
+      phases: [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "ready", length: props.hold, fixed: true },
+        { name: "relax", length: props.withdraw, fixed: true },
+      ],
+      ...(props.hands.some((hand) => hand.repeat !== undefined) ? { names: { relax: "strokeEnd" } } : {}),
+    }, parts, "ready");
   }
 
   export interface IKiss extends Timing {
@@ -124,7 +140,7 @@ export namespace AutoMovieMotionHumanTouch {
     const shape: Operand = glass
       ? { type: "custodyCarry", props: { prop: glass.prop, sides: [side], start: "start", end: "end" } }
       : { type: "handShape", props: { side, shape: fist ? "fist" : "flat", start: "start", end: "rebound" } };
-    return contactPlay("highFive", props, [shape, reach], "meet", "rebound", { role, participants });
+    return contactPlay(kind, props, [shape, reach], "meet", "rebound", { role, participants });
   }
 
   /** Lay the open right palm against the left chest. */

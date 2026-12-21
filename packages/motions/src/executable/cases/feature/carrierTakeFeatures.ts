@@ -1,10 +1,10 @@
+import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { needleBench } from "./needleBench";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -23,13 +23,27 @@ export function carrierTakeFeatures(model?: IAutoMovieModelDeclaration): readonl
     location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 22, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
-      const bench = needleBench(need(model, "Carrier pickup needs the measured knitting needle."));
+      const bench = needleBench(
+        model ?? AutoMovieArchetypeCraftTool.create({
+          location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 26, column: 11 },
+          kind: "knittingNeedle",
+        }),
+      );
       return [bench.needle("needle", -0.25)];
     },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "takeFromCarrier",
       location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 30, column: 7 },
-      ...AutoMovieMotionHumanHandling.takeFromCarrier({ prop: "needle", handle: "grip", hand: "right", lift: 0.1 }),
+      ...AutoMovieMotionHumanHandling.takeFromCarrier({
+        prop: "needle",
+        handle: "grip",
+        hand: "right",
+        lift: 0.1,
+        reach: 0.45,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.35,
+      }),
     }),
     promises: [
       {

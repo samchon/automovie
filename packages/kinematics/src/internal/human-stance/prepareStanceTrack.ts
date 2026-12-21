@@ -1,9 +1,12 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as GeometryFilm,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
@@ -14,10 +17,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { thighSocket } from "../human-goals/thighSocket";
+import { digitChains } from "../human-hand/digitChains";
+import { handPreset } from "../human-hand/handPreset";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { IBearing } from "../human-support/IBearing";
 import type { ISupportInput } from "../human-support/ISupportInput";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { supportPosture } from "../human-support/supportPosture";
+import { supportSite } from "../human-support/supportSite";
 import { supportSwing } from "../human-support/supportSwing";
 import { supportWindows } from "../human-support/supportWindows";
 import type { ITravelPose } from "../human-travel/ITravelPose";
@@ -25,6 +33,8 @@ import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
 import type { IStanceKey } from "./IStanceKey";
 import type { IStanceTask } from "./IStanceTask";
+import { prepareCrossingSwing } from "./prepareCrossingSwing";
+import { prepareKneelStep } from "./prepareKneelStep";
 import { prepareStanceFit } from "./prepareStanceFit";
 import { prepareStanceJoints } from "./prepareStanceJoints";
 import { prepareStanceShin } from "./prepareStanceShin";
@@ -34,6 +44,7 @@ type Result = IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null>;
 
 export function prepareStanceTrack(
   input: ISupportInput, props: Support<string>["props"], history: readonly Reader.IContact[],
+  stageEntry = false,
 ): Result {
   const { row, rig, times, root, bones } = input;
   const { performer, action } = row;
@@ -41,7 +52,8 @@ export function prepareStanceTrack(
   const fail = (kind: string, value: string | number, reason: string, where: string | number): Result =>
     motionFailure("motion.stanceSupport", kind, value, "simultaneously fitted material bearings",
       reason, ["props", "contacts", where]);
-  const plan = supportWindows(input, props);
+  const { selfContacts, ...external } = props;
+  const plan = supportWindows(input, external, true);
   if (!plan.success) return plan;
   const { bearings, boundaries } = plan.value;
   const profile = rig.segments ?? rig.profile;
@@ -69,12 +81,94 @@ export function prepareStanceTrack(
   const keys = new Map<number, NonNullable<ReturnType<typeof supportPosture>>>();
   const rest = Sampling.prepareMinimumJerk();
   const apex = new Map<number, { from: IBearing; to: IBearing }[]>();
+  const departures = new Map<IBearing, IBearing>();
+  const launches = new Map<IBearing, NonNullable<IBearing["frame"]>>();
   const last = new Map<string, IBearing>();
   const shins = new Map<string, NonNullable<IStanceTask["shin"]>>();
   const floorKnees = new Map<IBearing, IStanceTask>();
   const materials = new Map<IBearing, Reader.IContact["material"]>();
+  const relative: IStanceTask[] = [];
+  const braces: { task: IStanceTask; approach: IStanceTask; open: Joints.Angles }[] = [];
+  const contacts: Reader.IContact[] = [];
+  for (const [i, goal] of (selfContacts ?? []).entries()) {
+    const { effector, on } = goal;
+    const a = times.get(goal.start), b = times.get(goal.end);
+    const site = supportSite(effector);
+    if (a === undefined || b === undefined || !(start <= a && a <= b && b <= input.end) ||
+        !site || "point" in effector && effector.point === "wrist" ||
+        !("type" in on) || !(on.type === "site" && (on.entity ?? performer) === performer ||
+          on.type === "place" && on.name === "aboveKnee" && on.normal !== "up" &&
+          effector.type === "hand" && effector.side === on.side))
+      return motionFailure("motion.stanceSupport", "service", i, "a timed contact with a measured body site",
+        "The relative limb goal cannot be resolved.", ["props", "selfContacts", i]);
+    const brace = on.type === "place" ? thighSocket(rig, on.side!, action) : undefined;
+    if (brace && !brace.success) return brace;
+    const target = on.type === "site" ? rig.sites.get(on.site) : brace?.value;
+    const source = rig.sites.get(site);
+    if (!target || !source || !bones[Index[source.bone]] || !bones[Index[target.bone]])
+      return motionFailure("motion.stanceSupport", "reference", i, "two measured sites",
+        "The relative limb goal lacks a carrier.", ["props", "selfContacts", i]);
+    for (const socket of [source, target])
+      for (let bone: Bone | null = socket.bone; bone && bone !== "hips"; bone = rig.parents.get(bone) ?? null)
+        selected.add(bone);
+    const part = effector.type === "foot" ? `${effector.side}Foot` as const : `${effector.side}Hand` as const;
+    const contact: IStanceTask = { bearing: { site, part, start: a, end: b }, relative: target,
+      tangent: brace ? "relative" : undefined };
+    relative.push(contact);
+    if (brace && effector.type === "hand") {
+      const { side } = effector;
+      const open = handPreset(digitChains(side), "flat");
+      const thumb = rig.skeleton?.bones.find((b) => b.bone === side + "ThumbMetacarpal");
+      // THUMB_BASE: the anatomical rest thumb lies on the palmar side
+      // of the metacarpal plane. Retroposition clears it for a flat brace.
+      if (thumb) {
+        const limit = (rig.human ? Rom.readJointRomConstraint(thumb.bone, thumb.constraint) :
+          thumb.constraint)?.flexion?.min;
+        if (limit !== undefined && limit < 0) open[thumb.bone] = [limit, 0, 0];
+      }
+      // Sweep the hand around the outside of its thigh, with a hand
+      // length of room above the skin to extend the fingers.
+      const hand = rig.measures!.get("hand")!;
+      const position = V.add(target.frame.position, { x: side === "left" ? hand / 2 : -hand / 2, y: 0, z: hand });
+      braces.push({ task: contact, open, approach: { bearing: contact.bearing, moving: true,
+        relative: { bone: target.bone, frame: { ...target.frame, position } } } });
+    }
+    events.add(a).add(b);
+    if (goal.role !== "pose") contacts.push({
+      performer, action, counterpart: performer, part, start: a, end: b, kind: "bear",
+      support: { kind: "person", subject: performer, type: "bone", bone: target.bone },
+    });
+  }
+  const tangents = new Map<IBearing, IStanceTask["tangent"]>();
   const task = (bearing: IBearing): IStanceTask =>
-    floorKnees.get(bearing) ?? { bearing, target: bearing.frame };
+    floorKnees.get(bearing) ?? { bearing, target: bearing.frame, tangent: tangents.get(bearing) };
+  const tucked = new Set<IBearing>();
+  const swings = new Map<number, (progress: number) => IStanceTask>();
+  const top = input.crossing && bearings.find((b) => b.part.endsWith("Hand") && b.frame)?.frame?.position.y;
+  const lunges = new Map<number, Joints.Angles>();
+  for (const knee of bearings) {
+    if (!knee.part.endsWith("LowerLeg") || knee.frame) continue;
+    const side = knee.part === "leftLowerLeg" ? "left" : "right";
+    const toe = bearings.find((b) => b.part === side + "Foot" && b.site.startsWith("toe") &&
+      b.start <= knee.start && b.end >= knee.end && !b.frame);
+    if (!toe) continue;
+    tucked.add(knee);
+    const key = knee.site + "/toe";
+    const shin = shins.get(key) ?? prepareStanceShin(rig, knee.site, true);
+    if (!shin?.flexion) return fail("reference", side, "Missing articulated toe or shin surface.", knee.site);
+    shins.set(key, shin);
+    if (row.entryBase !== "standing" || toe.start === start) continue;
+    const step = prepareKneelStep(input, side, shin.flexion);
+    if (!step) return fail("reach", side, "The supporting leg cannot span the kneeling step.", knee.site);
+    const point = Rigid.preparePoint(root)(step.target);
+    toe.frame = { position: { ...point, y: floor }, rotation: Q.identity() };
+    toe.support = { kind: "ground", height: floor };
+    toe.lift ??= step.lift;
+    const returnFoot = bearings.find((b) => b.part === toe.part && b.start > toe.end);
+    if (returnFoot) returnFoot.lift ??= step.lift;
+    if (toe.start < knee.start) lunges.set(toe.start, step.step);
+    if (toe.end > knee.end) lunges.set(toe.end, step.step);
+  }
   for (const [i, item] of bearings.entries()) {
     const site = rig.sites.get(item.site);
     if (!site || !bones[Index[site.bone]] || (item.part.endsWith("LowerLeg") && site.bone !== item.part))
@@ -85,15 +179,29 @@ export function prepareStanceTrack(
       const suffix = item.part === "leftFoot" ? "Left" : "Right";
       for (const name of ["heel" + suffix, "toe" + suffix])
         if (!rigSite(rig, bones, name)) return fail("reference", name, "Missing sole measurement.", i);
+      // A plant that holds through an entered posture must already be
+      // there at touchdown. The foot cannot slide during recovery.
+      if (item.start > start && !item.frame && row.entryBase === "standing") {
+        const returns = props.keys?.some((key) => {
+          const t = times.get(key.time);
+          return key.posture === "entered" && t !== undefined && item.start <= t && t <= item.end;
+        });
+        if (returns) {
+          const position = world(rigSite(rig, bones, item.site)!).position;
+          item.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
+          item.support = { kind: "ground", height: floor };
+        }
+      }
     }
     const previous = item.start === start ? input.entry.find((c) => c.part === item.part && c.region === item.region)
       : undefined;
     const support = item.support ?? previous?.support;
     if (item.part.endsWith("LowerLeg") && (!support || support.kind === "ground")) {
-      const shin = shins.get(item.site) ?? prepareStanceShin(rig, item.site);
+      const key = tucked.has(item) ? item.site + "/toe" : item.site;
+      const shin = shins.get(key) ?? prepareStanceShin(rig, item.site);
       if (!shin) return fail("reference", item.site, "Missing measured lower-leg solids for a floor knee.", i);
-      shins.set(item.site, shin);
-      if (item.start === start && !item.frame) {
+      shins.set(key, shin);
+      if (!stageEntry && item.start === start && !item.frame) {
         const placed = world(shin.read(bones));
         const y = support?.frame?.position.y ?? support?.height ?? floor;
         item.frame = { position: { ...placed.position, y }, rotation: Q.identity() };
@@ -101,19 +209,31 @@ export function prepareStanceTrack(
       if (item.frame && (item.frame.rotation.x || item.frame.rotation.z))
         return fail("service", item.site, "A floor knee requires a horizontal plane.", i);
       floorKnees.set(item, { bearing: item, target: item.frame, shin });
-    } else if (item.start === start) {
+    } else if (!stageEntry && item.start === start) {
       const placed = world(rigSite(rig, bones, item.site)!);
+      if (tucked.size && item.site.startsWith("sole") && !item.frame)
+        tangents.set(item, Q.rotateVector(placed.rotation, { x: 0, y: 0, z: 1 }));
       item.frame ??= { position: placed.position, rotation: Q.identity() };
       item.support ??= previous?.support ?? { kind: "ground", height: placed.position.y };
     }
-    if (item.lift !== undefined) {
+    if (top !== undefined && item.lift === undefined && item.part.endsWith("Foot")) {
+      const departure = last.get(item.part);
+      if (departure && departure.end < item.start) {
+        const swing = prepareCrossingSwing(input, departure, item, top, rest, bearings);
+        if (swing) swings.set(item.start, swing);
+      }
+    }
+    if (item.lift !== undefined && (item.start !== start || last.has(item.part))) {
       const from = last.get(item.part);
       if (!from) return fail("support", item.site, "Missing step departure.", i);
       const instant = row.instants.find((a) => /^lift\d+$/.test(a.name) &&
-        a.filmSecond > from.end && a.filmSecond < item.start)?.filmSecond;
-      if (instant === undefined) return fail("timing", item.site, "The step has no placed apex.", i);
+        a.filmSecond > from.end && a.filmSecond < item.start)?.filmSecond ??
+        from.end + (item.start - from.end) / 2;
+      if (!(from.end < instant && instant < item.start))
+        return fail("timing", item.site, "The step has no representable apex.", i);
       const list = apex.get(instant) ?? [];
       list.push({ from, to: item });
+      if (from.site !== item.site) departures.set(from, item);
       apex.set(instant, list);
       events.add(instant);
     }
@@ -121,34 +241,127 @@ export function prepareStanceTrack(
   }
   for (const key of props.keys ?? []) {
     const second = times.get(key.time);
-    const posture = supportPosture(key, entry, rig.parents);
+    const posture = supportPosture(key, entry, rig.parents, rig);
     if (second === undefined || !posture || keys.has(second))
       return fail("reference", key.time, "A posture or its placed instant cannot be resolved.", key.time);
     for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
     keys.set(second, posture);
     events.add(second);
   }
+  // A floor palm that stays through an elevated toe support must be
+  // placed for the extended pose, before fitting the initial crouch.
+  // Project the straight shoulder-to-foot span onto the floor with the
+  // shoulder one arm above the palm. All four pins are checked by fit.
+  for (const hand of bearings) {
+    if (hand.frame || (hand.part !== "leftHand" && hand.part !== "rightHand")) continue;
+    const side = hand.part === "leftHand" ? "left" : "right";
+    const toe = bearings.find((b) => b.part === side + "Foot" && b.site.startsWith("toe") && b.frame &&
+      b.start > hand.start && b.frame.position.y > floor && b.end <= hand.end);
+    if (!toe?.frame || ![...keys.keys()].some((t) => toe.start <= t && t <= toe.end)) continue;
+    const shoulder = bones[Index[`${side}UpperArm` as const]];
+    const elbow = bones[Index[`${side}LowerArm` as const]];
+    const wrist = bones[Index[`${side}Hand` as const]];
+    const foot = rigSite(rig, bones, toe.site);
+    if (!shoulder || !elbow || !wrist || !foot) return fail("reference", hand.site, "Missing support chain.", hand.site);
+    const arm: number = V.distance(shoulder.worldPosition, elbow.worldPosition) +
+      V.distance(elbow.worldPosition, wrist.worldPosition);
+    const height: number = shoulder.worldPosition.y - foot.position.y;
+    const ratio: number = (floor + arm - toe.frame.position.y) / height;
+    if (!(height > 0 && Math.abs(ratio) <= 1)) continue;
+    const reach: number = height * Math.sqrt((1 - ratio) * (1 + ratio));
+    const position = V.add(toe.frame.position, Q.rotateVector(root.rotation, {
+      x: shoulder.worldPosition.x - foot.position.x, y: 0, z: reach,
+    }));
+    if (!Number.isFinite(V.length(position))) return fail("range", hand.site, "Unrepresentable floor reach.", hand.site);
+    hand.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
+    hand.support = { kind: "ground", height: floor };
+  }
+  // The opposed thumb can project below a planted palm. Keep its own
+  // joint limits active when clearing a measured top.
+  const thumbs = new Map<string, { bone: Bone; limit: number }>();
+  if (input.crossing) for (const { part } of bearings) {
+    if (part !== "leftHand" && part !== "rightHand") continue;
+    const prefix = part === "leftHand" ? "leftThumb" : "rightThumb";
+    for (const bone of rig.parents.keys()) if (bone.startsWith(prefix)) selected.add(bone);
+    const thumb = rig.skeleton?.bones.find((b) => b.bone === prefix + "Metacarpal");
+    if (thumb) {
+      const limit = (rig.human ? Rom.readJointRomConstraint(thumb.bone, thumb.constraint) :
+        thumb.constraint)?.flexion?.min;
+      if (limit !== undefined && limit < 0) thumbs.set(part, { bone: thumb.bone, limit });
+    }
+  }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
   const span = prepareStanceSpan(rig, root, model, fit, rest);
   const knots = [...events].sort((a, b) => a - b);
   const spans: ((second: number) => ITravelPose)[] = [];
-  const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
   const neutral: Joints.Angles = {};
   let previous: IStanceKey | undefined;
+  let lastFit: { desired: number[]; tasks: IStanceTask[]; solved: ReturnType<typeof fit> } | undefined;
   for (const second of knots) {
     const held = bearings.filter((item) => item.start <= second && second <= item.end);
     const posture = keys.get(second);
     const heading = posture?.yaw ?? previous?.yaw ?? 0;
     const standing = second === input.end && props.ends === "standing" && held.every((b) => b.part.endsWith("Foot"));
-    const preferred = model.angles(posture?.pitch ?? 0, posture?.roll ?? 0, posture?.joints ?? neutral, standing);
+    const preferred = model.angles(posture?.pitch ?? 0, posture?.roll ?? 0,
+      posture?.joints ?? lunges.get(second) ?? neutral, standing && !tucked.size);
+    for (const [part, thumb] of thumbs) if (held.some((b) => b.part === part)) {
+      const link = model.links.find((item) => item.bone === thumb.bone);
+      if (link?.active[0] === "flexion") preferred[link.from] = thumb.limit;
+    }
     const tasks = held.map(task);
+    for (const { shin } of tasks) {
+      if (!shin?.flexion) continue;
+      const { side, knee, ankle, toe } = shin.flexion;
+      for (const { bone, from, active } of model.links) {
+        if (active[0] !== "flexion") continue;
+        if (bone === side + "LowerLeg") preferred[from] = knee;
+        if (bone === side + "Foot") preferred[from] = ankle;
+        if (bone === side + "Toes") preferred[from] = toe;
+        if (bone === (side === "left" ? "rightUpperLeg" : "leftUpperLeg") &&
+            !held.some((b) => b.part === (side === "left" ? "rightLowerLeg" : "leftLowerLeg"))) {
+          preferred[from] = 90;
+          const lower = model.links.find((l) => l.bone === (side === "left" ? "rightLowerLeg" : "leftLowerLeg"));
+          if (lower?.active[0] === "flexion") preferred[lower.from] = 90;
+        }
+      }
+    }
+    for (const item of relative)
+      if (item.bearing.start <= second && second <= item.bearing.end) tasks.push(item);
     for (const { from, to } of apex.get(second) ?? []) {
       if (!from.frame) return fail("support", from.site, "Missing step departure.", second);
-      to.frame ??= from.frame;
-      to.support ??= from.support;
-      const swing = supportSwing(from.frame, to.frame, from.end, to.start, to.lift!, rest);
+      // A different material site lands where its new posture meets
+      // the floor. The old sole pin cannot also locate a toe or heel.
+      if (to.site === from.site && !to.frame) {
+        to.frame = from.frame;
+        to.support = from.support;
+      }
+      const launch = launches.get(from) ?? from.frame;
+      if (tucked.size && to.frame && (from.site.startsWith("toe") || to.site.startsWith("toe"))) {
+        // Follow the same material toe on both swings. Rise clear of
+        // the bearing band before horizontal travel and reverse on return.
+        const tip = from.site.startsWith("toe") ? from : to;
+        const entered = world(rigSite(rig, bones, tip.site)!);
+        const landed = tip.frame!;
+        const lift = to.lift!;
+        const wait = (FOOT_BEARING + GeometryFilm.FILM_SLIP) / lift;
+        if (!(wait < 1)) return fail("range", tip.site, "The foot cannot clear its bearing band.", second);
+        const reverse = tip === from;
+        const path = (u: number): IStanceTask => {
+          const p = reverse ? 1 - u : u;
+          const t = Math.max(0, Math.min(1, (p - wait / 2) / (1 - wait)));
+          const position = V.addScaled(entered.position, V.subtract(landed.position, entered.position), rest.share(t));
+          position.y += 4 * lift * p * (1 - p);
+          return { bearing: tip, target: { position, rotation: landed.rotation }, moving: true,
+            tangent: Q.rotateVector(entered.rotation, { x: 0, y: 0, z: 1 }) };
+        };
+        tasks.push(path(0.5));
+        swings.set(second, (u) => path(u / 2));
+        swings.set(to.start, (u) => path((u + 1) / 2));
+        continue;
+      }
+      const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
       if (!swing) return fail("range", to.site, "The step cannot clear its endpoints.", second);
       const mid = from.end + (to.start - from.end) / 2;
       tasks.push({ bearing: to, target: swing(mid).frame, moving: true });
@@ -156,9 +369,32 @@ export function prepareStanceTrack(
     if (!held.length) return fail("support", second, "No bearing at the support boundary.", second);
     // A newly spawned unposed performer can be staged directly on explicit
     // stations. A preceding pose or bearing must already meet its entry pins.
-    const staged = second === start && start === 0 && !input.entry.length && !input.joints.length &&
+    const staged = stageEntry || second === start && start === 0 && !input.entry.length && !input.joints.length &&
       props.contacts?.every((c) => c.target && !c.start && !c.end);
-    const solved = fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged);
+    // A settled brace is a hold until release. Reuse only identical
+    // material pins, postures and headings, never a moving apex.
+    const repeated = lastFit && previous?.yaw === heading &&
+      tasks.length === lastFit.tasks.length && tasks.every((t, i) => {
+        const prior = lastFit!.tasks[i]!;
+        return !t.moving && t.bearing === prior.bearing && t.target === prior.target && t.relative === prior.relative;
+      }) && preferred.every((v, i) => v === lastFit!.desired[i]);
+    const pivot = !!input.crossing && !posture && !standing;
+    let solved: ReturnType<typeof fit> = repeated ? lastFit!.solved
+      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, true, undefined, pivot);
+    if (!solved.accepted && pivot && previous) {
+      // A foot landing beyond the rim can require the pelvis to open
+      // sideways. Bisect the entered stance and the new foot baseline
+      // so neither hip must supply the entire turn.
+      const left = held.find((b) => b.part === "leftFoot")?.frame?.position;
+      const right = held.find((b) => b.part === "rightFoot")?.frame?.position;
+      if (left && right && left.y !== right.y) {
+        const d = Rigid.prepareLocalDirection(root)(V.subtract(left, right));
+        const angle = Math.atan2(-d.z, d.x) / Q.DEG2RAD;
+        const alternate = fit(tasks, angle / 2, preferred, previous.x, false, true, undefined, true);
+        if (alternate.accepted) solved = alternate;
+      }
+    }
+    lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
       if (solved.outside > 0 && solved.outside >= solved.miss)
@@ -167,6 +403,13 @@ export function prepareStanceTrack(
         " in metres of position or equivalent normal displacement.", name);
     }
     for (const bearing of held) {
+      // Track one material point through the swing. When a heel
+      // releases and the ball lands, the ball starts ahead of the heel.
+      const landing = departures.get(bearing);
+      if (landing && bearing.end === second) {
+        const position = Rigid.preparePoint(solved.root)(rigSite(rig, solved.bones, landing.site)!.position);
+        launches.set(bearing, { position, rotation: Q.identity() });
+      }
       const shin = floorKnees.get(bearing)?.shin;
       if (shin && bearing.start === second) {
         const actual = Rigid.prepareCompose(solved.root)(shin.read(solved.bones));
@@ -187,10 +430,17 @@ export function prepareStanceTrack(
         bearing.support = { kind: "ground", height: floor };
       }
     }
-    const current: IStanceKey = { second, position: solved.root.position, yaw: heading, x: solved.x };
+    const current: IStanceKey = { second, position: solved.root.position, yaw: solved.heading, x: solved.x };
     if (previous) {
       const through = held.filter((b) => b.start < second).map(task);
-      const curve = span(previous, current, through);
+      for (const item of relative)
+        if (item.bearing.start < second && second <= item.bearing.end) through.push(item);
+      const swing = swings.get(second);
+      const before = previous.second;
+      const approach = braces.filter(({ task }) => task.bearing.start === second || task.bearing.end === before);
+      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u)]
+        : approach.length ? (u, tasks) => u === 0.5 ? [...tasks, ...approach.map((b) => b.approach)] : tasks
+          : undefined);
       if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
       spans.push(curve);
     }
@@ -202,7 +452,12 @@ export function prepareStanceTrack(
     const inherited = on === start ? input.entry.find((c) => c.part === part && c.region === region) : undefined;
     contacts.push({ performer, action, part, region, start: on, end, support: item.support!, counterpart: null,
       kind: foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
-      socket: foot ? (item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel" : undefined) : undefined,
+      socket: foot ? (item.site.startsWith("sole") && rig.sites.get(item.site)?.bone === part
+        ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
+        : item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
+        : item.site.startsWith("toe") ? "toe" : undefined)
+        : item.site.startsWith("palmBearing") ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
+          : undefined,
       material: materials.get(item), load: inherited?.load });
     if (foot && on > start && on <= row.interval.end)
       footfalls.push({ performer, foot: part, filmSecond: on, point: item.frame!.position,
@@ -216,7 +471,33 @@ export function prepareStanceTrack(
       if (knots[mid]! < second || (!left && knots[mid] === second)) lo = mid;
       else hi = mid;
     }
-    return spans[lo]!(second);
+    const pose = spans[lo]!(second);
+    if (!braces.length) return pose;
+    const joints = [...pose.joints];
+    for (const { task, open } of braces) {
+      const { start: a, end: b } = task.bearing;
+      const u = second < a ? (second - start) / (a - start)
+        : second > b ? (input.end - second) / (input.end - b) : 1;
+      const share = rest.share(u);
+      if (tucked.size && share < 1) {
+        // A hanging wrist must follow the outward sweep of the thigh
+        // until the palm takes over as a relative bearing.
+        const side = task.bearing.part === "leftHand" ? "left" : "right";
+        const hip = joints.find((j) => j.bone === side + "UpperLeg");
+        const arm = joints.find((j) => j.bone === side + "UpperArm");
+        if (hip?.abduction && hip.abduction > 0 && typeof arm?.abduction === "number")
+          arm.abduction += (1 - share) * hip.abduction;
+      }
+      for (const bone of Object.keys(open) as Bone[]) {
+        if (!rig.parents.has(bone)) continue;
+        const from = entry.get(bone);
+        const [x, y, z] = open[bone]!;
+        joints.push({ bone, flexion: (1 - share) * (from?.flexion ?? 0) + share * x,
+          abduction: (1 - share) * (from?.abduction ?? 0) + share * y,
+          twist: (1 - share) * (from?.twist ?? 0) + share * z });
+      }
+    }
+    return { ...pose, joints };
   }
   return { success: true, value: { contacts, footfalls, knots, at } };
 }

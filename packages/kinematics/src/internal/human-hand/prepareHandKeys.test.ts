@@ -44,6 +44,53 @@ test("omitted fingers stay still across passing keys and return to their own ent
   assert.ok(track.jointRates(2, false).some((joint) => joint.bone === "leftThumbDistal" && joint.flexion! > 0));
 });
 
+test("pointing holds the extended index and folded digits until withdrawal", () => {
+  const result = prepareHandKeys(row, { type: "reachArm", props: {
+    side: "left", shape: "point", start: "start", back: "end",
+    stages: [{ type: "goal", start: "touch", end: "open", goal: {
+      effector: { type: "hand", side: "left", surface: "indexTip" }, target: { type: "world", transform: root },
+    } }],
+  } }, root, entry, bones);
+  assert.ok(result.success);
+  for (const t of [1, 1.75, 2, 3])
+    assert.deepEqual(result.value.read(t, false).joints.map((joint) => joint.flexion),
+      [0, 40, 50, 0, 0, 0, 85, 95, 90, 85, 95, 90, 85, 95, 90]);
+  for (const t of [0, 4])
+    assert.equal(result.value.read(t, false).joints.find((j) => j.bone === "leftIndexProximal")?.flexion, 12);
+});
+
+test("a guard closes the index with the other fingers and holds through the final key", () => {
+  const result = prepareHandKeys(row, { type: "reachArm", props: {
+    side: "left", shape: "fist", start: "start",
+    stages: [{ type: "goal", start: "touch", end: "end", goal: {
+      effector: { type: "hand", side: "left", surface: "fist" }, target: { type: "world", transform: root },
+    } }],
+  } }, root, entry, bones);
+  assert.ok(result.success);
+  for (const t of [4, 1, 2.5])
+    assert.deepEqual(result.value.read(t, false).joints.map((joint) => joint.flexion),
+      [0, 40, 50, 85, 95, 90, 85, 95, 90, 85, 95, 90, 85, 95, 90]);
+});
+
+test("named shapes reuse the finger presets and add curl only to the four fingers", () => {
+  for (const [shape, thumb, index, rest] of [
+    ["point", [0, 40, 50], [1, 1, 1], [86, 96, 91]],
+    ["fist", [0, 40, 50], [86, 96, 91], [86, 96, 91]],
+    ["relaxed", [0, 25, 25], [36, 31, 21], [36, 31, 21]],
+    ["bridge", [0, 0, 0], [1, 1, 1], [1, 1, 1]],
+    ["flat", [0, 0, 0], [1, 1, 1], [1, 1, 1]],
+  ] as const) {
+    const track = prepareHandKeys(row, { type: "handShape", props: {
+      side: "left", shape, start: "touch", end: "open", curl: 1,
+    } }, root, entry, bones);
+    assert.ok(track.success);
+    for (const t of [1, 3, 1])
+      assert.deepEqual(track.value.read(t, false).joints.map((j) => j.flexion),
+        t === 1 ? [...thumb, ...index, ...rest, ...rest, ...rest] :
+          [0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  }
+});
+
 test("a release opens only the specified hand and holds it past the last knot", () => {
   const part = { type: "handShape", props: { side: "left", shape: "flat", start: "open" } } as const;
   const result = prepareHandKeys(row, part, root, entry, [...bones, "rightIndexProximal", "leftHand"]);

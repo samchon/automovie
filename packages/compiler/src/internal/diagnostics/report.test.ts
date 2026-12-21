@@ -57,6 +57,19 @@ test("an explicit reference to a nested declaration includes the target owner ch
     () => ({ success: true, value: 1, warnings: [warning] }));
   assert.deepEqual(result.warnings![0].sources.map((location) => location.line), [1, 2, 3, 4, 5, 6]);
   assert.equal(result.warnings![0].value, "inner");
+  const extra = { ...caller.commands[0]!, id: "another", location: program("other", "", 8).location };
+  for (const commands of [[extra, ...caller.commands], [...caller.commands, extra]]) {
+    assert.ok(db.submit("", { update: [{ ...caller, commands }] }).success);
+    const named = db.bind("", [])({ selection: { target: "program", id: "caller" } },
+      () => ({ success: true, value: 1, warnings: ["use", "another"].map((id) => ({
+        ...warning, segments: ["commands", id, "definition", "name"],
+      })) }));
+    const use = named.warnings!.find((w) => w.path === "$.commands.use.definition.name");
+    assert.ok(use);
+    assert.deepEqual(use.sources, result.warnings![0].sources);
+    assert.equal(use.value, "inner");
+    assert.equal(named.warnings!.find((w) => w.segments[1] === "another")?.sources[1]?.line, 8);
+  }
 });
 
 test("a changed warning invalidates a reader even when the authored event stays equal", (): void => {

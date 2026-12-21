@@ -23,11 +23,16 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = wo
     const carrier = binding && joints.get(binding.bone);
     return carrier && binding ? Rigid.prepareCompose(carrier)(binding.frame) : undefined;
   }
+  const soles: Partial<Record<"Left" | "Right", Vector[] | null>> = {};
   function sockets(side: "Left" | "Right") {
+    const known = soles[side];
+    if (known !== undefined) return known;
     const heel = site("heel" + side);
     const ball = site("ball" + side);
     const toe = site("toe" + side);
-    return heel && ball && toe ? [heel.position, ball.position, toe.position] : null;
+    const points = heel && ball && toe ? [heel.position, ball.position, toe.position] : null;
+    soles[side] = points;
+    return points;
   }
   function flexion(a: string, b: string, c: string): number | null {
     const first = point(a), middle = point(b), last = point(c);

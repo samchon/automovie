@@ -105,6 +105,32 @@ test("the planted crouch, ballistic arc and landing meet at the same position an
   assert.ok(!prepareAerialTrack(clock.value, athlete(), action(parts, { ...times, touch: 4.125 }), []).success);
 });
 
+test("a standing leap drives from the low point and reuses the fitted launch across seeks", () => {
+  const end = { type: "world", transform: { ...entry, position: { ...entry.position, z: 3.5 } } } as const;
+  const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", end, apex: 0.3 };
+  const pushSeconds = 0.672;
+  const parts: IHumanAction.Part[] = [
+    { type: "flightTakeoff", props: { start: "start", time: "up", launch, feet: "both", arms: false } },
+    { type: "flight", props: { start: "up", end: "end", launch, landing: "feet" } },
+  ];
+  const clock = prepareAerialClock({ entry, parts, pushSeconds });
+  assert.ok(clock.success);
+  const times = { start: 0, up: pushSeconds, end: pushSeconds + clock.value.seconds };
+  let reads = 0;
+  const result = prepareAerialTrack(clock.value, athlete(() => ++reads), action(parts, times), []);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { at } = result.value;
+  const low = at(2 * pushSeconds / 3, false);
+  assert.ok(nclose(low.root.position.z, entry.position.z, tolerance));
+  assert.ok(nclose(low.velocity!.z, 0, tolerance));
+  assert.ok(nclose(at(times.up, true).root.position.z,
+    entry.position.z + clock.value.launch.z * pushSeconds / 6, tolerance));
+  assert.ok(vclose(at(times.up, true).velocity!, at(times.up, false).velocity!, tolerance));
+  assert.ok(vclose(at(times.end, true).root.position, end.transform.position, tolerance));
+  for (let i = 120; i >= 0; --i) assert.ok(at(times.end * i / 120, false).limbs.leftLeg);
+  assert.equal(reads, 1);
+});
+
 test("a heel rise fixes the ball of the foot in world space until release", () => {
   const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", duration: 0.4 };
   const parts: IHumanAction.Part[] = [

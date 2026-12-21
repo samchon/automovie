@@ -12,6 +12,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { rigsOf } from "../performance/retainedRigs";
 import { auditTimes } from "./auditTimes";
 import type { humanSignature } from "./humanSignature";
+import { planBearings } from "./planBearings";
 import { placeFinding } from "./placeFinding";
 import { prepareDisplayedCast } from "./prepareDisplayedCast";
 import { prepareHumanAudit } from "./prepareHumanAudit";
@@ -29,9 +30,10 @@ export function auditCast(
   times: number[];
   ids: string[];
 }, IAutoMovieCompilerFinding, null> {
-  const times = auditTimes(reader, rate, interval);
-  if (!times) return motionFailure("motion.audit", "range", null, "a covered positive-rate grid",
+  const grid = auditTimes(reader, rate, interval);
+  if (!grid) return motionFailure("motion.audit", "range", null, "a covered positive-rate grid",
     "The sampling interval or rate is invalid.");
+  const { tracks, times, missing } = planBearings(reader, grid);
   const ids = new Set<string>();
   const people = new Map<string, ReturnType<typeof prepareHumanAudit>>();
   const pairs = new Map<string, ReturnType<typeof preparePairs>>();
@@ -63,9 +65,11 @@ export function auditCast(
       if (!person) {
         person = prepareHumanAudit(reader, id, full, interval, decoded?.refine);
         people.set(id, person);
+        const gap = missing.get(id);
+        if (gap !== undefined) person.unresolved("balance", gap, "No representable observation inside double support.");
         if (time !== interval.start) person.unresolved("balance", interval.start, "Missing opening observation.");
       }
-      current.set(id, person.observe(posed, row, world?.get(id)));
+      current.set(id, person.observe(posed, row, tracks.get(id)?.(time) ?? [], world?.get(id)));
       if (decoded?.failure) return decoded.failure;
     }
     for (const [id, person] of people) if (!current.has(id))

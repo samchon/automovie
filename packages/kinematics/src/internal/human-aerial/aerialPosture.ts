@@ -10,7 +10,6 @@ import type {
 import { poseKeys } from "../human-action/poseKeys";
 import { supportPosture } from "../human-support/supportPosture";
 import type { IRig } from "../performance/retainedRigs";
-import type { aerialSwing } from "./aerialSwing";
 
 export function aerialPosture(
   keys: readonly Base.ISupportKey<string>[],
@@ -20,7 +19,7 @@ export function aerialPosture(
   entered: readonly IAutoMovieJointPose[],
   start: number,
   end: number,
-  release?: ReturnType<typeof aerialSwing>["release"],
+  release?: readonly IAutoMovieJointPose[],
 ) {
   const entry = new Map(entered.map((j) => [j.bone, j]));
   const selected = new Set<Bone>();
@@ -47,7 +46,9 @@ export function aerialPosture(
   }
   for (const { bone, flexion, abduction, twist } of release ?? []) {
     selected.add(bone);
-    rows[0]!.posture.joints[bone] = [flexion, abduction, twist];
+    const base = AutoMovieHumanoidRestFrame[bone];
+    rows[0]!.posture.joints[bone] = [flexion ?? base?.flexion?.neutral ?? 0,
+      abduction ?? base?.abduction?.neutral ?? 0, twist ?? base?.twist?.neutral ?? 0];
   }
   for (const row of rows) for (const bone of selected) {
     const base = AutoMovieHumanoidRestFrame[bone], joint = entry.get(bone);

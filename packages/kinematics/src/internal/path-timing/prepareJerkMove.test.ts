@@ -69,3 +69,18 @@ test("stationary holds need no pulse and invalid or overflowing moves refuse", (
     assert.ok(!prepareJerkMove({ ...UNIT, jerk }).success);
   assert.ok(!prepareJerkMove({ ...UNIT, from: -Number.MAX_VALUE, to: Number.MAX_VALUE }).success);
 });
+
+test("a rounded minimum can stretch a free rail clock without relaxing a derivative bound", () => {
+  for (const [from, to] of [[10, 42], [42, 10]] as const) {
+    const move = { from, to, rate: 10, acceleration: 2, jerk: 2 };
+    const rounded = 2 * (2 + (Math.sqrt(16.25) - 1.5));
+    const free = prepareJerkMove(move);
+    assert.ok(free.success);
+    const plan = free.value;
+    assert.ok(Math.abs(plan.speed) <= move.rate && Math.abs(plan.acceleration) <= move.acceleration &&
+      Math.abs(plan.jerk) <= move.jerk);
+    assert.deepEqual(readJerkMove(plan, plan.duration), { position: to, velocity: 0, acceleration: 0 });
+    assert.ok(!prepareJerkMove(move, rounded).success);
+    assert.deepEqual(prepareJerkMove(move, plan.duration), free);
+  }
+});

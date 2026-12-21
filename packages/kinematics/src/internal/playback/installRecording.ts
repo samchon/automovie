@@ -13,7 +13,7 @@ import { recordingSchedule } from "./recordingSchedule";
 
 import { rigsOf } from "../performance/retainedRigs";
 import { articulatedTracks } from "./articulatedTracks";
-import { bindTracks } from "./bindTracks";
+import { bindRecording } from "./bindRecording";
 
 export function installRecording(
   request: Request,
@@ -96,22 +96,12 @@ export function installRecording(
         "matching source, rate, track order and complete samples", "Decoded playback differs from its bound source.");
       const reader = rebuilt.value.reader;
       const data = structuredClone(decoded);
-      const rigs = rigsOf(reader);
-      const groups: Motion.ITrack[][] = [];
-      for (const track of data.tracks) {
-        if (track.joint === "root") groups.push([]);
-        groups[groups.length - 1]!.push(track);
-      }
-      const playback = groups.map((rows) => bindTracks(rows, rigs?.get(rows[0]!.performer)));
+      const playback = bindRecording(data, rigsOf(reader));
       return { success: true, value: preparePerformanceReader({ ...reader, custody: data.custody },
         reader.interval, (instant) => {
           const sample = reader.read(instant);
           if (!sample.success) return sample;
-          const effects = data.effects.find((row) => row.filmSecond === instant.filmSecond);
-          return { success: true, value: { ...sample.value,
-            effects: effects ? structuredClone(effects.samples) : sample.value.effects,
-            performers: sample.value.performers.map((subject, i) => playback[i]!(subject, instant.filmSecond)),
-          } };
+          return { success: true, value: playback(sample.value, instant.filmSecond) };
         }, reader, undefined, "replay") };
     },
     encodeSimulation(source, index, maximumBytes) {

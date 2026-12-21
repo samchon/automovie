@@ -11,12 +11,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareTraceStage } from "../human-goals/prepareTraceStage";
 import { prepareHandStage } from "../human-goals/prepareHandStage";
 import { initialCustody } from "../performance/initialCustody";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
+import { prepareHeldAim } from "./prepareHeldAim";
 import { heldMaterial } from "./heldMaterial";
 import { prepareAxisWrist } from "./prepareAxisWrist";
+import { selectAxisWrist } from "./selectAxisWrist";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
 const up: Vector = { ...zero, y: 1 };
@@ -38,6 +41,25 @@ const row: Reader.IAction = {
 };
 // Roundoff in metre-scale frame products, Drake a09e1934 math/test/rigid_transform_test.cc:462-472.
 const precision: number = 32 * Number.EPSILON;
+
+test("a free shaft selects its roll once and preserves the working point and direction on seeks", () => {
+  const material = { ...origin, position: { ...zero, x: 0.2 } };
+  const first = prepareAxisWrist(material, origin);
+  let fits = 0;
+  const select = selectAxisWrist(material, origin, first, origin, (wrist) => {
+    ++fits;
+    return wrist.position.y < -0.1;
+  });
+  assert.equal(fits, 2);
+  for (const turn of [75, -15, 0, 75]) {
+    const at = { position: up, rotation: Q.prepareAxisAngle(up)(turn) };
+    const posed = Rigid.prepareCompose(select(at))(material);
+    assert.ok(vclose(posed.position, at.position, precision));
+    assert.ok(vclose(Q.rotateVector(posed.rotation, forward), Q.rotateVector(at.rotation, forward), precision));
+  }
+  assert.equal(fits, 2);
+  assert.equal(selectAxisWrist(material, origin, first, origin, () => false), first);
+});
 
 function context(): IGoalContext {
   const rigs: Rigs = new Map([["actor", {
@@ -100,6 +122,23 @@ test("the hand stage places the offset contact and opposes only the edge normal 
     assert.ok(vclose(Q.rotateVector(wrist.rotation, { ...zero, y: -1 }), forward, precision));
     assert.ok(vclose(Q.rotateVector(wrist.rotation, { ...zero, z: -1 }),
       { ...zero, y: align === "frame" ? 1 : -1 }, precision));
+  }
+});
+
+test("an inclined shaft transports the entered grasp through the path normal, independent of target roll", () => {
+  const via = { ...zero, y: -1 };
+  const entry = { ...origin, rotation: Q.prepareAxisAngle(up)(90) };
+  const axis = Q.prepareAxisAngle({ ...zero, x: 1 })(120);
+  const normal = prepareAxisWrist(origin, entry, via);
+  const vertical = Q.prepareAxisAngle(forward)(-90);
+  const tilt = Q.prepareAxisAngle({ ...zero, x: 1 })(30);
+  const expected = Q.multiply(tilt, Q.multiply(vertical, entry.rotation));
+  for (const roll of [0, 90, -180]) {
+    const rotation = Q.multiply(axis, Q.prepareAxisAngle(forward)(roll));
+    const wrist = normal({ position: socket.position, rotation });
+    assert.ok(vclose(wrist.position, socket.position, precision));
+    for (const basis of [up, forward])
+      assert.ok(vclose(Q.rotateVector(wrist.rotation, basis), Q.rotateVector(expected, basis), precision));
   }
 });
 
@@ -213,5 +252,84 @@ test("refuse missing frames, invalid shares and shaft directions that cannot mat
   ]) {
     const result = heldMaterial(ctx, row, "right", stage(effector), 1, 2);
     assert.ok(!result.success && result.errors[0]?.kind === "range");
+  }
+});
+
+test("a repeated twist fixes the working face and a pivot fixes the wrist on arbitrary seeks", () => {
+  const owner: Reader.ISubject = {
+    id: "actor", root: origin, bones: null, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+  };
+  const ctx = context();
+  const hold = ctx.custody![0]!;
+  const effector = { ...tool, site: "edge" };
+  const setup = stage(effector);
+  const count = 2 ** 20;
+  for (const stroke of [
+    { type: "twist", effector, angle: 90 },
+    { type: "pivot", goal: setup.goal.target, about: "wrist", angle: 90 },
+  ] as const) {
+    let reads = 0;
+    const result = prepareTraceStage({ ...ctx, custody: [{ ...hold,
+      get frame() { ++reads; return hold.frame; },
+    }] }, new Map(), row, "right", {
+      type: "stroke", start: "arrival", end: "end", stroke, effector, count,
+    }, 1, 2, 0, origin, false, owner, setup);
+    assert.ok(result.success && result.value.independent && result.value.material);
+    const sample = result.value.independent;
+    const first = sample({ filmSecond: 1 });
+    assert.ok(first.success);
+    for (const filmSecond of [2, 1.5 + 0.5 / count, 1, 1 + 0.5 / count]) {
+      const wrist = sample({ filmSecond });
+      assert.ok(wrist.success);
+      if (filmSecond === 1 || filmSecond === 2) assert.deepEqual(wrist.value, first.value);
+      else {
+        const face = Rigid.prepareCompose(wrist.value)(result.value.material);
+        if (stroke.type === "twist") {
+          assert.ok(vclose(face.position, zero, precision));
+          assert.ok(vclose(Q.rotateVector(face.rotation, forward), { ...zero, x: 1 }, precision));
+        } else {
+          assert.deepEqual(wrist.value.position, first.value.position);
+          assert.ok(face.position.y < 0);
+        }
+      }
+    }
+    assert.equal(reads, 1);
+  }
+});
+
+test("a held sight points from its offset origin without sliding the other contact", () => {
+  const owner: Reader.ISubject = {
+    id: "actor", root: origin, bones: null, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+  };
+  const ctx = context();
+  const times = new Map([["start", 0], ["arrival", 1], ["release", 2], ["end", 3]]);
+  const base = prepareHandStage(ctx, new Map(), row, "right", stage(tool), 1, 2, 0);
+  assert.ok(base.success && base.value.material);
+  const sight = { ...tool, site: "edge" };
+  const lens = heldMaterial(ctx, row, "right", stage(sight), 0, 3);
+  assert.ok(lens.success);
+  for (const position of [{ ...zero, x: 5 }, { ...zero, z: 5 }, forward]) {
+    const aim = prepareHeldAim(ctx, row, "right", {
+      start: "start", end: "end", rise: { start: "start", end: "arrival" },
+      fall: { start: "release", end: "end" }, root: "rightHand", effector: sight, axis: up,
+      target: { type: "world", transform: { ...origin, position } },
+    }, stage(tool), base.value, 0, 3, times);
+    if (position === forward) {
+      assert.ok(!aim.success);
+      continue;
+    }
+    assert.ok(aim.success && aim.value.fixed);
+    for (const filmSecond of [1.75, 1, 2, 1.75]) {
+      const wrist = aim.value.wrist({ filmSecond }, owner);
+      assert.ok(wrist.success);
+      assert.equal(wrist.value, aim.value.fixed);
+      const compose = Rigid.prepareCompose(wrist.value);
+      assert.ok(vclose(compose(base.value.material).position, zero, precision));
+      const ray = compose(lens.value);
+      const distance = Math.hypot(position.x - ray.position.x, position.y - ray.position.y, position.z - ray.position.z);
+      assert.ok(vclose(Rigid.preparePoint(ray)({ ...zero, y: distance }), position, precision));
+    }
   }
 });

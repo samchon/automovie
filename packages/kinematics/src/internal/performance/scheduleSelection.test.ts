@@ -1,11 +1,17 @@
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type { IAutoMovieCompilerQueryContext as Context, IAutoMovieMotionHumanBinding as Binding } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
+import { measureAimedSites } from "./measureAimedSites";
+import { prepareBarRig } from "./prepareBarRig";
 import { prepareComposition } from "./prepareComposition";
 import { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
+import { standingExit } from "./standingExit";
+import type { IHumanAction } from "../human-action/IHumanAction";
 
 const clock = registerPhaseClock({ register: (definition) => definition.execute });
 const context: Context = {
@@ -31,6 +37,262 @@ function call(performer: string, binding: Binding<string, string>, at: number): 
     },
   };
 }
+
+test("an upright landing projects both measured soles once and never borrows a cut exit", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({ actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: ["soleLeft", "soleRight"].map((name, i) => ({ name, bone: "hips",
+      frame: { ...frame, position: { x: i ? -0.1 : 0.1, y: 0, z: 0.125 } } })),
+  });
+  const item: IHumanAction = {
+    standingEntry: frame,
+    row: { action: "vault", performer: "a", program: "gym", occurrence: { root: "vault", path: [], iterations: [] },
+      role: null, overlay: null, entry: 0, interval: { start: 0, end: 2 }, entryBase: "standing", exitBase: "standing",
+      defaults: [], variations: [], requested: undefined, events: [], decisive: null,
+      instants: [{ name: "end", filmSecond: 2 }] },
+    parts: [{ type: "support", props: { keys: [{ time: "end", posture: "entered" }],
+      contacts: (["left", "right"] as const).map((side) => ({ effector: { type: "foot", side },
+        target: { type: "offset", of: { type: "site", entity: "mat", site: "surface" },
+          transform: { ...frame, position: { x: side === "left" ? 0.1 : -0.1, y: 0, z: 0 } } } })),
+    } }],
+  };
+  let reads = 0;
+  const input = { ...call("a", {}, 0), bar: () => ({ rig, joints: [], get bones() {
+    ++reads;
+    return rig.resolve!({ skeleton: "person", root: null, joints: [] });
+  } }), facts: { measures: [], stations: [{ id: "mat", site: "surface",
+    frame: { ...frame, position: { x: 1, y: 0.25, z: 4 } } }] } };
+  assert.equal(standingExit({ ...item, row: { ...item.row, interval: { start: 0, end: 1 } } }, input), undefined);
+  const caught: IHumanAction = { ...item, parts: [{ type: "support", props: {
+    keys: [{ time: "end", posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } }],
+    contacts: [{ effector: { type: "foot", side: "left" } },
+      { effector: { type: "foot", side: "right" }, end: "lift" },
+      { effector: { type: "foot", side: "right" }, start: "settle", target: { type: "site", site: "soleRight" } }],
+  } }] };
+  assert.equal(standingExit(caught, input), frame);
+  assert.equal(reads, 0);
+  assert.deepEqual(standingExit(item, input)?.position, { x: 1, y: 0.25, z: 3.875 });
+  assert.equal(reads, 1);
+  assert.equal(standingExit(item, { ...input, facts: undefined }), undefined);
+});
+
+test("travel publishes the closing step on the placed clock without hashing the same route twice", () => {
+  const entry = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const route = { type: "travel", props: {
+    start: "move", end: "rest", arrivalFacing: "path",
+    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
+    target: { type: "world", transform: { ...entry, position: { x: 0, y: 0, z: 0.6 } } },
+  } } as const;
+  let digests = 0;
+  const measured: Context = { ...context, digest: (value) => {
+    ++digests;
+    return context.digest(value);
+  } };
+  function prepare(first: string) {
+    const a = call("a", {
+      timing: { phases: [
+        { name: first, length: 1 },
+        { name: "move", length: { type: "operation", operation: { type: "input", name: "route" } } },
+        { name: "rest", length: 2 },
+      ] },
+      decisive: "arrive", omitPhaseEvents: true, operands: { route },
+    }, 3);
+    const command = a.program.commands[0]!;
+    const input = a.action.bindings[0]!;
+    assert.ok(command.type === "compose" && input.type === "human");
+    return prepareComposition(measured, clock, {
+      ...command, law: { ...command.law, base: { type: "input", operation: "travel", name: "route" }, parts: [] },
+    }, input, { root: a.program.id, path: ["play"], iterations: [] },
+    { start: 3, prior: [], cues: [], parameters: {} }, true, () => entry);
+  }
+  const result = prepare("wait");
+  assert.ok(result.success);
+  assert.equal(result.value.travelOffset, 1);
+  assert.equal(result.value.clock.seconds, 4.5);
+  assert.deepEqual(result.value.clock.events, [
+    { name: "lastFootfall", filmSecond: 2.5 }, { name: "arrive", filmSecond: 2.5 },
+  ]);
+  const conflict = prepare("arrive");
+  assert.ok(!conflict.success && conflict.errors[0]!.kind === "conflict");
+  assert.equal(digests, 0);
+});
+
+test("later aimed phases share the action's entry pose and never borrow a future prop frame", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame }],
+  });
+  const target = { type: "site", entity: "tool", site: "handle" } as const;
+  const length = {
+    type: "aimed",
+    reach: { type: "effector", limb: "rightArm", side: "right", target },
+    target: { type: "grip", side: "right", target },
+  } as const;
+  let solves = 0;
+  let projections = 0;
+  function run(at: number, lengths?: Record<string, number>) {
+    const a: IPerformanceCall = {
+      ...call("a", { timing: { phases: [{ name: "first", length }, { name: "later", length }] },
+        groups: { parts: [] }, lengths }, at),
+      entry: () => ({ ...frame, position: { ...frame.position, x: 2 } }),
+      bar: () => ({ joints: [], rig: { ...rig, resolve: (pose) => {
+        ++solves;
+        return rig.resolve!(pose);
+      } } }),
+      facts: { stations: [], measures: [], targets: [{ id: "tool", site: "handle", fixed: false,
+        get frame() {
+          ++projections;
+          return { ...frame, position: { ...frame.position, x: 3 } };
+        }, aperture: 0.02 }] },
+    };
+    return schedulePerformance(context, clock, ["a"], [a], []);
+  }
+  const result = run(0);
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[0]!.interval.end, 2 * 0.59874, 1e-14));
+  assert.equal(solves, 1);
+  assert.ok(!run(1).success);
+  assert.ok(run(0, { first: 1, later: 2 }).success);
+  assert.equal(solves, 1);
+  assert.equal(projections, 1);
+});
+
+test("paced transport measures entry travel once without needing a target aperture", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame }],
+  });
+  const from = { type: "site", entity: "tool", site: "handle" } as const;
+  const to = { type: "root", entity: "table" } as const;
+  const pace = { amount: 2, seconds: 1 };
+  const hand = { type: "transport", pace,
+    reach: { type: "effector", limb: "rightArm", side: "right", target: from } } as const;
+  const transfer = { type: "transport", pace, reach: { type: "frames", from, to } } as const;
+  let reads = 0;
+  const phases = [hand, transfer, transfer, hand].map((length, index) => ({ name: "step" + index, length }));
+  const a: IPerformanceCall = {
+    ...call("a", { timing: { phases }, groups: { parts: [] } }, 0),
+    entry: () => frame,
+    bar: () => ({ joints: [], rig }),
+    facts: { stations: [], measures: [], targets: [
+      { id: "tool", site: "handle", fixed: true, get frame() {
+        ++reads;
+        return { ...frame, position: { x: 3, y: 0, z: 0 } };
+      } },
+      { id: "table", fixed: true, frame: { ...frame, position: { x: 3, y: 4, z: 0 } } },
+    ] },
+  };
+  const result = schedulePerformance(context, clock, ["a"], [a], []);
+  assert.ok(result.success);
+  assert.equal(result.value.actions[0]!.interval.end, 7);
+  assert.equal(reads, 2);
+});
+
+test("a plain stand retains the opening reach once, but sway invalidates the stationary frame", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "gripRight", bone: "hips", frame }],
+  });
+  const target = { type: "site", entity: "sponge", site: "handle" } as const;
+  const length = { type: "aimed", target: 0, reach: {
+    type: "effector", side: "right", limb: "rightArm", target,
+    effector: { type: "hand", side: "right", surface: "grip" },
+  } } as const;
+  let reads = 0;
+  function schedule(sway?: number) {
+    const hold = call("a", { timing: { phases: [{ name: "wait", length: 1 }] },
+      groups: { parts: [{ type: "stand", props: { sway } }] } }, 0);
+    const pick = call("a", { timing: { phases: [{ name: "go", length }, { name: "back", length }] },
+      groups: { parts: [] } }, 1);
+    return schedulePerformance(context, clock, ["a"], [hold, {
+      ...pick, ordinal: 1, action: { ...pick.action, id: "pick" }, entry: () => frame,
+      bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [], targets: [{
+        id: "sponge", site: "handle", fixed: false, get frame() {
+          ++reads;
+          return { ...frame, position: { x: 1, y: 0, z: 0 } };
+        },
+      }] },
+    }], []);
+  }
+  const result = schedule();
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 2 * 0.58574, 1e-14));
+  assert.ok(!schedule(0.1).success);
+  assert.equal(reads, 1);
+});
+
+test("alternate touches measure the entered fingertip once across distinct targets", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "indexTipLeft", bone: "hips", frame: { ...frame, position: { x: 1, y: 0, z: 0 } } }],
+  });
+  let reads = 0;
+  let solves = 0;
+  const sites = new Map(rig.sites);
+  sites.get = (name) => { ++reads; return rig.sites.get(name); };
+  const phases = Array.from({ length: 64 }, (_, i) => ({
+    name: "touch" + i,
+    length: {
+      type: "aimed", target: 0,
+      reach: { type: "effector", side: "left", limb: "leftArm",
+        effector: { type: "hand", side: "left", surface: "indexTip" },
+        target: { type: "site", entity: "panel", site: String(i % 2) } },
+    },
+  } as const));
+  const a: IPerformanceCall = {
+    ...call("a", { timing: { phases }, groups: { parts: [] } }, 0),
+    entry: () => ({ ...frame, position: { x: 2, y: 0, z: 0 } }),
+    bar: () => ({ joints: [], rig: { ...rig, sites, resolve: (pose) => {
+      ++solves;
+      return rig.resolve!(pose);
+    } } }),
+    facts: { stations: [], measures: [], targets: [4, 5].map((x, i) => ({
+      id: "panel", site: String(i), fixed: true, frame: { ...frame, position: { x, y: 0, z: 0 } },
+    })) },
+  };
+  const result = measureAimedSites({ phases }, a, 0);
+  for (const [i, phase] of result.phases.entries())
+    assert.deepEqual(phase.length, { type: "aimed", target: 0, reach: 1 + i % 2 });
+  assert.equal(solves, 1);
+  assert.equal(reads, 1);
+});
+
+test("only a stationary closure at the seam preserves the tool tip for the next reach", () => {
+  let reads = 0;
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const from = { type: "site", entity: "tool", site: "tip" } as const;
+  const to = { type: "site", entity: "socket", site: "mouth" } as const;
+  const length = { type: "aimed", reach: { type: "frames", from, to }, target: 0 } as const;
+  function run(start: number, time: string) {
+    const first = call("a", { timing: { phases: [{ name: "take", length: 1 }] },
+      groups: { parts: [{ type: "gripOn", props: { side: "right", take: true, time,
+        target: { type: "site", entity: "tool", site: "shaft" } } }] } }, 0);
+    const next = call("a", { timing: { phases: [{ name: "go", length }, { name: "back", length }] },
+      groups: { parts: [] } }, start);
+    return schedulePerformance(context, clock, ["a"], [first, {
+      ...next, action: { ...next.action, id: "insert" }, ordinal: 1,
+      facts: { stations: [], measures: [], targets: [
+        { id: "tool", site: "tip", fixed: false, get frame() { ++reads; return frame; } },
+        { id: "socket", site: "mouth", fixed: false, frame: { ...frame, position: { x: 1, y: 0, z: 0 } } },
+      ] },
+    }], []);
+  }
+  const result = run(1, "end");
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 2 * 0.58574, 1e-14));
+  assert.ok(!run(2, "end").success);
+  assert.ok(!run(1, "start").success);
+  assert.equal(reads, 1);
+});
 
 test("shuffle steps close after both feet land and stay inside the action", () => {
   function shuffle(count: number, type: "step" | "drag", overlap: boolean) {
@@ -88,6 +350,38 @@ test("a loaded hand omits its free gesture while retaining its custody branch", 
   assert.deepEqual(result.value.humans?.[0]?.parts.map((part) => part.type), ["entered", "cue"]);
 });
 
+test("a pinned departure preserves measured spans and publishes one chain on a forward reference", () => {
+  const a = call("a", { timing: { phases: [
+    { name: "approach", length: 0.5, fixed: true }, { name: "hold", length: 2 },
+  ], names: { hold: "touch" } }, groups: { parts: [] } }, 0);
+  const b = call("b", { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } }, 0);
+  const requested = { type: "instant", performer: "b", anchor: "act", calls: [],
+    iterations: [], name: "end", offset: 0.25 } as const;
+  const pins = [{ name: "touch", at: requested }, { name: "end", at: 5.25 }];
+  const entries: number[] = [];
+  const result = schedulePerformance(context, (ctx, key) => {
+    entries.push(key.input.start);
+    return clock(ctx, key);
+  }, ["a", "b"], [{ ...a, action: { ...a.action, at: undefined, pins } }, b], []);
+  assert.ok(result.success);
+  assert.deepEqual(entries, [0, 0, 2.75]);
+  assert.deepEqual(result.value.actions.map((row) => row.interval), [
+    { start: 2.75, end: 5.25 }, { start: 0, end: 3 },
+  ]);
+  assert.equal(result.value.humans?.length, 2);
+  assert.equal(result.value.actions[0]!.events.find((item) => item.name === "touch")?.filmSecond, 3.25);
+  for (const action of [
+    { ...a.action, pins },
+    { ...a.action, at: undefined, pins: [...pins, { name: "hold", at: 4 }] },
+    { ...a.action, at: undefined, pins: [{ name: "touch", at: 0.25 }] },
+  ]) {
+    const refused = schedulePerformance(context, clock, ["a", "b"], [{ ...a, action }, b], []);
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]!.kind, "timing");
+    assert.deepEqual(refused.value?.actions.map((item) => item.performer), ["b"]);
+  }
+});
+
 test("the phase query depends on just the longest consumed beat prefix after entry", () => {
   const source = { type: "cues", entity: "band" } as const;
   const a = call("a", { timing: { phases: [
@@ -127,5 +421,51 @@ test("a zero-span sequence refuses at the declaration while coincident cues can 
       assert.ok(result.success);
       assert.deepEqual(result.value.clock.spans, [0, 1]);
     }
+  }
+});
+
+test("a phase cycle points to the wait that closes it and never places either participant", () => {
+  function waiting(actor: string, peer: string) {
+    return call(actor, { timing: { phases: [
+      { name: "wait", length: { type: "longest", of: [1, {
+        type: "until", against: { performer: peer, action: "act" }, event: "end",
+      }] } },
+    ] }, groups: { parts: [] } }, 0);
+  }
+  const result = schedulePerformance(context, clock, ["a", "b"], [waiting("a", "b"), waiting("b", "a")], []);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.kind, "cycle");
+  assert.deepEqual(result.errors[0]!.segments.slice(-6), ["phases", 0, "length", "of", 1, "against"]);
+  assert.equal(result.value?.actions.length, 0);
+});
+
+test("late actions seek the same beat track without rescanning expired beats", () => {
+  let reads = 0;
+  const cues = Array.from({ length: 1024 }, (_, index) => ({
+    track: "band", event: "beat", index, get filmSecond() { ++reads; return index; },
+  }));
+  const actors = Array.from({ length: 32 }, (_, i) => "cast" + i);
+  const calls = actors.map((actor, i) => call(actor, { timing: { phases: [
+    { name: "lead", length: { type: "beat", source: { type: "cues", entity: "band" }, count: 2, index: 1 } },
+  ] }, groups: { parts: [] } }, 900 + i));
+  const result = schedulePerformance(context, clock, actors, calls, cues);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.actions.map((a) => a.interval.end), actors.map((_, i) => 901 + i));
+  assert.ok(reads < 3 * cues.length, String(reads));
+});
+
+test("an internal pin preserves the source clock and all coincident events after a nonzero opening", () => {
+  const before = call("a", { timing: { phases: [{ name: "wait", length: 3.3 }] }, groups: { parts: [] } }, 0);
+  const wave = call("a", { timing: { phases: [
+    { name: "up", length: 0.35 }, { name: "stroke", length: 0.30 }, { name: "fall", length: 0.2 },
+  ], names: { fall: "strokeEnd" } }, groups: { parts: [] } }, 0);
+  for (const at of [5.470000000000001, 4.6]) {
+    const answer = schedulePerformance(context, clock, ["a"], [before, { ...wave, ordinal: 1,
+      action: { ...wave.action, id: "wave", at: undefined, pins: [{ name: "strokeEnd", at }] } }], []);
+    assert.ok(answer.success);
+    const row = answer.value.actions[1]!;
+    assert.equal(row.entry, at - (0.35 + 0.3));
+    assert.equal(row.instants.find((x) => x.name === "strokeEnd")?.filmSecond, at);
+    assert.equal(row.events.find((x) => x.name === "strokeEnd")?.filmSecond, at);
   }
 });

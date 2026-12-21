@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanBodyMeasures,
@@ -5,7 +6,8 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { fitHumanUnderwear } from "../../../executable/capture/underwear/fitHumanUnderwear";
+import { profileGarmentStandoff } from "./profileGarmentStandoff";
+import { declareHumanUnderwear } from "../../../executable/capture/underwear/declareHumanUnderwear";
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 
 /**
@@ -17,6 +19,7 @@ import { AutoMovieHumanGarmentWearer as Wearer } from "../../../generation/body/
  */
 export function checkHumanGarmentSurface(
   skin: IAutoMovieHumanPreparedSkin,
+  defaultTop: "bra" | "none",
   record: Pick<IAutoMovieHumanBodyMeasures,
     "chestCircumference" | "waistCircumference" | "hipCircumference">,
 ): void {
@@ -29,14 +32,48 @@ export function checkHumanGarmentSurface(
   assert.ok(1000 * chest >= record.chestCircumference - 9, JSON.stringify(found));
   assert.ok(1000 * seat >= record.hipCircumference - 9, JSON.stringify(found));
   assert.ok(1000 * waist <= record.waistCircumference + 9, JSON.stringify(found));
-  const fit: IAutoMovieGarmentStretchFit =
-    fitHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" });
+  const dressing = declareHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" }, [
+    { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
+    { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+  ], "close");
+  assert.equal(dressing.wearer.type, "surface");
+  assert.notDeepEqual(dressing.wearer.joints.leftLowerLeg, binding.value.neutral.joints.leftLowerLeg);
+  let fit: IAutoMovieGarmentStretchFit;
+  if (defaultTop === "none") {
+    // The Bibi block lowers the armhole by 4.5% of the armpit tape.
+    // This wearer has less room than that between the fullest chest and armpit.
+    const { hpsToWaistBack, waistToArmpit, hpsToBust } = taken.value.measures;
+    assert.ok(hpsToWaistBack - 0.955 * waistToArmpit >= hpsToBust);
+    const compiler = new AutoMovieCompiler();
+    try {
+      const refused = compiler.model.product(declareHumanUnderwear(skin, {
+        top: "bra", bottom: "boxerBriefs", color: "#124155",
+      }), { type: "fit" });
+      assert.ok(!refused.success);
+      assert.deepEqual(refused.errors.map(({ kind, path }) => ({ kind, path })), [
+        { kind: "range", path: "$.layers[1].garment.measures.waistToArmpit" },
+      ]);
+    } finally {
+      compiler.close();
+    }
+  }
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.model.product(dressing, { type: "fit" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors.map(({ path, reason }) => ({ path, reason }))));
+    fit = result.value;
+  } finally {
+    compiler.close();
+  }
   assert.deepEqual(fit.layers.map(({ name }) => name), ["boxerBriefs", "bra"]);
-  const report: IAutoMovieGarmentStretchFit.IReport = fit.update(
-    binding.value.neutral.positions,
-    fit.layers.map(({ positions }) => new Float32Array(positions.length)),
-  );
-  assert.ok(report.success, JSON.stringify(report));
+  const buffers = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+  const report = fit.update(dressing.wearer.positions, buffers);
+  if (!report.success) {
+    const selected = dressing.wearer.vertices && new Set(dressing.wearer.vertices);
+    const wearer = { ...dressing.wearer, accepts: (row: number) => selected?.has(row) ?? true };
+    const layers = fit.layers.map((layer, i) => ({ ...layer, positions: buffers[i]! }));
+    assert.fail(profileGarmentStandoff(wearer, layers, dressing.coverage!, dressing.layers[0]!.clearance) + " " + JSON.stringify(report));
+  }
   assert.deepEqual(report.regions.map(({ name }) => name).sort(), ["chest", "pelvis"]);
   for (const region of report.regions) {
     assert.ok(region.success && region.required > 0, JSON.stringify(region));

@@ -15,6 +15,7 @@ import type {
 import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { sampleRoute } from "./sampleRoute";
+import { stanceStation } from "./stanceStation";
 
 interface ITarget {
   tip: Point;
@@ -78,8 +79,15 @@ export function prepareStrideFigures(
       const from = rest.links[link]?.position;
       const to = i + 1 === foot.chain.length ? rest.effectors[id]!.position : rest.links[foot.chain[i + 1]!]?.position;
       if (!from || !to) return null;
-      // prepareStrideLimb measures travel from the proximal attachment.
-      if (!i) stations.set(id, { x: rest.effectors[id]!.position.x, y: 0, z: from.z });
+      if (!i) {
+        const sole = rest.effectors[id]!.position;
+        const pivot = foot.chain.length === 5 ? to : from;
+        const clinical = foot.chain.every((name) => {
+          const joint = bones.get(name)?.joint;
+          return joint?.type === "spherical" && joint.limit.type === "clinical";
+        });
+        stations.set(id, { x: sole.x, y: 0, z: clinical ? stanceStation(from.z, pivot.z, sole.z) : from.z });
+      }
       const angle: number = slope(from, to);
       slopes.set(link, angle);
       if (prior !== undefined) bends.set(link, prior - angle);

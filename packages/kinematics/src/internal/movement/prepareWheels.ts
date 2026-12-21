@@ -6,12 +6,14 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionCycle,
+  IAutoMovieMotionVehicleDrive,
   IAutoMovieMotionPose as Pose,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
 import type { IRoute } from "./IRoute";
+import { prepareSlides } from "./prepareSlides";
 import { sampleRoute } from "./sampleRoute";
 
 export function prepareWheels(
@@ -20,7 +22,14 @@ export function prepareWheels(
   gear: IEntityClock.IInputs["gear"],
   height: number | undefined,
   independent: ReadonlySet<string>,
+  slips?: readonly IAutoMovieMotionVehicleDrive.ISlip[],
 ) {
+  // A single axle guided directly at its root has precisely the same
+  // no-slip wheel rates as a differential pair, including on an arc.
+  const axle = gear?.type === "towed" ? gear.axle : undefined;
+  if (axle && gear?.type === "towed" && !gear.front && gear.axle.x === 0 && gear.axle.z === 0 &&
+      gear.axle.y > 0 && gear.wheels.every(wheel => wheel.radius === axle.y))
+    gear = { type: "differential", rear: 0, wheels: gear.wheels };
   if (!gear || (gear.type !== "ackermann" && gear.type !== "differential") ||
       !(gear.rear >= 0) || !gear.wheels.length || (height !== undefined && !Number.isFinite(height))) return null;
   const steering = gear.type === "ackermann" ? gear : null;
@@ -30,9 +39,12 @@ export function prepareWheels(
   const joints = new Map(rig.entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
   const owned = new Set(independent);
   const column = steering && joints.get(steering.column);
+  const limit = { min: -Infinity, max: Infinity };
   if (steering) {
     if (column?.type !== "revolute" || column.coupling || owned.has(steering.column)) return null;
     owned.add(steering.column);
+    limit.min = Math.max(-steering.lock, column.limit.min) / steering.ratio;
+    limit.max = Math.min(steering.lock, column.limit.max) / steering.ratio;
     if (steering.resistance && !(steering.resistance.drag >= 0 && steering.resistance.rolling >= 0 &&
         Number.isFinite(steering.resistance.drag + steering.resistance.rolling))) return null;
     for (const pedal of [steering.accelerator, steering.brake]) {
@@ -69,10 +81,14 @@ export function prepareWheels(
     if (steer !== undefined) {
       if (!steering || yaw?.type !== "revolute" || owned.has(steer)) return null;
       owned.add(steer);
+      limit.min = Math.max(limit.min, yaw.limit.min);
+      limit.max = Math.min(limit.max, yaw.limit.max);
     }
     stations.push({ spin, steer: yaw?.type === "revolute" && yaw.coupling ? undefined : steer,
       steered: steer !== undefined, x, z, radius });
   }
+  const slide = slips?.length && steering ? prepareSlides(route, slips, steering.wheelbase, limit) : undefined;
+  if (slips?.length && !slide) return null;
   // PhysX f87feb8a physxvehicle/src/steering/VhSteeringFunctions.cpp:42-64.
   // The path radius is measured at the root. Project onto the rear axle
   // before offsetting to each kingpin. Work in units of the path radius
@@ -113,24 +129,29 @@ export function prepareWheels(
   // DifferentialDriveKinematicsTest.cpp:48-80. Integrate v - x*omega
   // directly over a timed spline. Jolt 7f019b73 WheeledVehicleController.cpp
   // 704-713 supplies the no-slip relation, not a traction certificate.
-  function spinAt(sample: IRoute.ISample, i: number): number {
+  function spinAt(sample: IRoute.ISample, i: number, delta = 0): number {
     const wheel = stations[i]!;
     const row = rows[sample.index]!;
-    const distance: number = row.offsets[i]! + sample.distance * row.rates[i]! -
+    const distance: number = (wheel.steered ? 0 : delta) + row.offsets[i]! + sample.distance * row.rates[i]! -
       (route.legs[sample.index]!.profile.type === "cubic" ? wheel.x * (sample.yaw - route.legs[0]!.yaw) : 0);
     return distance / wheel.radius * R.RAD2DEG;
   }
-  function place(sample: IRoute.ISample): Frame {
+  function place(sample: IRoute.ISample, angle = 0): Frame {
     const { frame } = sample;
-    const yaw: number = rows[sample.index]!.yaw;
+    const yaw: number = rows[sample.index]!.yaw * R.RAD2DEG + angle;
     return {
       position: height === undefined ? frame.position : { ...frame.position, y: height },
-      rotation: yaw ? Q.multiply(frame.rotation, R.axisAngle({ x: 0, y: 1, z: 0 }, yaw * R.RAD2DEG)) : frame.rotation,
+      rotation: yaw ? Q.multiply(frame.rotation, R.axisAngle({ x: 0, y: 1, z: 0 }, yaw)) : frame.rotation,
     };
   }
   function pose(t: number, travels: Record<string, number>): Pose {
     const sample = sampleRoute(route, t);
+    const slip = slide?.(sample);
     Object.assign(travels, rows[sample.index]!.angles);
+    if (slip?.yaw && steering) {
+      travels[steering.column] = -slip.yaw * steering.ratio;
+      for (const wheel of stations) if (wheel.steer) travels[wheel.steer] = -slip.yaw;
+    }
     if (steering) {
       // Chrono b9c74569 src/chrono_vehicle/ChChassis.cpp:249-261
       // and wheeled_vehicle/tire/ChTMeasyTire.cpp:259-261. The sheet
@@ -145,12 +166,13 @@ export function prepareWheels(
       if (brake) travels[brake.link] = held ? brake.hold ?? 0 :
         brake.travel * Math.max(0, Math.min(1, -demand / brake.acceleration));
     }
-    for (const [i, wheel] of stations.entries()) travels[wheel.spin] = spinAt(sample, i);
-    return { root: place(sample), travels: { ...travels }, links: {} };
+    for (const [i, wheel] of stations.entries()) travels[wheel.spin] = spinAt(sample, i, slip?.delta);
+    return { root: place(sample, slip?.yaw), travels: { ...travels }, links: {} };
   }
   const cycles: IAutoMovieMotionCycle[] = stations.map(({ spin, radius }, i) => {
     function turns(t: number): number {
-      return spinAt(sampleRoute(route, t), i) / 360;
+      const sample = sampleRoute(route, t);
+      return spinAt(sample, i, slide?.(sample).delta) / 360;
     }
     return {
       name: spin, count: (t) => Math.floor(Math.abs(turns(t))),
@@ -159,10 +181,14 @@ export function prepareWheels(
         const sample = sampleRoute(route, t);
         const correction: number = route.legs[sample.index]!.profile.type === "cubic"
           ? stations[i]!.x * sample.yawRate : 0;
-        return 2 * Math.PI * radius / Math.abs(sample.speed * rows[sample.index]!.rates[i]! - correction);
+        const rate = stations[i]!.steered ? 1 : slide?.(sample).rate ?? 1;
+        return 2 * Math.PI * radius / Math.abs(sample.speed * rate * rows[sample.index]!.rates[i]! - correction);
       },
       footfalls: () => [],
     };
   });
-  return { cycles, pose, root: (t: number): Frame => place(sampleRoute(route, t)) };
+  return { cycles, pose, root: (t: number): Frame => {
+    const sample = sampleRoute(route, t);
+    return place(sample, slide?.(sample).yaw);
+  } };
 }

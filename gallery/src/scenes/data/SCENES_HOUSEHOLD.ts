@@ -1,11 +1,13 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -13,6 +15,43 @@ const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the fixed kitchen and laundry worktops, metres. */
 const TOP: number = SceneBuild.COUNTER_TOP;
+
+// The pan stands on the stirring right hand's side, as the useTool law's
+// own stir case stages it: stirred at the body's midline, the right
+// forearm would cross the belly.
+const KITCHEN_PAN: IPlaygroundComposition.IObject = fixture(
+  "pan",
+  "createVessel",
+  "saucepan",
+  -0.18,
+  0.39,
+  0,
+  TOP,
+  { mass: 1.2 },
+);
+const KITCHEN_PAN_MODEL: SceneArchetype.Model = SceneArchetype.model(KITCHEN_PAN);
+const KITCHEN_PAN_INSIDE = KITCHEN_PAN_MODEL.affordance("inside");
+const KITCHEN_PAN_RIM = KITCHEN_PAN_MODEL.affordance("rim");
+const KITCHEN_STIR_CENTRE: IAutoMovieMotionFrameTarget = {
+  type: "offset",
+  of: { type: "site", entity: "pan", site: "inside" },
+  axes: "world",
+  transform: {
+    position: {
+      x: 0,
+      y: (KITCHEN_PAN_RIM.frame.translation.y - KITCHEN_PAN_INSIDE.frame.translation.y) / 2,
+      z: 0,
+    },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
+const KITCHEN_STIR_RADIUS: number = KITCHEN_PAN_INSIDE.width! / 4;
+
+/** Inclined downward +112.5° about X in the pan frame so the spoon clears the rim. */
+const KITCHEN_STIR_OFFSET: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(112.5),
+};
 
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
@@ -29,6 +68,9 @@ const MOP_PARKED: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
+/** A spoon lying flat and transverse (+X) on the counter, bowl up, palm-down grip. */
+const SPOON_TRANSVERSE = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
+
 /** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
 const MOP_TILT: number = 20;
 const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieGeometryQuaternion.DEG2RAD);
@@ -42,8 +84,9 @@ function fixture(
   z: number,
   yaw: number = 0,
   y: number = 0,
+  params?: Record<string, IPlaygroundComposition.IObjectParameter>,
 ): IPlaygroundComposition.IObject {
-  return { ...object(subject, producer, kind, x, z, yaw, y), fixed: true };
+  return { ...object(subject, producer, kind, x, z, yaw, y, params), fixed: true };
 }
 
 /** Move the same hinge's riding handle by a relative swing in degrees. */
@@ -57,6 +100,10 @@ function washerDoor(
     effector: { type: "hand", side: hand, surface: "grip" },
     mechanism: { type: "swing", angle: swing },
     grip: true,
+    reach: 0.35,
+    gripClosed: 0.14,
+    stroke: 0.55,
+    relax: 0.35,
   });
 }
 
@@ -71,8 +118,7 @@ function washerDoor(
  * https://pubmed.ncbi.nlm.nih.gov/2753016/
  * https://pubmed.ncbi.nlm.nih.gov/11733124/
  */
-export const SCENES_HOUSEHOLD: readonly IScene[] = [
-  scene(
+const KITCHEN_PREP_AND_CLEAR: IScene = scene(
     {
       id: "kitchen-prep-and-clear",
       title: "Kitchen prep and cleanup",
@@ -90,23 +136,36 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
           tool: "stir",
           prop: "spoon",
           side: "right",
-          on: { type: "site", entity: "pan", site: "inside" },
+          on: KITCHEN_STIR_CENTRE,
           count: 2,
           cycleSeconds: 0.7,
-          path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+          approach: 0.45,
+          recover: 0.45,
+          path: { type: "circle", radius: KITCHEN_STIR_RADIUS, turns: 1, start: "near" },
+          offset: KITCHEN_STIR_OFFSET,
         }),
         act("putDown", {
           type: "world",
           prop: "spoon",
           hand: "right",
-          to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
-          yaw: 0,
+          to: { x: -0.32, y: TOP + 0.017, z: 0.345 },
+          rotation: SPOON_TRANSVERSE,
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("wipe", {
           hand: "left",
@@ -127,21 +186,30 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       ]),
     ],
     [
-      fixture("counter", "createTable", "counter", 0, 0.6, 180),
-      // The pan stands on the stirring right hand's side, as the useTool law's
-      // own stir case stages it: stirred at the body's midline, the right
-      // forearm would cross the belly.
-      fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP),
-      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP),
+      fixture("counter", "createTable", "counter", 0, 0.6, 180, 0, { length: 1.8, mass: 65 }),
+      KITCHEN_PAN,
+      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP, { mass: 0.4, wall: 0.004 }),
       {
-        ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {
+        ...object("spoon", "createTool", "spoon", -0.28, 0.32, 0, TOP + 0.005, {
           length: 0.15,
+          bowl: 0.04,
           gripDiameter: 0.01,
+          mass: 0.04,
         }),
-        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+        rotation: SPOON_TRANSVERSE,
       },
     ],
-  ),
+  );
+
+export const SCENES_HOUSEHOLD: readonly IScene[] = [
+  {
+    ...KITCHEN_PREP_AND_CLEAR,
+    takes: KITCHEN_PREP_AND_CLEAR.takes.map((take: IScene.ITake): IScene.ITake =>
+      take.bodies?.cook === "m2"
+        ? { ...take, objects: { ...take.objects, pan: { z: 0.47 } } }
+        : take,
+    ),
+  },
   scene(
     {
       id: "load-the-washer",
@@ -164,6 +232,11 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.29,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.25,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
         }),
         // Far enough back that the cloth's crossing to the port clears every
         // stock body's chest; a shorter arm stoops to the drum floor.
@@ -198,10 +271,15 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       ]),
     ],
     [
-      fixture("stand", "createTable", "counter", -0.04, 0.56, 180),
+      fixture("stand", "createTable", "counter", -0.04, 0.56, 180, 0, { length: 1.8, mass: 65 }),
       fixture("washer", "createAppliance", "washingMachine", 0, 0.77, 180, TOP),
       {
-        ...fixture("basket", "createTray", "basket", -0.54, 0.38, 90, TOP),
+        ...fixture("basket", "createTray", "basket", -0.54, 0.38, 90, TOP, {
+          mass: 0.8,
+          wall: 0.006,
+          grip: 0.02,
+          clearance: 0.06,
+        }),
         seed: 1,
       },
       object("cloth", "createCleaning", "cloth", -0.535, 0.28, 90, TOP + 0.012),
@@ -243,6 +321,9 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       // A long shaft raises the lower grip for the taller resident at full push.
       object("mop", "createLongTool", "mop", MOP_PARKED.position.x, MOP_PARKED.position.z, 0, 0, {
         length: 1.4,
+        mass: 0.9,
+        width: 0.35,
+        shaftDiameter: 0.025,
       }),
     ],
   ),

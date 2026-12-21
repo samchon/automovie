@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -77,10 +78,11 @@ export function aerialStance(
   const low: number | undefined = push?.lowest !== undefined ? times.get(push.lowest)
     : push?.descent === undefined ? undefined : start + span * push.descent;
   const running = !!push && "type" in push.launch && push.launch.type === "course" && push.launch.travel === "entered";
+  const heading = Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
   const compression = aerialCompression(feet, start, end, push ? velocity.y : -velocity.y, !!push, running,
-    part.props.depth, low);
+    part.props.depth, low, !!push && clock.driveSeconds !== undefined, selected === "both", V.dot(velocity, heading));
   if (!compression) return fail("depth", "The knee depth and available stroke cannot meet the velocity.", "reach");
-  const { lowest, curve } = compression;
+  const { lowest, curve, back } = compression;
   const arms = swing?.prepare(start, lowest, end);
   const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
@@ -104,6 +106,8 @@ export function aerialStance(
     const initial: number = frame.position[axis];
     return poseCurve([
       { second: start, value: initial, velocity: push && !running ? 0 : velocity[axis] },
+      ...(back || (push && clock.driveSeconds !== undefined)
+        ? [{ second: lowest, value: initial - heading[axis] * back, velocity: 0 }] : []),
       { second: end, value: initial + travel[axis], velocity: push ? velocity[axis] : 0 },
     ]);
   }

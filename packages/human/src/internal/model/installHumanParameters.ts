@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { humanBoneObservations } from "./humanBoneObservations";
+import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
@@ -24,6 +26,7 @@ interface IBody {
 }
 
 interface IQueries {
+  stations(context: IAutoMovieCompilerQueryContext, member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>, posture: "T" | "bind"): ReturnType<typeof humanBoneObservations>;
   admit(context: IAutoMovieCompilerQueryContext, member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>): IResult<IParameters>;
   generate(context: IAutoMovieCompilerQueryContext, parameters: IParameters): ReturnType<typeof humanParameterRig>;
 }
@@ -34,6 +37,13 @@ export function installHumanParameters(
     context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>,
   ) => IResult<IAutoMovieModelProducts.IAnthropometry>,
 ): IQueries {
+  const stations = registry.register<
+    { rows: readonly IAutoMovieHumanInput.IBone[]; posture: "T" | "bind" },
+    readonly IAutoMovieHumanInput.IObservation[], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.boneObservations", keying: "content",
+    execute: (_context, key) => humanBoneObservations(key.input.rows, key.input.posture),
+  });
   const generate = registry.register<
     IParameters, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
     IAutoMovieModelReader.Finding, "content"
@@ -42,9 +52,25 @@ export function installHumanParameters(
     execute: (_context, key) => humanParameterRig(key.input),
   });
   return {
+    stations(context, member, posture) {
+      const bones = member.child("bones");
+      const rows = bones?.child(posture)?.value;
+      if (bones && (posture === "T" || rows !== undefined) && !Array.isArray(rows))
+        return { success: false, value: null, errors: [humanFinding("human.skeleton", "range",
+          ["bones", posture], "an array of directed stations", "Missing or malformed posture.")] };
+      const observed = member.field("observations")?.value;
+      if (!rows) return { success: true, value: observed?.filter((item) => item.posture === posture) ?? [] };
+      if (observed?.some((item) => item.posture === posture))
+        return { success: false, value: null, errors: [humanFinding("human.skeleton", "duplicate",
+          ["bones", posture], "one registration per posture", "Both absolute and relative landmarks were supplied.")] };
+      return stations(context, { type: "content", input: { posture, rows } });
+    },
     generate: (context, parameters) => generate(context, { type: "content", input: parameters }),
     admit(context, member) {
-      const parameters = member.child("parameters")!;
+      const parameters = member.child("parameters");
+      if (!parameters?.child("body") || !parameters.child("head"))
+        return { success: false, value: null, errors: [humanFinding("human.skinPreparation", "unsupported",
+          ["parameters"], "body and head parameters", "This product needs surface measurements.")] };
       const extremities = parameters.child("extremities")?.value;
       const anatomy = body(context, { type: "content", input: {
         anatomy: parameters.child("body")!.child("anatomy")!.value,

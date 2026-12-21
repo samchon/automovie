@@ -192,9 +192,11 @@ describe("a camel", (): void => {
       first.model.dimensions.withersHeight,
       second.model.dimensions.withersHeight,
     );
-    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 195, column: 51 },  mass: 0, tempo: 0 }))), [
-      "fixed.mass",
-    ]);
+    const invalid = { location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 195, column: 21 },
+      mass: 0, tempo: 0 };
+    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCamel.create(invalid, 17))), ["fixed.mass"]);
+    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCamel.create(invalid))),
+      ["choices.cohort", "fixed.mass"]);
   });
 });
 

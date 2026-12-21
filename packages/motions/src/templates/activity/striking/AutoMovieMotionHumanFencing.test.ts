@@ -1,6 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -9,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../expression/reaction/AutoMovieMotionHumanReaction";
@@ -21,16 +23,72 @@ const location: IAutoMovieCompilerLocation = {
   line: 54, column: 10,
 };
 
+const ONE = { x: 1, y: 1, z: 1 } as const;
+const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
+
+function weaponProp(
+  id: string,
+  length: number,
+  edgeOffset?: number,
+): IAutoMovieMotionPerformance.IProp {
+  const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
+    {
+      id: "grip",
+      link: "blade",
+      affordance: {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        extent: null,
+        frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
+      },
+    },
+    {
+      id: "point",
+      link: "blade",
+      affordance: {
+        id: "point",
+        kind: "surface",
+        direction: "along",
+        extent: null,
+        frame: { translation: { x: 0, y: length, z: 0 }, rotation: IDENTITY, scale: ONE },
+      },
+    },
+    ...(edgeOffset === undefined ? [] : [{
+      id: "edge",
+      link: "blade",
+      affordance: {
+        id: "edge",
+        kind: "surface" as const,
+        direction: "normal" as const,
+        extent: null,
+        frame: {
+          translation: { x: 0, y: 0, z: edgeOffset },
+          rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+          scale: ONE,
+        },
+      },
+    }]),
+  ];
+  const model = movementModel(movementRig.entity(`${id}-model`, [
+    movementRig.bone("blade", null, ZERO, { type: "fixed" }),
+  ], { sites: [...sites] }));
+  return {
+    id, location, frame: movementRig.ORIGIN,
+    subject: model.declaration,
+    held: { subject: "a", side: "right", site: "grip" },
+    points: {
+      grip: { point: ZERO, normal: { x: 0, y: 1, z: 0 } },
+      point: { point: { x: 0, y: length, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+      ...(edgeOffset === undefined ? {} : {
+        edge: { point: { x: 0, y: 0, z: edgeOffset }, normal: { x: 0, y: 0, z: 1 } },
+      }),
+    },
+  };
+}
+
 // Reaction's grip at the blade shoulder with the Knight's 80 cm point and true edge.
-const sword: IAutoMovieMotionPerformance.IProp = {
-  id: "sword", location, frame: movementRig.ORIGIN,
-  held: { subject: "a", side: "right", site: "grip" },
-  points: {
-    grip: { point: movementRig.ORIGIN.position, normal: { x: 0, y: 1, z: 0 } },
-    point: { point: { x: 0, y: 0.8, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
-    edge: { point: { x: 0, y: 0, z: 0.0524 / 2 }, normal: { x: 0, y: 0, z: 1 } },
-  },
-};
+const sword: IAutoMovieMotionPerformance.IProp = weaponProp("sword", 0.8, 0.0524 / 2);
 
 // Independent blocking at the weapon display and pickup marks.
 const high: IAutoMovieRigidTransform = {
@@ -138,13 +196,7 @@ test("the guard refuses a weapon held by the other hand", () => {
 
 test("a forward knife stab lands the point and returns the grip without a handoff", () => {
   // The knife has a 178 mm blade. Use the display mark and the weapon test's contact speed.
-  const knife: IAutoMovieMotionPerformance.IProp = {
-    ...sword, id: "knife",
-    points: {
-      grip: sword.points.grip!,
-      point: { point: { x: 0, y: 0.178, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
-    },
-  };
+  const knife: IAutoMovieMotionPerformance.IProp = weaponProp("knife", 0.178);
   const result = prepare([Melee.knifeStab({
     blade: "knife", side: "right", target: { type: "world", transform: high },
     outcome: { type: "land" }, speed: 6, follow: 0,

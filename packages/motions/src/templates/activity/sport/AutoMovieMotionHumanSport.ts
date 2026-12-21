@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFlight,
@@ -550,7 +551,7 @@ export namespace AutoMovieMotionHumanSport {
         // Linthorne and Everett (2006), soccer throw-in release angle.
         aim: props.flightDuration === undefined
           ? { type: "angle", target, elevation: 30 }
-          : { type: "target", target, duration: props.flightDuration },
+          : { type: "target", target, duration: props.flightDuration, tolerance: 0 },
       }));
     }
     const instants = ["ready", "strokeStart", "stroke", "strokeEnd", "relax"] as const;
@@ -629,6 +630,7 @@ export namespace AutoMovieMotionHumanSport {
       start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
       speed: props.contactSpeed, follow: props.follow,
+      ...(props.follow > 0 && { braking: "rational" as const }),
     });
   }
 
@@ -669,7 +671,7 @@ export namespace AutoMovieMotionHumanSport {
     name: string,
     { ball, speed, lift, target }: { ball: string; speed?: number; lift?: number; target?: ILine },
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow">
+    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow" | "braking">
       & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
   ): Play {
@@ -1040,6 +1042,10 @@ export namespace AutoMovieMotionHumanSport {
   /** Each runner names the actual passing hand and the same meeting second. */
   export type IRelay = IAutoMovieMotionHumanRelayPass.IParams & {
     hand: AutoMovieHumanSide;
+    /** Seconds or steady pace to extend the passing hand. Omit for compiler transport timing. */
+    approach?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    /** Seconds or steady pace to return the hand after the pass. Omit to match `approach`. */
+    back?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
     /** Seconds at the handover, or the performer's handover.hold when omitted. */
     hold?: number;
   };
@@ -1060,13 +1066,24 @@ export namespace AutoMovieMotionHumanSport {
       !receiving && props.baton !== undefined && props.end !== undefined
         ? { type: "held", prop: props.baton, site: props.end }
         : { type: "hand", side, surface: receiving ? "palm" : "fist" };
-    const travel: IAutoMovieMotionHumanPhases.Length = {
-      type: "transport",
+    const baseTravel = {
+      type: "transport" as const,
       reach: {
-        type: "effector", limb: side === "left" ? "leftArm" : "rightArm",
+        type: "effector" as const, limb: side === "left" ? "leftArm" as const : "rightArm" as const,
         side, target, effector,
       },
     };
+    const resolveTravel = (
+      authored: number | IAutoMovieMotionHumanPhasesPaced.IPace | undefined,
+    ): IAutoMovieMotionHumanPhases.Length =>
+      authored === undefined
+        ? baseTravel
+        : typeof authored === "number"
+          ? authored
+          : { ...baseTravel, pace: authored };
+    const travel: IAutoMovieMotionHumanPhases.Length = resolveTravel(props.approach);
+    const backTravel: IAutoMovieMotionHumanPhases.Length =
+      props.back === undefined ? travel : resolveTravel(props.back);
     const pass: IAutoMovieMotionHumanOperand<string>[] = [
       Reach.arm({
         side, start: "reach", back: "end", recourse: [],
@@ -1106,7 +1123,7 @@ export namespace AutoMovieMotionHumanSport {
             { name: "running", event: false, fixed: true, length: { type: "film", time, before: travel } },
             { name: "reach", length: travel, fixed: true },
             { name: "pass", length: props.hold ?? { type: "default", key: "handover.hold" }, fixed: true },
-            { name: "back", length: travel, fixed: true },
+            { name: "back", length: backTravel, fixed: true },
           ],
         },
         groups: { pass },

@@ -7,6 +7,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSecondary } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanSecondary";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanMat } from "../../activity/exercise/AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanExchange } from "../../interaction/handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
@@ -68,6 +69,93 @@ test("a declined handshake has a shared clock and one reaching hand", () => {
   assert.equal(a.binding?.groups?.reach?.length, 1);
   assert.deepEqual(b.binding?.groups, { reach: [], clasp: [] });
   assert.deepEqual(a.binding?.groups?.clasp, []);
+});
+
+test("handshake forwards explicit transport pace, seconds and optional meeting.at for offer/refuse", () => {
+  const pace = { amount: 0.7, seconds: 1 };
+  const at = {
+    type: "world" as const,
+    transform: { position: { x: 0, y: 1.0, z: 0.42 }, rotation: movementRig.ORIGIN.rotation },
+  };
+  const play = AutoMovieMotionHumanExchange.handshake({
+    subject: "a", partner: "b", hand: "right", outcome: "offer", hold: 1,
+    at, approach: pace, release: 0.4,
+  });
+  occurrence("a", play);
+  const timing = play.law.timing;
+  assert.ok(timing.type === "agreed");
+  const phases = timing.roles.initiator?.props.phases ?? [];
+  assert.ok(typeof phases[0]?.length === "object" && phases[0].length.type === "transport");
+  assert.deepEqual(phases[0].length.pace, pace);
+  assert.equal(phases[3]?.length, 0.4);
+  const reachOp = play.binding?.groups?.reach?.[0];
+  assert.ok(reachOp?.type === "reachArm");
+  const stage = reachOp.props.stages[0];
+  assert.ok(stage?.type === "goal" && stage.goal.target.type === "meeting");
+  assert.equal(stage.goal.target.meeting.kind, "handshake");
+  assert.deepEqual(stage.goal.target.meeting.at, at);
+});
+
+test("incline and decline push-ups declare bilateral proportional bench spacing and exit foot lift", () => {
+  const base = {
+    lead: "right" as const, palms: 0.4, stepBack: 0.4, plank: 0.3, footLift: 0.08,
+    count: 1, lower: 0.6, press: 0.6, elbow: 90,
+    exit: { stepIn: 0.4, crouch: 0.3, stand: 0.5 },
+  };
+  const incline = AutoMovieMotionHumanMat.pushUp({
+    ...base, variant: "incline", on: { kind: "prop", subject: "bench", point: "surface" },
+  });
+  const inclineBody = incline.binding?.operands?.body;
+  assert.ok(inclineBody?.type === "support");
+  const inclineHands = (inclineBody.props.contacts ?? []).filter((c) => c.effector.type === "hand");
+  assert.equal(inclineHands.length, 2);
+  assert.deepEqual(inclineHands.map((c) => c.target), [
+    {
+      type: "proportional",
+      of: { type: "site", entity: "bench", site: "surface" },
+      axes: "heading",
+      toward: { type: "root" },
+      yaw: 180,
+      x: { shares: { shoulderHalfWidth: -1 } },
+    },
+    {
+      type: "proportional",
+      of: { type: "site", entity: "bench", site: "surface" },
+      axes: "heading",
+      toward: { type: "root" },
+      yaw: 180,
+      x: { shares: { shoulderHalfWidth: 1 } },
+    },
+  ]);
+  const exitSoles = (inclineBody.props.contacts ?? []).filter(
+    (c) => c.effector.type === "foot" && c.effector.point === undefined && c.start !== undefined,
+  );
+  assert.deepEqual(exitSoles.map((c) => c.lift), [0.08, 0.08]);
+
+  const decline = AutoMovieMotionHumanMat.pushUp({
+    ...base, variant: "decline", on: { kind: "prop", subject: "backBench", point: "surface" },
+  });
+  const declineBody = decline.binding?.operands?.body;
+  assert.ok(declineBody?.type === "support");
+  const declineToes = (declineBody.props.contacts ?? []).filter(
+    (c) => c.effector.type === "foot" && c.effector.point === "toe",
+  );
+  assert.deepEqual(declineToes.map((c) => c.target), [
+    {
+      type: "proportional",
+      of: { type: "site", entity: "backBench", site: "surface" },
+      axes: "heading",
+      toward: { type: "root" },
+      x: { shares: { hipHalfWidth: 1 } },
+    },
+    {
+      type: "proportional",
+      of: { type: "site", entity: "backBench", site: "surface" },
+      axes: "heading",
+      toward: { type: "root" },
+      x: { shares: { hipHalfWidth: -1 } },
+    },
+  ]);
 });
 
 test("typing keeps a one-based pause and the score leaves valid string choices to kinematics", () => {

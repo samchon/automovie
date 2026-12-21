@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeMotorcycle,
+  AutoMovieArchetypePourVessel,
+} from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
@@ -8,7 +11,6 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IPropCueStage {
@@ -34,7 +36,7 @@ export function propCueFeatures(stage: IPropCueStage = {}): readonly IMotionFeat
         { subject: "b", body: "m-average", at: { x: 1.2, y: 0, z: 1.5 }, yaw: 180 },
       ],
       get props() {
-        return [heldCup(need(stage.cup, "Prop cue needs a cup model declaration with a handle site."))];
+        return [heldCup(stage.cup ?? defaultCup())];
       },
       composition: composed(stage),
       promises: [
@@ -71,7 +73,7 @@ export function propCueFeatures(stage: IPropCueStage = {}): readonly IMotionFeat
  */
 function mountedDisplay(stage: IPropCueStage): IMotionFeatureCase {
   const seat = AutoMovieMotionHumanObject.prepareSeat("bike", "seat");
-  const mountTiming = need(stage.mount, "Mounted display needs authored mount descent, forward, settle and hold.");
+  const mountTiming = stage.mount ?? DEFAULT_MOUNT;
   const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
     AutoMovieMotionHumanChain.subject("a"),
     {
@@ -102,12 +104,8 @@ function mountedDisplay(stage: IPropCueStage): IMotionFeatureCase {
     location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 98, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-      const cup = need(stage.cup, "Mounted display needs a cup model declaration with a handle site.");
-      const spec = need(
-        stage.motorcycle,
-        "Mounted display needs motorcycle peg, grip, footrest, seat and fork measurements.",
-      );
-      const { seed, ...rest } = spec;
+      const cup = stage.cup ?? defaultCup();
+      const { seed, ...rest } = stage.motorcycle ?? DEFAULT_MOTORCYCLE;
       const location = { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 108, column: 7 };
       const model = AutoMovieArchetypeMotorcycle.create(
         { ...rest, kind: "motorcycle", id: "bike", location },
@@ -169,7 +167,7 @@ function heldCup(subject: IAutoMovieModelDeclaration) {
 }
 
 function composed(stage: IPropCueStage): IMotionFeatureCase["composition"] {
-  const fall = need(stage.fall, "Prop-cue fall needs authored seated and roll durations.");
+  const fall = stage.fall ?? DEFAULT_FALL;
   return AutoMovieMotionHumanScene.propCueResponse(
     AutoMovieMotionHumanChain.subject("a"),
     AutoMovieMotionHumanChain.subject("b"),
@@ -193,3 +191,33 @@ function composed(stage: IPropCueStage): IMotionFeatureCase["composition"] {
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+function defaultCup(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypePourVessel.create(
+    { location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 196, column: 5 }, kind: "cup", id: "cup" },
+    1,
+  );
+}
+
+const DEFAULT_MOTORCYCLE: NonNullable<IPropCueStage["motorcycle"]> = {
+  seatWidth: 0.3,
+  seatDepth: 0.35,
+  gripDiameter: 0.022225,
+  forkRise: 0.2,
+  forkBack: 0.3,
+  pegRadius: 0.012,
+  footrestHeight: 0.34,
+  seed: 1,
+};
+
+const DEFAULT_MOUNT: NonNullable<IPropCueStage["mount"]> = {
+  descent: 0.4,
+  forward: 0.3,
+  settle: 0.4,
+  hold: 0.4,
+};
+
+const DEFAULT_FALL: NonNullable<IPropCueStage["fall"]> = {
+  seated: 0.45,
+  roll: 0.4,
+};

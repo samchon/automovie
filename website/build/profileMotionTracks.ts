@@ -1,5 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { FILM_FPS, SceneBuild } from "@automovie/gallery";
+import { createProfileCompiler } from "./profileCompiler";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
@@ -32,7 +32,7 @@ export function profileMotionTracks(): IProfileEntityPlan {
       actions: chains.get("actor")?.actions ?? [],
     }],
   };
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     const recording = admitted(compiler.motion.record(
       source,

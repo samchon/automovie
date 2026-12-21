@@ -169,7 +169,7 @@ function handballThrowStroke(
         back: "end",
         stages: [
           { type: "goal", goal: placed([0.37, 0.4, -0.2]), start: "ready", end: "strokeStart" },
-          { type: "goal", goal: placed([0.18, 0.6, 0.51]), start: "stroke" },
+          { type: "goal", goal: placed([0.18, 0.6, 0.51]), start: "stroke", end: "stroke" },
           { type: "goal", goal: placed([0.18, 0.24, 0.66]), start: "strokeEnd", end: "relax" },
         ],
       },
@@ -888,12 +888,22 @@ export const SCENES_GAMES: readonly IScene[] = [
           hand: "left",
           handle: "grip",
           lift: 0.14,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
         }),
         act("pickUp", {
           prop: "bea-racket",
           hand: "right",
           handle: "grip",
           lift: 0.1,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "sweetSpot", line: "oblique" },
         }),
         act("stand", { hold: 1.5 }),
@@ -923,6 +933,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           hand: "right",
           handle: "grip",
           lift: 0.11,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "sweetSpot", line: "oblique" },
         }),
         act("racket", readyRacket(0.25, "ana-racket")),
@@ -965,13 +980,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       // ball beside the grip.
       {
         ...object("ana-bench", "createBench", "flat", -0.36, 0.75, 0, 0, {
-          height: 0.44,
+          height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
         }),
         fixed: true,
       },
       {
         ...object("bea-bench", "createBench", "flat", 0.35, 5.2, 0, 0, {
-          height: 0.44,
+          height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
         }),
         fixed: true,
       },
@@ -984,11 +999,14 @@ export const SCENES_GAMES: readonly IScene[] = [
           0.19,
           0,
           0.452,
+          { thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
         ),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
       {
-        ...object("bea-racket", "createRacket", "tennis", 0.35, 5.76, 0, 0.452),
+        ...object("bea-racket", "createRacket", "tennis", 0.35, 5.76, 0, 0.452, {
+          thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011,
+        }),
         rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
       object(
@@ -1001,7 +1019,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         0.474,
       ),
       {
-        ...object("court-net", "createTennisNet", undefined, 0, 3),
+        ...object("court-net", "createTennisNet", undefined, 0, 3, 0, 0, { netDensity: 0.05, mass: 30 }),
         fixed: true,
       },
     ],
@@ -1020,7 +1038,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     "baseball",
     [
       person("pit", "m2", 0, 6, 180, [
-        act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1 }),
+        act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("stand", { hold: 2.8 }),
         act("pass", BASEBALL_PITCH, { anchor: "pit" }),
       ]),
@@ -1032,6 +1050,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "strike", line: "square" },
         }),
         act("baseball", batterAddress("bat")),
@@ -1060,7 +1083,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           "fieldGrounder",
           {
             set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
-            grounder: { ball: "baseball", partner: { performer: "batter", action: "hit" }, glove: "fielder-glove" },
+            grounder: {
+              ball: "baseball",
+              partner: { performer: "batter", action: "hit" },
+              glove: "fielder-glove",
+              after: GROUND_CATCH_TIME,
+            },
           },
           {
             sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
@@ -1072,7 +1100,9 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // The staged turf gives the batted ball a low hop for the fielder.
       object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
-      object("bat", "createBaseballBat", undefined, 0.78, 0.45),
+      object("bat", "createBaseballBat", undefined, 0.78, 0.45, 0, 0, {
+        diameter: 0.065, handleDiameter: 0.024,
+      }),
       fielderGlove(),
     ],
   ),
@@ -1206,7 +1236,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             offset: -0.25,
           },
         }),
-        act("rest", { left: "hip", right: "hip", hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
         act("dontKnow"),
       ]),
     ],
@@ -1225,7 +1255,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("kic", "m1", 0, 0, 0, [
         act("walk", { to: to(0, -1), face: 0 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("look", {
           target: { type: "site", entity: "kee", site: "face" },
           rise: 0.3,
@@ -1277,7 +1307,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("def", "f1", 3, 3, 349, [
         bounceBeats(4),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         bounceBeats(4),
         act("stand", { hold: 4.5 }),
         act(
@@ -1314,6 +1344,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "head", line: "forearm" },
         }),
         act("racket", golfClubAddress("driver", 0.8)),
@@ -1344,6 +1379,11 @@ export const SCENES_GAMES: readonly IScene[] = [
             hand: "right",
             handle: "primaryGrip",
             lift: 0.05,
+            reach: 0.45,
+            gripClosed: 0.12,
+            liftOff: 0.2,
+            lifted: 0.35,
+            carry: SceneBuild.carryTarget("right"),
             use: { tip: "head", line: "forearm" },
           }),
           act("racket", golfClubAddress("putter", 0.6)),
@@ -1361,14 +1401,25 @@ export const SCENES_GAMES: readonly IScene[] = [
     ],
     [
       // Each club stands on its sole beside its golfer's right foot.
-      object("driver", "createGolfClub", "driver", -1.35, 0.25),
+      object("driver", "createGolfClub", "driver", -1.35, 0.25, 0, 0, {
+        headDensity: 2, shaftDiameter: 0.013, headHeight: 0.06, gripLength: 0.2667,
+        gripDiameter: 0.024, mass: 0.29, headWidth: 0.11, headDepth: 0.1,
+      }),
       {
-        ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, { height: DRIVE_BALL.y }),
+        ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, {
+          height: DRIVE_BALL.y, density: 600,
+        }),
         fixed: true,
       },
       object("golfBall", "createBall", "golf", DRIVE_BALL.x, DRIVE_BALL.z, 0, DRIVE_BALL.y),
-      { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP), fixed: true },
-      object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP),
+      {
+        ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP, { side: 6, mass: 1000 }),
+        fixed: true,
+      },
+      object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP, {
+        headDensity: 2, shaftDiameter: 0.013, headHeight: 0.03, gripLength: 0.2667,
+        gripDiameter: 0.024, mass: 0.5, headWidth: 0.1, headDepth: 0.025,
+      }),
       object("puttBall", "createBall", "golf", PUTT_BALL.x, PUTT_BALL.z, 0, PUTT_BALL.y),
     ],
   ),
@@ -1507,11 +1558,11 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       {
         ...object("bar", "createHighJump", "highJump", 0, 0, 90, 0, {
-          height: 1.4,
+          height: 1.4, uprightDensity: 2, barDensity: 0.3, mass: 20, uprightDiameter: 0.05, plateThickness: 0.02,
         }),
         fixed: true,
       },
-      object("mat", "createLandingMat", "highJump", 2.2, 0, 90),
+      object("mat", "createLandingMat", "highJump", 2.2, 0, 90, 0, { mass: 450 }),
     ],
   ),
   scene(
@@ -1548,12 +1599,15 @@ export const SCENES_GAMES: readonly IScene[] = [
                 time: 3.9,
                 hand: "right",
                 partnerHand: "left",
+                approach: 0.35,
+                back: 0.35,
+                hold: 0.3,
               }),
             ],
           },
         ),
         act("jog", { to: to(4.5, -1.4), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(8, -1.4), face: 90 }),
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
       ]),
@@ -1571,6 +1625,9 @@ export const SCENES_GAMES: readonly IScene[] = [
                 time: 3.9,
                 hand: "left",
                 palm: RELAY_PALM_LEFT,
+                approach: 0.35,
+                back: 0.35,
+                hold: 0.3,
               }),
             ],
           },
@@ -1586,12 +1643,15 @@ export const SCENES_GAMES: readonly IScene[] = [
                 time: 6.25,
                 hand: "left",
                 partnerHand: "right",
+                approach: 0.35,
+                back: 0.35,
+                hold: 0.3,
               }),
             ],
           },
         ),
         act("jog", { to: to(14.54, 2), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(18.34, 2), face: 90 }),
       ]),
       person("r3", "m2", 3.39, 0, 90, [
@@ -1611,6 +1671,9 @@ export const SCENES_GAMES: readonly IScene[] = [
                 time: 6.25,
                 hand: "right",
                 palm: RELAY_PALM_RIGHT,
+                approach: 0.35,
+                back: 0.35,
+                hold: 0.3,
               }),
             ],
           },
@@ -1626,12 +1689,15 @@ export const SCENES_GAMES: readonly IScene[] = [
                 time: 8.15,
                 hand: "right",
                 partnerHand: "left",
+                approach: 0.35,
+                back: 0.35,
+                hold: 0.3,
               }),
             ],
           },
         ),
         act("jog", { to: to(24.89, -1.4), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(26.19, -1.4), face: 90 }),
       ]),
       person("r4", "f2", 13.88, 0.42, 90, [
@@ -1655,6 +1721,9 @@ export const SCENES_GAMES: readonly IScene[] = [
                 time: 8.15,
                 hand: "left",
                 palm: RELAY_PALM_LEFT,
+                approach: 0.35,
+                back: 0.35,
+                hold: 0.3,
               }),
             ],
           },
@@ -1698,11 +1767,11 @@ export const SCENES_GAMES: readonly IScene[] = [
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
       person("w2", "f1", 0.8, 0.3, 300, [
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("gestureClap"),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("gestureClap"),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act(
           "fistBump",
           {
@@ -1716,11 +1785,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "vl-bump-w2" },
         ),
         act("thumbsUp"),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("gestureClap"),
       ]),
       person("w3", "m2", -1.6, 0.05, 90, [
-        act("rest", { left: "behindHead", right: "behindHead", hold: 0.8 }),
+        act("rest", { left: "behindHead", right: "behindHead", hold: 0.8, approach: 0.35 }),
         act("walk", { to: to(-0.56, 0.05), face: 90 }),
         act("firmPress", {
           side: "right",
@@ -1731,7 +1800,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", stepParams("back", 2)),
         act("gestureClap"),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act("thumbsUp"),
         act("gestureClap"),
       ]),
@@ -1750,7 +1819,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "handball", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "handball", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "ballSport",
           {
@@ -1790,7 +1859,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ...leap(0, 4.6, 180),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
         act("kickBall", {
@@ -1934,7 +2003,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("hammerTurn", hammerTurn(2, false)),
         act("walk", { to: to(0, 0), face: 0 }),
         act("stand", { hold: 0.4 }),
-        act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08 }),
+        act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("hammerTurn", hammerTurn(3, true), { anchor: "hammer-release" }),
         act("look", {
           target: { type: "site", entity: "hammer", site: "head" },
@@ -1945,6 +2014,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
       ]),
     ],
-    [object("hammer", "createHammerThrow", "men", -0.35, 0.32)],
+    [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {
+      handleDiameter: 0.012, handleWidth: 0.11, wireDiameter: 0.003,
+    })],
   ),
 ];

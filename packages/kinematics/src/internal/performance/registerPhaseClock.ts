@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import { readDefence } from "../human-strike/readDefence";
 import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { indexBeatCues } from "./indexBeatCues";
@@ -15,7 +16,12 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
     start: input.start,
     parameters: input.parameters,
     sizes: input.sizes,
-    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))
+    reaction: (request) => {
+      const { performer, action } = request.against;
+      const source = input.stimuli?.find((row) => row.performer === performer && row.action === action);
+      return source && input.defender ? readDefence(request, input.defender, source) : null;
+    },
+    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>

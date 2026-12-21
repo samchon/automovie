@@ -7,6 +7,7 @@ import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { holdDrawFilmLayer } from "./holdDrawFilmLayer";
 
 describe("holdDrawFilmLayer", (): void => {
@@ -118,6 +119,14 @@ function world(shade: "beauty" | "graphics"): IHoldWorld {
         fps: 24,
         width: 320,
         height: 180,
+        production: createTestProduction([
+          { shot: "street", start: 2, duration: 1.125, dissolve: 0.5 },
+          { shot: "door", duration: 0.875 },
+        ]),
+        seekShot: async (shot, local, seconds): Promise<void> => {
+          assert.deepEqual([shot, local], ["street", 3.5]);
+          state.journal.push(`seek ${seconds}`);
+        },
         seek: async (seconds: number): Promise<void> => {
           state.journal.push(`seek ${seconds}`);
         },

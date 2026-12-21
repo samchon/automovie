@@ -17,7 +17,7 @@ export function createValve(
   const radius = { operator: "*", left: 0.5, right: { dimension: "wheel" } } as const;
   const centre = { operator: "-", left: radius, right: rimDiameter / 2 } as const;
   const reach = { operator: "-", left: radius, right: rimDiameter } as const;
-  const hub = { part: "stem", align: { y: "max" }, axes: "model" } as const;
+  const hub = { part: "stem", align: { y: "max" }, axes: "model", turn: {} } as const;
   const spokes = [0, 90, 180, 270].map((y) => ({
     id: `spoke-${y}`,
     shape: {
@@ -82,7 +82,7 @@ export function createValve(
     ],
     connections: [
       { parent: { part: null, offset: { y: outer }, turn: { z: -90 } }, child: { part: "pipe" } },
-      { parent: { part: "pipe", axes: "model", offset: { y: outer } }, child: { part: "bonnet", align: { y: "min" } } },
+      { parent: { part: "pipe", axes: "model", offset: { y: outer }, turn: {} }, child: { part: "bonnet", align: { y: "min" } } },
       { parent: hub, child: { part: "rim" } },
     ],
     joints: [{

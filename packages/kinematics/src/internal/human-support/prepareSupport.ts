@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -14,24 +15,31 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
+import { prepareFloorRise } from "../human-floor/prepareFloorRise";
 import { coupledStance } from "../human-stance/coupledStance";
 import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
 import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
 import { motionFailure } from "../motion/motionFailure";
+import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { prepareBearings } from "./prepareBearings";
+import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootwork } from "./prepareFootwork";
+import { prepareSeating } from "./prepareSeating";
+import { seatStation } from "./seatStation";
+import { crossedSurface } from "./crossedSurface";
 
 export function prepareSupport(
   action: IHumanAction,
-  part: Extract<IHumanAction.Part, { type: "support" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
   rig: IRig,
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
   contacts: readonly Reader.IContact[],
   station?: (entity: string, site?: string) => Frame | undefined,
+  retained?: IRetainedProps,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row } = action;
   const { performer: id, interval } = row;
@@ -47,12 +55,15 @@ export function prepareSupport(
   const rigs = new Map([[id, rig]]);
   const world = Rigid.prepareCompose(root);
   const coupled = part.type === "support" && coupledStance(part.props);
+  const held = part.type === "support" ? part.props.contacts?.find((c) => c.effector.type === "held")?.effector : undefined;
+  const braced = held?.type === "held";
+  const aid = braced && retained?.declarations.find((p) => p.id === held.prop);
   let shared: { entity: string; name?: string; frame: Frame } | undefined;
   function surface(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (shared && shared.entity === entity && shared.name === name)
       return { success: true, value: shared.frame };
     const result = locate(entity, name);
-    if (!result.success) return result;
+    if (!result.success || entity === id) return result;
     const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
     const { position, rotation } = result.value;
     if (rotation.x || rotation.z || !(Math.hypot(forward.x, forward.z) > 0))
@@ -62,13 +73,45 @@ export function prepareSupport(
     shared = { entity, name, frame };
     return { success: true, value: frame };
   }
+  // Steps offset from the same fixed support share its frame for this action.
+  const platform = part.type === "footwork" ? part.props.on : undefined;
+  let placement: Frame | undefined;
   function locate(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+    if (aid && entity === aid.id && !aid.held && !aid.worn && !aid.mounted && !aid.mate && !aid.tracks?.length) {
+      const local = name === undefined ? undefined : retained?.sites.get(entity)?.get(name);
+      if (name === undefined || local)
+        return { success: true, value: local ? Rigid.prepareCompose(aid.frame)(local) : aid.frame };
+    }
+    if (placement && entity === platform && name === undefined)
+      return { success: true, value: placement };
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;
     const frame = entity === id ? (local ? world(local) : undefined) : station?.(entity, name);
+    if (braced && local && frame && (name === "soleLeft" || name === "soleRight")) {
+      // A planted sole names the ground beneath it. Construct that plane
+      // before applying the declared turn and offset, so rounding in the
+      // entered FK cannot turn a level step into a slope or a stair.
+      const normal = Q.rotateVector(frame.rotation, { x: 0, y: -1, z: 0 });
+      const forward = Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
+      if (!(Math.abs(frame.position.y - root.position.y) <= Film.FILM_REFINEMENT &&
+          normal.y >= Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD)))
+        return motionFailure("motion.support", "reference", name, "a level entered sole",
+          "The referenced sole does not bear on the entry plane.");
+      return { success: true, value: {
+        position: { ...frame.position, y: root.position.y },
+        rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)),
+      } };
+    }
+    if (entity === platform && name === undefined) placement = frame;
     return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
       name ?? entity, "a fixed contact frame", "The support has no retained stationary placement.");
   }
+  const obstacle = crossedSurface(part);
+  const crossing = obstacle && retained?.participants?.get(obstacle);
+  if (obstacle && (!crossing || !crossing.fixed || !crossing.shapes?.length))
+    return motionFailure("motion.support", "reference", obstacle, "a fixed top with measured solids",
+      "Crossing clearance needs the obstacle's collision geometry.");
   const input: ISupportInput = {
+    ...(crossing && { crossing }),
     row, root, bones, joints, times, end, rig,
     entry: contacts.filter((c) => c.performer === id && c.start < interval.start &&
       c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike"),
@@ -89,12 +132,15 @@ export function prepareSupport(
             : world({ position, rotation: Q.identity() });
         } else return undefined;
       } else {
-        if (target.type === "seat") return undefined;
-        const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs);
+        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained);
+        const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs, retained);
         if (!result.success) return undefined;
         frame = result.value;
         let source: Target = target;
-        while (source.type === "offset" || source.type === "proportional") source = source.of;
+        while (source.type === "offset" || source.type === "proportional" || source.type === "surfacePatch") {
+          if (!("type" in source.of)) return undefined;
+          source = source.of;
+        }
         if ((source.type === "root" || source.type === "site") && source.entity && source.entity !== id)
           support = { kind: "prop", subject: source.entity, point: source.type === "site" ? source.site : undefined };
       }
@@ -103,10 +149,18 @@ export function prepareSupport(
       return { frame, support: support ?? { kind: "ground", frame } };
     },
   };
-  const result = part.type === "footwork" ? prepareFootwork(input, part.props)
+  const result = part.type === "support" && part.props.stances && part.props.ends === "standing" &&
+      action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated")
+    ? prepareFloorRise(input, part.props, action.standingEntry)
+    : part.type === "standUp" || (part.type === "support" &&
+      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat"))
+    ? prepareSeating(input, part)
+    : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
+    : braced
+      ? prepareBracedSteps(input, part.props, action.parts, retained)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
   if (!result.success) return result;
   const track = result.value;

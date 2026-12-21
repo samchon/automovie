@@ -16,6 +16,7 @@ import { test } from "vitest";
 import { humanBodyTreeJoin } from "../../body-anatomy/body-tree/humanBodyTreeJoin";
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { humanFootBreadthMeasure } from "../../foot/foot-breadth/humanFootBreadthMeasure";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 
@@ -74,6 +75,11 @@ test.each([
     AutoMovieHumanBodyLaw.prepareSources(person.params).limbSources();
   for (const side of ["left", "right"] as const) {
     const leg: ReturnType<typeof limbs.leg> = limbs.leg(side);
+    const source = leg.foot();
+    const first = source.metatarsal!.span[1] / source.length;
+    assert.equal(source.sites.at(-1)!.site, "ball");
+    const web = (source.poles[1] - first) / (1 - first);
+    assert.ok(Math.abs(web - HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.joints[0]! / 2) < 1e-12);
     const foot: IAutoMovieViewPart | null = leg.definition().part;
     assert.ok(foot);
     const sources: Map<string, IAutoMovieViewPart> = new Map([[foot.name, foot]]);
@@ -107,6 +113,7 @@ test.each([
           cap,
         },
         { count: 64, gap: 4, tolerance: 1e-6, grazing: Math.asin(0.01) },
+        { type: "arc" },
       );
     }
     const result: IAutoMovieConstructionRealization.IRealization =

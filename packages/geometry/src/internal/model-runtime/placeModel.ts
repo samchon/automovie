@@ -38,7 +38,7 @@ export function placeModel(
   placed: Map<string, IModelPlacement>;
   anchor: (a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void) => IAutoMovieTransform;
 } {
-  const { model: input, frame: copy } = expandModel(source);
+  const { model: input, frame: copy } = expandModel(source, issues.blocked);
   const elements: Map<string, IAutoMovieModelElement> = new Map();
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
   const closures = new Map<number, IAutoMovieModelConnection>();

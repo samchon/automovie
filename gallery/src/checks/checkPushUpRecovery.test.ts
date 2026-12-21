@@ -23,7 +23,7 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
     PlaygroundPerformance.prepare({ ...cast, performers: [mo] }),
   );
   const stretch = readPerformance.actions(performance, "mo", false).find(
-    ({ program }) => program === "stretch",
+    ({ program }) => program === "drillDrill",
   );
   assert.ok(stretch);
   const bones = readPerformance.bones(performance, "mo");

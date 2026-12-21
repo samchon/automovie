@@ -84,7 +84,7 @@ export function humanMeasureInput(
     return {
       type: "mass", prior, massKg,
       stature: prior?.type === "bmi" && massKg === undefined
-        ? member.child("parameters")!.child("body")!.child("anatomy")!.child("stature")?.value
+        ? member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value
         : undefined,
     };
   }

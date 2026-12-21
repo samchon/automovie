@@ -47,6 +47,7 @@ export function combHumanHair(
     normal,
   );
   for (let k: number = 1; k <= comb.extent; ++k) {
+    const incoming: AutoMovieVector3Tuple | undefined = k === 1 ? undefined : heading;
     const share: number = k / steps;
     const fall: number = (1 - 0.78 * flow.spike) *
       (0.18 + 0.62 * Math.min(1, 1.5 * share));
@@ -78,6 +79,8 @@ export function combHumanHair(
       ]),
       step,
       gap,
+      gap,
+      incoming,
     );
     heading = Vector.unit(Vector.sub(next, last)) ?? heading;
     points.push(...next);

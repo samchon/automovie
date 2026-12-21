@@ -343,14 +343,6 @@ export function humanCanonicalProfileBuild(
             "the upper arm's root crosses the trunk ring the chest shares with the abdomen at the shoulder",
         }),
       ),
-      // The hips sit closer together than a thigh's root is wide, so the
-      // two roots cross the midline at any abduction; the shanks still
-      // meet each other and the other thigh.
-      {
-        a: "leftUpperLeg",
-        b: "rightUpperLeg",
-        reason: "both thigh roots cross the midline between the hip joints",
-      },
       // The thumb's carpometacarpal joint sits on the trapezium at the
       // wrist, so the metacarpal's base meets the forearm's distal end
       // across the wrist's flexion, as when a hand opens flat on a bent

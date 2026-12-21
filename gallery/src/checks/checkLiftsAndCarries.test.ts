@@ -7,7 +7,6 @@ import type { IAutoMovieCompilerMotion, IAutoMovieResolvedBones } from "@automov
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { describeHumanVerdicts } from "../takes/package/describeHumanVerdicts";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkHumanMotion } from "./checkHumanMotion";
@@ -19,22 +18,19 @@ const RATE: number = 120;
 
 function play(index: number): checkSceneTakes.IPlayed {
   const job: checkSceneTakes.ITakeJob = checkSceneTakes.list(["lifts-and-carries"])[index]!;
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+  const composition = checkSceneTakes.compose(job);
+  const people = composition.performers.map(({ subject }) => subject);
+  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, composition, {
+    keypoints: people,
+    shapes: people,
+    mass: people,
+  });
   assert.ok(
     result.success,
     result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
   );
   assert.ok(result.value.performance);
-  const people = result.value.composition.performers.map(({ subject }) => subject);
-  const shaped = PlaygroundPerformance.prepare(
-    result.value.composition,
-    undefined,
-    undefined,
-    false,
-    { keypoints: people, shapes: people, mass: people },
-  );
-  assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
-  return { ...result.value, performance: shaped.value.performance };
+  return { ...result.value, performance: result.value.performance };
 }
 
 /**

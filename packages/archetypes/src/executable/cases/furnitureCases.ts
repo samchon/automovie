@@ -1,3 +1,4 @@
+import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LOAD_INPUTS } from "./internal/LOAD_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
@@ -140,6 +141,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             line: 138,
             column: 7,
           },
+          ...FURNITURE_INPUTS.storage.bookcase,
         },
         4,
       ),
@@ -397,6 +399,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             column: 7,
           },
           kind: "filingCabinet",
+          ...FURNITURE_INPUTS.storage.filingCabinet,
         },
         4,
       ),
@@ -445,6 +448,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
             column: 7,
           },
           kind: "filingCabinet",
+          ...FURNITURE_INPUTS.storage.filingCabinet,
         },
         4,
       ),
@@ -483,6 +487,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
                 },
                 kind: "locker",
                 model,
+                ...FURNITURE_INPUTS.storage.locker,
               },
               4,
             ),

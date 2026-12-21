@@ -1,9 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { SceneBuild } from "../scenes/data/SceneBuild";
@@ -92,10 +91,12 @@ test("the scene verdict fails a performance whose pose depends on its last read"
     performers: [person("actor", "m1", 0, 0, 0, [act("stand", { hold: 0.5 })])],
     mutuals: [],
   };
-  const built = PlaygroundPerformance.prepare(composition);
-  const baked = TakeCompute.take(composition, SCENE_FPS);
-  assert(built.success && "track" in baked);
-  const { performance } = built.value;
+  let prepared: IAutoMoviePerformanceReader | undefined;
+  const baked = TakeCompute.take(composition, SCENE_FPS, (built) => {
+    prepared = built;
+  });
+  assert(prepared !== undefined && "track" in baked);
+  const performance: IAutoMoviePerformanceReader = prepared;
   // No named check reads a job of this id, so the verdict is the order's alone.
   const scene = SCENES[0]!;
   const job: checkSceneTakes.ITakeJob = { id: "read-order", index: 0, label: "read order" };
@@ -107,12 +108,30 @@ test("the scene verdict fails a performance whose pose depends on its last read"
 
   const originalRead = performance.read.bind(performance);
   let last: number = 0;
-  const drifted = Object.create(performance, {
+  const drifted: IAutoMoviePerformanceReader = Object.create(performance, {
     read: {
-      value: (instant: { filmSecond: number }) => {
-        const shown = originalRead({ filmSecond: last });
+      value: (instant: IAutoMoviePerformanceReader.IInstant) => {
+        const shown = originalRead(instant);
+        const previous: number = last;
         last = instant.filmSecond;
-        return shown;
+        if (!shown.success) return shown;
+        return {
+          ...shown,
+          value: {
+            ...shown.value,
+            performers: shown.value.performers.map((actor) =>
+              actor.id !== "actor"
+                ? actor
+                : {
+                  ...actor,
+                  root: {
+                    ...actor.root,
+                    position: { ...actor.root.position, x: actor.root.position.x + previous * 1e-3 },
+                  },
+                },
+            ),
+          },
+        };
       },
     },
   });

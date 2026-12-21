@@ -1,5 +1,6 @@
 import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometryPeriodicBsplineOperations } from "../../operations/AutoMovieGeometryPeriodicBsplineOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
@@ -38,7 +39,7 @@ export function solidTraceLawArc(
     AutoMovieVector3Tuple,
     AutoMovieVector3Tuple,
   ] {
-    const u: number = positiveModulo(t / (2 * Math.PI), 1) * n;
+    const u: number = constructionPhase(t / (2 * Math.PI), 1) * n;
     const i: number = Math.min(n - 1, Math.floor(u));
     const f: number = u - i;
     const k: number = n / (2 * Math.PI);

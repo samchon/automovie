@@ -77,6 +77,18 @@ test("skin contacts agree with independent ray-box intersections and original bo
   }
 });
 
+test("a posterior head pivot does not bias the comb toward the back of the skull", (): void => {
+  const skin: ReturnType<typeof cube> = cube(1);
+  const head: IAutoMovieResolvedBone = skin.restBones[0]!;
+  const shifted: typeof skin = {
+    ...skin,
+    restBones: [{ ...head, worldPosition: { ...head.worldPosition, x: -0.25 } }, ...skin.restBones.slice(1)],
+  };
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(shifted, (): number => Math.PI / 2, 0);
+  assert.deepEqual(surface.origin, [0, 0, 0]);
+  assert.deepEqual(surface.sample(0, 1).position, [0, 1, 0]);
+});
+
 test("meridians wrap to one unsigned representative and retain their original neutral geometry", (): void => {
   const skin: ReturnType<typeof cube> = cube(1);
   const seen: number[] = [];

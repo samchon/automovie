@@ -210,10 +210,12 @@ function carRide(): IScene {
             on: "car",
             duration,
             seat: role + "Seat",
-            placeFeet: true,
+            posture: "seat",
+            share: 0,
             ...(role === "driver"
               ? {
                   hands: { right: "rightSteeringGrip" },
+                  approach: 0.4,
                   feet: { left: "driverLeftRest", right: "accelerator" },
                 }
               : {
@@ -231,6 +233,7 @@ function carRide(): IScene {
               handle: role + "DoorHandle",
               duration: open,
               hand,
+              reach: 0.4,
             },
             { anchor: `${subject}:openDoor` },
           ),
@@ -307,29 +310,45 @@ function twoWheelRide(
     ...(bicycle
       ? { params: {
           wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
-          crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
+          crank: 0.12, stance: 0.16, saddleHeight: 0.62, seatAngle: 67, saddleWidth: 0.145,
           reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
           chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
         } }
-      : {}),
+      : kind === "motorcycle"
+        ? { params: {
+            seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2,
+            forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.18,
+          } }
+        : { params: {
+            model: "pcx125", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
+            forkRise: 0.2, forkBack: 0.3, footrestHeight: 0.275,
+          } }),
   };
-  const enter: SceneBuild.Action = bicycle
-    ? act("bikeTransfer", {
-        on: support.subject,
-        mode: "mount",
-        line: { x: 0, z: -0.6, heading: 0 },
-      })
-    : act("everydaySit", {
-        seat: seat(support.subject, seatName),
-        descent: 0.55,
-        forward: 0.35,
-        settle: 0.4,
-        hold: 0.25,
-      });
+  // Clear the pedal, floorboard or peg surface above the higher swing endpoint
+  // without driving the swinging sole into hip flexion limits.
+  const transferLift: number = 0.055;
+  const enter: SceneBuild.Action = act("bikeTransfer", {
+    on: support.subject,
+    mode: "mount",
+    line: { x: 0, z: -0.6, heading: 0 },
+    seat: seatName,
+    feet,
+    pivot: "left",
+    seconds: 2,
+    switchAt: 1,
+    lift: transferLift,
+  });
   const leave: SceneBuild.Action = act("bikeTransfer", {
     on: support.subject,
     mode: "dismount",
     line: { x: 0.26, z: 3.25, heading: 15 },
+    seat: seatName,
+    feet,
+    pivot: "left",
+    seconds: 2,
+    switchAt: 1,
+    lift: transferLift,
+    stance: { x: 0.43, z: 2.08, heading: 15 },
   });
   return scene(
     {
@@ -342,18 +361,27 @@ function twoWheelRide(
     },
     id,
     [
-      person("rider", "m1", bicycle ? 0.6 : 0.25, bicycle ? -0.2 : 0.2, 0, [
-        enter,
-        act("rideSeated", {
-          on: support.subject,
-          duration: 10,
-          seat: seatName,
-          hands: { left: "leftGrip", right: "rightGrip" },
-          feet,
-          ...(kind === "scooter" ? { placeFeet: true } : {}),
-        }),
-        ...(bicycle ? [leave] : []),
-      ]),
+      person(
+        "rider",
+        "m1",
+        bicycle ? 0.3 : kind === "motorcycle" ? 0.2 : 0.28,
+        bicycle ? -0.4 : kind === "motorcycle" ? -0.5 : -0.43,
+        0,
+        [
+          enter,
+          act("rideSeated", {
+            on: support.subject,
+            duration: 10,
+            seat: seatName,
+            posture: "seat",
+            share: 0,
+            hands: { left: "leftGrip", right: "rightGrip" },
+            approach: 0.4,
+            feet,
+          }),
+          ...(bicycle ? [leave] : []),
+        ],
+      ),
     ],
     [support],
   );
@@ -405,7 +433,9 @@ export const SCENES_VEHICLES: readonly IScene[] = [
         act("stand", { hold: 0.8 }),
       ]),
     ],
-    [object("cart", "createCart", "trolley", 0, 0)],
+    [object("cart", "createCart", "trolley", 0, 0, 0, 0, {
+      handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
+    })],
   ),
   twoWheelRide(
     "city",

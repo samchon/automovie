@@ -71,7 +71,7 @@ export function createCord(
       },
     ],
     physics: {
-      massPer: { metre: linearMass, part: "line", along: "y" },
+      massPer: { metre: linearMass, part: "line", along: "x" },
       material: "fabric",
     },
   };

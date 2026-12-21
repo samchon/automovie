@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
+  IAutoMovieConstructionParameter,
   IAutoMovieHumanBodyTree,
 } from "@automovie/interface";
 
@@ -12,12 +13,14 @@ import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-
  * @param host The subtree built so far.
  * @param fold The joined subtree and its fold.
  * @param limits The trace limits.
+ * @param parameter The coordinate along the closed intersection.
  * @returns The join node, metres.
  */
 export function humanBodyTreeJoin(
   host: IAutoMovieConstructionNode,
   fold: IAutoMovieHumanBodyTree.IFold,
   limits: IAutoMovieHumanBodyTree.ILimits,
+  parameter: IAutoMovieConstructionParameter = { type: "phase" },
 ): IAutoMovieConstructionJoin {
   const width: IAutoMovieConstructionJoin["partWidth"] = {
     type: "fold",
@@ -58,7 +61,7 @@ export function humanBodyTreeJoin(
               phase: fold.sourceSeed.host.phase,
             },
           },
-    parameter: { type: "phase" },
+    parameter,
     partWidth: width,
     hostWidth: width,
     continuity: "G2",

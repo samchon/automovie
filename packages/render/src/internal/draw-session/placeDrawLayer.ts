@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieSequenceDisplay,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
@@ -23,15 +22,21 @@ export async function placeDrawLayer(
   const { production } = scene;
   if (!production)
     throw new Error(`Subject "${name}" cannot place a shot without a production reader`);
-  const entry: IAutoMovieSequenceDisplay.IEntry | undefined = production.layout.entries[layer.entry];
-  if (entry?.type !== "play" || entry.play.shotId !== layer.shot)
+  const entryId = production.playId(layer.entry, layer.shot);
+  if (entryId === undefined)
     throw new Error(
       `Subject "${name}" has no sequence entry ${layer.entry} to place the shot "${layer.shot}" as`,
     );
-  if (seconds >= 0 && seconds <= production.duration &&
-    readProductionPicture(production, seconds).live === entry.entryId)
-    return scene.seek(seconds);
+  if (seconds >= 0 && seconds <= production.duration) {
+    const { live, picture } = readProductionPicture(production, seconds);
+    if (live === entryId) return scene.seek(seconds);
+    if (scene.seekShot && picture.type === "blend") {
+      const other = picture.outgoing.entryId === live ? picture.incoming : picture.outgoing;
+      if (other.entryId === entryId)
+        return scene.seekShot(layer.shot, other.view.shotSecond, seconds);
+    }
+  }
   if (scene.seekShot)
-    return scene.seekShot(layer.shot, readLayerTime(production, layer.entry, seconds), seconds);
+    return scene.seekShot(layer.shot, readLayerTime(production, entryId, seconds), seconds);
   throw new Error(`Subject "${name}" requires seekShot to place "${layer.shot}" outside its live span`);
 }

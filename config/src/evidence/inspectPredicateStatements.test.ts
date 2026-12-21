@@ -106,6 +106,7 @@ describe("predicate statements", () => {
       "packages/archetypes/predicate/models/internal/declareSeat.md": statement(seat, [
         ["models", "model-compiler-boundary", "The helper is not a model family."],
         ["models", "no-hidden-calculation", "The helper calculates nothing hidden."],
+        ["models", "feature-promise-test", "The internal helper has no public SDK model contract."],
       ]),
     }, "archetypes");
     assert.equal(analysis.report.exitCode, 2);
@@ -130,6 +131,7 @@ describe("predicate statements", () => {
       ...statements(),
       [document(PRIMITIVE)]: statement(PRIMITIVE, [
         ["primitives", "no-hidden-calculation", "Its call path reaches no moved or renamed calculation and only genuine compiler service."],
+        ["primitives", "feature-promise-test", "The wave primitive test checks the compiled pose and refusal through the public SDK."],
       ]),
     }, "motions");
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
@@ -144,10 +146,12 @@ describe("predicate statements", () => {
       [document(PRIMITIVE)]: statement(PRIMITIVE, [
         ["primitives", "motion-compiler-boundary", "The primitive declares the wave outcome."],
         ["primitives", "no-hidden-calculation", repeated],
+        ["primitives", "feature-promise-test", "The wave primitive suite checks compiled arm motion through the public SDK."],
       ]),
       [document(TEMPLATE)]: statement(TEMPLATE, [
         ["templates", "primitive-composition", "The template combines only primitives."],
         ["templates", "no-hidden-calculation", repeated],
+        ["templates", "feature-promise-test", "The wave template suite checks composed step order through the public SDK."],
       ]),
     }, "motions");
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
@@ -193,18 +197,22 @@ function statements(): Record<string, string> {
     [document(PRIMITIVE)]: statement(PRIMITIVE, [
       ["primitives", "motion-compiler-boundary", "The primitive declares only the wave outcome; the compiler computes the pose."],
       ["primitives", "no-hidden-calculation", "Its call path reaches no moved or renamed calculation and only genuine compiler service."],
+      ["primitives", "feature-promise-test", "The wave primitive test checks the compiled outcome, options and refusals through the public SDK."],
     ]),
     [document(TEMPLATE)]: statement(TEMPLATE, [
       ["templates", "primitive-composition", "The template combines only motion primitives."],
       ["templates", "no-hidden-calculation", "Its call path hides no old calculation behind a compiler or internal folder."],
+      ["templates", "feature-promise-test", "The wave template test checks step order, continuity and option effects through the public SDK."],
     ]),
     [document(MODEL)]: statement(MODEL, [
       ["models", "model-compiler-boundary", "The family declares its chair dimensions and lets the Model compiler build geometry."],
       ["models", "no-hidden-calculation", "Its call path keeps no moved or renamed helper calculation."],
+      ["models", "feature-promise-test", "The chair model test checks dimensions, refusals and shared model laws through the public SDK."],
     ]),
     [document(ENVIRONMENT)]: statement(ENVIRONMENT, [
       ["environments", "environment-compiler-boundary", "The function declares layout data and leaves layout calculation to the Environment compiler."],
       ["environments", "no-hidden-calculation", "Its call path keeps no hidden calculation in a compiler or internal folder."],
+      ["environments", "feature-promise-test", "The environment layout test checks placement, passages, support and refusals through the public SDK."],
     ]),
   };
 }

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeBall } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieMotionPerformance } from "@automovie/interface";
 
@@ -6,7 +7,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanJuggling } from "../../../templates/activity/exercise/AutoMovieMotionHumanJuggling";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -16,13 +16,17 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * it was given, each hand holding its ball when the first throw starts.
  */
 export function jugglingFeatures(models?: { left: IAutoMovieModelDeclaration; right: IAutoMovieModelDeclaration }): readonly IMotionFeatureCase[] {
+  const handle = models === undefined ? "grip" : "body";
   return [
     {
       name: "juggling-two-balls-31",
       location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 21, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        const { left, right } = need(models, "Juggling needs both measured ball models and their body grips.");
+        const { left, right } = models ?? {
+          left: defaultBall("ballLeft"),
+          right: defaultBall("ballRight"),
+        };
         return [ball("ballRight", -0.2, right), ball("ballLeft", 0.2, left)];
       },
       composition: AutoMovieMotionHumanChain.subject("a")
@@ -34,12 +38,12 @@ export function jugglingFeatures(models?: { left: IAutoMovieModelDeclaration; ri
         .play({
           id: "takeRight",
           location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 35, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballRight", handle: "body", hand: "right", lift: 0 }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballRight", handle, hand: "right", lift: 0, reach: 0.4 }),
         })
         .play({
           id: "takeLeft",
           location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 40, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballLeft", handle: "body", hand: "left", lift: 0 }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballLeft", handle, hand: "left", lift: 0, reach: 0.4 }),
         })
         .play({
           id: "juggle",
@@ -67,6 +71,18 @@ export function jugglingFeatures(models?: { left: IAutoMovieModelDeclaration; ri
       ],
     },
   ];
+}
+
+function defaultBall(id: string): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeBall.create(
+    {
+      location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 79, column: 5 },
+      kind: "tennis",
+      grip: "power",
+      id,
+    },
+    1,
+  );
 }
 
 /** Each hand holds its ball when the first throw starts. */

@@ -13,6 +13,74 @@ import type { IRig } from "./retainedRigs";
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const identity = { position: { x: 0, y: 0, z: 0 }, rotation };
 
+test("the displayed terminal material follows the fitted digit, including rotated seeks", () => {
+  const sites: IRig["sites"] = new Map([["indexTipRight", { bone: "rightIndexDistal",
+    frame: { position: { x: 0.02, y: 0, z: 0 }, rotation } }]]);
+  const actor: Reader.ISubject = {
+    id: "a", root: identity, motion: null, placement: null, bones: null, clinical: null,
+    frames: [{ type: "display-site", path: ["indexTipRight"], performer: "a",
+      world: { translation: identity.position, rotation, scale: { x: 1, y: 1, z: 1 } } }],
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [],
+    coverage: null, surfaces: [], bindings: [],
+  };
+  const plan = prepareRootTracks(actor, [], [], { start: 0, end: 2 }, [], { sites, human: true, parents: new Map() });
+  for (const filmSecond of [2, 0, 1, 2]) {
+    const sample = plan.sample({ filmSecond }, undefined, (_, owner) => ({
+      success: true, value: { ...owner, bones: K.indexResolvedBones([{
+        bone: "rightIndexDistal", localRotation: rotation, worldRotation: { x: 0, y: 1, z: 0, w: 0 },
+        worldPosition: { x: filmSecond, y: 0, z: 0 },
+      }]) },
+    }));
+    assert.equal(sample.subject.frames[0]!.world.translation.x, filmSecond - 0.02);
+  }
+});
+
+test("bounds-only seeks leave hull points unread and each narrow-phase reader owns its points", () => {
+  let reads = 0;
+  const actor: Reader.ISubject = {
+    id: "a", root: identity, motion: null, placement: null, bones: null, frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [],
+    coverage: null, surfaces: [], bindings: [],
+  };
+  const interval = { start: 0, end: 3 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "solid" }, environment: undefined,
+    performers: [], simulations: [], groupContacts: [], forces: [], props: [],
+    timing: { interval, actions: [], performers: ["a"], calls: [], events: [], cues: [], interactions: [], tracks: [] },
+  };
+  const points = [{ x: 0, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const plan = prepareRootTracks(actor, [{
+    entryId: "a", id: "h", frame: identity, partId: "tip", material: null, anchored: false,
+    bounds: { min: identity.position, max: { x: 1, y: 1, z: 1 } },
+    geometry: { kind: "hull", get points() { ++reads; return points; } },
+  }], [], interval);
+  const result = bindKinematicReader(snapshot, { shapes: ["a"] }, {
+    performers: [actor], plans: [plan], rigs: new Map(), pending: new Set(), simulations: [],
+    recording: false, domains: false, props: { declarations: [], sites: new Map() },
+  });
+  assert.ok(result.success);
+  const reader = result.value;
+  function read(filmSecond: number) {
+    const sample = reader.read({ filmSecond });
+    assert.ok(sample.success);
+    return sample.value.shapes[0]!;
+  }
+  reads = 0;
+  const first = read(2);
+  for (const t of [0, 1, 2, 0]) assert.equal(read(t).bounds.max.x, 1);
+  assert.equal(reads, 0);
+  const solid = first.geometry;
+  assert.ok(solid.kind === "hull");
+  solid.points[0]!.x = 99;
+  assert.equal(first.geometry, solid);
+  assert.equal(reads, 1);
+  const other = read(2).geometry;
+  assert.ok(other.kind === "hull");
+  assert.equal(other.points[0]!.x, 0);
+  assert.equal(reads, 2);
+});
+
 test("a retained release has exactly one rigid carrier before launch, including a cropped prop-only read", () => {
   const row: Reader.IAction = {
     performer: "a", action: "serve", program: "serve", role: null, overlay: null,

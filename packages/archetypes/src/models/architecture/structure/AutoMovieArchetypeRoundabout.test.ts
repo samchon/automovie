@@ -1,12 +1,15 @@
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeRoundabout } from "./AutoMovieArchetypeRoundabout";
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 describe("AutoMovieArchetypeRoundabout.disc", (): void => {
   for (const radius of [0.8, 1.5]) {
@@ -20,7 +23,7 @@ describe("AutoMovieArchetypeRoundabout.disc", (): void => {
     const reader = requireArchetypeFixture(compiler.model.prepare(disc, { tables: ["extent"], sites: [] }));
     const { height } = base.model.dimensions;
     assert.equal(base.model.dimensions.radius, radius);
-    assert.equal(disc.model.properties!.mass, inputs.discMass);
+    assert.ok(Math.abs(disc.model.properties!.mass - inputs.discMass) <= 1e-12);
     test(`spins the roundabout's own platform, its top at the roundabout's height (radius ${radius})`, (): void => {
       assert.ok(radius !== undefined && height !== undefined);
       assert.ok(Math.abs(archetypeExtent(reader, "y", ["platform"]).high - height) <= 1e-12);

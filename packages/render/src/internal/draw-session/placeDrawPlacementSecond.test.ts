@@ -5,6 +5,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { createDrawPlacement } from "./createDrawPlacement";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { placeDrawPlacementSecond } from "./placeDrawPlacementSecond";
@@ -26,6 +27,33 @@ function placement(journal: string[], reuses: boolean): IDrawPlacement {
 }
 
 const plain: IAutoMovieInspectionRequest = parseInspectionRequest((): undefined => undefined);
+
+test("one planned placement serves repeated guide passes until the edit changes", async () => {
+  let plans = 0;
+  const journal: string[] = [];
+  function edit(start: number) {
+    return new Proxy(createTestProduction([
+      { shot: "street", start, duration: 1, dissolve: 0.5 },
+      { shot: "door", duration: 1 },
+    ]), {
+      get(target, key) {
+        if (key === "plan") ++plans;
+        return Reflect.get(target, key);
+      },
+    });
+  }
+  const at = createDrawPlacement("hero", {
+    ...placement(journal, false).scene, production: edit(0),
+    seekShot: async (shot, local) => { journal.push(`${shot} ${local}`); },
+  }, { localClippingEnabled: false }, true);
+  for (const start of [0, 1]) {
+    if (start) at.scene.production = edit(start);
+    for (let pass = 0; pass < 4; ++pass)
+      await placeDrawPlacementSecond(at, plain, 1.125, undefined);
+  }
+  assert.deepEqual(journal, ["street 1.125", "street 2.125"]);
+  assert.equal(plans, 2);
+});
 
 test("binds each mark selection once and routes every sample to its own reporter", async (): Promise<void> => {
   const bound: boolean[] = [];

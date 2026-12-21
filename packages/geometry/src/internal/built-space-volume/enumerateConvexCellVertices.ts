@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBuiltSpaceObservationOperations } from "../../operations/AutoMovieGeometryBuiltSpaceObservationOperations";
+import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieConvexSpaceCell,
@@ -8,7 +8,6 @@ import type {
 import type { IPlane } from "./IPlane";
 import { unitPlane } from "./unitPlane";
 
-const OBSERVATION_EPSILON = AutoMovieGeometryBuiltSpaceObservationOperations.OBSERVATION_EPSILON;
 const add = AutoMovieGeometryVector3.add;
 const cross = AutoMovieGeometryVector3.cross;
 const dot = AutoMovieGeometryVector3.dot;

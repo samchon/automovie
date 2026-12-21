@@ -26,6 +26,9 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
     effector: { type: "hand" as const, side, surface: "indexTip" as const },
     mechanism: { type: "press" as const, travel: BUTTON_TRAVEL },
     grip: false,
+    reach: 0.35,
+    stroke: 0.15,
+    relax: 0.35,
   };
 }
 
@@ -149,7 +152,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
     ],
-    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180), fixed: true }],
+    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180, 0, { height: 0.425, mass: 14 }), fixed: true }],
   ),
   scene(
     {
@@ -178,7 +181,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       // A bar counter's top is about 0.3 m deeper than a kitchen counter's, so
       // its centre stands half that further off to keep its front edge
       // where it was before the receptionist.
-      object("counter", "createTable", "bar", 0, 0.68, 180),
+      object("counter", "createTable", "bar", 0, 0.68, 180, 0, { length: 1.8, mass: 79 }),
 
       // The keyboard's front faces local +Z; turning it toward the
       // receptionist makes its home-row layout face the approaching hands.
@@ -190,6 +193,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         0.36,
         180,
         RECEPTION_TOP,
+        { margin: 0.01 },
       ),
     ],
   ),
@@ -206,7 +210,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "changing-a-mug-grip",
     [
       person("gst", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
 
         // Both grips belong to the real mug. The shift takes the body's
         // round grip after pickUp has established the handle hold, over the
@@ -223,7 +227,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("look", lookAt(-0.18, 1.05, 0.3, 0.4)),
         act("walk", { to: to(1.2, -0.6), face: 90 }),
         act("look", lookAt(2.6, 1.6, -0.6, 0.5)),
-        act("rest", { left: "hip", hold: 0.8 }),
+        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("gestureNod", { count: 1 }),
         act("walk", { to: to(0, 0), face: 0 }),
         act("regrasp", {
@@ -238,7 +242,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gestureWave", { hand: "left", count: 1 }),
       ]),
     ],
-    counter("counter", "mug", "createDrinkware", "mug", 0, 0),
+    counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
+      wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+    }),
   ),
   scene(
     {
@@ -275,8 +281,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
       object("control", "createSwitch", "button", 0, 0.35, 180, 0, {
         height: CONTROL_HEIGHT,
         travel: CONTROL_TRAVEL,
+        size: 0.025,
+        width: 0.025,
+        mass: 0.075,
       }),
-      object("turnstile", "createGate", "turnstile", 1, 0.35),
+      object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
     ],
   ),
   scene(
@@ -298,7 +307,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       person("partner", "f1", 0, 2, 0, [
         act("look", lookAt(0, 1.5, 0, 0.4)),
         act("gestureNod", { count: 1 }),
-        act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),
         act("gestureWave", { hand: "left", count: 1 }),
         act("thumbsUp", { hand: "left" }),
@@ -357,6 +366,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, {
         height: CONTROL_HEIGHT,
         travel: CONTROL_TRAVEL,
+        size: 0.025,
+        width: 0.025,
+        mass: 0.075,
       }),
       ...counter("sample-counter", "sample", "createRemote", undefined, 0, 2),
     ],
@@ -374,7 +386,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "sorting-recycling",
     [
       person("volunteer", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "bottle", handle: "body", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bottle", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("throwObject", {
           prop: "bottle",
           side: "right",
@@ -387,7 +399,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           approach: OVERARM_APPROACH,
           recover: 0.4,
         }),
-        act("pickUp", { prop: "bottle2", handle: "body", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "bottle2", handle: "body", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act("throwObject", {
           prop: "bottle2",
           side: "left",
@@ -404,7 +416,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ]),
     ],
     [
-      ...counter("counter", "bottle", "createDrinkware", "waterBottle", 0, 0),
+      ...counter("counter", "bottle", "createDrinkware", "waterBottle", 0, 0, {
+        diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04,
+      }),
       object(
         "bottle2",
         "createDrinkware",
@@ -413,8 +427,14 @@ export const SCENES_HANDLING: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04 },
       ),
-      object("basket", "createCarryBasket", undefined, 0, 1),
+      object("basket", "createCarryBasket", undefined, 0, 1, 0, 0, {
+        mass: 0.8,
+        wall: 0.006,
+        grip: 0.02,
+        clearance: 0.06,
+      }),
     ],
   ),
 ];

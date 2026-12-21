@@ -17,6 +17,7 @@ import type {
 
 import { humanResultReason } from "../../result/humanResultReason";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
+import { humanEyelidRule } from "../eyelid/humanEyelidRule";
 import { humanHeadBackProfileAt } from "../head-back-profile/humanHeadBackProfileAt";
 import { humanHeadFrontSourceOf } from "../head-front-source/humanHeadFrontSourceOf";
 import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
@@ -221,12 +222,19 @@ export function humanHeadMassSourcePrepare(
     );
   }
   const jaw: number = support(m.gonion, plan.mandibularWidth);
-  const cheek: number = support(m.zygion, plan.faceWidth);
   const widths: [number, number][] = [
     [m.gonion[1], jaw],
-    [m.zygion[1], cheek],
     [g, plan.breadth / 2],
   ];
+  if (!plan.anteriorArch)
+    widths.splice(1, 0, [m.zygion[1], support(m.zygion, plan.faceWidth)]);
+  else if (plan.tragionFrame && plan.tragionFrame.halfBreadth > plan.breadth / 2) {
+    // A base wider than the vault needs a temporal hollow. Reflect the
+    // excess about the vault caliper, retaining the anterior arch inside.
+    widths.splice(1, 0, [m.zygion[1], Math.max(
+      plan.faceWidth, plan.breadth - plan.tragionFrame.halfBreadth,
+    )]);
+  }
   // Derived: tragion, like zygion, is a side reading at its own X.
   // Only the gonion-to-nasion band shares the invariant face shoulders.
   // Outside it the neck or the tape solve changes the very same section.
@@ -263,6 +271,26 @@ export function humanHeadMassSourcePrepare(
         )
     );
   }
+
+  // At nasion carry the orbital section through the seated eye plus
+  // its upper lid. The mouth-level tape's fullness cannot predict that
+  // depth. Keep the measured arch and base on the original quarters.
+  const prior = HUMAN_HEAD_PRIOR_PRIOR.face;
+  const n: number = plan.nasion;
+  const z: number = (plan.left.place + plan.right.place) / 2;
+  const x: number = m.nasion[0] -
+    (prior.eyeRecess + prior.marginForward - prior.radius) * plan.scale +
+    humanEyelidRule.upper;
+  const box = extentsAt(n);
+  box[1] = widthAt(n);
+  box[3] = box[1];
+  const start: number = plan.anteriorArch ? m.tragion[1] :
+    plan.tragionFrame?.measuredBreadth
+      ? Math.max(m.tragion[1], m.zygion[1])
+      : m.zygion[1];
+  const orbital: number = start < n
+    ? humanHeadSectionConstraintsFrontal(box, vault, x - axis.at(n).origin[0], z)
+    : face;
 
   // Every layer's plane and the outlines' values there, so each outline
   // follows P, B and L at the layers' spacing: knots at the sites alone let
@@ -364,8 +392,9 @@ export function humanHeadMassSourcePrepare(
       plan.frontalWidth,
     );
 
-    // The quarters' fullness: the vault's shoulder, the face's in front
-    // under the nasion, returning to the vault's over the forehead.
+    // Return the front quarters to the vault over the complete forehead.
+    // Ending this transition at the first vault station makes a shelf
+    // immediately above the frontotemporale on broad cranial sections.
     function flatAt(value: number): IAutoMovieViewPart.IOutline {
       return {
         knots: [
@@ -391,10 +420,10 @@ export function humanHeadMassSourcePrepare(
               },
             ]),
         { site: "gonion", station: m.gonion[1], value: face - vault },
-        { site: "zygion", station: m.zygion[1], value: face - vault },
-        { site: "nasion", station: plan.nasion, value: face - vault },
+        { site: "arch", station: start, value: face - vault },
+        { site: "nasion", station: n, value: orbital - vault },
         { site: "frontotemporale", station: g, value: frontal - cranial },
-        { site: "vault.lower", station: g + 0.35 * top, value: 0 },
+        { site: "vault.upper", station: g + 0.7 * top, value: 0 },
         { site: knotted[knotted.length - 1]![0], station: last, value: 0 },
       ]
         .filter(

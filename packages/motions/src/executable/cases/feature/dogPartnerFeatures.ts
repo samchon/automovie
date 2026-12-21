@@ -5,7 +5,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import type { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 interface IDogPartnerStage {
   gap?: number;
@@ -17,8 +16,8 @@ interface IDogPartnerStage {
  * lays the right palm on the named site as the hand arrives.
  */
 export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMotionFeatureCase[] {
-  const gap = need(stage.gap, "scene-dog-partner-touch needs authored approach gap in metres.");
-  const pat = need(stage.pat, "scene-dog-partner-touch needs authored patSurface timing and clearance.");
+  const gap = stage.gap ?? 0.5;
+  const pat = stage.pat ?? DEFAULT_PAT;
   return [
     {
       name: "scene-dog-partner-touch",
@@ -28,11 +27,14 @@ export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMoti
         AutoMovieMotionHumanObject.prop({
           id: "dog",
           location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 21, column: 11 },
-          subject: AutoMovieArchetypeDog.create({
+          subject: AutoMovieArchetypeDog.create(
+            {
               location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 23, column: 15 },
               mass: AutoMovieArchetypeDog.REFERENCE.mass,
               collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
-            }),
+            },
+            1,
+          ),
           // Two metres ahead, facing the partner.
           frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
         }),
@@ -77,4 +79,17 @@ const ARRIVED: IMotionFeatureCase.IEvent = {
   subject: "a",
   event: "ready",
   action: "touch",
+};
+
+const DEFAULT_PAT: NonNullable<IDogPartnerStage["pat"]> = {
+  hand: "right",
+  above: {
+    type: "offset",
+    of: { type: "site", entity: "dog", site: "lead" },
+    axes: "world",
+    transform: { position: { x: 0, y: 0.08, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  },
+  count: 2,
+  cycleSeconds: 0.4,
+  hold: 0.3,
 };

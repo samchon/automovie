@@ -35,7 +35,7 @@ test("the load follows the walk until both hands release it on the table", () =>
   };
   const plays = [
     Carry.liftTwoHand({ ...row, height: 1 }), Carry.carryTray(row), Carry.carryBox(row),
-    Carry.setDownTwoHand({ ...row, on }), Carry.carryHang(hanging),
+    Carry.setDownTwoHand({ ...row, on, setback: 0.03, retreat: 0.06 }), Carry.carryHang(hanging),
     Carry.walkWithLoad({ ...hanging, route }),
   ];
   for (const action of humanPerformer(location, "porter", plays).actions) {
@@ -52,5 +52,7 @@ test("the load follows the walk until both hands release it on the table", () =>
   const place = plays[3]?.binding?.groups?.load?.[0];
   assert.ok(place?.type === "custodyPlace");
   assert.deepEqual(place.props.target, { type: "rest", on });
+  assert.equal(place.props.setback, 0.03);
+  assert.equal(place.props.retreat, 0.06);
   assert.equal(place.props.support?.end, place.props.time);
 });

@@ -30,6 +30,7 @@ export function curlPowerDigit(
   wrist: Frame,
   distance: Physics.SegmentDistance,
   step: number,
+  oppose: boolean | "clasp" = false,
 ): Pick<Motion.IPowerDigit, "joints" | "gap"> | null {
   const chain: IAutoMovieSkeleton = {
     id,
@@ -65,6 +66,19 @@ export function curlPowerDigit(
 
   for (const [i, link] of links.entries()) {
     const joint = joints[i]!;
+    // A partner's palm occupies the flat thumb path. Open the basal
+    // joint across the web and curl the two remaining phalanges from
+    // that pose. The final distance still measures the entire thumb.
+    if (oppose && i === 0) {
+      const limits = Rom.readJointRomConstraint(link.record.bone, link.record.constraint);
+      // A reciprocal clasp needs both webs open. Flex the first ray
+      // in opposition and turn it away from the partner's thumb.
+      joints[i] = link.clamp({ ...joint,
+        flexion: (oppose === "clasp" ? limits?.flexion?.max : limits?.flexion?.min) ?? 0,
+        abduction: limits?.abduction?.max ?? 0,
+        twist: oppose === "clasp" ? limits?.twist?.min ?? 0 : 0 });
+      continue;
+    }
     const limit: number = link.maximum;
     reach = 0;
     let open: number = read(i, true);
@@ -89,11 +103,16 @@ export function curlPowerDigit(
       const high: number = trial > low ? Math.min(limit, trial) : Math3.adjacentFloat64(low, true);
       const next: number = gap(high);
       if (!(Math.abs(next) < Infinity)) return null;
+      // A tangency can round to opposite sides in wrist and full-body FK.
+      // Keep half the angular resolution for the bracket and the other
+      // half for clearance on its open side. Never move an embedded start.
+      const resolution = Rom.ROM_TOLERANCE / 2;
       if (next <= 0) {
-        joint.flexion = Math3.bracketedCrossing({
+        const bracket = Math3.bracketedCrossing({
           f: gap, past: (value: number) => value <= 0, low, high,
-          known: { low: open, high: next }, tolerance: Rom.ROM_TOLERANCE,
-        }).low;
+          known: { low: open, high: next }, tolerance: resolution,
+        });
+        joint.flexion = Math.max(0, bracket.low - resolution);
         break;
       }
       open = next;
@@ -107,8 +126,8 @@ export function curlPowerDigit(
   if (!(Math.abs(gap) < Infinity)) return null;
   return {
     gap,
-    joints: joints.map(({ bone, flexion }, i) => ({
-      bone, flexion: flexion!, abduction: 0, twist: 0, maximum: links[i]!.maximum,
+    joints: joints.map(({ bone, flexion, abduction, twist }, i) => ({
+      bone, flexion: flexion!, abduction: abduction!, twist: twist!, maximum: links[i]!.maximum,
     })),
   };
 }

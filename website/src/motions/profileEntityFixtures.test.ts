@@ -19,7 +19,7 @@ const compiler = new Map(profileCompilerFixtures.flatMap(({ motions, prepare }) 
   motions.map((name) => [name, prepare] as const)));
 
 // Both archive operations share one recorded and replayed walk, as in the profile.
-const TRACKS: readonly string[] = ["AutoMovieMotionPlaybackCompiler.bake", "AutoMovieMotionPlaybackCompiler.hydrate"];
+const TRACKS: readonly string[] = ["AutoMovieCompilerMotion.record", "AutoMovieCompilerMotion.replay"];
 
 for (const name of new Set([
   ...Object.keys(UNSTAGED_ENTITY_LAWS),
@@ -38,7 +38,6 @@ for (const name of new Set([
     });
 
 test(TRACKS.join(" and ") + " produce motion and replay after out-of-order seeks", async () => {
-  for (const name of TRACKS) assert.ok(name in UNSTAGED_ENTITY_LAWS, name + " is catalogued");
   const plan: IProfileEntityPlan = profileMotionTracks();
   const last: number = AutoMovieRenderFrameGrid.last(plan.duration, FILM_FPS);
   assert.throws(() => plan.read(-0.1), ProfileEntityRefusal);

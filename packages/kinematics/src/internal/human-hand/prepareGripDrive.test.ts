@@ -85,6 +85,28 @@ test("a crank carries the grip around its axle without rolling the wrist", () =>
   }
 });
 
+test("a fingertip follows a button inward without claiming a grip or bearing weight", () => {
+  const button: IGoalContext = {
+    ...context, rigs: new Map([["a", { ...rig, sites: new Map([["indexTipRight", { bone: "rightHand", frame }]]) }]]),
+    props: {
+      ...context.props, carrier: () => frame, drives: {
+        ...context.props.drives!,
+        pose: (_id, instant) => ({ root: frame, links: {}, travels: { edge: (instant.filmSecond - 1) / 256 } }),
+      },
+    },
+  };
+  const result = prepareGripDrive(button, new Map(), row, { ...grip,
+    effector: { ...grip.effector, surface: "indexTip" }, mechanism: { type: "press" } });
+  assert.ok(result.success);
+  assert.equal(result.value.contacts[0]?.kind, "bear");
+  assert.equal(result.value.contacts[0]?.load, 0);
+  for (const filmSecond of [2, 1, 2.5, 1.5]) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.equal(goal.value.point.y, filmSecond === 1 ? 0 : -(filmSecond - 1) / 256);
+  }
+});
+
 test("a free slide uses the rotated target axis and has no model stop", () => {
   const target = { type: "world", transform: { ...frame, rotation: { ...zero, z: 1, w: 0 } } } as const;
   const slide = prepareGripDrive(context, new Map(), row, {
@@ -125,4 +147,32 @@ test("a slider's wrist follows the entered coordinate once in the joint's local 
     assert.ok(goal.success && goal.value);
     assert.equal(goal.value.point.x, offset.x - coordinate);
   }
+});
+
+test("a supplied slider riding its own link already includes the travel and needs no second pose", () => {
+  let reads = 0;
+  const slider: IGoalContext = {
+    ...context, props: {
+      ...context.props,
+      participants: new Map([["book", { subject: "book", frame, points: {}, affordances: [{
+        id: "edge", kind: "slider", rides: "edge", extent: null, travel: 0.5,
+        frame: { translation: zero, rotation: frame.rotation, scale: { x: 1, y: 1, z: 1 } },
+      }] }]]),
+      drives: { ...context.props.drives!, pose: () => assert.fail("the moving link already applied the slide") },
+      carrier(_id, name, instant) {
+        assert.equal(name, "edge");
+        ++reads;
+        return { ...frame, position: { ...zero, z: (instant.filmSecond - 1) / 4 } };
+      },
+    },
+  };
+  const result = prepareGripDrive(slider, new Map(), row, { ...grip, mechanism: { type: "slide", travel: 0.5 } });
+  assert.ok(result.success);
+  const before = reads;
+  for (const filmSecond of [2, 1, 2]) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.deepEqual(goal.value.point, { x: -offset.x, y: 0, z: (filmSecond - 1) / 4 });
+  }
+  assert.equal(reads - before, 3);
 });

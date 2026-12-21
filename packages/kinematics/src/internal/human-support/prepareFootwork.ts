@@ -1,5 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -18,10 +20,12 @@ import type {
 import { poseCurve } from "../human-action/poseCurve";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFootContact } from "./prepareFootContact";
+import { prepareForefoot } from "./prepareForefoot";
 import { footBend } from "./footBend";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import type { ISupportInput } from "./ISupportInput";
+import type { IBearingCourse } from "./IBearingCourse";
 import type { ISupportTrack } from "./ISupportTrack";
 import { sameAttitude } from "./sameAttitude";
 import { supportLength } from "./supportLength";
@@ -39,6 +43,7 @@ export function prepareFootwork(
   input: ISupportInput,
   props: Omit<Base.IFootwork<string>, "phases">,
   operation?: Extract<IHumanAction.Part, { type: "footPlant" | "footSlide" | "stepShuffle" }>,
+  course?: IBearingCourse,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, bones, root, rig, times } = input;
   const shuffle = operation?.type === "stepShuffle";
@@ -57,6 +62,7 @@ export function prepareFootwork(
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const world = Rigid.prepareCompose(root);
   const contacts: Reader.IContact[] = [];
+  const pivots: { side: Side; start: number; end: number; apply: NonNullable<ReturnType<typeof prepareForefoot>> }[] = [];
   const footfalls: Reader.IFootfall[] = [];
   const knots = new Set([start, end]);
   const opening: number = start;
@@ -103,7 +109,8 @@ export function prepareFootwork(
       get frame() { return current; },
       get highest() { return single?.props.side === side && contact ? contact.highest : highest; },
       get lowest() { return single?.props.side === side && contact ? contact.lowest : lowest; },
-      move(step: IStep, target: Frame, next: Reader.IContact["support"], lift: number) {
+      move(step: IStep, target: Frame, next: Reader.IContact["support"], lift: number, toe?: Vector) {
+        if (toe) socket = toe;
         hold(step.start);
         steps.push(step);
         highest = Math.max(highest, current.position.y + lift, target.position.y);
@@ -118,6 +125,8 @@ export function prepareFootwork(
   const a = leg("left"), b = leg("right");
   if (!a || !b) return fail("steps", "Both leg chains must be measured.", "reference");
   const legs = { left: a, right: b };
+  const middle = V.scale(V.add(a.initial.position, b.initial.position), 0.5);
+  const offset = V.subtract(root.position, middle);
   if (single) {
     const result = prepareFootContact(input, single, legs[single.props.side].initial, start, end);
     if (!result.success) return result;
@@ -126,7 +135,9 @@ export function prepareFootwork(
     for (const knot of contact.knots) knots.add(knot);
   }
   let last = start;
-  let open: readonly [Vector, Vector] | undefined;
+  let transfer = start;
+  const controls: [Vector, Vector][] = [];
+  let open = false;
   let clearance: number | undefined;
   for (const [index, step] of props.steps.entries()) {
     const { side, stay, slide, point = "ball" } = step;
@@ -139,7 +150,16 @@ export function prepareFootwork(
     // A following drag starts and ends no earlier than its leader. With
     // identical monotone easing, relative travel is bounded by one stride.
     // Include this fully open stance even if the two swings overlap.
-    if (drag && leave < last && !open) open = [a.frame.position, b.frame.position];
+    if (drag && leave < last && !open) {
+      controls.push([a.frame.position, b.frame.position]);
+      open = true;
+    }
+    // Heel rise accompanies the opposite foot's transfer. Waiting
+    // until it lands compresses the weight shift into double support.
+    const opposite = index > 0 && props.steps[index - 1]!.side !== side;
+    const loaded = opposite ? transfer : last;
+    const raised = opposite ? last : leave;
+    transfer = leave;
     last = touch;
     const site = point + (side === "left" ? "Left" : "Right");
     const socket = supportSocket(rig, bones, `${side}Foot`, site);
@@ -151,12 +171,18 @@ export function prepareFootwork(
       if (!(stay >= 0 && stay <= Number.MAX_VALUE)) return fail("steps", "Invalid stay radius.", "range", index);
       if (V.distance(from, target.frame.position) <= stay) continue;
     }
-    if (step.forefoot) return fail("steps", "A heel rise needs a measured pivot path.", "service", index);
-    const { frame } = target;
+    // A retained ground plane is exact. A projected height read from the
+    // entered sole can differ by FK roundoff, especially in a crouch.
+    const previous = input.entry.find((c) => c.part === side + "Foot")?.support;
+    const height = previous?.kind === "ground" ? previous.frame?.position.y ?? previous.height : root.position.y;
+    const sameFloor = height !== undefined && target.support.kind === "ground" &&
+      Math.abs(target.frame.position.y - height) <= 128 * Number.EPSILON * Math.max(1, Math.abs(height));
+    const frame = sameFloor ? { ...target.frame, position: { ...target.frame.position, y: height } } : target.frame;
     const rotation = step.kept ? foot.initial.rotation :
       Q.multiply(Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 }), Q.inverse(socket.rotation));
     const next = { rotation, position: V.subtract(frame.position, Q.rotateVector(rotation, socket.position)) };
-    if (frame.rotation.x || frame.rotation.z || (frame.position.y !== root.position.y && !(step.kept && frame.position.y === from.y)) ||
+    const level = sameFloor || frame.position.y === root.position.y || (step.kept && frame.position.y === from.y);
+    if (frame.rotation.x || frame.rotation.z || !level ||
         (slide && (next.position.y !== foot.frame.position.y || !sameAttitude(rotation, foot.frame.rotation))))
       return fail("steps", "Only level contacts and fixed-attitude slides are supported.", "service", index);
     if (!slide && clearance === undefined) {
@@ -170,10 +196,45 @@ export function prepareFootwork(
       if (!(clearance > 0 && clearance <= Number.MAX_VALUE)) return fail("lift", "Invalid swing height.", "range");
     }
     const lift = slide ? 0 : clearance!;
-    const swing = supportSwing(foot.frame, next, leave, touch, lift);
+    // A tandem step passes the planted ankle at the entered stance width.
+    // The control points put the lateral transfer before the forward
+    // crossing, then reverse the order on approach to the next plant.
+    let pass: { before: Vector; apex: Vector; after: Vector } | undefined;
+    if (platform && !slide && rig.human) {
+      const other = side === "left" ? b : a;
+      const across = Q.rotateVector(root.rotation, { x: 1, y: 0, z: 0 });
+      const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
+      const width = V.dot(V.subtract(foot.initial.position, other.initial.position), across);
+      const startPoint = V.subtract(foot.frame.position, other.frame.position);
+      const endPoint = V.subtract(next.position, other.frame.position);
+      if (V.dot(startPoint, forward) <= 0 && V.dot(endPoint, forward) >= 0 &&
+          Math.abs(V.dot(endPoint, across)) < Math.abs(width)) {
+        const apex = V.addScaled(other.frame.position, across, width);
+        const before = V.addScaled(apex, forward, V.dot(startPoint, forward));
+        const after = V.addScaled(apex, forward, V.dot(endPoint, forward));
+        pass = { before, apex, after };
+        for (const control of [before, after])
+          controls.push(side === "left" ? [control, other.frame.position] : [other.frame.position, control]);
+      }
+    }
+    const swing = supportSwing(foot.frame, next, leave, touch, lift, undefined, pass,
+      !!rig.human && !operation && !platform && !course && !slide);
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
+    let toe: Vector | undefined;
+    if (step.forefoot) {
+      const following = props.steps[index + 1];
+      const settle = following ? following.leave === undefined ? touch : times.get(following.leave) : end;
+      toe = supportSocket(rig, bones, `${side}Foot`, side === "left" ? "toeLeft" : "toeRight")?.position;
+      const pivot = toe && settle !== undefined && !slide && !operation && !platform && !course &&
+        (pivots.at(-1)?.end ?? start) <= loaded &&
+        !props.weight?.length && !props.sink?.length &&
+        prepareForefoot(foot, side === "left" ? b : a, toe, next, loaded, raised, leave, touch, settle, offset, lift);
+      if (!pivot || settle === undefined)
+        return fail("steps", "A heel rise requires a measured trailing toe, stance and settling time.", "parameter", index);
+      pivots.push({ side, start: loaded, end: settle, apply: pivot });
+    }
     foot.move({ start: leave, end: touch, swing, socket: socket.position }, next,
-      platform?.support ?? target.support, lift);
+      platform?.support ?? (sameFloor ? { kind: "ground", frame } : target.support), lift, toe);
     if (shuffle && slide) contacts.push({ performer, action, part: `${side}Foot`, start: leave,
       end: touch, kind: "bear", counterpart: null, socket: { type: "point", point: socket.position },
       support: { kind: "ground", height: root.position.y } });
@@ -224,30 +285,83 @@ export function prepareFootwork(
     knots.add(t);
     last = t;
   }
-  function curve(values: Map<number, number>) {
-    return poseCurve([...values].sort(([x], [y]) => x - y).map(([second, value]) => ({ second, value, stop: true })));
+  const rates = new Map<number, Vector>();
+  let yaw: ReturnType<typeof poseCurve> | undefined;
+  let turnBound: number = 0;
+  if (course) {
+    const guide = new Set([end, ...course.knots]);
+    for (const step of props.steps) {
+      if (step.leave !== undefined) guide.add(times.get(step.leave)!);
+      guide.add(times.get(step.time)!);
+    }
+    const entry = course.at(course.start);
+    const inverse = Q.inverse(entry.rotation);
+    const angles = new Map<number, number>([[start, 0]]);
+    let heading: number = 0;
+    for (const second of course.knots) {
+      const turn = Q.multiply(course.at(second).rotation, inverse);
+      const direction = Q.rotateVector(turn, { x: 0, y: 0, z: 1 });
+      const angle = V.heading(direction);
+      if (!Number.isFinite(angle) || Q.rotateVector(turn, { x: 0, y: 1, z: 0 }).y <
+          Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD))
+        return fail("steps", "The course must rotate about the vertical.", "service");
+      heading = angle + 360 * Math.round((heading - angle) / 360);
+      angles.set(second, heading);
+    }
+    yaw = curve(angles);
+    const width = Math.max(Math.hypot(a.hip.x, a.hip.z), Math.hypot(b.hip.x, b.hip.z));
+    turnBound = 2 * width * Math.sin(Math.min(180, yaw.extent) * Q.DEG2RAD / 2);
+    function aim(second: number): Vector | undefined {
+      const origin = course!.anchor(course!.at(second));
+      if (!origin) return undefined;
+      const left = a!.at(second, false).frame.position, right = b!.at(second, false).frame.position;
+      const center = V.add(offset, V.scale(V.add(left, right), 0.5));
+      return { ...V.subtract(origin, center), y: 0 };
+    }
+    for (const second of guide) {
+      const shift = aim(second);
+      if (!shift) return fail("steps", "The upper arm cannot reach the course.", "reach");
+      shifts.set(second, shift);
+      shiftBound = Math.max(shiftBound, V.length(shift));
+      knots.add(second);
+    }
+    for (const { start, end } of course.transfers) {
+      const mid = start + (end - start) / 2;
+      const shift = aim(mid);
+      if (!shift) return fail("steps", "The arm cannot follow the lifted support.", "reach");
+      // Horizontal swing progress is smoothstep. Its midpoint derivative
+      // is 3/2, while the vertical derivative there vanishes.
+      const delta = V.subtract(shifts.get(end)!, shifts.get(start)!);
+      rates.set(mid, V.scale(delta, 1.5 / (end - start)));
+      shifts.set(mid, shift);
+      shiftBound = Math.max(shiftBound, V.length(shift) + V.length(delta) / 4);
+      knots.add(mid);
+    }
+  }
+  function curve(values: Map<number, number>, axis?: "x" | "z") {
+    return poseCurve([...values].sort(([x], [y]) => x - y).map(([second, value]) =>
+      ({ second, value, stop: true, velocity: axis && rates.get(second)?.[axis] })));
   }
   const sink = curve(depths);
-  const x = curve(new Map([...shifts].map(([t, p]) => [t, p.x])));
-  const z = curve(new Map([...shifts].map(([t, p]) => [t, p.z])));
+  const x = curve(new Map([...shifts].map(([t, p]) => [t, p.x])), "x");
+  const z = curve(new Map([...shifts].map(([t, p]) => [t, p.z])), "z");
   if (!(x.speed + z.speed + sink.speed <= Number.MAX_VALUE))
     return fail("sink", "Unrepresentable pelvis velocity.", "range");
   // IHMC 4d2cfccb1e23 MovingMidFootZUpGroundFrame.java:47-84 and
   // MovingMidFootZUpGroundFrameTest.java:37-137. Follow the ankle midpoint
-  // displacement. The horizontal distance is convex along each swing chord.
-  const middle = V.scale(V.add(a.initial.position, b.initial.position), 0.5);
-  const offset = V.subtract(root.position, middle);
+  // displacement. Each quadratic lies in its control triangle, so include
+  // its off-curve vertices in the convex horizontal reach bound.
   const ordered = [...knots].sort((p, q) => p - q);
   let dropBound = sinkBound;
-  for (let i = 0; i < ordered.length + Number(!!open); ++i) {
+  for (let i = 0; i < ordered.length + controls.length; ++i) {
     const t = ordered[i];
-    const p = t === undefined ? open![0] : a.at(t, false).frame.position;
-    const q = t === undefined ? open![1] : b.at(t, false).frame.position;
+    const p = t === undefined ? controls[i - ordered.length]![0] : a.at(t, false).frame.position;
+    const q = t === undefined ? controls[i - ordered.length]![1] : b.at(t, false).frame.position;
     const centre = V.add(offset, V.scale(V.add(p, q), 0.5));
     for (const chain of [a, b]) {
       const ankle = chain === a ? p : q;
       const hip = V.add(centre, chain.hip);
-      const ratio = (Math.hypot(hip.x - ankle.x, hip.z - ankle.z) + shiftBound) / chain.reach;
+      const ratio = (Math.hypot(hip.x - ankle.x, hip.z - ankle.z) + shiftBound + turnBound) / chain.reach;
       if (!(ratio < 1)) return fail("steps", "The horizontal step exceeds the reach bound.", "reach");
       const depth = chain.reach * Math.sqrt((1 - ratio) * (1 + ratio));
       dropBound = Math.max(dropBound, root.position.y + chain.hip.y - chain.lowest - depth);
@@ -256,6 +370,7 @@ export function prepareFootwork(
   for (const chain of [a, b])
     if (!(root.position.y + chain.hip.y - chain.highest - dropBound > chain.inner))
       return fail("lift", "Pelvis and swing exceed the folded reach bound.", "reach");
+  const turnAround = yaw && Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function at(second: number, left: boolean): ITravelPose {
     const l = a!.at(second, left), r = b!.at(second, left);
     const dx = x.at(second, left), dz = z.at(second, left), dy = sink.at(second, left);
@@ -267,22 +382,38 @@ export function prepareFootwork(
     velocity.x += dx.rate;
     velocity.z += dz.rate;
     velocity.y = -dy.rate;
+    const angle = yaw?.at(second, left);
+    const turn = angle && turnAround?.(angle.value);
+    const spin = angle ? { x: 0, y: angle.rate * Q.DEG2RAD, z: 0 } : zero;
+    const leftHip = turn ? Q.rotateVector(turn, a!.hip) : a!.hip;
+    const rightHip = turn ? Q.rotateVector(turn, b!.hip) : b!.hip;
     let kink = false;
     // ozz-animation 744eb9d99f60 samples/foot_ik/sample_foot_ik.cc:257-286.
     // Intersect the vertical through each hip with its ankle reach sphere.
     for (const chain of [legs.left, legs.right]) {
       const foot = chain === legs.left ? l : r;
-      const d = V.subtract(V.add(position, chain.hip), foot.frame.position);
+      const hip = chain === legs.left ? leftHip : rightHip;
+      const d = V.subtract(V.add(position, hip), foot.frame.position);
       const ratio = Math.hypot(d.x, d.z) / chain.reach;
       const h = chain.reach * Math.sqrt((1 - ratio) * (1 + ratio));
       const ceiling = foot.frame.position.y + h - chain.hip.y;
-      const rate = foot.velocity.y - (d.x * (velocity.x - foot.velocity.x) + d.z * (velocity.z - foot.velocity.z)) / h;
+      const rate = foot.velocity.y - (d.x * (velocity.x + spin.y * hip.z - foot.velocity.x) +
+        d.z * (velocity.z - spin.y * hip.x - foot.velocity.z)) / h;
       if (ceiling < position.y) {
         position.y = ceiling;
         velocity.y = rate;
         kink = false;
       } else if (ceiling === position.y && velocity.y !== rate) kink = true;
     }
+    let low = 0, high = pivots.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (pivots[mid]!.end <= second) low = mid + 1;
+      else high = mid;
+    }
+    const pivot = pivots[low];
+    const rising = pivot && second >= pivot.start ? pivot.side : undefined;
+    if (rising) pivot!.apply(second, rising === "left" ? l : r, rising === "left" ? r : l, position, velocity);
     function goal(side: Side): IAutoMovieHumanLimbGoal {
       const foot = side === "left" ? l : r;
       // At entry even a straight knee already has a known clinical pose.
@@ -290,13 +421,31 @@ export function prepareFootwork(
         point: legs[side].initial.position, rotation: legs[side].initial.rotation, reach: "exact",
         planted: foot.planted, contact: foot.contact, bend: legs[side].knee,
       };
-      return { point: foot.frame.position, rotation: foot.frame.rotation, reach: "exact",
-        planted: foot.planted, contact: foot.contact, bend: rig.human
-          ? footBend(V.add(position, legs[side].hip), foot.frame, legs[side].thigh, legs[side].shin, V.add(position, legs[side].pole))
-          : V.add(position, legs[side].pole) };
+      const pole = V.add(position, turn ? Q.rotateVector(turn, legs[side].pole) : legs[side].pole);
+      const { thigh, shin } = legs[side];
+      const hip = V.add(position, side === "left" ? leftHip : rightHip);
+      const bend = rig.human ? footBend(hip, foot.frame, thigh, shin, pole) : pole;
+      let rotation = foot.frame.rotation;
+      if (rig.human && !operation && !platform && !course && !foot.planted && side !== rising) {
+        // Same ankle cosine law as prepareTravelLeg, projected into
+        // the actual knee plane. Pitch about the lateral axis leaves
+        // footBend's zero-twist constraint unchanged.
+        const d = V.subtract(hip, foot.frame.position);
+        const length = V.length(d);
+        const cosine = Math.min(1, Math.max(-1, (length * length + (shin - thigh) * (shin + thigh)) /
+          (2 * length * shin)));
+        const shank = V.addScaled(V.scale(d, cosine / length), V.normalize(V.subtract(bend, hip)),
+          Math.sqrt((1 - cosine) * (1 + cosine)));
+        const local = Q.rotateVector(Q.inverse(rotation), shank);
+        const pitch = Math.atan2(local.z, local.y) / Q.DEG2RAD - Rom.ANKLE_DORSIFLEXION.unloaded;
+        if (pitch > 0) rotation = Q.multiply(rotation, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitch));
+      }
+      return { point: foot.frame.position, rotation, reach: "exact",
+        planted: foot.planted, contact: foot.contact, bend };
     }
-    return { root: shuffle && second <= opening ? root : { position, rotation: root.rotation }, velocity: kink ? null : velocity,
-      angularVelocity: zero, joints: [], limbs: { leftLeg: goal("left"), rightLeg: goal("right") } };
+    return { root: shuffle && second <= opening ? root :
+      { position, rotation: turn ? Q.multiply(turn, root.rotation) : root.rotation }, velocity: kink ? null : velocity,
+      angularVelocity: spin, joints: [], limbs: { leftLeg: goal("left"), rightLeg: goal("right") } };
   }
   return { success: true, value: { contacts, knots: ordered, footfalls, at } };
 }

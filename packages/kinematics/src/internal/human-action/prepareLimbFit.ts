@@ -32,6 +32,7 @@ import type {
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
+import { prepareArmSwivel } from "./prepareArmSwivel";
 
 interface IFit {
   readonly pose: IAutoMoviePose;
@@ -101,7 +102,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const constants = Plant.prepareChainConstants(source);
     const anchor = constants?.parent;
     const place = constants && anchor ? Plant.preparePlaceChainPlant(constants) : null;
-    return { source, anchor, place };
+    return { source, anchor, place, search: prepareArmSwivel() };
   }
   let armRig: ReturnType<typeof prepareArm> | undefined;
   return function fit(
@@ -122,8 +123,9 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       axis: Q.rotateVector(Q.multiply(start.worldRotation, second.rest.rotation), b.axis),
       branch: 1 as const, minimum: -Math.PI, maximum: Math.PI,
     } : undefined;
-    const solver = prepareLimbIK(V.subtract(middle.worldPosition, origin),
-      V.subtract(finish.worldPosition, middle.worldPosition), hinge);
+    const firstLink = V.subtract(middle.worldPosition, origin);
+    const secondLink = V.subtract(finish.worldPosition, middle.worldPosition);
+    const solver = prepareLimbIK(firstLink, secondLink, hinge);
     const point = local(goal.point);
     // At a reach boundary the entered wrist and elbow may already be
     // the exact requested frames. A straight limb has no unique bend
@@ -131,13 +133,19 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     // still admitting joint ranges and measuring every material point.
     const world = Rigid.preparePoint(root);
     const current = solver.success && V.equals(goal.point, world(finish.worldPosition)) &&
-      V.equals(goal.bend, world(middle.worldPosition)) && (!goal.rotation ||
-        sameTurn(goal.rotation, Q.multiply(root.rotation, finish.worldRotation)));
+      (!goal.rotation || sameTurn(goal.rotation, Q.multiply(root.rotation, finish.worldRotation))) &&
+      (V.equals(goal.bend, world(middle.worldPosition)) ||
+        // At full extension a pole cannot displace the middle joint.
+        // Retain the exact effector attitude instead of reconstructing
+        // a singular rotation and introducing twist on locked axes.
+        (goal.rotation && Number.isFinite(V.length(goal.bend)) &&
+          V.equals(V.normalize(firstLink), V.normalize(secondLink))));
     const errors: IAutoMovieCompilerFinding[] = [];
     let limits: Reader.ILimit[] = [];
     let joints = new Map(pose.joints.map((joint) => [joint.bone, joint]));
     let swivel: number = 0, branch: number = hinge?.branch ?? 0;
     let updated = pose, posed = bones;
+    let admit: (() => void) | undefined;
     const distance: number = regular ? V.length(point) : 0;
     let limited: boolean = !solver.success || !(solver.minimum < distance && distance < solver.maximum);
     if (current && (!regular || limited)) {
@@ -202,12 +210,15 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       // original refusal unless the displayed FK also achieves the hand frame.
       if (arm && hinge && target && solution.reachError <= 0.001 &&
           limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
-        const { source, anchor, place } = armRig ??= prepareArm();
-        const workspace = Fit.prepareChainFitWorkspace({
-          ...source, pose, bend: V.add(origin, pole), effectorRotation: target,
-        }, () => bones, undefined, place && anchor ? () => place(bones[Index[anchor]]!) : undefined);
+        const { source, anchor, place, search } = armRig ??= prepareArm();
         const aim = V.add(origin, point);
-        const candidate = Fit.prepareSolveChainFit(workspace)(aim);
+        const bend = V.add(origin, pole);
+        const candidate = search(pose, aim, bend, target, () => {
+          const workspace = Fit.prepareChainFitWorkspace({
+            ...source, pose, bend, effectorRotation: target,
+          }, () => bones, undefined, place && anchor ? () => place(bones[Index[anchor]]!) : undefined);
+          return Fit.prepareSolveChainFit(workspace)(aim);
+        });
         const placed = resolve(candidate.pose);
         const hand = placed[Index[end]]!;
         if (V.distance(hand.worldPosition, aim) <= 0.001 &&
@@ -217,6 +228,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
           for (const [bone, reader] of [[upper, a], [lower, b], [end, c]] as const)
             reader.admit(angles.get(bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 }, scan);
           if (!scan.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
+            admit = candidate.admit;
             updated = candidate.pose;
             accepted = true;
             posed = placed;
@@ -276,7 +288,9 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     for (const limit of limits) if (limit.excessDegrees > Rom.ROM_TOLERANCE)
       errors.push(...motionFailure("motion.fit", "range", limit.excessDegrees, "an admitted joint angle",
         "The fitted joint exceeds its range.", [limb, limit.joint, limit.axis]).errors);
-    return errors.length ? { success: false, value, errors } : { success: true, value };
+    if (errors.length) return { success: false, value, errors };
+    admit?.();
+    return { success: true, value };
   };
 }
 

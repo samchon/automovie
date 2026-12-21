@@ -10,6 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
+import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { SEAT_BANDS } from "./SEAT_BANDS";
 
 type Kind = AutoMovieArchetypeSeat.Kind;
@@ -17,6 +18,8 @@ type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Site = Node<IAutoMovieModelSite<AutoMovieArchetypeSeat.Affordance>>;
+
+const OPTIONS = furnitureOptions(SEAT_BANDS);
 
 /** The readable name of each kind. */
 const NAMES: Readonly<Record<Kind, string>> = {
@@ -82,13 +85,13 @@ function drawSeat(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   const single = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
-    bands: SEAT_BANDS[kind],
+    ...OPTIONS[kind],
     choices: {
       places: { value: String(params.places ?? 1), options: { "1": {} } },
     },
   });
   const shared = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
-    bands: SEAT_BANDS[kind],
+    ...OPTIONS[kind],
     choices: {
       places: {
         value: String(params.places ?? 2),

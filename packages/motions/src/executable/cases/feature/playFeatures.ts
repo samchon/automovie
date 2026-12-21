@@ -5,7 +5,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanPlay } from "../../../templates/performance/play/AutoMovieMotionHumanPlay";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { need } from "./need";
 
 interface IPlayStage {
   rps?: Pick<AutoMovieMotionHumanPlay.IRockPaperScissors, "fist" | "signs" | "rise" | "recover">;
@@ -16,7 +15,7 @@ interface IPlayStage {
  * planted and bring the hand back where it was.
  */
 export function playFeatures(stage: IPlayStage = {}): readonly IMotionFeatureCase[] {
-  const rps = need(stage.rps, "playFeatures needs authored rockPaperScissors fist, signs, rise and recover.");
+  const rps = stage.rps ?? DEFAULT_RPS;
   return ROUNDS.map(([mine, theirs]): IMotionFeatureCase => ({
     name: `play-rock-paper-scissors-${mine}-${theirs}`,
     location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 16, column: 5 },
@@ -98,3 +97,37 @@ const ROUNDS: readonly (readonly [
   ["paper", "scissors"],
   ["scissors", "rock"],
 ];
+
+const CURLED = { flexion: [75, 85, 55] as const, spread: 0 };
+const EXTENDED = { flexion: [0, 0, 0] as const, spread: 0 };
+
+const FIST_POSE: AutoMovieMotionHumanPlay.FingerPose = {
+  thumb: { flexion: [35, 45, 35], spread: 0 },
+  index: CURLED,
+  middle: CURLED,
+  ring: CURLED,
+  little: CURLED,
+};
+
+const PAPER_POSE: AutoMovieMotionHumanPlay.FingerPose = {
+  thumb: EXTENDED,
+  index: EXTENDED,
+  middle: EXTENDED,
+  ring: EXTENDED,
+  little: EXTENDED,
+};
+
+const SCISSORS_POSE: AutoMovieMotionHumanPlay.FingerPose = {
+  thumb: { flexion: [35, 45, 35], spread: 0 },
+  index: { flexion: [0, 0, 0], spread: 10 },
+  middle: { flexion: [0, 0, 0], spread: -10 },
+  ring: CURLED,
+  little: CURLED,
+};
+
+const DEFAULT_RPS: NonNullable<IPlayStage["rps"]> = {
+  fist: FIST_POSE,
+  signs: { rock: FIST_POSE, paper: PAPER_POSE, scissors: SCISSORS_POSE },
+  rise: 0.2,
+  recover: 0.4,
+};

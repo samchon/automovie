@@ -1,15 +1,20 @@
+import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionPerformance as Performance,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePreparationHost,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { readDefence } from "../human-strike/readDefence";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
+import { responseDelay } from "../human-selection/responseDelay";
+import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
@@ -28,7 +33,10 @@ export function schedulePerformance(
   calls: readonly IPerformanceCall[],
   cues: readonly Reader.ICue[],
   selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
+  diagnose = false,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
+  const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
+  const progress = host.__automovieMotionProgress;
   const errors: Registry.IRelative<string>[] = [];
   const humans: IHumanAction[] = [];
   const entities: IPerformanceTiming.IEntity[] = [];
@@ -39,8 +47,17 @@ export function schedulePerformance(
   const previous: Map<IPerformanceCall, IPerformanceCall> = new Map();
   const next = new Map<IPerformanceCall, IPerformanceCall>();
   const latest: Map<string, IPerformanceCall> = new Map();
+  const instances = diagnose ? new Map<IPerformanceCall, number>() : undefined;
+  const counts = diagnose ? new Map<string, Map<string, number>>() : undefined;
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
+    if (instances && counts) {
+      let actor = counts.get(call.performer);
+      if (!actor) counts.set(call.performer, actor = new Map());
+      const count = (actor.get(call.program.id) ?? 0) + 1;
+      actor.set(call.program.id, count);
+      instances.set(call, count);
+    }
     index.get(call.performer)!.set(call.action.id, call);
     if (call.action.overlay === undefined) {
       const before: IPerformanceCall | undefined = latest.get(call.performer);
@@ -55,7 +72,7 @@ export function schedulePerformance(
     const call: IPerformanceCall | undefined = index.get(key.performer)?.get(key.action);
     return call ? place(call) : [];
   }
-  function when(at: Performance.IStart): number | null {
+  function when(at: Performance.IStart, call: IPerformanceCall): number | null {
     if (typeof at === "number") return at;
     if (at.type === "join") {
       let last: number = 0;
@@ -66,10 +83,29 @@ export function schedulePerformance(
       }
       return last;
     }
-    if (at.latency !== undefined) return null;
+
     const actions: readonly Reader.IAction[] = at.type === "instant"
       ? lookup({ performer: at.performer, action: at.anchor }) : [];
-    return resolveInstant({ actions, cues, interactions: [] }, at);
+    const time = resolveInstant({ actions, cues, interactions: [] }, at);
+    if (time === null || at.latency === undefined) return time;
+    const actor = selection?.performers[call.index];
+    if (at.latency !== "reaction" && at.latency.spread === 0) return time + responseDelay(at.latency, undefined);
+    const stream = actor?.seed;
+    const seed = stream === undefined
+      ? undefined : Random.deriveSeed(String(stream), call.performer, call.action.id, "latency");
+    const profile = at.latency === "reaction" ? actor?.profile : undefined;
+    let anticipation = 0;
+    if (at.type === "cue" && at.latency === "reaction") {
+      beatIndex ??= indexBeatCues(cues);
+      const warnings = beatIndex.get(JSON.stringify([at.track, at.event + "Caution"]));
+      if (warnings?.rows.some((cue) => cue.index === at.index && cue.filmSecond < time - (at.offset ?? 0))) {
+        const skill = profile?.proficiency;
+        if (!skill) return null;
+        anticipation = skill.axes?.anticipation ?? (skill.type === "level"
+          ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[skill.level] : skill.p);
+      }
+    }
+    return time + responseDelay(at.latency, seed, profile?.attributes?.morale, anticipation);
   }
   const starts = new Map<IPerformanceCall, number>();
   function startOf(call: IPerformanceCall): number | null {
@@ -83,7 +119,7 @@ export function schedulePerformance(
     if (parent && !chain.length) return null;
     const opening = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
-    const time = action.at === undefined ? opening : when(action.at);
+    const time = action.at === undefined ? opening : when(action.at, call);
     if (time === null || !Number.isFinite(time) || time < opening) return null;
     starts.set(call, time);
     return time;
@@ -93,28 +129,72 @@ export function schedulePerformance(
   let beatIndex: ReturnType<typeof indexBeatCues> | undefined;
   const measure: typeof clock = (ctx, { input }) => {
     const prior = new Set<Reader.IAction>();
+    let stimuli: (readDefence.IStimulus & { performer: string; action: string })[] | undefined;
     const beats = new Map<string, number>();
-    function visit(length: typeof input.sequence.phases[number]["length"]): void {
+    let cycle: ReturnType<typeof motionFailure> | undefined;
+    function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
       if (typeof length === "number") return;
-      if (length.type === "until") for (const row of lookup(length.against)) prior.add(row);
-      else if (length.type === "beat" && length.source.type !== "tempo") {
+      if (length.type === "until" || length.type === "reaction") {
+        const { performer, action } = length.against;
+        const target = index.get(performer)?.get(action);
+        if (target && active.has(target)) {
+          cycle = motionFailure("motion.schedule", "cycle", action, "an acyclic phase dependency",
+            "This wait returns to an action already being timed.", [...path, "against"]);
+          return;
+        }
+        const rows = lookup(length.against);
+        if (length.type === "reaction" && rows.length !== 1) {
+          cycle = motionFailure("motion.schedule", "reference", action, "one placed action to answer",
+            "The reaction has no unique stimulus.", [...path, "against"]);
+          return;
+        }
+        if (length.type === "reaction") {
+          const placed = humans.find(({ row }) => row.performer === performer && row.action === action);
+          const strike = placed?.parts.find((part) => part.type === "strike" || part.type === "reachStrike");
+          const launch = strike && rows[0]!.instants.find((a) => a.name === strike.props.start)?.filmSecond;
+          if (launch === undefined) {
+            cycle = motionFailure("motion.schedule", "reference", action, "a strike with a bound launch",
+              "The referenced action has no strike to read.", [...path, "against"]);
+            return;
+          }
+          (stimuli ??= []).push({ performer, action, launch,
+            telegraph: strike?.type === "strike" ? strike.props.telegraph ?? 0 : 0 });
+        }
+        for (const row of rows) prior.add(row);
+      } else if (length.type === "beat" && length.source.type !== "tempo") {
         const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
-      } else if (length.type === "longest") length.of.forEach(visit);
-      else if (length.type === "entered") visit(length.otherwise);
+      } else if (length.type === "longest") length.of.forEach((l, i) => visit(l, [...path, "of", i]));
+      else if (length.type === "entered") visit(length.otherwise, [...path, "otherwise"]);
     }
-    for (const phase of input.sequence.phases) visit(phase.length);
+    for (const [i, phase] of input.sequence.phases.entries())
+      if (typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
+    if (cycle) return cycle;
     const selected: Reader.ICue[] = [];
     for (const [key, count] of beats) {
       beatIndex ??= indexBeatCues(cues);
-      let taken = 0;
-      for (const cue of beatIndex.get(key) ?? []) {
+      const series = beatIndex.get(key);
+      if (!series || !Number.isSafeInteger(count) || count <= 0) continue;
+      const { rows, ordered } = series;
+      // Authored cues may be out of order. Preserve them for refusal and
+      // seek only within a track known to be chronological.
+      let first = 0;
+      if (ordered) {
+        let end = rows.length;
+        while (first < end) {
+          const mid = Math.floor((first + end) / 2);
+          if (rows[mid]!.filmSecond < input.start) first = mid + 1;
+          else end = mid;
+        }
+      }
+      for (let i = first, taken = 0; i < rows.length && taken < count; ++i) {
+        const cue = rows[i]!;
         if (cue.filmSecond < input.start) continue;
         selected.push(cue);
-        if (++taken === count) break;
+        ++taken;
       }
     }
-    return clock(ctx, { type: "content", input: { ...input, prior: [...prior], cues: selected } });
+    return clock(ctx, { type: "content", input: { ...input, ...(stimuli && { stimuli }), prior: [...prior], cues: selected } });
   };
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),
@@ -150,15 +230,35 @@ export function schedulePerformance(
     }
     if (active.has(call)) return refuse("cycle", "The timing chain returns to this occurrence.", "at");
     active.add(call);
-    const parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
+    let parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
       : index.get(performer)?.get(action.overlay);
     if (action.overlay !== undefined && !parent) return refuse("reference", "The carrier is absent.", "overlay");
-    const chain: readonly Reader.IAction[] = parent ? place(parent) : [];
+    let chain: readonly Reader.IAction[] = parent ? place(parent) : [];
+    // A diagnostic may inspect a fresh, self-timed stance at the last
+    // accepted exit. Never substitute that exit for an explicit dependency.
+    if (diagnose && parent && !chain.length && !action.overlay && !parent.action.interruptedBy &&
+        action.at === undefined && independentStance(call)) {
+      while (parent && !chain.length && !parent.action.interruptedBy) {
+        parent = previous.get(parent);
+        chain = parent ? done.get(parent) ?? [] : [];
+      }
+    }
     if (parent && !chain.length) return refuse("dependency", "The entry action was dropped.",
       action.overlay === undefined ? "at" : "overlay", parent.action.id);
     const opening: number = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
-    const start: number | null = starts.get(call) ?? (action.at === undefined ? opening : when(action.at));
+    let targets: Map<string, number> | undefined;
+    for (const pin of action.pins ?? []) {
+      targets ??= new Map();
+      const target = when(pin.at, call);
+      if (target === null || !Number.isFinite(target))
+        return refuse("reference", "The pin cue is unresolved.", "pins");
+      if (targets.has(pin.name) && targets.get(pin.name) !== target)
+        return refuse("timing", "One instant cannot satisfy conflicting pins.", "pins");
+      targets.set(pin.name, target);
+    }
+    const start: number | null = action.at === undefined ? targets?.get("start") ?? opening
+      : starts.get(call) ?? when(action.at, call);
     if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
     starts.set(call, start);
@@ -171,10 +271,47 @@ export function schedulePerformance(
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
     const pendingHumans: IHumanAction[] = [];
-    const placed: ReturnType<typeof placeAction> = placeAction(context, measure, call, start,
-      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
+    const alignment = targets && action.at === undefined && !targets.has("start")
+      ? { targets, leads: new Map<string, number>(), bind: false } : undefined;
+    function attempt(entry: number): ReturnType<typeof placeAction> {
+      progress?.({ type: "action", performer, act: action.id });
+      const began = progress ? performance.now() : 0;
+      try {
+        return placeAction(context, measure, call, entry,
+          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state, alignment);
+      } finally {
+        progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
+      }
+    }
+    // AutoMovie c86e551ac2^ prepareHumanScheduleAlignment. The lead to a
+    // named instant determines departure. Rebind at that departure so that
+    // absolute cues, hand selection and moving targets see the actual entry.
+    let placed = attempt(start);
+    let measured = placed.success && targets ? pinTimes(placed.value, targets) : undefined;
+    if (measured && targets && alignment &&
+        !(parent?.action.interruptedBy && action.overlay === undefined)) {
+      for (const [name, target] of targets) {
+        const instant = measured.get(name);
+        if (instant === undefined) return refuse("reference", "The pin needs one named instant.", "pins");
+        if (instant === target) continue;
+        const aligned = target - (alignment.leads.get(name) ?? (instant - start));
+        if (aligned < opening || !Number.isFinite(aligned))
+          return refuse("timing", "The pinned approach would overlap its predecessor.", "pins");
+        pendingTracks.length = 0;
+        pendingEntities.length = 0;
+        pendingHumans.length = 0;
+        starts.set(call, aligned);
+        alignment.bind = true;
+        placed = attempt(aligned);
+        if (placed.success) measured = pinTimes(placed.value, targets);
+        break;
+      }
+    }
     if (!placed.success) {
-      errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
+      errors.push(...placed.errors.map((e) => ({
+        ...e, segments: [...path, ...e.segments],
+        ...(instances && { act: call.program.id, instance: instances.get(call)! }),
+      })));
       active.delete(call);
       done.set(call, []);
       return [];
@@ -182,9 +319,8 @@ export function schedulePerformance(
     const rows: readonly Reader.IAction[] = placed.value;
     if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
       return refuse("timing", "The overlay outlasts its carrier.", "overlay");
-    for (const pin of action.pins ?? []) {
-      const matches: Reader.IAnchor[] = rows.flatMap((row) => row.instants.filter((item) => item.name === pin.name));
-      if (matches.length !== 1 || when(pin.at) !== matches[0]!.filmSecond)
+    if (targets) for (const [name, target] of targets) {
+      if (target !== measured?.get(name))
         return refuse("timing", "The realized instant misses its pin.", "pins");
     }
     if (done.has(call)) return [];
@@ -223,4 +359,25 @@ export function schedulePerformance(
     humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
+}
+
+/** One pass over the realized clock. Repeated names have no unique time. */
+function pinTimes(rows: readonly Reader.IAction[], targets: ReadonlyMap<string, number>): Map<string, number | undefined> {
+  const times = new Map<string, number | undefined>();
+  for (const row of rows) for (const { name, filmSecond } of row.instants)
+    if (targets.has(name)) times.set(name, times.has(name) ? undefined : filmSecond);
+  return times;
+}
+
+function independentStance({ action, program }: IPerformanceCall): boolean {
+  if (action.until || action.pins?.length || action.interruptedBy || program.commands.length !== 1) return false;
+  const command = program.commands[0];
+  if (command?.type !== "compose") return false;
+  const { base, parts, timing, tail, stages, each } = command.law;
+  if (parts.length || stages?.length || tail?.length || each || timing.type !== "input") return false;
+  const actor = action.bindings.find((input) => input.name === command.input);
+  if (actor?.type !== "human" || !actor.binding?.timing?.phases.every((phase) => typeof phase.length === "number"))
+    return false;
+  const stance = base.type === "input" ? actor.binding.operands?.[base.name] : base;
+  return stance?.type === "stand" && !stance.props.on;
 }

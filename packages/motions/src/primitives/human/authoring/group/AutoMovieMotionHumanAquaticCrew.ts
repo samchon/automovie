@@ -42,11 +42,12 @@ export namespace AutoMovieMotionHumanAquaticCrew {
         performer: station.performer,
         base: AutoMovieMotionHumanBase.ride<Instant>({
           site: site(station.seat),
-          posture: "seat",
+          posture: "seat", share: 0,
           feet: { left: site(station.leftFoot), right: site(station.rightFoot) },
         }),
         trunk: [
           AutoMovieMotionHumanTrunk.lean<Instant>({
+            share: "spine",
             toward: { type: "heading", azimuth: 0 },
             angle: lean.catch,
             ...drive,
@@ -54,6 +55,7 @@ export namespace AutoMovieMotionHumanAquaticCrew {
             fall: drive,
           }),
           AutoMovieMotionHumanTrunk.lean<Instant>({
+            share: "spine",
             toward: { type: "heading", azimuth: 180 },
             angle: lean.finish,
             start, end,
@@ -61,6 +63,7 @@ export namespace AutoMovieMotionHumanAquaticCrew {
             fall: recovery,
           }),
           AutoMovieMotionHumanTrunk.lean<Instant>({
+            share: "spine",
             toward: { type: "heading", azimuth: 0 },
             angle: lean.catch,
             ...recovery,

@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
+import { UNDERWEAR_COVERAGE } from "../../internal/underwear/UNDERWEAR_COVERAGE";
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
@@ -74,6 +75,13 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly measures: IMeasures;
 
     /**
+     * Close sports cut with negative torso ease, a raised armhole
+     * and uniform boxer stretch. Omit for the source blocks' usual ease.
+     * Neither choice changes the cloth, stretch limit or required coverage.
+     */
+    readonly fit?: "close";
+
+    /**
      * The knitted cloth on this wearer. `at` is the centre of the waist. The
      * pieces are cut narrower than the body, the legs of the boxer briefs for a
      * stretch of 40 %, so `stretch` must admit what that asks of the cloth.
@@ -102,6 +110,9 @@ export namespace AutoMovieArchetypeUnderwear {
      */
     readonly spacing?: number;
   }
+
+  /** Both regions required to show an opaque sports set in a capture. */
+  export const COVERAGE: IAutoMovieGarmentStretchSet["coverage"] = UNDERWEAR_COVERAGE;
 
   /** The sports set worn when no underwear is chosen. */
   export const SPORTS: Readonly<IAutoMovieHumanUnderwear> = {

@@ -7,6 +7,7 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
+import { AutoMoviePhysicsGarment } from "@automovie/physics";
 import { test } from "vitest";
 
 import { admitDressingLayers } from "./admitDressingLayers";
@@ -135,8 +136,54 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   posed[0] = 1;
   assert.equal(fit.value.update(posed, [draw]).success, false);
   const offset: number = AutoMovieGeometryMath.pow(2, 25);
-  assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + offset), [draw]).success, false);
+  const collapsed = fit.value.update(Array.from(surface.positions, (value: number): number => value + offset), [draw]);
+  assert.equal(collapsed.success, false);
+  assert.match(collapsed.findings![0]!, /collapsed/);
   assert.equal(fit.value.update(surface.positions, []).success, false);
+});
+
+test("only distinct rounded poses need separate narrow phase checks", () => {
+  const placed = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  // Bounds overlap in all three axes, but the coplanar corners are disjoint.
+  const skin = [0.9, 0.9, 1, 1.9, 0.9, 1, 0.9, 1.9, 1];
+  let checks = 0;
+  const fit = bindDressingFit(
+    { ...surface, positions: skin }, [{ ...layer, color: "#ff0000" }], placed.value,
+    undefined, undefined, undefined, {
+      ...AutoMoviePhysicsGarment,
+      prepareClearance(props) {
+        ++checks;
+        return AutoMoviePhysicsGarment.prepareClearance(props);
+      },
+    },
+  );
+  assert.ok(fit.success);
+  const buffer = new Float32Array(9);
+  for (let i = 0; i < 3; ++i) {
+    buffer.fill(NaN);
+    assert.ok(fit.value.update(skin, [buffer]).success);
+    assert.deepEqual(buffer, Float32Array.from(placed.value[0]!.surface.mesh.positions));
+  }
+  assert.equal(checks, 1);
+  const shifted = skin.map((point, i) => i % 3 === 2 ? point + 2 : point);
+  assert.ok(fit.value.update(shifted, [buffer]).success);
+  assert.equal(checks, 2);
+  const expected = buffer.slice();
+  buffer.fill(NaN);
+  assert.ok(fit.value.update([...shifted], [buffer]).success);
+  assert.deepEqual(buffer, expected);
+  assert.equal(checks, 2);
+  for (let i = 2; i < shifted.length; i += 3) shifted[i]! += 1;
+  assert.ok(fit.value.update(shifted, [buffer]).success);
+  assert.equal(checks, 3);
+  assert.notDeepEqual(buffer, expected);
+  const touching = bindDressingFit(
+    { ...surface, positions: [0, 0, 1, 1, 0, 1, 0, 1, 1] }, [{ ...layer, color: "#ff0000" }],
+    placed.value, undefined, undefined, undefined, AutoMoviePhysicsGarment,
+  );
+  assert.ok(touching.success);
+  assert.equal(touching.value.update(buffer.map((x, i) => i % 3 === 2 ? 1 : x), [buffer]).success, false);
 });
 
 test("a measured patch follows a turned skin and rejects excessive directional stretch", (): void => {

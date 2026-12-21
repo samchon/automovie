@@ -24,7 +24,7 @@ test("the two-handed swing loads behind the plate with both grips above the barr
   expect(AutoMovieGeometryVector3.distance(loaded, impact)).toBeLessThan(1e-12);
   expect(target.transform.position.y).toBe(-radius);
 
-  const bat = ArchetypeRegistry.build("createBaseballBat", {});
+  const bat = ArchetypeRegistry.build("createBaseballBat", { diameter: 0.065, handleDiameter: 0.024 });
   const barrel = bat.affordance("strike").frame.translation;
   for (const site of ["primaryGrip", "supportGrip"]) {
     const grip = bat.affordance(site).frame.translation;

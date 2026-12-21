@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewParameter,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -105,7 +109,7 @@ export function humanLegWalkSource(
   const knee: IAutoMovieHumanLegWalk.ISiteLaw = laws[HUMAN_LEG_WALK_SITES.indexOf(
     "knee",
   )]!;
-  return humanWalkPartSource({
+  const source: ReturnType<typeof humanWalkPartSource> = humanWalkPartSource({
     name,
     centres: [top, bones.hip, bones.knee, bones.ankle, bottom],
 
@@ -127,6 +131,36 @@ export function humanLegWalkSource(
     samples: HUMAN_LEG_WALK_ORDER,
     gap,
   });
+  if (!source.success) return source;
+  const { input } = source.value;
+  const pole = input.pole;
+  if (pole?.end !== "both") return source;
+
+  // On a clipped intermediate thigh row the medial edge follows the
+  // femur's lateral offset. A natural spline through just the clipped
+  // values can swing through the median plane before the first free row.
+  // Keep the public thigh's original jets and the entire proximal dome.
+  const slope: number = (bones.knee[2] - bones.hip[2]) /
+    AutoMovieGeometrySolidVector.distance(bones.hip, bones.knee);
+  for (const [i, site] of input.sites.entries()) {
+    const row = sites[i]!;
+    if (row.bone !== 1 || !law.intermediate?.includes(row.site)) continue;
+    const raw = placed[i]!.law.edges;
+    // The walk-to-engine reflection exchanges and negates the side pair.
+    const quarter = row.edges[3] !== raw[3] ? 1 : row.edges[1] !== raw[1] ? 3 : null;
+    if (quarter === null) continue;
+    const jet = AutoMovieGeometryViewParameter.inverseJet(
+      { type: "angle", bottom: pole.bottom, top: pole.top },
+      site.station,
+    );
+    if (jet === null) continue;
+    site.jets = [undefined, undefined, undefined, undefined];
+    site.jets[quarter] = {
+      first: slope * jet[0] * Math.PI,
+      second: slope * jet[1] * Math.PI * Math.PI,
+    };
+  }
+  return source;
 }
 
 interface ISourcePlaceResult {

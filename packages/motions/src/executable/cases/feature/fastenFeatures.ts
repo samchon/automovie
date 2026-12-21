@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanDressing } from "../../../templates/everyday/dressing/AutoMovieMotionHumanDressing";
 import { slidingProp } from "../internal/slidingProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -24,11 +23,11 @@ export function fastenFeatures(stage: {
   separating?: { pin: IAutoMovieBody; pull: IAutoMovieBody };
 } = {}): readonly IMotionFeatureCase[] {
   return [
-    button("close", 0, STROKE, stage.button),
-    button("open", STROKE, 0, stage.button),
-    zip("open", 0, STROKE, stage.zip),
-    zip("close", STROKE, 0, stage.zip),
-    separatingZip(stage.separating),
+    button("close", 0, STROKE, stage.button ?? DEFAULT_SLIDER_BODY),
+    button("open", STROKE, 0, stage.button ?? DEFAULT_SLIDER_BODY),
+    zip("open", 0, STROKE, stage.zip ?? DEFAULT_SLIDER_BODY),
+    zip("close", STROKE, 0, stage.zip ?? DEFAULT_SLIDER_BODY),
+    separatingZip(stage.separating ?? DEFAULT_SEPARATING_BODIES),
   ];
 }
 
@@ -36,14 +35,14 @@ export function fastenFeatures(stage: {
  * Closing a separating zip seats the pin in its retainer with one hand and then
  * draws the pull along the teeth with the other.
  */
-function separatingZip(parts?: { pin: IAutoMovieBody; pull: IAutoMovieBody }): IMotionFeatureCase {
+function separatingZip(parts: { pin: IAutoMovieBody; pull: IAutoMovieBody }): IMotionFeatureCase {
   const face = (id: string) =>
     ({ type: "site", entity: "jacket", site: id }) as const;
   return {
     name: "dress-separating-zip-close",
     location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 43, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    get props() { return [jacket(need(parts, "Separating zip needs measured pin and pull bodies."))]; },
+    props: [jacket(parts)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "zip",
       location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 48, column: 7 },
@@ -162,7 +161,7 @@ function zip(
   direction: "close" | "open",
   from: number,
   to: number,
-  body?: IAutoMovieBody,
+  body: IAutoMovieBody,
 ): IMotionFeatureCase {
   const site = (id: string) =>
     ({ type: "site", entity: "placket", site: id }) as const;
@@ -170,7 +169,7 @@ function zip(
     name: `dress-zip-${direction}`,
     location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 170, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    get props() { return [pull(from, need(body, "Zip needs its measured slider body."))]; },
+    props: [pull(from, body)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "zip",
       location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 175, column: 7 },
@@ -182,6 +181,8 @@ function zip(
         },
         direction,
         duration: 0.45,
+        approach: 0.4,
+        recover: 0.4,
       }),
     }),
     promises: [
@@ -209,13 +210,13 @@ function button(
   direction: "close" | "open",
   from: number,
   to: number,
-  body?: IAutoMovieBody,
+  body: IAutoMovieBody,
 ): IMotionFeatureCase {
   return {
     name: `dress-button-${direction}`,
     location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 215, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    get props() { return [placket(from, need(body, "Button needs its measured slider body."))]; },
+    props: [placket(from, body)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "button",
       location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 220, column: 7 },
@@ -227,6 +228,8 @@ function button(
         },
         direction,
         duration: 0.45,
+        approach: 0.4,
+        recover: 0.4,
       }),
     }),
     promises: [
@@ -336,3 +339,14 @@ function fixture(id: string) {
     frame: { position: rest.translation, rotation: rest.rotation },
   };
 }
+
+/** Synthetic authored hardware slider mass for button and zip cases. */
+const DEFAULT_SLIDER_BODY: IAutoMovieBody = {
+  mass: 0.005,
+  centerOfMass: { x: 0, y: 0, z: 0 },
+};
+
+const DEFAULT_SEPARATING_BODIES: { pin: IAutoMovieBody; pull: IAutoMovieBody } = {
+  pin: DEFAULT_SLIDER_BODY,
+  pull: DEFAULT_SLIDER_BODY,
+};

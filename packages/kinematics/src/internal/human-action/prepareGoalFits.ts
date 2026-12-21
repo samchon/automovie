@@ -5,11 +5,13 @@ import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
 import { prepareLimbFit } from "./prepareLimbFit";
 import type { ApplyGoals } from "./ApplyGoals";
+import { prepareFreeReach } from "./prepareFreeReach";
 
 export function prepareGoalFits(
   goals: readonly IGoalTrack[],
   rigs: Rigs,
   terminal: number,
+  bind: typeof prepareLimbFit = prepareLimbFit,
 ): IAutoMovieResult<ReadonlyMap<string, ApplyGoals>, IAutoMovieCompilerFinding, null> {
   const groups = new Map<string, IGoalTrack[]>();
   for (const goal of goals) {
@@ -41,12 +43,20 @@ export function prepareGoalFits(
         continue;
       }
       indices.set(limb, [index]);
-      const fit = prepareLimbFit(rig, limb);
+      const fit = bind(rig, limb);
       if (!fit) return motionFailure("motion.fit", "reference", limb,
         "a complete articulated chain", "The goal has no upper, lower and terminal chain.");
       fits.set(limb, fit);
     }
-    result.set(id, (instant, owner) => {
+    const previous = new Map<AutoMovieHumanLimb, IGoalTrack>();
+    const paths = tracks.some((track) => track.freeArm)
+      ? tracks.map((track) => {
+        const prior = track.freeArm?.guard && previous.get(track.limb);
+        previous.set(track.limb, track);
+        const guard = prior && prior.end === track.start && prior.freeArm?.release === prior.end ? prior : undefined;
+        return track.freeArm && prepareFreeReach(track, rig, fits.get(track.limb)!, guard);
+      }) : undefined;
+    const apply: ApplyGoals = (instant, owner) => {
       const { filmSecond } = instant;
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
       let subject = owner;
@@ -74,19 +84,27 @@ export function prepareGoalFits(
       for (const index of active) {
         const track = tracks[index]!;
         const { limb, action } = track;
-        const target = track.at(instant, track.follows ? subject : owner);
+        const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+        const conflict = subject.limbs.some((row) => row.limb === limb);
+        const path = track.pickup ?? paths?.[index]?.(filmSecond);
+        // A free return owns its left limit at closure. A pickup instead
+        // hands its end to the incoming grip, which may carry new limits.
+        const free = path && (filmSecond < track.end || !track.pickup) && subject.bones && !conflict
+          ? path(filmSecond, pose, subject.root) : undefined;
+        const target: ReturnType<IGoalTrack["at"]> = free ? { success: true as const, value: free.goal } :
+          track.at(instant, track.follows || track.bearing ? subject : owner);
         if (!target.success) {
           errors.push(...target.errors);
           continue;
         }
         if (!target.value) continue;
-        if (!subject.bones || subject.limbs.some((row) => row.limb === limb)) {
+        if (!subject.bones || conflict) {
           errors.push(...motionFailure("motion.fit", "conflict", limb, "one available limb",
             "A moving goal conflicts with the base pose.", [id, action, limb]).errors);
           continue;
         }
-        const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
-        const fitted = fits.get(limb)!(subject.root, pose, subject.bones, target.value, action,
+        const solved = free ?? target.value.fitted;
+        const fitted = fits.get(limb)!(subject.root, solved?.pose ?? pose, solved?.bones ?? subject.bones, target.value, action,
           left && track.regularAt === filmSecond);
         if (!fitted.success) errors.push(...fitted.errors);
         if (!fitted.value) continue;
@@ -97,7 +115,10 @@ export function prepareGoalFits(
       return errors.length ? { success: false, value: subject,
         errors: errors.map((error) => ({ ...error, location: { subject: id, filmTime: filmSecond } })) }
         : { success: true, value: subject };
-    });
+    };
+    const spans = paths?.every((path, i) => path?.spans && !tracks[i]!.pickup)
+      ? paths.flatMap((path) => path!.spans!) : undefined;
+    result.set(id, spans ? Object.assign(apply, { spans, windows: tracks.map(({ start, end }) => ({ start, end })) }) : apply);
   }
   return { success: true, value: result };
 }

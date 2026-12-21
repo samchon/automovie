@@ -27,6 +27,15 @@ export namespace AutoMovieMotionHumanCrossing {
     clearance: number;
     /** Standing shape at the end of the crossing. */
     landing: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+    /** Authored phase lengths in seconds when the crossing follows a fixed choreography. */
+    timing?: {
+      planting: number;
+      palmBearing: number;
+      stepBearing: number;
+      throughLanded: number;
+      /** Seconds to stand after the second landing and palm release. */
+      recovery?: number;
+    };
   }
 
   /**
@@ -44,7 +53,7 @@ export namespace AutoMovieMotionHumanCrossing {
   export function prepareVault(
     props: IVault,
   ): IAutoMovieMotionHumanTimedOperation<
-    "planting" | "palmBearing" | "stepBearing" | "throughLanded",
+    "planting" | "palmBearing" | "stepBearing" | "throughLanded" | "bothLanded",
     ReturnType<typeof declareStepVault>
   > {
     const operation: ReturnType<typeof declareStepVault> = declareStepVault(props);
@@ -53,12 +62,12 @@ export namespace AutoMovieMotionHumanCrossing {
         phases: [
           {
             name: "planting",
-            length: { type: "operation", operation, end: "palmBearing" },
+            length: props.timing?.planting ?? { type: "operation", operation, end: "palmBearing" },
             event: false,
           },
           {
             name: "palmBearing",
-            length: {
+            length: props.timing?.palmBearing ?? {
               type: "operation",
               operation,
               start: "palmBearing",
@@ -67,7 +76,7 @@ export namespace AutoMovieMotionHumanCrossing {
           },
           {
             name: "stepBearing",
-            length: {
+            length: props.timing?.stepBearing ?? {
               type: "operation",
               operation,
               start: "stepBearing",
@@ -76,8 +85,11 @@ export namespace AutoMovieMotionHumanCrossing {
           },
           {
             name: "throughLanded",
-            length: { type: "operation", operation, start: "throughLanded" },
+            length: props.timing?.throughLanded ?? { type: "operation", operation, start: "throughLanded" },
           },
+          ...props.timing?.recovery === undefined ? [] : [{
+            name: "bothLanded" as const, length: props.timing.recovery,
+          }],
         ],
       },
       operation,
@@ -88,10 +100,11 @@ export namespace AutoMovieMotionHumanCrossing {
 function declareStepVault(
   props: AutoMovieMotionHumanCrossing.IVault,
 ): IAutoMovieMotionHumanPartSupport<
-  "start" | "palmBearing" | "stepBearing" | "throughLanded" | "end"
+  "start" | "palmBearing" | "stepBearing" | "throughLanded" | "bothLanded" | "end"
 > {
   const through: AutoMovieHumanSide = props.hand;
   const step: AutoMovieHumanSide = through === "left" ? "right" : "left";
+  const release = props.timing?.recovery === undefined ? "end" : "bothLanded";
 
   /** A place along the top's depth. */
   function top(share: number): IAutoMovieMotionFrameTargetSurfacePatch {
@@ -124,7 +137,7 @@ function declareStepVault(
       type: "proportional",
       of: { type: "root" },
       axes: "heading",
-      x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
+      x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
       z: { from: top(1), shares: { footLength: props.clearance } },
     };
   }
@@ -139,7 +152,7 @@ function declareStepVault(
           effector: { type: "hand", side: through },
           target: bearing(through, props.palmDepth),
           start: "palmBearing",
-          end: "end",
+          end: release,
         },
         {
           effector: { type: "foot", side: step },
@@ -155,7 +168,7 @@ function declareStepVault(
         {
           effector: { type: "foot", side: step },
           target: exit(step),
-          start: "end",
+          start: release,
         },
       ],
       keys: [{ time: "end", posture: props.landing }],

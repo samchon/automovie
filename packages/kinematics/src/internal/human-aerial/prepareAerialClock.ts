@@ -95,6 +95,7 @@ export function prepareAerialClock(
   let origin: Vector = entry.position;
   let destination: Vector | undefined;
   let pushSeconds: number | undefined;
+  let driveSeconds: number | undefined;
   if (course) {
     const end: Frame | undefined = course.end ? target(course.end) : start;
     if (!end) return fail("launch", "Cannot resolve the course endpoint.", "reference");
@@ -104,12 +105,21 @@ export function prepareAerialClock(
       if (!(pushSeconds && pushSeconds > 0 && pushSeconds <= Number.MAX_VALUE))
         return fail("time", "Level travel needs the measured push duration.", "timing");
     }
-    const solution = courseLaunch(input, course, delta, gravity, pushSeconds ?? 0);
+    // The standing course accelerates on extension. The default low point
+    // is the stationary point of the counter-movement cubic (u = 2/3).
+    // A named low point is bound later, so retain the whole-clock law there.
+    if (pushSeconds && push && !course.travel && !push.props.lowest) {
+      driveSeconds = pushSeconds * (1 - (push.props.descent ?? 2 / 3));
+      if (!(driveSeconds > 0 && driveSeconds < pushSeconds))
+        return fail("descent", "The push needs a positive descent and extension.", "range");
+    }
+    const solution = courseLaunch(input, course, delta, gravity, driveSeconds ?? pushSeconds ?? 0);
     if (!solution) return fail("launch", "Supply one attainable apex or positive duration and its measurements.", "range");
     seconds = solution.seconds;
     velocity = solution.velocity;
     if (!course.travel) destination = V.add(entry.position, delta);
-    if (pushSeconds) origin = V.addScaled(origin, { ...velocity, y: 0 }, course.travel ? pushSeconds : pushSeconds / 2);
+    if (pushSeconds) origin = V.addScaled(origin, { ...velocity, y: 0 },
+      course.travel ? pushSeconds : (driveSeconds ?? pushSeconds) / 2);
   } else {
     if (fall) velocity = fall.velocity ?? zero;
     else if (launch && !("type" in launch)) velocity = launch;
@@ -174,7 +184,7 @@ export function prepareAerialClock(
   if (land && !(final.velocity.y <= 0))
     return fail("time", "The body is still ascending at touchdown.", "timing");
   return { success: true, value: {
-    entry, exit, seconds, anchors, origin, launch: velocity, gravity, drag, pushSeconds,
+    entry, exit, seconds, anchors, origin, launch: velocity, gravity, drag, pushSeconds, driveSeconds,
     impact: final.velocity, velocity: land ? zero : final.velocity,
   } };
 }

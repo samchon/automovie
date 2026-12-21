@@ -14,7 +14,7 @@ import type { ISupportInput } from "../human-support/ISupportInput";
 
 // The first two coordinates are the free pitch and roll about the entered
 // heading. Root translation is eliminated by the supporting point.
-export function prepareStanceJoints(input: ISupportInput, selected: ReadonlySet<Bone>) {
+export function prepareStanceJoints(input: Pick<ISupportInput, "rig" | "joints">, selected: ReadonlySet<Bone>) {
   const { rig } = input;
   const skeleton = rig.skeleton!;
   const entry = new Map(input.joints.map((j) => [j.bone, j]));
@@ -70,5 +70,5 @@ export function prepareStanceJoints(input: ISupportInput, selected: ReadonlySet<
   function resolve(list: readonly Joint[]) {
     return rig.resolve!({ skeleton: skeleton.id, root: null, joints: [...fixed, ...list] });
   }
-  return { angles, unpack, project, middle, valid, resolve, links };
+  return { angles, unpack, project, middle, valid, resolve, links, fixed };
 }

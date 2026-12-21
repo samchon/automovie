@@ -17,7 +17,17 @@ export function prepareClosestPointOnSegmentXZ(
   const flatStart: IAutoMovieVector3 = { x: start.x, y: 0, z: start.z };
   const flatEnd: IAutoMovieVector3 = { x: end.x, y: 0, z: end.z };
   const flat = prepareClosestSegment(flatStart, flatEnd);
+  // On an axis-aligned segment the interior witness is the query
+  // coordinate itself. Reconstructing start + t * span can move even a
+  // point exactly on a support line by a representable step.
+  const axis = start.z === end.z ? "x" : start.x === end.x ? "z" : undefined;
+  const low = axis ? Math.min(start[axis], end[axis]) : 0;
+  const high = axis ? Math.max(start[axis], end[axis]) : 0;
   return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
+    if (axis && Number.isFinite(high - low) && Number.isFinite(point.x) && Number.isFinite(point.z)) {
+      const value = Math.max(low, Math.min(high, point[axis]));
+      return axis === "x" ? { x: value, y: 0, z: flatStart.z } : { x: flatStart.x, y: 0, z: value };
+    }
     const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
     return closestPreparedSegmentPoints(
       prepareClosestSegment(query, query),

@@ -22,22 +22,27 @@ interface IInitial {
   bones: IAutoMovieResolvedBones;
 }
 
-/** Measure requested initial plants, then transfer only incoming bearings. */
+/** Measure the standing entry once, then transfer only incoming bearings. */
 export function enteredSupports(
   { row, parts }: IHumanAction,
   part: Extract<IHumanAction.Part, { type: "entered" | "enteredStanding" | "standingEntry" }>,
   previous: readonly Reader.IContact[],
   station?: (id: string, site?: string) => Frame | undefined,
   initial?: IInitial,
+  previousStop?: number,
 ): IAutoMovieResult<Reader.IContact[], IAutoMovieCompilerFinding, null> {
   const { require: required, releaseArm } = part.props;
   const { entry, performer, action, interval } = row;
   const incoming = previous.filter((contact) => contact.performer === performer &&
-    contact.start < entry && contact.end >= entry && contact.kind !== "strike" &&
+    ((contact.start < entry && contact.end >= entry) ||
+      (previousStop !== undefined && previousStop <= entry && contact.end === previousStop &&
+        contact.kind === "plant" && contact.support.kind === "ground" &&
+        (contact.part === "leftFoot" || contact.part === "rightFoot"))) && contact.kind !== "strike" &&
     (contact.kind !== "grip" || contact.support.kind !== "prop" || contact.support.carries === false));
-  if (initial && row.entryBase === "standing" && !previous.length && required?.planted?.length) {
+  if (initial && row.entryBase === "standing" && !previous.length) {
     const world = Rigid.preparePoint(initial.root);
-    for (const side of new Set(required.planted)) {
+    const feet = initial.rig.human ? ["left", "right"] as const : new Set(required?.planted);
+    for (const side of feet) {
       const site = rigSite(initial.rig, initial.bones, side === "left" ? "ballLeft" : "ballRight");
       if (site && Math.abs(world(site.position).y - initial.root.position.y) <= Tolerance.FILM_SITE)
         incoming.push({ performer, action, start: entry, end: entry, kind: "plant", part: `${side}Foot`,
@@ -53,7 +58,8 @@ export function enteredSupports(
     if (failure) return failure;
   }
   if (row.overlay !== null || !(interval.start < interval.end)) return { success: true, value: [] };
-  if (parts.some((p) => p.type === "support" || p.type === "ride" || p.type === "footwork" ||
+  if (parts.some((p) => (p.type === "bearPerson" && p.props.role === "borne") ||
+      p.type === "support" || p.type === "ride" || p.type === "footwork" ||
       p.type === "footSlide" || p.type === "footPlant" ||
       p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" ||
       p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))
@@ -77,7 +83,28 @@ export function enteredSupports(
         q.joints[`${side}UpperLeg`] || q.joints[`${side}LowerLeg`] || q.joints[body] || q.joints[`${side}Toes`]);
     })) return motionFailure("motion.entry", "service", body, "a fitted bearing through the keyed pose",
       "A pose channel drives the entered support without a replacement contact.");
-    contacts.push({ ...contact, action, start: interval.start, end: interval.end });
+    let start = interval.start;
+    if (contact.kind === "plant" && (body === "leftFoot" || body === "rightFoot")) {
+      // The striking leg leaves its entered carrier at launch. Only an
+      // authored recovery restores it, including an exact seam touchdown.
+      const limb = body === "leftFoot" ? "leftLeg" : "rightLeg";
+      const swings: { from: number; until: number }[] = [];
+      for (const p of parts) {
+        if ((p.type !== "strike" && p.type !== "reachStrike") || p.props.limb !== limb) continue;
+        const from = row.instants.find((i) => i.name === p.props.start)?.filmSecond;
+        const until = p.props.end === undefined ? Infinity :
+          row.instants.find((i) => i.name === p.props.end)?.filmSecond;
+        if (from === undefined || until === undefined || !(from < until))
+          return motionFailure("motion.strike", "timing", limb, "ordered leg launch and recovery",
+            "The foot cannot leave and restore its plant at these instants.", [p.type, "start"]);
+        if (from < interval.end) swings.push({ from, until });
+      }
+      for (const { from, until } of swings.sort((a, b) => a.from - b.from)) {
+        if (start < from) contacts.push({ ...contact, action, start, end: from });
+        start = Math.max(start, until);
+      }
+    }
+    if (start <= interval.end) contacts.push({ ...contact, action, start, end: interval.end });
   }
   return { success: true, value: contacts };
 }

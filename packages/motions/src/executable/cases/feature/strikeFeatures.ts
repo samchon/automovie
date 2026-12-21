@@ -1,15 +1,21 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanGuard } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
+import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStrike as Strike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -88,9 +94,9 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.9 }, yaw: 180 },
       ],
       get composition() {
-        const stance = need(stage.opening, "Punch needs guard targets and timing.");
-        const punch = need(stage.straight, "Punch straight needs hand, motion and timing.");
-        const lead = punch.hand === "lead" ? "left" : "right";
+        const stance: Guard = stage.opening ?? DEFAULT_OPENING;
+        const punch: NonNullable<IStrikeStage["straight"]> = stage.straight ?? DEFAULT_STRAIGHT;
+        const lead: AutoMovieHumanSide = punch.hand === "lead" ? "left" : "right";
         return [
           guarded("a", { ...stance, lead }).play({
             id: "punch",
@@ -132,9 +138,9 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         { subject: "b", body: "m-average", at: { x: 5, y: 0, z: 0 }, yaw: 270 },
       ],
       get composition() {
-        const stance = need(stage.opening, "Punch needs guard targets and timing.");
-        const punch = need(stage.beyondReach, "Punch beyond reach needs hand, motion and timing.");
-        const lead = need(stance.lead, "Beyond-reach punch needs the opening lead.");
+        const stance: Guard = stage.opening ?? DEFAULT_OPENING;
+        const punch: NonNullable<IStrikeStage["beyondReach"]> = stage.beyondReach ?? DEFAULT_STRAIGHT;
+        const lead: AutoMovieHumanSide = stance.lead ?? "left";
         return [
           guarded("a", { ...stance, lead }).play({
             id: "punch",
@@ -155,199 +161,199 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     // manual pp. 42 to 45, as `IAutoMovieMotionHumanPunch` records).
     row({
       name: "jab", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.jab({ ...need(stage.jab, "jab requires motion and timing."), ...aim }),
+      play: (aim) => Strike.jab({ ...(stage.jab ?? DEFAULT_LEAD_STRAIGHT), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("fistLeft"), elbow: ["leftLowerArm", 5, 25],
     }),
     row({
       name: "cross", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.cross({ ...need(stage.cross, "cross requires motion and timing."), ...aim }),
+      play: (aim) => Strike.cross({ ...(stage.cross ?? DEFAULT_REAR_STRAIGHT), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("fistRight"), elbow: ["rightLowerArm", 5, 25],
     }),
     row({
       name: "leadHook", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.leadHook({ ...need(stage.leadHook, "leadHook requires motion and timing."), ...aim }),
+      play: (aim) => Strike.leadHook({ ...(stage.leadHook ?? DEFAULT_LEAD_HOOK), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("fistLeft"), elbow: ["leftLowerArm", 70, 100],
     }),
     row({
       name: "rearHook", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.rearHook({ ...need(stage.rearHook, "rearHook requires motion and timing."), ...aim }),
+      play: (aim) => Strike.rearHook({ ...(stage.rearHook ?? DEFAULT_REAR_HOOK), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("fistRight"), elbow: ["rightLowerArm", 70, 100],
     }),
     row({
       name: "leadUppercut", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.leadUppercut({ ...need(stage.leadUppercut, "leadUppercut requires motion and timing."), ...aim }),
+      play: (aim) => Strike.leadUppercut({ ...(stage.leadUppercut ?? DEFAULT_LEAD_UPPERCUT), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("fistLeft"), elbow: ["leftLowerArm", 60, 100],
     }),
     row({
       name: "rearUppercut", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.rearUppercut({ ...need(stage.rearUppercut, "rearUppercut requires motion and timing."), ...aim }),
+      play: (aim) => Strike.rearUppercut({ ...(stage.rearUppercut ?? DEFAULT_REAR_UPPERCUT), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("fistRight"), elbow: ["rightLowerArm", 60, 100],
     }),
     row({
       name: "chainPunch", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.chainPunch({ ...need(stage.chainPunch, "chainPunch requires motion and timing."), ...aim }),
+      play: (aim) => Strike.chainPunch({ ...(stage.chainPunch ?? DEFAULT_LEAD_STRAIGHT), ...aim }),
       region: "sternum", distance: PUNCH, surface: socket("fistLeft"),
     }),
     row({
       name: "rearChainPunch", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.rearChainPunch({ ...need(stage.rearChainPunch, "rearChainPunch requires motion and timing."), ...aim }),
+      play: (aim) => Strike.rearChainPunch({ ...(stage.rearChainPunch ?? DEFAULT_REAR_STRAIGHT), ...aim }),
       region: "sternum", distance: PUNCH, surface: socket("fistRight"),
     }),
     row({
       name: "backfist", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.backfist({ ...need(stage.backfist, "backfist requires motion and timing."), ...aim }),
+      play: (aim) => Strike.backfist({ ...(stage.backfist ?? DEFAULT_LEAD_STRAIGHT), ...aim }),
       region: "chin", distance: PUNCH, surface: skin("handBackLeft"),
     }),
     row({
       name: "hammerfist", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.hammerfist({ ...need(stage.hammerfist, "hammerfist requires motion and timing."), ...aim }),
+      play: (aim) => Strike.hammerfist({ ...(stage.hammerfist ?? DEFAULT_HAMMERFIST), ...aim }),
       region: "sternum", distance: PUNCH, surface: socket("fistRight"), elbow: ["rightLowerArm", 30, 90], falls: socket("fistRight"),
     }),
     row({
       name: "palmHeel", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.palmHeel({ ...need(stage.palmHeel, "palmHeel requires motion and timing."), ...aim }),
+      play: (aim) => Strike.palmHeel({ ...(stage.palmHeel ?? DEFAULT_REAR_STRAIGHT), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("palmRight"), elbow: ["rightLowerArm", 5, 25],
     }),
     // An elbow lands its point with the arm folded past 120 degrees.
     row({
       name: "horizontalElbow", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.horizontalElbow({ ...need(stage.horizontalElbow, "horizontalElbow requires motion and timing."), ...aim }),
+      play: (aim) => Strike.horizontalElbow({ ...(stage.horizontalElbow ?? DEFAULT_CLOSE_BLOW), ...aim }),
       region: "chin", distance: CLOSE, surface: skin("elbowRight"), elbow: ["rightLowerArm", 120],
     }),
     row({
       name: "risingElbow", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.risingElbow({ ...need(stage.risingElbow, "risingElbow requires motion and timing."), ...aim }),
+      play: (aim) => Strike.risingElbow({ ...(stage.risingElbow ?? DEFAULT_CLOSE_BLOW), ...aim }),
       region: "chin", distance: CLOSE, surface: skin("elbowRight"), elbow: ["rightLowerArm", 120],
     }),
     row({
       name: "descendingElbow", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.descendingElbow({ ...need(stage.descendingElbow, "descendingElbow requires motion and timing."), ...aim }),
+      play: (aim) => Strike.descendingElbow({ ...(stage.descendingElbow ?? DEFAULT_DESCENDING_ELBOW), ...aim }),
       region: "chin", distance: CLOSE, surface: skin("elbowRight"), elbow: ["rightLowerArm", 120], falls: skin("elbowRight"),
     }),
     row({
       name: "spinningElbow", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.spinningElbow({ ...need(stage.spinningElbow, "spinningElbow requires motion and timing."), ...aim }),
+      play: (aim) => Strike.spinningElbow({ ...(stage.spinningElbow ?? DEFAULT_SPIN_CLOSE), ...aim }),
       region: "chin", distance: CLOSE, surface: skin("elbowRight"), elbow: ["rightLowerArm", 120],
     }),
     row({
       name: "spinningBackfist", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.spinningBackfist({ ...need(stage.spinningBackfist, "spinningBackfist requires motion and timing."), ...aim }),
+      play: (aim) => Strike.spinningBackfist({ ...(stage.spinningBackfist ?? DEFAULT_SPIN_HAND), ...aim }),
       region: "chin", distance: PUNCH, surface: skin("handBackRight"),
     }),
     row({
       name: "headbutt", opening: stage.opening,
-      play: (aim) => Strike.headbutt({ ...need(stage.headbutt, "headbutt requires motion and timing."), ...aim }),
+      play: (aim) => Strike.headbutt({ ...(stage.headbutt ?? DEFAULT_HEADBUTT), ...aim }),
       region: "noseBridge", distance: CLOSE, surface: skin("forehead"),
     }),
     // The foot strikes land the heel, or the sole for the crescent, the stomp
     // and the sweep, and lift the striking foot off the floor.
     row({
       name: "sideKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.sideKick({ ...need(stage.sideKick, "sideKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.sideKick({ ...(stage.sideKick ?? DEFAULT_LEAD_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("heelLeft"), lifts: "leftFoot",
     }),
     row({
       name: "backKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.backKick({ ...need(stage.backKick, "backKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.backKick({ ...(stage.backKick ?? DEFAULT_REAR_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("heelRight"), lifts: "rightFoot",
     }),
     row({
       name: "hookKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.hookKick({ ...need(stage.hookKick, "hookKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.hookKick({ ...(stage.hookKick ?? DEFAULT_LEAD_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("heelLeft"), lifts: "leftFoot",
     }),
     row({
       name: "crescentKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.crescentKick({ ...need(stage.crescentKick, "crescentKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.crescentKick({ ...(stage.crescentKick ?? DEFAULT_REAR_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("soleRight"), lifts: "rightFoot",
     }),
     row({
       name: "meiaLuaDeFrente", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.meiaLuaDeFrente({ ...need(stage.meiaLuaDeFrente, "meiaLuaDeFrente requires motion and timing."), ...aim }),
+      play: (aim) => Strike.meiaLuaDeFrente({ ...(stage.meiaLuaDeFrente ?? DEFAULT_REAR_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("soleRight"), lifts: "rightFoot",
     }),
     row({
       name: "armada", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.armada({ ...need(stage.armada, "armada requires motion and timing."), ...aim }),
+      play: (aim) => Strike.armada({ ...(stage.armada ?? DEFAULT_SPIN_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("heelRight"), lifts: "rightFoot",
     }),
     row({
       name: "axeKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.axeKick({ ...need(stage.axeKick, "axeKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.axeKick({ ...(stage.axeKick ?? DEFAULT_AXE_KICK), ...aim }),
       region: "sternum", distance: KICK, surface: socket("heelRight"), lifts: "rightFoot", falls: socket("heelRight"),
     }),
     row({
       name: "stomp", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.stomp({ ...need(stage.stomp, "stomp requires motion and timing."), ...aim }),
+      play: (aim) => Strike.stomp({ ...(stage.stomp ?? DEFAULT_STOMP), ...aim }),
       region: "footTopLeft", distance: CLOSE, surface: socket("soleRight"), falls: socket("soleRight"),
     }),
     row({
       name: "legSweep", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.legSweep({ ...need(stage.legSweep, "legSweep requires motion and timing."), ...aim }),
+      play: (aim) => Strike.legSweep({ ...(stage.legSweep ?? DEFAULT_LEG_SWEEP), ...aim }),
       region: "heelRight", distance: CLOSE, surface: socket("soleLeft"),
     }),
     row({
       name: "spinningHookKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.spinningHookKick({ ...need(stage.spinningHookKick, "spinningHookKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.spinningHookKick({ ...(stage.spinningHookKick ?? DEFAULT_SPIN_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("heelRight"), lifts: "rightFoot",
     }),
     row({
       name: "jumpingSideKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.jumpingSideKick({ ...need(stage.jumpingSideKick, "jumpingSideKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.jumpingSideKick({ ...(stage.jumpingSideKick ?? DEFAULT_JUMPING_SIDE_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("heelLeft"), lifts: "rightFoot",
     }),
     row({
       name: "footStrike", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.footStrike({ ...need(stage.footStrike, "footStrike requires motion and timing."), technique: "side", leg: "lead", ...aim }),
-      region: "abdomen",distance: KICK, surface: socket("heelLeft"), lifts: "leftFoot",
+      play: (aim) => Strike.footStrike({ ...(stage.footStrike ?? DEFAULT_LEAD_KICK), technique: "side", leg: "lead", ...aim }),
+      region: "abdomen", distance: KICK, surface: socket("heelLeft"), lifts: "leftFoot",
     }),
     // The round kick drives the shin and the push kick the ball of the foot.
     row({
       name: "roundKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.roundKick({ ...need(stage.roundKick, "roundKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.roundKick({ ...(stage.roundKick ?? DEFAULT_REAR_KICK), ...aim }),
       region: "abdomen", distance: KICK, lifts: "rightFoot",
     }),
     row({
       name: "switchKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.switchKick({ ...need(stage.switchKick, "switchKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.switchKick({ ...(stage.switchKick ?? DEFAULT_LEAD_KICK), ...aim }),
       region: "abdomen", distance: KICK, lifts: "leftFoot",
     }),
     row({
       name: "kick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.kick({ ...need(stage.kick, "kick requires motion and timing."), technique: "round", leg: "rear", ...aim }),
-      region: "abdomen",distance: KICK, lifts: "rightFoot",
+      play: (aim) => Strike.kick({ ...(stage.kick ?? DEFAULT_REAR_KICK), technique: "round", leg: "rear", ...aim }),
+      region: "abdomen", distance: KICK, lifts: "rightFoot",
     }),
     row({
       name: "pushKick", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.pushKick({ ...need(stage.pushKick, "pushKick requires motion and timing."), ...aim }),
+      play: (aim) => Strike.pushKick({ ...(stage.pushKick ?? DEFAULT_LEAD_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("ballLeft"), lifts: "leftFoot",
     }),
     row({
       name: "teep", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.teep({ ...need(stage.teep, "teep requires motion and timing."), ...aim }),
+      play: (aim) => Strike.teep({ ...(stage.teep ?? DEFAULT_REAR_KICK), ...aim }),
       region: "abdomen", distance: KICK, surface: socket("ballRight"), lifts: "rightFoot",
     }),
     // A knee drives the knee into the target.
     row({
       name: "leadKnee", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.leadKnee({ ...need(stage.leadKnee, "leadKnee requires motion and timing."), ...aim }),
+      play: (aim) => Strike.leadKnee({ ...(stage.leadKnee ?? DEFAULT_LEAD_KNEE), ...aim }),
       region: "abdomen", distance: CLOSE, surface: skin("kneeLeft"), lifts: "leftFoot",
     }),
     row({
       name: "rearKnee", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.rearKnee({ ...need(stage.rearKnee, "rearKnee requires motion and timing."), ...aim }),
+      play: (aim) => Strike.rearKnee({ ...(stage.rearKnee ?? DEFAULT_REAR_KNEE), ...aim }),
       region: "abdomen", distance: CLOSE, surface: skin("kneeRight"), lifts: "rightFoot",
     }),
     row({
       name: "knee", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.knee({ ...need(stage.knee, "knee requires motion and timing."), leg: "rear", ...aim }),
-      region: "abdomen",distance: CLOSE, surface: skin("kneeRight"), lifts: "rightFoot",
+      play: (aim) => Strike.knee({ ...(stage.knee ?? DEFAULT_REAR_KNEE), leg: "rear", ...aim }),
+      region: "abdomen", distance: CLOSE, surface: skin("kneeRight"), lifts: "rightFoot",
     }),
     // The close strike itself, with the lead arm instead of the rows' rear.
     row({
       name: "closeStrike", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.closeStrike({ ...need(stage.closeStrike, "closeStrike requires motion and timing."), technique: "risingElbow", arm: "lead", ...aim }),
-      region: "chin", distance:  CLOSE, surface: skin("elbowLeft"), elbow: ["leftLowerArm", 120],
+      play: (aim) => Strike.closeStrike({ ...(stage.closeStrike ?? DEFAULT_CLOSE_BLOW), technique: "risingElbow", arm: "lead", ...aim }),
+      region: "chin", distance: CLOSE, surface: skin("elbowLeft"), elbow: ["leftLowerArm", 120],
     }),
     // The guard is taken at `set` and held on planted feet.
     {
@@ -358,7 +364,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "guard",
           location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 359, column: 11 },
-          ...guard({ ...need(stage.standalone, "Orthodox guard needs foot and glove targets and timing."), lead: "left" }, 1.2),
+          ...guard({ ...(stage.standalone ?? DEFAULT_STANDALONE), lead: "left" }, 1.2),
         });
       },
       promises: [
@@ -368,8 +374,8 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
       ],
     },
     // Each step moves both feet by its length, so two steps go twice as far.
-    stepping("strike-step-one", 1, stage.opening, stage.oneStep),
-    stepping("strike-step-two", 2, stage.opening, stage.twoSteps),
+    stepping("strike-step-one", 1, stage.opening, stage.oneStep ?? DEFAULT_ONE_STEP),
+    stepping("strike-step-two", 2, stage.opening, stage.twoSteps ?? DEFAULT_TWO_STEPS),
     {
       name: "strike-stage-blade-footwork",
       location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 374, column: 7 },
@@ -378,7 +384,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "footwork",
           location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 379, column: 11 },
-          ...Strike.stageBladeFootwork(need(stage.blade, "Forward fencing step needs foot targets, lift, trunk and timing.")),
+          ...Strike.stageBladeFootwork(stage.blade ?? DEFAULT_BLADE),
         });
       },
       promises: [
@@ -403,7 +409,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: PUNCH }, yaw: 180 },
       ],
       get composition() {
-        const cover = need(stage.cover, "Cover needs both guards, jab motion and timed response.");
+        const cover: NonNullable<IStrikeStage["cover"]> = stage.cover ?? DEFAULT_COVER;
         return AutoMovieMotionHumanChain.together([
           {
             chain: guarded("a", cover.attacker),
@@ -440,10 +446,10 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
       location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 439, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        return guarded("a", need(stage.opening, "Cover needs guard targets and timing.")).play({
+        return guarded("a", stage.opening ?? DEFAULT_OPENING).play({
           id: "defend",
           location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 444, column: 11 },
-          ...Strike.defend({ ...need(stage.unplaced, "Unplaced defence needs response timing and motion."), kind: "cover", against: { performer: "b", action: "jab" } }),
+          ...Strike.defend({ ...(stage.unplaced ?? DEFAULT_UNPLACED), kind: "cover", against: { performer: "b", action: "jab" } }),
         });
       },
       promises: [{ type: "refuse", axis: "against", value: "jab" }],
@@ -454,7 +460,19 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
       location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 453, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get composition(): IMotionFeatureCase["composition"] {
-        throw new Error("The strike target contract cannot express a targetless knee for the at refusal.");
+        const opening: Guard = stage.opening ?? DEFAULT_OPENING;
+        const lead: AutoMovieHumanSide = opening.lead ?? "left";
+        return guarded("a", { ...opening, lead }).play({
+          id: "knee",
+          location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 460, column: 11 },
+          ...Strike.knee({
+            ...(stage.knee ?? DEFAULT_REAR_KNEE),
+            leg: "rear",
+            lead,
+            target: AutoMovieMotionHumanGuard.opponent(),
+            outcome: { type: "extend" },
+          }),
+        });
       },
       promises: [{ type: "refuse", axis: "at" }],
     },
@@ -496,9 +514,9 @@ function row(props: {
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: props.distance }, yaw: 180 },
     ],
     get composition() {
-      const opening = need(props.opening, "Strike needs foot and glove targets and guard timing.");
+      const opening: Guard = props.opening ?? DEFAULT_OPENING;
       // The named lead and rear surfaces fix the stance except for a head strike.
-      const lead = need(props.lead ?? opening.lead, "Headbutt needs an authored guard lead.");
+      const lead: AutoMovieHumanSide = props.lead ?? opening.lead ?? "left";
       return [
         guarded("a", { ...opening, lead }).play({
           id: props.name,
@@ -598,13 +616,13 @@ function stays(
   );
 }
 
-/** Both soles move `length` metres across the floor over the film. */
-function moves(length: number): IMotionFeaturePromise[] {
+/** Measure each sole from the entered stance, excluding any preceding guard setup. */
+function moves(length: number, from: IMotionFeatureCase.Instant = { type: "film", bound: "start" }): IMotionFeaturePromise[] {
   return (["soleLeft", "soleRight"] as const).map(
     (socket): IMotionFeaturePromise => ({
       type: "travel",
       point: { type: "socket", subject: "a", socket },
-      from: { type: "film", bound: "start" },
+      from,
       to: { type: "film", bound: "end" },
       measure: "floor",
       minimum: length - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
@@ -614,19 +632,22 @@ function moves(length: number): IMotionFeaturePromise[] {
 }
 
 /** Steps forward `steps` times by the authored length, from the guard. */
-function stepping(name: string, steps: number, opening: Guard | undefined, input: Strike.IStep | undefined): IMotionFeatureCase {
+function stepping(name: string, steps: number, opening: Guard | undefined, input: Strike.IStep): IMotionFeatureCase {
   return {
     name,
     location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 619, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
-      return guarded("a", need(opening, "Forward step needs guard targets and timing.")).play({
+      return guarded("a", opening ?? DEFAULT_OPENING).play({
         id: "step",
         location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 624, column: 9 },
-        ...Strike.step(need(input, "Forward steps need footfalls, glove targets and timing.")),
+        ...Strike.step(input),
       });
     },
-    promises: moves(STEP * steps),
+    promises: [
+      ...stays(own("guard", "set"), own("step", input.timing.phases[0]!.name)),
+      ...moves(STEP * steps, own("guard", "set")),
+    ],
   };
 }
 
@@ -647,3 +668,311 @@ const KICK: number = 1;
 
 /** A step's length, and a stage footwork's distance, metres. */
 const STEP: number = 0.3;
+
+const IDENTITY: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
+
+/** A frame target offset from the performer's entered root. */
+function rootMark(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "offset",
+    of: { type: "root" },
+    transform: { position: { x, y, z }, rotation: IDENTITY },
+  };
+}
+
+/** A level floor target advancing one sole forward by `distance` metres in the root frame. */
+function soleForward(site: "soleLeft" | "soleRight", distance: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "proportional",
+    of: { type: "root" },
+    axes: "of",
+    x: { from: { type: "site", site } },
+    y: { from: { type: "site", site } },
+    z: { from: { type: "site", site }, metres: distance },
+  };
+}
+
+/** Synthetic authored orthodox/southpaw guard foot marks and trunk yaw. */
+const STANCE_TARGETS: AutoMovieMotionHumanGuard.ITake<string>["targets"] = {
+  left: { lead: rootMark(0.14, 0, 0.22), rear: rootMark(-0.14, 0, -0.22), turn: -25 },
+  right: { lead: rootMark(-0.14, 0, 0.22), rear: rootMark(0.14, 0, -0.22), turn: 25 },
+};
+
+/** Synthetic authored guard fist targets relative to the performer's root. */
+const GLOVE_TARGETS: AutoMovieMotionHumanGuard.IHold<string>["targets"] = {
+  left: {
+    lead: { fist: rootMark(0.14, 1.42, 0.32) },
+    rear: { fist: rootMark(-0.14, 1.42, 0.22) },
+  },
+  right: {
+    lead: { fist: rootMark(-0.14, 1.42, 0.32) },
+    rear: { fist: rootMark(0.14, 1.42, 0.22) },
+  },
+};
+
+/** Synthetic authored standalone guard inputs without a fixed lead. */
+const DEFAULT_STANDALONE: Omit<Guard, "lead"> = {
+  targets: STANCE_TARGETS,
+  gloves: GLOVE_TARGETS,
+  depth: 0.04,
+  tuck: 10,
+  lift: 0.04,
+  rearSeconds: 0.25,
+  leadSeconds: 0.25,
+};
+
+/** Synthetic authored opening orthodox guard inputs. */
+const DEFAULT_OPENING: Guard = { ...DEFAULT_STANDALONE, lead: "left" };
+
+/** Synthetic authored single-foot support contact for kicking or spinning strikes. */
+function standingSupport(side: AutoMovieHumanSide): readonly IAutoMovieMotionHumanBase.ISupportContact<string>[] {
+  return [{ effector: { type: "foot", side, point: "sole" }, start: "start", end: "end" }];
+}
+
+/** Synthetic authored hand-blow defaults shared by straight and arcing punches. */
+function handBlow(
+  windup: IAutoMovieMotionFrameTarget,
+  pole: IAutoMovieMotionFrameTarget,
+  through: { x: number; y: number; z: number } = { x: 0, y: -1, z: 0 },
+): StageBlow<Strike.IHandBlow> {
+  return {
+    gloves: GLOVE_TARGETS,
+    bend: { type: "pole", target: pole },
+    speed: 6,
+    through,
+    windup: { target: windup },
+    preparation: 0.15,
+    delivery: 0.25,
+    followSeconds: 0.08,
+    recovery: 0.25,
+    follow: 0.04,
+    body: AutoMovieMotionHumanBase.entered(),
+  };
+}
+
+const DEFAULT_LEAD_STRAIGHT: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(0.16, 1.42, 0.26),
+  rootMark(0.24, 1.28, 0.2),
+);
+
+const DEFAULT_REAR_STRAIGHT: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(-0.16, 1.42, 0.18),
+  rootMark(-0.24, 1.28, 0.15),
+);
+
+const DEFAULT_STRAIGHT: NonNullable<IStrikeStage["straight"]> = {
+  ...DEFAULT_LEAD_STRAIGHT,
+  hand: "lead",
+};
+
+const DEFAULT_LEAD_HOOK: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(0.32, 1.42, 0.22),
+  rootMark(0.42, 1.42, 0.35),
+);
+
+const DEFAULT_REAR_HOOK: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(-0.32, 1.42, 0.16),
+  rootMark(-0.42, 1.42, 0.3),
+);
+
+const DEFAULT_LEAD_UPPERCUT: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(0.18, 1.12, 0.26),
+  rootMark(0.22, 1.02, 0.22),
+);
+
+const DEFAULT_REAR_UPPERCUT: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(-0.18, 1.12, 0.18),
+  rootMark(-0.22, 1.02, 0.16),
+);
+
+const DEFAULT_HAMMERFIST: StageBlow<Strike.IHandBlow> = handBlow(
+  rootMark(-0.18, 1.68, 0.24),
+  rootMark(-0.32, 1.38, 0.22),
+);
+
+const DEFAULT_CLOSE_BLOW: Blow = {
+  speed: 5,
+  through: { x: 0, y: -1, z: 0 },
+  windup: { target: rootMark(-0.22, 1.42, 0.16) },
+  preparation: 0.15,
+  delivery: 0.25,
+  followSeconds: 0.08,
+  recovery: 0.25,
+  follow: 0.04,
+  body: AutoMovieMotionHumanBase.entered(),
+};
+
+const DEFAULT_DESCENDING_ELBOW: Blow = {
+  ...DEFAULT_CLOSE_BLOW,
+  windup: { target: rootMark(-0.18, 1.72, 0.2) },
+};
+
+const DEFAULT_HEADBUTT: Blow = {
+  ...DEFAULT_CLOSE_BLOW,
+  speed: 4,
+  windup: { target: rootMark(0, 1.58, 0.06) },
+};
+
+const DEFAULT_SPIN_CLOSE: StageBlow<Parameters<typeof Strike.spinningElbow>[0]> = {
+  contacts: standingSupport("left"),
+  turn: "right",
+  speed: 5,
+  through: { x: 0, y: -1, z: 0 },
+  windup: { target: rootMark(-0.2, 1.42, 0.12) },
+  preparation: 0.2,
+  delivery: 0.28,
+  followSeconds: 0.08,
+  recovery: 0.25,
+  follow: 0.04,
+};
+
+const DEFAULT_SPIN_HAND: StageBlow<Parameters<typeof Strike.spinningBackfist>[0]> = {
+  ...DEFAULT_SPIN_CLOSE,
+  speed: 6,
+};
+
+function legBlow(
+  support: AutoMovieHumanSide,
+  windup: IAutoMovieMotionFrameTarget,
+  speed: number = 7,
+): Blow {
+  return {
+    speed,
+    through: { x: 0, y: -1, z: 0 },
+    windup: { target: windup },
+    preparation: 0.15,
+    delivery: 0.28,
+    followSeconds: 0.08,
+    recovery: 0.25,
+    follow: 0.04,
+    body: AutoMovieMotionHumanBase.support({
+      contacts: standingSupport(support),
+      balance: "free",
+      ends: "standing",
+    }),
+  };
+}
+
+const DEFAULT_LEAD_KICK: Blow = legBlow("right", rootMark(0.18, 0.55, 0.2));
+const DEFAULT_REAR_KICK: Blow = legBlow("left", rootMark(-0.18, 0.55, 0.15));
+const DEFAULT_AXE_KICK: Blow = legBlow("left", rootMark(-0.12, 1.55, 0.25));
+const DEFAULT_STOMP: Blow = legBlow("left", rootMark(-0.1, 0.45, 0.25), 5);
+const DEFAULT_LEG_SWEEP: Blow = legBlow("right", rootMark(0.24, 0.12, 0.2), 5);
+const DEFAULT_LEAD_KNEE: Blow = legBlow("right", rootMark(0.16, 0.52, 0.18), 5);
+const DEFAULT_REAR_KNEE: Blow = legBlow("left", rootMark(-0.16, 0.52, 0.12), 5);
+
+const DEFAULT_SPIN_KICK: StageBlow<Parameters<typeof Strike.spinningHookKick>[0]> = {
+  contacts: standingSupport("left"),
+  turn: "right",
+  speed: 7,
+  through: { x: 0, y: -1, z: 0 },
+  windup: { target: rootMark(-0.2, 0.55, 0.1) },
+  preparation: 0.2,
+  delivery: 0.3,
+  followSeconds: 0.08,
+  recovery: 0.25,
+  follow: 0.04,
+};
+
+const DEFAULT_JUMPING_SIDE_KICK: StageBlow<Parameters<typeof Strike.jumpingSideKick>[0]> = {
+  contacts: standingSupport("right"),
+  speed: 7,
+  through: { x: 0, y: -1, z: 0 },
+  windup: { target: rootMark(0.18, 0.55, 0.18) },
+  preparation: 0.15,
+  delivery: 0.3,
+  followSeconds: 0.08,
+  follow: 0.04,
+};
+
+/** Build a synthetic authored forward guard-step plan of `steps` cycles. */
+function guardSteps(steps: 1 | 2): Strike.IStep {
+  if (steps === 1) {
+    return {
+      timing: {
+        phases: [
+          { name: "leadLift", length: 0.45, fixed: true },
+          { name: "leadSet", length: 0.15, fixed: true },
+          { name: "rearLift", length: 0.45, fixed: true },
+          { name: "set", length: 0.25, fixed: true },
+        ],
+      },
+      feet: {
+        lift: 0.04,
+        steps: [
+          { side: "left", point: "sole", leave: "leadLift", time: "leadSet", target: soleForward("soleLeft", STEP) },
+          { side: "right", point: "sole", forefoot: true, leave: "rearLift", time: "set", target: soleForward("soleRight", STEP) },
+        ],
+      },
+      gloves: GLOVE_TARGETS,
+      lead: "left",
+    };
+  }
+  return {
+    timing: {
+      phases: [
+        { name: "lead1Lift", length: 0.45, fixed: true },
+        { name: "lead1Set", length: 0.15, fixed: true },
+        { name: "rear1Lift", length: 0.45, fixed: true },
+        { name: "rear1Set", length: 0.15, fixed: true },
+        { name: "lead2Lift", length: 0.45, fixed: true },
+        { name: "lead2Set", length: 0.15, fixed: true },
+        { name: "rear2Lift", length: 0.45, fixed: true },
+        { name: "set", length: 0.25, fixed: true },
+      ],
+    },
+    feet: {
+      lift: 0.04,
+      steps: [
+        { side: "left", point: "sole", leave: "lead1Lift", time: "lead1Set", target: soleForward("soleLeft", STEP) },
+        { side: "right", point: "sole", forefoot: true, leave: "rear1Lift", time: "rear1Set", target: soleForward("soleRight", STEP) },
+        { side: "left", point: "sole", leave: "lead2Lift", time: "lead2Set", target: soleForward("soleLeft", STEP * 2) },
+        { side: "right", point: "sole", forefoot: true, leave: "rear2Lift", time: "set", target: soleForward("soleRight", STEP * 2) },
+      ],
+    },
+    gloves: GLOVE_TARGETS,
+    lead: "left",
+  };
+}
+
+const DEFAULT_ONE_STEP: Strike.IStep = guardSteps(1);
+const DEFAULT_TWO_STEPS: Strike.IStep = guardSteps(2);
+
+/** Synthetic authored forward fencing blade footwork matching STEP. */
+const DEFAULT_BLADE: Strike.IBladeFootwork = {
+  first: "left",
+  firstGoal: soleForward("soleLeft", STEP),
+  followGoal: soleForward("soleRight", STEP),
+  lift: 0.04,
+  firstSeconds: 0.6,
+  between: 0.2,
+  followSeconds: 0.6,
+  hold: 0.4,
+  propCue: "firstSettle",
+  trunk: {
+    type: "trunkLean",
+    props: {
+      start: "firstLift",
+      end: "followSettle",
+      rise: { start: "firstLift", end: "firstSettle" },
+      fall: { start: "followLift", end: "followSettle" },
+      toward: { type: "heading", azimuth: 0 },
+      angle: 4,
+      share: "spine",
+    },
+  },
+};
+
+const DEFAULT_UNPLACED: NonNullable<IStrikeStage["unplaced"]> = {
+  movement: 0.15,
+  hold: 0.25,
+  recovery: 0.3,
+  response: [AutoMovieMotionHumanWeapon.offer({ limb: "leftArm", start: "set", end: "release" })],
+};
+
+const DEFAULT_COVER: NonNullable<IStrikeStage["cover"]> = {
+  attacker: DEFAULT_OPENING,
+  defender: DEFAULT_OPENING,
+  jab: DEFAULT_LEAD_STRAIGHT,
+  response: DEFAULT_UNPLACED,
+};

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanArmFrame,
@@ -62,6 +63,10 @@ export function humanArmSourcesCreate(
       },
       true,
       hand.radialCenter,
+      AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(hand.fingers.Little.centres[0]!, wrist),
+        hand.frame.along,
+      ) / AutoMovieGeometrySolidVector.distance(knuckle, wrist),
     );
   function depth(site: string): number {
     const s: IAutoMovieHumanArmWalk.ISiteLaw | undefined = arm.find(
@@ -134,6 +139,7 @@ export function humanArmSourcesCreate(
     );
   function branch(
     walk: IAutoMovieHumanDigitWalk.IInput,
+    joint: "MCP" | "CMC",
   ): IAutoMovieHumanBodyLane.IDigit {
     const digit: IAutoMovieHumanDigitWalk.IInput =
       humanHandAttachmentAttach(handParent(), walk);
@@ -145,7 +151,11 @@ export function humanArmSourcesCreate(
         // The two palm-facing webs can admit opposite lateral rays on
         // mirrored hands when the dorsal ray misses the attachment.
         search: { phi: 0, phases: 4, from: 0, to: 0.5 },
-        radius: walk.law("base").breadth / 2,
+        // Fingers leave the distal palm at their knuckles. The thumb
+        // leaves its side at the carpometacarpal joint. The first thumb
+        // shaft runs to the MCP, whose breadth overstates the support
+        // at the CMC and folds the blend back across the thenar wall.
+        radius: (joint === "CMC" ? digit : walk).law("base").breadth / 2,
       },
     };
   }
@@ -171,6 +181,7 @@ export function humanArmSourcesCreate(
         digit,
         input.scale,
       ),
+      "MCP",
     );
   }
   const digits: Map<string, () => IAutoMovieHumanBodyLane.IDigit> = new Map(
@@ -200,6 +211,7 @@ export function humanArmSourcesCreate(
           1,
           input.scale,
         ),
+        "CMC",
       ),
     ),
   );

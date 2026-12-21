@@ -23,6 +23,17 @@ export function rideStation(
   if (id === undefined || (target.type === "site" && target.along)) return undefined;
   const name: string | undefined = target.type === "site" ? target.site : undefined;
   if (actors.has(id)) {
+    if (name !== undefined && snapshot.timing.entities?.some((item) =>
+      item.performer === id && (item.clock.route?.rowing || item.clock.source.type === "vehicle"))) {
+      // The root twist cannot represent a sliding seat or a revolving pedal.
+      // Read the actual articulation and leave unmeasured rates unknown.
+      return (instant) => {
+        const actor = base(id, instant);
+        if (!actor) return undefined;
+        const station = goalFrame(context, target, instant, actor);
+        return station.success ? { root: station.value, velocity: null, angularVelocity: null } : undefined;
+      };
+    }
     // A moving link needs its own twist. Root velocities only transport
     // sites on independently rigid performers.
     if (name !== undefined && (context.rigs.get(id)?.human ||

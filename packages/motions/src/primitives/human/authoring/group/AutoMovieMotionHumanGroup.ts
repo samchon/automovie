@@ -56,6 +56,8 @@ export namespace AutoMovieMotionHumanGroup {
     lead: AutoMovieHumanSide;
     upright: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
     seated: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+    /** Explicit swing-foot clearance above the floor between footfalls, metres. */
+    footLift?: number;
   }
 
   /** Pair the helped performer with the helper holding their hand. */
@@ -292,11 +294,13 @@ function transferSupport(
         effector: { type: "foot", side: lead },
         target: grounded(lead === "left" ? "soleLeft" : "soleRight"),
         start: "follow",
+        ...(props.footLift === undefined ? {} : { lift: props.footLift }),
       },
       {
         effector: { type: "foot", side: trail },
         target: grounded(trail === "left" ? "soleLeft" : "soleRight"),
         start: "sit",
+        ...(props.footLift === undefined ? {} : { lift: props.footLift }),
       },
       { effector: { type: "pelvis" }, target: beside("seat"), start: "release" },
     ],

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanPreparedSkin,
@@ -11,9 +12,12 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
+import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { profileGarmentStandoff } from "../../../internal/test/skin-rig/profileGarmentStandoff";
 import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
+import { HUMAN_CAPTURE_KNIT } from "./HUMAN_CAPTURE_KNIT";
 import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
 
 const CHOICE = { bottom: "boxerBriefs", top: "bra", color: "#124155" } as const;
@@ -81,8 +85,19 @@ describe("prepareHumanUnderwearMount", (): void => {
     for (const release of releases.reverse()) release();
   });
 
+  let diagnostic: string | undefined;
   function shown(): void {
-    mount.update();
+    try {
+      mount.update();
+    } catch (error) {
+      const wearer = AutoMovieHumanGarmentWearer.prepare(skin);
+      if (!wearer.success || !(error instanceof Error)) throw error;
+      diagnostic ??= profileGarmentStandoff(wearer.value.neutral, [top, bottom].map(({ name, geometry }) => ({
+        name: name.slice("underwear.".length),
+        positions: geometry.getAttribute("position").array, indices: geometry.index!.array,
+      })), AutoMovieArchetypeUnderwear.COVERAGE, HUMAN_CAPTURE_KNIT.support.clearance);
+      throw new Error(diagnostic + " " + error.message, { cause: error });
+    }
     assert.ok(top.visible && bottom.visible);
   }
 

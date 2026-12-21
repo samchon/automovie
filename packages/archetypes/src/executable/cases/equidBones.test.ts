@@ -1,4 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
+import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
@@ -34,9 +36,10 @@ for (const [name, family, input, index] of [
       trunk: body.lengths.trunk,
     } as const;
     for (const seed of [1, 2, 3, 4, 5]) {
-      const { model } = requireArchetypeFixture(compiler.model.compile(
+      const publication = requireArchetypeFixture(compiler.model.compile(
         family.create({ ...input, body: { ...body, lengths } }, seed),
       ));
+      const { model } = publication;
       for (const [id, expected] of [
         ["leftForeHumerus", withersHeight / index.humerus],
         ["leftForeRadius", withersHeight / index.radius],
@@ -51,8 +54,17 @@ for (const [name, family, input, index] of [
         assert.ok(geometry?.type === "primitive" && "height" in geometry.shape, id);
         assert.ok(Math.abs(geometry.shape.height - expected) < 1e-6, id);
       }
-      const joint = (id: string) => model.affordances.find((site) => site.id === id)!.frame.translation;
-      const span = joint("leftForeHumerus").z - joint("leftHindFemur").z;
+      const joints = new Map(
+        requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }))
+          .map((entry) => [entry.id, entry] as const),
+      );
+      const worldFrame = (id: string): IAutoMovieTransform => {
+        const entry = joints.get(id)!;
+        return entry.parent === null
+          ? entry.rest
+          : AutoMovieGeometryTransform.compose(worldFrame(entry.parent), entry.rest);
+      };
+      const span = worldFrame("leftForeHumerus").translation.z - worldFrame("leftHindFemur").translation.z;
       assert.ok(Math.abs(span - withersHeight * 0.813) < 1e-6);
     }
   });

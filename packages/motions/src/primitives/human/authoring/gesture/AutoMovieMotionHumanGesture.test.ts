@@ -37,7 +37,19 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     const [left] = meet.props.left.stages;
     const [right] = meet.props.right.stages;
     assert.ok(left?.type === "goal" && right?.type === "goal");
-    assert.deepEqual(left.goal.target, SITE);
+    assert.deepEqual(left.goal.target, {
+      type: "aimed",
+      at: SITE,
+      toward: {
+        type: "offset",
+        of: SITE,
+        transform: {
+          position: { x: -1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      roll: SITE,
+    });
     assert.deepEqual(right.goal.target, { type: "site", site: "palmLeft" });
 
     const [action] = humanPerformer(location, "a", [
@@ -71,5 +83,20 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       operations: [],
     } as const;
     assert.equal(AutoMovieMotionHumanGesture.prepareStroke(authored), authored);
+  });
+
+  test("palmsTogether forwards explicit approach seconds and transport pace without defaults", (): void => {
+    const pace = { amount: 0.6, seconds: 1 };
+    const paced = AutoMovieMotionHumanGesture.prepareStroke({
+      kind: "palmsTogether",
+      site: SITE,
+      hold: 0.5,
+      approach: pace,
+      retract: 0.35,
+    });
+    const prep = paced.clock.phases[0]?.length;
+    assert.ok(typeof prep === "object" && prep.type === "transport");
+    assert.deepEqual(prep.pace, pace);
+    assert.equal(paced.clock.phases[3]?.length, 0.35);
   });
 });

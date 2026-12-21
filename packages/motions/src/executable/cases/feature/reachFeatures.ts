@@ -12,7 +12,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 interface IReachStage {
   box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number };
@@ -152,13 +151,13 @@ function takeByHandle(): IMotionFeatureCase["composition"] {
     .play({
       id: "pickUp",
       location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 149, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: "right", hand: "right", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: "right", hand: "right", lift: 0, reach: 0.4, gripClosed: 0 }),
     });
 }
 
 /** An empty carton with two side handles on the floor at a place. */
 function crate(at: IAutoMovieVector3, spec?: IReachStage["box"]): IAutoMovieMotionPerformance.IProp {
-  const { seed, ...box } = need(spec, "reachFeatures needs carton dimensions and mass.");
+  const { seed, ...box } = spec ?? DEFAULT_BOX;
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 159, column: 5 },
@@ -188,3 +187,12 @@ const LOW: IAutoMovieVector3 = { x: -0.2, y: 0, z: 0.35 };
 
 /** The crate stands three metres away, past any stride the stance allows. */
 const FAR: IAutoMovieVector3 = { x: -0.2, y: 0, z: 3 };
+
+/** Synthetic authored carton dimensions and mass for reach-low cases. */
+const DEFAULT_BOX: NonNullable<IReachStage["box"]> = {
+  width: 0.3,
+  depth: 0.28,
+  height: 0.2,
+  mass: 0.6,
+  seed: 1,
+};

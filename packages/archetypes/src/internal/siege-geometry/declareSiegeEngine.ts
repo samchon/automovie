@@ -401,7 +401,7 @@ export function declareSiegeEngine(
       ...(hung
         ? ([
             {
-              parent: { part: "arm", align: { y: "min" }, axes: "model" },
+              parent: { part: "arm", align: { y: "min" }, axes: "model", turn: {} },
               child: { part: "counterweight", align: { y: "max" } },
             },
           ] satisfies IAutoMovieModelDeclaration.INode<
@@ -415,6 +415,7 @@ export function declareSiegeEngine(
           align: { y: "max" },
           axes: "model",
           offset: { y: radius },
+          turn: {},
         },
         child: { part: "pouch", align: { y: "max" } },
       },
@@ -441,6 +442,7 @@ export function declareSiegeEngine(
           align: { y: "min" },
           axes: "model",
           offset: { x: stock, y: -stock },
+          turn: {},
         },
         child: {
           part: "release-bed-1",
@@ -453,6 +455,7 @@ export function declareSiegeEngine(
           align: { y: "min" },
           axes: "model",
           offset: { x: -stock, y: -stock },
+          turn: {},
         },
         child: {
           part: "release-bed--1",

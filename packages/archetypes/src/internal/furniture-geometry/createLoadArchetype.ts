@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
-import { LOAD_BANDS } from "./LOAD_BANDS";
 import { LOAD_UNITS } from "./LOAD_UNITS";
+
+/** Production gross mass limit, kilograms. */
+const GROSS_LIMIT: number = 25;
 
 /** A floor-standing crate or sack with its length along X. */
 export function createLoadArchetype(
@@ -25,6 +27,13 @@ export function createLoadArchetype(
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured load size.",
   } as const;
+  const ceiling: number = crate
+    ? Math.max(
+        0,
+        GROSS_LIMIT -
+          (Number.isFinite(params.mass) && params.mass > 0 ? params.mass : 0),
+      )
+    : 0;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeLoad.Dimension> = {
     family: "load",
     units: LOAD_UNITS,
@@ -34,14 +43,17 @@ export function createLoadArchetype(
       length: span,
       height: { ...span, minimum: crate ? 0.03 : 0 },
       depth: crate ? { required: true, minimum: 0.12, maximum: null, unit: "m", source: "End grip length." } : span,
-      mass: { ...span, maximum: 25, unit: "kg", source: "Production load limit." },
+      mass: { ...span, maximum: GROSS_LIMIT, unit: "kg", source: "Production load limit." },
+      load: {
+        minimum: 0,
+        maximum: ceiling,
+        unit: "kg",
+        source: crate
+          ? "Crate payload limit for this production."
+          : "A sack already includes its contents.",
+      },
     },
-    constraints: [{
-      terms: { mass: 1, load: 1 }, maximum: 25, reason: "Production gross mass limit.",
-    }],
-    choices: { kind: { value: kind, options: {
-      crate: { bands: LOAD_BANDS.crate }, sack: { bands: LOAD_BANDS.sack },
-    } } },
+    choices: { kind: { value: kind, options: { crate: {}, sack: {} } } },
   };
   const gross = { operator: "+", left: { dimension: "mass" }, right: { dimension: "load" } } as const;
   return {

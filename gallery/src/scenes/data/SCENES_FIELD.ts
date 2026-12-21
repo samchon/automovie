@@ -358,7 +358,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("ali", "m1", -3, -5.4, 0, [
         act("jog", { to: to(-3, 0), face: 90 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", {
           recruit: "trunk",
           target: { type: "site", entity: "bea", site: "face" },
@@ -494,7 +494,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       person("eli", "f2", 0, -0.6, 0, [
         act("gesture", galleryGestureStroke({ kind: "clap", count: 3 })),
         act("jog", { to: to(0, 1.2), face: 0 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", {
           recruit: "trunk",
           target: { type: "site", entity: "fen", site: "face" },
@@ -597,6 +597,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
           ring: 0.45,
           thickness: 0.013,
+          mass: 40,
         }),
         fixed: true,
       },
@@ -606,6 +607,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           height: 0.43,
           length: 3,
           thickness: 0.2,
+          mass: 600,
         }),
         fixed: true,
         rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
@@ -649,7 +651,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("box", "createPlyoBox", "wood", 0, 1, 90), fixed: true },
+      { ...object("box", "createPlyoBox", "wood", 0, 1, 90, 0, { height: 0.6, width: 0.7, depth: 0.55, mass: 19 }), fixed: true },
       { ...object("mat", "createExerciseMat", "gym", 1.4, 1, 90), fixed: true },
     ],
   ),
@@ -728,7 +730,15 @@ export const SCENES_FIELD: readonly IScene[] = [
                 SWIM_POOL.z + (end * SWIM_POOL.length) / 2,
                 end < 0 ? 0 : 180,
                 SWIM_POOL.water + SWIM_POOL.freeboard,
-                { width: SWIM_POOL.edgeWidth, freeboard: SWIM_POOL.freeboard },
+                {
+                  width: SWIM_POOL.edgeWidth,
+                  freeboard: SWIM_POOL.freeboard,
+                  deck: 1,
+                  ledge: 0.1,
+                  recess: 0.1,
+                  grip: 0.03,
+                  mass: 3050,
+                },
               ),
           ),
       ),

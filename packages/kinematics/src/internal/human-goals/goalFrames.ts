@@ -10,7 +10,12 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   function visit(target: Target, owner: string): void {
     if (owner === id && target.type === "place" && (target.name === "aboveKnee" || target.name === "behindHead"))
       skin = true;
-    if (target.type === "aimed") {
+    if (target.type === "between") {
+      visit(target.a, owner);
+      visit(target.b, owner);
+    } else if (target.type === "place" && target.name === "shoulder" && owner === id && target.side) {
+      links.add(target.side + "UpperArm").add("chest");
+    } else if (target.type === "aimed") {
       visit(target.at, owner);
       visit(target.toward, owner);
       visit(target.roll, owner);
@@ -39,10 +44,26 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   }
   for (const { row, parts } of actions) {
     for (const part of parts) {
+      if (part.type === "lookAt" || part.type === "aim") visit(part.props.target, row.performer);
+      if (part.type === "gripOn" && part.props.target.type === "site" &&
+          part.props.target.entity !== undefined && part.props.target.entity !== row.performer) {
+        visit(part.props.target, row.performer);
+        if (row.performer === id && actions.some((other) => other.row.performer === part.props.target.entity))
+          sites.add(handSite(part.props.side));
+      }
+      if (part.type === "gripOn" && row.performer === id) {
+        const at = part.props.use?.at;
+        if (at === "mouth" || (typeof at === "object" && at.type === "mouth")) sites.add("mouth");
+        else if (typeof at === "object" && at.region) sites.add(at.region);
+      }
       if (part.type === "limb" && part.props.on) visit(part.props.on, row.performer);
       if (part.type === "handSequence")
         for (const key of part.props.keys) for (const digit of key.digits)
           if (digit.type === "contact") visit(digit.target, row.performer);
+      if (part.type === "handClose") {
+        visit(part.props.target, row.performer);
+        if (row.performer === id || part.props.target.entity === id) skin = true;
+      }
       if (part.type === "gripDrive") visit(part.props.target, row.performer);
       if (part.type === "bearingBear") {
         const { effector, target } = part.props;
@@ -72,17 +93,23 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
       if (part.type === "reachArm") {
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
         for (const stage of part.props.stages) {
-          if (stage.type !== "goal") continue;
-          const { effector, target } = stage.goal;
-          if (row.performer === id && effector.type === "hand")
+          if (stage.type === "course") continue;
+          const effector = stage.type === "goal" ? stage.goal.effector : stage.effector;
+          if (row.performer === id && effector?.type === "hand")
             sites.add(handSite(effector.side, effector.surface));
-          visit(target, row.performer);
+          if (stage.type === "goal") visit(stage.goal.target, row.performer);
+          else if (stage.type === "trace") visit(stage.frame, row.performer);
+          else if (stage.stroke.type === "trace") visit(stage.stroke.frame, row.performer);
         }
       }
       if (part.type === "meetingLink") {
         for (const { effector, on } of part.props.holds) {
           if (row.performer === id && effector.type === "hand")
             sites.add(handSite(effector.side, effector.surface));
+          if (row.performer === id && effector.type === "forearm") {
+            sites.add(effector.side === "left" ? "forearmLeft" : "forearmRight");
+            sites.add(effector.side === "left" ? "wristLeft" : "wristRight");
+          }
           visit(on, part.props.partner);
         }
       }

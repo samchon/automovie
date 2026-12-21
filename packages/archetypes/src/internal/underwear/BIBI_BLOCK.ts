@@ -11,6 +11,19 @@ export const BIBI_BLOCK = {
   /** Girth over the body's (`waistband.mjs` 21-31). */
   girth: { chest: 1.02, waist: 1.05 },
 
+  /**
+   * Minimum chest and waist ease, minimum armhole depth and zero biceps ease.
+   * Let the side follow the measured waist down to the source minimum
+   * width and use its deepest ribbing. See `waistband.mjs` 21-31, 56-65,
+   * 86-90, `cuff.mjs` 16, 34-39 and `shared.mjs` 57.
+   */
+  close: {
+    girth: { chest: 1 - 0.05, waist: 1 - 0.1 },
+    underarm: 1 + 0.1,
+    waist: 0.5,
+    band: { height: 0.15 },
+  },
+
   /** Least width at the waist, of the chest's (`waistband.mjs` 86). */
   waist: 0.95,
 

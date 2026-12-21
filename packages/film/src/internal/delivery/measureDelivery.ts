@@ -6,6 +6,7 @@ import type {
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { measureDeliveryTrack } from "./measureDeliveryTrack";
 import { deliveryFailure } from "./deliveryFailure";
+import { deliveryTrackError } from "./deliveryTrackError";
 import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
 
 export function measureDelivery(
@@ -66,6 +67,7 @@ export function measureDelivery(
     if (!metric || !record("geometry", metric, source.path, error, source.property, error))
       return fail("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error);
   }
+  const losses: ReturnType<typeof deliveryFailure>["errors"][number][] = [];
   let slot: number = 0;
   for (const capture of captures) {
     const rotations: Map<number, number> = new Map();
@@ -110,16 +112,20 @@ export function measureDelivery(
           item.feature === outcome.feature && item.metric === evidence.metric);
         if (budget && (evidence.maximum > budget.maximum || (budget.coverage === "continuous" &&
           (evidence.bound === null || evidence.bound > budget.maximum))))
-          return fail("The track exceeds the requested coverage or budget.", outcome.source, "loss",
-            budget.coverage === "continuous" ? evidence.bound : evidence.maximum);
-        if (outcome.status !== "preserved" && !policy.allow.some((item): boolean => item.feature === outcome.feature &&
+          losses.push(...deliveryFailure(deliveryTrackError("loss", JSON.stringify(outcome.source),
+            budget.coverage === "continuous" ? evidence.bound : evidence.maximum,
+            `${budget.coverage} ${budget.metric} at most ${budget.maximum}`,
+            "The track exceeds the requested coverage or budget.", "Improve the conversion or change the requested coverage."),
+          outcome.source).errors);
+        else if (outcome.status !== "preserved" && !policy.allow.some((item): boolean => item.feature === outcome.feature &&
           item.loss === outcome.status && (!item.source || same(item.source, outcome.source))))
-          return fail("The track has no matching loss grant.", outcome.source, "loss", outcome.feature);
+          losses.push(...deliveryFailure("The track has no matching loss grant.", outcome.source, "loss", outcome.feature).errors);
       }
     }
     const document: string = capture.segment.source ? capture.segment.entryId : captures[0]!.segment.entryId;
     if (rotations.size && !reportDeliveryDisplacement(expected.resources, document, capture, rotations, outcomes))
       return fail("A rotation cannot be scoped to a finite descendant reach.");
   }
+  if (losses.length) return { success: false, errors: losses, value: structuredClone(outcomes) };
   return { success: true, value: { type: "accepted", outcomes, losses: [] } };
 }

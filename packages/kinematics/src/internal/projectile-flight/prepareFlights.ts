@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IPairedRelease } from "../human-intercept/IPairedRelease";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IPreparedFlights } from "./IPreparedFlights";
 import { bindReleases } from "./bindReleases";
@@ -19,7 +20,8 @@ export function prepareFlights(
   reader: Reader,
   request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">,
   fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
+  relays?: readonly IPairedRelease[],
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
   const releases = bindReleases(snapshot.timing.humans ?? [], reader, fitted, snapshot.releaseOnly);
-  return releases.success ? preparePaths(snapshot, reader, request, releases.value) : releases;
+  return releases.success ? preparePaths(snapshot, reader, request, releases.value, relays) : releases;
 }

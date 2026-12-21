@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -11,6 +12,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { GALLERY_ANIMALS } from "./GALLERY_ANIMALS";
 import { GALLERY_CARS } from "./GALLERY_CARS";
 import { SceneTakes } from "./SceneTakes";
 
@@ -135,7 +137,7 @@ export namespace SceneBuild {
     z: number,
     yaw: number = 0,
     y: number = 0,
-    params?: Record<string, IPlaygroundComposition.IObjectParameter>,
+    params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
     return {
       subject,
@@ -147,7 +149,11 @@ export namespace SceneBuild {
       yaw,
       ...(producer === "createCar" && (kind === "sedan" || kind === "pickup" || kind === "van")
         ? { params: { ...GALLERY_CARS[kind], ...params } }
-        : params === undefined ? {} : { params }),
+        : producer === "createHorse"
+          ? { params: GALLERY_ANIMALS.horse(params) }
+          : producer === "createOx"
+            ? { params: GALLERY_ANIMALS.ox(params) }
+            : params === undefined ? {} : { params }),
     };
   }
 
@@ -196,10 +202,11 @@ export namespace SceneBuild {
     kind: string | undefined,
     x: number,
     z: number,
+    thingParams?: Record<string, IPlaygroundComposition.IObjectParameter>,
   ): IPlaygroundComposition.IObject[] {
     return [
-      object(stand, "createTable", "counter", x, z + 0.53, 180),
-      object(thing, producer, kind, x - 0.18, z + 0.3, 0, COUNTER_TOP),
+      object(stand, "createTable", "counter", x, z + 0.53, 180, 0, { length: 1.8, mass: 65 }),
+      object(thing, producer, kind, x - 0.18, z + 0.3, 0, COUNTER_TOP, thingParams),
     ];
   }
 
@@ -285,8 +292,8 @@ export namespace SceneBuild {
   ): IPlaygroundComposition.IObject {
     // The scene specifies the carrier outline. Its hip placement reads only the mouth.
     const params: IPlaygroundComposition.IObjectParameters = kind === "scabbard"
-      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006 }
-      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006 };
+      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45 }
+      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006, mass: 0.1 };
     const mouth: IAutoMovieVector3 =
       ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
@@ -376,9 +383,10 @@ export namespace SceneBuild {
     hand: AutoMovieHumanSide = "right",
   ): Action[] {
     return [
-      act("takeFromCarrier", { prop: blade, handle, hand, lift: 0 }),
+      act("takeFromCarrier", { prop: blade, handle, hand, lift: 0, reach: 0.4 }),
       act("drawFromCarrier", {
         prop: blade,
+        duration: 0.45,
         from: {
           prop: holder,
           aperture: "sheathEntry",
@@ -388,6 +396,29 @@ export namespace SceneBuild {
         },
       }),
     ];
+  }
+
+  /**
+   * Authored carry target frame for one hand at waist/chest level ahead of the
+   * torso, scaled from the acting performer's body measures.
+   *
+   * @param side Carrying hand side.
+   * @returns Proportional carry frame aligned with the hand's grip socket.
+   */
+  export function carryTarget(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+    const sign: number = side === "left" ? 1 : -1;
+    return {
+      type: "proportional",
+      of: { type: "link", link: "chest" },
+      axes: "heading",
+      x: { shares: { shoulderHalfWidth: sign, forearmRadius: sign * 1.5 } },
+      y: { shares: { upperArm: -0.25 } },
+      z: { shares: { forearm: 1 } },
+      facing: {
+        y: { x: -sign, y: 0, z: 0 },
+        z: { x: 0, y: 0, z: -1 },
+      },
+    };
   }
 
   /**
@@ -408,6 +439,10 @@ export namespace SceneBuild {
       prop: blade,
       hand,
       onto: { prop: holder, aperture: "sheathEntry", point: "sheathSeat" },
+      carry: 0.4,
+      releaseSeconds: 0.2,
+      release: 0.35,
+      retreat: 0.08,
     });
   }
 
@@ -465,10 +500,17 @@ export namespace SceneBuild {
     wearer: string,
     side?: "left" | "right",
   ): IPlaygroundComposition.IObject {
+    const params: IPlaygroundComposition.IObjectParameters | undefined =
+      kind === "openHelmet" || kind === "closedHelmet" || kind === "brimmedHelmet"
+        ? { thickness: 0.002, pad: 0.015 }
+        : kind === "gauntlet" || kind === "vambrace" || kind === "greave"
+          ? { thickness: 0.0015 }
+          : undefined;
     return {
       subject: piece,
       producer: "createArmour",
       kind,
+      ...(params === undefined ? {} : { params }),
       x: 0,
       z: 0,
       yaw: 0,

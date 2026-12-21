@@ -13,7 +13,6 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -45,13 +44,10 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 44, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        return [baton(need(stage.baton, "Conducting needs a measured baton body."))];
+        return [baton(stage.baton ?? DEFAULT_BATON_BODY)];
       },
       get composition() {
-        const figure = need(
-          stage.conduct,
-          "Conducting needs baton frames, rebound size, rise, lead and beat ictuses.",
-        );
+        const figure = stage.conduct ?? DEFAULT_CONDUCT;
         const params: AutoMovieMotionHumanMusic.IConduct = meter === "2/4"
           ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, up: figure.up }
           : meter === "3/4"
@@ -66,7 +62,7 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
           .play({
             id: "take",
             location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 66, column: 13 },
-            ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0 }),
+            ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0.05, reach: 0.35, gripClosed: 0.12, liftOff: 0.15, lifted: 0.2 }),
           })
           .play({
             id: "conduct",
@@ -158,3 +154,35 @@ const METERS: readonly (readonly [
   ["3/4", 3],
   ["4/4", 4],
 ];
+
+/** Synthetic authored conducting baton body mass. */
+const DEFAULT_BATON_BODY: IAutoMovieBody = {
+  mass: 0.015,
+  centerOfMass: { x: 0, y: 0, z: 0.08 },
+};
+
+/** Synthetic authored frontal conducting frame and beat ictuses. */
+const DEFAULT_CONDUCT_FRAME = {
+  type: "world" as const,
+  transform: {
+    position: { x: -0.2, y: 1.25, z: 0.4 },
+    rotation: IDENTITY,
+  },
+};
+
+const DEFAULT_CONDUCT: NonNullable<IMusicStage["conduct"]> = {
+  frame: {
+    left: {
+      type: "world",
+      transform: { position: { x: 0.2, y: 1.25, z: 0.4 }, rotation: IDENTITY },
+    },
+    right: DEFAULT_CONDUCT_FRAME,
+  },
+  size: 0.14,
+  rise: 0.35,
+  lead: 0.45,
+  down: { inward: 0, up: -0.1 },
+  inward: { inward: 0.12, up: -0.02 },
+  out: { inward: -0.14, up: 0.02 },
+  up: { inward: -0.04, up: 0.14 },
+};

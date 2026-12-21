@@ -33,7 +33,8 @@ const options: Skin.IPrepareOptions = {
 
 test("the directed skin corners recover the actual source declaration only in the live invocation", async (): Promise<void> => {
   const part: IAutoMovieViewPart = makeCylinderPart(
-    "trunk", [0, 950, 0], [0, 1040, 0], [1, 0, 0], 25, [0, 40, 90],
+    // The outer arc meets the tube skeleton's registered flank at z = 125 mm.
+    "trunk", [0, 950, 100], [0, 1040, 100], [1, 0, 0], 25, [0, 40, 90],
   );
   const root: IAutoMovieConstructionSource = { type: "source", name: part.name, source: "shell" };
   let reads: number = 0;
@@ -75,7 +76,7 @@ test("the directed skin corners recover the actual source declaration only in th
       assert.equal(face.corners[i]!.material!.owner, "trunk");
       // A 25 mm circular cylinder has constant radial distance in XZ.
       // Direct metre conversion at binary64 with no sampled interpolation.
-      assert.ok(nclose(Math.hypot(row.position[0], row.position[2]), 0.025, 1e-12));
+      assert.ok(nclose(Math.hypot(row.position[0], row.position[2] - 0.1), 0.025, 1e-12));
       assert.equal(face.corners[i]!.material!.phase, row.chart[1]);
     }
     source.release();
@@ -89,10 +90,13 @@ test("the directed skin corners recover the actual source declaration only in th
 
 /** A tetrahedron, two seam-split neighbours and a transverse non-neighbour pair. */
 function diagnosticMesh(): Realization.IMesh {
+  // Put each island on the registered right flank. The fan's outer vertex
+  // and the two inclined crossing faces must each have an outward match
+  // for weight transfer. Dyadic coordinates keep the seams exact.
   const positions: number[] = [
-    0,0,0, 2,0,0, 0,2,0, 0,0,2,
-    5,0,0, 7,0,0, 5,2,0, 7,0,0, 5,0,0, 6,-1,0,
-    12,0,0, 16,0,0, 12,4,0, 13,1,-1, 13,1,1, 18,1,1,
+    -6,0,29, -4,0,29, -6,2,29, -6,0,31,
+    -1,0,31, 1,0,31, -1,2,31, 1,0,31, -1,0,31, 0,-1,31,
+    6,0,31, 10,0,31, 6,4,31, 7,3,30, 7,-1,32, 12,-1,32,
   ].map((x: number, i: number): number => x / 256 + (i % 3 === 1 ? 1 : 0));
   const coordinates: number[] = [];
   for (let i: number = 0; i < positions.length / 3; ++i)

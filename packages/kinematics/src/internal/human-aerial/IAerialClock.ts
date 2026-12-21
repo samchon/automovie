@@ -15,6 +15,8 @@ export interface IAerialClock {
   readonly gravity: number;
   readonly impact: Vector;
   readonly pushSeconds?: number;
+  /** Seconds of horizontal drive after the standing countermovement. */
+  readonly driveSeconds?: number;
   readonly drag?: {
     readonly terminal: number;
     readonly coefficient: number;

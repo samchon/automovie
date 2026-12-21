@@ -145,11 +145,13 @@ export namespace checkSceneTakes {
    *
    * @param job The take.
    * @param composition The composition selected for this take by `compose`.
+   * @param demand Optional reader observations requested alongside playback.
    * @returns The played take, or why it did not play.
    */
   export function play(
     job: ITakeJob,
     composition: IPlaygroundComposition,
+    demand?: IAutoMoviePerformanceReader.IRequest,
   ): IResult {
     let performance: IAutoMoviePerformanceReader | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
@@ -158,6 +160,9 @@ export namespace checkSceneTakes {
       (built: IAutoMoviePerformanceReader | undefined): void => {
         performance = built;
       },
+      undefined,
+      undefined,
+      demand,
     );
     return prepareAdmission(composition, result, performance)(job);
   }

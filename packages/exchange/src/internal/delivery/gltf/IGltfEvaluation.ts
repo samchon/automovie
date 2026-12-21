@@ -9,6 +9,7 @@ import type {
 
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfPayload } from "./IGltfPayload";
+import type { indexGltfAnimation } from "./indexGltfAnimation";
 
 /** Defer all provider reads until the entire batch has valid static bindings. */
 export interface IGltfEvaluation {
@@ -38,5 +39,5 @@ export interface IGltfEvaluation {
   readonly defaults: (() => void)[];
 
   /** One independent evaluation per clip or snapshot, in request order. */
-  readonly clips: ((plan: IAutoMovieFilmDeliveryPlan) => IAutoMovieExportError | null)[];
+  readonly clips: ((plan: ReturnType<typeof indexGltfAnimation>) => IAutoMovieExportError | null)[];
 }

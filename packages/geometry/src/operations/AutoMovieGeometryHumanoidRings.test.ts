@@ -23,6 +23,10 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   }
 
   const neckSections: Ring[] = rings("neck");
+  assert.deepEqual(
+    resolveHumanoidRingModules(bones.filter(({ bone }) => bone === "neck" || bone === "head"), "neck"),
+    modules.filter(({ bone }) => bone === "neck"),
+  );
   assert.equal(neckSections.length, 3);
   // The lower bevel lies inside the chest. The two exterior sections
   // still share the chest boundary and a vertical anterior tangent.
@@ -37,6 +41,10 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   near(chest[2]!.depth, 0.055);
 
   const skull: Ring[] = rings("head");
+  assert.deepEqual(
+    resolveHumanoidRingModules(bones.filter(({ bone }) => ["neck", "head", "jaw"].includes(bone)), "head"),
+    modules.filter(({ bone }) => bone === "head"),
+  );
   assert.equal(skull.length, 3);
   near(skull[1]!.centre.x + skull[1]!.depth, 0.10156521739130435);
   assert.ok(skull[1]!.centre.x - skull[1]!.depth < -0.092);
@@ -57,6 +65,11 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   near(deeperCrotch.depth, 0.085);
 
   const upper: Ring[] = rings("leftUpperArm");
+  assert.deepEqual(
+    resolveHumanoidRingModules(bones.filter(({ bone }) => bone === "leftUpperArm" || bone === "leftLowerArm"),
+      "leftUpperArm"),
+    modules.filter(({ bone }) => bone === "leftUpperArm"),
+  );
   const forearm: Ring[] = rings("leftLowerArm");
   const palm: Ring[] = rings("leftHand");
   assert.equal(upper.length, 4);
@@ -133,10 +146,63 @@ test("keeps the untapered lumbar end inside the rib cage and closes the chest be
   near(socket.depth / scale, waist.depth);
   near(socket.breadth / scale, waist.breadth);
   near((socket.centre.y - ribs.centre.y) / scale + waist.depth, ribs.depth);
+  const hips: Module = modules.find((item: Module): boolean => item.bone === "hips")!;
+  const hipsTopY: number = hips.rings.at(-1)!.centre.y;
+  const expectedDrop: number = Math.min(ribs.depth, 0.5 * (ribs.centre.y - hipsTopY));
   assert.ok(chest.basePole);
-  near(chest.basePole.y, ribs.centre.y - ribs.depth);
+  assert.ok(chest.basePole.y > hipsTopY, "chest closure must stay strictly above the pelvis bevel");
+  near(chest.basePole.y, ribs.centre.y - expectedDrop);
   near(chest.basePole.x, ribs.centre.x);
   near(chest.basePole.z, ribs.centre.z);
+});
+
+test("keeps non-adjacent hips and chest closures separated even with deep torso calipers", (): void => {
+  const bones: Bone[] = bindBones();
+  bones[0]!.section = { breadth: 0.36, depth: 0.28 };
+  bones[1]!.section = { breadth: 0.32, depth: 0.26, height: 1.11 };
+  bones[2]!.section = { breadth: 0.38, depth: 0.28, height: 1.25 };
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const hips: Module = modules.find((item: Module): boolean => item.bone === "hips")!;
+  const chest: Module = modules.find((item: Module): boolean => item.bone === "chest")!;
+  const hipsMaxY: number = Math.max(...hips.rings.flatMap((r) => r.points.map((p) => p.y)));
+  const chestMinY: number = Math.min(
+    ...chest.rings.flatMap((r) => r.points.map((p) => p.y)),
+    chest.basePole?.y ?? Infinity,
+  );
+  assert.ok(chest.basePole !== undefined);
+  assert.ok(
+    chestMinY - hipsMaxY > 0.02,
+    `Expected > 20 mm neutral clearance between hips and chest, got ${(chestMinY - hipsMaxY) * 1000} mm`,
+  );
+  // Every vertex of the bounded pelvis bevel still lies on the waist ellipsoid.
+  const waist: Ring = hips.rings.at(-2)!;
+  const bevel: Ring = hips.rings.at(-1)!;
+  for (const point of bevel.points)
+    near(Math.hypot(
+      (point.x - waist.centre.x) / waist.depth,
+      (point.y - waist.centre.y) / waist.depth,
+      (point.z - waist.centre.z) / waist.breadth,
+    ), 1);
+});
+
+test("keeps proximal left and right thighs separated across the sagittal midline when girth exceeds hip half-span", (): void => {
+  const bones: Bone[] = bindBones();
+  for (const [name, z] of [["leftUpperLeg", 0.088], ["rightUpperLeg", -0.088]] as const) {
+    const idx: number = bones.findIndex((b) => b.bone === name);
+    bones[idx] = bone(name, "hips", [0, 0.93, z], 0.095);
+  }
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const left: Module = modules.find((m) => m.bone === "leftUpperLeg")!;
+  const right: Module = modules.find((m) => m.bone === "rightUpperLeg")!;
+  const leftMinZ: number = Math.min(...left.rings.flatMap((r) => r.points.map((p) => p.z)));
+  const rightMaxZ: number = Math.max(...right.rings.flatMap((r) => r.points.map((p) => p.z)));
+  assert.ok(
+    leftMinZ > 0.01 && rightMaxZ < -0.01,
+    `Expected > 20 mm neutral inter-thigh clearance, got leftMinZ=${leftMinZ}, rightMaxZ=${rightMaxZ}`,
+  );
+  // Sagittal depth at the hip retains the measured thigh girth radius.
+  near(left.rings[0]!.depth, 0.095);
+  near(right.rings[0]!.depth, 0.095);
 });
 
 test("fits a half-facet turn exactly in the planar chest octagon", (): void => {
@@ -381,7 +447,7 @@ test("identifies the missing or degenerate hand measurement", (): void => {
   assert.throws(() => resolveHumanoidRingModules([digit], name), /rightThumbDistal must differ/);
   digit.radius = 0;
   assert.throws(() => resolveHumanoidRingModules([digit], name), /positive ring radius on rightThumbDistal/);
-  assert.throws(() => resolveHumanoidRingModules([], "spine"), /Unsupported ring selection: spine/);
+  assert.throws(() => resolveHumanoidRingModules([], "unknown"), /Unsupported ring selection: unknown/);
 
   const hand: Bone = { ...bone("leftHand", null, [0, 0, 0], 0.03), wristRadius: 0.02 };
   const roots: Bone[] = ["Index", "Middle", "Ring", "Little"].map(
@@ -397,6 +463,19 @@ test("identifies the missing or degenerate hand measurement", (): void => {
     () => resolveHumanoidRingModules([hand, ...roots], hand.bone),
     /Invalid wrist radius on leftHand/,
   );
+});
+
+test("the lumbar carrier needs only the observed abdomen, ribs and shoulder endpoints", (): void => {
+  const full: Bone[] = bindBones();
+  const names = ["spine", "chest", "leftUpperArm", "rightUpperArm"];
+  const isolated = full.filter((item) => names.includes(item.bone));
+  full[1]!.section = { depth: 0.18, breadth: 0.24, height: 1.09 };
+  assert.throws(() => resolveHumanoidRingModules(isolated, "spine"), /Missing measured breadth and depth on chest/);
+  full[2]!.section = { depth: 0.20, breadth: 0.30, height: 1.23 };
+  compareSelection(full, isolated, "spine");
+  for (const name of names)
+    assert.throws(() => resolveHumanoidRingModules(isolated.filter((item) => item.bone !== name), "spine"),
+      new RegExp("bone: " + name));
 });
 
 test("isolates the measured pelvis and preserves the narrower thigh's support plane", (): void => {
@@ -430,6 +509,19 @@ for (const side of ["left", "right"] as const)
     assert.throws(() => resolveHumanoidRingModules([thigh, { ...knee, parent: null }], thigh.bone), /its knee/);
     knee.position = thigh.position;
     assert.throws(() => resolveHumanoidRingModules([thigh, knee], thigh.bone), /must differ/);
+  });
+
+for (const side of ["left", "right"] as const)
+  test(`the isolated ${side} forearm retains the elbow and wrist bevels`, (): void => {
+    const full: Bone[] = bindBones();
+    const arm: Bone = full.find((item) => item.bone === side + "UpperArm")!;
+    const forearm: Bone = full.find((item) => item.bone === side + "LowerArm")!;
+    const hand: Bone = full.find((item) => item.bone === side + "Hand")!;
+    hand.wristRadius = 0.025;
+    compareSelection(full, [arm, forearm, hand], forearm.bone);
+    assert.throws(() => resolveHumanoidRingModules([forearm, hand], forearm.bone), /UpperArm/);
+    assert.throws(() => resolveHumanoidRingModules([arm, forearm], forearm.bone), /Hand/);
+    assert.throws(() => resolveHumanoidRingModules([arm, forearm, { ...hand, parent: null }], forearm.bone), /wrist/);
   });
 
 test("shares the measured sternum surface without a lower body or head tip", (): void => {

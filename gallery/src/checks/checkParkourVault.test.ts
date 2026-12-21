@@ -36,8 +36,8 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const [vault] = readPerformance.actions(built.value.performance, "ren", false);
   assert.ok(vault);
   assert.ok(
-    vault.events.some(({ name }) => name === "lift2Via2") ||
-      vault.instants.some(({ name }) => name === "lift2Via2"),
+    vault.events.some(({ name }) => name === "throughLanded") ||
+      vault.instants.some(({ name }) => name === "throughLanded"),
     "the vault reaches the through foot over the top",
   );
   const { performance, models } = built.value;
@@ -45,7 +45,7 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const table = readPerformance.prop(performance, "vault");
   const surfaces = prepareGalleryModel.solids(models.get("vault")!);
   const segments = readPerformance.colliderSegments(ren.body, "ren");
-  const place = readPerformance.prepareColliderPlacement(ren.body, "ren");
+  const place = readPerformance.prepareColliderPlacement(ren.body, "ren", segments);
   const vaultEnd = vault.interval.end;
   const times = [
     2.425,

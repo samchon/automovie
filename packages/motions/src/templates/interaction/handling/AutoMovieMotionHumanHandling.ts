@@ -11,6 +11,8 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesAimed,
+  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPour,
@@ -25,6 +27,19 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 /** One-hand acquisition, placement and use of named prop sites. */
 export namespace AutoMovieMotionHumanHandling {
   export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Explicit seconds or a steady pace over the compiler-measured travel. */
+  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
+
+  function timedReach(
+    authored: ReachTiming | undefined,
+    aimed: IAutoMovieMotionHumanPhasesAimed,
+  ): IAutoMovieMotionHumanPhases.Length {
+    if (authored === undefined) return aimed;
+    return typeof authored === "number"
+      ? authored
+      : { type: "transport", reach: aimed.reach, pace: authored };
+  }
 
   function action(
     name: string,
@@ -74,12 +89,10 @@ export namespace AutoMovieMotionHumanHandling {
     hand: AutoMovieHumanSide;
     lift: number;
     /**
-     * Seconds from entry until the hand meets the handle.
+     * Seconds or steady pace from entry until the hand meets the handle.
      * Omit for compiler aimed reach timing.
-     *
-     * @exclusiveMinimum 0
      */
-    reach?: number;
+    reach?: ReachTiming;
     /**
      * Seconds to load the closed grip before lifting.
      * Omit for compiler grip timing when lifting, or 0 when lift is 0.
@@ -88,19 +101,15 @@ export namespace AutoMovieMotionHumanHandling {
      */
     gripClosed?: number;
     /**
-     * Seconds to lift the prop clear by `lift`.
+     * Seconds or steady pace to lift the prop clear by `lift`.
      * Omit for compiler aimed lift timing.
-     *
-     * @exclusiveMinimum 0
      */
-    liftOff?: number;
+    liftOff?: ReachTiming;
     /**
-     * Seconds to bring the lifted prop to the carry target.
+     * Seconds or steady pace to bring the lifted prop to the carry target.
      * Omit for compiler aimed reach timing.
-     *
-     * @exclusiveMinimum 0
      */
-    lifted?: number;
+    lifted?: ReachTiming;
     /** Authored carry target frame reached at `upright`. Omit for compiler carry place. */
     carry?: IAutoMovieMotionFrameTarget;
   };
@@ -118,21 +127,22 @@ export namespace AutoMovieMotionHumanHandling {
   function acquire(props: IPickUp, carrier: boolean): IPlay {
     const { prop, handle, hand: side, lift, along, use, carry } = props;
     const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: handle };
-    const reach: IAutoMovieMotionHumanPhases.Length = {
+    const reach: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed",
       reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target },
       target: { type: "grip", target, side },
     };
+    const liftAimed: IAutoMovieMotionHumanPhasesAimed = { type: "aimed", reach: lift, target: 0 };
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
-      { name: "reach", length: props.reach ?? reach, event: false },
+      { name: "reach", length: timedReach(props.reach, reach), event: false },
     ];
     if (lift === 0)
       phases.push({ name: "gripClosed", length: props.gripClosed ?? 0 }, { name: "lifted", length: 0 });
     else
       phases.push(
         { name: "gripClosed", length: props.gripClosed ?? { type: "default", key: "grip.load" }, still: true },
-        { name: "liftOff", length: props.liftOff ?? { type: "aimed", reach: lift, target: 0 } },
-        { name: "lifted", length: props.lifted ?? reach },
+        { name: "liftOff", length: timedReach(props.liftOff, liftAimed) },
+        { name: "lifted", length: timedReach(props.lifted, reach) },
         { name: "upright", length: 0 },
       );
     return action(carrier ? "takeFromCarrier" : "pickUp", { phases }, [{
@@ -173,12 +183,10 @@ export namespace AutoMovieMotionHumanHandling {
   export type IPutDown = IAutoMovieMotionHumanPutDown.IParams & {
     hand: AutoMovieHumanSide;
     /**
-     * Seconds to carry the held prop to the placement target.
+     * Seconds or steady pace to carry the held prop to the placement target.
      * Omit for compiler aimed timing.
-     *
-     * @exclusiveMinimum 0
      */
-    carry?: number;
+    carry?: ReachTiming;
     /**
      * Seconds from placement to finger release.
      * Omit for compiler grip timing.
@@ -187,12 +195,10 @@ export namespace AutoMovieMotionHumanHandling {
      */
     placed?: number;
     /**
-     * Seconds to withdraw the hand after releasing the prop.
+     * Seconds or steady pace to withdraw the hand after releasing the prop.
      * Omit for compiler aimed timing.
-     *
-     * @exclusiveMinimum 0
      */
-    release?: number;
+    release?: ReachTiming;
     /**
      * Measured approach setback distance before seating a worn prop, metres.
      *
@@ -205,7 +211,11 @@ export namespace AutoMovieMotionHumanHandling {
      * @minimum 0
      */
     retreat?: number;
-    /** Seconds from placement to fully open fingers. Omit for compiler grip timing. */
+    /**
+     * Seconds from placement to fully open fingers. Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
     releaseSeconds?: number;
   };
 
@@ -261,10 +271,18 @@ export namespace AutoMovieMotionHumanHandling {
   export function putDownAperture(
     props: IAutoMovieMotionHumanCustody.IPutDownAperture & {
       hand: AutoMovieHumanSide;
-      carry?: number;
+      carry?: ReachTiming;
       placed?: number;
-      release?: number;
+      release?: ReachTiming;
       releaseSeconds?: number;
+      /**
+       * Measured withdrawal retreat distance after releasing, metres.
+       *
+       * @minimum 0
+       */
+      retreat?: number;
+      /** Seconds or steady pace for each stop segment after carry. Omit for compiler aimed timing. */
+      stops?: readonly ReachTiming[];
     },
   ): IPlay {
     const { prop, hand, onto } = props;
@@ -287,38 +305,39 @@ export namespace AutoMovieMotionHumanHandling {
           target: at, align: "frame", freedom: { type: "fixed" },
         },
       })),
-      setback: 0, retreat: { type: "default", key: "place.setback" },
-    }, stops);
+      setback: 0, retreat: props.retreat ?? { type: "default", key: "place.setback" },
+    }, stops, props.stops);
   }
 
   function place(
     { carry, placed, release, releaseSeconds }: {
-      carry?: number;
+      carry?: ReachTiming;
       placed?: number;
-      release?: number;
+      release?: ReachTiming;
       releaseSeconds?: number;
     },
     at: IAutoMovieMotionFrameTarget,
     placement: Omit<IAutoMovieMotionHumanPartCustodyPlace["props"], "start" | "time" | "end">,
     stops: readonly IStop[] = [],
+    stopTimings: readonly ReachTiming[] = [],
   ): IPlay {
     const { prop, via } = placement;
     const held: IAutoMovieMotionFrameTarget = via === undefined
       ? { type: "root", entity: prop } : { type: "site", entity: prop, site: via };
-    const entry: IAutoMovieMotionHumanPhases.Length = {
+    const entry: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed", reach: { type: "frames", from: held, to: stops[0]?.at ?? at }, target: 0,
     };
     return action("putDown", {
       phases: [
-        { name: "carry", length: carry ?? entry, event: false },
+        { name: "carry", length: timedReach(carry, entry), event: false },
         ...stops.map(({ name, at: from, event }, index): IAutoMovieMotionHumanPhases.IPhase => ({
           name, event,
-          length: {
+          length: timedReach(stopTimings[index], {
             type: "aimed", reach: { type: "frames", from, to: stops[index + 1]?.at ?? at }, target: 0,
-          },
+          }),
         })),
         { name: "placed", length: placed ?? releaseSeconds ?? { type: "default", key: "grip.open" }, fixed: true },
-        { name: "release", length: release ?? entry },
+        { name: "release", length: timedReach(release, entry) },
       ],
     }, [{
       type: "custodyPlace",
@@ -366,26 +385,34 @@ export namespace AutoMovieMotionHumanHandling {
 
   /** Draw a held object from the carrier's seat to its opening. */
   export function drawFromCarrier(
-    props: IAutoMovieMotionHumanDrawFromCarrier,
+    props: IAutoMovieMotionHumanDrawFromCarrier & {
+      /** Seconds or steady pace for the withdrawal travel. Omit for compiler aimed timing. */
+      duration?: ReachTiming;
+    },
   ): IPlay {
-    const { from } = props;
+    const { duration, ...withdraw } = props;
+    const { from } = withdraw;
     const opening: IAutoMovieMotionFrameTargetSite = { type: "site", entity: from.prop, site: from.aperture };
+    const aimed: IAutoMovieMotionHumanPhasesAimed = {
+      type: "aimed", target: 0,
+      reach: { type: "frames", from: { type: "site", entity: from.prop, site: from.point }, to: opening },
+    };
     return action("drawFromCarrier", {
       phases: [{
         name: "draw", event: false,
-        length: {
-          type: "aimed", target: 0,
-          reach: { type: "frames", from: { type: "site", entity: from.prop, site: from.point }, to: opening },
-        },
+        length: timedReach(duration, aimed),
       }],
       names: { end: "drawn" },
     }, [{
-      type: "withdraw", props: { ...props, start: "start", end: "end" },
+      type: "withdraw", props: { ...withdraw, start: "start", end: "end" },
     }], { decisive: "drawn" });
   }
 
   /** Bring one or both held sites to their marks together and hold them there. */
-  export function bring({ hands, width, hold }: Required<IBring>): IPlay {
+  export function bring({ hands, width, hold, approach }: Required<IBring> & {
+    /** Seconds or steady pace to bring the held sites to their marks. Omit for compiler aimed timing. */
+    approach?: ReachTiming;
+  }): IPlay {
     const travel: IAutoMovieMotionHumanPhases.Length[] = [];
     const work: IAutoMovieMotionHumanOperand[] = [];
     for (const side of ["left", "right"] as const) {
@@ -393,10 +420,11 @@ export namespace AutoMovieMotionHumanHandling {
       if (hand === undefined) continue;
       const { prop, site, target, align } = hand;
       const effector: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop, site };
-      travel.push({
+      const aimed: IAutoMovieMotionHumanPhasesAimed = {
         type: "aimed", target: width,
         reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target, effector },
-      });
+      };
+      travel.push(timedReach(approach, aimed));
       work.push({
         type: "reachArm",
         props: {
@@ -405,7 +433,7 @@ export namespace AutoMovieMotionHumanHandling {
       }, { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } });
     }
     return action("bring", { phases: [
-      { name: "bring", length: { type: "longest", of: travel }, event: false },
+      { name: "bring", length: typeof approach === "number" ? approach : { type: "longest", of: travel }, event: false },
       { name: "brought", length: hold, fixed: true },
     ] }, work, { decisive: "brought" });
   }

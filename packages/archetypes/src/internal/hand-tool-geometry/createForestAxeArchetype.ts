@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
-import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
-import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
+import { drawLongImplement } from "./drawLongImplement";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
@@ -41,20 +40,7 @@ export function createForestAxeArchetype(
     type: "model",
     location: params.location,
     name: "forestAxe",
-    draw: {
-      family: "longTool",
-      seed,
-      fixed: params,
-      units: LONG_IMPLEMENT_DRAW_UNITS,
-      bands: FOREST_AXE_BANDS,
-      choices: { kind: { value: "forestAxe", options: { forestAxe: {} } } },
-      limits: {
-        pollInset: {
-          required: true, minimum: 0, maximum: "headLength", open: "maximum", unit: "m",
-          source: "Measure from the poll to the back of the hickory handle.",
-        },
-      },
-    },
+    draw: drawLongImplement("forestAxe", params, seed),
     parts: [
       {
         id: "head",

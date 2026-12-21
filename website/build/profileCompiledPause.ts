@@ -1,5 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { createProfileCompiler } from "./profileCompiler";
 import type { IAutoMovieMotionHumanComposition, IAutoMovieMotionPerformance } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
@@ -47,7 +47,7 @@ export function profileCompiledPause(): IProfileEntityPlan {
       actions: track.actions,
     }],
   };
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     const performance = admitted(compiler.motion.prepare(source, { keypoints: ["a"] }));
     return {

@@ -41,7 +41,11 @@ test("coverage uses the actual draw buffers, accepts closed standoff and never d
   assert.ok(read(0.5).success);
   assert.equal(read(0.5 + AutoMovieGeometryMath.pow(2, -24)).uncovered, 0.5);
   assert.equal(read(-0.25).uncovered, 0.5);
-  assert.equal(read(0.25, 0.75).unresolved, 0.5);
+  // Only the triangle above the halfway line lies outside the slab.
+  assert.deepEqual(read(0.25, 0.75), {
+    name: "front", success: false, required: 0.5, uncovered: 0.125, unresolved: 0, reason: null,
+  });
+  assert.equal(read(0, 0.5).uncovered, 0.375);
 });
 
 test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {
@@ -56,4 +60,26 @@ test("coverage follows neutral material bounds and measures area on the posed sk
   assert.ok(result.success);
   assert.deepEqual(contributors, [[0, "panel"]]);
   assert.equal(result.regions[0]!.required, 0.75);
+});
+
+test("each cloth face is read once across regions and distant branches stay clear", () => {
+  const triangles: number[] = [];
+  const data: number[] = [];
+  for (let i = 0; i < 64; ++i) {
+    triangles.push(3 * i, 3 * i + 1, 3 * i + 2);
+    const x = i === 63 ? 0 : 2 + i;
+    data.push(x, 0, 0.25, x + 1, 0, 0.25, x, 1, 0.25);
+  }
+  let reads = 0;
+  const draw = new Proxy(data, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const result = measureDressingCoverage(wearer, wearer.positions, [{ ...layer, indices: triangles }], [draw], {
+    ...coverage, regions: [coverage.regions[0]!, { ...coverage.regions[0]!, name: "other" }],
+  });
+  assert.ok(result.success);
+  assert.equal(reads, data.length);
 });

@@ -2,8 +2,10 @@ import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMo
 import type { IHumanNeutralAssembly } from "./IHumanNeutralAssembly";
 
 /** Measured families before burying the arm root, with their own port rails. */
-export interface IHumanAssemblySource {
-  readonly reference: IHumanNeutralAssembly;
+export interface IHumanAssemblySource<Ear = IHumanNeutralAssembly["body"]["ear"]> {
+  readonly reference: Omit<IHumanNeutralAssembly, "body"> & {
+    readonly body: Omit<IHumanNeutralAssembly["body"], "ear"> & { readonly ear: Ear };
+  };
   /** Additional proximal section and axial burial, in millimetres. */
   readonly armRoot: AutoMovieHumanRootMerge.IRoot;
   /** Periodic offsets from the first exposed arm station, in each side's phase order. */

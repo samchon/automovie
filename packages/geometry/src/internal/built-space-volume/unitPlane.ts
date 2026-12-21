@@ -1,8 +1,7 @@
-import { AutoMovieGeometryBuiltSpaceObservationOperations } from "../../operations/AutoMovieGeometryBuiltSpaceObservationOperations";
+import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IPlane } from "./IPlane";
 
-const OBSERVATION_EPSILON = AutoMovieGeometryBuiltSpaceObservationOperations.OBSERVATION_EPSILON;
 const vectorLength = AutoMovieGeometryVector3.length;
 const scale = AutoMovieGeometryVector3.scale;
 

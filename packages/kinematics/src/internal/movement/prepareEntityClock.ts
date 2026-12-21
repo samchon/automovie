@@ -1,19 +1,27 @@
-import { AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
+import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
+import { prepareOrbit } from "../orbit/prepareOrbit";
+import { prepareOrbitAscent } from "../orbit/prepareOrbitAscent";
+import { prepareStates } from "../orbit/prepareStates";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
+import { prepareJet } from "./prepareJet";
 import { prepareLever } from "./prepareLever";
 import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
+import { prepareSail } from "./prepareSail";
+import { prepareWings } from "./prepareWings";
 
 export function prepareEntityClock(
   source: Extract<IEntityClock["source"], { type: "entity" }>,
   trajectory?: IEntityClock.IInputs["trajectory"],
   overlap?: (index: number, start: number, available: number) => void,
+  reportFlight?: Parameters<typeof prepareFlight>[1],
 ): IEntityClock | null {
   const { course } = source;
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
@@ -46,21 +54,70 @@ export function prepareEntityClock(
     return true;
   }
   let flight: IEntityClock["flight"];
-  if (course?.type === "flight") {
-    const plan = prepareFlight(course);
+  let jet: IEntityClock["jet"];
+  let orbit: IEntityClock["orbit"];
+  let states: IEntityClock["states"];
+  let banked: IEntityClock["banked"];
+  let sail: IEntityClock["sail"];
+  let wings: IEntityClock["wings"];
+  if (course?.type === "sail" || course?.type === "planing") {
+    if (source.start === undefined || source.end === undefined) return null;
+    const plan = prepareSail(course, source.start, source.end);
+    if (!plan || (plan.crossing !== undefined && !cue("boom crosses", plan.crossing))) return null;
+    sail = plan;
+    include(plan.start, plan.end);
+  } else if (course?.type === "states" || course?.type === "ascent") {
+    const plan = course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course);
+    if (!plan) return null;
+    states = plan;
+    include(plan.start, plan.end);
+    for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
+  } else if (course?.type === "orbit") {
+    const plan = prepareOrbit(course);
+    if (!plan) return null;
+    orbit = plan;
+    include(plan.epoch, Infinity);
+    for (const { name, time } of plan.instants) if (!cue(name, time)) return null;
+  } else if (course?.type === "jet") {
+    const plan = prepareJet(course);
+    if (!plan) return null;
+    jet = plan;
+    include(plan.start, plan.end);
+    for (let i = 0; i < plan.count; ++i) {
+      const begin = plan.start + i * plan.period;
+      const cutoff = begin + plan.law.power;
+      const next = plan.start + (i + 1) * plan.period;
+      const coast = course.contraction + course.refill === 1 ? next : cutoff + course.refill * plan.period;
+      if (!(begin < cutoff && cutoff < coast && coast <= next) ||
+          !cue("contract" + i, begin) || !cue("refill" + i, cutoff) || !cue("coast" + i, coast)) return null;
+    }
+  } else if (course?.type === "flight") {
+    const plan = prepareFlight(course, reportFlight);
     if (!plan) return null;
     flight = plan;
     include(plan.start, plan.end);
     for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
   } else if (course?.type === "trajectory") {
-    if (course.bank !== undefined) return null;
+    const { bank } = course;
+    if (bank !== undefined && !(bank >= 0 && Number.isFinite(bank))) return null;
+    if (!trajectory && bank !== undefined && course.trajectory.kind === "timed") {
+      const result = planTrajectory(course.trajectory);
+      if (!result.success) return null;
+      trajectory = result.value;
+      banked = trajectory;
+    }
     if (trajectory) {
+      if (bank !== undefined && trajectory.bends.some(({ speed, radius }) =>
+        Math.atan(speed ** 2 / radius / Gravity.STANDARD) * Rotation.RAD2DEG > bank)) return null;
       include(trajectory.knots[0]!, trajectory.end);
       for (const { label, time } of trajectory.instants) if (!cue(label, time)) return null;
     } else {
       const prepared = prepareRoute(course.trajectory);
       if (!prepared) return null;
+      if (bank !== undefined && prepared.legs.some(({ profile, curvature }) => profile.type === "profile" &&
+          Math.atan(profile.peak ** 2 * Math.abs(curvature) / Gravity.STANDARD) * Rotation.RAD2DEG > bank)) return null;
       route = prepared;
+      if (!cue("depart", route.start) || !cue("stop", route.end)) return null;
       include(route.start, route.end);
     }
   } else if (course?.type === "path") {
@@ -160,6 +217,12 @@ export function prepareEntityClock(
             !add(link, { start, end, from: 0, to: distance, shape: { type: "braked" } })) return null;
         break;
       }
+      case "wings": {
+        const plan = prepareWings(travel);
+        if (!plan || wings) return null;
+        wings = plan;
+        break;
+      }
       case "band":
       case "chainWave":
       case "planted":
@@ -168,13 +231,13 @@ export function prepareEntityClock(
       case "sway":
       case "swing":
       case "trail":
-      case "wave":
-      case "wings": return null;
+      case "wave": return null;
     }
   }
   const start = source.start ?? (first === Infinity ? 0 : first);
   const end = source.end ?? (last === -Infinity ? start : last);
-  if (!Number.isFinite(start) || !(end >= start) || source.travels?.length && !source.model) return null;
+  if (!Number.isFinite(start) || !(end >= start) || (source.travels?.length && !source.model &&
+      (!wings || wings.wings.shoulders || source.travels.length !== 1))) return null;
   const ordered: IEntityClock.IChannel[] = [...channels.values()];
   const driven = new Set(channels.keys());
   for (const drive of rates) {
@@ -199,6 +262,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight,
+  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked, sail, wings,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

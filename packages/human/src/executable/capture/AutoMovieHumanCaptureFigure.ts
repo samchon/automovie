@@ -11,6 +11,7 @@ import { AutoMovieHumanCaptureProbes } from "./AutoMovieHumanCaptureProbes";
 import { AutoMovieHumanCaptureSubject } from "./AutoMovieHumanCaptureSubject";
 import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
 import { markHumanConicInputs } from "./markHumanConicInputs";
+import { nativePlacementMarks } from "./nativePlacementMarks";
 
 /**
  * Builds the inspection figure and marks for one capture subject.
@@ -76,9 +77,42 @@ export namespace AutoMovieHumanCaptureFigure {
     const { person, pose } = AutoMovieHumanCaptureSubject.resolve({ name });
     const offered: (typeof HUMAN_CAPTURE_PEOPLE)[string] =
       HUMAN_CAPTURE_PEOPLE[person]!;
+    const pieces: IAutoMovieHumanConstruction.IPiece[] = offered.create();
+    const source: AutoMovieHumanCaptureCurves.IInput = {
+      person,
+      members: offered.members,
+    };
+    const curves: AutoMovieHumanCaptureCurves.IOutput = pose === "conic-inputs"
+      ? markHumanConicInputs(source)
+      : AutoMovieHumanCaptureCurves.mark(source, pose === "loft-grid");
+    const value: IOutput = fromPieces(person, pieces, [
+      ...curves.value,
+      ...(pose === "conic-inputs" ? nativePlacementMarks(person, offered.assembly.neutral) : []),
+      ...AutoMovieHumanCaptureProbes.mark({
+        person,
+        probes: offered.probes(),
+        members: offered.members,
+        pieces,
+      }),
+    ]);
+    return { ...curves, value };
+  }
+
+  /** Place neutral surfaces and local marks in the same inspection camera frame. */
+  export function fromPieces(
+    person: string,
+    pieces: readonly {
+      name: string;
+      positions: readonly number[];
+      indices: readonly number[];
+    }[],
+    marks: IAutoMovieMark[],
+    lateral: "left" | "right" = "left",
+  ): IOutput {
     const object: THREE.Group = new THREE.Group();
     object.name = person;
     object.rotation.y = -Math.PI / 2;
+    if (lateral === "right") object.scale.z = -1;
     const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial(
       {
         color: 0xd9b8a3,
@@ -87,7 +121,6 @@ export namespace AutoMovieHumanCaptureFigure {
       },
     );
     const geometries: THREE.BufferGeometry[] = [];
-    const pieces: IAutoMovieHumanConstruction.IPiece[] = offered.create();
     for (const piece of pieces) {
       if (piece.indices.length === 0) continue;
       const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
@@ -95,7 +128,7 @@ export namespace AutoMovieHumanCaptureFigure {
         "position",
         new THREE.Float32BufferAttribute(piece.positions, 3),
       );
-      geometry.setIndex(piece.indices);
+      geometry.setIndex(Array.isArray(piece.indices) ? piece.indices : Array.from(piece.indices));
       geometry.computeVertexNormals();
       geometries.push(geometry);
       const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
@@ -103,29 +136,13 @@ export namespace AutoMovieHumanCaptureFigure {
       object.add(mesh);
     }
     object.updateMatrixWorld(true);
-    const source: AutoMovieHumanCaptureCurves.IInput = {
-      person,
-      members: offered.members,
-    };
-    const curves: AutoMovieHumanCaptureCurves.IOutput = pose === "conic-inputs"
-      ? markHumanConicInputs(source)
-      : AutoMovieHumanCaptureCurves.mark(source, pose === "loft-grid");
-    const value: IOutput = {
+    return {
       object,
-      marks: [
-        ...curves.value,
-        ...AutoMovieHumanCaptureProbes.mark({
-          person: person,
-          probes: offered.probes(),
-          members: offered.members,
-          pieces: pieces,
-        }),
-      ],
+      marks,
       dispose: (): void => {
         for (const geometry of geometries) geometry.dispose();
         material.dispose();
       },
     };
-    return { ...curves, value };
   }
 }

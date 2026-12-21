@@ -1,4 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import { AutoMovieArchetypeShirt as Shirt } from "@automovie/archetypes";
 import type { IAutoMovieGarmentCut, IAutoMovieMotionMovementClothDressing } from "@automovie/interface";
 import {
@@ -48,7 +49,7 @@ function shirtCut(): IAutoMovieGarmentCut {
     stations: [0.1, 0.3, 0.5],
     density: 0.16,
   });
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
     return admitted(compiler.model.product(garment, { type: "cut" }));
   } finally {

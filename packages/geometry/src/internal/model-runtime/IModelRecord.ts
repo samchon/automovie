@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelProducts, IAutoMovieModelVehicle, IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
+import type { ILineDrive } from "./ILineDrive";
+
 /** Detached tables retained with one publication, independently of live source reads. */
 export interface IModelRecord {
   readonly key: string;
@@ -11,6 +13,7 @@ export interface IModelRecord {
   readonly features: IAutoMovieModelProducts["features"];
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
   readonly joints: IAutoMovieModelProducts["joints"];
+  readonly drives?: Readonly<Record<string, ILineDrive>>;
   readonly sites: IAutoMovieModelProducts["sites"];
   readonly contacts: IAutoMovieModelProducts["contacts"];
   readonly links: Readonly<Record<string, string>>;

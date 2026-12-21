@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanConditioning,
@@ -285,6 +286,38 @@ export namespace AutoMovieMotionHumanMat {
     }, undefined, props);
   }
 
+  function pairedSurface(
+    on: IAutoMovieMotionTarget,
+    variant: "incline" | "decline",
+    side: AutoMovieHumanSide,
+  ): NonNullable<IAutoMovieMotionHumanBase.ISupportContact<string>["target"]> {
+    const of: IAutoMovieMotionFrameTarget | undefined =
+      on.kind === "prop"
+        ? on.point === undefined
+          ? { type: "root", entity: on.subject }
+          : { type: "site", entity: on.subject, site: on.point }
+        : on.kind === "point" && on.frame === "world"
+          ? { type: "world", transform: { position: on.at, rotation: { x: 0, y: 0, z: 0, w: 1 } } }
+          : undefined;
+    if (of === undefined) return on;
+    return variant === "incline"
+      ? {
+          type: "proportional",
+          of,
+          axes: "heading",
+          toward: { type: "root" },
+          yaw: 180,
+          x: { shares: { shoulderHalfWidth: side === "left" ? -1 : 1 } },
+        }
+      : {
+          type: "proportional",
+          of,
+          axes: "heading",
+          toward: { type: "root" },
+          x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
+        };
+  }
+
   function front(
     name: string,
     props: IFront,
@@ -296,8 +329,6 @@ export namespace AutoMovieMotionHumanMat {
     push?: IPushUp,
   ): IPlay {
     const exit = props.exit;
-    const hands = push?.variant === "incline" ? { target: push.on } : {};
-    const toes = push?.variant === "decline" ? { target: push.on } : {};
     return play(name, [
       { name: "enter", length: props.palms },
       { name: "palms", length: props.stepBack },
@@ -314,6 +345,10 @@ export namespace AutoMovieMotionHumanMat {
         (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
           const first: boolean = side === props.lead;
           const free: boolean = bearing !== undefined && side !== bearing;
+          const hands = push?.variant === "incline"
+            ? { target: pairedSurface(push.on, "incline", side) } : {};
+          const toes = push?.variant === "decline"
+            ? { target: pairedSurface(push.on, "decline", side) } : {};
           const palm: IContact = { effector: { type: "hand", side }, ...hands };
           const toe: IContact = { effector: { type: "foot", side, point: "toe" }, lift: props.footLift, ...toes };
           const leave = exit === undefined ? {} : { end: "crouched" };
@@ -327,7 +362,7 @@ export namespace AutoMovieMotionHumanMat {
               { ...toe, start: done, ...step },
             ] : []),
             ...(exit === undefined ? [] : [{
-              effector: { type: "foot" as const, side }, start: first ? "stepIn" : "crouched",
+              effector: { type: "foot" as const, side }, start: first ? "stepIn" : "crouched", lift: props.footLift,
             }]),
           ];
         },
@@ -400,7 +435,7 @@ export namespace AutoMovieMotionHumanMat {
             ...(exit === undefined ? {} : { end: side === lead ? "downwardHeld" : "stepIn" }),
           },
           ...(exit === undefined ? [] : [{
-            effector: { type: "foot" as const, side }, start: side === lead ? "stepIn" : "folded",
+            effector: { type: "foot" as const, side }, start: side === lead ? "stepIn" : "folded", lift: props.footLift,
           }]),
         ],
       ),

@@ -6,7 +6,9 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmFrameClock,
   IAutoMovieModelProducts,
+  IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
+  IAutoMoviePreparationHost,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieWorldBounds,
@@ -21,6 +23,7 @@ import type {
   IAutoMovieCompilerPin,
   IAutoMovieCompilerStorage,
 } from "./index";
+import { rootKey } from "./internal/inputs";
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { filmSequence } from "./internal/test/filmSequence";
@@ -88,6 +91,103 @@ test("open independent entries and retain a source across a refused batch and li
   const expired: ReturnType<IAutoMovieCompilerMotion["program"]> = pin.motion.program(program("late"));
   assert.ok(!expired.success);
   assert.equal(expired.errors[0].kind, "stale");
+});
+
+test("an edit reuses a stable placement, expires a refusal and leaves the pin unchanged", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  const runs: string[] = [];
+  const compiler = new AutoMovieCompiler({ observe(event) {
+    if (event.type === "execute") runs.push(event.name);
+  } });
+  try {
+    assert.ok(compiler.add(stage()).success);
+    const missing = compiler.environment.compile("stage");
+    assert.ok(!missing.success && missing.errors[0].kind === "reference");
+    const pin = compiler.pin();
+    try {
+      assert.ok(compiler.add(box(3)).success);
+      assert.equal(placedWidth(compiler.environment), 3);
+      runs.length = 0;
+      assert.ok(compiler.add(program("unrelated")).success);
+      assert.equal(placedWidth(compiler.environment), 3);
+      assert.deepEqual(runs, []);
+      assert.ok(compiler.update(box(7)).success);
+      assert.equal(placedWidth(compiler.environment), 7);
+      assert.ok(runs.length);
+      assert.deepEqual(pin.environment.compile("stage"), missing);
+      const fresh = new AutoMovieCompiler({ capacity: 0 });
+      try {
+        assert.ok(fresh.replace([stage(), box(7), program("unrelated")]).success);
+        assert.deepEqual(compiler.environment.compile("stage"), fresh.environment.compile("stage"));
+      } finally {
+        fresh.close();
+      }
+    } finally {
+      pin.release();
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("inline placements share one source index across model demands and see edits", async () => {
+  const { createSession } = await import("./internal/session");
+  const { productionServices } = await import("./internal/session/productionServices");
+  let bindings = 0;
+  const session: ISession = createSession({
+    observe(event) {
+      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) ++bindings;
+    },
+  }, productionServices);
+  const db = session.database;
+  const view = session.open("");
+  const other = program("unrelated");
+  const original = stage();
+  const entry = original.entries[0];
+  assert.ok(entry.type === "place");
+  const scene: IAutoMovieEnvironmentDeclaration = {
+    ...original,
+    entries: Array.from({ length: 32 }, (_, i) => ({
+      ...entry, id: "crate" + i, place: { offset: { x: i * 5, y: 0, z: 0 } },
+    })),
+  };
+  try {
+    assert.ok(db.submit("", [box(), other]).success);
+    const root = db.snapshot("")!.roots.get(rootKey(other))!;
+    const bytes = root.bytes;
+    let visits = 0;
+    Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });
+    for (const size of [1, 3]) {
+      if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
+      visits = 0;
+      bindings = 0;
+      const result = view.environment.compile(scene);
+      assert.ok(result.success);
+      assert.equal(result.value.placements.length, scene.entries.length);
+      for (const { bounds } of result.value.placements) {
+        assert.ok(bounds);
+        assert.equal(bounds.max.x - bounds.min.x, size);
+      }
+      assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
+      assert.equal(bindings, 1);
+    }
+    bindings = 0;
+    const seeded = view.environment.compile({ ...scene, seed: 123 });
+    assert.ok(seeded.success);
+    assert.equal(bindings, scene.entries.length);
+    const scoped = view.environment.compile({
+      ...original,
+      entries: [entry, { ...entry, id: "local", place: { offset: { x: 10, y: 0, z: 0 } },
+        content: { type: "object", model: box(2) } }],
+    });
+    assert.ok(scoped.success);
+    assert.deepEqual(scoped.value.placements.map(({ bounds }) => {
+      assert.ok(bounds);
+      return bounds.max.x - bounds.min.x;
+    }), [3, 2]);
+  } finally {
+    db.close();
+  }
 });
 
 test("edits refuse a changed bundle and a closed entry", async (): Promise<void> => {
@@ -189,6 +289,72 @@ test("request environment, motion and film independently through the public root
   assert.equal(clock.frame(3003, 1001).value, 3);
   assert.ok(!clock.frame(3004, 1001).success);
   compiler.close();
+});
+
+test("the preparation host sees only actual placements across reads, edits and refusals", async () => {
+  const sdk = await import("./index");
+  const compiler = new sdk.AutoMovieCompiler();
+  const host = globalThis as IAutoMoviePreparationHost;
+  const previous = host.__automovieMotionProgress;
+  const events: IAutoMoviePreparationHost.IAction[] = [];
+  const { location } = program("signal");
+  function scene(end: number, bound?: number): IAutoMovieMotionPerformance {
+    return {
+      type: "performance", id: "scene", location,
+      performers: [{
+        id: "box", location, source: { type: "spawn", subject: box(), frame: {
+          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        } },
+        actions: [{
+          id: "call", location, bindings: [], program: {
+            ...program("signal"), parameters: [{ type: "seconds", name: "t", clock: "film", default: end }],
+            commands: [{ type: "emit", id: "event", location, name: "tick", instant: "t" }], outputs: ["event"],
+          },
+          ...(bound !== undefined && { duration: { policy: "exact", seconds: bound } }),
+        }],
+      }],
+    };
+  }
+  function check(count: number): void {
+    assert.equal(events.length, 2 * count);
+    for (const [i, event] of events.entries()) {
+      assert.equal(event.performer, "box");
+      assert.equal(event.act, "call");
+      if (i % 2 === 0) assert.equal(event.milliseconds, undefined);
+      else assert.ok(Number.isFinite(event.milliseconds) && event.milliseconds! >= 0);
+    }
+    events.length = 0;
+  }
+  try {
+    host.__automovieMotionProgress = (event) => {
+      if (event.type === "action") events.push(event);
+    };
+    assert.ok(compiler.add(scene(1)).success);
+    const first = compiler.motion.prepare("scene");
+    assert.ok(first.success);
+    assert.equal(first.value.interval.end, 1);
+    check(1);
+    assert.ok(compiler.add(program("other")).success);
+    assert.ok(compiler.motion.prepare("scene").success);
+    assert.ok(first.value.read({ filmSecond: 0.5 }).success);
+    check(0);
+    assert.ok(compiler.update(scene(2, 1)).success);
+    const refused = compiler.motion.prepare("scene");
+    assert.ok(!refused.success && refused.errors.some((issue) => issue.kind === "timing"));
+    check(1);
+    assert.ok(!compiler.motion.prepare("scene").success);
+    check(0);
+    assert.ok(compiler.update(scene(2)).success);
+    const updated = compiler.motion.prepare("scene");
+    assert.ok(updated.success);
+    assert.equal(updated.value.interval.end, 2);
+    assert.equal(first.value.interval.end, 1);
+    check(1);
+  } finally {
+    if (previous) host.__automovieMotionProgress = previous;
+    else delete host.__automovieMotionProgress;
+    compiler.close();
+  }
 });
 
 test("rebind an archived performance in another session and retain readers after close", async (): Promise<void> => {
@@ -301,6 +467,66 @@ test("standalone model and environment compilers isolate declarations, edits and
   } finally {
     model.close();
     environment.close();
+  }
+});
+
+test("equal model keys do not transfer publication ownership between standalone sessions", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const first = new sdk.AutoMovieCompilerModel();
+  const second = new sdk.AutoMovieCompilerModel();
+  try {
+    assert.equal(first.add(box(2)).value, true);
+    assert.equal(second.add(box(2)).value, true);
+    const pin: IAutoMovieCompilerPin = first.pin();
+    try {
+      const original = pin.model.compile("box");
+      const independent = second.compile("box");
+      assert.ok(original.success && independent.success);
+      assert.equal(original.value.key, independent.value.key);
+      const foreign = second.product(original.value, { type: "restExtent" });
+      assert.ok(!foreign.success);
+      assert.equal(foreign.errors[0].kind, "reference");
+      assert.equal(foreign.errors[0].producer, "model.publication");
+
+      assert.equal(first.update(box(4)).value, true);
+      assert.equal(width(first), 4);
+      assert.equal(width(pin.model), 2);
+      const retained = first.product(original.value, { type: "restExtent" });
+      assert.ok(retained.success);
+      assert.equal(retained.value.max.x - retained.value.min.x, 2);
+      first.close();
+      const expired = pin.model.compile("box");
+      assert.ok(!expired.success);
+      assert.equal(expired.errors[0].kind, "stale");
+      const live = second.product(independent.value, { type: "restExtent" });
+      assert.ok(live.success);
+      assert.equal(live.value.max.x - live.value.min.x, 2);
+    } finally {
+      pin.release();
+    }
+  } finally {
+    first.close();
+    second.close();
+  }
+});
+
+test("motion binding locates a refused window at each inline performance use", async (): Promise<void> => {
+  const { AutoMovieCompilerMotion } = await import("./index");
+  const motion = new AutoMovieCompilerMotion();
+  try {
+    for (const line of [7, 21, 7]) {
+      const location = program("empty", undefined, line).location;
+      const result = motion.prepare({ type: "performance", id: "empty", location, performers: [] },
+        { interval: { start: 0, end: 1 } });
+      assert.ok(!result.success);
+      const error = result.errors[0];
+      assert.ok(error?.domain === "compiler");
+      assert.equal(error.producer, "motion.window");
+      assert.equal(error.path, "$");
+      assert.deepEqual(error.sources, [location]);
+    }
+  } finally {
+    motion.close();
   }
 });
 

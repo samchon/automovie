@@ -34,8 +34,8 @@ async function main(): Promise<void> {
   const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
   assert.equal(rows.length, 9);
   for (const [id, motions] of [
-    ["compiler:bounce", ["AutoMovieMotionFactory.scope", "AutoMovieMotionCompiler.compile"]],
-    ["compiler:pause", ["AutoMovieMotionCompiler.human"]],
+    ["compiler:bounce", ["AutoMovieCompilerMotion.program"]],
+    ["compiler:pause", ["AutoMovieCompilerMotion.prepare"]],
   ] as const) {
     const study: IProfileRow | undefined = rows.find((item: IProfileRow): boolean => item.id === id);
     assert.ok(study, id);

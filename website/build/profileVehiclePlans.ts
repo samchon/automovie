@@ -1,4 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "./profileCompiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryQuaternion,
@@ -165,7 +166,7 @@ function resolveSockets(
 
 /** Bind the rider's entry sockets once, before placing the equipment. */
 function standing(): { bones: IAutoMovieResolvedBones; left: IAutoMovieVector3; right: IAutoMovieVector3 } {
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     const performance = admitted(compiler.motion.prepare({
       type: "performance",
@@ -264,7 +265,7 @@ function stageVehicle(
         ],
       };
       const roots: IAutoMovieDeclaration[] = moving.map(({ root }) => root);
-      const compiler = new AutoMovieCompiler();
+      const compiler = createProfileCompiler();
       try {
         admitted(compiler.replace(roots));
         const film = admitted(compiler.motion.prepare(source, { keypoints: ["a"] }));
@@ -358,7 +359,7 @@ export function profileVehiclePlans(cases: HumanCases): void {
     };
   }
   function motorcycleProps(): IVehicleStage {
-    const compiler = new AutoMovieCompiler();
+    const compiler = createProfileCompiler();
     let offset: number;
     let points: Record<string, IAutoMovieVector3>;
     try {

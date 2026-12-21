@@ -42,7 +42,7 @@ describe("the snapshot's photographs on the published takes", () => {
       const face = readPerformance.regionPoint(performance, "gil", "face");
       const bridge = readPerformance.regionPoint(performance, "fay", "noseBridge");
       for (const shot of shots) {
-        const stroke: number = checkPickupTakes.cue(shot, "stroke");
+        const stroke: number = checkPickupTakes.cue(shot, "atCamera");
         assert.ok(custody.closed < stroke && stroke <= custody.released, "the camera is in hand at the shutter");
         const lens: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "camera", "lens")(stroke));
         const screen: IAutoMovieVector3 = requireSceneResult(readPerformance.site(performance, "camera", "screen")(stroke)).position;

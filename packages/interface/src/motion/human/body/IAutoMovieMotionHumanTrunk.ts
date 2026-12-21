@@ -98,6 +98,15 @@ export namespace IAutoMovieMotionHumanTrunk {
     angle?: number | IForceAngle | IAutoMovieMotionHumanQuantity;
 
     /**
+     * Initial angular speed of a hip recoil in degrees per second.
+     * The impact supplies the outgoing velocity, then the lean brakes to
+     * rest at the stated angle. Omit to start from rest.
+     *
+     * @exclusiveMinimum 0
+     */
+    recoil?: number;
+
+    /**
      * Goals the lean keeps within reach: a hand within its margin of the arm's
      * reach (`IAutoMovieMotionGoal.margin`; the defaults key `reach.margin`, a
      * least elbow flexion, when absent), or a head point on its goal within the

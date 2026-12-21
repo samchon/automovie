@@ -13,6 +13,13 @@ const MEETING_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
+    at: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 1.15, z: 1.815 },
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    },
     roles: [
       { name: "initiator", subject: "ana", side: "right" },
       { name: "responder", subject: "ben", side: "right" },
@@ -23,6 +30,14 @@ const MEETING_HIGH_FIVE = [
   { performer: "ana", action: "mt-highfive-ana", role: "initiator", side: "right" },
   { performer: "ben", action: "mt-highfive-ben", role: "responder", side: "right" },
 ] as const;
+
+const MEETING_HIGH_FIVE_AT = {
+  type: "world" as const,
+  transform: {
+    position: { x: 0, y: 1.65, z: 1.815 },
+    rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
+  },
+};
 
 const MEETING: SceneBuild.Composition = {
   version: 1,
@@ -48,6 +63,8 @@ const MEETING: SceneBuild.Composition = {
             partnerAction: "mt-shake-ben",
             hand: "right",
             hold: 1.2,
+            approach: 0.4,
+            release: 0.4,
             outcome: "shake",
             role: "initiator",
             meeting: MEETING_SHAKE,
@@ -68,6 +85,7 @@ const MEETING: SceneBuild.Composition = {
             participants: MEETING_HIGH_FIVE,
             role: "initiator",
             width: 0.08,
+            at: MEETING_HIGH_FIVE_AT,
           },
           anchor: "mt-highfive-ana",
         },
@@ -115,6 +133,8 @@ const MEETING: SceneBuild.Composition = {
             partnerAction: "mt-shake",
             hand: "right",
             hold: 1.2,
+            approach: 0.4,
+            release: 0.4,
             outcome: "shake",
             role: "responder",
             meeting: MEETING_SHAKE,
@@ -136,6 +156,7 @@ const MEETING: SceneBuild.Composition = {
             participants: MEETING_HIGH_FIVE,
             role: "responder",
             width: 0.08,
+            at: MEETING_HIGH_FIVE_AT,
           },
           anchor: "mt-highfive-ben",
         },
@@ -173,11 +194,15 @@ const MEETING: SceneBuild.Composition = {
             head: 18,
             target: {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: -0.5 } },
               y: { metres: -0.05 },
               z: { shares: { forearm: 0.9 } },
+              facing: {
+                y: { x: 0, y: 0, z: -1 },
+                z: { x: 0, y: 1, z: 0 },
+              },
             },
           },
         },

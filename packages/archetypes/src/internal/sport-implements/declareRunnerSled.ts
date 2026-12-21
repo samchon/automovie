@@ -36,7 +36,7 @@ export function declareRunnerSled(
   ] as const;
   const knees = sides.flatMap((side) =>
     [15, 50, 85].map((percent) => ({
-      name: "runner sled",
+      name: `${side.name}Knee${percent}`,
       runner: `${side.name}Runner`,
       share: percent / 100,
     })),

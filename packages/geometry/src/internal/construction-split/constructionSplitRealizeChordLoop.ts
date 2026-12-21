@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   IAutoMovieConstructionBandEdge,
@@ -11,8 +11,6 @@ import type {
 import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
-
-const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 export function constructionSplitRealizeChordLoop(
   host: IAutoMovieSolidSurface,
@@ -32,7 +30,7 @@ export function constructionSplitRealizeChordLoop(
     AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(curve.ends[0], first.value.p));
   const seamRate: number = (reversed ? -1 : 1) / Math.PI;
   const at: IAutoMovieConstructionBandEdge.Loop = (clock) => {
-    const x: number = positiveModulo(clock, turn) / Math.PI;
+    const x: number = constructionPhase(clock, turn) / Math.PI;
     if (x === 0) return first;
     if (x === 1) return last;
     if (x < 1)

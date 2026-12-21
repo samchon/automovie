@@ -1,6 +1,8 @@
 import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
 
 import { addScaled, cross, dot, length, scale, subtract } from "../vectors/vector3";
+import type { ILineDrive } from "./ILineDrive";
+import { lineTurn } from "./lineTurn";
 
 /**
  * Intersect the limb tip's circle with a sphere about the moving nock.
@@ -10,7 +12,7 @@ import { addScaled, cross, dot, length, scale, subtract } from "../vectors/vecto
 export function lineTransmission(
   axis: IAutoMovieVector3, arm: IAutoMovieVector3, start: IAutoMovieVector3,
   direction: IAutoMovieVector3, travel: number, radius: number, stated?: number,
-): IAutoMovieAffordanceCoupling.IPoint[] {
+): { rows: IAutoMovieAffordanceCoupling.IPoint[]; drive: ILineDrive } {
   const axial = scale(axis, dot(axis, arm));
   const u = subtract(arm, axial);
   const v = cross(axis, u);
@@ -19,24 +21,15 @@ export function lineTransmission(
   const rest = subtract(start, arm);
   const span = length(rest);
   const target = stated ?? span;
-  const sign = Math.sign(dot(v, base));
-  if (!(sign && r > 0 && travel > 0 && target > 0 && Math.abs(target - span) < radius))
+  const drive: ILineDrive = {
+    initial: dot(u, base), transverse: dot(v, base), along: dot(u, direction),
+    across: dot(v, direction), rise: dot(direction, base),
+  };
+  if (!(drive.transverse && r > 0 && travel > 0 && target > 0 && Math.abs(target - span) < radius))
     throw new RangeError("A taut line needs a distinct resting branch");
   const rows: IAutoMovieAffordanceCoupling.IPoint[] = [{ leader: 0, follower: 0 }];
-  const initial = dot(u, base);
-  const rise = dot(direction, base);
-  append(0, 0, rest, travel, turn(travel));
-  return rows;
-
-  function turn(at: number): number {
-    const q = addScaled(base, direction, at);
-    const a = dot(u, q);
-    const b = dot(v, q);
-    const ratio = (initial + at * (rise + at / 2)) / Math.hypot(a, b);
-    if (!(Math.abs(ratio) <= 1)) throw new RangeError("A line cannot reach its moving endpoint");
-    const angle = Math.atan2(b, a) - sign * Math.acos(ratio);
-    return Math.atan2(Math.sin(angle), Math.cos(angle));
-  }
+  append(0, 0, rest, travel, lineTurn(drive, travel));
+  return { rows, drive };
 
   function append(lo: number, a: number, left: IAutoMovieVector3, hi: number, b: number): IAutoMovieVector3 {
     const right = addScaled(addScaled(addScaled(base, direction, hi), u, -Math.cos(b)), v, -Math.sin(b));
@@ -55,7 +48,7 @@ export function lineTransmission(
     const mid = lo + (hi - lo) / 2;
     if (!(mid > lo && mid < hi) || Math.abs(length(right) - target) >= radius)
       throw new RangeError("Cannot certify the line length to its radius");
-    const angle = turn(mid);
+    const angle = lineTurn(drive, mid);
     const half = append(lo, a, left, mid, angle);
     return append(mid, angle, half, hi, b);
   }

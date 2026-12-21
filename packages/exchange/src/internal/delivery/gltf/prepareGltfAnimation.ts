@@ -57,9 +57,16 @@ export function prepareGltfAnimation(
     const entryId: string = pending.origin ?? name;
     const targets: IAutoMovieFilmDeliveryPlan.IBinding[] = [];
     const tracks: IGltfTrack[] = resolveGltfTracks(
-      asset, binding, frames, surfaces, request.target, snapshot, errors,
+      asset, binding, frames, surfaces, request.target, snapshot, span.start, span.end, errors,
       (track: IGltfTrack): void => {
         const property = track.channel.path;
+        if (!snapshot && track.channel.interpolation === "sampled" &&
+          !request.budgets.some((budget) => budget.feature === "animation" &&
+            budget.metric === track.metric && budget.coverage === "sampled")) {
+          errors.push(exportError("loss", "animation", track.metric, "A sampled animation budget",
+            "The sampled channel has no matching budget.", "Provide the channel's sampled error budget."));
+          return;
+        }
         const path: string[] = [entryId, ...track.channel.source, property];
         if (snapshot || track.channel.interpolation === "sampled")
           pending.bakes.push(["clip", name, ...track.channel.source, property]);
@@ -74,10 +81,10 @@ export function prepareGltfAnimation(
     );
     pending.targets.push({ name, snapshot, bindings: targets });
     if (errors.length) continue;
-    pending.clips.push((plan: IAutoMovieFilmDeliveryPlan): IAutoMovieExportError | null => {
+    pending.clips.push((plan): IAutoMovieExportError | null => {
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
       const inputs: Map<string, number> = new Map();
-      const channels = plan.expected.channels.filter((channel) => channel.entryId === entryId);
+      const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
       for (const track of tracks) {
         const first = channels[index++]!;
@@ -116,10 +123,10 @@ export function prepareGltfAnimation(
         }
         const source: string[] = ["clip", name, ...track.channel.source, track.channel.path];
         const qualified: string[] = pending.editorial ? ["shot", entryId, ...source] : source;
-        const projected = plan.outcomes.filter((item) => item.source.length === qualified.length &&
-          item.source.every((part, i) => part === qualified[i]));
-        if (!projected.some((item) => item.feature === "animation"))
-          return invalid("The compiler supplied no measurement for " + JSON.stringify(qualified));
+        const key = JSON.stringify(qualified);
+        const projected = plan.outcomes.get(key);
+        if (!projected?.some((item) => item.feature === "animation"))
+          return invalid("The compiler supplied no measurement for " + key);
         for (const item of projected)
           outcomes.push({ ...item, source, destination: { file, pointer } });
       }

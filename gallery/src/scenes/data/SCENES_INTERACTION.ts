@@ -169,12 +169,17 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           recover: 0.45,
           duration: 2,
         }, { anchor: "pull-light" }),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("look", lookAt(0, 0.5, 0.2, 1.0)),
         act("gesture", galleryGestureStroke({ kind: "shrug" })),
       ]),
     ],
-    [{ ...object("sled", "createSled", undefined, 0, 0.2), fixed: true }],
+    [{
+      ...object("sled", "createSled", undefined, 0, 0.2, 0, 0, {
+        spacing: 0.5, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+      }),
+      fixed: true,
+    }],
   ),
   scene(
     {
@@ -203,7 +208,9 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("stand", { hold: 0.6 }),
       ]),
     ],
-    [object("sled", "createSled", undefined, 0, -0.22, 180, 0, { model: "Slice", spacing: 0.45 })],
+    [object("sled", "createSled", undefined, 0, -0.22, 180, 0, {
+      model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+    })],
   ),
   scene(
     {
@@ -218,7 +225,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
     "letting-go",
     [
       person("gst", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "stand",
           { hold: 1 },
@@ -226,7 +233,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         ),
         act("look", { target: FLOOR_RIGHT, rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("dontKnow"),
-        act("pickUp", { prop: "mug2", handle: "handle", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "mug2", handle: "handle", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act(
           "stand",
           { hold: 1 },
@@ -250,7 +257,9 @@ export const SCENES_INTERACTION: readonly IScene[] = [
       ]),
     ],
     [
-      ...counter("counter", "mug", "createDrinkware", "mug", 0, 0),
+      ...counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
       object(
         "mug2",
         "createDrinkware",
@@ -259,6 +268,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
       ),
     ],
   ),

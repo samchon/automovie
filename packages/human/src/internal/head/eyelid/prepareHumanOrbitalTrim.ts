@@ -93,9 +93,6 @@ export function prepareHumanOrbitalTrim(
       ).forward;
       return { x, y, z };
     }
-    // Keep the anatomical band where the original skin is already forward
-    // of the eye. Forcing the whole globe silhouette onto a narrow lid can
-    // cross the medial nasal seam even when the skin has ample depth.
     const rim = anchors.map((s) => hostPoint(s, band));
     const expand: boolean = rim.some(({ x, y, z }) =>
       Math.hypot(x - centre[0], y - centre[1], z - centre[2]) < radius,
@@ -130,6 +127,12 @@ export function prepareHumanOrbitalTrim(
           band ** 2);
         rim[i] = hostPoint(s, width);
       }
+    } else {
+      // Carry the moving lid over a recessed globe. At the canthi the
+      // available host is bounded by the nasal seam. Project the remaining
+      // outward reach onto the vertical axis and back onto the lid normal.
+      for (const [i, s] of anchors.entries())
+        rim[i] = hostPoint(s, band + (lid.reaches[i * pitch]! - band) * s.outward[1] ** 2);
     }
     for (const { x, y, z } of rim) {
       trim.landmarks.push({ x: x / 1000, y: y / 1000, z: z / 1000 });

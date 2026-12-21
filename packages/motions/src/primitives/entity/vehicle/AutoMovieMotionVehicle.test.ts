@@ -154,8 +154,17 @@ test("drift countersteers through its slide while skid keeps the chassis straigh
     }),
     model,
   );
-  assert.ok(Math.abs(yawOf(skid.pose(4))) <= 1e-3, `${yawOf(skid.pose(4))}`);
-  assert.ok(Math.abs(yawOf(drift.pose(4))) > 0.02, `${yawOf(drift.pose(4))}`);
+  // At 3 m/s the slide is fully developed at 8 m and ends at 12 m.
+  const middle = 8 / 3;
+  const yaw = drift.pose(middle);
+  assert.ok(nclose(yawOf(yaw), Math.PI / 12, 1e-12));
+  assert.equal(yaw.travels.column, -15 * vehicleEntities.RATIO);
+  assert.equal(yaw.travels.frontLeftWheel, -15);
+  assert.equal(yaw.travels.frontRightWheel, -15);
+  assert.equal(yawOf(skid.pose(middle)), 0);
+  assert.equal(yawOf(skid.pose(4)), 0);
+  assert.equal(yawOf(drift.pose(4)), 0);
+  assert.equal(skid.pose(middle).travels.rearLeftSpin, skid.pose(4).travels.rearLeftSpin);
 });
 
 /** A handbrake turn turns the chassis through the authored angle with locked rear wheels. */
@@ -170,7 +179,10 @@ test("handbrakeTurn yaws the chassis through the authored angle", (): void => {
     }),
     model,
   );
-  assert.ok(Math.abs(yawOf(plan.pose(4))) > 0.02);
+  assert.ok(nclose(yawOf(plan.pose(8 / 3)), Math.PI / 9, 1e-12));
+  assert.equal(yawOf(plan.pose(4)), 0);
+  assert.equal(plan.pose(2).travels.rearLeftSpin, plan.pose(3).travels.rearLeftSpin);
+  assert.notEqual(plan.pose(2).travels.frontLeftSpin, plan.pose(3).travels.frontLeftSpin);
 });
 
 /** An imprint movement presses tracks at the authored wheel contacts. */
@@ -204,7 +216,25 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
 
 /** A towed cart trails behind the leader's hitch while its wheels roll. */
 test("tow trails a cart behind its leader's coupling site", (): void => {
-  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 207, column: 46 }, kind: "cart", model: "multiUse", shaft: "in89", mass: 98, seatHeight: 1.2954, withersHeight: 1.6, girth: 1.9 }, 73));
+  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({
+    location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 207, column: 46 },
+    kind: "cart",
+    model: "multiUse",
+    shaft: "in89",
+    mass: 98,
+    seatHeight: 1.2954,
+    withersHeight: 1.6,
+    girth: 1.9,
+    saddleBehind: 0.45,
+    terretX: 0.08,
+    terretHeight: 1.54,
+    tugHeight: 1.12,
+    draftHeight: 1.016,
+    buttockLength: 1.72,
+    halfWidthPerGirth: 0.125735,
+    lineGripHeight: 1.55,
+    lineGripAhead: 0.35,
+  }, 73));
   const site = {
     id: "hitch",
     link: "base",
@@ -230,7 +260,7 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
       ],
       join: "straight",
     },
-    run: { from: 0, to: 20, start: 0, rate: 4, acceleration: 2, jerk: 2 },
+    run: { from: 2, to: 20, start: 0, rate: 4, acceleration: 2, jerk: 2 },
   });
   const moved = playMovement(
     AutoMovieMotionVehicle.tow({

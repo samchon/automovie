@@ -28,7 +28,7 @@ const location: IAutoMovieCompilerLocation = {
   column: 5,
 };
 
-function shell(model: IMovementModel): IAutoMovieMotionPerformance.IPerformer {
+function shell(model: IMovementModel, full: boolean): IAutoMovieMotionPerformance.IPerformer {
   const movement: IAutoMovieMotionMovement = AutoMovieMotionRowing.scull({
     model: model.reference,
     trajectory: {
@@ -40,11 +40,14 @@ function shell(model: IMovementModel): IAutoMovieMotionPerformance.IPerformer {
       stroke: 3,
       clearance: 0.12,
       // Holt et al. 2020, Table 1, and Kleshnev 1996, p. 321.
-      catch: 62,
-      finish: 43.5,
+      catch: full ? 62 : 18,
+      finish: full ? 43.5 : 12,
       slip: { catch: 7.7, finish: 14.1 },
       rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
-      slide: { driveEnd: 0.5, recoveryStart: 0.5 },
+      // The same crew also practices a short stroke on the middle of
+      // the rail. Both measured leg lengths reach the stretchers here.
+      slide: full ? { driveEnd: 0.5, recoveryStart: 0.5 } :
+        { driveEnd: 1, recoveryStart: 0, travel: { catch: 0.20, finish: 0.31 } },
     },
   });
   return {
@@ -130,7 +133,9 @@ function station(performer: string, role: "bow" | "stroke"): IAutoMovieMotionHum
 }
 
 for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
-  test(`seats ${bow} at bow and ${stroke} at stroke through the hull's second drive`, () => {
+  for (const full of [false, true])
+  test((full ? "refuses the unreachable full stroke for " : "seats ") +
+    `${bow} at bow and ${stroke} at stroke through the hull's second drive`, () => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished(() => compiler.close());
     const boat: IMovementModel = movementModel(
@@ -141,7 +146,7 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
     const crew = { bow: station(bow, "bow"), stroke: station(stroke, "stroke") };
     const rows = AutoMovieMotionHumanAquaticCrew.prepareScull<Instant>({
       hull: "shell", crew, start: "catch", extraction: "extract", end: "nextCatch",
-      lean: { catch: 29, finish: 13 },
+      lean: full ? { catch: 29, finish: 13 } : { catch: 5, finish: 5 },
     });
     const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
     for (const member of [crew.bow, crew.stroke]) {
@@ -154,8 +159,14 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
       type: "performance",
       id: "double",
       location,
-      performers: [shell(boat), rower(rows.bow), rower(rows.stroke)],
+      performers: [shell(boat, full), rower(rows.bow), rower(rows.stroke)],
     }, { frames });
+    if (full) {
+      assert.ok(!prepared.success);
+      assert.ok(prepared.errors.some((error) => error.kind === "reach" && error.segments.includes("site")),
+        JSON.stringify(prepared.errors));
+      return;
+    }
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const reader: IAutoMoviePerformanceReader = prepared.value;
     const instant = (id: string, name: string): number => {
@@ -172,19 +183,22 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
       const id: string = member.performer;
       assert.deepEqual(["catch", "extract", "nextCatch"].map((name) => instant(id, name)),
         [catchTime, extract, next]);
-      const interval = reader.actions.find((action) => action.performer === id)!.interval;
+      const action = reader.actions.find((row) => row.performer === id)!;
+      assert.equal(action.entryBase, "seated");
+      assert.equal(action.exitBase, "seated");
+      const { interval } = action;
       for (const part of ["seat", "leftFoot", "rightFoot", "leftHand", "rightHand"]) {
         const contacts = reader.contacts.filter((contact) =>
           contact.performer === id && contact.part === part && contact.counterpart === "shell" &&
           (!part.endsWith("Hand") || contact.kind === "grip"),
         );
         assert.ok(contacts.some((contact) =>
-          interval.start + contact.start * (interval.end - interval.start) <= catchTime &&
-          interval.start + contact.end * (interval.end - interval.start) >= next,
+          interval.start <= contact.start && contact.start <= catchTime &&
+          contact.end >= next && contact.end <= interval.end,
         ), `${id}.${part} loses contact`);
       }
       const flexion: number[] = [];
-      for (const filmSecond of [catchTime, extract, next]) {
+      for (const filmSecond of [catchTime, extract, next, (catchTime + extract) / 2, (extract + next) / 2]) {
         const sample = reader.read({ filmSecond });
         if (!sample.success) assert.fail(JSON.stringify(sample.errors));
         const person = sample.value.performers.find((subject) => subject.id === id)!;
@@ -196,11 +210,23 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
           const b: IAutoMovieVector3 = hull.frames.find((frame) => frame.path[0] === site)!.world.translation;
           assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 0.005, `${id}.${socket} at ${filmSecond}`);
         }
-        const spine = person.clinical?.pose.spine;
-        assert.ok(spine);
-        flexion.push((spine.thoracic?.flexion ?? 0) + (spine.lumbar?.flexion ?? 0));
+        // An articulated action publishes its displayed clinical angles on
+        // the skeleton's spine and chest joints. A clinical entry is optional.
+        const joints = person.motion?.pose.joints;
+        const lumbar = joints?.find((joint) => joint.bone === "spine");
+        const thoracic = joints?.find((joint) => joint.bone === "chest");
+        assert.ok(lumbar && thoracic);
+        flexion.push((thoracic.flexion ?? 0) + (lumbar.flexion ?? 0));
+        for (const limb of ["leftLeg", "rightLeg", "leftArm", "rightArm"]) {
+          const goal = person.limbs.find((entry) => entry.limb === limb);
+          assert.ok(goal && goal.contacts.length > 0);
+          assert.ok(goal.contacts.every((contact) => contact.errorMetres <= 0.001));
+        }
       }
       assert.ok(flexion[1]! - flexion[0]! <= -0.5);
+      assert.ok(Math.abs(flexion[0]! - 5) <= 1e-12);
+      assert.ok(Math.abs(flexion[1]! + 5) <= 1e-12);
+      assert.ok(Math.abs(flexion[2]! - 5) <= 1e-12);
       assert.ok(flexion[2]! - flexion[1]! >= 0.5);
     }
   });

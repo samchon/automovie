@@ -20,7 +20,7 @@ describe("PlaygroundObjects", (): void => {
     const { object } = SceneBuild;
     const result = PlaygroundObjects.props([
       object("unknown-seat", "createSeat", "unpublished-seat-form", 0, 0),
-      object("chair", "createSeat", "dining", 2, 0),
+      object("chair", "createSeat", "dining", 2, 0, 0, 0, { mass: 5 }),
     ], []);
     assert(!result.success && result.value !== null);
     assert.deepEqual(result.value.props?.map(({ id }) => id), ["chair"]);
@@ -33,7 +33,7 @@ describe("PlaygroundObjects", (): void => {
   });
 
   test("a missing wearer preserves the prop at its authored placement", (): void => {
-    const prop = SceneBuild.object("loose-prop", "createSeat", "dining", 2, 1);
+    const prop = SceneBuild.object("loose-prop", "createSeat", "dining", 2, 1, 0, 0, { mass: 5 });
     const result = PlaygroundObjects.props([{
       ...prop,
       worn: {
@@ -207,10 +207,10 @@ describe("PlaygroundObjects", (): void => {
     }));
     assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
     assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
-      ["archetype", "$input.mass"],
-      ["archetype", "$input.pad"],
-      ["archetype", "$input.thickness"],
+      ["compiler", "$.draw.fixed.mass"],
+      ["compiler", "$.draw.fixed.thickness"],
     ]);
+    assert.match(response.refusal.errors?.[0]?.reason ?? "", /derived mass/);
 
     const unknown = structuredClone(TakeCompute.answer({
       kind: "take",
@@ -312,10 +312,13 @@ describe("PlaygroundObjects", (): void => {
         props: result.value.props,
       });
       assert(!prepared.success);
-      const finding = prepared.errors.find((error) => error.domain === "motion" && error.kind === "affordance");
+      const finding = prepared.errors.find(
+        (error) => error.domain === "compiler" && error.producer === "motion.prop" && error.kind === "parameter",
+      );
       assert(finding);
-      assert.equal(finding.path, "mouth");
-      assert.equal(finding.value, "absent");
+      assert.equal(finding.segments[0], "props");
+      assert.equal(finding.segments[2], "mate");
+      assert.equal(finding.value, blade.subject);
     } finally {
       compiler.close();
     }

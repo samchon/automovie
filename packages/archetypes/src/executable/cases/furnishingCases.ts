@@ -2,6 +2,7 @@ import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieAr
 import { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
 import { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
@@ -58,7 +59,11 @@ const location = {
 /** The facts that make each furnishing and standing lamp right. */
 export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-loose-mattress": {
-    create: () => AutoMovieArchetypeMattress.create({ location }),
+    create: () =>
+      AutoMovieArchetypeMattress.create(
+        { location, ...FURNITURE_INPUTS.bed.mattress },
+        1,
+      ),
     promises: [
       STANDING,
       spans("x", "width"),
@@ -68,7 +73,10 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-filing-cabinet-shut": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create({ location, kind: "filingCabinet" }),
+      AutoMovieArchetypeDrawerUnit.create(
+        { location, kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
+        1,
+      ),
     promises: [
       STANDING,
       spans("x", "width"),
@@ -78,24 +86,36 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-filing-cabinet-open": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create({ location, kind: "filingCabinet" }),
+      AutoMovieArchetypeDrawerUnit.create(
+        { location, kind: "filingCabinet", ...FURNITURE_INPUTS.storage.filingCabinet },
+        1,
+      ),
     state: { drawer1: 0.15 },
     // A drawer drawn out adds its travel to the cabinet's depth.
     promises: [spans("z", "depth", undefined, 0.15)],
   },
   "furnishing-chest-of-drawers": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create({ location, kind: "chest" }),
+      AutoMovieArchetypeDrawerUnit.create(
+        { location, kind: "chest", ...FURNITURE_INPUTS.storage.chest },
+        1,
+      ),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
   },
   "furnishing-wardrobe": {
     create: () =>
-      AutoMovieArchetypeHingedCabinet.create({ location, kind: "wardrobe" }),
+      AutoMovieArchetypeHingedCabinet.create(
+        { location, kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe },
+        1,
+      ),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
   },
   "furnishing-locker": {
     create: () =>
-      AutoMovieArchetypeHingedCabinet.create({ location, kind: "locker" }),
+      AutoMovieArchetypeHingedCabinet.create(
+        { location, kind: "locker", ...FURNITURE_INPUTS.storage.locker },
+        1,
+      ),
     // A locker's height is its body's, which stands on its legs.
     promises: [
       STANDING,

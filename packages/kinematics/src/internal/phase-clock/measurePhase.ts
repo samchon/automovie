@@ -7,6 +7,7 @@ import type {
 import type { IPhaseInputs } from "./IPhaseInputs";
 import { beatTime } from "./beatTime";
 import { prepareBeatSource } from "./prepareBeatSource";
+import { repeatSeconds } from "./repeatSeconds";
 import { scaledSeconds } from "./scaledSeconds";
 
 /**
@@ -32,12 +33,22 @@ export function measurePhase(
       return values && Object.hasOwn(values, length.name) ? values[length.name]! : "service";
     }
     case "action-tempo": return length.seconds * (inputs.tempo ?? 1);
+    case "transport":
     case "paced": {
-      const { amount, pace } = length;
+      const amount = length.type === "paced" ? length.amount : length.reach;
+      const pace = length.pace;
+      if (typeof amount !== "number" || !pace) return "service";
       if (!(amount >= 0 && pace.amount > 0 && pace.seconds > 0 &&
           [amount, pace.amount, pace.seconds].every(Number.isFinite))) return "timing";
-      const duration: number = amount * pace.seconds / pace.amount;
-      return amount > 0 && !duration ? "timing" : duration;
+      if (amount === 0) return 0;
+      // Keep the usual rounding for normal products. Dividing the smaller
+      // factor first avoids overflow when rescuing a tiny product with a
+      // tiny denominator, or underflow when reducing an oversized one.
+      const product = amount * pace.seconds;
+      const duration = !Number.isFinite(product) || product < 2.2250738585072014e-308
+        ? Math.min(amount, pace.seconds) / pace.amount * Math.max(amount, pace.seconds)
+        : product / pace.amount;
+      return duration > 0 && Number.isFinite(duration) ? duration : "timing";
     }
     case "longest": {
       if (!length.of.length) return "timing";
@@ -119,7 +130,7 @@ export function measurePhase(
       const turn: number = cycle.when(n + length.start) < film ? n + 1 : n;
       return cycle.when(turn + length.end) - film;
     }
-    case "operation": return inputs.operation?.(length) ?? "service";
+    case "operation": return inputs.operation ? inputs.operation(length) ?? "service" : repeatSeconds(length);
     case "reaction": {
       if (relativeOnly) return "timing";
       const movement: ReturnType<typeof measure> = measure(length.movement, true);
@@ -128,8 +139,15 @@ export function measurePhase(
       return typeof at !== "number" ? "service" : Math.max(0, at - film);
     }
     case "scaled": return scaledSeconds(length, inputs.sizes?.[length.by]);
-    case "aimed":
-    case "transport": return "service";
+    case "aimed": {
+      const { reach, target } = length;
+      if (typeof reach !== "number" || typeof target !== "number") return "service";
+      if (!(reach >= 0 && target >= 0)) return "timing";
+      // McIntosh, Mon-Williams and Tresilian (2018), table 1, as specified
+      // by IAutoMovieMotionHumanTiming. The shortest fitted reach is 170 mm.
+      const amplitude: number = Math.max(170, reach * 1000);
+      return (-306.07 + 297.27 * Math.log10(amplitude) + 0.65 * (target * 1000)) / 1000;
+    }
     case "anticipation":
     case "between":
     case "choice":

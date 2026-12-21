@@ -28,6 +28,7 @@ import { supportSites } from "../human-support/supportSites";
 import { supportSwing } from "../human-support/supportSwing";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
+import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { schedulePerformance } from "../performance/schedulePerformance";
 import { prepareStanceClock } from "./prepareStanceClock";
@@ -305,6 +306,144 @@ function bracedRig(observe: () => void): IRig {
     },
   };
 }
+
+test("a cuff rotates the shoulders with the held tip while both ankles stay planted", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const yaw = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const effector = { type: "held", prop: "aid", site: "tip" } as const;
+  const part = { type: "support", props: { ends: "standing", contacts: [
+    { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
+    { effector, end: "close" },
+    { effector, start: "land", lift: 0.03125, target: {
+      type: "world", transform: { position: { x: 0, y: 0, z: 0.125 }, rotation: yaw(20) },
+    } },
+  ] } } as const;
+  const move: IHumanAction = { parts: [part, { type: "gripOn", props: {
+    side: "right", time: "close", target: { type: "site", entity: "aid", site: "bar" },
+  } }], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "close", filmSecond: 3 }, { name: "land", filmSecond: 5 },
+  ] } };
+  const actor = bracedRig(() => {});
+  const sites = new Map(actor.sites);
+  sites.set("gripRight", { bone: "rightHand", frame: origin });
+  const bar = { position: { x: -0.25, y: 0.625, z: 0.125 }, rotation: yaw(-90) };
+  const cuff = { ...origin, position: { x: -0.25, y: 0.9375, z: 0.09375 } };
+  const scale = { x: 1, y: 1, z: 1 };
+  const props: IRetainedProps = {
+    bearingCourses: new Map(), declarations: [{ id: "aid", points: {}, frame: origin }],
+    sites: new Map([["aid", new Map([["bar", bar], ["loop", cuff], ["tip", origin]])]]),
+    participants: new Map([["aid", { subject: "aid", points: {}, frame: origin, affordances: [
+      { id: "bar", kind: "handle", symmetry: "round", aperture: 0.03125, length: 0.09375, extent: null,
+        frame: { translation: bar.position, rotation: bar.rotation, scale } },
+      { id: "loop", kind: "circular-aperture", extent: null, aperture: 0.125,
+        frame: { translation: cuff.position, rotation: cuff.rotation, scale } },
+    ] }]]),
+  };
+  const track = prepareSupport(move, part, { ...actor, human: true, sites }, origin, [], [], undefined, props);
+  assert.ok(track.success, JSON.stringify(track.success ? [] : track.errors));
+  const course = props.bearingCourses!.get(move.row)!;
+  const entry = track.value.at(2, false);
+  for (const t of [5, 4, 3, 6, 4]) {
+    const sample = track.value.at(t, false);
+    assert.ok(vclose(sample.limbs.leftLeg!.point, entry.limbs.leftLeg!.point, rounding));
+    assert.ok(vclose(sample.limbs.rightLeg!.point, entry.limbs.rightLeg!.point, rounding));
+    assert.ok(vclose(sample.root.rotation, course.at(t).rotation, rounding));
+  }
+  assert.ok(nclose(track.value.at(4, false).angularVelocity.y, 15 * Q.DEG2RAD, rounding));
+  assert.ok(nclose(course.at(4).position.y, 0.03125, rounding));
+  assert.ok(nclose(course.handle!.position.z, 0.15625, rounding));
+  // An open handle has no cuff forcing the elbow. Its horizontal
+  // station still advances and turns before the feet leave.
+  const aid = props.participants!.get("aid")!;
+  const plain = { ...props, bearingCourses: new Map(), participants: new Map([["aid", {
+    ...aid, affordances: aid.affordances!.slice(0, 1),
+  }]]) };
+  const walking = prepareSupport(move, part, { ...actor, human: true, sites }, origin, [], [], undefined, plain);
+  assert.ok(walking.success);
+  assert.ok(vclose(walking.value.at(5, false).root.position, { x: 0, y: walking.value.at(5, false).root.position.y,
+    z: 0.125 }, rounding));
+  assert.ok(vclose(walking.value.at(5, false).root.rotation, yaw(20), rounding));
+});
+
+test("a stretch holds the palm against a body site without adding an external support", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const part = { type: "support", props: { ends: "standing", contacts: [
+    { effector: { type: "foot", side: "left", point: "ball" } },
+    { effector: { type: "foot", side: "right", point: "ball" } },
+  ], selfContacts: [{
+    effector: { type: "hand", side: "right" }, on: { type: "site", site: "hip" },
+    start: "hold", end: "release",
+  }], keys: [{ time: "hold", posture: "entered" }, { time: "release", posture: "entered" },
+    { time: "end", posture: "entered" }] } } as const;
+  const move: IHumanAction = { parts: [part], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "hold", filmSecond: 3 }, { name: "release", filmSecond: 5 },
+  ] } };
+  const body = bracedRig(() => {});
+  const sites = new Map(body.sites);
+  sites.set("hip", { bone: "hips", frame: { ...origin, position: { x: -0.25, y: -0.375, z: 0.125 } } });
+  const rig = { ...body, sites };
+  const track = prepareSupport(move, part, rig, origin, [], []);
+  assert.ok(track.success, JSON.stringify(track.success ? [] : track.errors));
+  assert.equal(track.value.contacts.filter((c) => !c.counterpart).length, 2);
+  assert.ok(track.value.contacts.some((c) => c.counterpart === "a" && c.part === "rightHand"));
+  for (const t of [3, 4, 5]) {
+    const sample = track.value.at(t, false);
+    const pose = rig.resolve!({ skeleton: "actor", root: null, joints: [...sample.joints] });
+    assert.ok(vclose(rigSite(rig, pose, "palmRight")!.position, rigSite(rig, pose, "hip")!.position,
+      Film.FILM_REFINEMENT));
+  }
+});
+
+test("a hand-braced transfer fits the swing apex without an authored posture there", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const part = { type: "support", props: { ends: "leaning", contacts: [
+    { effector: { type: "foot", side: "left", point: "ball" }, end: "leave" },
+    { effector: { type: "foot", side: "left", point: "ball" }, start: "land", lift: 0.0625 },
+    { effector: { type: "foot", side: "right", point: "ball" } },
+    { effector: { type: "hand", side: "right" }, start: "leave", target: {
+      type: "world", transform: { ...origin, position: { x: -0.25, y: 0.5, z: 0 } },
+    } },
+  ], keys: [{ time: "end", posture: "entered" }] } } as const;
+  const move: IHumanAction = { parts: [part], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "leave", filmSecond: 3 }, { name: "land", filmSecond: 5 },
+  ] } };
+  let calls: number = 0;
+  const body = bracedRig(() => ++calls);
+  const track = prepareSupport(move, part, body, origin, [], []);
+  assert.ok(track.success, JSON.stringify({ calls, errors: track.success ? [] : track.errors }));
+  const count: number = calls;
+  const pose = bracedRig(() => {});
+  for (const t of [5, 4, 3, 4]) {
+    const sample = track.value.at(t, false);
+    assert.equal(calls, count);
+    const bones = pose.resolve!({ skeleton: "actor", root: null, joints: [...sample.joints] });
+    const world = Rigid.prepareCompose(sample.root);
+    assert.ok(nclose(world(rigSite(pose, bones, "ballLeft")!).position.y, t === 4 ? 0.0625 : 0, Film.FILM_REFINEMENT));
+    assert.ok(vclose(world(rigSite(pose, bones, "palmRight")!).position,
+      { x: -0.25, y: 0.5, z: 0 }, Film.FILM_REFINEMENT));
+  }
+});
+
+test("returning to the entered posture places the whole foot back at its entry after a heel support", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const part = { type: "support", props: { ends: "standing", contacts: [
+    { effector: { type: "foot", side: "left", point: "heel" }, end: "leave" },
+    { effector: { type: "foot", side: "left", point: "ball" }, start: "land", lift: 0.0625 },
+    { effector: { type: "foot", side: "right", point: "ball" } },
+    { effector: { type: "hand", side: "right" }, start: "leave", end: "land", target: {
+      type: "world", transform: { ...origin, position: { x: -0.25, y: 0.5, z: 0 } },
+    } },
+  ], keys: [{ time: "end", posture: "entered" }] } } as const;
+  const move: IHumanAction = { parts: [part], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "leave", filmSecond: 3 }, { name: "land", filmSecond: 5 },
+  ] } };
+  const body = bracedRig(() => {});
+  const track = prepareSupport(move, part, body, origin, [], []);
+  assert.ok(track.success, JSON.stringify(track.success ? [] : track.errors));
+  const foot = track.value.footfalls.find((f) => f.foot === "leftFoot")!;
+  assert.ok(vclose(foot.point, { x: 0.125, y: 0, z: 0 }, rounding));
+  assert.ok(vclose(track.value.at(6, true).root.position, origin.position, rounding));
+});
 
 test("a scramble bears on the measured knee after the same foot leaves and refuses absent or misplaced skin", () => {
   const knee = { part: "rightKnee", kind: "bear", target: "on" } as const;

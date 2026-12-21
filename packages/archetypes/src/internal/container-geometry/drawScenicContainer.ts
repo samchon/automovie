@@ -19,7 +19,7 @@ export function drawScenicContainer(
       width: length,
       height: length,
       depth: length,
-      mass: { minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Positive empty mass supplied by the author" },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Positive empty mass supplied by the author" },
     },
     choices: {
       kind: {
@@ -38,6 +38,7 @@ export function drawScenicContainer(
 
 /** The silhouette references supply no measured size ranges. */
 const length = {
+  required: true,
   minimum: 0,
   maximum: null,
   open: "minimum",

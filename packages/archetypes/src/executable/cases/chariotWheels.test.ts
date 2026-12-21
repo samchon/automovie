@@ -4,6 +4,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { CART_INPUTS } from "./internal/CART_INPUTS";
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
@@ -39,7 +40,7 @@ describe("a chariot of Carter's", (): void => {
   ][])
     test(`${model} has wheels ${centimetres} cm across`, (): void => {
       const chariot = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/chariotWheels.test.ts", line: 42, column: 32 },  kind: "chariot", model }, 1)),
+        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/chariotWheels.test.ts", line: 42, column: 32 },  kind: "chariot", ...CART_INPUTS.chariot, model }, 1)),
       );
       const reader = requireArchetypeFixture(
         compiler.model.prepare(chariot, { tables: ["extent"], sites: [] }),
@@ -51,6 +52,11 @@ describe("a chariot of Carter's", (): void => {
         parts: ["wheel-left"],
       }));
       const wheel = max - min;
+      const floor = chariot.model.affordances.find((site) => site.id === "floor")!.frame;
+      // A standing rider faces forwards on a level deck above the axle.
+      assert.ok(Math.abs(Math.abs(floor.rotation.w) - 1) <= 1e-12, model);
+      assert.ok(Math.abs(floor.translation.y - (wheel / 2 + 0.03)) <= 1e-12, model);
+      assert.ok(Math.abs(floor.translation.z - chariot.model.dimensions.floorDepth! / 2) <= 1e-12, model);
       heights[model] = wheel;
       assert.ok(
         Math.abs(wheel - centimetres / 100) <= 0.005,

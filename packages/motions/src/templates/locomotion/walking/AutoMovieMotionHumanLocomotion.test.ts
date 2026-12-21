@@ -24,7 +24,7 @@ test("a braced walker loads both grips, plants the tip and unloads before the pa
 
 test("a cane travels with the opposite foot and the trail starts at the first landing", () => {
   const play = AutoMovieMotionHumanLocomotion.aidWalk({
-    kind: "cane", prop: "stick", hand: "left", clearance: 0.025, reach: 0.2,
+    kind: "cane", prop: "stick", hand: "left", clearance: 0.025, footLift: 0.03, reach: 0.2,
     stations: [{ x: 0, z: 0.3, duration: 1, plantAt: 0.25, stepAt: 0.125, trailAt: 0.5 }],
   });
   assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length),
@@ -34,7 +34,9 @@ test("a cane travels with the opposite foot and the trail starts at the first la
   const contacts = plants.props.contacts ?? [];
   assert.deepEqual(contacts[0], { effector: { type: "foot", side: "right" }, end: "step1" });
   assert.equal(contacts[1]?.start, "trail1");
+  assert.equal(contacts[1]?.lift, 0.03);
   assert.equal(contacts[2]?.end, "trail1");
+  assert.equal(contacts[3]?.lift, 0.03);
 });
 
 test("windowed travel keeps the wait and hold outside the moving interval", () => {

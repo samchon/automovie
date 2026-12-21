@@ -44,6 +44,7 @@ import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
 import { gripSites } from "../human-action/gripSites";
+import { standingArms } from "../human-action/standingArms";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -54,8 +55,10 @@ const sockets: ReadonlySet<string> = new Set([
   "ballLeft", "ballRight", "instepLeft", "instepRight", "seat", "back",
 ] satisfies AutoMovieHumanoidSocket[]);
 
+const terminal = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
+
 function humanSite(name: string): name is Model.IHumanoidSite["site"] {
-  return /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/.test(name) ||
+  return terminal.test(name) || name === "palmBearingLeft" || name === "palmBearingRight" ||
     name === "thighInnerLeft" || name === "thighInnerRight" || sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
 }
 
@@ -140,13 +143,15 @@ export function prepareSubject(
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
     (part.type === "flight" && part.props.turns &&
       (part.props.turns.somersaults !== 0 || (part.props.turns.twists ?? 0) !== 0)) ||
-    part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
+    part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
+      (part.props.balance !== "free" ||
+        (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
   for (const action of ownActions) {
     const receiver = action.intercept?.part.props.receiver;
-    if (receiver?.type === "palms") names.add("palmLeft").add("palmRight");
+    if (receiver?.type === "palms" || receiver?.type === "surface") names.add("palmLeft").add("palmRight");
     if (receiver?.type === "grip" && receiver.side) names.add(receiver.side === "left" ? "gripLeft" : "gripRight");
     const hanging = action.parts.some(isHanging);
     if (hanging || (action.aerial && action.row.entryBase === "hanging"))
@@ -198,6 +203,26 @@ export function prepareSubject(
     if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
   const human = typeof model !== "string" && "target" in model && model.target === "human"
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  // Human measures the terminal surface against its distal segment. Reuse
+  // the same material station for aiming and observing the final fitted pose.
+  if (human) for (const frame of requests)
+    if (frame.type === "display-site" && terminal.test(frame.path[0])) names.add(frame.path[0]);
+  const first = human && ownActions.find(({ row }) => row.overlay === null);
+  // A passive upper-arm target starts at the wearer's side. A T-pose
+  // would move the named surface by an entire upper-arm radius and swing.
+  const gripped = actions.some(({ parts }) => parts.some((part) => part.type === "gripOn" &&
+    part.props.target.type === "site" && part.props.target.entity === id &&
+    (part.props.target.site === "upperArmLeft" || part.props.target.site === "upperArmRight")));
+  const resting = !pose && first?.row.entryBase === "standing" && (gripped || first.parts.some((part) =>
+    part.type === "stand" || part.type === "standingEntry" || part.type === "enteredStanding" ||
+    part.type === "trunkCrouch" || (part.type === "support" &&
+      (part.props.ends === "seated" || part.props.contacts?.some((c) => c.effector.type === "knee" && !c.target)))));
+  let standingBody: IAutoMovieModelProducts.IHumanSegments | undefined;
+  let standingGeometry: IRig["geometry"];
+  if (first?.row.entryBase === "standing" && first.parts.some((part) =>
+    part.type === "entered" || part.type === "standingEntry" || part.type === "enteredStanding" ||
+    (part.type === "stand" && !part.props.on && !part.props.sway && !part.props.side)))
+    names.add("ballLeft").add("ballRight");
   if (row.measures?.length && !human) return motionFailure("motion.measure", "reference", id,
     "a measured human", "Body dimensions are unavailable for this performer.");
   if (demand.mass?.includes(id) && !human) return motionFailure("motion.mass", "parameter", id,
@@ -245,10 +270,30 @@ export function prepareSubject(
     }
     if (skeleton) {
       const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection)
-        : resolve(motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
-      bones = K.indexResolvedBones(posed);
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
+      let standing: ReturnType<typeof standingArms>;
+      if (human && resting) {
+        if (mass || physical) {
+          const body = request.model.product(human, { type: "humanSegments" });
+          if (!body.success) return body;
+          standingBody = body.value;
+          standingGeometry = standingBody;
+        } else {
+          const solids = request.model.product(human, { type: "solids" });
+          if (!solids.success) return solids;
+          const geometry = carrierGeometry(declared, solids.value);
+          if (!geometry) return motionFailure("motion.stand", "reference", id,
+            "posed carriers for all solids", "A standing collider has no matching physical bone.");
+          standingGeometry = geometry;
+        }
+        standing = standingArms(skeleton.id, resolve, standingGeometry);
+        if (!standing) return motionFailure("motion.stand", "contact", id,
+          "relaxed arms clear of the trunk", "The standing body has no clear arm posture.");
+      }
+      const base = motion?.pose ?? standing?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+      if (human && !motion && !clinical) motion = { expression: null, pose: base };
+      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection) : standing?.posed ?? resolve(base);
+      bones = K.indexResolvedBones(posed);
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
       retained = { parents, sites, steps, display, skeleton, human: !!human,
         resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
@@ -264,11 +309,11 @@ export function prepareSubject(
       if (frame.type !== "part" && frame.path.length !== 1)
         return motionFailure("motion.frame", "reference", frame.path.join("/"),
           "a frame in the selected rig", "Nested paths cannot be resolved by their final name alone.");
-      if (frame.type === "display-site" && (motion || clinical || row.skins))
+      if (frame.type === "display-site" && (clinical || row.skins || (human ? !terminal.test(frame.path[0]) : motion)))
         return motionFailure("motion.frame", "service", frame.path[0],
           "a corrected display binding", "The deformed site requires its surface binding.");
     }
-    const modelSites: string[] = requests.filter((f) => (!human && f.type === "site") || f.type === "display-site")
+    const modelSites: string[] = requests.filter((f) => !human && (f.type === "site" || f.type === "display-site"))
       .map((f) => f.path[f.path.length - 1]!);
     let reader: IAutoMovieModelReader | undefined;
     const joints: Map<string, IAutoMovieTransform> = new Map();
@@ -289,7 +334,7 @@ export function prepareSubject(
       if (frame.type === "joint") {
         const bone: IAutoMovieRigidTransform | undefined = projected.get(name);
         world = bone ? Transform.compose(placement, Transform.of(bone.position, bone.rotation)) : joints.get(name);
-      } else if (human && frame.type === "site") {
+      } else if (human && (frame.type === "site" || frame.type === "display-site")) {
         const local = retained && bones && rigSite(retained, bones, name);
         if (local) world = Transform.compose(placement, Transform.of(local.position, local.rotation));
       } else if (frame.type === "part") {
@@ -310,14 +355,27 @@ export function prepareSubject(
       frames.push({ ...frame, world });
     }
   }
+  const transfer = actions.some(({ parts, row }) => parts.some((part) =>
+    part.type === "ride" && part.props.transfer && (human ? row.performer === id : part.props.site.entity === id)));
+  if (transfer && !human) {
+    const stations = request.model.product(model, { type: "affordances" });
+    if (!stations.success) return stations;
+    const saddleDepths = new Map<string, number>();
+    const roundHandles = new Set<string>();
+    for (const site of stations.value)
+      if (site.kind === "seat" && site.depth !== undefined) saddleDepths.set(site.id, site.depth);
+      else if (site.kind === "handle" && site.symmetry === "round") roundHandles.add(site.id);
+    retained = { parents: new Map(), sites, saddleDepths, roundHandles };
+  }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);
   const seats = snapshot.props.flatMap(({ mate }) =>
     mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
   const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
-  if (human && (row.measures?.length || balance || seats.length)) {
+  if (human && (row.measures?.length || balance || seats.length || transfer)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
+    if (transfer) names.add("thighRadius");
     if (seats.includes("head")) names.add("stature");
     if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {
@@ -328,22 +386,26 @@ export function prepareSubject(
     for (const name of names) {
       const measurement = request.model.product(human, { type: "bodyMeasure", name });
       if (measurement.success) measures.set(name, measurement.value);
-      else if (row.measures?.includes(name)) return measurement;
+      else if (row.measures?.includes(name) || transfer && name === "thighRadius") return measurement;
     }
     retained = { ...retained, attributes: row.profile?.attributes, measures,
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
-  const floor = ownActions.some((action) => action.parts.some((part) => part.type === "lieDown"));
+  const floor = ownActions.some((action) => action.parts.some((part) =>
+    part.type === "crawlDown" || part.type === "crawl" && part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees" ||
+    part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn"));
   if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
       retained = { ...retained, profile: profile.value, segments: profile.value };
+    } else if (standingGeometry) {
+      retained = standingBody ? { ...retained, segments: standingBody } : { ...retained, geometry: standingGeometry };
     } else if (mass) {
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
-    } else if (!marker || hip || goals.skin) {
+    } else if (!marker || hip || floor || goals.skin) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(retained.parents, solids.value);

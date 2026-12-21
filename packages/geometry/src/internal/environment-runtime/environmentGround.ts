@@ -1,7 +1,9 @@
 import type {
-  IAutoMovieEnvironmentGround, IAutoMovieHeightRule, IAutoMovieVector3,
+  IAutoMovieEnvironmentGround, IAutoMovieHeightRule,
 } from "@automovie/interface";
 
+import type { IGroundSlope } from "../graded-ground/IGroundSlope";
+import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -11,11 +13,16 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 export function environmentGround(
   patches: readonly IEnvironmentState.IPatch[], spaces: ReadonlySet<string>,
 ): (point: IAutoMovieEnvironmentGround.IPoint) => IAutoMovieEnvironmentGround | null {
-  const readers = patches.filter((patch) => spaces.has(patch.support.spaceId)).map((patch) => ({
-    ...patch, contains: prepareSurfaceContainsPoint(patch.support.boundary),
-    holes: patch.support.holes.map((ring) => prepareSurfaceContainsPoint(ring, false)),
-    ground: prepareGroundRule(patch.rule),
-  }));
+  const grades = new Map<IAutoMovieHeightRule.IGraded, ReturnType<typeof prepareGradedGround>>();
+  const readers = patches.filter((patch) => spaces.has(patch.support.spaceId)).map((patch) => {
+    if (patch.rule.kind === "graded" && !grades.has(patch.rule))
+      grades.set(patch.rule, prepareGradedGround(patch.rule));
+    return {
+      ...patch, contains: prepareSurfaceContainsPoint(patch.support.boundary),
+      holes: patch.support.holes.map((ring) => prepareSurfaceContainsPoint(ring, false)),
+      ground: patch.rule.kind === "graded" ? undefined : prepareGroundRule(patch.rule),
+    };
+  });
   return (point: IAutoMovieEnvironmentGround.IPoint): IAutoMovieEnvironmentGround | null => {
     const { spaceId, surfaceId, x, z } = point;
     if (!spaces.has(spaceId) || !Number.isFinite(x) || !Number.isFinite(z))
@@ -23,12 +30,21 @@ export function environmentGround(
     let known: boolean = surfaceId === undefined;
     let highest: number = -Infinity;
     const hits: typeof readers = [];
+    // Grading yields height and slope together. Ground and finish patches
+    // over the same parcel use one sample, local to this read.
+    let samples: Map<IAutoMovieHeightRule.IGraded, IGroundSlope> | undefined;
     for (const row of readers) {
       const support = row.support;
       if (support.spaceId !== spaceId || (surfaceId !== undefined && surfaceId !== support.surfaceId)) continue;
       known = true;
       if (!row.contains(point) || row.holes.some((hole) => hole(point))) continue;
-      const height: number = row.ground.height(x, z);
+      let height: number;
+      if (row.rule.kind === "graded") {
+        samples ??= new Map();
+        let sample = samples.get(row.rule);
+        if (!sample) samples.set(row.rule, sample = grades.get(row.rule)!.at(x, z));
+        height = sample.value;
+      } else height = row.ground!.height(x, z);
       if (!Number.isFinite(height)) throw new RangeError("Ground height is not representable");
       if (height < highest) continue;
       if (height > highest) {
@@ -66,9 +82,9 @@ export function environmentGround(
         facets.push({ surfaceId: id, risePerX: rule.kind === "plane" ? rule.slopeX : 0,
           risePerZ: rule.kind === "plane" ? rule.slopeZ : 0 });
       else {
-        const n: IAutoMovieVector3 | null = hit.ground.sample(x, z).normal;
-        if (!n || !(n.y > 0)) throw new RangeError("Ground has no upward normal");
-        facets.push({ surfaceId: id, risePerX: -n.x / n.y, risePerZ: -n.z / n.y });
+        const slope = samples!.get(rule)!;
+        if (!Number.isFinite(slope.x) || !Number.isFinite(slope.z)) throw new RangeError("Ground has no upward normal");
+        facets.push({ surfaceId: id, risePerX: slope.x, risePerZ: slope.z });
       }
     }
     const first = facets[0];

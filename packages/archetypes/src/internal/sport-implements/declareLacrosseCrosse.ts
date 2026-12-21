@@ -74,7 +74,7 @@ export function declareLacrosseCrosse(
           shape: {
             type: "strut",
             radius: 0.0015,
-            from: { part: `rim-${step}`, align: { y: "min" } },
+            from: { part: "rim", station: { arc: 0, angle: 90 - step * 30 } },
             to: { part: null, offset: { y: middle, z: -pocketDepth } },
           },
         }),

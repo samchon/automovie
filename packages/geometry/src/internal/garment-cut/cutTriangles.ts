@@ -1,12 +1,15 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieVector2 } from "@automovie/interface";
 
+import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { refinePlanarMesh } from "../planar-refinement/refinePlanarMesh";
+import { solidMeshPlanTriangulate } from "../solid-mesh/solidMeshPlanTriangulate";
 import { earClip } from "../planar-region/earClip";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
 
 /**
- * Keep every sewing station on the ear-clipped boundary. Both faces incident
- * to a long interior edge split it at the same material vertex. A shorter
- * unsplit edge stays whole on both sides.
+ * GarmentCode d449629979, BoxMesh.gen_panel_mesh. A constrained Delaunay
+ * mesh keeps every seam station in place. Refine the interior by shape as
+ * well as length so long ears cannot generate slivers inside cloth thickness.
  */
 export function cutTriangles(
   ring: number[],
@@ -17,36 +20,24 @@ export function cutTriangles(
 ): void {
   const failure: string | null = planarRingFailure(ring.map((i: number): IAutoMovieVector2 => flat[i]!), panels[ring[0]!]!);
   if (failure) throw new RangeError(failure);
-  const stack: number[] = earClip(flat, ring);
-  const midpoints: Map<string, number> = new Map();
-  while (stack.length) {
-    let a: number = stack.pop()!;
-    let c: number = stack.pop()!;
-    let b: number = stack.pop()!;
-    if (spacing) {
-      const ab: number = length(a, b);
-      const bc: number = length(b, c);
-      const ca: number = length(c, a);
-      if (Math.max(ab, bc, ca) > 1.43 * spacing) {
-        if (bc >= ca && bc > ab) [a, b, c] = [b, c, a];
-        else if (ca > ab && ca > bc) [a, b, c] = [c, a, b];
-        const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
-        let m: number | undefined = midpoints.get(key);
-        if (m === undefined) {
-          m = flat.length;
-          flat.push({ x: (flat[a]!.x + flat[b]!.x) / 2, y: (flat[a]!.y + flat[b]!.y) / 2 });
-          panels.push(panels[a]!);
-          if (!length(a, m) || !length(m, b)) throw new RangeError("Collapsed material midpoint");
-          midpoints.set(key, m);
-        }
-        stack.push(a, m, c, m, b, c);
-        continue;
-      }
-    }
-    indices.push(a, b, c);
+  if (!spacing) {
+    for (const index of earClip(flat, ring)) indices.push(index);
+    return;
   }
-
-  function length(a: number, b: number): number {
-    return Math.hypot(flat[b]!.x - flat[a]!.x, flat[b]!.y - flat[a]!.y);
+  const outline = ring.map((i) => flat[i]!);
+  const points: AutoMovieVector2Tuple[] = outline.map(({ x, y }) => [x, y]);
+  const plan = solidMeshPlanTriangulate(
+    new Map(points.entries()),
+    points.map((_, i) => ({ a: i, b: (i + 1) % points.length, turn: 0 })),
+    (x, y) => pointInPlanarRing({ x, y }, outline),
+  );
+  if (!plan.success) throw new RangeError(plan.errors.map(({ reason }) => reason).join(" "));
+  const faces = refinePlanarMesh(points, plan.value.triangles.map(({ vertices }) => vertices), 1.43 * spacing);
+  const offset: number = flat.length - ring.length;
+  for (const [x, y] of points.slice(ring.length)) {
+    flat.push({ x, y });
+    panels.push(panels[ring[0]!]!);
   }
+  for (const face of faces)
+    for (const vertex of face) indices.push(vertex < ring.length ? ring[vertex]! : offset + vertex);
 }

@@ -149,7 +149,8 @@ export function prepareRootTracks(
       limbs: keys?.limbs ?? subject.limbs,
       motion: keys?.motion ?? subject.motion, bones: keys?.bones ?? subject.bones };
   }
-  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector, apply?: ApplyGoals): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
+  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector, apply?: ApplyGoals,
+    demand: "subject" | "full" = "full"): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
     const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
@@ -181,13 +182,14 @@ export function prepareRootTracks(
       frames: frames.map(({ frame, relative, scale }) => {
         const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
           frame.path[0]!, Math.min(filmSecond, entity.stop));
-        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site")
+        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site" ||
+          (rig.human && frame.type === "display-site"))
           ? rigSite(rig, state.bones, frame.path[0]) : undefined;
         const posed: Frame = link ?? world(bone ?? relative);
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }),
     };
-    return { subject: value, errors, shapes: solids.map(({ shape, frame, bounds, carrier }) => {
+    return { subject: value, errors, shapes: demand === "subject" ? [] : solids.map(({ shape, frame, bounds, carrier }) => {
       const anchor = carrier && rig && state.bones && rigSite(rig, state.bones, carrier);
       const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
       return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
@@ -195,7 +197,8 @@ export function prepareRootTracks(
   }
   const groupMotion = rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
-  return { id: subject.id, sample, rows, pose, movements, groupMotion, animated: !!animation?.animated,
+  const articulated = !rows.length && !movements.length ? animation?.articulated : undefined;
+  return { id: subject.id, sample, rows, pose, movements, groupMotion, articulated, animated: !!animation?.animated,
     footSpeed: rows.length || movements.length ? undefined : animation?.footSpeed,
     contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
 }

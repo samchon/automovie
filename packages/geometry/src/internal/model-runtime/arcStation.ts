@@ -18,6 +18,12 @@ export function arcStation(
   const radians = (angle % 360) * Math.PI / 180;
   const c = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians);
   const s = angle % 180 === 0 ? 0 : Math.sin(radians);
-  return facing({ x: center.x + x * c, y: center.y + y * s, z: 0 },
+  // A vertex-defined ellipse is the generating curve. For a face-defined
+  // polygon each edge projects to one unit on its sector bisector before
+  // stretching. Intersect the station ray with that tangent.
+  const step: number = Math.abs(to - from) / source.segments;
+  const half: number = step / 2;
+  const radius: number = source.touch === "face" ? 1 / Math.cos((delta % step - half) * Math.PI / 180) : 1;
+  return facing({ x: center.x + x * c * radius, y: center.y + y * s * radius, z: 0 },
     { x: c / x, y: s / y, z: 0 }, { x: -sign * s * x, y: sign * c * y, z: 0 });
 }

@@ -1,3 +1,5 @@
+import type { solidCyclePhaseIndex } from "./solidCyclePhaseIndex";
+
 /** Cycle-invariant values; the caller keeps coordinates and kind. */
 export interface ISolidCyclePrepared {
   /** Lowest and highest unwrapped v of a hole or an island (`span`). */
@@ -9,6 +11,8 @@ export interface ISolidCyclePrepared {
    * lifted midpoint, start station and station difference.
    */
   ends?: Float64Array;
+  /** Candidate offsets in ends for rays within a period of the origin. */
+  candidates?: ReturnType<typeof solidCyclePhaseIndex>;
   /** One crossing per phase where the prepared polyline is single-valued. */
   singleCrossings?: Map<number, number>;
   /**

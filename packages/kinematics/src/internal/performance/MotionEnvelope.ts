@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareRootTracks } from "./prepareRootTracks";
+import { boundHuman } from "./boundHuman";
+import { rigsOf } from "./retainedRigs";
 import { retainedPropsOf } from "./retainedProps";
 import { retainedMotion } from "./retainedMotion";
 
@@ -70,7 +72,10 @@ export class MotionEnvelope {
 
   public bound(id: string, interval: Interval): Reader.IBound | null {
     const plan = this.plans.get(id);
-    if (!plan || plan.animated || plan.movements.length) return null;
+    if (!plan || plan.movements.length) return null;
+    const fit = this.reader && retainedPropsOf(this.reader)?.fits?.get(id);
+    if (fit || plan.animated)
+      return boundHuman(plan, this.reader && rigsOf(this.reader)?.get(id), fit, interval);
     const { start, end } = interval;
     const keys: Set<number> = new Set([start, end]);
     for (const row of plan.rows) {

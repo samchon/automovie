@@ -11,5 +11,6 @@ export interface IDrivenProp {
   readonly frame: Frame | undefined;
   travels(second: number): Pose["travels"];
   site(name: string, second: number, root: Frame): Frame | undefined;
+  rests(name: string, interval: Interval): boolean;
   bound(interval: Interval): number | null;
 }

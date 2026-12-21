@@ -66,7 +66,7 @@ const part: Intercept = { type: "intercept", props: {
   start: "start", time: "contact", end: "end", after: plane,
 } };
 
-function call(operand: Intercept, give: number = 0.125, name: string = "receive"): IPerformanceCall {
+function call(operand: Intercept, give: number = 0.125, name: string = "receive", approach?: number): IPerformanceCall {
   return {
     performer: "b", index: 1, ordinal: 0,
     program: {
@@ -81,7 +81,7 @@ function call(operand: Intercept, give: number = 0.125, name: string = "receive"
       type: "human", name: "actor", performer: "b", binding: {
         timing: { phases: [
           { name: "approach", fixed: true, event: false,
-            length: { type: "operation", operation: { type: "input", name }, end: "caught" } },
+            length: approach ?? { type: "operation", operation: { type: "input", name }, end: "caught" } },
           { name: "contact", fixed: true, length: give },
         ], names: { end: "held" } },
         operands: { receive: operand },
@@ -121,10 +121,10 @@ function receiver(): IRig {
   };
 }
 
-function prefix(end: number = 2.5, interactions: Reader.IInteraction[] = [event], custody: Reader.ICustody[] = []) {
+function prefix(end: number = 2.5, interactions: Reader.IInteraction[] = [event], custody: Reader.ICustody[] = [], z = 2.25) {
   const rig: IRig = receiver();
   const actor: Reader.ISubject = {
-    id: "b", root: { position: { x: 0, y: 1, z: 2.25 }, rotation: turn },
+    id: "b", root: { position: { x: 0, y: 1, z }, rotation: turn },
     bones: rig.resolve!({ skeleton: "receiver", root: null, joints: [] }),
     motion: null, placement: null, frames: [], clinical: null, polygon: null, velocity: null,
     angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
@@ -147,6 +147,56 @@ function prefix(end: number = 2.5, interactions: Reader.IInteraction[] = [event]
   }, undefined, new Map([["b", rig]]));
   return { actor, rig, reader, reads };
 }
+
+test("a copied grouped clock reads exactly one matching receiver", () => {
+  const context = { digest: (value: unknown) => JSON.stringify(value) };
+  const placed = (operation: Intercept, group: Intercept[]): IPerformanceCall => ({
+    ...call(part),
+    program: {
+      ...call(part).program,
+      commands: [{ type: "compose", input: "actor", id: "body", law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "catches", over: ["base"] }], policy: {},
+      } }],
+    },
+    action: { ...call(part).action, bindings: [{
+      type: "human", name: "actor", performer: "b", binding: {
+        timing: { phases: [
+          { name: "approach", fixed: true, event: false, length: { type: "operation", operation, end: "caught" } },
+          { name: "contact", fixed: true, length: 0.125 },
+        ] },
+        groups: { catches: group },
+      },
+    }] },
+  });
+  const cloned = structuredClone(part);
+  const request = interceptRequest(placed(cloned, [part]), 1.75, context);
+  assert.ok(request.success && request.value?.part === part);
+  for (const group of [[], [part, part]])
+    assert.equal(interceptRequest(placed(cloned, group), 1.75, context).success, false);
+  for (const patch of [
+    { after: 0.25 }, { prop: "another" }, { against: { performer: "a", action: "other" } },
+    { receiver: { type: "grip", side: "right" } as const },
+  ]) {
+    const other: Intercept = { type: "intercept", props: { ...part.props, ...patch } };
+    assert.equal(interceptRequest(placed(other, [part]), 1.75, context).success, false);
+  }
+});
+
+test("a stop requires forward clearance and distinct free hands", () => {
+  const late = prefix(2.5, [event], [], 1.625);
+  const miss = prepareIntercept(snapshot, late.reader, bind());
+  assert.ok(!miss.success && miss.errors[0]?.kind === "reach");
+  const { reader } = prefix();
+  for (const sides of [[], ["left", "left"]] as const) {
+    const repeated = bind({ type: "intercept", props: { ...part.props, receiver: { type: "surface", sides } } });
+    assert.equal(prepareIntercept(snapshot, reader, repeated).success, false);
+  }
+  const pocket = bind({ type: "intercept", props: { ...part.props, receiver: {
+    type: "pocket", target: { type: "worn", prop: "missing", site: "pocket" }, side: "left",
+  } } });
+  assert.equal(prepareIntercept(snapshot, reader, pocket).success, false);
+});
 
 test("a rotated centre meets the plane at the incoming end, on the film clock of the receiver", () => {
   const { clock } = bind();
@@ -185,6 +235,7 @@ test("both fitted palms keep opposite shell contacts under one continuous custod
   const result = prepareIntercept(snapshot, reader, bind());
   assert.ok(result.success);
   const { custody, arms, contacts, placed } = result.value;
+  assert.ok(custody);
   assert.equal(custody.carrier, "b");
   assert.equal(custody.site, "palmLeft");
   assert.deepEqual(contacts.map((contact) => contact.region), ["palmLeft", "palmRight"]);
@@ -231,6 +282,7 @@ test("a launch-relative delay closes only the stated grip on the oriented handle
     assert.ok(result.success);
     const { arms, custody } = result.value;
     assert.equal(arms.length, 1);
+    assert.ok(custody);
     assert.equal(custody.bone, side + "Hand");
     const goal = arms[0]!.at({ filmSecond: 2.5 }, actor);
     assert.ok(goal.success && goal.value);
@@ -293,6 +345,40 @@ test("the actual release clocks one receiver and transfers the ball at the right
     timing: { ...snapshot.timing, actions: [row, catchRow.row, settled, { ...settled, overlay: "gesture" }], humans: [...declared.timing.humans!, catchRow] } };
   const ready = bindKinematicReader(full, { performers: ["b"], keypoints: ["b"] }, source);
   assert.ok(ready.success);
+  // A fielding stance already owns a contact phase. It can be placed
+  // without reading any flight, but must agree with the actual launch.
+  for (const after of [0.5, 0.625]) {
+    const fixed = call({ ...part, props: { ...part.props, after } }, 0.125, "receive", 0.75);
+    const placed = schedulePerformance(context, clock, ["a", "b"], [{
+      ...fixed, action: { ...fixed.action, at: 1.75 },
+    }], []);
+    assert.ok(placed.success);
+    const reception = placed.value.humans![0]!;
+    assert.equal(reception.intercept?.clock.caught, 2.5);
+    const result = bindKinematicReader({ ...full, timing: { ...full.timing,
+      humans: [...declared.timing.humans!, reception] } }, { performers: ["b"], keypoints: ["b"] }, source);
+    assert.equal(result.success, after === 0.5);
+    if (result.success) assert.deepEqual(result.value.prop("ball", { filmSecond: 2.5 }),
+      ready.value.prop("ball", { filmSecond: 2.5 }));
+    else assert.equal(result.errors[0]!.kind, "timing");
+  }
+  const stop: Intercept = { type: "intercept", props: {
+    ...part.props, receiver: { type: "surface", sides: ["left", "right"] },
+  } };
+  const open = bindKinematicReader({ ...full, timing: { ...full.timing, humans: [
+    ...declared.timing.humans!, { ...catchRow, parts: [stop], intercept: { ...catchRow.intercept!, part: stop } },
+  ] } }, { performers: ["b"], keypoints: ["b"] }, source);
+  assert.ok(open.success);
+  assert.equal(open.value.custody.some((hold) => hold.carrier === "b"), false);
+  assert.deepEqual(open.value.contacts.filter((contact) => contact.performer === "b")
+    .map(({ kind, start, end }) => [kind, start, end]), [["bear", 2.5, 2.625], ["bear", 2.5, 2.625]]);
+  const rest = open.value.prop("ball", { filmSecond: 2.625, side: "left" });
+  const drop = open.value.prop("ball", { filmSecond: 2.625, side: "right" });
+  const falling = open.value.prop("ball", { filmSecond: 2.75 });
+  assert.ok(rest.success && drop.success && falling.success);
+  assert.deepEqual(drop.value, rest.value);
+  assert.ok(vclose(falling.value.position, { ...rest.value.position,
+    y: rest.value.position.y - Gravity.STANDARD / 128 }, 1e-12));
   // A crossing clock requires constant horizontal velocity. The same
   // declared delay can instead consume the drag-aware incoming state.
   const medium = { ...source, props: { ...source.props, bodies: new Map([["ball", {
@@ -378,4 +464,22 @@ test("release prefixes preserve call ordinals and refuse missing, ambiguous or r
   assert.equal(interceptPrefix({ ...list, calls: [receiver] }, [request]).success, false);
   assert.equal(interceptPrefix({ ...list, calls: [receiver, server, server] }, [request]).success, false);
   assert.equal(interceptPrefix(list, [{ ...request, performer: "a", action: "delivery" }]).success, false);
+});
+
+test("a return pass waits for the named incoming release on this ball", () => {
+  const receiver = call(part);
+  const first = bind();
+  const second = { ...first, performer: "a", action: "return", part: { ...part,
+    props: { ...part.props, against: { performer: "b", action: "pass" } } } };
+  const server = { ...receiver, performer: "a", index: 0, action: { ...receiver.action, id: "delivery" } };
+  const pass = { ...receiver, ordinal: 1, action: { ...receiver.action, id: "pass" } };
+  const back = { ...server, ordinal: 1, action: { ...server.action, id: "return" } };
+  const list = { performers: ["a", "b"], cues: [], calls: [server, back, receiver, pass] };
+  const receipt = { action: "delivery", event, launch };
+  const requests = [second, first];
+  assert.deepEqual(interceptPrefix(list, requests)?.value?.calls, [server]);
+  assert.deepEqual(interceptPrefix(list, requests, [
+    { ...receipt, event: { ...event, object: "another" } },
+  ]).value?.calls, [server]);
+  assert.deepEqual(interceptPrefix(list, requests, [receipt]).value?.calls, [server, receiver, pass]);
 });

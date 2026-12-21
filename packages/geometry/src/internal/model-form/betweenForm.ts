@@ -17,7 +17,11 @@ export function betweenForm(
   const height: number = Math.hypot(direction.x, direction.y, direction.z);
   if (!(height > 0)) throw new RangeError("A bar needs distinct endpoints");
   const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
-  const frame = across ? facing(midpoint, direction, across)
+  // Keep a rim vertex at the crown of a horizontal cylinder. Its faceted
+  // collider must carry a contact at the declared radius above the shaft.
+  const width: IAutoMovieVector3 | undefined = across ??
+    (typeof profile === "number" && !round && direction.y === 0 ? { x: 0, y: 1, z: 0 } : undefined);
+  const frame = width ? facing(midpoint, direction, width)
     : of(midpoint, shortestArcBetween({ x: 0, y: 1, z: 0 }, direction));
   return primitiveForm(typeof profile === "number"
     ? { type: round ? "capsule" : "cylinder", radius: profile, height }

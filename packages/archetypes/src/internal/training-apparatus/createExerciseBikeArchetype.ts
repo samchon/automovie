@@ -15,31 +15,16 @@ export function createExerciseBikeArchetype(
   const measured = {
     required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured ExerciseBike geometry.",
   } as const;
+  const fixed: Partial<Record<AutoMovieArchetypeExerciseBike.Dimension, number>> = {};
+  for (const key of Object.keys(EXERCISE_BIKE_UNITS) as AutoMovieArchetypeExerciseBike.Dimension[]) {
+    const value: unknown = Reflect.get(params, key);
+    if (typeof value === "number") fixed[key] = value;
+  }
   return declareExerciseBike({
     family: "exerciseBike",
     units: EXERCISE_BIKE_UNITS,
     seed,
-    fixed: {
-      saddleHeight: params.saddleHeight,
-      handlebarHeight: params.handlebarHeight,
-      handlebarWidth: params.handlebarWidth,
-      saddleWidth: params.saddleWidth,
-      crank: params.crank,
-      bracket: params.bracket,
-      reach: params.reach,
-      setback: params.setback,
-      stance: params.stance,
-      grip: params.grip,
-      hand: params.hand,
-      pedalWidth: params.pedalWidth,
-      pedalDepth: params.pedalDepth,
-      pedalThickness: params.pedalThickness,
-      saddleDepth: params.saddleDepth,
-      saddleThickness: params.saddleThickness,
-      baseHeight: params.baseHeight,
-      tube: params.tube,
-      crankRadius: params.crankRadius,
-    },
+    fixed,
     limits: {
       saddleHeight: measured,
       handlebarHeight: measured,

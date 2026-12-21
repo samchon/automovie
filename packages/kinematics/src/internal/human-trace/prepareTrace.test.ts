@@ -22,6 +22,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareGoalFits } from "../human-action/prepareGoalFits";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { motionFailure } from "../motion/motionFailure";
 import { initialCustody } from "../performance/initialCustody";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -305,6 +306,17 @@ function strokeRun(count: number) {
   }
   return { actions, source, bind, entries, spans, seams, actor };
 }
+
+test("a refused wrist fit keeps the original joint finding without a second pose read", () => {
+  const { actions, source, entries, bind } = strokeRun(2);
+  const failure = motionFailure("motion.fit", "range", 12, "an admitted angle",
+    "The fitted joint exceeds its range.", ["rightArm", "rightHand", "abduction"]);
+  let reads = 0;
+  const result = prepareTraceRun(actions, source, bind, () => { ++reads; return failure; });
+  assert.equal(result, failure);
+  assert.equal(reads, 1);
+  assert.equal(entries.length, 0);
+});
 
 test("consecutive strokes bind one incoming wrist and publish independent seekable tracks", () => {
   const { actions, source, bind, entries, spans, seams, actor } = strokeRun(32);

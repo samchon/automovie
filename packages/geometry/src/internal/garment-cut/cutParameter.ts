@@ -36,13 +36,19 @@ export function cutParameter(
   if (target === total || target === 0) return target / total;
   let low: number = 0;
   let high: number = 1;
+  // An inner station must resolve more accurately than the length equation
+  // containing it. Use arc speed for Newton and keep a bisection bracket.
+  let t: number = 0.5;
   for (;;) {
-    const t: number = (low + high) / 2;
     const distance: number = length(t);
-    if (Math.abs(distance - target) <= 2e-12) return t;
-    if (t === low || t === high || !(distance >= 0)) return undefined;
+    if (!(distance >= 0)) return undefined;
+    if (Math.abs(distance - target) <= Number.EPSILON * total) return t;
+    if (t === low || t === high) return Math.abs(distance - target) <= 2e-12 ? t : undefined;
     if (distance < target) low = t;
     else high = t;
+    const d = cutPoint(velocities, t);
+    const next: number = t - (distance - target) / Math.hypot(d.x, d.y);
+    t = next > low && next < high ? next : (low + high) / 2;
   }
 
   // SciPy e29dcb65a204 scipy/optimize/_zeros_py.py:10,109 uses

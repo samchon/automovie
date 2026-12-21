@@ -27,7 +27,7 @@ import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
-  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
   type Builder<P> = (params: P) => Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 
   export interface ISource {
@@ -928,9 +928,16 @@ export namespace MotionInventory {
     };
   };
 
-  /** The inputs a template takes. */
+  /** The inputs a template takes, preserving both playable and refusal overloads. */
   type TemplateParams<T> =
-    T extends Builder<infer P> ? P : never;
+    T extends {
+      (params: infer P1): Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+      (params: infer P2): Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+    }
+      ? P1 | P2
+      : T extends Builder<infer P>
+        ? P
+        : never;
 
   type Names = typeof PUBLIC_NAMES;
 
@@ -1139,8 +1146,8 @@ export namespace MotionInventory {
       play(params, cast, actionIds): readonly IMutualRolePlay[] {
         const [a, b] = build(params, cast, actionIds);
         return [
-          { role: roles[0], subject: cast[roles[0]], play: a },
-          { role: roles[1], subject: cast[roles[1]], play: b },
+          { role: a.role ?? roles[0], subject: cast[roles[0]], play: a },
+          { role: b.role ?? roles[1], subject: cast[roles[1]], play: b },
         ];
       },
     };

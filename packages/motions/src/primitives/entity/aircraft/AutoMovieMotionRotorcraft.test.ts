@@ -45,7 +45,7 @@ const HELICOPTER_INPUT = {
 } as const;
 
 test("the autorotation lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ ...HELICOPTER_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts", line: 23, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ ...HELICOPTER_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts", line: 23, column: 47 } }, 1));
   const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionRotorcraft.autorotate({
       model: model.reference,

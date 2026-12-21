@@ -59,6 +59,7 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
     const bytes = AutoMovieHumanPreparedSkin.encode(skin, id, 15 * 1024 * 1024);
     const decoded = AutoMovieHumanPreparedSkin.decode(bytes, id, bytes.length);
     assert.deepEqual(decoded.coordinates, skin.coordinates);
+    assert.deepEqual(decoded.bodyMesh.indices, skin.bodyMesh.indices);
     assert.equal(decoded.eyeMeshes.length, 2);
     assert.deepEqual(decoded.lidMargins, skin.lidMargins);
     assert.ok(decoded.lidMargins);
@@ -72,6 +73,26 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
     assert.deepEqual(blink, original.positions());
     original.dispose();
     instance.dispose();
+    // The lining can fold through the opposite shelf even when both
+    // rims move and the neutral skin is clear. Inspect the decoded
+    // triangles spanning the pocket, its margin and the orbital wall.
+    const lidTriangles: number[] = [];
+    const triangles = decoded.bodyMesh.indices!;
+    function lid(v: number): boolean {
+      const owner = decoded.owners[decoded.coordinates[3 * v]!]!;
+      return decoded.lidMargins![owner] !== undefined;
+    }
+    for (let i = 0; i < triangles.length; i += 3) {
+      const a = triangles[i]!;
+      const b = triangles[i + 1]!;
+      const c = triangles[i + 2]!;
+      if (lid(a) || lid(b) || lid(c)) lidTriangles.push(a, b, c);
+    }
+    assert.ok(lidTriangles.length > 0);
+    const closed = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+      ...geometry, positions: Array.from(neutral), indices: lidTriangles,
+    })(blink);
+    assert.equal(closed.crossings.length, 0, JSON.stringify(closed.crossings.slice(0, 3)));
     for (const [name, margin] of Object.entries(decoded.lidMargins)) {
       const owner = decoded.owners.indexOf(name);
       const front = new Map<number, number>();
@@ -113,6 +134,7 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
 
   test(`${name} covers the required regions of the prepared wearer`, () => {
     current ??= build();
-    checkHumanGarmentSurface(current.read(), AutoMovieHumanBodyAnatomy.resolve(person.params));
+    checkHumanGarmentSurface(current.read(), name === "M_AVERAGE" ? "none" : "bra",
+      AutoMovieHumanBodyAnatomy.resolve(person.params));
   });
 }

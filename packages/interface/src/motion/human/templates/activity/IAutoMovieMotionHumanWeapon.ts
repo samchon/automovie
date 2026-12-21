@@ -140,6 +140,12 @@ export namespace IAutoMovieMotionHumanWeapon {
     follow?: number;
 
     /**
+     * Use a rational time map for a short follow-through. The default
+     * cubic refuses a contact speed above three times the mean speed.
+     */
+    braking?: "rational";
+
+    /**
      * Authored instant at the end of positive follow-through, after `time`
      * and before a return `end`. With zero travel the turn is at contact.
      * If the strike times its own `through` event, the two must agree.

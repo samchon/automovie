@@ -37,7 +37,7 @@ export function floorTumble(
       },
     };
   }
-  const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, turn);
+  const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, cartwheel ? side * 360 : turn);
   const hands: IAutoMovieMotionHumanGymnastics.IContactCourse["hands"] = cartwheel
     ? {
         left: mark(side * (lead === "left" ? 0.68 : 1.02), 0, heading),
@@ -46,7 +46,7 @@ export function floorTumble(
     : { left: mark(0.18, 0.95, heading), right: mark(-0.18, 0.95, heading) };
   const feet: IAutoMovieMotionHumanGymnastics.IContactCourse["feet"] = cartwheel
     ? { left: mark(side * 1.61 + 0.13, 0, heading), right: mark(side * 1.61 - 0.13, 0, heading) }
-    : { left: mark(0.13, 2.2, heading + turn), right: mark(-0.13, 2.2, heading + turn) };
+    : { left: mark(turn ? -0.13 : 0.13, 2.2, heading + turn), right: mark(turn ? 0.13 : -0.13, 2.2, heading + turn) };
   const common: IAutoMovieMotionHumanGymnastics.IContactCourse = {
     hands,
     feet,
@@ -69,10 +69,11 @@ export function floorTumble(
       ...common,
       kind,
       lead,
-      firstHandUp: { seconds: 0.18, posture: posture(0, -side * 238, 0, 142) },
+      // Continue from the inverted pitch and heading without rewinding either axis.
+      firstHandUp: { seconds: 0.18, posture: posture(180, -side * 58, side * 180, 142) },
       firstFootDown: {
         seconds: 0.24,
-        posture: folded(lead === "left" ? "right" : "left", -side * 90),
+        posture: folded(lead === "left" ? "right" : "left", side * 270),
       },
     };
   return {

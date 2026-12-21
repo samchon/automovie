@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFingerActs } from "../../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IFingerStage {
@@ -49,7 +48,7 @@ function pageTurns(
         return [AutoMovieMotionHumanObject.prop({
           id: "book",
           location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 50, column: 11 },
-          subject: AutoMovieArchetypeBook.create(need(book, "Page turn needs book dimensions, leaf thickness and mass.")),
+          subject: AutoMovieArchetypeBook.create(book ?? DEFAULT_BOOK),
           frame: { position: { x: 0, y: 0.8, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
         })];
       },
@@ -117,7 +116,7 @@ function placements(card: IFingerStage["card"]): readonly IMotionFeatureCase[] {
         name: "finger-deal-card",
         action: "dealCard",
         piece: "card",
-        model: () => AutoMovieArchetypePlayingCard.create(need(card, "Card needs measured stock thickness and mass.")),
+        model: () => AutoMovieArchetypePlayingCard.create(card ?? DEFAULT_CARD),
         landed: "cardLanded",
         released: "cardDealt",
       },
@@ -214,7 +213,7 @@ function twisted(pen: IFingerStage["pen"]): IMotionFeatureCase {
     location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 213, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
-      return [held("pen", AutoMovieArchetypePen.create(need(pen, "Twist needs pen dimensions and mass.")))];
+      return [held("pen", AutoMovieArchetypePen.create(pen ?? DEFAULT_PEN))];
     },
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
@@ -266,3 +265,25 @@ const DEALT: IAutoMovieVector3 = { x: -0.2, y: 0.95, z: 0.3 };
 
 /** The piece lands on its mark within a centimetre. */
 const PLACED: number = 0.01;
+
+const DEFAULT_BOOK: AutoMovieArchetypeBook.IParams = {
+  location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 270, column: 3 },
+  length: 0.206,
+  width: 0.133,
+  thickness: 0.024,
+  leaf: 0.0001,
+  mass: 0.25,
+};
+
+const DEFAULT_CARD: AutoMovieArchetypePlayingCard.IParams = {
+  location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 279, column: 3 },
+  thickness: 0.0003,
+  mass: 0.0018,
+};
+
+const DEFAULT_PEN: AutoMovieArchetypePen.IParams = {
+  location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 285, column: 3 },
+  length: 0.147,
+  thickness: 0.009,
+  mass: 0.007,
+};

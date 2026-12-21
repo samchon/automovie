@@ -54,6 +54,8 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
         part: `wheel-${name}`,
         align: { y: "max" },
         axes: "model",
+        // The tyre's local Y follows the axle. Stand the cap along model Y at rest.
+        turn: { x: 0, y: 0, z: 0 },
         offset: { x: { operator: "*", left: 0.5, right: { operator: "*", left: side, right: cap } } },
       } as const,
       ...CAR_LOOKS.metal,

@@ -13,14 +13,21 @@ import type {
 } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import { bindOrbit } from "../orbit/bindOrbit";
+import { bindBank } from "./bindBank";
 import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
+import { prepareHull } from "./prepareHull";
+import { prepareSailReader } from "./prepareSailReader";
+import { prepareJet } from "./prepareJet";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareLeggedSkin } from "./prepareLeggedSkin";
 import { prepareStandingBody } from "./prepareStandingBody";
 import { prepareStridePose } from "./prepareStridePose";
+import { prepareSingleTrack } from "./prepareSingleTrack";
 import { prepareWheels } from "./prepareWheels";
+import { bindWings } from "./bindWings";
 import { routeIndex } from "./routeIndex";
 import { sampleMove } from "./sampleMove";
 import { sampleRoute } from "./sampleRoute";
@@ -36,7 +43,10 @@ export function bindEntity(
   inputs: IEntityClock.IInputs = {},
 ): Moved.IBody | null {
   const { start, end, channels, source, instants } = clock;
+  const orbit = clock.orbit && bindOrbit(clock.orbit);
   const course = source.type === "entity" ? source.course : undefined;
+  const airborne = course?.type === "trajectory" ? inputs.trajectory ?? clock.banked : undefined;
+  const bank = airborne && bindBank(airborne);
   const entity = model ? structuredClone(model) : undefined;
   if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
     if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
@@ -46,11 +56,25 @@ export function bindEntity(
       inputs.dimensions?.withersHeight, inputs.readPerformance);
   }
   const driven = new Set(channels.map((row) => row.link));
+  const wings = clock.wings && bindWings(clock.wings, entity, driven, start, end);
+  if (wings === null) return null;
+  const boom = clock.sail?.boom;
+  if (boom !== undefined) {
+    if (!entity || driven.has(boom)) return null;
+    driven.add(boom);
+  }
   const rig = entity ? prepareEntityRig(entity, driven) : null;
   if ((entity || channels.length) && !rig) return null;
   const signs = new Map<string, number>();
   if (rig && entity) {
     const joints = new Map(entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
+    if (boom !== undefined) {
+      const joint = joints.get(boom);
+      if (!joint || (joint.type !== "revolute" && joint.type !== "continuous") || joint.coupling) return null;
+      const placed = rig.prepared.links!([boom])({ root: origin, links: {}, travels: {} })[boom]!;
+      const axis = Q.rotateVector(placed.rotation, V.normalize(joint.axis));
+      if (!(axis.y > 0 && Math.hypot(axis.x, axis.z) <= 2 * Math.PI * Number.EPSILON)) return null;
+    }
     for (const { link, axis, roll } of channels) {
       const joint = joints.get(link);
       if (roll && (joints.get(roll.along)?.type !== "prismatic" ||
@@ -66,14 +90,27 @@ export function bindEntity(
     }
   }
   const surface = source.type === "vehicle" ? source.guide.surface : undefined;
-  const wheels = source.type === "vehicle" && rig && clock.route
-    ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
+  const height = surface?.type === "plane" ? surface.height : undefined;
+  if (source.type === "vehicle" && source.guide.type === "trajectory" && inputs.gear?.type !== "hull" &&
+      (source.guide.rowing || surface?.type === "surface")) return null;
+  const slips = source.type === "vehicle" && source.guide.type === "trajectory" ? source.guide.slips : undefined;
+  if (slips?.length && inputs.gear?.type !== "ackermann") return null;
+  const wheels = source.type === "vehicle" && rig && inputs.gear?.type === "hull" && source.guide.type === "trajectory" && clock.route
+    ? prepareHull(clock.route, rig.prepared, inputs.gear, source.guide, driven)
+    : source.type === "vehicle" && rig && inputs.gear?.type === "two-wheel" && source.guide.type === "trajectory"
+    ? prepareSingleTrack(source.guide.trajectory, inputs.trajectory, rig.prepared, inputs.gear, height, driven)
+    : source.type === "vehicle" && rig && clock.route
+    ? prepareWheels(clock.route, rig.prepared, inputs.gear, height, driven, slips)
     : null;
-  const stride = source.type === "legged" && clock.stride && rig && inputs.dimensions?.withersHeight !== undefined
-    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight, inputs.dimensions,
+  const withers = inputs.dimensions?.withersHeight ??
+    (source.type === "legged" && source.table.scaling === "absolute" ? source.table.reference : undefined);
+  const stride = source.type === "legged" && clock.stride && rig && withers !== undefined
+    ? prepareStridePose(source, clock.stride, rig.prepared, withers, inputs.dimensions ?? {},
       inputs.readPerformance)
     : null;
   if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
+  const sail = clock.sail && prepareSailReader(clock.sail);
+  if (clock.sail && !sail) return null;
   const offset: number = inputs.offset ?? 0;
   const path = course?.type === "path" ? inputs.track ?? AutoMovieGeometrySpatialPath.prepare(course.path) : null;
   if (course?.type === "path") {
@@ -98,14 +135,19 @@ export function bindEntity(
   }
   function root(time: number): Frame {
     const t = limit(time);
+    if (orbit) return orbit.root(t);
+    if (sail) return sail(t);
+    if (clock.states) return clock.states.at(t).transform;
     if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
+    if (clock.jet) return prepareJet.frame(clock.jet, t).transform;
     if (stride) return stride.root(t);
     if (wheels) return wheels.root(t);
+    if (bank) return bank.root(t);
     if (inputs.trajectory) {
       const { translation, rotation } = inputs.trajectory.at(t).placement;
       return { position: { ...translation }, rotation: { ...rotation } };
     }
-    if (clock.route) return sampleRoute(clock.route, t).frame;
+    if (clock.route) return sampleRoute(clock.route, t, course?.type === "trajectory").frame;
     if (course?.type === "translation") return {
       position: V.addScaled(course.frame.position, course.velocity, t), rotation: { ...course.frame.rotation },
     };
@@ -128,6 +170,7 @@ export function bindEntity(
   }
   function values(t: number): Record<string, number> {
     const travels: Record<string, number> = Object.create(null);
+    wings?.drive(t, travels);
     for (const row of channels) {
       const { link, roll } = row;
       travels[link] = roll ? (t <= roll.start ? 0 : (travels[roll.along]! - roll.initial) * roll.scale)
@@ -144,8 +187,9 @@ export function bindEntity(
     if (course?.type === "path" && !("from" in course.run))
       for (const mark of course.run) limits.add(mark.time);
     if (Number.isFinite(end)) limits.add(end);
+    if (clock.sail?.crossing !== undefined) limits.add(clock.sail.crossing);
     for (const { roll } of channels) if (roll) limits.add(roll.start);
-    if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
+    if (wheels && clock.route) for (const leg of clock.route.legs) limits.add(leg.start);
     if (stride) for (const peak of stride.peaks) limits.add(peak);
     if (stride) for (const foot of clock.stride!.strides[0]!.footfalls) {
       const period: number = clock.stride!.period;
@@ -169,6 +213,7 @@ export function bindEntity(
     if (stride) return stride.pose(t);
     const travels = values(t);
     if (wheels) return wheels.pose(t, travels);
+    if (sail) return { root: sail(t, travels), links: {}, travels: { ...travels } };
     return { root: root(time), links: {}, travels: { ...travels } };
   }
   const lever = channels.find((row) => row.moves.some((move) => move.shape.type === "lever"));
@@ -180,11 +225,15 @@ export function bindEntity(
   return {
     ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
     skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
-    cycles: wheels?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
+    cycles: wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
-      if (course?.type === "path" || clock.route || inputs.trajectory) return null;
+      if (orbit && time >= clock.orbit!.epoch && time >= start && time <= end) return orbit.rate(time);
+      if (clock.states && time >= start && time <= end) return clock.states.at(time);
+      if (bank && time >= start && time <= end) return bank.rate(time);
+      if (clock.jet && time >= start && time <= end) return prepareJet.frame(clock.jet, time);
+      if (course?.type === "path" || wheels || sail || clock.route || inputs.trajectory) return null;
       if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)
         return prepareFlight.frame(clock.flight.phases, time);
       const velocity = course?.type === "translation" && time >= start && time <= end ? course.velocity : zero;

@@ -112,6 +112,11 @@ export function bindModel(
   }
 
   function evaluate(node: unknown, field: string, path: Path): unknown {
+    // The masonry opening is admitted as one rectangle, including when
+    // one of its coordinates cannot enter a finite comparison.
+    if (field === "loose" && node && typeof node === "object" &&
+      Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v)))
+      issues.fail("model.bind", "range", path, "Expected a finite loose rectangle.");
     if (typeof node === "number" && !Number.isFinite(node))
       issues.fail("model.bind", "range", path, "Expected a finite scalar.");
     if (node === null || typeof node !== "object" || ArrayBuffer.isView(node)) return node;

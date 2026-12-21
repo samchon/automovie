@@ -47,90 +47,17 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * @param skeletonId The skeleton's id.
  * @param leftFrames Independent anatomical left frames in the same world basis.
  *   When absent, the right-side measurements also define the mirrored left.
+ * @param registered Keep the shared rig's native pivots and retained hierarchy.
  */
 export function deriveHumanSkinSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   jaw: IHumanJawRig,
   skeletonId: string = "human-realistic",
   leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  registered?: Pick<IHumanDerivedSkinRig, "skeleton" | "jointPositions">,
 ): IHumanDerivedSkinRig {
-  const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
-  const head: IAutoMovieHumanSegmentFrame = requireFrame(frames, "head");
-  const right = prepareSkinSide(frames, 1, leftFrames !== undefined);
-  const left = leftFrames === undefined
-    ? right
-    : prepareSkinSide(leftFrames, -1, true);
-  const eyeX = (right.eye.origin[0] + left.eye.origin[0]) / 2;
-  const eyeY = (right.eye.origin[1] + left.eye.origin[1]) / 2;
-
-  // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
-  // of rotation rather than the superficial bitragion midpoint (`head.origin`).
-  // Source: Chancey et al. (2007), "A biomechanical model of the cervical
-  // spine", J. Biomech. 40(9):1953-1959, Table 1 (50th-percentile male
-  // Frankfort-plane OC-C2 mean: 17.0 mm posterior, 33.1 mm inferior to the
-  // external auditory meatus), scaled homogeneously by sagittal tragion-to-eye
-  // span against Farkas (1994) adult mean (77.7 mm) so all statures and
-  // proportions preserve exact geometric similarity.
-  const headSpan: number = Math.hypot(
-    eyeX - head.origin[0],
-    eyeY - head.origin[1],
-  );
-  const headScale: number =
-    headSpan > 1e-6 ? headSpan / FARKAS_TRAGION_EYE_SPAN_M : 1;
-  const headFrame: IAutoMovieHumanSegmentFrame = {
-    origin: [
-      head.origin[0] - CHANCEY_OC_C2_POSTERIOR_M * headScale,
-      head.origin[1] - CHANCEY_OC_C2_INFERIOR_M * headScale,
-      head.origin[2],
-    ],
-    axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
-  };
-  // The body law measures its vertebral pivots, neck base and shoulder pivots.
-  // Any of them without a frame takes the registered template's place.
-  const measured = leftFrames !== undefined &&
-    frames.has("spine") &&
-    frames.has("chest");
-  const joints: Map<AutoMovieHumanoidBone, AutoMovieVector3Tuple> = new Map([
-    ["hips", pelvis.origin],
-    ["head", headFrame.origin],
-  ]);
-  for (const side of ["left", "right"] as const) {
-    const limb = side === "right" ? right : left;
-    const mirrored: boolean = side === "left" && leftFrames === undefined;
-    for (const [bone, frame] of limb.joints)
-      joints.set(
-        `${side}${bone}` as AutoMovieHumanoidBone,
-        mirrored ? humanSegmentFrameMirror(frame).origin : frame.origin,
-      );
-  }
-  const spineFrames: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieHumanSegmentFrame>
-  > = measured
-    ? {
-        spine: requireFrame(frames, "spine"),
-        chest: requireFrame(frames, "chest"),
-        neck: requireFrame(frames, "thorax"),
-      }
-    : {};
-  for (const bone of ["spine", "chest", "neck"] as const) {
-    const frame: IAutoMovieHumanSegmentFrame | undefined = spineFrames[bone];
-    if (frame !== undefined) joints.set(bone, frame.origin);
-  }
-  const place: ReturnType<typeof placeHumanTemplateJoints> =
-    placeHumanTemplateJoints(joints);
-  // A figure mirrored from its right side holds its spine on the midline.
-  function axialFrame(
-    bone: "spine" | "chest" | "upperChest" | "neck",
-  ): IAutoMovieHumanSegmentFrame {
-    const frame: IAutoMovieHumanSegmentFrame | undefined = spineFrames[bone];
-    if (frame !== undefined) return frame;
-    const [x, y, z]: AutoMovieVector3Tuple = place(bone);
-    return axial([x, y, leftFrames === undefined ? 0 : z]);
-  }
-  const spineFrame: IAutoMovieHumanSegmentFrame = axialFrame("spine");
-  const chestFrame: IAutoMovieHumanSegmentFrame = axialFrame("chest");
-  const upperChestFrame: IAutoMovieHumanSegmentFrame = axialFrame("upperChest");
-  const neckFrame: IAutoMovieHumanSegmentFrame = axialFrame("neck");
+  const { pelvis, left, right, headFrame, spineFrame, chestFrame, upperChestFrame, neckFrame, place } =
+    deriveHumanSkinSkeleton.landmarks(frames, leftFrames);
   // Rest remains in the figure frame. Joint axes carry the recipient tilt.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
     origin: [...jaw.pivot],
@@ -510,7 +437,18 @@ export function deriveHumanSkinSkeleton(
   const byName: Map<AutoMovieHumanoidBone, IWorldBoneFrame> = new Map(
     worldBones.map((w): [AutoMovieHumanoidBone, IWorldBoneFrame] => [w.bone, w]),
   );
-  const bones: IAutoMovieBone[] = worldBones.map(
+  // Clinical rotations are local to each segment's anatomical frame.
+  // A registered rig supplies the origins and ancestry, including any
+  // collapsed thoracic links. Rebase against those parents in one pass.
+  const retained = registered ? registered.skeleton.bones.map(({ bone, parent }) => {
+    const entry = byName.get(bone);
+    const origin = registered.jointPositions.get(bone);
+    if (!entry || !origin) throw new Error(`Missing registered frame for ${bone}.`);
+    entry.parent = parent;
+    entry.frame = { ...entry.frame, origin };
+    return entry;
+  }) : worldBones;
+  const bones: IAutoMovieBone[] = retained.map(
     (entry: IWorldBoneFrame): IAutoMovieBone => {
       const parentEntry: IWorldBoneFrame | null =
         entry.parent === null ? null : (byName.get(entry.parent) ?? null);
@@ -526,20 +464,19 @@ export function deriveHumanSkinSkeleton(
 
   const jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     {};
-  for (const entry of worldBones) jointAxes[entry.bone] = entry.axes;
+  for (const entry of retained) jointAxes[entry.bone] = entry.axes;
 
   // Keep only the registered origins the weight transfer and the eyes read.
-  const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
-    new Map();
-  for (const entry of worldBones)
-    jointPositions.set(entry.bone, [...entry.frame.origin]);
+  const jointPositions = registered?.jointPositions ??
+    new Map<AutoMovieSkinJoint, AutoMovieVector3Tuple>(retained.map((entry) =>
+      [entry.bone, [...entry.frame.origin]]));
 
   return {
     skeleton: { id: skeletonId, bones },
     jointAxes,
     restFrames,
     jointPositions,
-    ...(leftFrames === undefined ? {} : { bilateral: true }),
+    ...(leftFrames === undefined && !registered ? {} : { bilateral: true }),
   };
 }
 /**
@@ -814,4 +751,91 @@ function prepareSkinSide(
     armRestAbductionDeg,
     elbowRestFlexDeg,
   };
+}
+
+export namespace deriveHumanSkinSkeleton {
+  /** Calibrate anatomical landmarks without allocating a skin skeleton or its channels. */
+  export function landmarks(
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+    leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  ) {
+    const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
+    const head: IAutoMovieHumanSegmentFrame = requireFrame(frames, "head");
+    const right = prepareSkinSide(frames, 1, leftFrames !== undefined);
+    const left = leftFrames === undefined
+      ? right
+      : prepareSkinSide(leftFrames, -1, true);
+    const eyeX = (right.eye.origin[0] + left.eye.origin[0]) / 2;
+    const eyeY = (right.eye.origin[1] + left.eye.origin[1]) / 2;
+
+    // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
+    // of rotation rather than the superficial bitragion midpoint (`head.origin`).
+    // Source: Chancey et al. (2007), "A biomechanical model of the cervical
+    // spine", J. Biomech. 40(9):1953-1959, Table 1 (50th-percentile male
+    // Frankfort-plane OC-C2 mean: 17.0 mm posterior, 33.1 mm inferior to the
+    // external auditory meatus), scaled homogeneously by sagittal tragion-to-eye
+    // span against Farkas (1994) adult mean (77.7 mm) so all statures and
+    // proportions preserve exact geometric similarity.
+    const headSpan: number = Math.hypot(
+      eyeX - head.origin[0],
+      eyeY - head.origin[1],
+    );
+    const headScale: number =
+      headSpan > 1e-6 ? headSpan / FARKAS_TRAGION_EYE_SPAN_M : 1;
+    const headFrame: IAutoMovieHumanSegmentFrame = {
+      origin: [
+        head.origin[0] - CHANCEY_OC_C2_POSTERIOR_M * headScale,
+        head.origin[1] - CHANCEY_OC_C2_INFERIOR_M * headScale,
+        head.origin[2],
+      ],
+      axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
+    };
+    // The body law measures its vertebral pivots, neck base and shoulder pivots.
+    // Any of them without a frame takes the registered template's place.
+    const measured = leftFrames !== undefined &&
+      frames.has("spine") &&
+      frames.has("chest");
+    const joints: Map<AutoMovieHumanoidBone, AutoMovieVector3Tuple> = new Map([
+      ["hips", pelvis.origin],
+      ["head", headFrame.origin],
+    ]);
+    for (const side of ["left", "right"] as const) {
+      const limb = side === "right" ? right : left;
+      const mirrored: boolean = side === "left" && leftFrames === undefined;
+      for (const [bone, frame] of limb.joints)
+        joints.set(
+          `${side}${bone}` as AutoMovieHumanoidBone,
+          mirrored ? humanSegmentFrameMirror(frame).origin : frame.origin,
+        );
+    }
+    const spineFrames: Partial<
+      Record<AutoMovieHumanoidBone, IAutoMovieHumanSegmentFrame>
+    > = measured
+      ? {
+          spine: requireFrame(frames, "spine"),
+          chest: requireFrame(frames, "chest"),
+          neck: requireFrame(frames, "thorax"),
+        }
+      : {};
+    for (const bone of ["spine", "chest", "neck"] as const) {
+      const frame: IAutoMovieHumanSegmentFrame | undefined = spineFrames[bone];
+      if (frame !== undefined) joints.set(bone, frame.origin);
+    }
+    const place: ReturnType<typeof placeHumanTemplateJoints> =
+      placeHumanTemplateJoints(joints);
+    // A figure mirrored from its right side holds its spine on the midline.
+    function axialFrame(
+      bone: "spine" | "chest" | "upperChest" | "neck",
+    ): IAutoMovieHumanSegmentFrame {
+      const frame: IAutoMovieHumanSegmentFrame | undefined = spineFrames[bone];
+      if (frame !== undefined) return frame;
+      const [x, y, z]: AutoMovieVector3Tuple = place(bone);
+      return axial([x, y, leftFrames === undefined ? 0 : z]);
+    }
+    const spineFrame: IAutoMovieHumanSegmentFrame = axialFrame("spine");
+    const chestFrame: IAutoMovieHumanSegmentFrame = axialFrame("chest");
+    const upperChestFrame: IAutoMovieHumanSegmentFrame = axialFrame("upperChest");
+    const neckFrame: IAutoMovieHumanSegmentFrame = axialFrame("neck");
+    return { pelvis, left, right, headFrame, spineFrame, chestFrame, upperChestFrame, neckFrame, place };
+  }
 }

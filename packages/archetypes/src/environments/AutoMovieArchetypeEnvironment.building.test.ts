@@ -272,7 +272,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       const result = compose([{ id: "house", ...entry }]);
       assert.ok(!result.success, "admitted");
       assert.ok(
-        result.errors.every(({ path }) => path.startsWith("entries.house")),
+        result.errors.every(({ path }) => path.startsWith("$.entries.house")),
         result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
       );
     });
@@ -415,7 +415,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       assert.ok(!result.success, "admitted");
       assert.ok(
         result.errors.some(
-          ({ path }) => path === `entries.house.content.${reason}`,
+          ({ path }) => path === `$.entries.house.content.${reason}`,
         ),
         result.errors.map(({ path }) => path).join("\n"),
       );
@@ -468,6 +468,23 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     assert.ok(!family.success);
     assert.equal(family.errors.length, 1);
     assert.match(family.errors[0]!.path, /door.*latchTurn/);
+    assert.equal(invalid.type, "building");
+    const level = invalid.levels[0]!;
+    const door = level.openings![0]!;
+    const fill = door.fill;
+    assert.equal(fill.type, "model");
+    const model = fill.model;
+    if (model.type === "reference") assert.fail("Expected an inline door");
+    const ref = { type: "reference" as const, target: model.type, id: model.id, location: model.location };
+    const repeated = compose([{
+      id: "house", type: "place", location: model.location,
+      content: { ...invalid, levels: [{ ...level, openings: [
+        door, ...["east", "west"].map((id) => ({ ...door, id, fill: { ...fill, model: ref } })),
+      ] }] },
+    }]);
+    assert.ok(!repeated.success);
+    assert.deepEqual(repeated.errors.map((e) => e.path).sort(), ["door", "east", "west"].map((id) =>
+      family.errors[0]!.path.replace(".openings.door.", ".openings." + id + ".")));
     const far = compose([
       {
         id: "house",
@@ -487,7 +504,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     assert.ok(!far.success);
     assert.match(
       far.errors[0]!.path,
-      /^entries\.house\.content\.levels\.ground\.openings\.door\./,
+      /^\$\.entries\.house\.content\.levels\.ground\.openings\.door\./,
     );
   });
 

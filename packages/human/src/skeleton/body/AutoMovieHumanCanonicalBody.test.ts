@@ -309,12 +309,33 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
     const undeclared: string[] = pairs(observe(rest.posed, false));
     for (const [label, pair] of [
       ["a joint's two links", /^head\.children\[0\] \| neck\.children\[0\]$/u],
-      ["a declared pair", /^leftUpperLeg\.children\[0\] \| rightUpperLeg\.children\[0\]$/u],
       // The midfoot and a toe's middle or distal phalanx, which no joint links.
       ["two parts of one segment", /^leftMidfoot\.children\[0\] \| leftToe\d(Intermediate|Distal)\.children\[0\]$/u],
     ] as const)
       assert.ok(undeclared.some((found: string): boolean => pair.test(found)),
         `at rest without a profile, ${label} gives a finding among ${undeclared.join(", ")}`);
+    assert.equal(
+      undeclared.some((found: string): boolean => /^leftUpperLeg\.children\[0\] \| rightUpperLeg\.children\[0\]$/u.test(found)),
+      false,
+      "at rest, leftUpperLeg and rightUpperLeg stay separated across the sagittal midline without any exclusion",
+    );
+
+    // Crossed thighs must still be caught with the profile active (no blanket thigh exclusion).
+    const crossedThighs: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed"> =
+      AutoMovieHumanCanonicalBody.display(body, {
+        skeleton: body.skeleton.id,
+        root: null,
+        joints: [
+          { bone: "leftUpperLeg", abduction: -20, flexion: 10, twist: 0 },
+          { bone: "rightUpperLeg", abduction: -20, flexion: -10, twist: 0 },
+        ],
+      });
+    assert.ok(
+      pairs(observe(crossedThighs.posed, true)).some((found: string): boolean =>
+        /^leftUpperLeg\.children\[0\] \| rightUpperLeg\.children\[0\]$/u.test(found),
+      ),
+      "with its profile, crossed thighs must still report a confirmed penetration",
+    );
 
     // The right hand at the chest joint, with the profile.
     const chest: IAutoMovieHumanBonePlacement = rest.posed.find((entry): boolean => entry.bone === "chest")!;

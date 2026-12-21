@@ -31,7 +31,8 @@ export async function precheckFilmCamera<Source>(
     const clock = compiler.film.clock;
     const rate = reader?.rate ?? clock.rate(film.fps).value;
     if (!rate) throw new RangeError("Invalid precheck frame rate");
-    const cut: IAutoMovieRenderDrawScene["cut"] = reader && productionTimeline(reader);
+    const layout = reader?.layout;
+    const cut: IAutoMovieRenderDrawScene["cut"] = layout && productionTimeline(layout);
     const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(
       production,
     );
@@ -61,7 +62,7 @@ export async function precheckFilmCamera<Source>(
       ): AutoMovieRenderInspectionCamera.IPrecheckShot => ({
         id: entry.shot,
         from: entry.start,
-        to: reader ? reader.layout.entries[entry.entry]!.activeEnd : film.durationSeconds,
+        to: layout ? layout.entries[entry.entry]!.activeEnd : film.durationSeconds,
         sample: async (
           filmTime: number,
         ): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
@@ -69,7 +70,7 @@ export async function precheckFilmCamera<Source>(
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
-          const local: number = reader ? readLayerTime(reader, entry.entry, filmTime) : filmTime;
+          const local: number = reader && layout ? readLayerTime(reader, layout.entries[entry.entry]!.entryId, filmTime) : filmTime;
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
           const index: number | null = filmTime === 0 ? 0 : clock.frameCount(filmTime, rate, "exact").value;
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {

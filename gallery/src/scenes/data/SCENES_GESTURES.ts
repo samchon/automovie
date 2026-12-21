@@ -40,7 +40,7 @@ function worldAt(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
 /** Performer-relative wrist frame for reading a watch. */
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -54,7 +54,7 @@ const RPS_STROKE: IAutoMovieMotionHumanRepeatBetween = {
     effector: { type: "hand", side: "right", surface: "fist" },
     target: {
       type: "proportional",
-      of: { type: "site", site: "chest" },
+      of: { type: "link", link: "chest" },
       axes: "heading",
       x: { shares: { shoulderHalfWidth: -0.7 } },
       y: { metres: -0.05 },
@@ -66,7 +66,7 @@ const RPS_STROKE: IAutoMovieMotionHumanRepeatBetween = {
     effector: { type: "hand", side: "right", surface: "fist" },
     target: {
       type: "proportional",
-      of: { type: "site", site: "chest" },
+      of: { type: "link", link: "chest" },
       axes: "heading",
       x: { shares: { shoulderHalfWidth: -0.7 } },
       y: { metres: -0.18 },
@@ -321,6 +321,11 @@ export const SCENES_GESTURES: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
         act(
@@ -354,6 +359,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           },
           { anchor: "sn-shot2" },
         ),
+        act("stand", { hold: 0.4, sway: 0 }),
         act("gestureBeckon", { hand: "left" }, { anchor: "sn-come" }),
         act("look", {
           target: { type: "site", entity: "gil", site: "face" },
@@ -363,26 +369,25 @@ export const SCENES_GESTURES: readonly IScene[] = [
         }),
       ]),
       person("gil", "f1", 0, 2.5, 180, [
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "crossedFingers",
           {},
-          { sync: { of: "sn-shot1", event: "stroke", align: "strokeEnd" } },
+          { sync: { of: "sn-shot1", event: "atCamera", align: "strokeEnd" } },
         ),
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "gesture",
           galleryGestureStroke({ kind: "shrug" }),
           { sync: { of: "sn-no", event: "start", offset: 0.3 } },
         ),
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "victorySign",
           {},
-          { sync: { of: "sn-shot2", event: "stroke", align: "strokeEnd" } },
+          { sync: { of: "sn-shot2", event: "atCamera", align: "strokeEnd" } },
         ),
         act("thumbsUp"),
-        act("stand", { hold: 3 }),
         act(
           "walk",
           { to: to(0.2, 1.8) },
@@ -390,7 +395,13 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { sync: { of: "sn-come", event: "strokeEnd" } },
         ),
         act("look", {
-          target: { type: "site", entity: "fay", site: "face" },
+          target: {
+            type: "world",
+            transform: {
+              position: { x: 0, y: 1.35, z: 0.35 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,
@@ -398,7 +409,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object("camera", "createCamera", undefined, -0.18, 0.42, 0, 0.914),
     ],
   ),
@@ -547,6 +558,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
+          at: worldAt(0, 1.25, 0),
           sides: { host: "right", guest: "right" },
         },
       }),
@@ -579,26 +591,26 @@ export const SCENES_GESTURES: readonly IScene[] = [
       // Each takes the glass by its bowl: a precision pinch on the thin stem
       // closes the thumb inside it.
       person("val", "f1", 0, -0.62, 0, [
-        act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
       person("wes", "m1", 0, 0.62, 180, [
-        act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
       person("xio", "m2", -0.62, 0, 90, [
-        act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
       person("yeo", "f2", 0.62, 0, 270, [
-        act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
     ],
     [
       // One place per side. Each bowl sits in front of its owner's right
       // shoulder, with a shared destination over the centre of the table.
-      object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736 }),
-      object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736),
-      object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736),
-      object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736),
-      object("g4", "createDrinkware", "wineGlass", 0.31, -0.15, 270, 0.736),
+      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }), fixed: true },
+      object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736, { mass: 0.18, wall: 0.002 }),
+      object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736, { mass: 0.18, wall: 0.002 }),
+      object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736, { mass: 0.18, wall: 0.002 }),
+      object("g4", "createDrinkware", "wineGlass", 0.31, -0.15, 270, 0.736, { mass: 0.18, wall: 0.002 }),
     ],
     [
       mutual({
@@ -609,6 +621,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
+          at: worldAt(0, 1.15, 0),
           sides: { host: "right", guest: "right" },
           glasses: {
             host: { prop: "g1", rim: "lip" },
@@ -661,7 +674,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         }),
       ]),
       person("uri", "m2", 0, 0.45, 180, [
-        act("rest", { left: "crossed", right: "crossed", hold: 1.5 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.5, approach: 0.35, close: 0.14 }),
         act("gestureChinLift"),
         act("gestureBeckon"),
         act("everydaySit", {
@@ -674,9 +687,9 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0),
-      object("chairT", "createSeat", "dining", 0, -0.6, 0),
-      object("chairU", "createSeat", "dining", 0, 0.6, 180),
+      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }), fixed: true },
+      { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
+      { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
     ],
     [
       mutual({

@@ -27,14 +27,18 @@ import { admitHandCustody } from "./admitHandCustody";
 import { handPrecision } from "./handPrecision";
 import { contactHands } from "./contactHands";
 import { prepareHandKeys } from "./prepareHandKeys";
+import { prepareHeldKeys } from "./prepareHeldKeys";
+import { prepareClosure } from "./prepareClosure";
+import { bindPowerDigits } from "../human-power-grip/bindPowerDigits";
 
 export { contactHands } from "./contactHands";
 export { handSites } from "./handSites";
 
-type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" }>;
+type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "handDriveHeld" | "handClose" }>;
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
 
 interface IHandContacts {
+  contacts: readonly Reader.IContact[];
   consumed: ReadonlySet<IHumanAction.Part>;
   apply?: ApplyGoals;
 }
@@ -77,7 +81,7 @@ function overlay(
       const end = track.until.get(joint.bone);
       if (end !== undefined && (left ? time > end : time >= end)) continue;
       result ??= new Map(base.map((item) => [item.bone, item]));
-      result.set(joint.bone, joint);
+      result.set(joint.bone, { ...joint });
     }
   }
   return result ? [...result.values()] : base;
@@ -87,6 +91,7 @@ export function prepareHandContacts(
   snapshot: Pick<IPerformanceSnapshot, "timing">,
   context: IGoalContext,
 ): Result<IHandContacts, Finding, null> {
+  const contacts: Reader.IContact[] = [];
   const consumed = new Set<IHumanAction.Part>();
   const tracks = new Map<string, ISequence[]>();
   const actions = snapshot.timing.humans ?? [];
@@ -118,15 +123,18 @@ export function prepareHandContacts(
           }
           continue;
         }
-        if ((part.type !== "handShape" && part.type !== "handSequence") || !sides.has(part.props.side)) continue;
+        if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld" && part.type !== "handClose") ||
+            !sides.has(part.props.side)) continue;
         consumed.add(part);
-        const start = times.get(part.props.start ?? "start");
+        const start = times.get(part.type === "handClose"
+          ? part.approach?.start ?? part.props.open?.start ?? "start" : part.props.start ?? "start");
         if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
           "The finger sequence has no departure instant.", [row.action, "start"]);
         if (start < row.interval.end) pending.push({ start, row, part, times });
       }
     }
     const list: ISequence[] = [];
+    const bindings = new Map<Part["props"]["side"], ReturnType<typeof bindPowerDigits>>();
     const previous = new Map<Bone, ISequence>();
     for (const { start, row, part, times } of pending.sort((a, b) => a.start - b.start)) {
       const { action } = row;
@@ -144,7 +152,17 @@ export function prepareHandContacts(
       const keys = part.type === "handSequence" ? part.props.keys : [];
       const actors = new Map<number, Reader.ISubject>();
       let precision: ReturnType<typeof handPrecision> | undefined;
-      const track = prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
+      if (part.type === "handClose" && !bindings.has(side)) {
+        const geometry = rig.geometry ?? rig.segments ?? rig.profile;
+        if (!geometry) return motionFailure("motion.hand", "reference", side, "measured digit solids",
+          "The closing hand has no retained phalanges.", [action, side]);
+        bindings.set(side, bindPowerDigits(rig.skeleton, geometry.segments, side));
+      }
+      const track = part.type === "handClose"
+        ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts)
+        : part.type === "handDriveHeld"
+        ? prepareHeldKeys(context, row, part.props, times, entry, entered)
+        : prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
         const key = keys[index]!;
         const time = times.get(key.time);
         const next = keys[index + 1];
@@ -205,7 +223,7 @@ export function prepareHandContacts(
     }
     if (list.length) tracks.set(performer, list);
   }
-  return { success: true, value: { consumed, apply: tracks.size ? apply : undefined } };
+  return { success: true, value: { contacts, consumed, apply: tracks.size ? apply : undefined } };
 
   // Check the actual displayed material on a hold. No inverse solve on a read.
   function apply(instant: Reader.IInstant, actor: Reader.ISubject): ReturnType<ApplyGoals> {

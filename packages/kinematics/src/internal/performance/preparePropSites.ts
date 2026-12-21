@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { flightBody } from "../projectile-flight/flightBody";
+import { crossedSurface } from "../human-support/crossedSurface";
 import type { IFlightBody } from "../projectile-flight/IFlightBody";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -31,6 +32,19 @@ export function preparePropSites(
   }
   const declarations = [...props];
   const participants = new Map<string, Prop>();
+  const physical = new Set<string>();
+  const pickups = new Map<string, Set<string>>();
+  for (const { parts } of snapshot.timing.humans ?? []) for (const part of parts) {
+    if (part.type === "gripOn" && part.props.take && !part.props.use && !part.props.freedom &&
+        part.props.target.type === "site" && part.props.target.entity) {
+      const { entity, site } = part.props.target;
+      let handles = pickups.get(entity);
+      if (!handles) pickups.set(entity, handles = new Set());
+      handles.add(site);
+    }
+    const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
+    if (entity) physical.add(entity);
+  }
   const sites = new Map<string, Map<string, Frame>>();
   const apertures = new Map<string, { width: number; height: number }>();
   for (const [index, prop] of props.entries()) {
@@ -50,7 +64,13 @@ export function preparePropSites(
         { type: "performance", id: selection.id }, { type: "prop", id }] };
     const available = request.model.product(model, { type: "affordances" });
     if (!available.success) return available;
+    const handles = pickups.get(id);
+    const round = handles && !spheres.has(id) && available.value.some((site) =>
+      handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);
+    const solids = physical.has(id) || round ? request.model.product(model, { type: "solids" }) : undefined;
+    if (solids && !solids.success) return solids;
     participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
+      ...(solids && { shapes: Object.values(solids.value).flat() }),
       affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
     const frames = new Map<string, Frame>();
     for (const item of available.value) {
@@ -85,5 +105,7 @@ export function preparePropSites(
     for (const item of staged.carrier.affordances!)
       if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
   }
-  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants } };
+  const bearingCourses = snapshot.timing.humans?.some((h) => h.parts.some((p) => p.type === "support" &&
+    p.props.contacts?.some((c) => c.effector.type === "held"))) ? new Map() : undefined;
+  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants, bearingCourses } };
 }

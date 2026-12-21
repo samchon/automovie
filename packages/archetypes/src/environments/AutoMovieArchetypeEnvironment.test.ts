@@ -13,6 +13,7 @@ import { AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest, type
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
@@ -31,7 +32,7 @@ function planDistance(box: IAutoMovieSubjectBox, point: IAutoMovieVector3): numb
  * bedroom's `+x -z` corner.
  */
 function prepare() {
-  const wardrobe = AutoMovieArchetypeStorage.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 34, column: 20 },  kind: "wardrobe" }, 5);
+  const wardrobe = AutoMovieArchetypeStorage.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 34, column: 20 },  kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, 5);
   const rest: IAutoMoviePropBox = requireArchetypeFixture(environmentCompiler.model.product(wardrobe, { type: "restExtent" }));
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.

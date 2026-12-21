@@ -85,7 +85,7 @@ const SWAGGER = { elbows: 15, armSwing: 1.35 } as const;
 
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -94,11 +94,15 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
 
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },
   z: { shares: { forearm: 0.9 } },
+  facing: {
+    y: { x: 0, y: 0, z: -1 },
+    z: { x: 0, y: 1, z: 0 },
+  },
 };
 
 const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
@@ -256,7 +260,7 @@ export const SCENES_STREET: readonly IScene[] = [
       person("d", "f2", 4, 1, 270, [
         act("walk", { to: to(1.5, 1), ...LIMP }),
         act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.5 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
         act("walk", { to: to(-2, 1), ...LIMP }),
         act("kneelBriefly", ONE_KNEE),
         act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
@@ -264,7 +268,7 @@ export const SCENES_STREET: readonly IScene[] = [
       person("e", "m1", -4, 2, 90, [
         act("swagger", { to: to(-0.5, 2), ...SWAGGER }),
         act("gestureChinLift"),
-        act("rest", { left: "pocket", right: "pocket", hold: 1.5 }),
+        act("rest", { left: "pocket", right: "pocket", hold: 1.5, approach: 0.35 }),
         act("swagger", { to: to(4, 2), ...SWAGGER }),
         act("look", {
           recruit: "trunk",
@@ -290,7 +294,7 @@ export const SCENES_STREET: readonly IScene[] = [
           fall: 0.35,
         }),
         act("gestureWave", { count: 2 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.5 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
       ]),
       person("g", "m2", -3, 4, 90, [
         act("walk", { to: to(-0.5, 4), manner: SAD }),
@@ -496,7 +500,7 @@ export const SCENES_STREET: readonly IScene[] = [
           "gesture",
           galleryGestureStroke({ kind: "point", target: at("run", "face") }),
         ),
-        act("rest", { left: "hip", right: "hip", hold: 1.5 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
       ]),
       person("tag", "f2", -2.5, -6, 0, [
         act("stroll", { to: to(-2.5, -3.5), ...STROLL }),
@@ -681,6 +685,8 @@ export const SCENES_STREET: readonly IScene[] = [
               left: "claspedBehind",
               right: "claspedBehind",
               hold: 1.5,
+              lower: 0.3,
+              approach: 0.35,
             }),
             act("stand", { hold: 0.6, sway: 0 }),
             act("gesture", SALUTE),

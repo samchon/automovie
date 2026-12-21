@@ -4,9 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { STORAGE_BANDS } from "./STORAGE_BANDS";
 import { STORAGE_MODELS } from "./STORAGE_MODELS";
 import { STORAGE_UNITS } from "./STORAGE_UNITS";
+
+const OPTIONS = furnitureOptions(STORAGE_BANDS);
 
 /** The dimensions and catalogue models of the storage family. */
 export function drawStorage(
@@ -17,7 +20,7 @@ export function drawStorage(
   const option = (
     of: AutoMovieArchetypeStorage.Kind,
   ): IAutoMovieModelOption<AutoMovieArchetypeStorage.Dimension> => ({
-    bands: STORAGE_BANDS[of],
+    ...OPTIONS[of],
     ...(of === "filingCabinet" || of === "bookcase" ? {} : {
       choices: { model: { value: params.model, options: STORAGE_MODELS[of] } },
     }),

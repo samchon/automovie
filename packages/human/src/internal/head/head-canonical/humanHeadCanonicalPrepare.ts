@@ -23,9 +23,11 @@ import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanHeadCaliperClose } from "../head-caliper/humanHeadCaliperClose";
 import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
 import { humanHeadEarPlateOf } from "../head-ear-plate/humanHeadEarPlateOf";
+import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
 import { HUMAN_HEAD_MASS_PART_ORDER } from "../head-mass-part/HUMAN_HEAD_MASS_PART_ORDER";
 import { HUMAN_HEAD_MASS_PART_SAMPLES } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SAMPLES";
 import { HUMAN_HEAD_MASS_PART_SPACING } from "../head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
+import { humanHeadMassPartFrontReading } from "../head-mass-part/humanHeadMassPartFrontReading";
 import { humanHeadMassSourcePrepare } from "../head-mass-source/humanHeadMassSourcePrepare";
 import { humanHeadNeckLayoutCreate } from "../head-neck-layout/humanHeadNeckLayoutCreate";
 import { humanHeadTapeClose } from "../head-tape/humanHeadTapeClose";
@@ -61,7 +63,7 @@ export function humanHeadCanonicalPrepare(
       "Shared original neck preparation does not own this head layout/bottom",
     );
   const caliperStart: number = performance.now();
-  const plan: IAutoMovieHumanHeadLayout = humanHeadCaliperClose(
+  const calibrated: IHumanHeadLayout = humanHeadCaliperClose(
     authored.layout,
     bottom,
     places?.faceExponent,
@@ -69,9 +71,17 @@ export function humanHeadCanonicalPrepare(
   const caliperDone: number = performance.now();
   const caliperMilliseconds: number = caliperDone - start;
   const attachmentStart: number = performance.now();
+  // Derived. Above a wider measured cranial base, the cheek caliper
+  // constrains a point on the anterior arch. Its depth is unmeasured.
+  // Carry the temporal wall through to the vault and locate the arch on
+  // the resulting conic at the supplied lateral coordinate.
+  const y: number = calibrated.landmarks.zygion[1];
+  const anterior: boolean = calibrated.tragionFrame?.measuredBreadth === true &&
+    y > calibrated.landmarks.tragion[1] && y < calibrated.nasion &&
+    calibrated.faceWidth < Math.min(calibrated.tragionFrame.halfBreadth, calibrated.breadth / 2);
   const mass: (power?: number) => IAutoMovieViewPart =
     humanHeadMassSourcePrepare(
-      plan,
+      anterior ? { ...calibrated, anteriorArch: true } : calibrated,
       {
         spacing: HUMAN_HEAD_MASS_PART_SPACING,
         order: HUMAN_HEAD_MASS_PART_ORDER,
@@ -80,9 +90,17 @@ export function humanHeadCanonicalPrepare(
       places?.faceExponent,
       bottom,
     );
-  const base: IAutoMovieViewPart = mass(plan.cranialTapePower);
+  const base: IAutoMovieViewPart = mass(calibrated.cranialTapePower);
   const curves: IAutoMovieViewCurves.IResult =
     AutoMovieGeometryViewCurves.create(base);
+  const plan: IHumanHeadLayout = anterior ? {
+    ...calibrated,
+    anteriorArch: true,
+    landmarks: {
+      ...calibrated.landmarks,
+      zygion: [humanHeadMassPartFrontReading(base, y, calibrated.faceWidth, curves).forward, y],
+    },
+  } : calibrated;
   const baseMilliseconds: number = performance.now() - attachmentStart;
   let completed: IAutoMovieHumanHeadCanonical.IOutput | undefined;
   let attempt: IAutoMovieHumanHeadCanonical.IClosureAttempt = Object.freeze({

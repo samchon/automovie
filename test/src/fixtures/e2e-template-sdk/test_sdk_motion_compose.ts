@@ -66,6 +66,7 @@ export function test_sdk_motion_compose(): void {
         location,
         ...AutoMovieMotionHumanEveryday.gesture({
           kind: "palmsTogether",
+          approach: 0.5,
           hold: 0.3,
           site: {
             type: "world",
@@ -80,20 +81,30 @@ export function test_sdk_motion_compose(): void {
   const b: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("b")
     .play({ id: "listen", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 2 }) })
     .sync({ type: "cue", track: "score", event: "beat", index: 2 });
+  // The initiator offers a vertical palm halfway between the two roots.
+  const offerFrame = {
+    type: "world",
+    transform: {
+      position: { x: -0.12, y: 1.1, z: 0.9 },
+      rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+    },
+  } as const;
   const tracks: readonly AutoMovieMotionHumanChainCore[] =
     AutoMovieMotionHumanChain.together([
       {
         chain: a,
         playing: {
           id: "offer", location,
-          ...AutoMovieMotionHumanExchange.handshake({ subject: "a", partner: "b", partnerAction: "refuse", hand: "right", outcome: "offer", hold: 1 }),
+          ...AutoMovieMotionHumanExchange.handshake({ subject: "a", partner: "b", partnerAction: "refuse",
+            hand: "right", outcome: "offer", hold: 1, approach: 0.5, at: offerFrame }),
         },
       },
       {
         chain: b,
         playing: {
           id: "refuse", location,
-          ...AutoMovieMotionHumanExchange.handshake({ subject: "b", partner: "a", partnerAction: "offer", hand: "right", outcome: "refuse", hold: 1 }),
+          ...AutoMovieMotionHumanExchange.handshake({ subject: "b", partner: "a", partnerAction: "offer",
+            hand: "right", outcome: "refuse", hold: 1, approach: 0.5, at: offerFrame }),
         },
       },
     ]);
@@ -127,7 +138,10 @@ export function test_sdk_motion_compose(): void {
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const result: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input);
+    const people = ["a", "b"];
+    const result: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input, {
+      shapes: people, keypoints: people, mass: people,
+    });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const prepared: number = performance.now() - started;
     const take: IAutoMoviePerformanceReader = result.value;

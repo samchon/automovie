@@ -16,6 +16,7 @@ import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
+import { regionSurfaceRay } from "./regionSurfaceRay";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
 
@@ -58,13 +59,15 @@ export function prepareResolveHumanoidSurfaceOffset(
   const rays: IHumanoidSurfaceRayTools =
     prepareHumanoidSurfaceRayTools(skeleton, profile);
   const { local, exit, surface } = rays;
-  const origin: IAutoMovieVector3 = regionRayOrigin(
+  const station: IAutoMovieVector3 = regionRayOrigin(
     profile,
     rays,
     region,
     def.station,
   );
-  const d: IAutoMovieVector3 = normalize(def.direction);
+  const { origin, direction } = regionSurfaceRay(region, station, def.direction,
+    (o, d) => exit(def.station.bone, o, d));
+  const d: IAutoMovieVector3 = normalize(direction);
   const reference: IAutoMovieVector3 =
     Math.abs(d.y) > 0.9 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 };
   const up: IAutoMovieVector3 = normalize(

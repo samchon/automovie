@@ -241,7 +241,7 @@ export namespace AutoMovieMotionHumanStrike {
   /** Stage the windup, bend and travel direction in the target frame. */
   export interface IBlow extends Omit<IAutoMovieMotionHumanWeapon.IStrike,
     "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "windup" | "taken"
-    | "throughTime" | "windupTime"> {
+    | "throughTime" | "windupTime" | "braking"> {
     speed: number;
     through: IAutoMovieVector3;
     windup: IAutoMovieMotionHumanReach.IWindup;
@@ -294,7 +294,7 @@ export namespace AutoMovieMotionHumanStrike {
     const { body, layers = [], preparation, delivery, followSeconds, recovery, lead, ...drive } = p;
     const clock = {
       start: "launch", windupTime: "chamber", time: "impact", end: "end",
-      ...(drive.follow === 0 ? {} : { throughTime: "through" }),
+      ...(drive.follow === 0 ? {} : { throughTime: "through", braking: "rational" as const }),
     };
     function strike(side: AutoMovieHumanSide, point: Exclude<Surface, "forehead">): Operand {
       const leg: boolean = point === "knee" || point === "shin" ||

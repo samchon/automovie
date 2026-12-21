@@ -9,9 +9,13 @@ import type {
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import type { IArmTrack } from "./IArmTrack";
+import type { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
 export interface ICustodyAction {
+  readonly handlebars?: ReturnType<typeof prepareHandlebars>;
   readonly row: Reader.IAction;
+  readonly bearing?: string;
+  readonly rowing?: { readonly hull: string; readonly seat: string };
   readonly props: IRetainedProps;
   readonly rigs: Rigs;
   readonly times: ReadonlyMap<string, number>;

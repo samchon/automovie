@@ -22,7 +22,8 @@ export function bindMovement(
   occurrence: IAutoMovieMotionOccurrence,
   source: IEntityClock["source"],
   options: { stride?: IStrideClock; dimensions?: IEntityClock.IInputs["dimensions"]; ackermann?: boolean;
-    readPerformance?: IEntityClock.IInputs["readPerformance"] } = {},
+    readPerformance?: IEntityClock.IInputs["readPerformance"];
+    reportFlight?: Parameters<typeof prepareEntityClock>[3] } = {},
 ): IAutoMovieResult<IAutoMovieMotionMoved.IBody, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null> {
   type Finding = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
   const errors: Finding[] = [];
@@ -62,6 +63,9 @@ export function bindMovement(
       if (result.success) {
         const gear = result.value;
         inputs = { gear };
+        if (gear.type !== "hull" && source.guide.type === "trajectory" &&
+            (source.guide.rowing || source.guide.surface?.type === "surface"))
+          errors.push(movementFinding(occurrence, "guide", gear.type, "Rowing or moving water requires a hull."));
         if (options.ackermann && gear.type !== "ackermann")
           errors.push(movementFinding(occurrence, "vehicle", gear.type, "The drive requires Ackermann steering."));
         if (gear.type === "ackermann" || gear.type === "differential") {
@@ -84,12 +88,14 @@ export function bindMovement(
   }
   // Direct movement bindings retain the prepared reader with the body.
   // Performance clocks and running gear use serializable route coefficients.
-  if (source.type === "entity" && source.course?.type === "trajectory") {
-    const result = planTrajectory(source.course.trajectory);
+  const course = source.type === "entity" ? source.course :
+    source.type === "vehicle" && inputs.gear?.type === "two-wheel" ? source.guide : undefined;
+  if (course?.type === "trajectory") {
+    const result = planTrajectory(course.trajectory);
     if (result.success) inputs = { ...inputs, trajectory: result.value };
     else for (const issue of result.errors) {
       const field: string = issue.path.replace(/^\$input\.(trajectory\.)?/, "").replace(/\[(\d+)\]/g, ".$1");
-      const finding = movementFinding(occurrence, "course.trajectory." + field, issue.value, issue.reason);
+      const finding = movementFinding(occurrence, (source.type === "vehicle" ? "guide." : "course.") + "trajectory." + field, issue.value, issue.reason);
       errors.push({ ...finding, expected: issue.expected, fix: issue.fix, feasible: issue.feasible });
     }
   }
@@ -104,8 +110,8 @@ export function bindMovement(
         source: { domain: "constraint", kind: "temporal", severity: "error", path, value: start, reason,
           segments, sources: finding.sources, iterations: finding.iterations,
           expected: "non-overlapping joint tracks", fix: "Begin this track at or after " + available + " seconds." } });
-    })
-    : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
+    }, options.reportFlight)
+    : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride, inputs.trajectory);
   if (errors.length) return { success: false, value: null, errors };
   if (source.type === "legged" && "type" in source.trajectory) {
     if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence, "trajectory",

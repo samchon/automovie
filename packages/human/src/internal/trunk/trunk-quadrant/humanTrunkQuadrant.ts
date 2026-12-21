@@ -12,10 +12,18 @@ import type { AutoMovieScalarJet2 } from "@automovie/interface";
 export function humanTrunkQuadrant(
   zeta: number,
   n: number,
-): AutoMovieScalarJet2 {
+): AutoMovieScalarJet2;
+/** A chord needs just the ordinate, including at the clamped endpoints. */
+export function humanTrunkQuadrant(zeta: number, n: number, order: 0): number;
+export function humanTrunkQuadrant(
+  zeta: number,
+  n: number,
+  order: 0 | 2 = 2,
+): AutoMovieScalarJet2 | number {
   const z: number = Math.min(1 - 1e-9, Math.max(0, zeta));
   const u: number = 1 - AutoMovieGeometryMath.pow(z, n);
   const xi: number = AutoMovieGeometryMath.pow(u, 1 / n);
+  if (order === 0) return xi;
   const d1: number = -(AutoMovieGeometryMath.pow(z, n - 1)) *
     AutoMovieGeometryMath.pow(u, 1 / n - 1);
   const d2: number = -(n -

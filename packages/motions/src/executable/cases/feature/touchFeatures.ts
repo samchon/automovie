@@ -7,7 +7,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -20,7 +19,7 @@ interface ITouchStage {
   blownKissSend?: Timing & { to: IAutoMovieMotionFrameTarget };
   partnerTouch?: Record<
     "pat" | "tap",
-    Timing & { repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
+    Timing & { delay?: number; repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
   >;
   five?: Timing & { width: number };
 }
@@ -38,7 +37,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 20, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         get composition() {
-          const timing = need(stage.approachWithdraw, "Self touch cases need authored approach and withdraw seconds.");
+          const timing = stage.approachWithdraw ?? DEFAULT_APPROACH_WITHDRAW;
           return stood(0.3).play({
             id: "touch",
             location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 24, column: 11 },
@@ -71,7 +70,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
           { subject: "a", body: "m-average", dominance: { hand: dominant } },
         ],
         get composition() {
-          const timing = need(stage.approachWithdraw, "Self touch cases need authored approach and withdraw seconds.");
+          const timing = stage.approachWithdraw ?? DEFAULT_APPROACH_WITHDRAW;
           return stood(0.3).play({
             id: "touch",
             location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 53, column: 11 },
@@ -113,7 +112,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 88, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const timing = need(stage.approachWithdraw, "Self touch cases need authored approach and withdraw seconds.");
+        const timing = stage.approachWithdraw ?? DEFAULT_APPROACH_WITHDRAW;
         return stood(0.3).play({
           id: "touch",
           location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 92, column: 9 },
@@ -139,7 +138,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 110, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const timing = need(stage.timing, "Hand on heart needs authored approach, hold, and withdraw seconds.");
+        const timing = stage.timing ?? DEFAULT_TIMING;
         return stood(0.3).play({
           id: "handOnHeart",
           location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 114, column: 9 },
@@ -161,8 +160,8 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 129, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
-        const kiss = need(stage.blownKiss, "Blown kiss needs authored approach and hold seconds.");
-        const send = need(stage.blownKissSend, "Blown kiss send needs authored timing and destination target.");
+        const kiss = stage.blownKiss ?? DEFAULT_BLOWN_KISS;
+        const send = stage.blownKissSend ?? DEFAULT_BLOWN_KISS_SEND;
         return stood(0.3)
           .play({
             id: "blownKiss",
@@ -211,7 +210,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 175, column: 9 },
         performers: FACING_PAIR,
         get composition() {
-          const spec = need(stage.partnerTouch?.[kind], `Partner ${kind} touch needs authored timing.`);
+          const spec = stage.partnerTouch?.[kind] ?? DEFAULT_PARTNER_TOUCH[kind];
           return [
             stood(0.4)
               .play({
@@ -225,6 +224,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
                     side: hand === "palmLeft" ? "left" : "right",
                     surface: "palm",
                     target: { type: "site", entity: "b", site: region },
+                    ...(spec.delay === undefined ? {} : { delay: spec.delay }),
                     ...(spec.repeat === undefined ? {} : { repeat: spec.repeat }),
                   }],
                 }),
@@ -254,7 +254,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 208, column: 7 },
       performers: FACING_PAIR,
       get composition() {
-        const timing = need(stage.timing, "Kiss cheek needs authored approach, hold, and withdraw seconds.");
+        const timing = stage.timing ?? DEFAULT_TIMING;
         return [
           stood(0.4)
             .play({
@@ -284,7 +284,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 232, column: 9 },
         performers: ARMS_LENGTH_PAIR,
         get composition() {
-          return highFive(kind, 0.3, 0.3, need(stage.five, "High-five cases need authored timing and meeting surface width."));
+          return highFive(kind, 0.3, 0.3, stage.five ?? DEFAULT_FIVE);
         },
         promises: highFivePromises(kind),
       }),
@@ -296,7 +296,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 242, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       get composition() {
-        return highFive("fist", 0.3, 2, need(stage.five, "High-five cases need authored timing and meeting surface width."));
+        return highFive("fist", 0.3, 2, stage.five ?? DEFAULT_FIVE);
       },
       promises: [
         ...highFivePromises("fist"),
@@ -463,3 +463,69 @@ const PAD: number = 0.01;
  * length of the average man (about 0.19), rounded down.
  */
 const HAND_LENGTH: number = 0.15;
+
+const DEFAULT_APPROACH_WITHDRAW: NonNullable<ITouchStage["approachWithdraw"]> = {
+  approach: 0.4,
+  withdraw: 0.4,
+};
+
+const DEFAULT_TIMING: Timing = {
+  approach: 0.45,
+  hold: 0.4,
+  withdraw: 0.45,
+};
+
+const DEFAULT_BLOWN_KISS: NonNullable<ITouchStage["blownKiss"]> = {
+  approach: 0.4,
+  hold: 0.25,
+};
+
+const DEFAULT_BLOWN_KISS_SEND: NonNullable<ITouchStage["blownKissSend"]> = {
+  approach: 0.35,
+  hold: 0.25,
+  withdraw: 0.4,
+  to: {
+    type: "world",
+    transform: {
+      position: { x: -0.1, y: 1.5, z: 0.55 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  },
+};
+
+const DEFAULT_PARTNER_TOUCH: NonNullable<ITouchStage["partnerTouch"]> = {
+  pat: {
+    approach: 0.4,
+    hold: 0.3,
+    withdraw: 0.4,
+    delay: 0.15,
+    repeat: {
+      count: 2,
+      cycleSeconds: 0.35,
+      stroke: {
+        type: "between",
+        from: {
+          effector: { type: "hand", side: "right", surface: "palm" },
+          target: { type: "site", entity: "b", site: "shoulderLeft" },
+        },
+        to: {
+          effector: { type: "hand", side: "right", surface: "palm" },
+          target: {
+            type: "offset",
+            of: { type: "site", entity: "b", site: "shoulderLeft" },
+            axes: "world",
+            transform: { position: { x: 0, y: 0.08, z: -0.05 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        },
+      },
+    },
+  },
+  tap: { approach: 0.35, hold: 0.2, withdraw: 0.35, delay: 0.15 },
+};
+
+const DEFAULT_FIVE: NonNullable<ITouchStage["five"]> = {
+  approach: 0.4,
+  hold: 0.2,
+  withdraw: 0.4,
+  width: 0.09,
+};

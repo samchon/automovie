@@ -74,13 +74,14 @@ test("one hand receives a launched apple and a worn pocket receives a grounder",
   const hit = { performer: "batter", action: "hit" };
   const fielder = occurrence("fielder", AutoMovieMotionHumanThrowing.fieldGrounder({
     side: "left", set: 0.6, hold: 1.8, relax: 0.5, knee: 55, pitch: 30,
-    grounder: { partner: hit, ball: "baseball", glove: "fielder-glove" },
+    grounder: { partner: hit, ball: "baseball", glove: "fielder-glove", after: 0.47 },
   }));
   const field = fielder.bindings[0];
   assert.ok(field?.type === "human");
   const receive = field.binding?.operands?.receive;
   assert.ok(receive?.type === "intercept");
   assert.equal(receive.props.time, "ready");
+  assert.equal(receive.props.after, 0.47);
   assert.deepEqual(receive.props.against, hit);
   assert.deepEqual(receive.props.receiver, {
     type: "pocket", side: "left",

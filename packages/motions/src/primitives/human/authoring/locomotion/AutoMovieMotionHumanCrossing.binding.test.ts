@@ -28,6 +28,7 @@ test("the opposite foot takes weight before the free foot lands beyond the top",
     }
     assert.ok(landing?.target !== undefined && "type" in landing.target && landing.target.type === "proportional");
     assert.deepEqual(landing.target.z?.shares, { footLength: 1 });
+    assert.deepEqual(landing.target.x?.from, { type: "site", site: hand === "left" ? "soleLeft" : "soleRight" });
     for (const { length } of clock.phases) {
       assert.ok(typeof length === "object" && length.type === "operation");
       assert.equal(length.operation, operation);

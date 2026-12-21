@@ -1,7 +1,9 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -30,7 +32,7 @@ export function rideFoot(
   name: string,
   target: Site | undefined,
   support: Reader.IContact["support"],
-  mode: "rigid" | "plane" | "live" | "ground",
+  mode: "seated" | "rigid" | "plane" | "live" | "ground",
   contacts: Reader.IContact[],
   goals: IGoalTrack[],
   checks: ((instant: Reader.IInstant, root: Frame) => boolean)[],
@@ -54,20 +56,27 @@ export function rideFoot(
       return motionFailure("motion.ride", "contact", name, "a measured sole on the inherited ground",
         "The prior plant does not match the entered foot.", [action, side]);
   }
-  if (mode !== "ground" && (!station || !rideMeets(entry, station, mode === "plane")))
+  if (mode !== "ground" && (!station || (mode !== "seated" && !rideMeets(entry, station, mode === "plane"))))
     return motionFailure("motion.ride", "contact", name, "an entered plant on the named surface",
       "The foot must arrive on the support before the ride.", [action, side]);
-  contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart: null,
+  contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart: mode === "seated" ? target?.entity ?? null : null,
     socket: { type: "point", point: socket.position } });
   if (mode === "rigid" && target) {
     checks.push((instant, root) => {
       const result = goalFrame(context, target, instant, owner);
       return result.success && rideMeets(Rigid.prepareCompose(root)(local), result.value);
     });
-  } else if (mode === "live" || mode === "ground") {
+  } else if (mode === "seated" || mode === "live" || mode === "ground") {
     const parent = Rigid.prepareParent(socket);
     const knee = Index[side === "left" ? "leftLowerLeg" : "rightLowerLeg"];
-    const orientation = station && Q.multiply(Q.inverse(station.rotation), entry.rotation);
+    // A newly seated foot follows the plate normal with its toes still
+    // pointing forward. The knee keeps its forward pole through the bottom
+    // of the stroke, where a vertical pole crosses the hip-to-ankle line.
+    const up = { x: 0, y: 1, z: 0 };
+    const alignment = mode === "seated" && station ? Q.multiply(MathOps.rotationBetween(
+      Q.rotateVector(entry.rotation, { x: 0, y: -1, z: 0 }), Q.rotateVector(station.rotation, up),
+    ), entry.rotation) : entry.rotation;
+    const orientation = station && Q.multiply(Q.inverse(station.rotation), alignment);
     goals.push({ performer, action, start, end, limb: side === "left" ? "leftLeg" : "rightLeg",
       at(instant, rider) {
         const middle = rider.bones?.[knee];
@@ -81,7 +90,10 @@ export function rideFoot(
         }
         const goal: Frame = parent(contact);
         return { success: true, value: {
-          point: goal.position, rotation: goal.rotation, bend: Rigid.preparePoint(rider.root)(middle.worldPosition),
+          point: goal.position, rotation: goal.rotation,
+          bend: mode === "seated"
+            ? V.add(goal.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 }))
+            : Rigid.preparePoint(rider.root)(middle.worldPosition),
           reach: "exact", planted: true, contact: socket.position,
           limits: [{ contact: socket.position, bound: Tolerance.FILM_SITE }],
         } };

@@ -17,11 +17,15 @@ const LOCATION: IAutoMovieCompilerLocation = {
 
 const KINDS = ["cup", "pitcher"] as const;
 
-/** The wall's colliders, one for each of its flat sides. */
-const WALL: readonly string[] = Array.from(
-  { length: 16 },
-  (_, i: number): string => `wall-${i}`,
-);
+/** The wall's part names, including the pitcher's spout facets. */
+function wallParts(kind: (typeof KINDS)[number]): readonly string[] {
+  return kind === "pitcher"
+    ? [
+        "wall",
+        ...[0, 1, 2, 3].flatMap((i) => [`spout-${i}-a`, `spout-${i}-b`]),
+      ]
+    : ["wall"];
+}
 
 function near(
   got: number,
@@ -46,7 +50,7 @@ test("stands the floor on the ground, closes the wall on it and opens the mouth 
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
     const floor = archetypeExtent(reader, "y", ["floor"]);
-    const wall = archetypeExtent(reader, "y", WALL);
+    const wall = archetypeExtent(reader, "y", wallParts(kind));
     const mouth = publication.model.affordances.find(
       (site) => site.id === "mouth",
     )!;
@@ -70,8 +74,8 @@ test("pours a pitcher over its spout's outer tip, at the rim's height", (): void
   );
   const lip = publication.model.affordances.find((site) => site.id === "lip")!
     .frame.translation;
-  near(lip.z, archetypeExtent(reader, "z", WALL).high, "the spout's tip", 1e-10);
-  near(lip.y, archetypeExtent(reader, "y", WALL).high, "at the rim", 1e-10);
+  near(lip.z, archetypeExtent(reader, "z", wallParts("pitcher")).high, "the spout's tip", 1e-10);
+  near(lip.y, archetypeExtent(reader, "y", wallParts("pitcher")).high, "at the rim", 1e-10);
 });
 
 test("hooks the handle's loop behind the vessel at mid-height, its stubs reaching into the wall", (): void => {
@@ -84,7 +88,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
     );
-    const height: number = archetypeExtent(reader, "y", WALL).high;
+    const height: number = archetypeExtent(reader, "y", wallParts(kind)).high;
     const bar = (axis: "x" | "y" | "z") =>
       archetypeExtent(reader, axis, ["handle"]);
     const handle = publication.model.affordances.find(
@@ -97,7 +101,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
       `${kind} on the bar`,
     );
     assert.ok(
-      handle.frame.translation.z < archetypeExtent(reader, "z", WALL).low,
+      handle.frame.translation.z < archetypeExtent(reader, "z", wallParts(kind)).low,
       `${kind} behind the wall`,
     );
     near(handle.aperture!, bar("x").size, `${kind} closes round the bar`);
@@ -119,7 +123,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
         1e-10,
       );
       assert.ok(
-        z.high > archetypeExtent(reader, "z", WALL).low,
+        z.high > archetypeExtent(reader, "z", wallParts(kind)).low,
         `${kind} ${stub} reaches into the wall`,
       );
     }

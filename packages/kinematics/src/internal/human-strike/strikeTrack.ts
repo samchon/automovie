@@ -45,9 +45,9 @@ export function strikeTrack(
     const tip = actor?.bones?.[Index[bone]];
     return actor && tip && Rigid.prepareCompose(actor.root)(Rigid.bone(tip));
   }
-  function locate(target: Target, instant: Reader.IInstant): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+  function locate(target: Target, instant: Reader.IInstant, base?: Reader.ISubject): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (target.type === "world") return { success: true, value: target.transform };
-    const owner = context.base(performer, instant);
+    const owner = base ?? context.base(performer, instant);
     return owner ? goalFrame(context, target, instant, owner) : motionFailure("motion.strike", "reference",
       performer, "the placed base at the strike instant", "No target frame can be resolved.", path);
   }
@@ -73,9 +73,26 @@ export function strikeTrack(
     const pose: Frame = { position: placed.position, rotation: Q.multiply(placed.rotation, turnLocal) };
     return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
   }
-  const target = locate(goal.target, plan.launch ? { filmSecond: start } : { filmSecond: contact, side: "left" });
+  const impact = { filmSecond: contact, side: "left" } as const;
+  const actor = plan.feint === undefined && contact <= end && goal.effector.type !== "held"
+    ? context.base(performer, impact) : undefined;
+  const target = plan.launch ? locate(goal.target, { filmSecond: start }) : locate(goal.target, impact, actor);
   if (!target.success) return target;
   const hit: Frame = landing(target.value);
+  // A two-link chain cannot span more than the sum of its measured links,
+  // even with a completely free wrist or ankle. Test the material point
+  // before playback, retaining the same 1 mm endpoint bound as prepareLimbFit.
+  const baseBone: AutoMovieHumanoidBone = arm ? `${side}UpperArm` : `${side}UpperLeg`;
+  const upper = actor?.bones?.[Index[baseBone]]?.worldPosition;
+  const middle = actor?.bones?.[Index[lower]]?.worldPosition;
+  const tip = actor?.bones?.[Index[bone]]?.worldPosition;
+  if (actor && upper && middle && tip) {
+    const reach = V.distance(upper, middle) + V.distance(middle, tip) + V.length(frame.position);
+    const distance = V.distance(Rigid.preparePoint(actor.root)(upper), hit.position);
+    if (distance > reach + 0.001)
+      return motionFailure("motion.strike", "reach", distance, `a landing within ${reach} metres of the joint`,
+        "Even the extended limb cannot reach the landing.", [...path, arm ? "elbow" : "knee"]);
+  }
   const drive: Vector = Q.rotateVector(target.value.rotation, direction);
   const velocity: Vector = V.scale(drive, speed);
   const live: boolean = goal.target.type !== "world" && goal.track !== "frozen";
@@ -116,10 +133,21 @@ export function strikeTrack(
   // material velocities in metres per second, before inverting the grip.
   // A stop has an incoming tangent only. On positive follow the derivative
   // has Bernstein controls speed, 3 * follow / travel - speed, 0.
-  if (!(speed * duration < Infinity && speed * travel < Infinity && speed * travel <= 3 * follow))
+  const run = speed * travel;
+  const ratio = travel > 0 && plan.braking === "rational" ? run / follow / 2 : undefined;
+  if (!(speed * duration < Infinity && run < Infinity &&
+      (ratio === undefined ? run <= 3 * follow : ratio > 0 && ratio < Infinity)))
     return motionFailure("motion.strike", "timing", action, "a representable, forward follow-through",
       "The requested speed and turn time would overshoot the stated travel.", path);
-  const onward = travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
+  // Reparameterize constant deceleration s = follow * u * (2 - u).
+  // u = r*t/(1-t+r*t) maps [0,1] onto itself with positive derivative
+  // r/(1-t+r*t)^2. Thus ds/dsecond starts at 2*follow*r/travel and
+  // ends at zero, even when a cubic would reverse before the turn.
+  const onward = ratio !== undefined ? (t: number): number => {
+    const scaled = ratio * t;
+    const u = scaled / (1 - t + scaled);
+    return follow * (u * (2 - u));
+  } : travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
   // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
   const position = V.prepareLerp(chamber.position, hit.position);
   const attitude = arc && swing

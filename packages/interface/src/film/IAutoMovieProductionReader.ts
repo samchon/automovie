@@ -10,6 +10,7 @@ import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
 import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
+import type { IAutoMovieFilmView } from "./IAutoMovieFilmView";
 
 /**
  * Immutable playback.
@@ -26,6 +27,13 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly sequenceId: string;
   /** Retained occurrence order and active spans. Entry indices include gaps. */
   readonly layout: IAutoMovieSequenceDisplay;
+  /** Retained position including gaps, or undefined for an unknown entry. */
+  entryIndex(entryId: string): number | undefined;
+  /**
+   * Identify a play without copying the edit. A gap, absent index or
+   * mismatch with the requested shot has no matching play.
+   */
+  playId(index: number, shotId?: string): string | undefined;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
   /**
@@ -49,6 +57,19 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   ): IAutoMovieResult<IAutoMovieProductionReader.IProjection | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /** Address an encoded frame by integer index without a seconds round trip. */
   frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * The same picture and refusals as read, or present when given a side.
+   * Publish only each shot's identity and clock, omitting scene buffers.
+   */
+  plan(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IAutoMovieResult<IAutoMovieProductionReader.IFrame<IAutoMovieProductionReader.IClock>, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /** Return the shot second or refusal of layer without copying the shot. */
+  layerTime(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Sample the selected play for a shutter exposure, independently of the live cut.
    *
@@ -90,12 +111,15 @@ export namespace IAutoMovieProductionReader {
     readonly endInclusive: boolean;
   }
 
-  export interface IFrame {
+  /** Retained source identity and shot-local time of a checked layer. */
+  export type IClock = Pick<IAutoMovieFilmView, "shotId" | "shotSecond">;
+
+  export interface IFrame<View = IAutoMovieFilmView> {
     readonly productionSecond: number;
     /** Entry owning this instant on the central edit, null in a gap. */
     readonly live: string | null;
     /** Entry with the greatest picture weight, live on ties and null in a gap. */
     readonly shown: string | null;
-    readonly picture: IAutoMovieFilmLayer | IAutoMovieFilmBlend | IAutoMovieFilmFiller;
+    readonly picture: IAutoMovieFilmLayer<View> | IAutoMovieFilmBlend<View> | IAutoMovieFilmFiller;
   }
 }

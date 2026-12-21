@@ -26,6 +26,7 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import { entityVerdicts } from "./entityVerdicts";
 import { humanSignature } from "./humanSignature";
 import { installAudit } from "./installAudit";
+import { planBearings } from "./planBearings";
 
 const interval = { start: 0, end: 1 };
 const rate = { numerator: 2, denominator: 1 };
@@ -80,6 +81,18 @@ function take(
 function audit(reader: Reader) {
   return installAudit({ prepare: () => ({ success: true, value: reader }) });
 }
+
+test("waiting seated preserves the seat and both feet only through the next base start", () => {
+  const sitting: Reader.IAction = { ...action, exitBase: "seated", interval: { start: 0, end: 0.5 } };
+  const next: Reader.IAction = { ...action, action: "rise", entryBase: "seated", interval: { start: 0.75, end: 1 } };
+  const contacts: Reader.IContact[] = feet.map((c) => ({ ...c, end: 0.5 }));
+  contacts.push({ performer: "a", action: "stand", start: 0.25, end: 0.5, part: "seat",
+    kind: "seat", counterpart: null, support: { kind: "ground", frame } });
+  const read = planBearings(take(() => person(), contacts, [sitting, next]), [0, 0.5, 0.625, 0.75, 1]).tracks.get("a")!;
+  assert.deepEqual(read(0.625), contacts);
+  assert.deepEqual(read(1), []);
+  assert.ok(contacts.every((c) => c.end === 0.5));
+});
 
 const displayedYaw = Q.prepareAxisAngle({ ...origin, y: 1 });
 const displayedSkeleton: IAutoMovieSkeleton = { id: "test", bones: [
@@ -180,6 +193,19 @@ test("one performer retains a measured support check and an unresolved contact c
   assert.ok(missing.success && !missing.value.clean && missing.value.errors?.some((e) => e.axis === "balance"));
 });
 
+test("synchronized rests keep the measured feet before, between and after independent actions", () => {
+  const spans = [{ start: 0.125, end: 0.375 }, { start: 0.625, end: 0.875 }];
+  const actions = spans.map((interval, i) => ({ ...action, action: "stand" + i, interval, entry: interval.start }));
+  const contacts = actions.flatMap((row) => feet.map((c) => ({ ...c, action: row.action, ...row.interval })));
+  const still = take(() => person(), contacts, actions);
+  const result = audit(still).audit(still, rate);
+  assert.ok(result.success && result.value[0]?.verdict.type === "sampled", JSON.stringify(result));
+  assert.ok(result.value[0].samples.includes(0.5));
+  const gap = take(() => person(), contacts.slice(0, 2), actions);
+  const missing = audit(gap).audit(gap, rate);
+  assert.ok(missing.success && missing.value[0]?.verdict.type === "undecided");
+});
+
 test("a planted foot sliding on the ground breaches its action even if the mass stays still", () => {
   const reader = take((t) => ({ ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", -1 + t / 10),
     joint("rightFoot", 1)] }));
@@ -189,6 +215,62 @@ test("a planted foot sliding on the ground breaches its action even if the mass 
   assert.equal(slip?.act, "stand");
   assert.equal(slip?.instance, 1);
   assert.ok(Math.abs(slip!.value - 0.1) < 1e-12);
+  const loose = result.value.findings.find((f) => f.check === "loose");
+  assert.ok(loose && Math.abs(loose.value - 0.1) < 1e-12 && loose.limit === 0.05);
+  assert.ok(!result.value.errors?.some((e) => e.axis === "loose" || e.axis === "speed"));
+});
+
+test("an adjacent event preserves real slip without amplifying a rounded foot position", () => {
+  const next = 0.5 + Number.EPSILON / 2;
+  const instant = { name: "beat", filmSecond: next };
+  for (const distance of [Number.EPSILON, 1e-6]) {
+    const reader = take((t) => ({ ...person(), frames: [joint("hips", 0, 1),
+      joint("leftFoot", t === next ? -1 + distance : -1), joint("rightFoot", 1)] }),
+      feet, [{ ...action, instants: [instant] }]);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success);
+    const loose = result.value.findings.find((f) => f.check === "loose");
+    assert.equal(!!loose, distance > Number.EPSILON);
+    if (loose) assert.equal(loose.time, next);
+  }
+});
+
+test("a rounded mass observation at an adjacent event uses the same support secant", () => {
+  const next = 0.5 + Number.EPSILON / 2;
+  for (const distance of [Number.EPSILON, 1e-6]) {
+    const reader = take((t) => person(0.95 + (t === next ? distance : 0)), feet,
+      [{ ...action, instants: [{ name: "beat", filmSecond: next }] }]);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success);
+    const balance = result.value.findings.find((f) => f.check === "balance");
+    assert.equal(!!balance, distance > Number.EPSILON, JSON.stringify(balance));
+    if (balance) assert.equal(balance.time, next);
+  }
+});
+
+test("only an unplanted sole sliding inside the bearing band skates", () => {
+  for (const y of [0.005, 0.02]) {
+    const reader = take((t) => {
+      const x = -1 + t / 10;
+      return { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", x, y), joint("rightFoot", 1),
+        ...["heelLeft", "ballLeft", "toeLeft"].map((name): Reader.IFrame => ({
+          type: "site", performer: "a", path: [name], world: T.of({ x, y, z: 0 }, Q.identity()),
+        }))] };
+    }, [feet[1]!]);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success && !result.value.errors?.some((e) => e.axis === "skate"));
+    const skate = result.value.findings.find((f) => f.check === "skate");
+    if (y === 0.005) assert.ok(skate && Math.abs(skate.value - 0.1) < 1e-12);
+    else assert.equal(skate, undefined);
+  }
+});
+
+test("an instantaneous exchange samples the incoming capture point on the departing foot", () => {
+  const reader = take(() => person(), [{ ...feet[0]!, end: 0.5 }, { ...feet[1]!, start: 0.5 }]);
+  const result = audit(reader).audit(reader, rate);
+  assert.ok(result.success);
+  assert.equal(result.value[0]!.verdict.type, "sampled");
+  assert.deepEqual(result.value[0]!.samples, [0.5]);
 });
 
 test("raw maximum preserves sub-tolerance evidence and the report grades ROM independently of display", () => {
@@ -599,4 +681,71 @@ test("stationary suspension uses each displayed grip and its own load without a 
   const absent = take(() => person(), grips.map(({ load, ...contact }) => contact));
   const unresolved = audit(absent).audit(absent, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
+});
+
+test("closed action seams refine only sparse double support and measure the new poses", () => {
+  const plants = feet.flatMap((foot) => [
+    { ...foot, end: 0.5 },
+    { ...foot, start: 0.5, end: foot.part === "leftFoot" ? 1 : 0.53125 },
+  ]);
+  const times: number[] = [];
+  const reader = take((t) => {
+    times.push(t);
+    return person();
+  }, plants);
+  const result = audit(reader).audit(reader, { numerator: 4, denominator: 1 });
+  assert.ok(result.success);
+  assert.equal(result.value[0]?.verdict.type, "sampled");
+  assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.515625, 0.53125]);
+  assert.deepEqual(times, [0, 0.25, 0.5, 0.515625, 0.53125, 0.75, 1]);
+  const moving = take((t) => person(t === 0.515625 ? 0.5 : 0), plants);
+  const violation = audit(moving).audit(moving, rate);
+  assert.ok(violation.success && violation.value[0]?.verdict.type === "violation");
+});
+
+test("a short stand surrounded by overlapping windows needs two distinct interior observations", () => {
+  const plants = feet.flatMap((foot) => [
+    { ...foot, end: 0.25 },
+    { ...foot, start: 0.25, end: 0.75 },
+    { ...foot, start: 0.75 },
+  ]);
+  for (const numerator of [1, 2]) {
+    const times: number[] = [];
+    const reader = take((t) => {
+      times.push(t);
+      return person();
+    }, plants);
+    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
+    assert.deepEqual(times, [0, 0.125, 0.25, 0.375, 0.5, 0.75, 0.875, 1]);
+    assert.deepEqual(result.value[0].samples, [0, 0.125, 0.375, 0.5, 0.875, 1]);
+  }
+});
+
+test("an unrepresentable double support between shared endpoints cannot pass", () => {
+  const next = 0.5 + Number.EPSILON / 2;
+  const reader = take(() => person(), feet.flatMap((foot) => [
+    { ...foot, end: 0.5 },
+    { ...foot, start: 0.5, end: next },
+    { ...foot, start: next },
+  ]));
+  const result = audit(reader).audit(reader, rate);
+  assert.ok(result.success && result.value[0]?.verdict.type === "undecided");
+});
+
+test("densifying the audit grid never scans inactive bearing windows again", () => {
+  let reads = 0;
+  const plants = Array.from({ length: 16 }, (_, i) => feet.map((foot) => ({
+    ...foot, get start() { ++reads; return i / 16; }, end: (i + 1) / 16,
+  }))).flat();
+  const reader = take(() => person(), plants);
+  function measure(numerator: number) {
+    reads = 0;
+    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
+    return reads;
+  }
+  const sparse = measure(64);
+  assert.ok(sparse > 0);
+  assert.equal(measure(256), sparse);
 });

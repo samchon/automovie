@@ -19,15 +19,19 @@ import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
+import { crawlInstants } from "../human-floor/crawlInstants";
+import { crawlExit } from "../human-floor/crawlExit";
+import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
-import { prepareMovementClock } from "../movement/prepareMovementClock";
+import { preparePerformanceClock } from "./preparePerformanceClock";
 import { executeProgram } from "../program/executeProgram";
 import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { prepareComposition } from "./prepareComposition";
+import { standingExit } from "./standingExit";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
 export function placeAction(
@@ -43,6 +47,7 @@ export function placeAction(
   previous: readonly IHumanAction[] = humans,
   successor?: IPerformanceCall,
   selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
+  alignment?: { readonly targets: ReadonlyMap<string, number>; readonly leads: Map<string, number>; readonly bind: boolean },
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -57,11 +62,27 @@ export function placeAction(
     decisive?: string,
     intercept?: IHumanAction["intercept"],
   ): void {
+    // Preserve the original phase offset. Subtracting the film entry
+    // back out of a rounded absolute time can change that offset.
+    let pinned: Map<number, number> | undefined;
+    if (alignment && !intercept && start === cursor) {
+      for (const { name, filmSecond } of instants) {
+        const target = alignment.targets.get(name);
+        if (target === undefined) continue;
+        if (!alignment.bind) alignment.leads.set(name, filmSecond);
+        else if (filmSecond === alignment.leads.get(name) && target - filmSecond === cursor &&
+            filmSecond > 0 && cursor + filmSecond < end && target < end) {
+          // A + B may round differently from C even when C - B is A.
+          // Use the authored clock for every alias of that interior key.
+          (pinned ??= new Map()).set(filmSecond, target);
+        }
+      }
+    }
     function absolute(name: string, second: number): number {
       if (intercept && second === intercept.clock.approach) return intercept.clock.caught;
       if (intercept && (name === "end" || second === intercept.clock.approach + intercept.give))
         return intercept.clock.secured;
-      return cursor + second;
+      return pinned?.get(second) ?? cursor + second;
     }
     const anchors: Reader.IAnchor[] = instants.map(({ name, filmSecond }) => ({ name, filmSecond: absolute(name, filmSecond) }));
     rows.push({
@@ -85,8 +106,9 @@ export function placeAction(
   const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
-    return !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
-      part.type === "lieDown" || part.type === "answerForce" ||
+    return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
+      part.type === "crawl" || part.type === "crawlDown" ||
+      part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
   }
@@ -117,6 +139,10 @@ export function placeAction(
       item.row.interval.end <= cursor && movesRoot(item));
     if (!priorRoot) return call.entry?.();
     const { row, step, travel, travelOffset = 0 } = priorRoot;
+    if (priorRoot.tumble) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
+      ? priorRoot.tumble.exit : undefined;
+    if (priorRoot.parts[0]?.type === "crawl" || priorRoot.parts[0]?.type === "crawlDown") return crawlExit(priorRoot);
+    if (priorRoot.standingEntry && row.exitBase === "standing") return standingExit(priorRoot, call);
     if (priorRoot.barEntry && row.exitBase === "hanging") {
       const entry = call.bar?.();
       if (!entry) return undefined;
@@ -146,7 +172,7 @@ export function placeAction(
         if (bound?.type !== "movement" || !("name" in bound) ||
             (bound.value.type !== "entity" && bound.value.type !== "vehicle" && bound.value.type !== "legged" &&
               bound.value.type !== "leggedPose" && bound.value.type !== "leggedAct" && bound.value.type !== "leggedSpans")) return null;
-        const timeline = prepareMovementClock(bound.value);
+        const timeline = preparePerformanceClock(bound.value, call.facts);
         if (!timeline) return null;
         // This evaluation selects timing outputs only. Keep the clock on
         // the occurrence and leave the body demand to prepareEntityTracks.
@@ -164,6 +190,8 @@ export function placeAction(
         if (param.type !== "seconds" || param.clock !== "duration") continue;
         const bound: ReturnType<typeof input> = input(param.name);
         if (bound?.type === "seconds") parameters[param.name] = bound.value;
+        else if (param.default !== undefined || action.bindings.some((item) => item.name === param.name))
+          return null;
       }
       const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
         context, clock, command, human, occurrence,
@@ -184,14 +212,36 @@ export function placeAction(
       const { output, clock: phases } = prepared.value;
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) {
+        const turn = prepared.value.parts.find((p) => p.type === "tumble" && p.props.axis !== "long");
+        const tumble = turn?.type === "tumble" ? prepareTumbleClock(turn, travelEntry(), call.bar?.()?.rig) : undefined;
+        if (tumble && !tumble.success) {
+          errors.push(...tumble.errors);
+          return null;
+        }
+        const restore = prepared.value.parts.some((p) => p.type === "standUp" || p.type === "lieOn" ||
+          (p.type === "support" && p.props.stances && p.props.ends === "standing"));
+        const crawl = prepared.value.parts.find((p) => p.type === "crawl");
+        const standingEntry = restore
+          ? (localRoot ?? lastMatching((item) => item.row.performer === performer &&
+              item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry
+          : prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
+              (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined;
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
         const { intercept } = prepared.value;
-        append(occurrence, intercept?.clock.secured ?? cursor + part.end, phases.instants,
-          part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive, intercept);
+        const marks = crawl?.type === "crawl" ? crawlInstants(crawl.props, phases.instants) : [];
+        if (!marks) {
+          errors.push(...motionFailure("motion.crawl", "timing", action.id, "whole cycles on a settled interval",
+            "Supply a positive integer count and ordered entry, travel and exit times.").errors);
+          return null;
+        }
+        append(occurrence, intercept?.clock.secured ?? cursor + part.end,
+          marks.length ? [...phases.instants, ...marks].sort((a, b) => a.filmSecond - b.filmSecond) : phases.instants,
+          part.events.map((event) => ({ name: event.name, filmSecond: event.time })).concat(marks), part.decisive, intercept);
         const item: IPlacedHuman = {
-          barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
+          tumble: tumble?.value,
+          standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
@@ -203,8 +253,14 @@ export function placeAction(
     },
   }, (event) => emitted.push(event));
   if (errors.length) return { success: false, value: null, errors };
-  if (!result.success) return motionFailure("motion.action", "parameter", action.id,
-    result.errors[0]!.expected, result.errors[0]!.reason, result.errors[0]!.segments);
+  if (!result.success) {
+    const issue = result.errors[0]!;
+    const refusal = motionFailure("motion.action", "parameter",
+      typeof issue.value === "number" ? issue.value : action.id, issue.expected, issue.reason, issue.segments);
+    if (!issue.axis) return refusal;
+    const finding = { ...refusal.errors[0]!, axis: issue.axis, fix: issue.fix, feasible: issue.feasible ?? undefined };
+    return { ...refusal, errors: [finding] };
+  }
   let finish: number = cursor;
   for (const output of result.value)
     if (output.type === "movement") {
@@ -266,10 +322,38 @@ export function placeAction(
     const human = placed.get(row.occurrence);
     if (!human) continue;
     const { parts, travel, travelOffset, step, aerial, climb } = human;
+    // At spawn the named seat and both footrests on one carrier define
+    // the entered support. The ride still admits the measured contacts.
+    const ride = parts[0];
+    if (!entry && index === 0 && row.overlay === null && ride?.type === "ride" && !ride.props.transfer &&
+        ride.props.posture === "seat" && ride.props.site.type === "site" &&
+        ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
+        ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
+    if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || aerial))
+      return motionFailure("motion.tumble", "base", row.action, "a standing root movement",
+        "A transverse roll must start from standing and control the root.");
     if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
       return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
-    if (human.intercept && row.interval.end !== human.intercept.clock.secured)
+    let intercept = human.intercept;
+    if (!intercept) {
+      const receive = parts.find((part) => part.type === "intercept");
+      if (receive && typeof receive.props.after === "number") {
+        // The stance owns this clock. Read its final pinned instants, so
+        // aliases inherit the exact same film time as the impact cue.
+        const caught = row.instants.find((item) => item.name === receive.props.time)?.filmSecond;
+        const secured = row.interval.end;
+        if (!(receive.props.after > 0 && receive.props.after < Infinity) || caught === undefined ||
+            !(row.entry < caught && caught < secured) || row.interval.end !== human.row.interval.end ||
+            (receive.props.start !== undefined && receive.props.start !== "start") ||
+            (receive.props.end !== undefined && receive.props.end !== "end"))
+          return motionFailure("motion.intercept", "timing", row.action, "a placed approach and complete give",
+            "The scheduled meeting must lie inside the uncut action.");
+        intercept = { performer, action: row.action, occurrence: row.occurrence, start: row.entry,
+          part: receive, give: secured - caught, clock: { approach: caught - row.entry, caught, secured } };
+      }
+    }
+    if (intercept && row.interval.end !== intercept.clock.secured)
       return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
         "An interrupted catch cannot claim the receiver's custody.");
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
@@ -278,6 +362,36 @@ export function placeAction(
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "crawlDown" || primary?.type === "crawl") {
+      if (row.overlay !== null || (base !== "standing" && base !== "kneeling" && base !== "crouched"))
+        return motionFailure("motion.crawl", "base", row.action, "a standing, kneeling or crouched entry",
+          "A crawl must carry the body on its own track.");
+      const down = primary.type === "crawlDown" ? primary.props.end : primary.props.settled;
+      if (internal.instants.some((a) => a.name === down && a.filmSecond <= row.interval.end)) {
+        exit = primary.type === "crawlDown" || (primary.props.chest !== "up" &&
+          (primary.props.kind ?? "knees") === "knees") ? "kneeling" : "crouched";
+        if (primary.type === "crawl" && primary.props.chest !== "up" && primary.props.kind === "inchworm" &&
+            internal.instants.some((a) => a.name === "end" && a.filmSecond <= row.interval.end)) exit = "standing";
+      }
+    }
+    if (primary?.type === "standUp") {
+      const standing = internal.instants.find((item) => item.name === primary.props.times.standing);
+      if (base !== "seated" || !standing || row.overlay !== null)
+        return motionFailure("motion.standUp", "base", row.action, "a timed rise from a seat",
+          "Rise from a seated base on an independent support clock.");
+      if (standing.filmSecond <= row.interval.end) exit = "standing";
+    }
+    if (primary?.type === "ride" && primary.props.transfer) {
+      const mount = primary.props.transfer.mode === "mount";
+      if (base !== (mount ? "standing" : "seated") || row.overlay !== null ||
+          row.interval.end !== human.row.instants.find((item) => item.name === "end")?.filmSecond)
+        return motionFailure("motion.ride", "base", row.action, "an uninterrupted change of support",
+          "Mount from standing and dismount from the seat.", ["props", "transfer"]);
+      exit = mount ? "seated" : "standing";
+    }
+    if (primary?.type === "lieOn" && internal.instants.some((item) =>
+      item.name === primary.props.times.at(-1) && item.filmSecond <= row.interval.end))
+      exit = primary.props.rise ? "seated" : "lying";
     if (primary?.type === "lieDown")
       for (const stage of primary.props.route)
         if (internal.instants.some((item) => item.name === stage.time && item.filmSecond <= row.interval.end))
@@ -304,7 +418,8 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ force: human.force, intercept: human.intercept, barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    humans.push({ tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
+      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

@@ -9,12 +9,12 @@ import { humanJointAxes } from "./humanJointAxes";
  * are population reference arcs. Neither endpoint establishes drive effort.
  */
 export function humanJointTable(
-  skeleton: IAutoMovieHumanSharedSkeleton,
+  skeleton: { readonly bones: readonly Pick<IAutoMovieHumanSharedSkeleton.IBone, "bone">[] },
 ): IAutoMovieHumanJointTable {
   const byBone = humanJointAxes();
   return {
     joints: skeleton.bones.map(
-      (bone: IAutoMovieHumanSharedSkeleton.IBone): IAutoMovieHumanJointTable.IJoint => ({
+      (bone): IAutoMovieHumanJointTable.IJoint => ({
         bone: bone.bone,
         axes: byBone.get(bone.bone) ?? [],
         couplings: [],

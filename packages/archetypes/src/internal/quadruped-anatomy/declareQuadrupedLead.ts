@@ -87,7 +87,7 @@ export function declareQuadrupedLead(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        aperture: 2 * lead.leadRadius,
+        aperture: { part: "lead" },
         length: lead.leadLength,
       },
     ],

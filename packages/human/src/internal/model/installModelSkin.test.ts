@@ -132,6 +132,14 @@ test("one generated calibration straightens the native limbs and maps their bind
   assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
   const { skeleton, bind } = generated.value;
   const rig = registeredHumanSkinRig(skeleton, bind, "generated");
+  const pivots = new Map<string, ReturnType<typeof V.add>>();
+  for (const bone of rig.skeleton.bones) {
+    const point = bone.parent === null ? bone.rest.translation :
+      V.add(pivots.get(bone.parent)!, bone.rest.translation);
+    pivots.set(bone.bone, point);
+    const [x, y, z] = rig.jointPositions.get(bone.bone)!;
+    assert.ok(V.distance(point, { x, y, z }) < 1e-12, bone.bone);
+  }
   const stations = (line: IAutoMovieHumanSharedSkeleton.ILine) => line.stations;
   const rest = skeleton.centerlines.flatMap(stations);
   const native = bind.flatMap(stations);
@@ -191,6 +199,17 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const encoded: ReturnType<typeof queries.encode> = queries.encode(context, structuredClone(input));
   assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
   const { archive, identity } = encoded.value;
+  const wearer = queries.wearer(context, input);
+  assert.ok(wearer.success, wearer.success ? "" : JSON.stringify(wearer.errors));
+  assert.ok(wearer.value.vertices.length > 0);
+  assert.ok(wearer.value.vertices.length < wearer.value.neutral.positions.length / 3);
+  assert.ok(wearer.value.neutral.indices.length > 0);
+  assert.equal("accepts" in wearer.value.neutral, false);
+  const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
+  assert.ok(queries.wearer(context, drawOnly).success);
+  assert.equal(queries.executions("human.skinWearer"), 1);
+  assert.equal(queries.executions("human.skinSurface"), 1);
+  assert.equal(queries.executions("human.skin"), 1);
   assert.equal(identity, input.identity);
   assert.ok(verifyHumanPreparation(input, context.digest));
   assert.ok(verifyHumanArchive(input, archive));
@@ -216,6 +235,9 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const result: ReturnType<typeof queries.skin> = queries.skin(context, input);
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { bodyMesh, bind, model, joints, meshes, skeleton, coordinates } = result.value;
+  const buffers = readPreparedMeshBuffers(bodyMesh)!;
+  assert.deepEqual(wearer.value.neutral.positions, buffers.positions);
+  assert.deepEqual(wearer.value.neutral.indices, Uint32Array.from(buffers.indices!));
   assert.equal(bind, identity);
   assert.equal(skeleton, input.skeleton);
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;

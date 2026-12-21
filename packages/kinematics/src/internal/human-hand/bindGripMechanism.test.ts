@@ -10,6 +10,7 @@ import type { IDriveModel } from "../human-drive/IDriveModel";
 import { bindDrivenProp } from "../human-drive/bindDrivenProp";
 import { prepareDriveTrack } from "../human-drive/prepareDriveTrack";
 import { bindGripMechanism } from "./bindGripMechanism";
+import { bindHeldDrive } from "./bindHeldDrive";
 
 const row: Reader.IAction = {
   performer: "a", action: "work", program: "drive", occurrence: { root: "work", path: [], iterations: [] },
@@ -35,6 +36,22 @@ const swing = {
   time: "held", holdEnd: "turned", release: "turned", end: "end",
 } as const;
 
+test("the pad drives the joint it rides and returns to its entered coordinate", () => {
+  const props = { prop: "book", side: "right", by: { digit: "index", site: "edge" },
+    start: "start", time: "held", holdEnd: "turned", end: "end" } as const;
+  const drive = bindHeldDrive(book, row, props, []);
+  assert.ok(drive.success);
+  assert.equal(drive.value.articulation, "leaf");
+  const track = prepareDriveTrack([drive.value.input], hinge.axes[0]!, 10);
+  assert.ok(track.success);
+  assert.deepEqual([0, 0.5, 1, 2, 3, 3.5, 4].map(track.value.at), [10, 95, 180, 180, 180, 95, 10]);
+  const touch = bindHeldDrive(book, row, { ...props, holdEnd: "held" }, []);
+  assert.ok(touch.success);
+  assert.equal(touch.value.input.keys.length, 3);
+  assert.equal(bindHeldDrive(book, row, { ...props, holdEnd: "start" }, []).success, false);
+  assert.equal(bindHeldDrive({ ...book, joints: [] }, row, props, []).success, false);
+});
+
 test("cutting a turning page preserves its achieved angle and incoming rate", () => {
   const result = bindGripMechanism(book, { ...row, interval: { start: 0, end: 2 } }, swing, []);
   assert.ok(result.success);
@@ -49,6 +66,39 @@ test("cutting a turning page preserves its achieved angle and incoming rate", ()
   assert.ok(track.value.speed(row.interval) >= 140.625);
   assert.equal(track.value.at(1.5), 25.52734375);
   assert.equal(track.value.at(2), 85);
+});
+
+test("a handle riding a crank swings in both directions without adding a second offset", () => {
+  const model: IDriveModel = { ...book, joints: [{ ...hinge, kind: "crank" }] };
+  for (const angle of [150, -150]) {
+    const bound = bindGripMechanism(model, row, {
+      ...swing, mechanism: { ...swing.mechanism, angle },
+    }, []);
+    assert.ok(bound.success);
+    assert.equal(bound.value.articulation, "leaf");
+    assert.equal(bound.value.crankRadius, undefined);
+    const start = angle > 0 ? 0 : 150;
+    const track = prepareDriveTrack([bound.value.input], hinge.axes[0]!, start);
+    assert.ok(track.success);
+    assert.deepEqual([3, 1, 2].map(track.value.at), [start + angle, start, 75]);
+  }
+  assert.ok(!bindGripMechanism({ ...book, joints: [{ ...hinge, kind: "slider" }] }, row, swing, []).success);
+});
+
+test("a button keeps its measured depression until release and returns for the next press", () => {
+  const button: IDriveModel = { ...book, affordances: [
+    { id: "edge", kind: "button", frame: Transform.identity(), extent: null, travel: 0.008 },
+  ] };
+  const request = { ...swing, holdEnd: "middle", mechanism: { type: "press" } } as const;
+  const bound = bindGripMechanism(button, row, request, []);
+  assert.ok(bound.success);
+  const axis: Model.IAxis = { channel: "travel", unit: "m", direction: { x: 0, y: -1, z: 0 }, range: [0, 0.008] };
+  const track = prepareDriveTrack([bound.value.input], axis);
+  assert.ok(track.success);
+  assert.deepEqual([4, 1, 3, 2.5, 1.5, 3.5].map(track.value.at), [0, 0, 0.008, 0.008, 0.004, 0.004]);
+  const over = bindGripMechanism(button, row, { ...request, mechanism: { type: "press", travel: 0.01 } }, []);
+  assert.ok(over.success && !prepareDriveTrack([over.value.input], axis).success);
+  assert.ok(!bindGripMechanism(button, row, { ...request, mechanism: { type: "press", travel: 0 } }, []).success);
 });
 
 test("a grip cannot operate an absent hinge or release before the motion ends", () => {

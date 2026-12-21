@@ -7,7 +7,7 @@ import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
-import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import type { IGroundRule } from "../surface-ground/IGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -19,14 +19,14 @@ import { plantingPoints } from "./plantingPoints";
 // test/forest.test.js:71-87. Independent counters keep variation from advancing
 // the location stream or changing the chosen species.
 export function terrainPlantings(
-  builder: IEnvironmentBuilder, entry: string, frame: IAutoMovieRigidTransform, seed: number | undefined,
+  builder: IEnvironmentBuilder, entry: string, frame: IAutoMovieRigidTransform, seed: string | undefined,
   rows: readonly IAutoMovieEnvironmentPlanting[], drawing: IEnvironmentState.ITerrain, exclusions: IAutoMovieVector3[][],
+  ground: IGroundRule,
 ): void {
   const field = ["entries", entry, "content", "plantings"];
   if (seed === undefined) throw new EnvironmentFault(field, "Plantings require an environment seed");
   const { width, depth } = drawing.rule.extent;
   const { x, y, z } = frame.position;
-  const ground = prepareGroundRule(drawing.rule);
   const forbidden = exclusions.map((ring) => ({
     contains: prepareSurfaceContainsPoint(ring),
     edges: ring.map((p, i) => prepareClosestPointOnSegmentXZ(p, ring[(i + 1) % ring.length]!)),
@@ -53,9 +53,12 @@ export function terrainPlantings(
       throw new EnvironmentFault([...path, "count"], "A count must be a positive whole number");
     if (!(variation >= 0 && variation <= 1) || lean && !(lean.most >= 0 && lean.most < 90 &&
       (lean.spread ?? 0) >= 0 && (lean.spread ?? 0) <= 180)) throw new EnvironmentFault(path, "Invalid variation or lean");
-    const random = createRandom(deriveSeed(String(seed), drawing.placement, id));
+    const random = createRandom(deriveSeed(seed!, "plantings", id));
     const choices = random.stream("species");
-    const sizes = random.stream("scale");
+    const widths = random.stream("width");
+    const heights = random.stream("height");
+    const tilts = lean && random.stream("lean");
+    const headings = lean && random.stream("heading");
     const turns = random.stream("turn");
     const tints = random.stream("tint");
     let total = 0;
@@ -88,26 +91,29 @@ export function terrainPlantings(
     });
     if (!(total > 0 && Number.isFinite(total))) throw new EnvironmentFault(path, "Select weighted species");
     const transforms: IAutoMovieCompilerEnvironment.IInstance[] = [];
-    let selected = pick(0);
-    plantingPoints(row.area, row.spacing ?? widest, random.stream("locations"), (point) => {
-      const { s, across, up, radius } = selected;
+    plantingPoints(row.area, row.spacing ?? widest, random, (point, i) => {
+      const ticket = choices.float(i) * total;
+      const choice = (options.find((option) => ticket < option.end) ?? options.at(-1))!;
+      const { s, width: band, height } = choice;
+      const across = band.least + (band.most - band.least) * widths.float(i);
+      const angle = lean ? lean.most * tilts!.float(i) : 0;
+      const radius = choice.trunk * across / 2 / (angle ? Math.cos(angle * Math.PI / 180) : 1);
       const q = { x: point.x + x, z: point.z + z };
       if (Math.min(point.x, point.z, width - point.x, depth - point.z) <= radius ||
         forbidden.some((zone) => zone.contains(q) || zone.edges.some((edge) => {
           const p = edge(q);
           return Math.hypot(q.x - p.x, q.z - p.z) <= radius;
         }))) return false;
-      const i = transforms.length;
-      let rotation = vertical(s.turn === false ? 0 : 360 * turns.float(i * 3));
+      const up = height.least + (height.most - height.least) * heights.float(i);
+      let rotation = vertical(s.turn === false ? 0 : 360 * turns.float(i));
       if (lean) {
-        const heading = (lean.toward + (lean.spread ?? 0) * (2 * turns.float(i * 3 + 1) - 1)) * Math.PI / 180;
+        const heading = (lean.toward + (lean.spread ?? 0) * (2 * headings!.float(i) - 1)) * Math.PI / 180;
         const tilt = prepareAxisAngle({ x: Math.cos(heading), y: 0, z: -Math.sin(heading) });
-        rotation = multiply(tilt(lean.most * turns.float(i * 3 + 2)), rotation);
+        rotation = multiply(tilt(angle), rotation);
       }
       transforms.push({ id: String(i), prototype: s.id, rotation, scale: { x: across, y: up, z: across },
         translation: { ...point, y: ground.height(q.x, q.z) - y },
         ...(s.tints ? { palette: s.tints[Math.floor(tints.float(i) * s.tints.length)]! } : {}) });
-      selected = pick(i + 1);
       return true;
     }, count);
     if (count !== undefined && transforms.length < count)
@@ -116,14 +122,5 @@ export function terrainPlantings(
         "Reduce the count or expand the planting area.", count);
     builder.state.instances.push({ path: [entry, id], frame, transforms,
       prototypes: options.map(({ s, publication }) => ({ id: s.id, model: publication })) });
-
-    function pick(i: number) {
-      const ticket = choices.float(i) * total;
-      const choice = options.find((option) => ticket < option.end)!;
-      const draw = (band: IAutoMovieEnvironmentSpecies.IRange, n: number): number =>
-        band.least + (band.most - band.least) * sizes.float(n);
-      const across = draw(choice.width, i * 2);
-      return { s: choice.s, across, up: draw(choice.height, i * 2 + 1), radius: choice.trunk * across / 2 };
-    }
   }
 }

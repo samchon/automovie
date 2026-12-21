@@ -29,6 +29,7 @@ interface IFloorStage {
   still?: Transfer;
   supineSeconds?: number;
   turnSeconds?: number;
+  logRollSeconds?: number;
   sitOnFloor?: Sitting;
   sitCrossLegged?: Sitting;
   sitSideways?: Sitting;
@@ -105,7 +106,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crawl",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 11 },
-          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3 }),
+          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
       promises: [
@@ -136,7 +137,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "bearCrawl",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 136, column: 11 },
-          ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2 }),
+          ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
       promises: [{ type: "end", base: "crouched" }],
@@ -149,7 +150,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "inchworm",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 149, column: 11 },
-          ...AutoMovieMotionHumanFloor.inchworm({ count: 2 }),
+          ...AutoMovieMotionHumanFloor.inchworm({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
         });
       },
       promises: [{ type: "end", base: "standing" }],
@@ -270,7 +271,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crabWalk",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 270, column: 11 },
-          ...AutoMovieMotionHumanFloor.crabWalk({ to: CRAB }),
+          ...AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: CRAB }),
         });
       },
       promises: [{ type: "order", instants: ["settled", "arrived"] }],
@@ -289,7 +290,8 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           return lying(a(), stage.supineSeconds).play({
             id: "logRoll",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 289, column: 13 },
-            ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns }),
+            ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns,
+              seconds: need(stage.logRollSeconds, "A log roll needs its duration.") }),
           });
         },
         promises: [
@@ -310,7 +312,8 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return lying(a(), stage.supineSeconds).play({
           id: "logRoll",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 310, column: 11 },
-          ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO }),
+          ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO,
+            seconds: need(stage.logRollSeconds, "A log roll needs its duration.") }),
         });
       },
       promises: [

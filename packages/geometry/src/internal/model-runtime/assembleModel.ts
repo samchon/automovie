@@ -234,7 +234,10 @@ export function assembleModel(
   // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
   const { id: _id, entity: _entity, ...content } = model;
   const rig = entity ? { bones: entity.rig.bones, profile: entity.profile, effectors: entity.effectors } : null;
-  const mechanism = input.runningGear ? { vehicle: input.runningGear } : {};
+  const mechanism = {
+    ...(input.runningGear && { vehicle: input.runningGear }),
+    ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
+  };
   return { key: digest({ content, rig, joints, features, solids, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 

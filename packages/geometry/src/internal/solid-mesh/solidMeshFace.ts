@@ -105,91 +105,32 @@ export function solidMeshFace(
     ...prepared.full,
     ...plan.triangles,
   ];
-  // Cover edges key their ordered endpoints in one exact integer while the
-  // vertex population squared stays safe (the `createMeshEdgeKey` encoding);
-  // larger populations keep the delimited pair. Either key is injective.
-  const population: number = prepared.base + prepared.samples.size + 1;
-  const pairKey: (a: number, b: number) => number | string =
-    population * population <= Number.MAX_SAFE_INTEGER
-      ? (a: number, b: number): number =>
-          (a < b ? a : b) * population + (a < b ? b : a)
-      : (a: number, b: number): string =>
-          `${Math.min(a, b)}/${Math.max(a, b)}`;
-  const projected: Map<number | string, number> = new Map();
-  const period: number | undefined = input.surface.period;
-  for (const triangle of triangles) {
-    if (period !== undefined) {
-      const phases: number[] = triangle.vertices.map(
-        (id: number, k: number): number =>
-          prepared.chart.get(id)![1] + triangle.lifts[k]! * period,
-      );
-      if (Math.max(...phases) - Math.min(...phases) >= period / 2)
-        return refuseGeometry(
-          "mesh",
-          "indexed triangle has no unique sub-half-period cover",
-          { path, value: triangle },
-        );
-    }
-    for (let k: number = 0; k < 3; k++) {
-      const next: number = (k + 1) % 3;
-      const a: number = triangle.vertices[k]!;
-      const b: number = triangle.vertices[next]!;
-      const pair: number | string = pairKey(a, b);
-      const turn: number =
-        (triangle.lifts[next]! - triangle.lifts[k]!) * (a < b ? 1 : -1);
-      const known: number | undefined = projected.get(pair);
-      if (known !== undefined && known !== turn)
-        return refuseGeometry(
-          "mesh",
-          "distinct cover edges project onto one straight global mesh edge",
-          { path, value: { a, b, turn } },
-        );
-      projected.set(pair, turn);
-    }
-  }
-  const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =
-    profiler === undefined
-      ? openSolidMesh(
-          prepared.chart,
-          triangles,
-          plan.constraints,
-          prepared.trim.length,
-          prepared.domain.length,
-          input.stations[0]!,
-          input.stations[input.stations.length - 1]!,
-          input.surface.period,
-        )
-      : profiler.measure(
-          "mesh.open",
-          faceName,
-          "face",
-          (): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =>
-            openSolidMesh(
-              prepared.chart,
-              triangles,
-              plan.constraints,
-              prepared.trim.length,
-              prepared.domain.length,
-              input.stations[0]!,
-              input.stations[input.stations.length - 1]!,
-              input.surface.period,
-            ),
-        );
+  // All edges of a published face must have a unique projected turn.
+  // Validate that projection while pairing the native incidences.
+  const inspect = (): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =>
+    openSolidMesh(
+      prepared.chart, triangles, plan.constraints, prepared.trim.length,
+      prepared.domain.length, input.stations[0]!, input.stations[input.stations.length - 1]!,
+      input.surface.period, path,
+    );
+  const opening: ReturnType<typeof inspect> = profiler === undefined
+    ? inspect()
+    : profiler.measure("mesh.open", faceName, "face", inspect);
   if (!opening.success) return opening;
   const opened: IAutoMovieOpenSolidMeshResult = opening.value;
 
   // Stage every mapping and tuple before the first mutation of public buffers.
-  const ids: Map<number, number> = new Map();
+  // Fresh samples occupy consecutive ids starting at base. Store ordinals
+  // plus one so zero distinguishes an unreferenced sample.
+  const ids: Uint32Array = new Uint32Array(prepared.samples.size);
   const added: number[] = [];
-  /** Map a prepared vertex id to its final index, assigning new ones. */
   function resolve(id: number): number {
     if (id < prepared.base) return id;
-    const previous: number | undefined = ids.get(id);
-    if (previous !== undefined) return previous;
-    const assigned: number = prepared.base + added.length;
-    ids.set(id, assigned);
-    added.push(id);
-    return assigned;
+    const slot: number = id - prepared.base;
+    const previous: number = ids[slot]!;
+    if (previous) return prepared.base + (previous - 1);
+    ids[slot] = added.push(id);
+    return prepared.base + (added.length - 1);
   }
   const indices: AutoMovieVector3Tuple[] = triangles.map(
     (triangle: IAutoMovieSolidMeshPlan.ITriangle): AutoMovieVector3Tuple => [
@@ -225,32 +166,19 @@ export function solidMeshFace(
   );
   const positive: boolean =
     input.surface.orientation * (input.inverted === true ? -1 : 1) > 0;
-  // The face's own edges key their ordered endpoints in one exact integer
-  // while the vertex population squared stays safe (the `createMeshEdgeKey`
-  // encoding); larger populations keep the delimited pair. Either key is
-  // injective, and the ledger's own delimited probe is unchanged.
-  const bound: number = mesh.positions.length / 3 + added.length;
-  const edgeKey: (a: number, b: number) => number | string =
-    bound * bound <= Number.MAX_SAFE_INTEGER
-      ? (a: number, b: number): number => a * bound + b
-      : (a: number, b: number): string => `${a}/${b}`;
-  const own: Set<number | string> = new Set();
-  for (const triangle of indices)
+  // Pairing ruled out repeated directions on this face and resolve is
+  // injective. Only two previously published endpoints can hit the ledger.
+  if (largest >= 0) for (const triangle of indices)
     for (let corner: number = 0; corner < 3; corner++) {
       const a: number = triangle[corner]!;
       const b: number = triangle[(corner + 1) % 3]!;
-      const key: number | string = edgeKey(a, b);
-      if (
-        own.has(key) ||
-        (a <= largest && b <= largest &&
-          (directed.get(positive ? `${a}/${b}` : `${b}/${a}`) ?? 0) !== 0)
-      )
+      if (a <= largest && b <= largest &&
+        (directed.get(positive ? `${a}/${b}` : `${b}/${a}`) ?? 0) !== 0)
         return refuseGeometry(
           "mesh",
           "published global edge already has this directed incidence",
           { path, value: { a, b } },
         );
-      own.add(key);
     }
   for (const id of added)
     if (!prepared.samples.has(id))

@@ -80,7 +80,7 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
       assert.ok(!result.success, "admitted");
       assert.deepEqual(
         result.errors.map(({ path }) => path),
-        [`entries.span.content.${field}`],
+        [`$.entries.span.content.${field}`],
         result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
       );
     });
@@ -147,7 +147,7 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     assert.ok(!oblique.success, "admitted");
     assert.deepEqual(
       oblique.errors.map(({ path }) => path),
-      ["entries.span.content.from"],
+      ["$.entries.span.content.from"],
     );
     assert.match(oblique.errors[0]!.reason, /degrees off square/);
   });
@@ -269,7 +269,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
       assert.ok(!result.success, `${steps} steps admitted`);
       assert.deepEqual(
         result.errors.map(({ path, value }) => [path, value]),
-        [["entries.span.content.form.steps.count", steps]],
+        [["$.entries.span.content.form.steps.count", steps]],
       );
       const [error] = result.errors;
       assert.deepEqual("feasible" in error! && error.feasible, {
@@ -343,7 +343,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
     assert.ok(!fitted.success, "a deck wider than the doorway was fitted");
     assert.deepEqual(
       fitted.errors.map(({ path }) => path),
-      ["entries.span.content.width"],
+      ["$.entries.span.content.width"],
     );
     for (const from of [
       ["house", "ground", "door"],
@@ -400,7 +400,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
     assert.ok(!result.success, "a room was taken for an opening");
     assert.deepEqual(
       result.errors.map(({ path, value }) => [path, value]),
-      [["entries.span.content.from", ["house", "ground", "hall"]]],
+      [["$.entries.span.content.from", ["house", "ground", "hall"]]],
     );
   });
 });

@@ -2,6 +2,8 @@
  * Compact wire encodings that unpack into an archive field's runtime array.
  * - `"f64-chart"`: lossless DEFLATE of little-endian material chart triples.
  * - `"f32-planes"`: lossless DEFLATE of four binary32 byte planes, low to high.
+ * - `"u32-deltas"`: lossless DEFLATE of four byte planes of successive index
+ *   differences modulo 2^32, starting at zero.
  *
  * - `"u16-norm"`: largest-remainder normalized `U16` skin weights summing to
  *   `65535` per vertex row, unpacked into `Float32Array` values in `[0, 1]`.
@@ -17,6 +19,7 @@
 export type IHumanSkinTensorEncoding =
   | "f64-chart"
   | "f32-planes"
+  | "u32-deltas"
   | "u16-norm"
   | "u8-norm"
   | "sparse-u8-rgb"

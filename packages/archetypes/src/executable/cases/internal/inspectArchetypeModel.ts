@@ -11,7 +11,7 @@ import type {
  * winding, volume and closure of physical meshes.
  */
 export function inspectArchetypeModel(
-  compiler: AutoMovieCompiler,
+  compiler: Pick<AutoMovieCompiler, "model">,
   publication: IAutoMovieModelPublication,
 ): string[] {
   const { model } = publication;

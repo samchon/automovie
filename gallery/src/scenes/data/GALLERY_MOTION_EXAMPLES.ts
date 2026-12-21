@@ -23,7 +23,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
     [
       person("nia", "f2", 0, 3.25, 180, [
         act("walk", { to: to(0, 2.2), face: 180 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("stand", { hold: 0.4 }),
         // WABC Level 1, sections 2.7.3 to 2.7.5, describes the balanced
         // stance, grip and release that the planted shot composes.
@@ -64,6 +64,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
           ring: 0.45,
           thickness: 0.013,
+          mass: 40,
         }),
         fixed: true,
       },
@@ -95,7 +96,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
           recover: 0.4,
           target: {
             type: "proportional",
-            of: { type: "site", site: "chest" },
+            of: { type: "link", link: "chest" },
             axes: "heading",
             y: { metres: 0.08 },
             z: { shares: { forearm: 0.85 } },
@@ -108,7 +109,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         act("walk", { to: to(0.2, 1.55) }),
       ]),
     ],
-    [object("chair", "createSeat", "office", 0, 0)],
+    [{ ...object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true }],
   ),
   scene(
     {

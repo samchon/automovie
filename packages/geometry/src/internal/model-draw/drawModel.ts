@@ -44,6 +44,7 @@ export function drawModel(
   const laws = new Map(Object.entries(draw.laws ?? {}).sort(compare));
   const narrows: Map<string, IAutoMovieModelBand[]> = new Map();
   const visiting: Set<string> = new Set();
+  const blocked: Set<string> = new Set();
   const dependencies: Map<string, Set<string>> = new Map();
   const limits: Map<string, IAutoMovieModelLimit> = new Map();
   if (draw.seed !== undefined && !Number.isSafeInteger(draw.seed))
@@ -65,7 +66,8 @@ export function drawModel(
     }
   }
   const choiceInput = measured ? { ...draw, fixed: Object.fromEntries(authored) } : draw;
-  for (const [axis, { name, option }] of chooseModelOptions(choiceInput, random, errors)) {
+  const unavailable: Set<string> = new Set();
+  for (const [axis, { name, option }] of chooseModelOptions(choiceInput, random, errors, unavailable)) {
     options.set(axis, name);
     for (const [key, value] of Object.entries(option.fixed ?? {}).sort(compare)) {
       if (value === undefined) continue;
@@ -116,6 +118,10 @@ export function drawModel(
       continue;
     }
     if (!spec) {
+      if (unavailable.has(name) && !laws.has(name) && !activeInputs.has(name)) {
+        blocked.add(name);
+        continue;
+      }
       if (fixed !== undefined) {
         if (laws.has(name) || (!activeInputs.has(name) && inactive(draw.choices ?? {}, name)))
           refuse(["fixed", name], "A law owns the quantity or its option is inactive.");
@@ -135,12 +141,14 @@ export function drawModel(
       if (band.unit !== unit || !band.source || band.minimum > band.maximum ||
         (band.whole && (!Number.isSafeInteger(band.minimum) || !Number.isSafeInteger(band.maximum))))
         throw new RangeError("Invalid range, count or unit");
-      bands.set(name, band);
       if (fixed !== undefined) {
-        if (fixed < band.minimum || fixed > band.maximum || (band.whole && !Number.isSafeInteger(fixed)))
+        if (fixed < band.minimum || fixed > band.maximum || (band.whole && !Number.isSafeInteger(fixed))) {
           refuse(["fixed", name], `Value outside ${band.source}`);
-        else values.set(name, fixed);
+          continue;
+        }
+        values.set(name, fixed);
       }
+      bands.set(name, band);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       refuse(["bands", name], error.message);
@@ -182,6 +190,10 @@ export function drawModel(
     try {
       measure(name);
     } catch (error) {
+      if (error === blocked) {
+        blocked.add(name);
+        continue;
+      }
       if (!(error instanceof RangeError)) throw error;
       refuse(["laws", name], error.message);
     }
@@ -193,6 +205,7 @@ export function drawModel(
       const seen: Set<string> = new Set([key]);
       for (const current of seen)
         for (const child of dependencies.get(current) ?? []) seen.add(child);
+      if (blocked.has(key)) throw blocked;
       if (seen.has(name) || draw.units[key] !== limit.unit || !values.has(key))
         throw new RangeError(`Invalid dependent bound ${key}`);
       return values.get(key)!;
@@ -212,13 +225,14 @@ export function drawModel(
           feasible: { kind: "range", minimum, maximum, unit: limit.unit,
             ...(limit.open ? { open: limit.open } : {}) } });
     } catch (error) {
+      if (error === blocked) continue;
       if (!(error instanceof RangeError)) throw error;
       refuse(["limits", name], error.message);
     }
   }
   for (const [index, row] of (draw.constraints ?? []).entries()) {
     const terms = Object.entries(row.terms).sort(compare);
-    if (terms.some(([name]) => !values.has(name) && inactive(draw.choices ?? {}, name))) continue;
+    if (terms.some(([name]) => blocked.has(name) || (!values.has(name) && inactive(draw.choices ?? {}, name)))) continue;
     let total: number = 0;
     for (const [name, factor] of terms)
       if (factor) total += factor * values.get(name)!;
@@ -233,6 +247,7 @@ export function drawModel(
   } };
 
   function measure(name: string): IModelMeasure {
+    if (blocked.has(name)) throw blocked;
     const unit: AutoMovieModelUnit | undefined = draw.units[name];
     if (unit === undefined || !Object.hasOwn(draw.units, name)) throw new RangeError(`Unknown dimension ${name}`);
     const value: number | undefined = values.get(name);
@@ -279,6 +294,8 @@ export function drawModel(
   }
 
   function refuse(path: (string | number)[], reason: string): void {
+    if (typeof path[1] === "string" && ["fixed", "bands", "laws", "limits", "wearer"].includes(String(path[0])))
+      blocked.add(path[1]);
     errors.push(familyFinding("model.draw", "range", path, null, reason,
       `Correct the named measurement or option in ${draw.family}.`));
   }

@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { BLADE_PROP_INPUTS } from "../cases/internal/BLADE_PROP_INPUTS";
 import { COSTUME_INPUTS } from "../cases/internal/COSTUME_INPUTS";
@@ -48,7 +49,7 @@ export function archetypeCaptureArmoury(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    weapons: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+    weapons: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
       ...archetypeCaptureKinds(
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
@@ -138,7 +139,7 @@ export function archetypeCaptureArmoury(): Readonly<
           club(kind),
       ),
     }),
-    blades: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+    blades: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
       ...archetypeCaptureKinds(
         "sword",
         AutoMovieArchetypeSword.KINDS,

@@ -13,6 +13,7 @@ import type {
 
 import { humanTrunkLandmarksAxisAt } from "../../trunk/trunk-landmarks/humanTrunkLandmarksAxisAt";
 import { humanLimbRestCreate } from "../limb-rest/humanLimbRestCreate";
+import { humanSpineStations } from "./humanSpineStations";
 
 /**
  * Place only body-owned bones from public limb inputs and the common neck
@@ -73,20 +74,19 @@ function build(
   };
 
   // Trunk column: hip centres, de Leva trunk boundaries, neck base.
-  const hipY: number = HIP * S;
   const pelvis: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.mix(
     legs.left.hip,
     legs.right.hip,
     0.5,
   );
-  const span: number = CERVICALE * S;
+  const [lumbarY, thoracicY]: [number, number] = humanSpineStations(S);
 
   // The trunk's generating sagittal definition owns the column's axis.
   function spineAt(y: number): AutoMovieVector3Tuple {
     return humanTrunkLandmarksAxisAt(inputs.trunk, y);
   }
-  const lumbar: AutoMovieVector3Tuple = spineAt(hipY + OMPHALION * span);
-  const thoracic: AutoMovieVector3Tuple = spineAt(hipY + XIPHION * span);
+  const lumbar: AutoMovieVector3Tuple = spineAt(lumbarY);
+  const thoracic: AutoMovieVector3Tuple = spineAt(thoracicY);
 
   const neckBase: AutoMovieVector3Tuple = inputs.neckBase;
   const neckRadius: number = inputs.neckRadius;
@@ -185,20 +185,3 @@ function build(
   }
   return { success: true, value: { bones, hands } };
 }
-
-/**
- * ANSUR II joint-centre stature fractions, sexes averaged
- * (`docs/anatomy/skeleton.md`): the hip, for the trunk column. The leg's own
- * joints come from `AutoMovieHumanLegBones`, which holds the knee's fraction.
- */
-const HIP: number = 0.518;
-
-/**
- * Mid-hip to cervicale as a fraction of stature, and de Leva's omphalion and
- * xiphion fractions of it.
- */
-const CERVICALE: number = 0.3425;
-
-const OMPHALION: number = 0.245;
-
-const XIPHION: number = 0.617;

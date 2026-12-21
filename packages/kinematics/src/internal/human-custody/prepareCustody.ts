@@ -26,10 +26,12 @@ import type { ICustodyAction } from "./ICustodyAction";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import type { IHold } from "./IHold";
 import { prepareGrasp } from "./prepareGrasp";
+import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
 import { prepareLaunchRelease } from "./prepareLaunchRelease";
 import { preparePlacement } from "./preparePlacement";
 import { publishHold } from "./publishHold";
+import { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
 export function prepareCustody(
   snapshot: IPerformanceSnapshot,
@@ -46,6 +48,7 @@ export function prepareCustody(
   const actions: IHumanAction[] = [...(timing.humans ?? [])].sort((a, b) => a.row.entry - b.row.entry);
   const custody: Reader.ICustody[] = [...initial];
   const arms: IArmTrack[] = [];
+  const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
   const goals: IGoalTrack[] = [];
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
@@ -53,7 +56,9 @@ export function prepareCustody(
   const held = new Map<string, IHold>();
   const history: IHold[] = [];
   const launched = new Set<string>();
-  const transfers = new Map<string, { prop: string; carrier: string; site: string; start: number; end: number }>();
+  const transfers = new Map<string, {
+    prop: string; carrier: string; site: string; start: number; end: number; giver: IHold;
+  }>();
   function mounted(prop: string): boolean {
     return transfers.has(prop) || custody.some((row) => row.prop === prop && row.bone === null);
   }
@@ -133,7 +138,7 @@ export function prepareCustody(
           custody.find((c) => c.prop === owner && c.bone === null && c.interval.end > time)?.carrier);
       }
       close(hold, time);
-      transfers.set(prop, { prop, carrier: to.entity, site: to.site, start: time, end: terminal });
+      transfers.set(prop, { prop, carrier: to.entity, site: to.site, start: time, end: terminal, giver: hold });
       return done;
     }
     if (part.type === "custodyLoose") {
@@ -156,7 +161,11 @@ export function prepareCustody(
             "The requested release disagrees with the held prop.");
         close(hold, time);
       } else if (transfer) {
-        if (transfer.start >= time || side ||
+        // The hand may open on the launcher after handing the projectile
+        // to its mount. It no longer carries the projectile independently.
+        if (transfer.start >= time ||
+            (side && (transfer.giver.performer !== performer ||
+              !transfer.giver.grips.some((grip) => grip.side === side))) ||
             (line?.type === "mouth" && (line.prop !== transfer.carrier || line.site !== transfer.site)))
           return motionFailure("motion.custody", "conflict", prop, "an entered launcher mount",
             "The release does not follow the declared transfer.");
@@ -197,11 +206,16 @@ export function prepareCustody(
           return motionFailure("motion.custody", "conflict", prop ?? null, "a free hand",
             "The hand already grips " + other.prop + ".");
       }
-      if (!item && prop && prop !== performer && take === false && timing.performers.includes(prop)) {
+      // A handle on another performer follows that body by default.
+      // Only staged props may transfer to the gripping hand.
+      if (!item && prop && prop !== performer && take !== true && timing.performers.includes(prop)) {
+        // The paired contact solver follows an articulated partner directly.
+        if (rigs.get(prop)?.human) return done;
         const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
           "No placement is available for the moving station.");
-        const grasp = prepareGrasp(context, part.props, undefined, at, custody, contacts, terminal);
+        const grasp = prepareGrasp(context, { ...part.props, take: false }, undefined, at, custody, contacts,
+          context.rowing?.hull === prop || context.handlebars?.id === prop ? row.interval.end : terminal);
         return grasp.success ? done : grasp;
       }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
@@ -371,7 +385,16 @@ export function prepareCustody(
         p.type === "custodyShare" || p.type === "custodyPlace" || p.type === "custodyTransfer" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || (p.type === "claim" && p.props.role === "grip")))
       continue;
-    const context: ICustodyAction = {
+    const support = parts.find((p) => p.type === "support");
+    const bearing = support?.props.contacts?.find((c) => c.effector.type === "held")?.effector;
+    const ride = parts.find((p) => p.type === "ride");
+    const seat = ride?.props.posture === "seat" && ride.props.feet ? ride.props.site : undefined;
+    const rowing = seat?.type === "site" && seat.entity && timing.entities?.some((item) =>
+      item.performer === seat.entity && item.clock.route?.rowing)
+      ? { hull: seat.entity, seat: seat.site } : undefined;
+    let context: ICustodyAction = {
+      rowing,
+      bearing: bearing?.type === "held" ? bearing.prop : undefined,
       row, arms, props, rigs, moving, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),
       resolve(target, entry, prop, owner, time) {
@@ -387,12 +410,29 @@ export function prepareCustody(
             return motionFailure("motion.custody", "reference", site ?? id,
               "an entered prop or fixed support frame", "The requested material frame is not available.");
           return { success: true, value: local ? Rigid.prepareCompose(root)(local) : root };
-        }, rigs);
+        }, rigs, props);
       },
     };
+    if (ride && !rowing) {
+      const bars = prepareHandlebars(context, parts);
+      if (bars) {
+        handlebars.set(row, bars);
+        context = { ...context, handlebars: bars };
+      }
+    }
+    const before: number = errors.length;
     for (const [index, part] of parts.entries()) {
       if (dressed?.has(part)) continue;
       const result = bind(context, part);
+      if (!result.success) for (const error of result.errors)
+        errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
+          "parts", index, "props", ...error.segments] });
+    }
+    if (errors.length === before) for (const [index, part] of parts.entries()) {
+      if (part.type !== "support") continue;
+      const bearings = part.props.contacts?.filter((c) => c.effector.type === "held");
+      if (!bearings?.length) continue;
+      const result = prepareHeldBearing(context, bearings, held);
       if (!result.success) for (const error of result.errors)
         errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
           "parts", index, "props", ...error.segments] });
@@ -432,6 +472,6 @@ export function prepareCustody(
     }
     return { success: true, value: null };
   }
-  return { success: true, value: { custody, arms, contacts, placed, goals,
+  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars,
     attach: transfers.size ? attach : undefined } };
 }

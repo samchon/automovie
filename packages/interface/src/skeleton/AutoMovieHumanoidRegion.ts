@@ -38,6 +38,8 @@ export type AutoMovieHumanoidRegion =
   | "ribsLeft"
   | "ribsRight"
   | "upperBack"
+  | "backLeft"
+  | "backRight"
   | "yoke"
   | "lowerBack"
   | "kidneyLeft"

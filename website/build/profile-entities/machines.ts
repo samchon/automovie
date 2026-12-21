@@ -1,4 +1,6 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { CANNON_DRILL } from "@automovie/gallery";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeStageRoundProp,
@@ -191,7 +193,7 @@ const stroke = { start: 0, from: 0, to: 60, rate: 30, acceleration: 20, jerk: 40
 
 /** Compile a model declaration once to read its resolved dimensions and mass. */
 function dimensionsOf(declaration: IAutoMovieModelDeclaration) {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
     const compiled = admitted(compiler.model.compile(declaration));
     return compiled.model.dimensions;
@@ -203,7 +205,7 @@ function dimensionsOf(declaration: IAutoMovieModelDeclaration) {
 /** Field-gun carriage recoil and wheel-rolling run-up back into battery. */
 function cannonRecoilStudy(): IProfileEntityPlan {
   const gun = AutoMovieArchetypeCannon.create(
-    { location: profileEntityLocation, id: "gun", kind: "fieldGun" },
+    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: CANNON_DRILL.recoil },
     7,
   );
   const round = AutoMovieArchetypeStageRoundProp.create({
@@ -220,18 +222,6 @@ function cannonRecoilStudy(): IProfileEntityPlan {
     mass: gunDims.mass!,
     shot: { mass: roundDims.mass!, speed: AutoMovieMotionCannon.MUZZLE_VELOCITIES.fieldGun },
   };
-  const first = compileMovement(
-    AutoMovieMotionCannon.recoil({
-      model: modelRef("gun", "model"),
-      placement: origin,
-      recoil: recoilInput,
-      elevation: { link: "elevation", value: 4 },
-    }),
-    [gun],
-  ).bodies[0]!;
-  const recoilEnd =
-    first.instants.find(({ name }) => name === "recoilEnd")?.time ?? first.end;
-  const runUpStart: number = recoilEnd + 0.5;
   return posed(
     AutoMovieMotionCannon.recoil({
       model: modelRef("gun", "model"),
@@ -239,8 +229,9 @@ function cannonRecoilStudy(): IProfileEntityPlan {
       recoil: recoilInput,
       elevation: { link: "elevation", value: 4 },
       runUp: {
-        start: runUpStart,
-        end: runUpStart + 2.0,
+        after: "recoilEnd",
+        start: 0.5,
+        end: 2.5,
         wheels: {
           links: ["leftSpin", "rightSpin"],
           diameter: gunDims.wheelDiameter!,
@@ -254,7 +245,7 @@ function cannonRecoilStudy(): IProfileEntityPlan {
 /** Bouncing 6-pdr round-shot trajectory launched from the field gun's muzzle. */
 function cannonShotStudy(): IProfileEntityPlan {
   const gun = AutoMovieArchetypeCannon.create(
-    { location: profileEntityLocation, id: "gun", kind: "fieldGun" },
+    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: CANNON_DRILL.recoil },
     7,
   );
   const round = AutoMovieArchetypeStageRoundProp.create({

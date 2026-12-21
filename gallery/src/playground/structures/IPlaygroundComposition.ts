@@ -219,11 +219,16 @@ export namespace IPlaygroundComposition {
   }
 
   /** Plain values for producer dimensions and nested equipment fittings. */
-  export type IObjectParameter = number | string | readonly number[] | IObjectParameters;
+  export type IObjectParameter =
+    | number
+    | string
+    | boolean
+    | readonly IObjectParameter[]
+    | IObjectParameters;
 
   /** Named values in a placed object's producer parameters. */
   export interface IObjectParameters {
-    [key: string]: IObjectParameter;
+    readonly [key: string]: IObjectParameter;
   }
 
   /** A film-time value in an articulation's own unit. */

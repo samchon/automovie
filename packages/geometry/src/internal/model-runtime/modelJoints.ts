@@ -6,6 +6,7 @@ import type {
 import { axis, compose } from "../rigid-transforms/transform";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { cross, length, normalize, subtract } from "../vectors/vector3";
+import type { ILineDrive } from "./ILineDrive";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import { bendIndex } from "./bendIndex";
@@ -24,6 +25,7 @@ export function modelJoints(
   affordances: IAutoMovieAffordance[];
   frames: Map<string, IAutoMovieTransform>;
   owners: Map<string, string>;
+  drives: Map<string, ILineDrive>;
 } {
   const owners: Map<string, string> = new Map();
   const inputs: Map<string, IAutoMovieModelJoint> = new Map();
@@ -87,8 +89,9 @@ export function modelJoints(
     }
   }
   for (const joint of input.joints) visit(joint.id);
-  if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances);
-  return { joints, affordances, owners, frames };
+  const drives: Map<string, ILineDrive> = new Map();
+  if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances, drives);
+  return { joints, affordances, owners, frames, drives };
 
   function visit(id: string): IAutoMovieTransform {
     const done = frames.get(id);

@@ -32,11 +32,20 @@ describe("AutoMovieMotionHumanTool", () => {
             side: "right",
             on: { type: "world", transform: { position: WORK, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
             count,
+            approach: 0.4,
+            recover: 0.4,
           });
           return playHumanOperand.compose({
             phases: clock,
             declare: () => [...wielded("hammer", "right"), operation],
-            before: (chain) => chain.play({ id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ lift: 0.1, prop: "hammer", handle: "grip", hand: "right", use: { tip: "face", line: "square" } }) }),
+            before: (chain) => chain.play({
+              id: "pickUp", location,
+              ...AutoMovieMotionHumanHandling.pickUp({
+                lift: 0.1, prop: "hammer", handle: "grip", hand: "right",
+                reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.3,
+                use: { tip: "face", line: "square" },
+              }),
+            }),
           });
         })(),
         promises: [
@@ -70,7 +79,13 @@ describe("AutoMovieMotionHumanTool", () => {
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", side), operation],
-          before: (chain) => chain.play({ id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ lift: 0.1, prop: "axe", handle: "grip", hand: side }) }),
+          before: (chain) => chain.play({
+            id: "pickUp", location,
+            ...AutoMovieMotionHumanHandling.pickUp({
+              lift: 0.1, prop: "axe", handle: "grip", hand: side,
+              reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.3,
+            }),
+          }),
         }),
         promises,
       };
@@ -96,7 +111,13 @@ describe("AutoMovieMotionHumanTool", () => {
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", "right"), operation],
-          before: (chain) => chain.play({ id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ lift: 0.1, prop: "axe", handle: "grip", hand: "right" }) }),
+          before: (chain) => chain.play({
+            id: "pickUp", location,
+            ...AutoMovieMotionHumanHandling.pickUp({
+              lift: 0.1, prop: "axe", handle: "grip", hand: "right",
+              reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.3,
+            }),
+          }),
         }),
         promises: [{ type: "contact", part: "rightHand", kind: "grip", with: "axe", open: true, during: { type: "at", instants: [own("contact1")] } }, ...promises],
       };

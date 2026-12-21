@@ -22,8 +22,8 @@ import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMo
 import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
-/** The rims of the crosse's head, scoop to throat. */
-const RIMS: string[] = Array.from({ length: 12 }, (_, i: number): string => `rim-${i}`);
+/** The rim of the crosse's head, scoop to throat. */
+const RIMS: string[] = ["rim"];
 
 /** The implements a player carries, wears or swings: a flag, crosse, lariat, mallet and baton. */
 export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -71,7 +71,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-lariat": {
-    create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2 }, 2),
+    create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2, turns: 3 }, 2),
     promises: [
       {
         name: "the hondo knot sits at the loop's far side",

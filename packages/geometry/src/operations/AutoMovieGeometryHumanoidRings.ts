@@ -20,6 +20,8 @@ export namespace AutoMovieGeometryHumanoidRings {
    * Select a distal hallux with the same inputs and its foot's measured
    * heel. The heel-to-tip direction sets the horizontal section axis.
    *
+   * Select `head` with head and neck. Supply crown and jaw tips to retain
+   * the drawing's vault and pitched jaw.
    * Select `chest` with the chest, neck, head and both upper arms. Supply
    * measured chest breadth and depth in metres. The section lies at the
    * chest pivot height unless a separate height was measured.

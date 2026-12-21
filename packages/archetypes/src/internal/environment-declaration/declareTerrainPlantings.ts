@@ -27,8 +27,10 @@ export function declareTerrainPlantings(
   return [
     ...Object.entries(trees ?? {}).map(
       ([id, { center, radius, count, scale }]): IAutoMovieEnvironmentPlanting => {
+        const planting: string = `trees/${id}`;
         // Disks stay alike and unturned, as issue 4063 decided.
         const oak: IAutoMovieEnvironmentSpecies = declareSpecies(
+          planting,
           "whiteOak",
           1,
           scale ?? 1,
@@ -36,7 +38,7 @@ export function declareTerrainPlantings(
           location, seed,
         );
         return {
-          id: `trees/${id}`,
+          id: planting,
           area: { type: "disk", center, radius },
           count,
           species: [oak],
@@ -45,9 +47,10 @@ export function declareTerrainPlantings(
     ),
     ...Object.entries(woods ?? {}).map(
       ([id, wood]): IAutoMovieEnvironmentPlanting => {
+        const planting: string = `woods/${id}`;
         const weights = wood.species ?? { whiteOak: 1 };
         return {
-          id: `woods/${id}`,
+          id: planting,
           area: { type: "polygon", vertices: wood.outline },
           spacing: wood.spacing,
           ...(wood.count === undefined ? {} : { count: wood.count }),
@@ -61,6 +64,7 @@ export function declareTerrainPlantings(
               ? []
               : [
                   declareSpecies(
+                    planting,
                     kind,
                     weight,
                     wood.scale ?? 1,
@@ -85,6 +89,7 @@ export function declareTerrainPlantings(
  * varied stands as its model stands.
  */
 function declareSpecies(
+  planting: string,
   kind: AutoMovieArchetypeTree.Kind,
   weight: number,
   scale: number,
@@ -94,7 +99,7 @@ function declareSpecies(
 ): IAutoMovieEnvironmentSpecies {
   const species: IAutoMovieEnvironmentSpecies = {
     id: kind,
-    model: createTreeArchetype({ kind, location, id: kind }, seed),
+    model: createTreeArchetype({ kind, location, id: `${planting}/${kind}` }, seed),
     weight,
     trunk: { dimension: "dbh" },
     scale,

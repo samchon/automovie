@@ -11,12 +11,13 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { handPreset } from "./handPreset";
 import { digitChains } from "./digitChains";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 
-type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" }>;
+type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" }>;
 type Track = NonNullable<ReturnType<typeof poseKeys>>;
 type Key = IAutoMovieMotionHumanPartPoseKeys.IKey<string>;
 type Digit = Pose["digit"];
@@ -49,17 +50,28 @@ export function prepareHandKeys(
         "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
   }
+  if (part.type === "reachArm") {
+    const { shape, stages, back } = part.props;
+    const stage = stages[0];
+    if ((shape !== "point" && shape !== "fist") || stages.length !== 1 || stage?.type !== "goal")
+      return motionFailure("motion.hand", "service", shape ?? null, "a single pointing or fist goal",
+        "The hand shape needs a different digit track.", ["shape"]);
+    const pose = handPreset(chain, shape);
+    const release = stage.end ?? back ?? "end";
+    const keys = start === stage.start ? [] : [key(start, {}, true)];
+    keys.push(key(stage.start, pose, true));
+    if (stage.start !== release) keys.push(key(release, pose, true));
+    if (back && back !== release) keys.push(key(back, {}, true));
+    return bind(keys, Object.values(chain).flat());
+  }
   if (part.type === "handShape") {
     const { shape, curl = 0, end } = part.props;
-    if (shape !== "flat") return motionFailure("motion.hand", "service", shape,
-      "a shape with calibrated angles or explicit digit poses",
-      "This named shape has no bound clinical joint angles.", ["shape"]);
-    // Canonical Human Neutral-0 extends the fingers in the palm plane and
-    // continues the thumb along its metacarpal (humanCanonicalBodyPrepare).
-    const selected: Bone[] = Object.values(chain).flat();
-    const flat: Joints = {};
-    for (const bone of selected) flat[bone] = [curl, 0, 0];
-    return bind([key(start, flat, true), key(end ?? "end", end === undefined ? flat : {}, true)], selected);
+    if (!["point", "fist", "relaxed", "flat", "bridge"].includes(shape))
+      return motionFailure("motion.hand", "service", shape, "a named hand shape",
+        "This named shape has no bound clinical joint angles.", ["shape"]);
+    const pose = handPreset(chain, shape, curl);
+    return bind([key(start, pose, true), key(end ?? "end", end === undefined ? pose : {}, true)],
+      Object.values(chain).flat());
   }
 
   const { keys, back } = part.props;

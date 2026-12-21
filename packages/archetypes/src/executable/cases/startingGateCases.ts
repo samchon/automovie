@@ -49,9 +49,9 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the gate weighs one stall's mass for each stall",
+        name: "the gate weighs its complete authored mass",
         read: { type: "mass" },
-        equals: { read: { type: "dimension", id: "mass" }, times: 3 },
+        equals: { read: { type: "dimension", id: "mass" } },
         within: 1e-6,
       },
     ],

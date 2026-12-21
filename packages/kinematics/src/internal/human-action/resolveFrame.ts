@@ -65,7 +65,9 @@ export function resolveFrame(
   target: Target,
   locate: (id: string, name?: string) => Result,
   rigs?: Rigs,
-  props?: IRetainedProps,
+  props?: Partial<IRetainedProps> & {
+    depthAt?: (id: string, site: string) => number | undefined;
+  },
   against?: (target: Extract<Target, { type: "against" }>) => Result,
 ): Result {
   switch (target.type) {
@@ -89,22 +91,82 @@ export function resolveFrame(
         position: at.value.position, rotation: Rotation.aimPlane(up, forward, direction, guide, 0),
       } };
     }
-    case "between":
+    case "between": {
+      const { share = 0.5, axes = "a" } = target;
+      if (!(share >= 0 && share <= 1)) return motionFailure("motion.frame", "range", share,
+        "a share in [0,1]", "The point lies outside the declared segment.");
+      const a = resolveFrame(actor, target.a, locate, rigs, props, against);
+      if (!a.success) return a;
+      const b = resolveFrame(actor, target.b, locate, rigs, props, against);
+      if (!b.success) return b;
+      let rotation = axes === "world" ? Q.identity() : axes === "b" ? b.value.rotation : a.value.rotation;
+      if (axes === "root") {
+        const line = Q.rotateVector(actor.root.rotation, forward);
+        if (!(Math.hypot(line.x, line.z) > 0)) return motionFailure("motion.frame", "range", actor.id,
+          "a horizontal heading", "The performer has no heading on the floor.");
+        rotation = yaw(V.heading(line));
+      }
+      return { success: true, value: {
+        position: V.prepareLerp(a.value.position, b.value.position)(share), rotation: { ...rotation },
+      } };
+    }
+    case "place": {
+      if (target.name !== "shoulder" || !target.side || (target.entity && target.entity !== actor.id)) break;
+      const position = joint(actor, `${target.side}UpperArm`);
+      const chest = actor.bones?.[Index.chest];
+      if (!position || !chest) return motionFailure("motion.frame", "reference", actor.id,
+        "the shoulder and chest", "The trunk-relative shoulder has no displayed frame.");
+      return { success: true, value: { position, rotation: Q.multiply(actor.root.rotation, chest.worldRotation) } };
+    }
     case "held":
     case "kept":
     case "meeting":
     case "mirror":
-    case "place":
     case "ring":
     case "scattered":
     case "segment":
     case "station":
     case "string":
     case "surface":
-    case "surfacePatch":
-    case "turn":
-    case "within":
     case "worn": break;
+    case "surfacePatch": {
+      const { of, placement } = target;
+      if (!("type" in of) || of.type !== "site" || placement.type !== "depth") break;
+      const id = of.entity ?? actor.id;
+      const depth = props?.depthAt?.(id, of.site) ??
+        props?.participants?.get(id)?.affordances?.find((item) => item.id === of.site)?.depth;
+      if (!(depth && depth > 0 && Number.isFinite(depth) && placement.share >= 0 && placement.share <= 1))
+        return motionFailure("motion.frame", "range", of.site, "a bounded surface and depth share",
+          "The patch needs a positive measured depth and a share between its edges.");
+      const centre = resolveFrame(actor, of, locate, rigs, props, against);
+      if (!centre.success) return centre;
+      const from = resolveFrame(actor, placement.from, locate, rigs, props, against);
+      if (!from.success) return from;
+      const { position, rotation } = centre.value;
+      const axis = Q.rotateVector(rotation, forward);
+      const toward = V.dot(axis, V.subtract(from.value.position, position));
+      if (!toward && placement.share !== 0.5)
+        return motionFailure("motion.frame", "range", of.site, "a distinct near edge",
+          "The entry lies midway between the two edges.");
+      return { success: true, value: {
+        position: V.addScaled(position, axis, Math.sign(toward) * (0.5 - placement.share) * depth), rotation,
+      } };
+    }
+    case "within": {
+      const { of } = target;
+      const socket = resolveFrame(actor, of, locate, rigs, props, against);
+      if (!socket.success) return socket;
+      const depth = target.depth ?? (of.type === "site"
+        ? props?.participants?.get(of.entity ?? actor.id)?.affordances?.find((site) => site.id === of.site)?.depth
+        : undefined);
+      if (depth === undefined || !(depth > 0 && Number.isFinite(depth)))
+        return motionFailure("motion.frame", depth === undefined ? "reference" : "range", depth ?? null,
+          "a positive socket depth in metres", "The insertion has no measured depth.", ["depth"]);
+      return { success: true, value: {
+        position: Rigid.preparePoint(socket.value)({ x: 0, y: -depth, z: 0 }),
+        rotation: socket.value.rotation,
+      } };
+    }
     case "against":
       if (against) return against(target);
       break;
@@ -187,6 +249,33 @@ export function resolveFrame(
       if (![...Object.values(position), ...Object.values(rotation)].every(Number.isFinite))
         return motionFailure("motion.frame", "range", actor.id, "a finite transform",
           "The requested frame exceeds the available numeric range.");
+      return { success: true, value: { position, rotation } };
+    }
+    case "turn": {
+      const from = resolveFrame(actor, target.from, locate, rigs, props, against);
+      if (!from.success) return from;
+      // A world offset from the same pivot needs no second site lookup.
+      let axis: Vector;
+      if (target.to.type === "offset" && target.to.of === target.from && target.to.axes === "world")
+        axis = V.subtract(V.add(from.value.position, target.to.transform.position), from.value.position);
+      else {
+        const to = resolveFrame(actor, target.to, locate, rigs, props, against);
+        if (!to.success) return to;
+        axis = V.subtract(to.value.position, from.value.position);
+      }
+      const length = V.length(axis);
+      if (!(length > 0 && Number.isFinite(length) && Number.isFinite(target.degrees)))
+        return motionFailure("motion.frame", "range", actor.id, "a finite turn about a nonzero axis",
+          "The pivot line or angle cannot define a rotation.");
+      const base = target.of === target.from ? from : resolveFrame(actor, target.of, locate, rigs, props, against);
+      if (!base.success || target.degrees === 0) return base;
+      const turn = Q.prepareAxisAngle(axis)(target.degrees);
+      const origin = from.value.position;
+      const position = V.add(origin, Q.rotateVector(turn, V.subtract(base.value.position, origin)));
+      const rotation = Q.multiply(turn, base.value.rotation);
+      if (!Number.isFinite(V.length(position)) || !Object.values(rotation).every(Number.isFinite))
+        return motionFailure("motion.frame", "range", actor.id, "a finite turned frame",
+          "The pivoted frame exceeds the available numeric range.");
       return { success: true, value: { position, rotation } };
     }
     case "offset": {

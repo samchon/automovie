@@ -116,6 +116,26 @@ test("a metre from rest in one second at constant acceleration reaches two m/s a
   assert.ok(vclose(result.value.locators[0]!.point!.velocity, { ...zero, y: -2 }, precision));
 });
 
+test("a short staged follow brakes from impact speed without passing the turn", () => {
+  const strike = blow({ follow: 0.25, throughTime: "turn", braking: "rational" });
+  const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const h = 2 ** -20;
+  const distance = (t: number) => -read(track, 2 + t).point.y - 1;
+  assert.ok(Math.abs(distance(h) / h - 2) < 16 * h);
+  assert.ok(Math.abs((distance(1) - distance(1 - h)) / h) < h);
+  assert.ok(nclose(distance(0.5), 0.24, precision));
+  assert.equal(distance(1), 0.25);
+  assert.equal(distance(0), 0);
+  let previous = 0;
+  for (let i = 1; i <= 64; ++i) {
+    const next = distance(i / 64);
+    assert.ok(previous < next && next <= 0.25);
+    previous = next;
+  }
+});
+
 test("a thrust aims the measured point and keeps the same grip after the authored stop", () => {
   const ctx: IGoalContext = context();
   const grip: Reader.ICustody = ctx.custody![0]!;
@@ -223,6 +243,29 @@ test("cutting one repeated thrust before impact preserves the tool and withholds
   assert.ok(a?.tool && !a.taken && !a.struck && a.contact === undefined);
   assert.ok(b?.taken && b.row === next && nclose(b.contact!, 3, precision));
   assert.equal(result.value.arms[0]!.at({ filmSecond: 2 }, actor()).value, null);
+});
+
+test("an unreachable hand landing refuses before playback and includes its measured reach", () => {
+  const actorAt = actor();
+  const bones = [...actorAt.bones!];
+  bones[Index.rightLowerArm] = { ...bones[Index.rightLowerArm]!, worldPosition: { ...up, y: 0.5 } };
+  bones[Index.rightUpperArm] = { ...bones[Index.rightLowerArm]!, bone: "rightUpperArm", worldPosition: up };
+  const ctx: IGoalContext = { ...context(), base: () => ({ ...actorAt, bones }) };
+  const result = prepareStrike(snapshot({ row, parts: [blow()] }), ctx);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]?.segments.at(-1), "elbow");
+  assert.equal(result.errors[0]?.value, 2);
+  const exact = blow({ target: { type: "world", transform: origin } });
+  assert.ok(prepareStrike(snapshot({ row, parts: [exact] }), ctx).success);
+});
+
+test("a knee cannot extend against an unplaced shadow opponent", () => {
+  const knee = blow({ limb: "rightLeg", effector: { type: "knee", side: "right" },
+    target: { type: "surfacePatch", of: { kind: "none" }, placement: { type: "offset", up: 0, out: 0 } },
+    outcome: { type: "extend" } });
+  const result = prepareStrike(snapshot({ row, parts: [knee] }), context());
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]?.segments.at(-1), "at");
 });
 
 test("incomplete clocks, ambiguous grips and permission without a stopped held landing refuse", () => {

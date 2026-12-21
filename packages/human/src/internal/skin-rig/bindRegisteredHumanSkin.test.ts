@@ -50,6 +50,7 @@ test("a rotated T station carries the same point through a limb and its twist he
   };
   const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(skeleton, [line], "arm");
   const origin: IAutoMovieVector3 = { x: 3, y: 2, z: -1 };
+  assert.deepEqual(rig.skeleton.bones[0]!.rest.translation, origin);
   const entries: IAutoMovieModelProducts.IBindJoint[] = registeredSkinJoints(rig, {
     restBones: [{
       bone: "leftUpperArm", worldPosition: origin,

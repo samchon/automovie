@@ -7,6 +7,7 @@ import { prepareCrankSliderTravel } from "../articulated-rig/prepareCrankSliderT
 import { axis } from "../rigid-transforms/transform";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { dot, subtract } from "../vectors/vector3";
+import type { ILineDrive } from "./ILineDrive";
 import { lineTransmission } from "./lineTransmission";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
@@ -15,7 +16,7 @@ import type { placeModel } from "./placeModel";
 export function mechanismRows(
   spec: Exclude<IAutoMovieModelCoupling, IAutoMovieAffordanceCoupling>,
   leader: IAutoMovieAffordance, follower: IAutoMovieAffordance, layout: ReturnType<typeof placeModel>,
-  owners: ReadonlyMap<string, string>,
+  owners: ReadonlyMap<string, string>, drives: Map<string, ILineDrive>,
 ): IAutoMovieAffordanceCoupling.IPoint[] {
   const { anchor } = layout;
   const direction = axis(leader.frame, "x");
@@ -92,8 +93,11 @@ export function mechanismRows(
       if (!line || leader.reverse || !leader.travel || !(line.radius > 0))
         throw new RangeError(`Missing line or incompatible stroke at ${spec.line}`);
       const tips = [line.from, line.to];
-      return lineTransmission(hinge, subtract(end(follower.id), pivot), subtract(end(leader.id), pivot),
+      const { rows, drive } = lineTransmission(hinge, subtract(end(follower.id), pivot), subtract(end(leader.id), pivot),
         direction, leader.travel, line.radius, line.length);
+      // The reversible table must remain its own inverse in both directions.
+      if (!spec.reversible) drives.set(follower.id, drive);
+      return rows;
 
       function end(id: string): IAutoMovieVector3 {
         const at = tips.find((e: IAutoMovieModelLine.IEnd) => owners.get(modelPartName(e.part)!) === id);

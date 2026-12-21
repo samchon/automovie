@@ -1,0 +1,116 @@
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieCompilerFinding,
+  IAutoMovieMotionHumanBearing as Bearing,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import { digitChains } from "../human-hand/digitChains";
+import { handPreset } from "../human-hand/handPreset";
+import { prepareStanceJoints } from "../human-stance/prepareStanceJoints";
+import { motionFailure } from "../motion/motionFailure";
+import { type IRig, rigSite } from "../performance/retainedRigs";
+import { prepareBearingClearance } from "./prepareBearingClearance";
+
+interface IBody {
+  rig: IRig;
+  pose: IAutoMoviePose;
+  bones: IAutoMovieResolvedBones;
+  root: Frame;
+}
+
+const up = { x: 0, y: 1, z: 0 };
+const tolerance = Film.FILM_REFINEMENT;
+const lever = tolerance / (2 * Math.sin(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD / 2));
+
+/** Preserve both feet, the authored leg pose and the exact torso anchor throughout correction. */
+export function alignBearing(
+  bearer: IBody, borne: IBody, key: Bearing.ICoupleKey,
+): IAutoMovieResult<{ bearer: IBody; borne: IBody }, IAutoMovieCompilerFinding, null> {
+  const fail = (error: string | number, why: string) => motionFailure("motion.bearPerson", "contact", error,
+    "opposing material contacts without body overlap", why);
+  const first = bearer.rig.segments ?? bearer.rig.profile;
+  const second = borne.rig.segments ?? borne.rig.profile;
+  if (!first || !second) return { success: true, value: { bearer, borne } };
+  const clear = prepareBearingClearance(first, second)();
+  const pins: { owner: number; palm: string; region: string }[] = [];
+  function model(body: IBody, owner: number) {
+    const selected = new Set<Bone>(["spine", "chest", "neck", "head"]);
+    const joints = new Map(body.pose.joints.map((j) => [j.bone, j]));
+    for (const [i, side] of (["left", "right"] as const).entries()) {
+      const grip = key.holds[i]?.grips;
+      const region = owner ? key.clings[i] : grip?.type === "borne" ? grip.region : undefined;
+      if (!region) continue;
+      pins.push({ owner, palm: side === "left" ? "palmLeft" : "palmRight", region });
+      selected.add(`${side}Shoulder`).add(`${side}UpperArm`).add(`${side}LowerArm`).add(`${side}Hand`);
+      const open = handPreset(digitChains(side), "flat");
+      for (const bone of Object.keys(open) as Bone[]) {
+        if (!body.rig.parents.has(bone)) continue;
+        const thumb = bone === side + "ThumbMetacarpal" && body.rig.skeleton?.bones.find((b) => b.bone === bone);
+        if (thumb) selected.add(bone);
+        const limit = thumb && Rom.readJointRomConstraint(bone, thumb.constraint)?.flexion?.min;
+        joints.set(bone, { bone, flexion: limit || 0, abduction: 0, twist: 0 });
+      }
+    }
+    return prepareStanceJoints({ rig: body.rig, joints: [...joints.values()] }, selected);
+  }
+  const models = [model(bearer, 0), model(borne, 1)];
+  const split = models[0]!.middle.length - 2;
+  const initial = models.flatMap((m) => m.angles(0, 0, {}, false).slice(2));
+  function values(x: readonly number[], index: number) {
+    return [0, 0, ...x.slice(index ? split : 0, index ? x.length : split)];
+  }
+  const project = (x: readonly number[]) => models.flatMap((m, i) => m.project(values(x, i)).slice(2));
+  function evaluate(x: readonly number[]) {
+    const pair = [bearer, borne].map((body, i) => {
+      const m = models[i]!;
+      const joints = m.unpack(values(x, i));
+      return { ...body, bones: m.resolve(joints), joints };
+    });
+    const a = pair[0]!, b = pair[1]!;
+    const anchor = Rigid.preparePoint(a.root)(rigSite(a.rig, a.bones, key.on!)!.position);
+    const offset = rigSite(b.rig, b.bones, key.rests!)!.position;
+    b.root = { rotation: b.root.rotation, position: V.subtract(anchor, Q.rotateVector(b.root.rotation, offset)) };
+    const primary: number[] = [];
+    for (const pin of pins) {
+      const owner = pair[pin.owner]!, other = pair[1 - pin.owner]!;
+      const p = Rigid.prepareCompose(owner.root)(rigSite(owner.rig, owner.bones, pin.palm)!);
+      const q = Rigid.prepareCompose(other.root)(rigSite(other.rig, other.bones, pin.region)!);
+      const delta = V.subtract(p.position, q.position);
+      const angle = V.scale(V.add(Q.rotateVector(p.rotation, up), Q.rotateVector(q.rotation, up)), lever);
+      primary.push(delta.x, delta.y, delta.z, angle.x, angle.y, angle.z);
+    }
+    for (const residual of clear.active) primary.push(residual(pair));
+    return { pair, primary, secondary: [] };
+  }
+  const descend = K.prepareDescendDigitTasks(initial.length, project, Rom.ROM_TOLERANCE);
+  let x = initial;
+  for (;;) {
+    const { pair, primary } = evaluate(x);
+    const collision = clear.inspect(pair);
+    if (!collision) return fail("geometry", "A collision carrier could not be placed.");
+    if (!collision.added) {
+      if (collision.depth > Film.FILM_SELF)
+        return fail(collision.depth, "The held bodies overlap at " + collision.where + ".");
+      if (!(Math.hypot(...primary) <= tolerance) || !models.every((m, i) => m.valid(pair[i]!.joints)))
+        return fail(Math.hypot(...primary), "The grip cannot clear the body within the available joint ranges.");
+      for (const [i, body] of pair.entries())
+        body.pose = { ...body.pose, joints: [...models[i]!.fixed, ...body.joints] };
+      return { success: true, value: { bearer: pair[0]!, borne: pair[1]! } };
+    }
+    if (!x.length) return fail(collision.depth, "The measured bodies cannot clear one another.");
+    x = descend({ start: x, read: evaluate, stopAtTolerance: true, tolerance: () => tolerance / 2,
+      maxIterations: 50, skipFinalJacobian: true }).values;
+  }
+}

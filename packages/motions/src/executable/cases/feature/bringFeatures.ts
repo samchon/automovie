@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 
 import type {
@@ -11,7 +12,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { needleBench } from "./needleBench";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -24,7 +24,13 @@ export function bringFeatures(input?: {
 }): readonly IMotionFeatureCase[] {
   const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function prepare() {
-    const { model, lift } = need(input, "Both needles need a model and a pickup lift for each hand.");
+    const { model, lift } = input ?? {
+      model: AutoMovieArchetypeCraftTool.create({
+        location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 27, column: 11 },
+        kind: "knittingNeedle",
+      }),
+      lift: { left: 0.08, right: 0.08 },
+    };
     const { elbow, needle } = needleBench(model);
     const tip = needleBench.tip(model);
     const crossing = { x: 0, y: elbow, z: 0.5 };
@@ -74,6 +80,10 @@ export function bringFeatures(input?: {
       handle: "grip",
       hand,
       lift: resolve().lift[hand],
+      reach: 0.45,
+      gripClosed: 0.12,
+      liftOff: 0.2,
+      lifted: 0.35,
       use: { tip: "tip", line: "forearm" as const },
     }),
   });
@@ -101,6 +111,7 @@ export function bringFeatures(input?: {
                 right: present("tool", resolve().opened, turn(45)),
               },
               width: 0,
+              approach: 0.45,
               hold: 0.5,
             }),
           });

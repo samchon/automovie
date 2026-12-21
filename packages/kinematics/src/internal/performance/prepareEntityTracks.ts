@@ -9,6 +9,8 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { bindEntity } from "../movement/bindEntity";
+import { movementEntity } from "../movement/movementEntity";
+import { solveMovement } from "../movement/solveMovement";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 
 export function prepareEntityTracks(
@@ -26,10 +28,21 @@ export function prepareEntityTracks(
       return motionFailure("motion.movement", "conflict", action,
         "one root controller", "An entity and another action write the same root.");
     const ref = clock.source.model;
+    if (clock.source.type === "vehicle" && clock.source.guide.type === "leader") {
+      const result = solveMovement(request, { root: action, path: [action], iterations: [] }, clock.source);
+      if (!result.value.success) {
+        const error = result.value.errors[0]!;
+        return motionFailure("motion.tow", "parameter", action, error.expected, error.reason);
+      }
+      const body = result.value.value.bodies.at(-1)!;
+      movements.push({ body, stop, action });
+      entry = body.root!(stop);
+      continue;
+    }
     let entity: IAutoMovieEntity | null = null;
     let inputs: Parameters<typeof bindEntity>[3];
     if (ref && (clock.source.type !== "entity" || clock.channels.length)) {
-      const model = request.model.product({ target: ref.target, id: ref.id, scope: ref.scope }, { type: "entity" });
+      const model = movementEntity(request, { target: ref.target, id: ref.id, scope: ref.scope });
       if (!model.success) return model;
       entity = model.value;
       if (clock.source.type === "vehicle") {

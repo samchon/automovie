@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { garmentWearerOwners } from "./garmentWearerOwners";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
@@ -30,13 +31,7 @@ export function garmentWearer(
     positions.length !== skin.coordinates.length
   )
     return refuseGarmentWearer("bodyMesh", positions.length, "Expected an indexed skin with source coordinates.");
-  // A wrist or digit can cross the waist plane without belonging to the torso.
-  // Paired lofts carry an anatomical side instead of a reflected chart.
-  // Keep the transition charts continuous across the seat and leg roots.
-  const allowed: boolean[] = skin.owners.map((name: string): boolean =>
-    /^(?:trunk|(?:band\.)?(?:leg|breast)|root\.arm)(?:\.mirror)?$/u.test(name) ||
-    /^(?:leg|gluteal|breast)\.(?:left|right)$/u.test(name) ||
-    /^blend\.(?:leg|gluteal|breast)\.(?:left|right)\.(?:trunk|leg\.(?:left|right))$/u.test(name));
+  const allowed = garmentWearerOwners(skin.owners);
   function joints(
     bones: readonly IAutoMovieResolvedBone[],
   ): IAutoMovieGarmentWearer["joints"] {
@@ -49,7 +44,8 @@ export function garmentWearer(
   const landmarks: IAutoMovieGarmentWearer["joints"] = joints(skin.restBones);
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
   const hips = skin.restBones.find(({ bone }) => bone === "hips");
-  const chest = skin.restBones.find(({ bone }) => bone === "upperChest");
+  const chest = skin.restBones.find(({ bone }) => bone === "upperChest") ??
+    skin.restBones.find(({ bone }) => bone === "chest");
   // Native prepared skin is +X anterior and +Z anatomical right. An
   // imported reflection cannot be repaired by rotating a lateral line.
   if (!hips || !chest || !left || !right || !(left.z < right.z) ||
@@ -80,7 +76,7 @@ export function garmentWearer(
         return refuseGarmentWearer("positions", posed.length, "Invalid posed vertex field.");
       const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
       const pelvis = bones.find(({ bone }) => bone === "hips");
-      const thorax = bones.find(({ bone }) => bone === "upperChest");
+      const thorax = bones.find(({ bone }) => bone === chest.bone);
       if (!pelvis || !thorax)
         return refuseGarmentWearer("poseRevision", revision, "Missing posed segment frames.");
       return {success: true,value: {...neutral,positions: posed,joints: joints(bones),orientation: {

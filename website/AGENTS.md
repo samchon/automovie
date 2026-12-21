@@ -47,7 +47,7 @@ In a second PowerShell session in `website/`, run `pnpm run shots --full --scrol
 
 From the repository root, run `node --experimental-strip-types website/build/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
 
-Compare timings and read scene checks only from runs without `--work` and `--explain`. Either flag adds observer cost to the timings and skips the check. A completed gallery take reports a `digest` of its baked bytes. Before comparing its timings across revisions, confirm that the digests match.
+Compare timings and read scene checks only from runs without `--work`. The flag adds observer cost to the timings and skips the check. A completed gallery take reports a `digest` of its baked bytes. Before comparing its timings across revisions, confirm that the digests match.
 
 Read `status` and `check` separately. `status` leaves out the check verdict, so a `measured` take can still fail its check. An `unread` verdict means that no check reads the take, so its motion is unverified.
 

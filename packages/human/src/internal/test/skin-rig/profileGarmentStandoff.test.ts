@@ -1,0 +1,32 @@
+import type { IAutoMovieGarmentWearer } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { profileGarmentStandoff } from "./profileGarmentStandoff";
+
+test("separate an obstructed normal from a missed panel and a distant panel", () => {
+  const sheet = (z: number) => [0, 0, z, 1, 0, z, 0, 1, z];
+  const read = (gap: number, depth?: number) => {
+    const wearer: IAutoMovieGarmentWearer = {
+      positions: [...sheet(0), ...sheet(gap)], indices: [0, 1, 2, 3, 5, 4],
+      accepts: (i) => i < 3,
+      joints: {
+        leftUpperLeg: { x: 1, y: 0, z: 0 }, rightUpperLeg: { x: -1, y: 0, z: 0 },
+        leftUpperArm: { x: 1, y: 1, z: 0 }, rightUpperArm: { x: -1, y: 1, z: 0 },
+      },
+    };
+    const layers = depth === undefined ? [] : [{ name: "panel", indices: [0, 1, 2], positions: sheet(depth) }];
+    return JSON.parse(profileGarmentStandoff(wearer, layers, {
+      standoff: { minimum: 0.0005, maximum: 0.005 },
+      regions: [{ name: "front", by: ["panel"], parts: [{
+        frame: { axis: "hips", unit: "hips", midline: "torso" },
+        bounds: [{ type: "above", height: { torso: 0 } }],
+      }] }],
+    }, 0.002));
+  };
+  assert.deepEqual(read(0.0035).witness, [0, 1]);
+  assert.equal(read(0.02).blocked, 0);
+  assert.equal(read(0.02).missed, 1);
+  assert.equal(read(0.02, 0.008).far, 1);
+  assert.equal(read(0.02, 0.004).within, 1);
+});

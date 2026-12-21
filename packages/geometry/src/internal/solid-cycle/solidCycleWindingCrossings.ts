@@ -16,7 +16,12 @@ export function* solidCycleWindingCrossings(
   const n: number = cycle.chart.length;
   const ends: Float64Array | undefined = prepared?.ends;
   if (ends !== undefined && p > 0) {
-    for (let k: number = 0; k < ends.length; k += 6) {
+    const bins = v >= -p && v <= p ? prepared?.candidates : undefined;
+    const bin: number = bins ? bins.bucket(v) : 0;
+    const first: number = bins ? bins.starts[bin]! : 0;
+    const last: number = bins ? bins.starts[bin + 1]! : n;
+    for (let i: number = first; i < last; ++i) {
+      const k: number = bins ? bins.offsets[i]! : i * 6;
       const image: number = -Math.round((ends[k + 3]! - v) / p);
       const translation: number = image * p;
       const av: number = ends[k]! + translation;

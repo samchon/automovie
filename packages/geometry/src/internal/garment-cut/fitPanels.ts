@@ -54,7 +54,7 @@ export function fitPanels(
       cache.clear();
     }
     if (!residuals(step).every((n: number): boolean => Math.abs(n) <= 2e-12))
-      throw new RangeError(`Cannot fit ${names.join(", ")}`);
+      throw new RangeError(`Cannot fit ${names.join(", ")}: residuals ${residuals(step).join(", ")} m`);
   }
   for (const unknown of garment.unknowns ?? []) {
     const value: number = values.get(unknown.id)!;
