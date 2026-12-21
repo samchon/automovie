@@ -254,21 +254,29 @@ export namespace TakeCompute {
     });
     const settle = (value: IRefusedTake): Recorder => (): IRefusedTake => value;
     try {
-      const waterSetup = playgroundWaterLaw.oceans(composition, compiler);
-      warnings.push(...(waterSetup.warnings ?? []));
-      if (!waterSetup.success) {
-        errors.push(...waterSetup.errors);
-        if (!preview) return settle(refuse(errors, warnings, replay()));
+      const prepOwned: boolean = compiler === undefined;
+      const prepCompiler: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
+      let oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>;
+      let result: ReturnType<typeof PlaygroundPerformance.prepare>;
+      try {
+        const waterSetup = playgroundWaterLaw.oceans(composition, prepCompiler);
+        warnings.push(...(waterSetup.warnings ?? []));
+        if (!waterSetup.success) {
+          errors.push(...waterSetup.errors);
+          if (!preview) return settle(refuse(errors, warnings, replay()));
+        }
+        oceans = waterSetup.value;
+        result = PlaygroundPerformance.prepare(
+          composition,
+          oceans,
+          sample,
+          true,
+          demand,
+          prepCompiler,
+        );
+      } finally {
+        if (prepOwned) prepCompiler.close();
       }
-      const oceans = waterSetup.value;
-      const result = PlaygroundPerformance.prepare(
-        composition,
-        oceans,
-        sample,
-        true,
-        demand,
-        compiler,
-      );
       warnings.push(...(result.warnings ?? []));
       const preparationWarnings: number = warnings.length;
       if (!result.success) {
@@ -397,30 +405,37 @@ export namespace TakeCompute {
           if (!packed.success && waterTimes.length !== 0) waterTimes.length = count;
           const water: ITake.IWater[] = [];
           let ocean: number = 0;
-          for (const { law, object, surface } of oceans.values()) {
-            const model = ready.models.get(object.subject);
-            if (model === undefined) continue;
-            let preparedWater: PreparedWater | undefined = waterLaws[ocean];
-            if (preparedWater === undefined) {
-              const waterStart: number = timed ? performance.now() : 0;
-              preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface, model, compiler);
-              waterLaws[ocean] = preparedWater;
-              if (timed) prepared += performance.now() - waterStart;
+          let ownedWaterCompiler: AutoMovieCompiler | undefined;
+          try {
+            for (const { law, object, surface } of oceans.values()) {
+              const model = ready.models.get(object.subject);
+              if (model === undefined) continue;
+              let preparedWater: PreparedWater | undefined = waterLaws[ocean];
+              if (preparedWater === undefined) {
+                const waterStart: number = timed ? performance.now() : 0;
+                const waterSession: AutoMovieCompiler =
+                  compiler ?? (ownedWaterCompiler ??= new AutoMovieCompiler());
+                preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface, model, waterSession);
+                waterLaws[ocean] = preparedWater;
+                if (timed) prepared += performance.now() - waterStart;
+              }
+              ++ocean;
+              warned.push(...(preparedWater.warnings ?? []));
+              if (!preparedWater.success) {
+                found.push(...preparedWater.errors);
+                if (!preview) return refuse(found, warned, samples);
+              }
+              if (preparedWater.value === null) continue;
+              const sampledWater = preparedWater.value(waterTimes);
+              warned.push(...(sampledWater.warnings ?? []));
+              if (!sampledWater.success) {
+                found.push(...sampledWater.errors);
+                if (!preview) return refuse(found, warned, samples);
+              }
+              water.push(sampledWater.value);
             }
-            ++ocean;
-            warned.push(...(preparedWater.warnings ?? []));
-            if (!preparedWater.success) {
-              found.push(...preparedWater.errors);
-              if (!preview) return refuse(found, warned, samples);
-            }
-            if (preparedWater.value === null) continue;
-            const sampledWater = preparedWater.value(waterTimes);
-            warned.push(...(sampledWater.warnings ?? []));
-            if (!sampledWater.success) {
-              found.push(...sampledWater.errors);
-              if (!preview) return refuse(found, warned, samples);
-            }
-            water.push(sampledWater.value);
+          } finally {
+            ownedWaterCompiler?.close();
           }
           if (!preview && sampleErrors.length > 0) return refuse(found, warned, samples);
           const sampled: number = timed ? performance.now() : 0;
@@ -578,7 +593,18 @@ export namespace TakeCompute {
         }
         const frame: IAutoMovieRigidTransform =
           sampledPerformer !== undefined ? sampledPerformer.root : propAt(seconds);
-        let parts: SceneTrack.IPlacement[] = [];
+        const out: SceneTrack.IPlacement[] = [
+          {
+            bone: PROP,
+            position: { x: frame.position.x, y: frame.position.y, z: frame.position.z },
+            rotation: {
+              x: frame.rotation.x,
+              y: frame.rotation.y,
+              z: frame.rotation.z,
+              w: frame.rotation.w,
+            },
+          },
+        ];
         if (model !== null && moving.size !== 0) {
           const state: Record<string, number> =
             sampledPerformer !== undefined ? performerTravels(sampledPerformer) : propStateAt(seconds);
@@ -599,28 +625,19 @@ export namespace TakeCompute {
             }
             posed = sampled.value;
           }
-          parts = posed.parts
-            .filter((part: IAutoMovieModelPart): boolean =>
-              moving.has(part.id),
-            )
-            .map((part: IAutoMovieModelPart): SceneTrack.IPlacement => {
-              const transform: IAutoMovieModelPart["transform"] =
-                part.transform;
-              return {
-                bone: SceneTrack.PROP_PART + part.id,
-                position: transform?.translation ?? { x: 0, y: 0, z: 0 },
-                rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
-              };
+          const posedParts: readonly IAutoMovieModelPart[] = posed.parts;
+          for (let i: number = 0; i < posedParts.length; ++i) {
+            const part: IAutoMovieModelPart = posedParts[i]!;
+            if (!moving.has(part.id)) continue;
+            const transform: IAutoMovieModelPart["transform"] = part.transform;
+            out.push({
+              bone: SceneTrack.PROP_PART + part.id,
+              position: transform?.translation ?? { x: 0, y: 0, z: 0 },
+              rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
             });
+          }
         }
-        return [
-          {
-            bone: PROP,
-            position: { ...frame.position },
-            rotation: { ...frame.rotation },
-          },
-          ...parts,
-        ];
+        return out;
       };
     };
   }

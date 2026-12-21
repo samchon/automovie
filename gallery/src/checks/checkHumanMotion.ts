@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerMotion,
@@ -13,7 +14,7 @@ import { FILM_FPS } from "../takes/FILM_FPS";
 import { describeHumanVerdicts } from "../takes/package/describeHumanVerdicts";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
-import { canonicalBoneOf, storedFigureToWorld } from "./readStoredFigure";
+import { canonicalBoneOf } from "./readStoredFigure";
 
 /**
  * Hold every performer of every published take to the physical bounds that any
@@ -72,18 +73,25 @@ export namespace checkHumanMotion {
     return {
       read(seconds: number): readonly IAutoMovieCompilerMotion.IDisplayedSubject[] {
         track.seek(seconds);
-        return subjects.map(({ subject, slots }) => ({
-          subject,
-          bones: slots.map(({ bone, offset }): IAutoMovieCompilerMotion.IDisplayedBone => {
-            track.read(offset, frame);
-            const world = storedFigureToWorld(frame);
-            return {
-              bone,
-              position: world.position,
-              rotation: world.rotation,
+        const out: IAutoMovieCompilerMotion.IDisplayedSubject[] = new Array(subjects.length);
+        const pos = frame.position;
+        const rot = frame.rotation;
+        for (let s: number = 0; s < subjects.length; ++s) {
+          const { subject, slots } = subjects[s]!;
+          const bones: IAutoMovieCompilerMotion.IDisplayedBone[] = new Array(slots.length);
+          for (let b: number = 0; b < slots.length; ++b) {
+            const slot = slots[b]!;
+            track.read(slot.offset, frame);
+            // Undo Human's X/Z display reflection directly into the canonical world bone.
+            bones[b] = {
+              bone: slot.bone,
+              position: { x: pos.z, y: pos.y, z: pos.x },
+              rotation: { x: -rot.z, y: -rot.y, z: -rot.x, w: rot.w },
             };
-          }),
-        }));
+          }
+          out[s] = { subject, bones };
+        }
+        return out;
       },
     };
   }
@@ -99,36 +107,48 @@ export namespace checkHumanMotion {
     played: Pick<checkSceneTakes.IPlayed, "performance" | "baked"> &
       Partial<Pick<checkSceneTakes.IPlayed, "composition">>,
   ): void {
-    let live: IAutoMoviePerformanceReader = played.performance;
-    if (played.composition !== undefined) {
-      const people: string[] = played.composition.performers.map(({ subject }) => subject);
-      const prepared = PlaygroundPerformance.prepare(
-        played.composition,
-        undefined,
-        undefined,
-        false,
-        { keypoints: people, shapes: people, mass: people },
-      );
-      assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-      live = prepared.value.performance;
-    }
-    const decoded: IAutoMovieCompilerMotion.IDisplayedCast = displayedCast(played.baked);
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     const failures: string[] = [];
-    for (const [source, display] of [
-      ["performance", undefined],
-      ["decoded", decoded],
-    ] as const) {
-      const audited = readPerformance.humanVerdicts(live, 2 * FILM_FPS, undefined, display);
-      if (!audited.success) {
-        failures.push(...audited.errors.map(({ reason }) => `${source}: ${reason}`));
-        continue;
+    try {
+      let live: IAutoMoviePerformanceReader = played.performance;
+      if (played.composition !== undefined) {
+        const people: string[] = played.composition.performers.map(({ subject }) => subject);
+        const prepared = PlaygroundPerformance.prepare(
+          played.composition,
+          undefined,
+          undefined,
+          false,
+          { keypoints: people, shapes: people, mass: people },
+          compiler,
+        );
+        assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+        live = prepared.value.performance;
       }
-      const report = audited.value;
-      if (!report.clean)
-        failures.push([
-          `${source}: ${describeHumanVerdicts(report)}`,
-          ...(report.errors ?? []).map(({ reason }): string => `${source}: ${reason}`),
-        ].join("\n"));
+      const decoded: IAutoMovieCompilerMotion.IDisplayedCast = displayedCast(played.baked);
+      for (const [source, display] of [
+        ["performance", undefined],
+        ["decoded", decoded],
+      ] as const) {
+        const audited = readPerformance.humanVerdicts(
+          live,
+          2 * FILM_FPS,
+          undefined,
+          display,
+          compiler,
+        );
+        if (!audited.success) {
+          failures.push(...audited.errors.map(({ reason }) => `${source}: ${reason}`));
+          continue;
+        }
+        const report = audited.value;
+        if (!report.clean)
+          failures.push([
+            `${source}: ${describeHumanVerdicts(report)}`,
+            ...(report.errors ?? []).map(({ reason }): string => `${source}: ${reason}`),
+          ].join("\n"));
+      }
+    } finally {
+      compiler.close();
     }
     assert.equal(failures.length, 0, failures.join("\n"));
   }
