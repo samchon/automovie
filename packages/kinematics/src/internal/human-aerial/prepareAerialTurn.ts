@@ -149,10 +149,19 @@ export function prepareAerialTurn(
 
   for (const initial of seeds) {
     let lastTrial: ReturnType<typeof trial> | undefined;
+    const matchesLast = (x: readonly number[]): boolean =>
+      lastTrial !== undefined &&
+      lastTrial.values[0] === x[0] &&
+      lastTrial.values[1] === x[1] &&
+      lastTrial.values[2] === x[2];
     const solved = descend({
       start: initial,
+      prepare(x, _needJacobian, isNewPoint) {
+        if (!isNewPoint && matchesLast(x)) return;
+        lastTrial = trial([x[0]!, x[1]!, x[2]!]);
+      },
       read(x) {
-        const t = trial(x);
+        const t = matchesLast(x) ? lastTrial! : trial([x[0]!, x[1]!, x[2]!]);
         lastTrial = t;
         const [c0, c1, c2] = t.jacobian;
         return {
@@ -173,13 +182,9 @@ export function prepareAerialTurn(
       maxIterations: 50,
       skipFinalJacobian: true,
     });
-    const terminal =
-      lastTrial &&
-      lastTrial.values[0] === solved.values[0] &&
-      lastTrial.values[1] === solved.values[1] &&
-      lastTrial.values[2] === solved.values[2]
-        ? lastTrial
-        : trial(solved.values);
+    const terminal = matchesLast(solved.values)
+      ? lastTrial!
+      : trial(solved.values);
     if (admits(terminal)) {
       return readAerialTurn(terminal.records, entry, arrival);
     }

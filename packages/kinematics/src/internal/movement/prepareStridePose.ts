@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieMotionPose as Pose,
   IAutoMovieQuaternion,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -598,6 +600,43 @@ export function prepareStridePose(
     }
     keys = next;
     if (!split) break;
+  }
+
+  // Strip redundant interior stride keys while certifying worst-case
+  // object-space shell error across root and all effectors <= FILM_REFINEMENT
+  // (ACL nfrechette/acl@8cd67970a1 keyframe_stripping.h:40-130).
+  if (keys.length > 2) {
+    const shellRadii: number[] = [
+      withers,
+      ...effectorIds.map((): number => 0.05 * withers),
+    ];
+    const readShellFrames = (pose: Pose): readonly IAutoMovieRigidTransform[] => {
+      const posed = rig.pose(pose);
+      const out: IAutoMovieRigidTransform[] = [pose.root];
+      for (const id of effectorIds) {
+        const eff = posed.effectors[id]!;
+        out.push({ position: eff.position, rotation: eff.rotation });
+      }
+      return out;
+    };
+    const keyTimes: number[] = keys.map((k) => k.time);
+    const keyPoses: readonly (readonly IAutoMovieRigidTransform[])[] = keys.map(
+      (k) => readShellFrames(interpolateFittedPair(k, k, 0, k.time)),
+    );
+    const stripped = Kinematics.stripKeyframesByShellError(
+      keyTimes,
+      keyPoses,
+      shellRadii,
+      Film.FILM_REFINEMENT,
+      (leftIdx, rightIdx, sampleTime) => {
+        const a = keys[leftIdx]!;
+        const b = keys[rightIdx]!;
+        const span = b.time - a.time;
+        const u = span > 0 ? Math.max(0, Math.min(1, (sampleTime - a.time) / span)) : 0;
+        return readShellFrames(interpolateFittedPair(a, b, u, sampleTime));
+      },
+    );
+    keys = stripped.keptIndices.map((idx) => keys[idx]!);
   }
 
   // Read-only curve evaluation: O(log K) binary search, zero IK solves, zero throws.

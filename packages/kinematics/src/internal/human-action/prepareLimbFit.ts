@@ -260,12 +260,16 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       const got = Rigid.preparePoint(actual)(point);
       contacts.push({ requested: want, actual: got, errorMetres: V.distance(want, got), boundMetres });
     }
-    const points = new Map<string, { point: Frame["position"]; bound: number | null }>();
+    const points: { point: Frame["position"]; bound: number | null }[] = [];
     function include(point: Frame["position"], bound: number | null): void {
-      const key = JSON.stringify([point.x, point.y, point.z]);
-      const known = points.get(key);
-      if (!known) points.set(key, { point, bound });
-      else if (bound !== null) known.bound = Math.min(known.bound ?? Infinity, bound);
+      const known = points.find(
+        (entry) =>
+          entry.point.x === point.x &&
+          entry.point.y === point.y &&
+          entry.point.z === point.z,
+      );
+      if (!known) points.push({ point, bound });
+      else if (bound !== null) known.bound = known.bound === null ? bound : Math.min(known.bound, bound);
     }
     if (goal.contact) include(goal.contact, null);
     for (const limit of goal.limits ?? []) {
@@ -273,7 +277,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
         "parameter", limb, "a finite nonnegative bound", "Invalid contact limit.", [limb, "limits"]);
       include(limit.contact, limit.bound);
     }
-    for (const { point, bound } of points.values()) contact(point, bound);
+    for (const { point, bound } of points) contact(point, bound);
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
       limb, action, reach: goal.reach ?? "toward", branch, swivel,
@@ -282,10 +286,10 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       contacts, limits,
     };
     const value = { pose: updated, bones: posed, observation };
-    if (goal.reach === "exact" && !(error <= 0.001)) errors.push(...motionFailure("motion.fit", "reach",
+    if (goal.reach === "exact" && error > 0.001) errors.push(...motionFailure("motion.fit", "reach",
       error * 1000, "at most one millimetre of endpoint error", "The fitted limb misses its target.", [limb, "point"]).errors);
     for (const [i, point] of contacts.entries())
-      if (point.boundMetres !== null && !(point.errorMetres <= point.boundMetres))
+      if (point.boundMetres !== null && point.errorMetres > point.boundMetres)
         errors.push(...motionFailure("motion.fit", "reach", point.errorMetres,
           "a point within its physical bound", "The fitted contact misses its target.", [limb, "contacts", i]).errors);
     for (const limit of limits) if (limit.excessDegrees > Rom.ROM_TOLERANCE)

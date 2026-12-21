@@ -223,9 +223,24 @@ export function prepareLegReach(
     let bestResult: ReturnType<typeof solve> | undefined;
     let bestMiss: number = Infinity;
     for (const seed of seeds) {
+      let cachedX: number[] | undefined;
+      let cachedReading: ReturnType<typeof read> | undefined;
+      const matchesCached = (v: readonly number[]): boolean =>
+        cachedX !== undefined &&
+        cachedX.length === v.length &&
+        cachedX.every((val, idx) => val === v[idx]);
       const candidate = solve({
         start: seed,
-        read,
+        prepare: (v, _needJacobian, isNewPoint) => {
+          if (!isNewPoint && cachedReading !== undefined && matchesCached(v))
+            return;
+          cachedX = [...v];
+          cachedReading = read(v);
+        },
+        read: (v) =>
+          cachedReading !== undefined && matchesCached(v)
+            ? cachedReading
+            : read(v),
         secondaryAfterPrimary: true,
         maxIterations: 50,
         tolerance: () => Film.FILM_REFINEMENT,

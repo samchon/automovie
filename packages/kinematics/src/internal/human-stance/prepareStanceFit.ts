@@ -859,16 +859,34 @@ export function prepareStanceFit(
           (tasks.some((task) => task.bearing.pivot) ||
             (clearance !== undefined && clearance.active.size > 0));
         const solve = swivel ? pivot : descend;
+        let cachedX: number[] | undefined;
+        let cachedReading: IReading | undefined;
+        const matchesCached = (v: readonly number[]): boolean =>
+          cachedX !== undefined &&
+          cachedX.length === v.length &&
+          cachedX.every((val, idx) => val === v[idx]);
         const attempt = solve({
           start: swivel ? [...seed, 0] : seed,
-          read: (v) => read(v, undefined, atKey),
+          prepare: (v, _needJacobian, isNewPoint) => {
+            if (!isNewPoint && cachedReading !== undefined && matchesCached(v))
+              return;
+            cachedX = [...v];
+            cachedReading = read(v, undefined, atKey);
+          },
+          read: (v) =>
+            cachedReading !== undefined && matchesCached(v)
+              ? cachedReading
+              : read(v, undefined, atKey),
           secondaryAfterPrimary: true,
           stopAtTolerance: !atKey || transfer,
           tolerance: () => tolerance,
           maxIterations: 50,
           skipFinalJacobian: true,
         });
-        const candidate = read(attempt.values);
+        const candidate =
+          cachedReading !== undefined && matchesCached(attempt.values)
+            ? cachedReading
+            : read(attempt.values);
         const accepted = valid(candidate);
         const candMerit = Math.hypot(
           ...candidate.primary,
@@ -966,16 +984,32 @@ export function prepareStanceFit(
         if (!violated) break;
         if (entered) return { ...read(x), x, heading, accepted: false };
         const correct = freeHeading ? pivot : descend;
+        let clrX: number[] | undefined;
+        let clrReading: IReading | undefined;
+        const clrMatches = (v: readonly number[]): boolean =>
+          clrX !== undefined &&
+          clrX.length === v.length &&
+          clrX.every((val, idx) => val === v[idx]);
         const correction = correct({
           start: freeHeading && x.length === count ? [...x, 0] : x,
-          read: (v) => read(v, undefined, false),
+          prepare: (v, _needJacobian, isNewPoint) => {
+            if (!isNewPoint && clrReading !== undefined && clrMatches(v))
+              return;
+            clrX = [...v];
+            clrReading = read(v, undefined, false);
+          },
+          read: (v) =>
+            clrReading !== undefined && clrMatches(v)
+              ? clrReading
+              : read(v, undefined, false),
           stopAtTolerance: true,
           tolerance: () => precision / 2,
           maxIterations: 50,
           skipFinalJacobian: true,
         });
         x = correction.values;
-        result = read(x);
+        result =
+          clrReading !== undefined && clrMatches(x) ? clrReading : read(x);
         if (!valid(result)) break;
       }
     }
