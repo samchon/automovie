@@ -106,18 +106,18 @@ describe("AutoMovieMotionHumanLook", () => {
         { subject: "b", body, at: { x: 0.8, y: 0, z: 1.2 }, yaw: 180 + Math.atan2(0.8, 1.2) * 180 / Math.PI },
       ],
       ...{ gazes },
-      composition: [
-        playHumanOperand.compose({
-          location,
-          phases: clock,
-          declare: () => [AutoMovieMotionHumanHand.shape({ side: "left", shape: "relaxed", start: "wait" })],
-        }),
-        AutoMovieMotionHumanChain.subject("b").play({
-          id: "stand",
-          location,
-          ...AutoMovieMotionHumanEveryday.stand({ hold: 5.5 }),
-        }),
-      ],
+      composition: playHumanOperand.compose({
+        location,
+        phases: clock,
+        declare: () => [AutoMovieMotionHumanHand.shape({ side: "left", shape: "relaxed", start: "wait" })],
+        alongside: [
+          AutoMovieMotionHumanChain.subject("b").play({
+            id: "stand",
+            location,
+            ...AutoMovieMotionHumanEveryday.stand({ hold: 5.5 }),
+          }),
+        ],
+      }),
       promises: [eyes("a", "first"), eyes("b", "first"), eyes("a", "second"), eyes("b", "second")],
     })));
   });
