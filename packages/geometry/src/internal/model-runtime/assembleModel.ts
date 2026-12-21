@@ -238,7 +238,7 @@ export function assembleModel(
     ...(input.runningGear && { vehicle: input.runningGear }),
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
   };
-  return { key: digest({ content, rig, joints, features, solids, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
+  return { key: digest({ content, rig, joints, features, solids, moments, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
   function support(reference: IAutoMovieModelLine.IEnd["part"], point: IAutoMovieVector3): IModelPiece | null {

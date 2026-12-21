@@ -4,6 +4,8 @@ import { performance } from "node:perf_hooks";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "./index";
+import { createSession } from "./internal/session";
+import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { program } from "./internal/test/program";
 
@@ -245,5 +247,114 @@ test("an inline model shadows base edits to the same id without re-executing", (
   } finally {
     compiler.close();
     fresh.close();
+  }
+});
+
+test("publication products key compactly, reuse equal content, isolate sessions and survive caller mutations and edits", () => {
+  const events: string[] = [];
+  const session = createSession({
+    observe(event) {
+      if (event.type === "execute" || event.type === "reuse") events.push(`${event.type}:${event.name}`);
+    },
+  }, productionServices);
+  const view = session.open("");
+  const foreign = new AutoMovieCompiler();
+  const uncached = new AutoMovieCompiler({ capacity: 0 });
+  try {
+    const firstModel: IAutoMovieModelDeclaration = { ...arrayModel(2), id: "box-a" };
+    const equalModel: IAutoMovieModelDeclaration = { ...arrayModel(2), id: "box-b" };
+    const largerModel: IAutoMovieModelDeclaration = { ...arrayModel(6), id: "box-a" };
+    assert.equal(session.database.submit("", [firstModel, equalModel]).success, true);
+    assert.equal(uncached.replace([firstModel, equalModel]).success, true);
+
+    const compiledA = view.model.compile("box-a");
+    const compiledB = view.model.compile("box-b");
+    const freshA = uncached.model.compile("box-a");
+    assert.ok(compiledA.success && compiledB.success && freshA.success);
+    assert.equal(compiledA.value.key, compiledB.value.key);
+
+    // Foreign session rejects a publication even when its key would match.
+    assert.equal(foreign.replace([firstModel]).success, true);
+    const rejectedForeign = foreign.model.product(compiledA.value, { type: "restExtent" });
+    assert.equal(rejectedForeign.success, false);
+    assert.equal(rejectedForeign.errors[0]?.kind, "reference");
+    assert.equal(rejectedForeign.errors[0]?.producer, "model.publication");
+
+    // Mutating the published model view cannot corrupt detached publication products.
+    Array.prototype.splice.call(compiledA.value.model.parts, 0, compiledA.value.model.parts.length);
+    assert.equal(compiledA.value.model.parts.length, 0);
+
+    const retainedBefore = session.database.memory().retained;
+    events.length = 0;
+    const extent1 = view.model.product(compiledA.value, { type: "restExtent" });
+    const expectedExtent = uncached.model.product(freshA.value, { type: "restExtent" });
+    assert.ok(extent1.success && expectedExtent.success);
+    assert.deepEqual(extent1, expectedExtent);
+    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+
+    // Publication product memos must store a compact key rather than a full IModelRecord clone.
+    const productMemos = [...session.database.store.memos.values()].filter((memo) => memo.name === "model.product");
+    assert.equal(productMemos.length, 1);
+    assert.ok(
+      productMemos[0]!.bytes < 2048,
+      `expected compact publication product memo header (< 2048 bytes), got ${productMemos[0]!.bytes}`,
+    );
+    const retainedDelta = session.database.memory().retained - retainedBefore;
+    assert.ok(
+      retainedDelta < 4096,
+      `expected small retained delta for restExtent (< 4096 bytes), got ${retainedDelta}`,
+    );
+
+    // Mutating a returned product cannot corrupt cached subsequent reads.
+    extent1.value.min.x = 999;
+    const extent2 = view.model.product(compiledA.value, { type: "restExtent" });
+    assert.deepEqual(extent2, expectedExtent);
+    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+
+    // Another publication with identical key reuses computed products while keeping its own scene id.
+    const extentB = view.model.product(compiledB.value, { type: "restExtent" });
+    assert.deepEqual(extentB, expectedExtent);
+    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    const sceneB = view.model.product(compiledB.value, { type: "scene" });
+    assert.ok(sceneB.success);
+    assert.equal(sceneB.value.id, "box-b");
+
+    // Driven parts and capacity:0 parity match identically across repeat reads.
+    const drivers1 = view.model.product(compiledA.value, { type: "drivenParts" });
+    const expectedDrivers = uncached.model.product(freshA.value, { type: "drivenParts" });
+    assert.ok(drivers1.success && expectedDrivers.success);
+    assert.deepEqual(drivers1, expectedDrivers);
+    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+    assert.deepEqual(view.model.product(compiledA.value, { type: "drivenParts" }), expectedDrivers);
+    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+
+    // Live edits do not alter an earlier detached publication, while a new compilation reflects the edit.
+    assert.equal(session.database.submit("", { update: [largerModel] }).success, true);
+    assert.equal(uncached.update(largerModel).success, true);
+    const compiledLarger = view.model.compile("box-a");
+    const freshLarger = uncached.model.compile("box-a");
+    assert.ok(compiledLarger.success && freshLarger.success);
+    assert.notEqual(compiledLarger.value.key, compiledA.value.key);
+    assert.deepEqual(view.model.product(compiledA.value, { type: "restExtent" }), expectedExtent);
+    const largerExtent = view.model.product(compiledLarger.value, { type: "restExtent" });
+    const expectedLarger = uncached.model.product(freshLarger.value, { type: "restExtent" });
+    assert.deepEqual(largerExtent, expectedLarger);
+    assert.notDeepEqual(largerExtent, expectedExtent);
+
+    // Tampering with publication.key refuses the publication.
+    const tampered = { ...compiledA.value, key: compiledLarger.value.key };
+    const rejectedTamper = view.model.product(tampered, { type: "restExtent" });
+    assert.equal(rejectedTamper.success, false);
+    assert.equal(rejectedTamper.errors[0]?.kind, "reference");
+
+    // Closing the session makes publication reads return stale.
+    session.database.close();
+    const afterClose = view.model.product(compiledA.value, { type: "restExtent" });
+    assert.equal(afterClose.success, false);
+    assert.equal(afterClose.errors[0]?.kind, "stale");
+  } finally {
+    session.database.close();
+    foreign.close();
+    uncached.close();
   }
 });
