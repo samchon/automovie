@@ -9,7 +9,6 @@ import type { IAutoMovieFilmFrameClock, IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
-import type { IExportPolicy } from "../admission/IExportPolicy";
 import { checkExportGrant } from "../admission/checkExportGrant";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
@@ -35,7 +34,6 @@ export function prepareGltfBatch(
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
-  policy: IExportPolicy,
   interruption: () => IAutoMovieExportError | null,
   defer: (evaluate: () => void) => void,
   retain: (plan: IAutoMovieFilmDeliveryPlan, identities: IDeliveryDocument[]) => void,
@@ -299,7 +297,7 @@ export function prepareGltfBatch(
       source, feature: "animation", status: "baked", destination: null, evidence: [],
     })).sort(compareExportOutcomes);
     for (const { source, feature, status } of bakes)
-      checkExportGrant(policy, source, feature, status, errors);
+      checkExportGrant(request.allow, source, feature, status, errors);
     if (errors.length) return;
     for (const read of evaluation.defaults) {
       const error: IAutoMovieExportError | null = interruption();

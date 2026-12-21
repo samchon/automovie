@@ -7,6 +7,7 @@ import type { IFilmResult } from "../binding/IFilmResult";
 import { DeliveryPlan } from "./DeliveryPlan";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliverySpan } from "./IDeliverySpan";
+import { admitDelivery } from "./admitDelivery";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
@@ -16,7 +17,9 @@ import { measureDelivery } from "./measureDelivery";
 import { staticDelivery } from "./staticDelivery";
 
 export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IAutoMovieFilmFrameClock, owner: object):
-  Pick<IAutoMovieCompilerFilm, "planDelivery" | "assessDelivery"> {
+  Pick<IAutoMovieCompilerFilm, "planDelivery" | "assessDelivery"> & {
+    admitDelivery: NonNullable<IAutoMovieCompilerFilm["admitDelivery"]>;
+  } {
   function digest(data: IAutoMovieFilmDeliveryPlan.IContent): string {
     const result: IFilmResult<string> = request.run<string, AutoMovieFilmFindingKind>({},
       (context: IAutoMovieCompilerQueryContext) => ({ success: true, value: context.digest(data) }));
@@ -141,6 +144,11 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       } catch (error) {
         return deliveryFailure(error instanceof Error ? error.message : "The decoded content is unavailable.");
       }
+    },
+    admitDelivery(
+      input: IAutoMovieCompilerFilm.IDeliveryAdmission,
+    ): ReturnType<NonNullable<IAutoMovieCompilerFilm["admitDelivery"]>> {
+      return admitDelivery(input);
     },
   };
 }

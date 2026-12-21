@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
   IAutoMovieExportClips,
@@ -111,20 +112,26 @@ function indexUnique<T>(
   errors: IAutoMovieExportError[],
 ): Map<string, T> {
   const map: Map<string, T> = new Map();
-  for (const [index, item] of items.entries()) {
+  const invalid: Set<string> = new Set();
+  for (const item of items) {
     const key: string = keyOf(item);
-    if (key.length === 0 || map.has(key))
-      errors.push(
-        deliveryTrackError(
-          "identity",
-          `${path}[${index}]`,
-          key,
-          "A unique nonempty identifier",
-          "The list contains an empty or duplicate entry.",
-          "Give each entry one distinct identifier.",
-        ),
-      );
-    else map.set(key, item);
+    if (key.length === 0 || map.has(key)) invalid.add(key);
+    map.set(key, item);
+  }
+  for (const key of Array.from(invalid).sort(
+    AutoMovieGeometryText.compareCodeUnits,
+  )) {
+    map.delete(key);
+    errors.push(
+      deliveryTrackError(
+        "identity",
+        path,
+        key,
+        "A unique nonempty identifier",
+        "The list contains an empty or duplicate entry.",
+        "Give each entry one distinct identifier.",
+      ),
+    );
   }
   return map;
 }
@@ -263,50 +270,81 @@ function preparePolicy(
     AutoMovieExportFeature,
     Map<string, IAutoMovieExportOptions.IBudget>
   > = new Map();
-  for (const [index, budget] of options.budgets.entries()) {
+  const duplicateBudgets: Map<AutoMovieExportFeature, Set<string>> = new Map();
+  for (const budget of options.budgets) {
     let featureBudgets = budgetsByFeature.get(budget.feature);
     if (featureBudgets === undefined) {
       featureBudgets = new Map();
       budgetsByFeature.set(budget.feature, featureBudgets);
     }
     if (featureBudgets.has(budget.metric)) {
+      let dup = duplicateBudgets.get(budget.feature);
+      if (dup === undefined) {
+        dup = new Set();
+        duplicateBudgets.set(budget.feature, dup);
+      }
+      dup.add(budget.metric);
+    }
+    featureBudgets.set(budget.metric, budget);
+  }
+  for (const [feature, metrics] of duplicateBudgets.entries()) {
+    const featureBudgets = budgetsByFeature.get(feature)!;
+    for (const metric of Array.from(metrics).sort(
+      AutoMovieGeometryText.compareCodeUnits,
+    )) {
+      featureBudgets.delete(metric);
       errors.push(
         deliveryTrackError(
           "identity",
-          `budgets[${index}]`,
-          `${budget.feature}:${budget.metric}`,
+          "budgets",
+          `${feature}:${metric}`,
           "A unique budget per feature and metric",
           "The list contains a duplicate budget entry.",
           "Specify at most one budget per feature and metric.",
         ),
       );
-    } else {
-      featureBudgets.set(budget.metric, budget);
     }
   }
 
   const uniqueGrants: IAutoMovieExportOptions.IGrant[] = [];
-  for (const [index, grant] of options.allow.entries()) {
-    const duplicate: boolean = uniqueGrants.some(
+  const duplicateGrantKeys: IAutoMovieExportOptions.IGrant[] = [];
+  for (const grant of options.allow) {
+    const existingIndex: number = uniqueGrants.findIndex(
       (existing: IAutoMovieExportOptions.IGrant): boolean =>
         existing.feature === grant.feature &&
         existing.loss === grant.loss &&
         sameSourcePath(existing.source, grant.source),
     );
-    if (duplicate) {
-      errors.push(
-        deliveryTrackError(
-          "identity",
-          `allow[${index}]`,
-          grant.feature,
-          "A unique permission grant",
-          "The list contains a duplicate permission grant.",
-          "Remove the duplicate permission entry.",
-        ),
+    if (existingIndex >= 0) {
+      const alreadyMarked: boolean = duplicateGrantKeys.some(
+        (existing: IAutoMovieExportOptions.IGrant): boolean =>
+          existing.feature === grant.feature &&
+          existing.loss === grant.loss &&
+          sameSourcePath(existing.source, grant.source),
       );
+      if (!alreadyMarked) duplicateGrantKeys.push(grant);
     } else {
       uniqueGrants.push(grant);
     }
+  }
+  for (const duplicate of duplicateGrantKeys) {
+    const idx: number = uniqueGrants.findIndex(
+      (existing: IAutoMovieExportOptions.IGrant): boolean =>
+        existing.feature === duplicate.feature &&
+        existing.loss === duplicate.loss &&
+        sameSourcePath(existing.source, duplicate.source),
+    );
+    if (idx >= 0) uniqueGrants.splice(idx, 1);
+    errors.push(
+      deliveryTrackError(
+        "identity",
+        "allow",
+        duplicate.feature,
+        "A unique permission grant",
+        "The list contains a duplicate permission grant.",
+        "Remove the duplicate permission entry.",
+      ),
+    );
   }
 
   const grouped: Map<AutoMovieExportFeature, IAutoMovieExportOptions.IBudget[]> =
@@ -377,8 +415,8 @@ function checkOutcomes(
         deliveryTrackError(
           "loss",
           path,
-          status,
-          `Permission to convert ${feature} as ${status}`,
+          feature,
+          `An explicit ${status} grant`,
           "This conversion loss was not permitted.",
           "Grant the loss for this source or preserve the feature.",
         ),

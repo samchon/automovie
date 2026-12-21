@@ -1,26 +1,44 @@
 import type {
   AutoMovieExportFeature,
   IAutoMovieExportError,
+  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
 } from "@automovie/interface";
 
-import type { IExportPolicy } from "./IExportPolicy";
 import { exportError } from "./exportError";
+
+function sameSourcePath(
+  a: readonly string[],
+  b: readonly string[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
 
 /**
  * Require a grant for one changed feature, scoped to its exact source path
  * or to every source. A preserved feature needs no grant.
  */
 export function checkExportGrant(
-  policy: IExportPolicy,
+  grants: readonly IAutoMovieExportOptions.IGrant[],
   source: readonly string[],
   feature: AutoMovieExportFeature,
   status: IAutoMovieExportOutcome["status"],
   errors: IAutoMovieExportError[],
 ): void {
-  if (status === "preserved"
-    || policy.grants.has(JSON.stringify([feature, status, source]))
-    || policy.grants.has(JSON.stringify([feature, status, null]))) return;
+  if (
+    status === "preserved" ||
+    grants.some(
+      (grant: IAutoMovieExportOptions.IGrant): boolean =>
+        grant.feature === feature &&
+        grant.loss === status &&
+        (grant.source === null || sameSourcePath(grant.source, source)),
+    )
+  )
+    return;
   errors.push(
     exportError(
       "loss",

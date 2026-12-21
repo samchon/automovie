@@ -33,16 +33,10 @@ export function deriveGltfNormals(
     const x: number = normals[i]!;
     const y: number = normals[i + 1]!;
     const z: number = normals[i + 2]!;
-    // Detect binary32 normal computation overflow (Infinity or Infinity*0 -> NaN) or degenerate zero sum.
-    const validNormal: boolean =
-      x > -Infinity &&
-      x < Infinity &&
-      y > -Infinity &&
-      y < Infinity &&
-      z > -Infinity &&
-      z < Infinity &&
-      (x !== 0 || y !== 0 || z !== 0);
-    if (!validNormal) return null;
+    const lengthSquared: number = x * x + y * y + z * z;
+    // Accept only unit-length derived normals (rejects vanishing or overflowing cross-product sums).
+    const validUnit: boolean = lengthSquared > 0 && lengthSquared <= 2;
+    if (!validUnit) return null;
   }
   return normals;
 }

@@ -16,8 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
-import type { IExportPolicy } from "../admission/IExportPolicy";
-import { checkExportPolicy } from "../admission/checkExportPolicy";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
@@ -33,7 +31,6 @@ export function createExportAdmission(
   report: IAutoMovieExportReport,
   generation: IAutoMovieExportSource.IGeneration | null,
   release: () => void,
-  policy: IExportPolicy,
   catalog: IExportCatalog,
 ): IAutoMovieExportAdmission {
   let delivery: IAutoMovieFilmDeliveryPlan | undefined;
@@ -85,7 +82,6 @@ export function createExportAdmission(
         outcomes,
         errors,
         catalog,
-        policy,
         interruption,
         (evaluate): void => { capture = evaluate; },
         (plan, documents): void => { delivery = plan; identities = documents; },
@@ -148,7 +144,16 @@ export function createExportAdmission(
             "No writer produced this required channel.", "Choose a compatible subject and evaluation."));
       }
       outcomes.sort(compareExportOutcomes);
-      if (measured) checkExportPolicy(policy, outcomes, errors, true);
+      if (measured) {
+        const checked = catalog.compiler().film.admitDelivery!({
+          request: report.request,
+          capture: report.capture,
+          resources: report.resources,
+          outcomes,
+          localTracks: true,
+        });
+        if (!checked.success) errors.push(...checked.errors);
+      }
       if (report.outcomes.length !== 0) {
         // Both sequences are already sorted. Merge backwards so a tie keeps
         // the writer's decision first and no unread writer entry is clobbered.
