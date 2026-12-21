@@ -1,4 +1,4 @@
-import type { AutoMovieCompiler, IAutoMovieCompilerStorage } from "@automovie/compiler";
+import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
 import type { IAutoMovieCompilerMotion } from "@automovie/interface";
 
 import { hashBytes } from "../file/hashBytes";
@@ -38,7 +38,9 @@ export async function loadMotionArchive(
   for (const warning of recording.warnings ?? []) write(JSON.stringify(warning));
   if (!recording.success)
     throw new Error(JSON.stringify(recording.errors), { cause: recording.errors });
-  const payload: Buffer = Buffer.from(JSON.stringify(recording.value.decoded));
+  const payload: Buffer = Buffer.from(
+    AutoMovieCompiler.encode(recording.value.decoded),
+  );
   return {
     key: hashBytes(payload),
     cache: adopted.value.type === "restored" ? "hit" : "miss",

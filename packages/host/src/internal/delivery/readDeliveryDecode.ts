@@ -1,4 +1,7 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieFilmFrameClock,
+} from "@automovie/interface";
 
 import type { IDeliveryDecode } from "./IDeliveryDecode";
 import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
@@ -11,6 +14,7 @@ import { createDeliveryVideoLog } from "./createDeliveryVideoLog";
  *
  * @param log Complete stderr from a successful video decode.
  * @param expected Commissioned rational frame rate and frame count.
+ * @param clock Optional shared film frame clock from an owning compiler session.
  * @returns Decoded video evidence and the independently observed audio stream
  *   status.
  */
@@ -20,8 +24,9 @@ export async function readDeliveryDecode(
     IAutoMovieDeliveryContentAudit.IPropsExpected,
     "frameRate" | "frameCount"
   >,
+  clock?: IAutoMovieFilmFrameClock,
 ): Promise<IDeliveryDecode> {
-  const reader: IDeliveryVideoLog = createDeliveryVideoLog();
+  const reader: IDeliveryVideoLog = createDeliveryVideoLog(clock);
   for (const line of log.split(/\r?\n/u)) reader.push(line);
   return reader.finish(expected);
 }

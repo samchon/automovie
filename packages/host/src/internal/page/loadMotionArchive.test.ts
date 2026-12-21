@@ -72,8 +72,10 @@ test("a fresh compiler restores private bytes and publishes only the matching sc
   assert.equal((await load(1)).cache, "hit");
   const [address, saved] = [...files][0]!;
   assert.notDeepEqual(initial.bytes, saved.bytes);
+  assert.ok(Array.isArray(AutoMovieCompiler.decode(initial.bytes)));
   assert.notEqual((await load(2)).key, initial.key);
-  const foreign: IAutoMovieCompilerStorage.IStored = [...files.values()][1]!;
+  const foreign: IAutoMovieCompilerStorage.IStored = files.get(address)!;
+  assert.notDeepEqual(foreign.bytes, saved.bytes);
   for (const bytes of [
     foreign.bytes, saved.bytes.subarray(0, 0), saved.bytes.subarray(0, -1),
     ...[0, 32, 36, saved.size - 1].map((offset: number): Uint8Array => {

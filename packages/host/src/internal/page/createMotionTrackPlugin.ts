@@ -55,7 +55,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           res.statusCode = archive === undefined ? 404 : 200;
           if (archive !== undefined)
             res.setHeader("X-AutoMovie-Cache", archive.cache);
-          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Content-Type", "application/octet-stream");
           res.setHeader("Cache-Control", "no-store");
           res.end(archive?.bytes);
         },
@@ -168,8 +168,9 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
   };
 
   function moduleSource(key: string): string {
-    return `const response = await fetch("/__automovie/motion/${key}");
+    return `import { AutoMovieCompiler } from "@automovie/compiler";
+const response = await fetch("/__automovie/motion/${key}");
 if (!response.ok) throw new Error("Motion archive failed: " + response.status);
-export default await response.json();`;
+export default AutoMovieCompiler.decode(new Uint8Array(await response.arrayBuffer()));`;
   }
 }

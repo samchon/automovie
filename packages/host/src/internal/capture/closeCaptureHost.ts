@@ -8,11 +8,16 @@ import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
  * its sessions are released, so nothing prepared survives the host.
  */
 export async function closeCaptureHost(
-  host: Pick<IOpenedCaptureHost, "browser" | "page">,
+  host: Pick<IOpenedCaptureHost, "browser" | "page" | "compiler">,
 ): Promise<void> {
   try {
     await host.browser.close();
   } finally {
-    await host.page.close();
+    try {
+      await host.page.close();
+    } finally {
+      host.compiler?.close();
+      host.compiler = undefined;
+    }
   }
 }

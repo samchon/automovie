@@ -13,6 +13,7 @@ import * as path from "node:path";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
 import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
+import { sharedFilmFrameClock } from "../delivery/sharedFilmFrameClock";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
@@ -361,21 +362,15 @@ async function readClock(
     return null;
   const count: number = delivery.expected.frameCount;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const { AutoMovieCompiler } = await import("@automovie/compiler");
-  const compiler: InstanceType<typeof AutoMovieCompiler> = new AutoMovieCompiler();
-  try {
-    const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
-    const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
-    const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
-    if (
-      ticksPerFrame === null ||
-      clock.boundary(count, ticksPerFrame).value !== video.end.ticks
-    )
-      return null;
-    return { frameCount: count, timeBase, ticksPerFrame };
-  } finally {
-    compiler.close();
-  }
+  const clock: IAutoMovieFilmFrameClock = await sharedFilmFrameClock();
+  const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
+  const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+  if (
+    ticksPerFrame === null ||
+    clock.boundary(count, ticksPerFrame).value !== video.end.ticks
+  )
+    return null;
+  return { frameCount: count, timeBase, ticksPerFrame };
 }
 
 /**
