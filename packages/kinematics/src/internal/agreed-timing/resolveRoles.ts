@@ -16,6 +16,7 @@ export function resolveRoles(
   call: IPerformanceCall,
   command: Context.IData<IAutoMovieMotionCompose>,
   input: Context.IData<IAutoMovieMotionHumanInput>,
+  hasPerformer?: (performer: string) => boolean,
 ): IAutoMovieResult<IAgreementRole[], Registry.IRelative<string>, null> {
   const { timing } = command.law;
   if (timing.type !== "agreed" || !Object.hasOwn(timing.roles, timing.role))
@@ -25,7 +26,14 @@ export function resolveRoles(
   const performers: Set<string> = new Set([call.performer]);
   for (const [i, partner] of (input.binding?.partners ?? []).entries()) {
     const peer: IPerformanceCall | null = lookup(partner.performer, partner.action);
-    if (!peer || !Object.hasOwn(timing.roles, partner.role) || cast.has(partner.role) ||
+    if (!peer) {
+      if (hasPerformer && !hasPerformer(partner.performer))
+        return motionFailure("motion.phase", "reference", partner.performer, "a staged performer",
+          "The partner is missing from the cast.", ["partners", i, "partner"]);
+      return motionFailure("motion.phase", "reference", partner.action, "one matching partner action",
+        "The partner action is missing or ambiguous.", ["partners", i, "of"]);
+    }
+    if (!Object.hasOwn(timing.roles, partner.role) || cast.has(partner.role) ||
         performers.has(partner.performer))
       return motionFailure("motion.phase", "reference", partner.action, "one distinct performer per role",
         "The partner is missing, ambiguous or already assigned.", ["partners", i]);

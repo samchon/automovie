@@ -35,7 +35,7 @@ export function followTravelClock(
         part.props.partner === selection.performer && part.props.start === route.props.start &&
         part.props.end === route.props.end))
     return motionFailure("motion.link", "reference", anchor, "one reciprocal lead on the partner's gait",
-      "The follower has no matching lead and walking interval.");
+      "The follower has no matching lead and walking interval.", ["of"]);
   const clock = lead.travel;
   if (clock.spans || Q.angle(entry.rotation, clock.entry.rotation) !== 0 || entry.position.y !== clock.entry.position.y)
     return motionFailure("motion.link", "service", anchor, "parallel actors on one floor",
