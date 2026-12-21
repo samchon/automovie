@@ -43,6 +43,7 @@ export function prepareGarmentSystem(still: Uint8Array): {
   let hashOccupied: Uint8Array = new Uint8Array(hashCap);
   let hashKeys: Float64Array = new Float64Array(hashCap);
   let hashSlots: Int32Array = new Int32Array(hashCap);
+  const diagSlots: Int32Array = new Int32Array(count).fill(-1);
   let pattern: Float64Array = new Float64Array(0);
   let patternLen: number = 0;
   let nextFreeSlot: number = 0;
@@ -107,9 +108,12 @@ export function prepareGarmentSystem(still: Uint8Array): {
     } else {
       hashOccupied.fill(0);
     }
+    diagSlots.fill(-1);
     for (let k: number = 0; k < patternLen; ++k) {
       const key: number = pattern[k]!;
       slotKeys[k] = key;
+      const row: number = Math.floor(key / count);
+      if (key - row * count === row) diagSlots[row] = k;
       let h: number = hashKey(key);
       while (hashOccupied[h] === 1) h = (h + 1) & hashMask;
       hashOccupied[h] = 1;
@@ -198,28 +202,31 @@ export function prepareGarmentSystem(still: Uint8Array): {
     },
     add: (row, column, values): void => {
       if (still[row] || still[column]) return;
-      const key: number = row * count + column;
-      let h: number = ((Math.imul(row, 73856093) ^ Math.imul(column, 19349663)) >>> 0) & hashMask;
-      let slot: number = -1;
-      while (hashOccupied[h] === 1) {
-        if (hashKeys[h] === key) {
-          slot = hashSlots[h]!;
-          break;
-        }
-        h = (h + 1) & hashMask;
-      }
+      let slot: number = row === column ? diagSlots[row]! : -1;
       if (slot === -1) {
-        if ((nextFreeSlot + 1) * 2 >= hashCap) {
-          rehash(hashCap * 2);
-          h = ((Math.imul(row, 73856093) ^ Math.imul(column, 19349663)) >>> 0) & hashMask;
-          while (hashOccupied[h] === 1) h = (h + 1) & hashMask;
+        const key: number = row * count + column;
+        let h: number = ((Math.imul(row, 73856093) ^ Math.imul(column, 19349663)) >>> 0) & hashMask;
+        while (hashOccupied[h] === 1) {
+          if (hashKeys[h] === key) {
+            slot = hashSlots[h]!;
+            break;
+          }
+          h = (h + 1) & hashMask;
         }
-        slot = nextFreeSlot++;
-        if (slot >= slotCapacity) growSlots(slot + 1);
-        hashOccupied[h] = 1;
-        hashKeys[h] = key;
-        hashSlots[h] = slot;
-        slotKeys[slot] = key;
+        if (slot === -1) {
+          if ((nextFreeSlot + 1) * 2 >= hashCap) {
+            rehash(hashCap * 2);
+            h = ((Math.imul(row, 73856093) ^ Math.imul(column, 19349663)) >>> 0) & hashMask;
+            while (hashOccupied[h] === 1) h = (h + 1) & hashMask;
+          }
+          slot = nextFreeSlot++;
+          if (slot >= slotCapacity) growSlots(slot + 1);
+          hashOccupied[h] = 1;
+          hashKeys[h] = key;
+          hashSlots[h] = slot;
+          slotKeys[slot] = key;
+        }
+        if (row === column) diagSlots[row] = slot;
       }
       if (slotStamp[slot] !== generation) {
         slotStamp[slot] = generation;

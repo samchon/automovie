@@ -130,7 +130,7 @@ export function prepareFabricTangent(
                 cij * local[bottom + q]! + dij * local[bottom + 3 + q]!;
           }
         }
-      if (!projectSemidefinite(6, nodal, vectors, values)) return false;
+      if (!projectSemidefinite(6, nodal, vectors, values, true)) return false;
       for (let i: number = 0; i < 3; ++i) {
         const vi: number = vertices[i]!;
         for (let j: number = 0; j < 3; ++j) {

@@ -9,12 +9,17 @@
  * Wilkinson shifts, using the caller's `vectors` (`>= n * n`) and `values`
  * (`>= 3 * n`) buffers with zero allocations. Return false when an
  * eigenvalue does not converge within 50 QL shifts.
+ *
+ * When `skipEigenOnPd` is true, tests positive definiteness via an exact
+ * unpivoted Sylvester `L D L^T` pass first and returns immediately without
+ * modifying `matrix` whenever every pivot is strictly positive.
  */
 export function projectSemidefinite(
   n: number,
   matrix: Float64Array,
   vectors: Float64Array,
   values: Float64Array,
+  skipEigenOnPd: boolean = false,
 ): boolean {
   const a: Float64Array = matrix;
   const nn: number = n * n;
@@ -25,6 +30,33 @@ export function projectSemidefinite(
     vectors[0] = 1;
     a[0] = v0 > 0 ? v0 : 0;
     return true;
+  }
+
+  if (skipEigenOnPd) {
+    let pd: boolean = true;
+    for (let i: number = 0; i < n; ++i) {
+      const iRow: number = i * n;
+      for (let j: number = 0; j < i; ++j) {
+        const jRow: number = j * n;
+        let sum: number = a[iRow + j]!;
+        for (let k: number = 0; k < j; ++k)
+          sum -= vectors[iRow + k]! * vectors[jRow + k]! * values[k]!;
+        vectors[iRow + j] = sum * values[n + j]!;
+      }
+      let diag: number = a[iRow + i]!;
+      for (let k: number = 0; k < i; ++k) {
+        const lik: number = vectors[iRow + k]!;
+        diag -= lik * lik * values[k]!;
+      }
+      if (diag > 0) {
+        values[i] = diag;
+        values[n + i] = 1 / diag;
+      } else {
+        pd = false;
+        break;
+      }
+    }
+    if (pd) return true;
   }
 
   for (let i: number = 0; i < nn; ++i) vectors[i] = a[i]!;
@@ -141,7 +173,7 @@ export function projectSemidefinite(
         if (++iter > 50) return false;
         let g: number = values[l]!;
         let p: number = (values[l + 1]! - g) / (2 * values[n + l]!);
-        let r: number = Math.hypot(p, 1);
+        let r: number = hypot2(p, 1);
         if (p < 0) r = -r;
         values[l] = values[n + l]! / (p + r);
         values[l + 1] = values[n + l]! * (p + r);
@@ -164,7 +196,7 @@ export function projectSemidefinite(
           const ei: number = values[n + i]!;
           g = c * ei;
           h = c * p;
-          r = Math.hypot(p, ei);
+          r = hypot2(p, ei);
           values[n + i + 1] = s * r;
           s = ei / r;
           c = p / r;
@@ -196,6 +228,7 @@ export function projectSemidefinite(
       ++posCount;
     }
   }
+  if (posCount === n) return true;
   if (posCount === 0) {
     a.fill(0, 0, nn);
     return true;
@@ -216,4 +249,20 @@ export function projectSemidefinite(
     }
   }
   return true;
+}
+
+function hypot2(a: number, b: number): number {
+  const aa: number = Math.abs(a);
+  const bb: number = Math.abs(b);
+  if (aa < 1e150 && bb < 1e150 && (aa > 1e-150 || bb > 1e-150)) {
+    return Math.sqrt(aa * aa + bb * bb);
+  }
+  if (aa === 0) return bb;
+  if (bb === 0) return aa;
+  if (aa >= bb) {
+    const r: number = bb / aa;
+    return aa * Math.sqrt(1 + r * r);
+  }
+  const r: number = aa / bb;
+  return bb * Math.sqrt(1 + r * r);
 }
