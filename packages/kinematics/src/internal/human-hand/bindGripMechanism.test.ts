@@ -85,6 +85,22 @@ test("a handle riding a crank swings in both directions without adding a second 
   assert.ok(!bindGripMechanism({ ...book, joints: [{ ...hinge, kind: "slider" }] }, row, swing, []).success);
 });
 
+test("a button keeps its measured depression until release and returns for the next press", () => {
+  const button: IDriveModel = { ...book, affordances: [
+    { id: "edge", kind: "button", frame: Transform.identity(), extent: null, travel: 0.008 },
+  ] };
+  const request = { ...swing, holdEnd: "middle", mechanism: { type: "press" } } as const;
+  const bound = bindGripMechanism(button, row, request, []);
+  assert.ok(bound.success);
+  const axis: Model.IAxis = { channel: "travel", unit: "m", direction: { x: 0, y: -1, z: 0 }, range: [0, 0.008] };
+  const track = prepareDriveTrack([bound.value.input], axis);
+  assert.ok(track.success);
+  assert.deepEqual([4, 1, 3, 2.5, 1.5, 3.5].map(track.value.at), [0, 0, 0.008, 0.008, 0.004, 0.004]);
+  const over = bindGripMechanism(button, row, { ...request, mechanism: { type: "press", travel: 0.01 } }, []);
+  assert.ok(over.success && !prepareDriveTrack([over.value.input], axis).success);
+  assert.ok(!bindGripMechanism(button, row, { ...request, mechanism: { type: "press", travel: 0 } }, []).success);
+});
+
 test("a grip cannot operate an absent hinge or release before the motion ends", () => {
   assert.ok(!bindGripMechanism({ ...book, joints: [] }, row, swing, []).success);
   assert.ok(!bindGripMechanism(book, row, { ...swing, release: "middle" }, []).success);

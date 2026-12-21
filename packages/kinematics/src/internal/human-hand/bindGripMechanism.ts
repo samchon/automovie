@@ -56,6 +56,17 @@ export function bindGripMechanism(
         "The operating site does not ride a single angular hinge or crank axis.", [...path, "target", "site"]);
     articulation = joint.id;
     travel = mechanism.angle;
+  } else if (mechanism.type === "press" && (site.kind === "button" || site.kind === "pedal")) {
+    const distance = mechanism.travel ?? site.travel;
+    if (distance === undefined || !(distance > 0 && Number.isFinite(distance)))
+      return motionFailure("motion.drive", "range", distance ?? null, "positive press travel in metres",
+        "The press needs an authored distance or a measured throw.", [...path, "mechanism", "travel"]);
+    // The fingertip leaves at release. A held press stays down until then.
+    return { success: true, value: { articulation, input: { row, path, minimumJerk: true,
+      keys: [{ time: driveStart, travel: 0 }, { time: holdEnd, travel: distance },
+        ...(open > to ? [{ time: release, travel: distance }] : []),
+        ...(back > open ? [{ time: props.end ?? "end", travel: 0 }] : [])],
+    } } };
   } else if (mechanism.type === "turn" && site.kind === "crank") {
     if (site.radius === undefined || !(site.radius > 0 && Number.isFinite(site.radius)))
       return motionFailure("motion.drive", "affordance", site.id, "a positive finite arm radius",

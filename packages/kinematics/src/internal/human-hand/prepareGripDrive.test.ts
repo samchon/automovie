@@ -85,6 +85,28 @@ test("a crank carries the grip around its axle without rolling the wrist", () =>
   }
 });
 
+test("a fingertip follows a button inward without claiming a grip or bearing weight", () => {
+  const button: IGoalContext = {
+    ...context, rigs: new Map([["a", { ...rig, sites: new Map([["indexTipRight", { bone: "rightHand", frame }]]) }]]),
+    props: {
+      ...context.props, carrier: () => frame, drives: {
+        ...context.props.drives!,
+        pose: (_id, instant) => ({ root: frame, links: {}, travels: { edge: (instant.filmSecond - 1) / 256 } }),
+      },
+    },
+  };
+  const result = prepareGripDrive(button, new Map(), row, { ...grip,
+    effector: { ...grip.effector, surface: "indexTip" }, mechanism: { type: "press" } });
+  assert.ok(result.success);
+  assert.equal(result.value.contacts[0]?.kind, "bear");
+  assert.equal(result.value.contacts[0]?.load, 0);
+  for (const filmSecond of [2, 1, 2.5, 1.5]) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.equal(goal.value.point.y, filmSecond === 1 ? 0 : -(filmSecond - 1) / 256);
+  }
+});
+
 test("a free slide uses the rotated target axis and has no model stop", () => {
   const target = { type: "world", transform: { ...frame, rotation: { ...zero, z: 1, w: 0 } } } as const;
   const slide = prepareGripDrive(context, new Map(), row, {

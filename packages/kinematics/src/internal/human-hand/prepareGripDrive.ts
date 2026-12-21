@@ -26,7 +26,8 @@ export function prepareGripDrive(
   const { target, mechanism, effector, time, start, end, driveStart = time, holdEnd = "end", release = holdEnd } = props;
   const { performer, action } = row;
   const { side } = effector;
-  if (effector.surface !== "grip")
+  const pressing = mechanism.type === "press" && effector.surface === "indexTip";
+  if (!pressing && effector.surface !== "grip")
     return motionFailure("motion.grip", "service", effector.surface ?? "palm", "a measured grip socket",
       "This surface requires a separate contact solution.", ["effector", "surface"]);
   const close: number | undefined = row.instants.find((item) => item.name === time)?.filmSecond;
@@ -93,18 +94,22 @@ export function prepareGripDrive(
       if (turn && armOffset) return {
         position: Rigid.preparePoint(pivot)(Q.rotateVector(turn(travel), armOffset)), rotation: pivot.rotation,
       };
+      if (mechanism.type === "press")
+        return { position: Rigid.preparePoint(pivot)({ x: 0, y: -travel, z: 0 }), rotation: pivot.rotation };
       return turn ? { position: pivot.position, rotation: Q.multiply(pivot.rotation, turn(travel)) }
         : { position: Rigid.preparePoint(pivot)({ x: travel, y: 0, z: 0 }), rotation: pivot.rotation };
     } },
   };
   const arm = prepareReach(moving, meetings, row, {
     side, start, back: end,
+    ...(pressing ? { shape: "point" as const } : {}),
     stages: [{ type: "goal", start: time, end: release, touch: true,
-      goal: { effector, target, align: "frame", track: "live" } }],
+      goal: { effector, target, align: pressing ? "contact" : "frame", track: "live" } }],
   });
   if (!arm.success) return arm;
   return { success: true, value: { arm: arm.value, contacts: close < stop ? [{
-    performer, action, start: close, end: stop, kind: "grip", counterpart: prop,
+    performer, action, start: close, end: stop, counterpart: prop,
+    ...(pressing ? { kind: "bear" as const, load: 0 } : { kind: "grip" as const }),
     part: `${side}Hand`, support: { kind: "prop", subject: prop, point: target.site, carries: false },
   }] : [] } };
 }
