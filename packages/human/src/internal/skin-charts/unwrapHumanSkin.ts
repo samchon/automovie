@@ -44,24 +44,22 @@ export function unwrapHumanSkin(
   const low: Float64Array = new Float64Array(2 * count).fill(Infinity);
   const high: Float64Array = new Float64Array(2 * count).fill(-Infinity);
 
-  function place(v: number, c: number, axis: number): number {
-    const at: number = 9 * c + 3 * axis;
-    return positions[3 *
-      v]! * frames[at]! + positions[3 * v +
-      1]! * frames[at +
-      1]! +
-      positions[3 * v + 2]! * frames[at + 2]!;
-  }
-
   for (let i: number = 0; i < corners.length; ++i) {
     const t: number = (i / 3) | 0;
     const c: number = chart[t]!;
     if (groups[t] === 1) fine[c] = 1;
-    for (let axis: number = 0; axis < 2; ++axis) {
-      const value: number = place(corners[i]!, c, axis);
-      low[2 * c + axis] = Math.min(low[2 * c + axis]!, value);
-      high[2 * c + axis] = Math.max(high[2 * c + axis]!, value);
-    }
+    const v3: number = 3 * corners[i]!;
+    const px: number = positions[v3]!;
+    const py: number = positions[v3 + 1]!;
+    const pz: number = positions[v3 + 2]!;
+    const f: number = 9 * c;
+    const u: number = px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!;
+    const w: number = px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!;
+    const c2: number = 2 * c;
+    if (u < low[c2]!) low[c2] = u;
+    if (u > high[c2]!) high[c2] = u;
+    if (w < low[c2 + 1]!) low[c2 + 1] = w;
+    if (w > high[c2 + 1]!) high[c2 + 1] = w;
   }
 
   const density: Float64Array = new Float64Array(count);
@@ -116,24 +114,34 @@ export function unwrapHumanSkin(
     const v: number = corners[i]!;
     const c: number = chart[(i / 3) | 0]!;
     let split: number | undefined;
+    let writeUv: boolean = false;
     if (home[v] === c) split = v;
     else if (home[v] === -1) {
       home[v] = c;
       split = v;
+      writeUv = true;
     } else split = copies.get(v * count + c);
     if (split === undefined) {
       split = sources.length;
       copies.set(v * count + c, split);
       sources.push(v);
       uvs.push(0, 0);
+      writeUv = true;
     }
     indices[i] = split;
-    for (let axis: number = 0; axis < 2; ++axis)
-      uvs[2 * split +
-        axis] =
-        (origins[2 * c +
-        axis]! +
-        place(v, c, axis) * density[c]!) / size;
+    if (writeUv) {
+      const v3: number = 3 * v;
+      const px: number = positions[v3]!;
+      const py: number = positions[v3 + 1]!;
+      const pz: number = positions[v3 + 2]!;
+      const f: number = 9 * c;
+      const d: number = density[c]!;
+      const c2: number = 2 * c;
+      uvs[2 * split] =
+        (origins[c2]! + (px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!) * d) / size;
+      uvs[2 * split + 1] =
+        (origins[c2 + 1]! + (px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!) * d) / size;
+    }
   }
   return {
     size,

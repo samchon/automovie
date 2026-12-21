@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 
 /**
@@ -33,37 +32,23 @@ export function sampleHumanIris(
   palette: IHumanIrisPalette,
   out: [number, number, number, number],
 ): void {
-  const r: number = Math.hypot(x, y);
-  const angle: number = Math.atan2(y, x);
   const aa: number = Math.max(1e-5, pixel);
+  const r: number = Math.hypot(x, y);
+  if (r >= 1 + aa) {
+    out[3] = 0;
+    return;
+  }
+  const angle: number = Math.atan2(y, x);
   // Periodic circular coordinates avoid a seam at the branch cut.
   const broad: number = noise(
     Math.cos(angle) * 7 + r * 2,
     Math.sin(angle) * 7 + r * 2 * 0.37,
     SEED + 31,
   );
-
-  function radial(count: number, stream: number): number {
-    const n: number = Math.round(count);
-    const phase: number =
-      ((angle +
-        Math.PI +
-        0.018 * Math.sin(r * 13 + broad * 4)) /
-        (2 *
-        Math.PI)) *
-        n;
-    const cell: number = Math.floor(phase);
-    const t: number = phase - cell;
-    const a: number = ((cell % n) + n) % n;
-    return mix(
-      hash(a, stream, SEED),
-      hash((a + 1) % n, stream, SEED),
-      t * t * (3 - 2 * t),
-    );
-  }
-
+  const jitteredAngle: number = angle + Math.PI + 0.018 * Math.sin(r * 13 + broad * 4);
   const resolved: number =
-    radial(FIBERS, 67) * 0.7 + radial(FIBERS * 0.43, 91) * 0.3;
+    sampleRadial(jitteredAngle, FIBERS, 67) * 0.7 +
+    sampleRadial(jitteredAngle, FIBERS * 0.43, 91) * 0.3;
   const fine: number = mix(
     resolved,
     0.5,
@@ -73,8 +58,9 @@ export function sampleHumanIris(
   const rings: number = 0.5 + 0.5 * Math.sin(r * 36 + broad * 6 + fine * 2);
   const inner: number =
     COLLARETTE * (1 - smooth(pupil + 0.08, pupil + 0.4, r + broad * 0.055));
+  const invFine: number = 1 - fine;
   const crypt: number =
-    AutoMovieGeometryMath.pow(1 - fine, 3) *
+    invFine * invFine * invFine *
     smooth(pupil + 0.04, pupil + 0.18, r) *
     (1 - smooth(0.55, 0.85, r));
   const outer: number = smooth(1 - LIMBAL, 1, r) * LIMBAL_DARKNESS;
@@ -83,10 +69,23 @@ export function sampleHumanIris(
       (1 -
       outer);
   const black: number = 1 - smooth(pupil - aa, pupil + aa, r);
-  for (let k: number = 0; k < 3; ++k)
-    out[k] =
-      mix(mix(palette.stroma[k]!, palette.collarette[k]!, inner) * gain, PUPIL, black);
+  out[0] = mix(mix(palette.stroma[0], palette.collarette[0], inner) * gain, PUPIL, black);
+  out[1] = mix(mix(palette.stroma[1], palette.collarette[1], inner) * gain, PUPIL, black);
+  out[2] = mix(mix(palette.stroma[2], palette.collarette[2], inner) * gain, PUPIL, black);
   out[3] = 1 - smooth(1 - aa, 1 + aa, r);
+}
+
+function sampleRadial(jitteredAngle: number, count: number, stream: number): number {
+  const n: number = Math.round(count);
+  const phase: number = (jitteredAngle / (2 * Math.PI)) * n;
+  const cell: number = Math.floor(phase);
+  const t: number = phase - cell;
+  const a: number = ((cell % n) + n) % n;
+  return mix(
+    hash(a, stream, SEED),
+    hash((a + 1) % n, stream, SEED),
+    t * t * (3 - 2 * t),
+  );
 }
 
 /** UMA's default fibre count around the iris. */
