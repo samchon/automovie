@@ -116,14 +116,17 @@ export function prepareReach(
     return enteredLimbPole(owner, `${side}Arm`) ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
   }
   let sharedSpin: number | undefined;
-  const freedomTouchStages = stages.filter((s): s is Extract<typeof s, { type: "goal" }> =>
-    s.type === "goal" && !!s.touch && !!s.goal.freedom &&
+  const freedomStages = stages.filter((s): s is Extract<typeof s, { type: "goal" }> =>
+    s.type === "goal" && !!s.goal.freedom &&
     ((s.goal.freedom.type === "sphere" && !s.goal.freedom.round) ||
       (s.goal.freedom.type === "slab" && !s.goal.freedom.of)));
-  if (freedomTouchStages.length > 1 && !repeat) {
+  const freedomTouchStages = freedomStages.filter((s) => !!s.touch);
+  const sharedCandidates = freedomTouchStages.length > 1 ? freedomTouchStages : freedomStages;
+  const requireCommonSpin = freedomTouchStages.length > 1;
+  if (sharedCandidates.length > 1 && !repeat) {
     const checks: ((degrees: number) => number)[] = [];
     let from = -Infinity, to = Infinity, preferred = 0;
-    for (const stage of freedomTouchStages) {
+    for (const stage of sharedCandidates) {
       const t = times.get(stage.start);
       if (t === undefined || t > row.interval.end) continue;
       const stop = stage.end === undefined ? t : times.get(stage.end);
@@ -141,7 +144,7 @@ export function prepareReach(
       const bias = Math.min(to, Math.max(from, preferred));
       sharedSpin = solveContactSpin(from, to, bias, (angle) =>
         checks.reduce((worst, check) => Math.max(worst, check(angle)), 0));
-      if (sharedSpin === undefined) {
+      if (sharedSpin === undefined && requireCommonSpin) {
         const biasViolation = checks.reduce((worst, check) => Math.max(worst, check(bias)), 0);
         return motionFailure("motion.reach", "range", side,
           "a common admitted rotation for the contact stages",
@@ -229,6 +232,7 @@ export function prepareReach(
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   }
+  let previousSpin: number | undefined = sharedSpin;
   for (const [i, stage] of stages.entries()) {
     if (stage.type === "course") return motionFailure("motion.reach", "service", stage.type,
       "a held goal stage", "The requested continuous stroke or trace has no bound path.", [action, side, i]);
@@ -270,10 +274,11 @@ export function prepareReach(
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
     }
     let bound = stage.type === "goal"
-      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat, undefined, elbowAt, stage.touch ? sharedSpin : undefined)
+      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat, undefined, elbowAt, sharedSpin, undefined, undefined, previousSpin)
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
           props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
+    if (bound.value.solvedSpin !== undefined) previousSpin = bound.value.solvedSpin;
     if (aim) {
       if (stages.length !== 1 || stage.type !== "goal" || repeat || !back)
         return motionFailure("motion.aim", "service", action, "one held goal with a return",

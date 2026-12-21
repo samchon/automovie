@@ -7,7 +7,6 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   AutoMovieSolverTermination,
@@ -18,6 +17,7 @@ import type {
 
 import { preparePairs } from "../audit/preparePairs";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { prepareArmRomInequalities } from "../human-goals/prepareArmRomInequalities";
 import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
 import { digitChains } from "../human-hand/digitChains";
 import type { CoupledGripManifold } from "./CoupledGripManifold";
@@ -191,19 +191,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
   const upperLen = V.distance(firstBones[Index[upper]]!.worldPosition, firstBones[Index[lower]]!.worldPosition);
   const lowerLen = V.distance(firstBones[Index[lower]]!.worldPosition, firstBones[Index[hand]]!.worldPosition);
   const lever = upperLen + lowerLen > 0 ? upperLen + lowerLen : 0.6;
-  const armChainBones: readonly Bone[] = [upper, lower, hand];
-  const armLimits = armChainBones.map((bone) => {
-    const item = rig.skeleton!.bones.find((b) => b.bone === bone);
-    const constraint = item?.constraint ?? AutoMovieHumanDefaultHumanoidRom[bone];
-    return {
-      bone,
-      axes: [
-        { name: "flexion" as const, range: constraint?.flexion ?? null },
-        { name: "abduction" as const, range: constraint?.abduction ?? null },
-        { name: "twist" as const, range: constraint?.twist ?? null },
-      ],
-    };
-  });
+  const romInequalities = prepareArmRomInequalities(rig.skeleton, side, lever);
 
   const spinIndices: number[] = [];
   const openingIndices: number[] = [];
@@ -287,17 +275,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
             romLabel = `${lim.joint}.${lim.axis}`;
           }
         }
-        const jointMap = new Map(payload.pose.joints.map((j) => [j.bone, j]));
-        for (const { bone, axes } of armLimits) {
-          const joint = jointMap.get(bone);
-          for (const { name, range } of axes) {
-            const actual = joint?.[name] ?? 0;
-            const excess = range === null
-              ? Math.abs(actual)
-              : Math.max(actual - range.max, range.min - actual);
-            inequalities.push(excess * Q.DEG2RAD * lever);
-          }
-        }
+        romInequalities.append(payload.pose, payload.bones, inequalities);
         if (selfPairs) {
           const frames = new Map<string, Frame>();
           for (const { bone, index } of slots) {
@@ -308,7 +286,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         }
         if (recordPose && res.success) poses.push(payload.pose);
       } else {
-        for (let i = 0; i < 9; ++i) inequalities.push(90 * Q.DEG2RAD * lever);
+        romInequalities.appendPenalty(inequalities);
       }
 
       const posViol = Math.max(0, posErr - Film.FILM_REFINEMENT);

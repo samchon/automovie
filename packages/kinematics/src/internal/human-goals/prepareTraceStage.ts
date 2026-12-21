@@ -1,10 +1,16 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone as Bone,
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanReachGoalStage,
@@ -14,6 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
 import { shaftOpening } from "../human-held-reach/shaftOpening";
@@ -22,6 +29,8 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
 import type { MeetingFrames } from "./MeetingFrames";
 import { prepareHandStage } from "./prepareHandStage";
+import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
+import { rotateSwivelPole } from "./rotateSwivelPole";
 
 type Stage = Extract<IHumanAction.Part, { type: "reachArm" }>["props"]["stages"][number];
 
@@ -170,19 +179,16 @@ export function prepareTraceStage(
     }, start, end, departure, previous, pointing);
     if (!bound.success) return bound;
     // ReachTraceStage inherits frame alignment for a standalone effector.
-    // Keep the bound attitude. The limb fit rejects unreachable frames.
-    const origin = bound.value.fixed;
+    // When stage.align is omitted on a held tip trace, the rebound path fixes
+    // the tip positions through the beat waypoints while leaving the wrist's
+    // constant SO(3) attitude free if the default frame orientation exceeds ROM.
+    let origin = bound.value.fixed;
     if (!origin) return unsupported();
     const { share } = Sampling.prepareMinimumJerk();
-    const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
-      if (t <= knots[0]!) return { success: true, value: origin };
+    const pointAt = (t: number): Frame["position"] => {
+      if (t <= knots[0]!) return waypoints[0]!;
       const lastIdx = knots.length - 1;
-      if (t >= knots[lastIdx]!) {
-        return { success: true, value: {
-          position: V.add(origin.position, V.subtract(waypoints[lastIdx]!, waypoints[0]!)),
-          rotation: origin.rotation,
-        } };
-      }
+      if (t >= knots[lastIdx]!) return waypoints[lastIdx]!;
       let k = 0;
       while (k + 1 < lastIdx && t > knots[k + 1]!) ++k;
       const u = (t - knots[k]!) / (knots[k + 1]! - knots[k]!);
@@ -192,10 +198,7 @@ export function prepareTraceStage(
         const arch = share(2 * Math.min(u, 1 - u));
         point = V.addScaled(point, up, rise * size * arch);
       }
-      return { success: true, value: {
-        position: V.add(origin.position, V.subtract(point, waypoints[0]!)),
-        rotation: origin.rotation,
-      } };
+      return point;
     };
     const decisive: number[] = [];
     for (let k = 0; k < knots.length; ++k) {
@@ -204,6 +207,170 @@ export function prepareTraceStage(
         decisive.push((knots[k]! + knots[k + 1]!) / 2);
       }
     }
+    const rig = context.rigs.get(row.performer);
+    const fit = stage.align === undefined && effector.type === "held" && bound.value.material && rig?.human && rig.skeleton && rig.resolve
+      ? prepareLimbFit(rig, `${side}Arm`)
+      : null;
+    if (fit && rig?.skeleton && bound.value.material) {
+      const tipLocal = bound.value.material.position;
+      const upper: Bone = `${side}UpperArm`;
+      const lower: Bone = `${side}LowerArm`;
+      const hand: Bone = `${side}Hand`;
+      const skeletonId = rig.skeleton.id;
+      const sampleActors = decisive.map((t) => {
+        const actor = context.base(row.performer, { filmSecond: t }) ?? owner;
+        return {
+          t,
+          actor,
+          basePose: actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] },
+          tipPoint: pointAt(t),
+        };
+      });
+      const sh = owner.bones?.[Index[upper]];
+      const el = owner.bones?.[Index[lower]];
+      const wr = owner.bones?.[Index[hand]];
+      const lever = sh && el && wr
+        ? Math.max(V.distance(sh.worldPosition, el.worldPosition) + V.distance(el.worldPosition, wr.worldPosition), 0.1)
+        : 0.6;
+      const romInequalities = prepareArmRomInequalities(rig.skeleton, side, lever);
+      const unitQ = (x: number, y: number, z: number, w: number): Frame["rotation"] => {
+        const len = Math.hypot(x, y, z, w);
+        return len > 0 ? { x: x / len, y: y / len, z: z / len, w: w / len } : Q.identity();
+      };
+      const evalAttitude = (rot: Frame["rotation"], swivelDeg: number) => {
+        const primary: number[] = [];
+        const inequalities: number[] = [];
+        let allAdmitted = true;
+        let score = 0;
+        for (const s of sampleActors) {
+          if (!s.actor.bones) continue;
+          const wristPos = V.subtract(s.tipPoint, Q.rotateVector(rot, tipLocal));
+          const bend = rotateSwivelPole(s.actor, side, wristPos, swivelDeg)
+            ?? Rigid.preparePoint(s.actor.root)(s.actor.bones[Index[lower]]!.worldPosition);
+          const fitted = fit(s.actor.root, s.basePose, s.actor.bones, {
+            point: wristPos, rotation: rot, bend, reach: "exact", contact: bound.value.contact, limits: bound.value.limits,
+          }, row.action);
+          const payload = fitted.value;
+          if (payload) {
+            const posErr = payload.observation.positionErrorMetres;
+            const posViol = Math.max(0, posErr - Film.FILM_REFINEMENT);
+            primary.push(posViol);
+            let romErr = 0;
+            for (const lim of payload.observation.limits) {
+              if (lim.excessDegrees > romErr) romErr = lim.excessDegrees;
+            }
+            romInequalities.append(payload.pose, payload.bones, inequalities);
+            if (!fitted.success || posErr > Film.FILM_REFINEMENT || romErr > Rom.ROM_TOLERANCE) {
+              allAdmitted = false;
+              score += posViol + Math.max(0, romErr - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever;
+            }
+          } else {
+            allAdmitted = false;
+            primary.push(lever);
+            romInequalities.appendPenalty(inequalities);
+            score += lever * 2;
+          }
+        }
+        return { allAdmitted, score, primary, inequalities };
+      };
+      // Stage 0 fast path: keep default frame attitude if it already fits all decisive points.
+      const defaultEval = evalAttitude(origin.rotation, 0);
+      if (!defaultEval.allAdmitted) {
+        const seeds: Frame["rotation"][] = [origin.rotation];
+        if (previous) seeds.push(previous.rotation);
+        const enteredHand = owner.bones?.[Index[hand]];
+        if (enteredHand) {
+          seeds.push(Q.multiply(owner.root.rotation, enteredHand.worldRotation));
+        }
+        const tipLen = V.length(tipLocal);
+        if (tipLen > 1e-6) {
+          const tipDir = V.scale(tipLocal, 1 / tipLen);
+          const aimDirs = [
+            { x: 0, y: 0, z: 1 },
+            { x: 0, y: 0.6, z: 0.8 },
+            { x: 0.45, y: 0.35, z: 0.82 },
+            { x: -0.45, y: 0.35, z: 0.82 },
+            { x: 0, y: 1, z: 0 },
+          ].map((d) => V.normalize(Q.rotateVector(center.value.rotation, d)));
+          for (const dir of aimDirs) {
+            const aim = Rotation.prepareShortestArcFrom(tipDir)(dir);
+            for (const rollDeg of [0, 90, -90, 180]) {
+              seeds.push(Q.multiply(Q.prepareAxisAngle(dir)(rollDeg), aim));
+            }
+          }
+        }
+        let bestSeed = { rot: origin.rotation, score: defaultEval.score };
+        let admittedRot: Frame["rotation"] | undefined;
+        for (const seed of seeds) {
+          const ev = evalAttitude(seed, 0);
+          if (ev.allAdmitted) {
+            admittedRot = seed;
+            break;
+          }
+          if (ev.score < bestSeed.score) bestSeed = { rot: seed, score: ev.score };
+        }
+        if (!admittedRot) {
+          // Optimize constant wrist attitude on Ceres SO(3) manifold + swivel phi
+          // (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause, `manifold.h:126-180`).
+          const project = (values: readonly number[]): number[] => {
+            const q = unitQ(values[0]!, values[1]!, values[2]!, values[3]!);
+            return [q.x, q.y, q.z, q.w, Math.max(-180, Math.min(180, values[4]!))];
+          };
+          const descend = K.prepareDescendDigitTasks(4, project);
+          let preparedAt: readonly number[] | undefined;
+          let preparedEv: ReturnType<typeof evalAttitude> | undefined;
+          const evalVec = (at: readonly number[]) => {
+            if (preparedEv && preparedAt && preparedAt.length === at.length && preparedAt.every((v, i) => v === at[i])) {
+              return preparedEv;
+            }
+            preparedEv = evalAttitude(unitQ(at[0]!, at[1]!, at[2]!, at[3]!), at[4]!);
+            preparedAt = at.slice();
+            return preparedEv;
+          };
+          const lm = descend({
+            start: [bestSeed.rot.x, bestSeed.rot.y, bestSeed.rot.z, bestSeed.rot.w, 0],
+            manifolds: [
+              { type: "so3", ambientOffset: 0 },
+              { type: "euclidean", ambientOffset: 4, size: 1 },
+            ],
+            maxIterations: 28,
+            stopAtTolerance: true,
+            skipFinalJacobian: true,
+            relativeStepSize: 1e-4,
+            tolerance: () => 0,
+            admitted: () => preparedEv?.allAdmitted ?? false,
+            prepare(x, _needJacobian, isNewPoint) {
+              if (!isNewPoint && preparedEv && preparedAt && preparedAt.length === x.length &&
+                  preparedAt.every((v, i) => v === x[i])) return;
+              evalVec(x);
+            },
+            read(at) {
+              const ev = evalVec(at);
+              return { primary: ev.primary, secondary: [], inequalities: ev.inequalities };
+            },
+          });
+          const solvedRot = unitQ(lm.values[0]!, lm.values[1]!, lm.values[2]!, lm.values[3]!);
+          const verified = evalAttitude(solvedRot, lm.values[4]!);
+          if (verified.allAdmitted || verified.score < bestSeed.score) {
+            admittedRot = solvedRot;
+          }
+        }
+        if (admittedRot) {
+          origin = {
+            position: V.subtract(waypoints[0]!, Q.rotateVector(admittedRot, tipLocal)),
+            rotation: admittedRot,
+          };
+        }
+      }
+    }
+    const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
+      if (t <= knots[0]!) return { success: true, value: origin };
+      const point = pointAt(t);
+      return { success: true, value: {
+        position: V.add(origin.position, V.subtract(point, waypoints[0]!)),
+        rotation: origin.rotation,
+      } };
+    };
     return { success: true, value: { ...bound.value, fixed: undefined, decisive, wrist: at, independent: at } };
   }
   if (trace.type !== "trace" || trace.path.type !== "circle" || !trace.effector) return unsupported();

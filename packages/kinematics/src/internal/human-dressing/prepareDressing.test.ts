@@ -304,6 +304,9 @@ test("reachOverHead neckLoop places a medal over a partner's crown onto the nape
   assert.equal(result.value.custody[1]?.carrier, "b");
   assert.equal(result.value.custody[1]?.bone, "chest");
   assert.equal(result.value.contacts[0]?.region, "nape");
+  // NeckLoop lifted apex clears crown by drop-below-wear (not double-counting crown-nape height).
+  const liftedGoal = read(result.value.arms[0]!, 1);
+  assert.ok(liftedGoal.point.y > 2.25 && liftedGoal.point.y < 2.60);
 });
 test("the placement releases the first grip before the next action checks the free hand", () => {
   const rigs = new Map([["a", rig], ["b", rig]]);

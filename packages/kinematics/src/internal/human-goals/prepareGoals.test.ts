@@ -1191,3 +1191,29 @@ test("round vessel rim toast keeps each holder's gripping wrist on their own sid
     assert.ok(goalB.point.z > meetAt.position.z + 0.05, `yaw=${yaw} wristB.z=${goalB.point.z}`);
   }
 });
+
+test("non-touch multi-stage reaches chain free slab spin smoothly across consecutive stages", () => {
+  const slabTarget = (x: number) => ({
+    effector: right,
+    align: "frame" as const,
+    target: { type: "world" as const, transform: { position: { x, y: 0, z: 0.4 }, rotation } },
+    freedom: { type: "slab" as const, normal: { x: 0, y: 1, z: 0 } },
+  });
+  const multi = action("a", {
+    type: "reachArm",
+    props: {
+      side: "right",
+      back: "end",
+      stages: [
+        { type: "goal", start: "meet", end: "meet", goal: slabTarget(-0.1) },
+        { type: "goal", start: "release", end: "next", goal: slabTarget(0.1) },
+      ],
+    },
+  });
+  const result = prepare(multi);
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const atFirst = read(result.value.arms[0]!, 1);
+  const atSecond = read(result.value.arms[0]!, 2);
+  assert.ok(vclose(atFirst.point, { x: -0.1, y: -0.04, z: 0.4 }, precision));
+  assert.ok(vclose(atSecond.point, { x: 0.1, y: -0.04, z: 0.4 }, precision));
+});

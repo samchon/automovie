@@ -8,7 +8,6 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   AutoMovieSolverTermination,
@@ -27,6 +26,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 import type { IArmSwivelConstraintProps } from "./IArmSwivelConstraintProps";
 import type { IArmSwivelConstraintResult } from "./IArmSwivelConstraintResult";
+import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
 import { rotateSwivelPole } from "./rotateSwivelPole";
 
 const CIRCLE_PROBE_DEGREES: readonly number[] = [
@@ -109,19 +109,6 @@ export function solveArmSwivelConstraint(
   }
 
   const skeletonId = rig.skeleton.id;
-  const armChainBones: readonly Bone[] = [upper, lower, hand];
-  const armLimits = armChainBones.map((bone) => {
-    const item = rig.skeleton!.bones.find((b) => b.bone === bone);
-    const constraint = item?.constraint ?? AutoMovieHumanDefaultHumanoidRom[bone];
-    return {
-      bone,
-      axes: [
-        { name: "flexion" as const, range: constraint?.flexion ?? null },
-        { name: "abduction" as const, range: constraint?.abduction ?? null },
-        { name: "twist" as const, range: constraint?.twist ?? null },
-      ],
-    };
-  });
   const geometry = props.checkSelfCollision === false
     ? undefined
     : (rig.geometry ?? rig.segments ?? rig.profile);
@@ -153,6 +140,7 @@ export function solveArmSwivelConstraint(
       break;
     }
   }
+  const romInequalities = prepareArmRomInequalities(rig.skeleton, side, lever);
 
   // Validate wrists and poles once when extra is absent; re-evaluate wrists when extra moves them.
   const fixedWrists: { readonly position: Frame["position"]; readonly rotation?: Frame["rotation"] }[] = [];
@@ -262,17 +250,7 @@ export function solveArmSwivelConstraint(
             worstRomJoint = `${lim.joint}.${lim.axis}`;
           }
         }
-        const jointMap = new Map(payload.pose.joints.map((j) => [j.bone, j]));
-        for (const { bone, axes } of armLimits) {
-          const joint = jointMap.get(bone);
-          for (const { name, range } of axes) {
-            const actual = joint?.[name] ?? 0;
-            const excess = range === null
-              ? Math.abs(actual)
-              : Math.max(actual - range.max, range.min - actual);
-            romSignedAxes.push(excess * Q.DEG2RAD * lever);
-          }
-        }
+        romInequalities.append(payload.pose, payload.bones, romSignedAxes);
         let frames: Map<string, Frame> | undefined;
         if (selfPairs || counterpartPairs[k]) {
           frames = new Map<string, Frame>();
@@ -307,7 +285,7 @@ export function solveArmSwivelConstraint(
           && counterpartDepth <= clearanceLimit;
       } else {
         positionMiss = lever;
-        for (let i = 0; i < 9; ++i) romSignedAxes.push(90 * Q.DEG2RAD * lever);
+        romInequalities.appendPenalty(romSignedAxes);
       }
 
       const posViol = Math.max(0, positionMiss - Film.FILM_REFINEMENT);

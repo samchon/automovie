@@ -28,6 +28,7 @@ import type { Rigs } from "../performance/retainedRigs";
 import { sampleProp } from "../performance/sampleProp";
 import { prepareCradle } from "../human-cradle/prepareCradle";
 import { prepareDressing } from "../human-dressing/prepareDressing";
+import { measureOverHeadClearance } from "../human-dressing/measureOverHeadClearance";
 import { drivenLimbs } from "../human-goals/drivenLimbs";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { admitHands } from "./admitHands";
@@ -765,6 +766,43 @@ export function prepareCustody(
                     }
                     out.push({ time: t, pose: placeAt(landing) });
                   }
+                }
+              }
+              return out;
+            } else if (part.type === "reachOverHead" && part.props.prop === prop) {
+              carrying = undefined;
+              const p = part.props;
+              const isNeckLoop = "type" in p && p.type === "neckLoop";
+              const wearSite = "type" in p ? "wear" : p.wear;
+              const wearerId = p.partner ?? next.row.performer;
+              const targetSite = isNeckLoop ? "nape" : "crown";
+              const liftedT = nextTimes.get(p.times.lifted);
+              const placedT = nextTimes.get(p.times.placed);
+              const placedActor = placedT === undefined ? undefined : base?.(row.performer, { filmSecond: placedT });
+              const liftedActor = liftedT === undefined ? undefined : base?.(row.performer, { filmSecond: liftedT });
+              if (placedT !== undefined && placedActor) {
+                const seatRes = context.resolve({ type: "site", entity: wearerId, site: targetSite }, origin, prop, placedActor, placedT);
+                if (seatRes.success) {
+                  const wearLocal = props.sites.get(prop)?.get(wearSite);
+                  const goal: Frame = {
+                    position: seatRes.value.position,
+                    rotation: Q.multiply(seatRes.value.rotation, { x: 0, y: 0, z: 1, w: 0 }),
+                  };
+                  const placedPose: Frame = wearLocal ? Rigid.prepareParent(wearLocal)(goal) : goal;
+                  if (liftedT !== undefined && liftedActor) {
+                    const crownRes = context.resolve({ type: "site", entity: wearerId, site: "crown" }, origin, prop, liftedActor, liftedT);
+                    if (crownRes.success) {
+                      const upAxis = V.normalize(Q.rotateVector(crownRes.value.rotation, { x: 0, y: 1, z: 0 }));
+                      const clearance = measureOverHeadClearance(props, prop, wearSite, placedPose, upAxis);
+                      const liftedGoal: Frame = {
+                        position: V.addScaled(crownRes.value.position, upAxis, clearance),
+                        rotation: wearLocal ? Rigid.prepareCompose(placedPose)(wearLocal).rotation : placedPose.rotation,
+                      };
+                      const liftedPose: Frame = wearLocal ? Rigid.prepareParent(wearLocal)(liftedGoal) : liftedGoal;
+                      out.push({ time: liftedT, pose: liftedPose });
+                    }
+                  }
+                  out.push({ time: placedT, pose: placedPose });
                 }
               }
               return out;

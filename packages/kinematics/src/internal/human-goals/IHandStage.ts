@@ -19,6 +19,8 @@ export interface IHandStage {
   readonly material?: IAutoMovieRigidTransform;
   /** Decisive stage instants (knots, beat crests, stroke extrema) for swivel & span certification. */
   readonly decisive?: readonly number[];
+  /** Solved free contact spin angle in degrees, used to preserve continuity across multi-stage reaches. */
+  readonly solvedSpin?: number;
   readonly independent?: (instant: Reader.IInstant) => ReturnType<IHandStage["wrist"]>;
   wrist(
     instant: Reader.IInstant,

@@ -51,6 +51,7 @@ export function prepareHandStage(
   sharedSpin?: number,
   collect?: (from: number, to: number, bias: number, violation: (angle: number) => number) => void,
   twist?: number,
+  preferredSpin?: number,
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
@@ -140,7 +141,12 @@ export function prepareHandStage(
           spinBias = freeSpin.bias;
         } else return motionFailure("motion.reach", "range", action, "a finite spin bias within bounds",
           "The slab freedom bias lies outside its turn bounds.", [action, stage.start, "freedom"]);
-      } else spinBias = Math.min(Math.max(0, spinFrom), spinTo);
+      } else {
+        const hint = preferredSpin ?? 0;
+        spinBias = Math.min(Math.max(hint, spinFrom), spinTo);
+      }
+    } else if (preferredSpin !== undefined) {
+      spinBias = Math.min(Math.max(preferredSpin, spinFrom), spinTo);
     }
   }
   if ((bound === undefined || (bound >= 0 && bound < Infinity)) &&
@@ -172,6 +178,7 @@ export function prepareHandStage(
     } else return motionFailure("motion.reach", "range", resolvedSpin, "a spin in the declared interval",
       "The common hand rotation exceeds the contact freedom.", [action, stage.start, "freedom"]);
   }
+  let chosenSpin: number | undefined = resolvedSpin;
   let spinTurn = spinAxis && resolvedSpin !== undefined ? Q.prepareAxisAngle(spinAxis)(-resolvedSpin) : Q.identity();
   // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and
   // math/test/rigid_transform_test.cc:446-514. W_wrist = W_surface * inverse(wrist_surface).
@@ -311,6 +318,7 @@ export function prepareHandStage(
               },
             });
         }
+        chosenSpin = chosen;
         spinTurn = turnOf(-chosen);
       }
     }
@@ -481,6 +489,7 @@ export function prepareHandStage(
   }
   return { success: true, value: {
     start, end, contact, limits, touch: stage.touch, fixed, independent, material,
+    ...(chosenSpin !== undefined ? { solvedSpin: chosenSpin } : {}),
     wrist(instant, owner, returningStroke) {
       if (fixed) return { success: true, value: fixed };
       if (independent) return independent(instant);

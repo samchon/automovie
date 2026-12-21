@@ -20,6 +20,7 @@ import { assert, describe, it } from "vitest";
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IRig } from "../performance/retainedRigs";
+import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
 import { rotateSwivelPole } from "./rotateSwivelPole";
 import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 
@@ -254,5 +255,29 @@ describe("solveArmSwivelConstraint", () => {
       assert.ok(Math.abs(V.dot(V.normalize(v1), chord)) < 1e-6);
       assert.ok(Math.abs(V.dot(V.normalize(v0), V.normalize(v1))) < 1e-6);
     }
+  });
+
+  it("emits signed swing-twist cone inequalities for swingTwist-gated shoulders", () => {
+    const { rig, owner } = makeRig();
+    const rom = prepareArmRomInequalities(rig.skeleton!, "right", 0.6);
+    assert.equal(rom.count, 8);
+    const neutralOut: number[] = [];
+    rom.append(owner.motion!.pose, owner.bones!, neutralOut);
+    assert.equal(neutralOut.length, 8);
+    // Neutral standing pose lies strictly inside the shoulder swing-twist cone.
+    assert.ok(neutralOut[0]! < 0, `expected negative swing margin, got ${neutralOut[0]}`);
+    assert.ok(neutralOut[1]! < 0, `expected negative twist margin, got ${neutralOut[1]}`);
+    // Extreme backward shoulder extension violates the swing cone positively.
+    const extremePose = {
+      ...owner.motion!.pose,
+      joints: [
+        ...owner.motion!.pose.joints.filter((j) => j.bone !== "rightUpperArm"),
+        { bone: "rightUpperArm" as const, flexion: -140, abduction: 0, twist: 0 },
+      ],
+    };
+    const extremeBones = rig.resolve!(extremePose);
+    const extremeOut: number[] = [];
+    rom.append(extremePose, extremeBones, extremeOut);
+    assert.ok(extremeOut[0]! > 0, `expected positive swing violation at -140 deg extension, got ${extremeOut[0]}`);
   });
 });

@@ -110,11 +110,11 @@ export function prepareGrasp(
   let carry: IHold["paths"][number]["carry"];
   let solvedSwivelDeg: number | undefined;
   const stationary = request.take === false && !held && !live && !drive && !bar && !stages?.length;
-  const free = (request.take || stationary) && !held && !request.use && !request.freedom && handle === raw;
+  const free = (request.take || stationary) && !live && !drive && !bar && !request.use && !request.freedom && handle === raw;
   const opposed = request.take && !request.use && !request.freedom && handle === raw &&
     site?.kind === "handle" && site.symmetry === "none" &&
     (site.grip === "hook" || site.grip === "two-hand" || site.grip === "precision" || site.grip === "power");
-  const precision = free && site?.grip === "precision" && (site.symmetry === "round" || site.symmetry === "half");
+  const precision = free && (site?.grip === "precision" || site?.grip === "lateral") && (site.symmetry === "round" || site.symmetry === "half");
   const solids = props.participants?.get(prop)?.shapes;
   const solid = solids?.length === 1
     ? solids[0]
@@ -139,7 +139,7 @@ export function prepareGrasp(
     return { time: last.time, pose: relative(last.pose),
       carrySocket: last.carrySocket && relative(last.carrySocket) };
   })() : undefined;
-  const extraFrames = request.take && !held ? context.futureKeys?.(prop, side, carryLocal) : undefined;
+  const extraFrames = request.take && !live && !drive && !bar ? context.futureKeys?.(prop, side, carryLocal) : undefined;
   if (request.use) {
     const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
       props.sites.get(prop)?.get(request.use.tip), request.use, site?.symmetry, site?.aperture,
