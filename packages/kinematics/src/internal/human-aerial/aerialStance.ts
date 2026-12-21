@@ -80,7 +80,8 @@ export function aerialStance(
   const running = !!push && "type" in push.launch && push.launch.type === "course" && push.launch.travel === "entered";
   const heading = Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
   const compression = aerialCompression(feet, start, end, push ? velocity.y : -velocity.y, !!push, running,
-    part.props.depth, low, !!push && clock.driveSeconds !== undefined, selected === "both", V.dot(velocity, heading));
+    part.props.depth, low, !!push && clock.driveSeconds !== undefined, selected === "both", V.dot(velocity, heading),
+    velocity.x === 0 && velocity.z === 0);
   if (!compression) return fail("depth", "The knee depth and available stroke cannot meet the velocity.", "reach");
   const { lowest, curve, back } = compression;
   const arms = swing?.prepare(start, lowest, end);

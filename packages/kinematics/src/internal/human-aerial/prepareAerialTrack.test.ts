@@ -106,6 +106,28 @@ test("the planted crouch, ballistic arc and landing meet at the same position an
   assert.ok(!prepareAerialTrack(clock.value, athlete(), action(parts, { ...times, touch: 4.125 }), []).success);
 });
 
+test("a shallow vertical push fits its extension without retiming a named low point", () => {
+  const launch = { type: "course", start: "support", apex: 0.45 } as const;
+  for (const feet of ["both", "left", "right"] as const) {
+    const push = { start: "start", time: "takeoff", launch, feet, depth: 55, arms: false } as const;
+    const parts: IHumanAction.Part[] = [
+      { type: "flightTakeoff", props: push },
+      { type: "flight", props: { start: "takeoff", end: "touch", launch, landing: "feet" } },
+    ];
+    const clock = prepareAerialClock({ entry, parts });
+    assert.ok(clock.success);
+    const end = 0.45 + clock.value.seconds;
+    const times = { start: 0, low: 0.25, takeoff: 0.45, touch: end, end };
+    const track = prepareAerialTrack(clock.value, athlete(), action(parts, times), []);
+    assert.ok(track.success);
+    const at = track.value.at;
+    assert.ok(nclose(at(0.45, true).velocity!.y, Math.sqrt(2 * Gravity.STANDARD * 0.45), tolerance));
+    assert.ok(nclose(at(0.45 + clock.value.seconds / 2, false).root.position.y, 0.45, tolerance));
+    parts[0] = { type: "flightTakeoff", props: { ...push, lowest: "low" } };
+    assert.ok(!prepareAerialTrack(clock.value, athlete(), action(parts, times), []).success);
+  }
+});
+
 test("a standing leap drives from the low point and reuses the fitted launch across seeks", () => {
   const end = { type: "world", transform: { ...entry, position: { ...entry.position, z: 3.5 } } } as const;
   const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", end, apex: 0.3 };

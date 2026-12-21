@@ -19,6 +19,7 @@ export function aerialCompression(
   extensionOnly = false,
   bilateral = false,
   forward = 0,
+  vertical = false,
 ) {
   const span: number = end - start;
   const limit: number = angle ?? (pushing ? 70 : 130);
@@ -36,7 +37,7 @@ export function aerialCompression(
   // If the cap binds on arrival shorten braking before rising to rest.
   let brake: number = speed > 0 ? Math.min(span / 3, 2 * depth / speed) : span / 3;
   let back = 0;
-  if (!pushing || extensionOnly) for (const foot of feet) {
+  if (!pushing || extensionOnly || vertical) for (const foot of feet) {
     const lowPoint = foot.lowPoint(depth, pushing ? angle : undefined);
     if (!lowPoint) continue;
     back = Math.max(back, lowPoint.back);
@@ -47,7 +48,11 @@ export function aerialCompression(
     if (!pushing && rate > 0)
       brake = Math.min(brake, 3 * (lowPoint.depth * lowPoint.slope - lowPoint.back) / rate);
   }
-  const lowest: number = pushing ? low ?? start + span * fraction : start + brake;
+  // A vertical launch has no horizontal drive interval to preserve. If
+  // the stroke binds, reverse the constant-deceleration landing law
+  // (distance = mean speed * time). Never move an authored low point.
+  const lowest: number = pushing ? low ?? (vertical && speed * span / 3 > 3 * depth
+    ? end - 2 * depth / speed : start + span * fraction) : start + brake;
   if (!(depth >= 0 && start < lowest && lowest < end &&
       (pushing ? end - lowest : lowest - start) * speed <= 3 * depth)) return null;
   const curve = poseCurve([
