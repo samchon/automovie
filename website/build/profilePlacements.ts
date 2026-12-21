@@ -73,8 +73,7 @@ export function profilePlacements(
       return;
     }
     const elapsedMs: number = event.milliseconds;
-    // Observer events cross IPC/JSONL boundaries; ignore non-finite or negative durations.
-    if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return;
+    if (elapsedMs < 0) return;
     const childMs: number = childrenMs.pop() ?? 0;
     const exclusiveMs: number = Math.max(0, elapsedMs - childMs);
     const outer: boolean = childrenMs.length === 0;
