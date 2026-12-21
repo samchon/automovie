@@ -1,3 +1,4 @@
+import { AutoMovieFilmFrameClock } from "@automovie/film";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieExportAdmission,
@@ -55,10 +56,11 @@ async function prepare(
     scale: { x: 1, y: 1, z: 1 },
   };
   const start: number = options.evaluation.type === "frame" ? options.evaluation.frame : options.evaluation.start;
+  const limit: number = options.evaluation.type === "frame" ? start + 1 : options.evaluation.end;
   const segments: IAutoMovieExportSource.ISegment[] = [];
   for (const origin of [0, 1]) {
-    const end: number = origin === 0 ? 1 : 5;
-    if (start >= end) continue;
+    const end: number = Math.min(limit, origin === 0 ? 1 : 5);
+    if (start >= end || origin >= limit) continue;
     segments.push({
       start: Math.max(start, origin), end, scene: "stage",
       binding: {
@@ -165,19 +167,66 @@ describe("production frame coverage", (): void => {
     assert.deepEqual(sampler.getOutput()!.getArray(), Float32Array.of(4, 0, 0));
   });
 
-  test("subtracts the authored opening from absolute frame seconds and preserves it across trimming", async (): Promise<void> => {
-    const fps: number = 24000 / 1001;
+  test("derives shot timing from the owning frame clock across glTF and GLB trimming and refuses invalid openings", async (): Promise<void> => {
+    const rate = { numerator: 24000, denominator: 1001 };
+    const clock: AutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
+    const fps: number = rate.numerator / rate.denominator;
     const opening: number = 1 / fps + Number.EPSILON;
-    const options: IAutoMovieExportProduction = { ...request, evaluation: { type: "range", start: 3, end: 5 } };
-    const files: readonly IAutoMovieExportFile[] = await deliver(options, { outputStartSeconds: opening });
-    const timeline: IPlaybackTimeline = JSON.parse(new TextDecoder().decode(files[1]!.bytes));
-    assert.equal(timeline.shots[0]!.outputStartSeconds, opening);
-    assert.equal(timeline.shots[0]!.begin, 3 / fps - opening);
-    assert.equal(timeline.shots[0]!.last, 4 / fps - opening);
-    assert.notEqual(timeline.shots[0]!.begin, 2 / fps);
-    for (const outputStartSeconds of [0, 2 / fps, Number.NaN]) {
-      const refused: Awaited<ReturnType<typeof prepare>> = await prepare(options, { outputStartSeconds });
-      assert.ok(!refused.success && refused.errors[0]!.path === "production.outputStartSeconds");
+    const expectedBegin: number = clock.seconds(3, rate, 1, opening).value!;
+    const expectedLast: number = clock.seconds(4, rate, 1, opening).value!;
+    assert.notEqual(expectedBegin, 3 / fps - opening);
+    assert.notEqual(expectedBegin, clock.seconds(3, rate, 1).value);
+    const untrimmed: readonly IAutoMovieExportFile[] = await deliver(
+      { ...request, evaluation: { type: "range", start: 1, end: 5 } },
+      { outputStartSeconds: opening },
+    );
+    const untrimmedTimeline: IPlaybackTimeline = JSON.parse(new TextDecoder().decode(untrimmed[1]!.bytes));
+    assert.equal(untrimmedTimeline.shots[0]!.begin, 0);
+    assert.equal(untrimmedTimeline.shots[0]!.last, expectedLast);
+    const trimmedByFormat: { timeline: IPlaybackTimeline; input: Float32Array; output: Float32Array }[] = [];
+    for (const format of ["glb", "gltf"] as const) {
+      const options: IAutoMovieExportProduction = {
+        ...request,
+        target: { ...request.target, format },
+        evaluation: { type: "range", start: 3, end: 5 },
+      };
+      const files: readonly IAutoMovieExportFile[] = await deliver(options, { outputStartSeconds: opening });
+      const [timeline, [shot]] = await readProductionShots(files);
+      assert.equal(timeline.shots[0]!.outputStartSeconds, opening);
+      assert.equal(timeline.shots[0]!.begin, expectedBegin);
+      assert.equal(timeline.shots[0]!.last, expectedLast);
+      const sampler: AnimationSampler = shot!.getRoot().listAnimations()[0]!.listSamplers()[0]!;
+      trimmedByFormat.push({
+        timeline,
+        input: Float32Array.from(sampler.getInput()!.getArray()!),
+        output: Float32Array.from(sampler.getOutput()!.getArray()!),
+      });
+    }
+    assert.deepEqual(
+      { ...trimmedByFormat[0]!.timeline.shots[0]!, asset: "shot-1/scene" },
+      { ...trimmedByFormat[1]!.timeline.shots[0]!, asset: "shot-1/scene" },
+    );
+    assert.deepEqual(trimmedByFormat[0]!.input, trimmedByFormat[1]!.input);
+    assert.deepEqual(trimmedByFormat[0]!.output, trimmedByFormat[1]!.output);
+    // Refuse openings outside the opening frame's window on both trimmed and untrimmed shots,
+    // and refuse nonzero opening seconds on frame 0.
+    for (const [start, end, bad] of [
+      [3, 5, 0],
+      [3, 5, 2 / fps],
+      [3, 5, -0.01],
+      [3, 5, Number.NaN],
+      [3, 5, Infinity],
+      [1, 5, 0],
+      [1, 5, 2 / fps],
+      [0, 1, Number.EPSILON],
+      [0, 1, 0.01],
+    ] as const) {
+      const refused: Awaited<ReturnType<typeof prepare>> = await prepare(
+        { ...request, evaluation: { type: "range", start, end } },
+        { outputStartSeconds: bad },
+      );
+      assert.ok(!refused.success && refused.errors[0]!.path === "production.outputStartSeconds",
+        `expected production.outputStartSeconds refusal for [${start},${end}) opening=${bad}`);
     }
   });
 

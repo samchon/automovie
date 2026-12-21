@@ -145,7 +145,7 @@ test("retains the inherited opening and affine clock after trimming a repeated s
   assert.deepEqual(JSON.parse(new TextDecoder().decode(files[1]!.bytes)).shots, [{
     asset: "shot-1/scene.glb", camera: address("camera", "eye"), origin: 1, start: 3, end: 4,
     offset: 0, outputStartSeconds: 1001 / 24000, sourceStartSeconds: 2, rate: 2,
-    begin: 3 / (24000 / 1001) - 1001 / 24000, last: 3 / (24000 / 1001) - 1001 / 24000,
+    begin: 2002 / 24000, last: 2002 / 24000,
   }]);
   const full: IAutoMovieExportDelivery = await deliver(source, { type: "range", start: 0, end: 6 });
   const tail: IAutoMovieExportDelivery = await deliver(source, { type: "frame", frame: 5 });
@@ -509,7 +509,7 @@ test("uses the playback side of an interior step before and after a prior cut", 
   try {
     const clock = compiler.film.clock;
     const span: number = clock.seconds(12, rate).value!;
-    for (const origin of [0, 1]) {
+    for (const origin of [0, 9]) {
       const start: number = clock.seconds(origin, rate).value!;
       const base: AutoMovieRenderExport.IProduction<number> = film([]);
       const timeline: IAutoMoviePlaybackTimeline = {
@@ -549,9 +549,9 @@ test("uses the playback side of an interior step before and after a prior cut", 
       });
       const frame: number = origin + 9;
       const output: IAutoMovieExportDelivery = await deliver(source, { type: "frame", frame });
-      const actual: number = clock.seconds(frame, rate).value! - timeline.entries.at(-1)!.start;
+      const actual: number = clock.seconds(frame, rate, origin, timeline.entries.at(-1)!.start).value!;
       assert.deepEqual(observed, [actual]);
-      assert.equal(actual < cut, origin === 1);
+      assert.equal(actual < cut, origin === 9);
       const address: IAutoMovieExportOutcome | undefined = output.report.outcomes.find(
         (item: IAutoMovieExportOutcome): boolean => item.feature === "animation" && item.status === "baked",
       );
@@ -562,7 +562,7 @@ test("uses the playback side of an interior step before and after a prior cut", 
       const translation: unknown = address.destination.pointer.split("/").slice(1).reduce(
         (value: unknown, key: string): unknown => (value as Record<string, unknown>)[key], document,
       );
-      assert.deepEqual(translation, [origin === 1 ? 1 : 2, 0, 0]);
+      assert.deepEqual(translation, [origin === 9 ? 1 : 2, 0, 0]);
     }
   } finally {
     compiler.close();

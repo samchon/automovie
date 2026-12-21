@@ -28,6 +28,32 @@ test("distinguishes an encoder rate from a decimal rate and rebases off-grid cut
   assert.equal(clock.seconds(3, rate, 3, 0.125).value, 0);
   assert.equal(clock.seconds(4, rate, 3, 0.125).value, 1004 / 24000);
   assert.equal(clock.seconds(4, rate, 3).value, 1001 / 24000);
+  // Single-rounded exact rational subtraction avoids double-rounding drift.
+  const opening1: number = clock.seconds(1, rate).value!;
+  assert.equal(clock.seconds(3, rate, 1, opening1).value, 2002 / 24000);
+  assert.notEqual(clock.seconds(3, rate, 1, opening1).value, clock.seconds(3, rate).value! - opening1);
+  assert.equal(clock.seconds(10, rate, 1, opening1).value, 9009 / 24000);
+  assert.notEqual(clock.seconds(10, rate, 1, opening1).value, clock.seconds(10, rate).value! - opening1);
+  assert.equal(clock.seconds(0, rate, 0, 0).value, 0);
+  assert.equal(clock.seconds(9, rate, 0, 0).value, 9009 / 24000);
+  // Refuse openings that do not belong to originFrame, even at frame === originFrame.
+  for (const [frame, origin, bad] of [
+    [0, 0, Number.EPSILON],
+    [2, 0, 0.05],
+    [1, 1, 0],
+    [3, 1, 0],
+    [1, 1, clock.seconds(2, rate).value!],
+    [3, 1, clock.seconds(2, rate).value!],
+    [2, 2, clock.seconds(3, rate).value!],
+    [3, 3, clock.seconds(2, rate).value!],
+    [3, 1, Number.NaN],
+    [3, 1, -1],
+    [3, 1, Infinity],
+  ] as const) {
+    const refused = clock.seconds(frame, rate, origin, bad);
+    assert.equal(refused.success, false, `expected refusal for frame=${frame} origin=${origin} opening=${bad}`);
+    assert.ok(refused.errors.some((error): boolean => error.path === "$input.openingSecond"));
+  }
 });
 
 test("keeps stream timestamps exact and rejects partial frames", (): void => {

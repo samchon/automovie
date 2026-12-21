@@ -253,10 +253,13 @@ export namespace IAutoMovieExportSource {
     readonly origin: number;
 
     /**
-     * Authored global playback second at the original opening. Subtract this
-     * from global frame seconds to preserve the source's binary64 arithmetic.
-     * Omit for clips evaluated on an independent occurrence-local frame grid.
-     * At the opening itself elapsed time is always exactly zero.
+     * Authored global playback second at the original opening. Elapsed local
+     * time at later frames is measured by `IAutoMovieFilmFrameClock.seconds`
+     * from this opening in exact rational arithmetic before rounding once to
+     * binary64. Must equal zero when `origin` is zero, or lie strictly between
+     * the displayed neighbouring output frames of `origin`. Omit for clips
+     * evaluated on an independent occurrence-local frame grid. At the opening
+     * itself elapsed time is always exactly zero.
      *
      * @minimum 0
      */
