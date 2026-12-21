@@ -64,10 +64,17 @@ export function prepareRebound(
       "The rebound moves laterally without a resolved impact finish.");
   const result = Air.solveReboundFlight(from, { ...from, y: to.y }, floor + sphere.radius,
     caught - time, body.restitution);
-  if (!result) return motionFailure("motion.flight", "reach", prop, "a downward push and upward reception",
-    "The requested time and heights cannot be joined by one level impact.");
+  if (!result.success) {
+    const first = result.errors[0]!;
+    const termination = first.termination ?? "infeasible";
+    const kind = termination === "infeasible" ? "reach" : "range";
+    return motionFailure("motion.flight", kind, prop, first.expected, first.reason, [], {
+      termination,
+      ...(first.solverWitness !== undefined ? { witness: first.solverWitness } : {}),
+    });
+  }
   return { success: true, value: {
-    caught, position: target.value.position, velocity: result.velocity,
+    caught, position: target.value.position, velocity: result.value.velocity,
     rebound: { time: caught - row.entry, side, grip: grip.frame, floor, restitution: body.restitution },
   } };
 }

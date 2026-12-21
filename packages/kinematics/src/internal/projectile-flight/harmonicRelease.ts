@@ -29,6 +29,7 @@ function rangeError(
     fix,
     value,
     cause,
+    termination: cause,
     ...(feasible !== undefined ? { feasible } : {}),
   };
 }
