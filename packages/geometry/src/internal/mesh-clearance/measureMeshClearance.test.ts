@@ -156,4 +156,30 @@ describe("measureMeshClearance", () => {
       /clipping/,
     );
   });
+
+  test("measures clearance across overlapping 20x20 triangulated sheets", () => {
+    function sheet(cols: number, rows: number, z: number, shift: number): IAutoMovieMesh {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let r: number = 0; r <= rows; ++r)
+        for (let c: number = 0; c <= cols; ++c)
+          positions.push(c + shift, r + shift, z);
+      const stride: number = cols + 1;
+      for (let r: number = 0; r < rows; ++r) {
+        for (let c: number = 0; c < cols; ++c) {
+          const i00: number = r * stride + c;
+          const i10: number = i00 + 1;
+          const i01: number = i00 + stride;
+          const i11: number = i01 + 1;
+          indices.push(i00, i10, i11, i00, i11, i01);
+        }
+      }
+      return { positions, indices, normals: null, uvs: null, skin: null };
+    }
+    const front: IAutoMovieMesh = sheet(20, 20, 0.75, 0.25);
+    const back: IAutoMovieMesh = sheet(20, 20, 0.25, 0);
+    const gaps: Gap[] = measureMeshClearance(front, back, "z");
+    assert.equal(gaps.length, 800);
+    for (const g of gaps) assert.ok(Math.abs(g.minimum - 0.5) < 1e-12);
+  });
 });
