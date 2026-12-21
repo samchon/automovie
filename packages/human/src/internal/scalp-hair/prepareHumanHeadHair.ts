@@ -42,6 +42,7 @@ export function prepareHumanHeadHair(
   let binding: IHumanScalpBinding | undefined = prepareHumanScalpSurface(
     skin,
     prepareHumanHairline(skin, hair.hairline, cranium.centre[1]),
+    cranium.centre[0],
   );
   const result: IHumanScalpHair = prepareHumanDrapedHair(
     {

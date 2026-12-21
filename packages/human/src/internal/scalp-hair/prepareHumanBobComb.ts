@@ -192,8 +192,19 @@ export function prepareHumanBobComb(
           );
       }
       const points: number[] = [...position];
-      for (let k: number = 1; k < guide.length; ++k) {
+      for (let k: number = 1; k <= limit; ++k) {
         const from: AutoMovieVector3Tuple = guide[k - 1]!;
+        // Fairing around the ear can spend the entire two-step allowance.
+        // Continue the falling tangent within the same step budget and
+        // clear each added chord before cutting it at the hem.
+        if (k === guide.length) {
+          const direction: AutoMovieVector3Tuple =
+            Vector.unit(Vector.sub(from, guide[k - 2]!)) ?? DOWN;
+          const end: AutoMovieVector3Tuple = Vector.combine([
+            [1, from], [step, direction[2] < 0 ? direction : DOWN],
+          ]);
+          guide.push(clear(from, end, step, 0.0032, 0.0028));
+        }
         const to: AutoMovieVector3Tuple = guide[k]!;
         if (to[2] > drop) {
           points.push(...figure(to));

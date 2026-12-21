@@ -18,17 +18,20 @@ import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
 /**
  * Intersect a star-shaped cranial patch with a meridian fan in neutral figure
- * metres. The head pivot supplies the sagittal origin and the eye centres the
+ * metres. The cranium supplies the sagittal origin and the eye centres the
  * horizontal plane and midline. Only triangles on the head wall supply
  * roots. Neither the ears nor the orbital inserts participate.
  *
  * @param skin Immutable prepared rest body in the +X anterior, +Y up frame.
  * @param boundary Hairline polar angle from +Y at each azimuth, given the skin
  *   the meridian runs over.
+ * @param centreX Midpoint of the comb's front and rear skin contacts at eye
+ *   height, metres. An isolated chart without a comb uses the head pivot.
  */
 export function prepareHumanScalpSurface(
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "owners" | "coordinates" | "restBones">,
   boundary: (azimuth: number, trace: IHumanScalpTrace) => number,
+  centreX?: number,
 ): IHumanScalpBinding {
   function joint(name: "leftEye" | "rightEye" | "head"): IAutoMovieVector3 {
     const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
@@ -42,7 +45,7 @@ export function prepareHumanScalpSurface(
   const left: IAutoMovieVector3 = joint("leftEye");
   const right: IAutoMovieVector3 = joint("rightEye");
   const origin: AutoMovieVector3Tuple = [
-    head.x,
+    centreX ?? head.x,
     (left.y + right.y) / 2,
     (left.z + right.z) / 2,
   ];
