@@ -209,6 +209,59 @@ test("a trailing forefoot pivots around its measured toe and restores the full s
   assert.ok(!prepareSupport(action(part), part, input, root, [], []).success);
 });
 
+test("a long trailing forefoot advance keeps pelvis travel bounded and velocity consistent through swing", () => {
+  const input = rig();
+  const sites = new Map(input.sites);
+  const toe = { ...sites.get("ballRight")!.frame, position: { x: 0, y: -0.125, z: 0.2 } };
+  sites.set("toeRight", { bone: "rightFoot", frame: toe });
+  const instants = [
+    { name: "start", filmSecond: 0.8 },
+    { name: "chamber", filmSecond: 0.95 },
+    { name: "rearLift", filmSecond: 0.975 },
+    { name: "impact", filmSecond: 1.2 },
+    { name: "end", filmSecond: 1.53 },
+  ];
+  const part: Part = { type: "footwork", props: { start: "start", end: "end", lift: 0.04,
+    steps: [
+      { side: "left", leave: "start", time: "chamber", point: "sole",
+        target: { type: "world", transform: { ...root, position: { x: 0.125, y: 0, z: 0.7 } } } },
+      { side: "right", leave: "rearLift", time: "impact", point: "sole", forefoot: true,
+        target: { type: "world", transform: { ...root, position: { x: -0.125, y: 0, z: 0.26 } } } },
+    ] } };
+  const baseAction = action(part, 1.53);
+  const strikeStep: IHumanAction = { ...baseAction, row: { ...baseAction.row, entry: 0.8,
+    interval: { start: 0.8, end: 1.53 }, instants } };
+  const plan = prepareSupport(strikeStep, part, { ...input, sites, human: true }, root, [], []);
+  assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
+  const landed = plan.value.at(1.2, false).root.position.z;
+  let previousZ = plan.value.at(0.8, false).root.position.z;
+  let previousStep = 0;
+  let maxReversal = 0;
+  for (let k = 20; k <= 30; ++k) {
+    const t = k / 24;
+    const pose = plan.value.at(t, false);
+    const step = pose.root.position.z - previousZ;
+    if (previousStep > 0 && step < 0) maxReversal = Math.max(maxReversal, Math.min(previousStep, -step));
+    previousStep = step;
+    previousZ = pose.root.position.z;
+    assert.ok(pose.root.position.z <= landed + 0.025, `pelvis overshoots landing at ${t}: ${pose.root.position.z} vs ${landed}`);
+    const foot = pose.limbs.rightLeg!;
+    const toeWorld = foot.point.y + Q.rotateVector(foot.rotation!, toe.position).y;
+    const heelWorld = foot.point.y + Q.rotateVector(foot.rotation!, { x: 0, y: -0.125, z: -0.08 }).y;
+    assert.ok(toeWorld >= -rounding && heelWorld >= -rounding);
+  }
+  assert.ok(maxReversal < 0.015, `pelvis reversal ${maxReversal} m`);
+  const h = 1e-6;
+  for (const t of [1.02, 1.0875, 1.15]) {
+    const pose = plan.value.at(t, false);
+    const before = plan.value.at(t - h, false).root.position;
+    const after = plan.value.at(t + h, false).root.position;
+    assert.ok(pose.velocity);
+    for (const axis of ["x", "y", "z"] as const)
+      assert.ok(nclose(pose.velocity[axis], (after[axis] - before[axis]) / (2 * h), 1e-5));
+  }
+});
+
 test("a tandem swing clears the line before passing the stance ankle", () => {
   const foot = (side: "left" | "right", time: string, z: number) => ({
     side, time, target: { ...step.target, transform: { ...root, position: { x: 0, y: 0, z } } },

@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPerturb,
@@ -44,16 +45,17 @@ export namespace AutoMovieMotionHumanReaction {
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     layers: readonly IAutoMovieMotionHumanOperand[],
     policy: IPlay["law"]["policy"],
+    feet?: IAutoMovieMotionHumanOperand,
   ): IPlay {
     return {
       name,
       law: {
         type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered(),
+        base: feet ? { type: "input", operation: feet.type, name: "feet" } : AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "layers", over: ["base"] }],
         policy,
       },
-      binding: { timing, groups: { layers } },
+      binding: { timing, groups: { layers }, ...(feet && { operands: { feet } }) },
     };
   }
 
@@ -335,6 +337,11 @@ export namespace AutoMovieMotionHumanReaction {
     lean: number;
     /** Hip travel in metres. */
     shift: number;
+    /** Impact speed in degrees per second and the accompanying step on start, stroke, relax and end. */
+    recoil?: {
+      speed: number;
+      feet: Omit<IAutoMovieMotionHumanBase.IFootwork<string>, "phases" | "start" | "end">;
+    };
   }
 
   export type IGive = (IHead & { part: "head" } | ITrunk & { part: "trunk" }) & {
@@ -354,6 +361,7 @@ export namespace AutoMovieMotionHumanReaction {
     const layer: IAutoMovieMotionHumanOperand = props.part === "trunk"
       ? { type: "trunkLean", props: {
           ...window, share: "hips", angle: props.lean * intensity, shift: props.shift * intensity,
+          ...(props.recoil && { recoil: props.recoil.speed }),
           toward: target === undefined
             ? { type: "heading", azimuth: away ? 180 : 0 }
             : { type: "target", target, away },
@@ -370,7 +378,8 @@ export namespace AutoMovieMotionHumanReaction {
         { name: "stroke", length: hold, fixed: true, still: true },
         { name: "relax", length: recover, fixed: true },
       ],
-    }, [layer], { decisive: "strokeStart" });
+    }, [layer], { decisive: "strokeStart" }, props.part === "trunk" && props.recoil
+      ? AutoMovieMotionHumanBase.footwork({ ...props.recoil.feet, start: "start", end: "end" }) : undefined);
 
     function turn(head: IHead, toward: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       return { type: "lookTilt", props: {

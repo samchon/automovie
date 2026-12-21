@@ -426,7 +426,7 @@ export function prepareFootwork(
       const hip = V.add(position, side === "left" ? leftHip : rightHip);
       const bend = rig.human ? footBend(hip, foot.frame, thigh, shin, pole) : pole;
       let rotation = foot.frame.rotation;
-      if (rig.human && !operation && !platform && !course && !foot.planted && side !== rising) {
+      if (rig.human && !operation && !platform && !course && !foot.planted) {
         // Same ankle cosine law as prepareTravelLeg, projected into
         // the actual knee plane. Pitch about the lateral axis leaves
         // footBend's zero-twist constraint unchanged.

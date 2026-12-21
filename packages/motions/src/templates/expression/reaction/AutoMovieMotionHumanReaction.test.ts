@@ -201,6 +201,50 @@ test("the chest follows a grab and gives way in the opposite direction for a pus
   }
 });
 
+test("leanBack with recoil brakes from its impact angular velocity and steps cleanly", () => {
+  const stepTarget = {
+    type: "proportional" as const,
+    of: { type: "root" as const },
+    axes: "of" as const,
+    x: { from: { type: "site" as const, site: "soleRight" } },
+    y: { from: { type: "site" as const, site: "soleRight" } },
+    z: { from: { type: "site" as const, site: "soleRight" }, metres: -0.15 },
+  };
+  const play = Reaction.leanBack({
+    lean: 7, shift: 0, rise: 0.12, hold: 0.08, recover: 0.12,
+    recoil: { speed: 720, feet: { lift: 0.025, steps: [
+      { side: "right", point: "sole", leave: "start", time: "end", target: stepTarget },
+    ] } },
+  });
+  const session = motionSession();
+  const prepared = session.motion.prepare({
+    type: "performance", id: "recoil-lean", location,
+    performers: [{
+      ...humanPerformer(location, "a", [play]),
+      source: {
+        type: "spawn", frame: movementRig.ORIGIN,
+        subject: analyticHuman({ id: "body", location, person: M_AVERAGE }),
+      },
+    }],
+  }, { frames: [joint("chest"), site("soleLeft"), site("soleRight")] });
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const reader = prepared.value;
+  const start = readPerformance(reader, 0).performers[0]!;
+  const after = readPerformance(reader, 0.001).performers[0]!;
+  assert.ok(after.angularVelocity && Math.abs(after.angularVelocity.x) > 0.5);
+  assert.ok(positions(reader, cue(reader, "stroke"))[0]!.z < start.frames[0]!.world.translation.z - 0.05);
+  const leftStart = start.frames[1]!.world.translation;
+  const rightStart = start.frames[2]!.world.translation;
+  const end = positions(reader, reader.interval.end);
+  const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  assert.ok(nclose(end[1]!.z, leftStart.z, tolerance));
+  assert.ok(nclose(end[2]!.z - rightStart.z, -0.15, tolerance));
+  for (const t of [0.001, 0.06, 0.12, 0.16, 0.2, 0.26, 0.32]) {
+    const sample = reader.read({ filmSecond: t });
+    assert.ok(sample.success, sample.success ? undefined : JSON.stringify(sample.errors));
+  }
+});
+
 test("a duck refuses both unreachable palm targets in a shallow crouch", () => {
   const reader = perform(Reaction.duck({
     depth: { type: "knee", degrees: 35 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,

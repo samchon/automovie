@@ -1,15 +1,21 @@
 import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidJointAxes as Axes,
+  AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
 import type {
+  IAutoMovieBone,
   IAutoMovieHumanLimbGoal as Goal,
   IAutoMovieMotionHumanWeapon as Weapon,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieSkeleton,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -114,6 +120,21 @@ test("a metre from rest in one second at constant acceleration reaches two m/s a
     assert.equal(goal.touch, t === 2 ? true : undefined);
   }
   assert.ok(vclose(result.value.locators[0]!.point!.velocity, { ...zero, y: -2 }, precision));
+});
+
+test("a short windup delivers forward to contact with the stated incoming speed", () => {
+  const strike = blow({ speed: 6, follow: 0.25, throughTime: "turn", braking: "rational" });
+  const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
+  assert.ok(result.success);
+  const distance = (second: number) => -read(result.value.arms[0]!, second).point.y;
+  let previous = distance(1);
+  for (let i = 1; i <= 64; ++i) {
+    const next = distance(1 + i / 64);
+    assert.ok(previous < next && next <= 1);
+    previous = next;
+  }
+  const h = 2 ** -20;
+  assert.ok(Math.abs((1 - distance(2 - h)) / h - 6) < 24 * h);
 });
 
 test("a short staged follow brakes from impact speed without passing the turn", () => {
@@ -283,9 +304,76 @@ test("incomplete clocks, ambiguous grips and permission without a stopped held l
     [[tool, blade], "reference", { ...ctx, custody: [{ ...grip, interval: { start: 0, end: 1.5 } }] }],
     [[{ type: "custodyTool", props: { prop: "blade", tip: "absent" } }], "reference", ctx],
     [[blow({ outcome: { type: "stop" } })], "service", ctx],
+    [[blow({ brace: { flexion: 0, twist: -75 } })], "conflict", ctx],
+    [[blow({ brace: { flexion: NaN, twist: 0 }, bend: { type: "pole", target: { type: "world", transform: origin } },
+      windup: { target: { type: "world", transform: origin } }, end: "back" })], "conflict", ctx],
+    [[blow({ brace: { flexion: 0, twist: -75 }, bend: { type: "pole", target: { type: "world", transform: origin } },
+      windup: { target: { type: "world", transform: origin }, rotation: origin.rotation }, end: "back" })], "conflict", ctx],
   ] as const) {
     const result = prepareStrike(snapshot({ row, parts }), scope);
     assert.ok(!result.success);
     assert.equal(result.errors[0]?.kind, kind);
   }
+});
+
+test("a braced hand aims the striking surface with locked wrist and forearm angles and clavicle follow-through", () => {
+  const seg = (bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, y: number, z = 0): IAutoMovieBone =>
+    ({ bone, parent, constraint: null, rest: { ...Transform.identity(), translation: { x, y, z } } });
+  const skeleton: IAutoMovieSkeleton = { id: "arm", bones: [
+    seg("hips", null, 0, 1),
+    seg("chest", "hips", 0, 0.4),
+    seg("rightShoulder", "chest", -0.05, 0.05),
+    seg("rightUpperArm", "rightShoulder", -0.15, 0),
+    seg("rightLowerArm", "rightUpperArm", -0.3, 0),
+    seg("rightHand", "rightLowerArm", -0.26, 0),
+  ] };
+  const resolvePose = K.prepareResolvePose(skeleton, Axes, Rest);
+  const resolve = (pose: Parameters<typeof resolvePose>[0]) => K.indexResolvedBones(resolvePose(pose));
+  const restBones = resolve({ skeleton: skeleton.id, root: null, joints: [] });
+  const contact = { x: -0.08, y: 0, z: 0.04 };
+  const rig: IRig = {
+    human: true, skeleton, resolve,
+    parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
+    sites: new Map([["palmRight", { bone: "rightHand", frame: { position: contact, rotation: origin.rotation } }]]),
+  };
+  const body = (z = 0): Reader.ISubject => ({
+    ...actor(), root: { ...origin, position: { x: 0, y: 0, z } }, bones: restBones,
+  });
+  const ctx: IGoalContext = {
+    ...context(), rigs: new Map([["actor", rig]]),
+    base: (_, instant) => body(instant.filmSecond >= 1 && instant.filmSecond <= 2 ? (instant.filmSecond - 1) * 0.1 : 0.1),
+  };
+  const shoulder = restBones[Index.rightUpperArm]!.worldPosition;
+  const target: Frame = { position: { x: shoulder.x, y: shoulder.y, z: 0.72 }, rotation: origin.rotation };
+  const pole: Frame = { position: { x: shoulder.x - 0.15, y: shoulder.y - 0.15, z: 0.2 }, rotation: origin.rotation };
+  const chamber = { type: "offset", of: { type: "root" }, transform: { position: { x: shoulder.x, y: shoulder.y, z: 0.3 }, rotation: origin.rotation } } as const;
+  const braced: Partial<Weapon.IStrike<string>> = {
+    start: "start", windupTime: "wind", time: "hit", throughTime: "turn", end: "back",
+    effector: { type: "hand", side: "right", surface: "palm" },
+    target: { type: "world", transform: target },
+    windup: { target: chamber },
+    bend: { type: "pole", target: { type: "world", transform: pole } },
+    through: forward, speed: 4, follow: 0.06, braking: "rational",
+    brace: { flexion: -40, twist: 60 },
+  };
+  const result = prepareStrike(snapshot({ row, parts: [blow(braced)] }), ctx);
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  const track = result.value.arms[0]!;
+  assert.equal(track.bearing, true);
+  assert.equal(track.freeArm?.guard, true);
+  assert.equal(track.freeArm?.collar, true);
+  assert.equal(track.freeArm?.arrival, 1);
+  assert.equal(track.freeArm?.release, 3);
+  const atImpact = track.at({ filmSecond: 2 }, body(0.1));
+  assert.ok(atImpact.success && atImpact.value);
+  assert.equal(atImpact.value.touch, true);
+  assert.ok(vclose(placed(atImpact.value, contact), target.position, 1e-6));
+  const atTurn = track.at({ filmSecond: 3 }, body(0.1));
+  assert.ok(atTurn.success && atTurn.value);
+  const collar = atTurn.value.fitted?.pose.joints.find((j) => j.bone === "rightShoulder");
+  assert.ok(collar && (collar.flexion ?? 0) > 0);
+  const outOfRange = prepareStrike(snapshot({ row, parts: [blow({
+    ...braced, brace: { flexion: -180, twist: 0 },
+  })] }), ctx);
+  assert.ok(!outOfRange.success && outOfRange.errors[0]?.kind === "range");
 });

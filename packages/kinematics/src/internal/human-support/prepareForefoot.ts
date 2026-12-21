@@ -67,18 +67,27 @@ export function prepareForefoot(
   const loss = 2 * (1 - Math.cos(fold));
   const ra = rear.thigh * rear.shin;
   const rb = lead.thigh * lead.shin;
-  const minR = Math.sqrt(r2 - ra * loss), minS = Math.sqrt(s2 - rb * loss);
+  const minR = Math.sqrt(r2 - ra * loss - 2 * rear.reach * lift), minS = Math.sqrt(s2 - rb * loss);
   const advance = toe.z * (1 - Math.cos(angle)) - toe.y * Math.sin(angle);
   const rise = toe.z * Math.sin(angle) + toe.y * (1 - Math.cos(angle));
   if (!(Math.min(spread, final) - advance > Math.max(r - minS, s - minR) + roundoff &&
       Math.hypot(Math.max(spread, final), lift + rise + Math.abs(first.y - other.y)) + roundoff < minR + minS)) return;
   const { share, rate } = Sampling.prepareMinimumJerk();
-  const apex = leave + (touch - leave) / 2;
   return function apply(second: number, foot: ISample, support: ISample, position: Vector, velocity: Vector) {
     const load = Math.min(1, (second - start) / (raised - start));
-    const release = Math.min(1, Math.max(0, (second - apex) / (touch - apex)));
+    const release = Math.min(1, Math.max(0, (second - leave) / (touch - leave)));
     const weight = share(load) - share(release);
-    const speed = rate(load) / (raised - start) - rate(release) / (touch - apex);
+    const speed = rate(load) / (raised - start) - rate(release) / (touch - leave);
+    // Share the vertical swing between the leg and the pelvis. Keeping
+    // the trailing knee extended would drive the pelvis beyond its
+    // landing and pull it back as the heel drops. Separate the actual
+    // swing lift from the rotation of the planted toe.
+    // Keep the knee straight near the floor so ankle dorsiflexion stays
+    // inside the unloaded band, and take the full swing lift at the apex.
+    const height = foot.frame.position.y - rear.frame.position.y;
+    const fraction = lift > 0 ? height / lift : 0;
+    const shortening = height * fraction;
+    const rateOfShortening = 2 * fraction * foot.velocity.y;
     if (second < touch) {
       const pitch = angle * weight;
       const pivot = turn(pitch / Q.DEG2RAD);
@@ -100,7 +109,7 @@ export function prepareForefoot(
     const bend = allowance + weight * (fold - allowance);
     const shorten = 2 * (1 - Math.cos(bend));
     const change = -Math.sin(bend) * speed * (fold - allowance);
-    const radius = r2 - ra * shorten;
+    const radius = r2 - ra * shorten - shortening * (2 * rear.reach - shortening);
     const along = (d2 + radius - (s2 - rb * shorten)) / (2 * d2);
     const above = Math.sqrt(radius / d2 - along * along);
     const az = along * z - above * y, ay = along * y + above * z;
@@ -115,7 +124,8 @@ export function prepareForefoot(
       const delta = V.subtract(v, velocity);
       return x * V.dot(delta, lateral) + h * delta.y + f * V.dot(delta, forward);
     };
-    const va = relative(da, ay, az, foot.velocity) + ra * change;
+    const va = relative(da, ay, az, foot.velocity) + ra * change -
+      (rear.reach - shortening) * rateOfShortening;
     const vb = relative(db, ay - y, az - z, support.velocity) + rb * change;
     const det = ay * z - az * y;
     const vz = (va * (ay - y) - vb * ay) / det;

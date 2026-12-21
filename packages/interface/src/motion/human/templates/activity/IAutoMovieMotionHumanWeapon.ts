@@ -146,6 +146,14 @@ export namespace IAutoMovieMotionHumanWeapon {
     braking?: "rational";
 
     /**
+     * Brace the wrist at this clinical flexion and forearm twist in degrees while the elbow
+     * aims the hand's material point. The clavicle may follow through and
+     * the arm returns to the preceding guard. Requires a pole and a timed
+     * chamber without a separate wrist rotation.
+     */
+    brace?: { flexion: number; twist: number };
+
+    /**
      * Authored instant at the end of positive follow-through, after `time`
      * and before a return `end`. With zero travel the turn is at contact.
      * If the strike times its own `through` event, the two must agree.

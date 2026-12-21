@@ -62,6 +62,11 @@ export function strikePlan(
       "Peak timing, unbound travel and joint presets need separate laws.", path);
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   const { effector } = goal;
+  if (strike.brace !== undefined && (!Number.isFinite(strike.brace.flexion) ||
+      !Number.isFinite(strike.brace.twist) || effector.type !== "hand" ||
+      !bend || !windup?.target || windup.rotation || !strike.end || outcome.type !== "land"))
+    return motionFailure("motion.strike", "conflict", row.action, "a braced hand landing with a pole and return",
+      "A braced wrist needs an elbow pole, chamber point and no conflicting rotation.", [...path, "brace"]);
   if (("side" in effector && side !== effector.side) ||
       (effector.type === "foot" && !limb.endsWith("Leg")) ||
       ((effector.type === "hand" || effector.type === "held") && !limb.endsWith("Arm")))
@@ -92,7 +97,7 @@ export function strikePlan(
       "The stroke is missing an instant or lacks time for the declared travel.", path);
   return { success: true, value: {
     limb, side, goal, start, delivery, contact, turn, back, end: Math.min(back ?? row.interval.end, row.interval.end),
-    speed, direction, follow, braking: strike.braking, swing, windup, pole: bend?.target, taken, feint,
+    speed, direction, follow, braking: strike.braking, brace: strike.brace, swing, windup, pole: bend?.target, taken, feint,
     launch: strike.tracking === "launch",
   } };
 }
