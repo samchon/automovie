@@ -136,6 +136,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
           lower: 0.7,
           press: 0.7,
           elbow: 90,
+          exit: { stepIn: 0.4, crouch: 0.4, stand: 0.5 },
         }),
         act("plank", {
           lead: "right",

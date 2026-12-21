@@ -45,8 +45,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   };
   const heave = {
     chest: [4, 0, 0] as const,
-    leftShoulder: [0, 0, 6] as const,
-    rightShoulder: [0, 0, -6] as const,
+    leftShoulder: [0, 6, 0] as const,
+    rightShoulder: [0, 6, 0] as const,
   };
   // Expression, ritual and expressive template tests use these standing inputs.
   solo(act("laugh", {

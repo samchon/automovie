@@ -813,7 +813,7 @@ function crossBodyStretch(side: AutoMovieHumanSide, hold: number): SceneBuild.Ac
 
 const SHOULDER_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
   enter: { duration: 0.3, angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] } },
-  peak: { duration: 0.3, angles: { leftShoulder: [0, 0, 12], rightShoulder: [0, 0, 12] } },
+  peak: { duration: 0.3, angles: { leftShoulder: [12, 0, 0], rightShoulder: [12, 0, 0] } },
   leave: { duration: 0.4, peak: 0.2, angles: { leftShoulder: [0, -6, 0], rightShoulder: [0, -6, 0] } },
 };
 
