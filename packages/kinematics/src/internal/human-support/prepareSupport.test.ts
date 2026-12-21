@@ -91,6 +91,36 @@ test("a lowered pitched stance keeps the feet fixed and measures pelvis lift aga
   assert.ok(!prepareSupport(action(part), part, { ...body, stature: undefined }, root, [], []).success);
 });
 
+test("transitioning from a pitched stance back to upright keeps both planted ankles within leg reach", () => {
+  const body = rig();
+  const part = { type: "support", props: { balance: "free", contacts: [
+    { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
+  ], keys: [
+    { time: "load", posture: { joints: {}, lift: -0.02, pitch: 20, roll: 0, yaw: 0 } },
+    { time: "recover", posture: "entered" },
+  ] } } as const;
+  const prepared = prepareSupport(action(part), part, body, root, [], []);
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const maxReach = 0.375 + 0.5;
+  for (const second of [3, 3.25, 3.5, 3.75, 4]) {
+    const pose = prepared.value.at(second, false);
+    const leftHip = Rigid.preparePoint(pose.root)({ x: 0.125, y: 1, z: 0 });
+    const rightHip = Rigid.preparePoint(pose.root)({ x: -0.125, y: 1, z: 0 });
+    const leftDist = Math.hypot(
+      leftHip.x - pose.limbs.leftLeg!.point.x,
+      leftHip.y - pose.limbs.leftLeg!.point.y,
+      leftHip.z - pose.limbs.leftLeg!.point.z,
+    );
+    const rightDist = Math.hypot(
+      rightHip.x - pose.limbs.rightLeg!.point.x,
+      rightHip.y - pose.limbs.rightLeg!.point.y,
+      rightHip.z - pose.limbs.rightLeg!.point.z,
+    );
+    assert.ok(leftDist <= maxReach + 1e-12, `leftDist=${leftDist} > ${maxReach} at t=${second}`);
+    assert.ok(rightDist <= maxReach + 1e-12, `rightDist=${rightDist} > ${maxReach} at t=${second}`);
+  }
+});
+
 test("the front edge locates a seated pelvis and both soles stay planted through the rise", () => {
   const body = rig();
   const seat = { at: { x: 0, y: 0.5, z: 0 }, yaw: 0, depth: 0.3 };

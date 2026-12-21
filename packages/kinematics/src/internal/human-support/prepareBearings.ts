@@ -304,7 +304,11 @@ export function prepareBearings(
       posture.joints[bone] = [flexion, abduction, twist];
       selected.add(bone);
     }
-    keys.push({ time: name, second, position: frame.position, posture, stop: source?.stop ?? !flightTimes.has(second) });
+    keys.push({
+      time: name, second,
+      position: Rigid.preparePoint(frame)(bones[Index.hips]!.worldPosition),
+      posture, stop: source?.stop ?? !flightTimes.has(second),
+    });
     if (authored.has(second)) previousKey = second;
   }
   complete(keys);
@@ -323,7 +327,8 @@ export function prepareBearings(
   function at(second: number, left: boolean): ITravelPose {
     const state = body!.read(second, left);
     const point = path!.at(second, left);
-    const frame = { position: point.position, rotation: state.frame!.rotation };
+    const offset = Q.rotateVector(state.frame!.rotation, entryHip!.worldPosition);
+    const frame = { position: V.subtract(point.position, offset), rotation: state.frame!.rotation };
     const limbs: ITravelPose["limbs"] = {};
     for (const [limb, chain] of holds) {
       let lo = 0, hi = chain.length;
@@ -337,7 +342,7 @@ export function prepareBearings(
       if (item && (second < item.end || (second === item.end && (left || second === end || item.start === item.end))))
         limbs[limb] = item.at(second, frame);
     }
-    let velocity = point.velocity;
+    let velocity = V.subtract(point.velocity, V.cross(state.angularVelocity!, offset));
     if (trunk.length) {
       let lo = 0, hi = trunk.length;
       while (lo < hi) {
