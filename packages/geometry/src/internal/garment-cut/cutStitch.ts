@@ -41,17 +41,29 @@ export function cutStitch(
     const stops: number[] = [0, 1];
     for (const t of a.breaks) if (t > left.a && t < right.a) stops.push((t - left.a) / da);
     for (const t of b.breaks) if (t > left.b && t < right.b) stops.push((t - left.b) / db);
-    const steps: number = spacing ? Math.ceil(Math.max(da, db) / spacing) : 1;
-    if (steps >= 0xffffffff) throw new RangeError("Too many seam stations");
-    for (let j: number = 1; j < steps; ++j) stops.push(j / steps);
+    // Subdivide each interval between compulsory corners independently. A
+    // separate grid across the whole seam can land arbitrarily near a corner.
+    const length: number = Math.max(da, db);
     stops.sort((x: number, y: number): number => x - y);
-    let last: number = -Infinity;
+    let last: number = 0;
+    if (i === 1) {
+      result.a.push(station(a, left.a));
+      result.b.push(station(b, left.b));
+      result.notches.push(left.id);
+    }
     for (const t of stops) {
-      if ((t - last) * Math.max(da, db) <= 2e-12 || (i > 1 && t === 0)) continue;
-      if (t < 1 && (1 - t) * Math.max(da, db) <= 2e-12) continue;
+      if ((t - last) * length <= 2e-12 || (t < 1 && (1 - t) * length <= 2e-12)) continue;
+      const steps: number = spacing ? Math.ceil((t - last) * length / spacing) : 1;
+      if (steps >= 0xffffffff) throw new RangeError("Too many seam stations");
+      for (let j: number = 1; j < steps; ++j) {
+        const at: number = last + (t - last) * (j / steps);
+        result.a.push(station(a, left.a + at * da));
+        result.b.push(station(b, left.b + at * db));
+        result.notches.push(null);
+      }
       result.a.push(station(a, left.a + t * da));
       result.b.push(station(b, left.b + t * db));
-      result.notches.push(t === 0 ? left.id : t === 1 ? right.id : null);
+      result.notches.push(t === 1 ? right.id : null);
       last = t;
     }
   }

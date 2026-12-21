@@ -181,12 +181,19 @@ export function wearGarment(
     if (before) {
       if (!stitches) return refuse(before);
       for (const { value } of before) {
-        const { pair, clothFace, otherFace } = value as Contact.IWitness;
+        const { kind, pair, clothFace, otherFace, gap } = value as Contact.IWitness;
         const piece = (face: number): string => topology!.panels[cloth.indices[3 * face]!]!;
         const id: string = piece(clothFace);
         const other: string = pair === "wearer" ? "the body"
           : piece(otherFace) === id ? "itself" : `"${piece(otherFace)}"`;
-        reject(`pieces[${id}].placement`, cut.placements[id], `the piece starts against ${other}`);
+        const triangle = (face: number): string => cloth.indices.slice(3 * face, 3 * face + 3)
+          .map((i) => {
+            const { x, y } = cloth.flat[i]!;
+            return "(" + x + "," + y + ")";
+          }).join(" ");
+        const witness = pair === "self" ? triangle(otherFace) : "body face " + otherFace;
+        reject(`pieces[${id}].placement`, cut.placements[id],
+          `the piece starts against ${other} (${kind}, gap ${gap} m): ${triangle(clothFace)} against ${witness}`);
       }
       return { success: false, value: null, errors };
     }
