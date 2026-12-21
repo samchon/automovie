@@ -14,6 +14,8 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareTypingClock } from "../human-score/prepareTypingClock";
+import { prepareVoiceClock } from "../human-score/prepareVoiceClock";
 import { prepareForceClock } from "../human-force/prepareForceClock";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
@@ -62,6 +64,7 @@ export function prepareComposition(
   readonly force?: IHumanAction["force"];
   readonly intercept?: IHumanAction["intercept"];
   readonly climb?: IClimbClock;
+  readonly score?: IHumanAction["score"];
   readonly stanceDefaults?: IStanceClock["defaults"];
   readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
@@ -165,6 +168,38 @@ export function prepareComposition(
   const station = (id: string, site?: string) =>
     facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
   const stairs = parts.find((item) => item.type === "stepClimb");
+  const passage = parts.find((item) => item.type === "typing" || item.type === "voice");
+  const scoresClock = !!passage && sequence.phases.some((phase) => {
+    if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined) return false;
+    const { length } = phase;
+    if (typeof length === "number" || length.type !== "operation") return false;
+    const op = length.operation;
+    const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
+    const active = operand && branches.has(operand) ? branches.get(operand) : operand;
+    return !!active && active.type === passage.type &&
+      (passage === active || context.digest(passage) === context.digest(active));
+  });
+  const typingReach = (keyboard: string): number | undefined => {
+    const board = station(keyboard);
+    const root = entry?.();
+    if (!board || !root) return undefined;
+    const handY = root.position.y + (measure("hipHeight") ?? 0.9);
+    const dx = board.position.x - root.position.x;
+    const dy = board.position.y - handY;
+    const dz = board.position.z - root.position.z;
+    return Math.hypot(dx, dy, dz);
+  };
+  let score: IHumanAction["score"];
+  if (passage && scoresClock) {
+    const player = selection?.performers.find(({ id }) => id === input.performer);
+    const planned = passage.type === "typing"
+      ? prepareTypingClock(passage.props, player?.profile?.proficiency,
+          player?.seed === undefined ? undefined : context.digest(["typing", player.seed, input.performer, occurrence]),
+          undefined, typingReach(passage.props.keyboard))
+      : prepareVoiceClock(passage.props);
+    if (!planned.success) return planned;
+    score = planned.value;
+  }
   const shuffle = parts.find((item) => item.type === "stepShuffle");
   const answer = parts.find((item) => item.type === "answerForce");
   const transition = parts.find((item) => item.type === "stanceSupport");
@@ -266,7 +301,7 @@ export function prepareComposition(
   let travelAnchors = travel && {
     lastFootfall: travel.footfalls.at(-1)!.time, arrive: travel.seconds,
   };
-  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
@@ -277,12 +312,12 @@ export function prepareComposition(
       const active = operand && branches.has(operand) ? branches.get(operand) : operand;
       if (intercept && active?.type === "intercept" && length.end === "caught")
         return { ...phase, length: intercept.clock.approach };
-      const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer;
+      const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer ?? passage;
       if (!owner || !active || owner.type !== active.type ||
           (owner !== active && context.digest(owner) !== context.digest(active))) return phase;
-      const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds;
+      const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds ?? score?.seconds;
       const anchors: Readonly<Record<string, number>> | undefined =
-        travelAnchors ?? step?.anchors ?? aerial?.anchors ?? operation?.anchors;
+        travelAnchors ?? step?.anchors ?? aerial?.anchors ?? operation?.anchors ?? score?.anchors;
       const from = length.start === undefined ? 0 : anchors?.[length.start];
       const until = length.end === undefined ? seconds : anchors?.[length.end];
       return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
@@ -353,6 +388,51 @@ export function prepareComposition(
       events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),
     };
   }
+  if (passage) {
+    if (operation || parts.some((item) => (item.type === "typing" || item.type === "voice") && item !== passage))
+      return motionFailure("motion.phase", "timing", score?.seconds ?? phases.value.seconds, "one passage inside the action",
+        "A simultaneous or truncated passage cannot be placed on this clock.");
+    const instants = phases.value.instants;
+    const instantOf = (name: string) => instants.find((item) => item.name === name)?.filmSecond;
+    if (!score) {
+      const player = selection?.performers.find(({ id }) => id === input.performer);
+      const startAt = instantOf(passage.props.start);
+      if (startAt === undefined)
+        return motionFailure("motion.phase", "reference", passage.props.start, "a declared passage start instant",
+          "The passage start instant is missing from the action clock.");
+      if (passage.type === "typing") {
+        const planned = prepareTypingClock(passage.props, player?.profile?.proficiency,
+          player?.seed === undefined ? undefined : context.digest(["typing", player.seed, input.performer, occurrence]),
+          startAt, typingReach(passage.props.keyboard));
+        if (!planned.success) return planned;
+        score = planned.value;
+      } else {
+        const timeAt = instantOf(passage.props.time);
+        const endAt = passage.props.end === undefined ? undefined : instantOf(passage.props.end);
+        if (timeAt === undefined || (passage.props.end !== undefined && endAt === undefined))
+          return motionFailure("motion.phase", "reference", timeAt === undefined ? passage.props.time : passage.props.end!,
+            "declared passage instants", "The passage timing instant is missing from the action clock.");
+        const planned = prepareVoiceClock(passage.props, {
+          start: startAt, time: timeAt, end: endAt, duration: phases.value.seconds,
+        });
+        if (!planned.success) return planned;
+        score = planned.value;
+      }
+    } else if (passage.type === "voice" && passage.props.end !== undefined) {
+      const endAt = instantOf(passage.props.end);
+      if (endAt === undefined)
+        return motionFailure("motion.phase", "reference", passage.props.end, "a declared passage end instant",
+          "The passage return instant is missing from the action clock.");
+      if (score.seconds > endAt)
+        return motionFailure("motion.phase", "timing", score.seconds, "a passage finishing before its return",
+          "The passage extends past its return instant.");
+      score = { ...score, returnEnd: endAt };
+    }
+    if (score.seconds > phases.value.seconds)
+      return motionFailure("motion.phase", "timing", score.seconds, "one passage inside the action",
+        "A simultaneous or truncated passage cannot be placed on this clock.");
+    operation = { ...score, seconds: phases.value.seconds };
+  }
   if (operation) {
     phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
@@ -411,7 +491,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: resolved, step, aerial, climb, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
+  return { success: true, value: { parts: resolved, score, step, aerial, climb, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

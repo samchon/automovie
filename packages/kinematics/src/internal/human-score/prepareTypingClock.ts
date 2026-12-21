@@ -1,0 +1,121 @@
+import {
+  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryRandom as Random,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieProficiency,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { motionFailure } from "../motion/motionFailure";
+import type { IScoreClock } from "./IScoreClock";
+
+// Feit, Weir and Oulasvirta, CHI 2016. The columns and speed range
+// follow AutoMovie c86e551ac2^, hand and device-touch/type-text-timing.
+const columns = [
+  ["left", "littleTip", "`1qaz"], ["left", "ringTip", "2wsx"],
+  ["left", "middleTip", "3edc"], ["left", "indexTip", "4rfv5tgb"],
+  ["right", "indexTip", "6yhn7ujm"], ["right", "middleTip", "8ik,"],
+  ["right", "ringTip", "9ol."], ["right", "littleTip", "0p;/-['=]\\"],
+  ["right", "thumbTip", " "],
+] as const;
+
+// Sarlegna, Przybyla and Sainburg (2009), table 1: peak minimum-jerk stroke
+// speed 1.5 m/s, matching AutoMovie c86e551ac2^ preparePressSitesSchedule.
+const secondsPerMetre = Sampling.prepareMinimumJerk().rate(0.5) / 1.5;
+// Dhakal, Feit, Kristensson and Oulasvirta (2018), CHI, table 3: mean keypress
+// hold duration 116.25 ms.
+const pressHold = 0.11625;
+// Desktop keyboards publish fixed cap surfaces; typing measures the tip at
+// depression, 4 mm below the cap.
+const keyTravel = 0.004;
+
+export function prepareTypingClock(
+  props: Extract<IHumanAction.Part, { type: "typing" }>["props"],
+  profile: Context.IData<IAutoMovieProficiency> | undefined,
+  seed: string | undefined,
+  windowStart?: number,
+  reachMetres?: number,
+): IAutoMovieResult<IScoreClock, Registry.IRelative<string>, null> {
+  const { text, hands, pauseAfter: pause, keyboard } = props;
+  if (!text.length || !keyboard || (windowStart === undefined && props.start !== "start"))
+    return motionFailure("motion.typing", "parameter", text, "text on a keyboard at entry",
+      "A typing passage requires a keyboard, a starting instant and at least one key.");
+  if (pause && !(Number.isSafeInteger(pause.key) && pause.key > 0 && pause.key < text.length &&
+      pause.duration >= 0 && Number.isFinite(pause.duration)))
+    return motionFailure("motion.typing", "parameter", pause.key, "a nonnegative pause between characters",
+      "The pause must follow a key other than the last one.", ["pauseAfter"]);
+  if (!profile || seed === undefined)
+    return motionFailure("motion.typing", "reference", keyboard, "a seeded typing proficiency",
+      "The typing interval depends on the performer's skill and seed.");
+  const start = windowStart ?? 0;
+  if (!(start >= 0 && Number.isFinite(start)))
+    return motionFailure("motion.typing", "timing", start, "a nonnegative starting instant",
+      "The typing start instant is outside the action.");
+  const p = profile.type === "level"
+    ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[profile.level] : profile.p;
+  function skill(x: number) {
+    return x >= 0 && x <= 1 ? x * x * (3 - 2 * x) : NaN;
+  }
+  const speed = skill(profile.axes?.speed ?? p), timing = skill(profile.axes?.timing ?? p);
+  const mean = 12 / 34 + (12 / 79 - 12 / 34) * speed;
+  // The prior prepareJitter law uses a log-normal interval with the
+  // sum of independent motor and proportional timing variances.
+  const cv = 0.07 - 0.045 * timing, motor = (0.025 - 0.015 * timing) / mean;
+  const variance = Math.log1p(motor * motor + cv * cv);
+  const scale = Math.sqrt(variance), location = Math.log(mean) - variance / 2;
+  const random = Random.createRandom(Random.deriveSeed(seed, "typing"));
+  // McIntosh, Mon-Williams and Tresilian (2018), table 1 (same law as
+  // measurePhase.ts aimed transport). The shortest fitted reach is 170 mm.
+  const amplitude = Math.max(170, (reachMetres ?? 0) * 1000);
+  const transport = (-306.07 + 297.27 * Math.log10(amplitude)) / 1000;
+  const descent = keyTravel * secondsPerMetre;
+  const strokes: { index: number; side: "left" | "right"; digit: IScoreClock.IContact["digit"]; site: string; down: number }[] = [];
+  let cursor = start + transport + descent;
+  for (const [index, site] of [...text].entries()) {
+    const finger = columns.find((item) => item[2].includes(site));
+    if (!finger) return motionFailure("motion.typing", "parameter", site, "a lowercase QWERTY key",
+      "The keyboard has no such key.", ["text", index]);
+    const side = hands && hands !== "both" ? hands : finger[0];
+    const digit = side === finger[0] ? finger[1] : "indexTip";
+    if (index > 0) {
+      const draw = Math.sqrt(-2 * Math.log(Math.max(Number.EPSILON, random.float(2 * index)))) *
+        Math.cos(2 * Math.PI * random.float(2 * index + 1));
+      const span = Math.exp(location + scale * draw);
+      const extra = pause?.key === index ? pause.duration : 0;
+      const next = cursor + span + extra;
+      if (!(next > cursor && Number.isFinite(next)))
+        return motionFailure("motion.typing", "timing", span, "a forward key stroke",
+          "The typing interval is not representable.", ["text", index]);
+      cursor = next;
+    }
+    strokes.push({ index, side, digit, site, down: cursor });
+  }
+  const contacts: IScoreClock.IContact[] = [];
+  const anchors: Record<string, number> = {};
+  const events: { name: string; filmSecond: number }[] = [];
+  let seconds = start;
+  for (let i = 0; i < strokes.length; ++i) {
+    const { index, side, digit, site, down } = strokes[i]!;
+    const touch = down - descent;
+    const nextSameSide = strokes.slice(i + 1).find((item) => item.side === side);
+    const maxLift = nextSameSide
+      ? Math.min(nextSameSide.down - 2.5 * descent, down + (nextSameSide.down - down) * 0.4)
+      : Infinity;
+    const lift = Math.max(down, Math.min(down + pressHold, maxLift));
+    const rest = lift + descent;
+    if (!(touch >= start && touch < down && down <= lift && lift < rest && Number.isFinite(rest)))
+      return motionFailure("motion.typing", "timing", down, "ordered key depression and release",
+        "The typing key stroke cannot fit its depression and return.", ["text", index]);
+    contacts.push({ index, side, digit, site, travel: keyTravel, touch, down, lift, rest });
+    const name = "press" + (index + 1);
+    anchors[name] = down;
+    events.push({ name, filmSecond: down });
+    seconds = Math.max(seconds, rest);
+  }
+  const returnEnd = seconds + transport;
+  return { success: true, value: { start, returnEnd, contacts, anchors, events, seconds: returnEnd, prop: keyboard } };
+}

@@ -22,6 +22,7 @@ export function prepareArmPath(
   unwind = false,
   collar = false,
   thumb = false,
+  digits?: ReadonlySet<AutoMovieHumanoidBone>,
 ) {
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
@@ -33,6 +34,7 @@ export function prepareArmPath(
   const moving: AutoMovieHumanoidBone[] = [...arm];
   if (collar) moving.push(shoulder);
   if (thumb) moving.push(baseThumb);
+  if (digits) moving.push(...digits);
   const curves = moving.map((bone) => {
     const a = opening?.joints.find((joint) => joint.bone === bone);
     const b = closure?.joints.find((joint) => joint.bone === bone);
@@ -60,7 +62,8 @@ export function prepareArmPath(
   });
   const read: NonNullable<IGoalTrack["pickup"]> = (second, base, root) => {
     const u = share((second - start) / (end - start));
-    const joints = base.joints.filter(({ bone }) => bone !== arm[0] && bone !== arm[1] && bone !== arm[2] && (!collar || bone !== shoulder) && (!thumb || bone !== baseThumb));
+    const joints = base.joints.filter(({ bone }) => bone !== arm[0] && bone !== arm[1] && bone !== arm[2] &&
+      (!collar || bone !== shoulder) && (!thumb || bone !== baseThumb) && !digits?.has(bone));
     for (const curve of curves) joints.push(curve(u));
     const pose = { ...base, joints };
     const bones = resolve(pose);

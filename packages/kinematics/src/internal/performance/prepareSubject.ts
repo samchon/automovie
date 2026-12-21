@@ -391,7 +391,7 @@ export function prepareSubject(
     retained = { ...retained, attributes: row.profile?.attributes, measures,
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
-  const floor = ownActions.some((action) => action.parts.some((part) =>
+  const floor = ownActions.some((action) => !!action.score || action.parts.some((part) =>
     part.type === "crawlDown" || part.type === "crawl" && part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees" ||
     part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn"));
   if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {

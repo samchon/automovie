@@ -4,8 +4,9 @@ import { heldPad } from "./heldPad";
 
 export function handSites(actions: readonly IHumanAction[], id: string): readonly string[] {
   const sites: Set<string> = new Set();
-  for (const { row, parts } of actions) {
+  for (const { row, parts, score } of actions) {
     if (row.performer !== id) continue;
+    if (score) for (const key of score.contacts) sites.add(handSite(key.side, key.digit));
     for (const part of parts) {
       if (part.type === "gripDrive")
         sites.add(handSite(part.props.effector.side, part.props.effector.surface));

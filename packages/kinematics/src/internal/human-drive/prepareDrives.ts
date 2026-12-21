@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerRequest,
+  IAutoMovieMotionHumanDriveKey,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
   IAutoMovieRigidTransform as Frame,
@@ -21,6 +22,7 @@ import { bindDrivenProp } from "./bindDrivenProp";
 import { prepareDriveModel } from "./prepareDriveModel";
 
 interface IOperation {
+  readonly minimumJerk?: true;
   readonly row: Reader.IAction;
   readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "handDriveHeld" }>;
   readonly path: IDriveInput["path"];
@@ -33,7 +35,25 @@ export function prepareDrives(
 ): Result<IDrives, Finding, null> {
   const inputs: Map<string, IOperation[]> = new Map();
   const actions: readonly IHumanAction[] = timing.humans ?? [];
-  for (const [index, { row, parts }] of actions.entries()) {
+  for (const [index, { row, parts, score }] of actions.entries()) {
+    if (score) {
+      const byKey = new Map<string, IAutoMovieMotionHumanDriveKey[]>();
+      for (const { index: i, drive, site, travel, down, lift } of score.contacts) {
+        if (!drive) continue;
+        const keys = byKey.get(site) ?? [];
+        keys.push({ time: "attack" + (i + 1), travel: "rest" }, { time: "press" + (i + 1), travel });
+        if (lift > down) keys.push({ time: "lift" + (i + 1), travel });
+        keys.push({ time: "rest" + (i + 1), travel: "rest" });
+        byKey.set(site, keys);
+      }
+      if (byKey.size) {
+        const rows = inputs.get(score.prop) ?? [];
+        for (const [articulation, keys] of byKey)
+          rows.push({ row, minimumJerk: true, path: ["actions", index, "score", articulation],
+            part: { type: "drive", props: { prop: score.prop, articulation, keys } } });
+        inputs.set(score.prop, rows);
+      }
+    }
     for (const [i, part] of parts.entries()) {
       if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "handDriveHeld") continue;
       const prop = part.type !== "gripDrive" ? part.props.prop :
@@ -71,12 +91,12 @@ export function prepareDrives(
       continue;
     }
     const joints: Map<string, IDriveInput[]> = new Map();
-    for (const { row, part, path } of operations) {
+    for (const { row, part, path, minimumJerk } of operations) {
       let articulation: string;
       let input: IDriveInput;
       if (part.type === "drive") {
         articulation = part.props.articulation;
-        input = { row, path, keys: part.props.keys };
+        input = { row, path, keys: part.props.keys, minimumJerk };
       } else if (part.type === "handDriveHeld") {
         const bound = bindHeldDrive(model.value, row, part.props, path);
         if (!bound.success) {

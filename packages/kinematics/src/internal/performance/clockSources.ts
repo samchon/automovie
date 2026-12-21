@@ -98,6 +98,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       need("heel");
       need("footLength");
     }
+    if (part.type === "typing" && part.props.keyboard) {
+      select(part.props.keyboard);
+      need("hipHeight");
+    }
     if (part.type === "stepOver") {
       select(part.props.obstacle, "edge");
       select(part.props.obstacle, "top");

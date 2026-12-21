@@ -243,7 +243,7 @@ export function placeAction(
           tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
-          climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
+          climb: prepared.value.climb, score: prepared.value.score, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
         };
         placed.set(occurrence, item);
@@ -419,7 +419,7 @@ export function placeAction(
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
     humans.push({ tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
-      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

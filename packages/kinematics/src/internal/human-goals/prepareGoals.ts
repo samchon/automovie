@@ -9,6 +9,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { admitHandCustody } from "../human-hand/admitHandCustody";
 import { contactHands } from "../human-hand/contactHands";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
+import { prepareScore } from "../human-score/prepareScore";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -68,8 +69,13 @@ export function prepareGoals(
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const carried = new Map<string, IGoalTrack>();
   let openings: Map<string, number> | undefined;
-  for (const { row, parts } of actions) for (const part of parts) {
-    if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
+  for (const { row, parts, score } of actions) for (const part of parts) {
+    if (score && (part.type === "voice" || part.type === "typing")) {
+      const passage = prepareScore(context, row, score);
+      if (!passage.success) return passage;
+      arms.push(...passage.value.arms);
+      contacts.push(...passage.value.contacts);
+    } else if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
       const group = part.props.alternatives?.group;
       const track = prepareCarrier(context, row, part.props, group === undefined ? undefined : choices.get(group)![0]);
       if (!track.success) return track;
