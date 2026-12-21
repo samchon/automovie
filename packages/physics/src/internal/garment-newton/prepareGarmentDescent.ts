@@ -213,7 +213,7 @@ export function prepareGarmentDescent(props: {
           move(alpha);
           pairs = contacts.collect();
           next = total();
-          if ((next !== null && next <= energy) || !(alpha > 0)) break;
+          if ((next !== null && next <= energy) || alpha <= 0) break;
           alpha /= 2;
         }
         energy = next!;

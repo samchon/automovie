@@ -1,3 +1,4 @@
+import { collisionFreeStepSize } from "../continuous-contact/collisionFreeStepSize";
 import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeature";
 import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSweptQuery";
 import type { RefitIndexedClothSweptTree } from "../soft-body-contact/RefitIndexedClothSweptTree";
@@ -152,6 +153,12 @@ export function prepareGarmentContacts(props: {
     }
   }
   const y: Float64Array = new Float64Array(9);
+  const advanceScratch = {
+    gradient: new Float64Array(9),
+    startPose: new Float64Array(9),
+    pose: new Float64Array(9),
+    motion: new Float64Array(9),
+  };
   return {
     positions,
     steps,
@@ -161,7 +168,7 @@ export function prepareGarmentContacts(props: {
         const vertices: readonly [number, number, number, number] = [a, b, c, d];
         readGarmentPair(edges, vertices, positions, y);
         const type: number = classifyGarmentPair(edges, y);
-        if (!(measureGarmentPair(edges, type, y) < (offset + activation) ** 2)) return;
+        if (measureGarmentPair(edges, type, y) >= (offset + activation) ** 2) return;
         let parallel: number = 0;
         if (edges) {
           const x: number = y[1]! * y[5]! - y[2]! * y[4]!;
@@ -177,14 +184,47 @@ export function prepareGarmentContacts(props: {
       for (let i: number = 0; i < (moving ? ends.length : 3 * count); ++i)
         ends[i] = positions[i]! + limit * steps[i]!;
       let time: number = limit;
+      const batch: {
+        readonly edges: boolean;
+        readonly vertices: readonly [number, number, number, number];
+        readonly offset: number;
+      }[] = [];
+      const flush = (): void => {
+        if (batch.length === 0 || time <= 0) {
+          batch.length = 0;
+          return;
+        }
+        const filtered = collisionFreeStepSize(
+          batch.length,
+          (index: number, tmax: number) => {
+            const candidate = batch[index]!;
+            const next: number = advanceGarmentPair(
+              candidate.edges,
+              candidate.vertices,
+              positions,
+              steps,
+              candidate.offset,
+              tmax,
+              advanceScratch,
+            );
+            return next < tmax ? { status: "hit", toi: next } : { status: "clear" };
+          },
+          time,
+        );
+        time = filtered.alphaMax;
+        batch.length = 0;
+      };
       visit(true, (edges, a, b, c, d, offset): void => {
-        time = advanceGarmentPair(edges, [a, b, c, d], positions, steps, offset, time);
+        if (time <= 0) return;
+        batch.push({ edges, vertices: [a, b, c, d], offset });
       }, (feature): void => {
+        flush();
         // A pair whose boxes stay apart until the earliest contact cannot come sooner.
         for (const i of feature)
           for (let at: number = 3 * i; at < 3 * i + 3; ++at)
             ends[at] = positions[at]! + time * steps[at]!;
       });
+      flush();
       return time;
     },
   };

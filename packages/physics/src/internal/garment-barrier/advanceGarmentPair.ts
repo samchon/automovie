@@ -6,10 +6,12 @@ import { readGarmentPair } from "./readGarmentPair";
 /** Share of the remaining gap that one advance may close. */
 const CONSERVATIVE_RESCALING: number = 0.9;
 
-const gradient: Float64Array = new Float64Array(9);
-const startPose: Float64Array = new Float64Array(9);
-const pose: Float64Array = new Float64Array(9);
-const motion: Float64Array = new Float64Array(9);
+interface IAdvanceScratch {
+  readonly gradient: Float64Array;
+  readonly startPose: Float64Array;
+  readonly pose: Float64Array;
+  readonly motion: Float64Array;
+}
 
 /**
  * Shorten a step so that one pair stays outside its offset.
@@ -31,7 +33,12 @@ export function advanceGarmentPair(
   steps: ArrayLike<number>,
   offset: number,
   limit: number,
+  scratch?: IAdvanceScratch,
 ): number {
+  const gradient: Float64Array = scratch?.gradient ?? new Float64Array(9);
+  const startPose: Float64Array = scratch?.startPose ?? new Float64Array(9);
+  const pose: Float64Array = scratch?.pose ?? new Float64Array(9);
+  const motion: Float64Array = scratch?.motion ?? new Float64Array(9);
   readGarmentPair(edges, vertices, positions, pose);
   const least: number = offset * offset;
   // Outside the offset, so the end points' distance is not needed here.
@@ -53,15 +60,15 @@ export function advanceGarmentPair(
     // the longer prefix along the current separation before advancing again.
     const radial: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
     const remaining: number = limit - time;
-    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap);
+    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap, pose, motion, gradient);
     if (remaining > 0 && prefix >= remaining) return limit;
     const advance: number = Math.max(radial, prefix);
-    if (!(time + advance > time)) return time;
+    if (time + advance <= time) return time;
     // An individual normal displacement can round away during a long
     // grazing slide. Evaluate the original linear trajectory at total time.
     for (let i: number = 0; i < 9; ++i) pose[i] = startPose[i]! + (time + advance) * motion[i]!;
     type = classifyGarmentPair(edges, pose);
-    square = separate(edges, type, least);
+    square = separate(edges, type, least, pose);
     distance = Math.sqrt(square);
     free = square - least;
     if (time > 0 && free / (distance + offset) < gap) return time;
@@ -77,11 +84,19 @@ export function advanceGarmentPair(
  * the entire sweep. Otherwise interpolate the two minima. Their chord
  * bounds the minimum of linear functions from below until it meets the gap.
  */
-function projectedAdvance(edges: boolean, type: number, limit: number, gap: number): number {
+function projectedAdvance(
+  edges: boolean,
+  type: number,
+  limit: number,
+  gap: number,
+  pose: Float64Array,
+  motion: Float64Array,
+  gradient: Float64Array,
+): number {
   differentiateGarmentPair(edges, type, pose, gradient, null);
   const x: number = gradient[6]!, y: number = gradient[7]!, z: number = gradient[8]!;
   const threshold: number = gap * Math.sqrt(x * x + y * y + z * z);
-  if (!(threshold > 0)) return 0;
+  if (threshold <= 0) return 0;
   let magnitude: number = threshold;
   for (let i: number = 0; i < 9; ++i)
     magnitude += Math.abs(gradient[6 + i % 3]!) * (Math.abs(pose[i]!) + limit * Math.abs(motion[i]!));
@@ -95,10 +110,11 @@ function projectedAdvance(edges: boolean, type: number, limit: number, gap: numb
     const v: number = x * (pose[6]! + t * motion[6]!) + y * (pose[7]! + t * motion[7]!) + z * (pose[8]! + t * motion[8]!);
     const least: number = edges ? v + Math.min(0, u) - Math.max(0, w) : v - Math.max(0, u, w);
     if (end === 0) {
-      if (!(least > guard)) return 0;
+      if (least <= guard) return 0;
       start = least;
-    } else if (least <= guard) return limit * ((start - guard) / (start - least));
-    else if (!(least > guard)) return 0;
+    } else if (least <= guard) {
+      return limit * ((start - guard) / (start - least));
+    }
   }
   return limit;
 }
@@ -108,12 +124,17 @@ function projectedAdvance(edges: boolean, type: number, limit: number, gap: numb
  * an admitted distance, as the source observes; it then takes the closest
  * end points instead.
  */
-function separate(edges: boolean, type: number, least: number): number {
+function separate(
+  edges: boolean,
+  type: number,
+  least: number,
+  pose: Float64Array,
+): number {
   const square: number = measureGarmentPair(edges, type, pose);
   if (!edges || square - least > 0) return square;
-  let ends: number = Infinity;
-  for (const type of [0, 1, 3, 4])
-    ends = Math.min(ends, measureGarmentPair(true, type, pose));
+  let ends: number = measureGarmentPair(true, 0, pose);
+  for (const candidate of [1, 3, 4])
+    ends = Math.min(ends, measureGarmentPair(true, candidate, pose));
   return ends;
 }
 
