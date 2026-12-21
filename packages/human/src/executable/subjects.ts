@@ -72,7 +72,9 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * records and bind paths for the curve/section and bind marks.
  *
  * `f-average` and `m-average` are generated from parameters alone and draw
- * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.
+ * their delivered skin in `dressed`, `hair-matrix`, `lash-matrix` and
+ * `blink-matrix`. The latter shares the reference's five face views at
+ * each quarter of bilateral closure, starting at neutral.
  * `lash-matrix` measures each drawn lash on the posed lids through blinking,
  * gaze and a turned head. Their `hand-sources` views draw both arms and
  * each digit before joining, with the original sections under `curve/section`.
@@ -157,7 +159,7 @@ function commission(
   parameters: Readonly<IAutoMovieHumanParameters>,
 ): Record<string, IAutoMovieRenderDrawSubject> {
   return Object.fromEntries(
-    (["dressed", "hair-matrix", "lash-matrix"] as const).map(
+    (["dressed", "hair-matrix", "lash-matrix", "blink-matrix"] as const).map(
       (pose): [string, IAutoMovieRenderDrawSubject] => [
         `${person}@${pose}`,
         createHumanCommissionedSubject(person, pose, parameters),

@@ -17,7 +17,7 @@ import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
  */
 export function createHumanCommissionedSubject(
   person: string,
-  pose: "dressed" | "hair-matrix" | "lash-matrix",
+  pose: "dressed" | "hair-matrix" | "lash-matrix" | "blink-matrix",
   parameters: Readonly<IAutoMovieHumanParameters>,
 ): IAutoMovieRenderDrawSubject {
   return {

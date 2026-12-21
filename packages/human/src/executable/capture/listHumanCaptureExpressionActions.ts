@@ -23,6 +23,7 @@ import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 export function listHumanCaptureExpressionActions(
   skeleton: string,
   extra: readonly string[],
+  selection: "all" | "blink" = "all",
 ): IHumanCaptureAction[] {
   const pose: IAutoMoviePose = { skeleton, root: null, joints: [] };
   const actions: IHumanCaptureAction[] = [
@@ -40,6 +41,11 @@ export function listHumanCaptureExpressionActions(
   function sweep(weight: number): void {
     for (const channel of AutoMovieGeometryArkitChannels)
       add(`${channel} ${weight}`, "neutral", [{ channel, weight }]);
+  }
+  if (selection === "blink") {
+    for (const weight of [0.25, 0.5, 0.75, 1])
+      add(`blink ${weight}`, "blink", null, weight);
+    return actions;
   }
   sweep(1);
   for (const target of extra)

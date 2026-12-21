@@ -120,6 +120,7 @@ export function buildPreparedPoseMatrix(
     pose === "contact-matrix-before" ||
     pose === "tongue-matrix" ||
     pose === "expression-matrix" ||
+    pose === "blink-matrix" ||
     pose === "report" ||
     pose === "mouth-matrix" ||
     pose === "combined-matrix" ||
@@ -167,6 +168,7 @@ export function buildPreparedPoseMatrix(
         pose === "report" ||
         pose === "tongue-matrix" ||
         pose === "expression-matrix" ||
+        pose === "blink-matrix" ||
         pose === "mouth-matrix" ||
         pose === "combined-matrix"
       )

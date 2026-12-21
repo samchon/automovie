@@ -78,11 +78,11 @@ function createView(
     ? prepareHumanGarmentTube()
     : prepareHumanSkinTube(false).skin;
   let model: IAutoMovieModel = prepared.model;
-  if (kind === "expression-matrix" || kind === "mouth-matrix") {
+  if (kind === "expression-matrix" || kind === "mouth-matrix" || kind === "blink-matrix") {
     // The tube lacks a facial surface. Bind both a named expression and
     // its independent channel witnesses alongside the eye rotation.
     const targets: IAutoMovieMeshMorphTarget[] = [...(prepared.bodyMesh.targets ?? [])];
-    for (const name of kind === "mouth-matrix" ? ["mouthClose"] : ["eyeBlinkLeft", "mouthSmileRight", "happy"])
+    for (const name of kind === "mouth-matrix" ? ["mouthClose"] : ["eyeBlinkLeft", "eyeBlinkRight", "mouthSmileRight", "happy"])
       if (!targets.some((target: IAutoMovieMeshMorphTarget): boolean => target.name === name))
         targets.push({ name, indices: [0], positions: [0, 0.001, 0], normals: null });
     model = {
@@ -319,6 +319,28 @@ test("expression sweeps retain the original cameras and place partial channels",
     assert.ok(full > 0 && Math.abs(2 * rest.angleTo(jaw) - full) < 1e-6);
     await seek("neutral | body | below");
     assert.ok(rest.angleTo(jaw) < 1e-6);
+  } finally {
+    matrix.dispose();
+  }
+});
+
+test("the blink views seek both lids independently of the previous frame", async (): Promise<void> => {
+  const { matrix, instance }: IActionView = createView("blink-matrix");
+  try {
+    for (const phase of [4, 1, 3, 2, 0]) {
+      await matrix.seek(phase * 5);
+      const seen: Set<string> = new Set();
+      instance.model.object.traverse((object: THREE.Object3D): void => {
+        if (!(object instanceof THREE.Mesh)) return;
+        for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {
+          const index: number | undefined = object.morphTargetDictionary?.[name];
+          if (index === undefined) continue;
+          seen.add(name);
+          assert.ok(Math.abs(object.morphTargetInfluences![index]! - phase / 4) < 1e-6);
+        }
+      });
+      assert.equal(seen.size, 2);
+    }
   } finally {
     matrix.dispose();
   }

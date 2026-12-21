@@ -41,7 +41,7 @@ import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
  */
 export function buildHumanCaptureActionMatrix(
   input: IHumanVisemeScene,
-  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "report",
+  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "blink-matrix" | "report",
   centre: THREE.Vector3,
   size: number,
   onPlaced?: () => void,
@@ -62,6 +62,8 @@ export function buildHumanCaptureActionMatrix(
     actions = listHumanCaptureCombinedActions(prepared, phrase);
   } else if (kind === "tongue-matrix") {
     actions = listHumanCaptureTongueActions(prepared);
+  } else if (kind === "blink-matrix") {
+    actions = listHumanCaptureExpressionActions(prepared.skeleton.id, [], "blink");
   } else if (kind === "mouth-matrix") {
     actions = listHumanCaptureMouthActions(prepared);
     const limit: number = prepareHumanCaptureLimit(prepared.skeleton)(
@@ -100,7 +102,7 @@ export function buildHumanCaptureActionMatrix(
   }
   const { frames, sweep }: IHumanCaptureActionPlan = kind === "report"
     ? plan!
-    : listHumanCaptureActionFrames(actions, kind);
+    : listHumanCaptureActionFrames(actions, kind === "blink-matrix" ? "expression-matrix" : kind);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
     prepared,
     actions,

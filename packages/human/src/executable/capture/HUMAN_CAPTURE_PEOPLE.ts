@@ -45,6 +45,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "body-matrix",
       "body-closeups",
       "expression-matrix",
+      "blink-matrix",
       "report",
       "report-dressed",
       "mouth-matrix",
