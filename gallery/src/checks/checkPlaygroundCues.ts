@@ -34,8 +34,8 @@ export function checkPlaygroundCues(): void {
         trajectory: {
           at: DEPART,
           legs: [
-            { kind: "straight", length: 8, gait: "walk" },
-            { kind: "straight", length: 12, gait: "trot" },
+            { kind: "straight", length: 8 },
+            { kind: "straight", length: 12 },
           ],
           cruise: 3.4,
           speeds: [1.6, 3.4],
