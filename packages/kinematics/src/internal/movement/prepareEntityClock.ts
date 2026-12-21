@@ -1,5 +1,5 @@
 import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
+import type { IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
 import { planTrajectory } from "../motion-path/timing/planTrajectory";
@@ -9,11 +9,16 @@ import { prepareStates } from "../orbit/prepareStates";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
+import { prepareHop } from "./prepareHop";
 import { prepareJet } from "./prepareJet";
 import { prepareLever } from "./prepareLever";
 import { prepareMove } from "./prepareMove";
+import { preparePairCycle } from "./preparePairCycle";
+import { preparePeriodicCycle } from "./preparePeriodicCycle";
+import { sampleMove } from "./sampleMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
+import { prepareRotorLift } from "./prepareRotorLift";
 import { prepareSail } from "./prepareSail";
 import { prepareWings } from "./prepareWings";
 
@@ -24,6 +29,14 @@ export function prepareEntityClock(
   reportFlight?: Parameters<typeof prepareFlight>[1],
 ): IEntityClock | null {
   const { course } = source;
+  const rotors = source.travels?.find((drive) => drive.type === "rotors");
+  if (rotors && course?.type !== "states") return null;
+  const cycles: IAutoMovieMotionCycle.IPlanned[] = [];
+  function register(cycle: IAutoMovieMotionCycle.IPlanned | null): boolean {
+    if (!cycle || cycles.some((c) => c.name === cycle.name)) return false;
+    cycles.push(cycle);
+    return true;
+  }
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   const times = new Map<string, number>();
@@ -32,6 +45,7 @@ export function prepareEntityClock(
   let first = Infinity;
   let last = -Infinity;
   let path: IEntityClock.IMove | undefined;
+  let trail: IEntityClock["trail"];
   let route: IRoute | undefined;
   function include(start: number, end: number): void {
     first = Math.min(first, start);
@@ -54,6 +68,8 @@ export function prepareEntityClock(
     return true;
   }
   let flight: IEntityClock["flight"];
+  let hop: IEntityClock["hop"];
+  let tip: string | undefined;
   let jet: IEntityClock["jet"];
   let orbit: IEntityClock["orbit"];
   let states: IEntityClock["states"];
@@ -67,7 +83,10 @@ export function prepareEntityClock(
     sail = plan;
     include(plan.start, plan.end);
   } else if (course?.type === "states" || course?.type === "ascent") {
-    const plan = course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course);
+    const lift = course.type === "states" && rotors ? prepareRotorLift(course, rotors) : undefined;
+    if (lift === null) return null;
+    if (lift) rates.push(...lift.rates);
+    const plan = lift ?? (course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course));
     if (!plan) return null;
     states = plan;
     include(plan.start, plan.end);
@@ -78,6 +97,19 @@ export function prepareEntityClock(
     orbit = plan;
     include(plan.epoch, Infinity);
     for (const { name, time } of plan.instants) if (!cue(name, time)) return null;
+  } else if (course?.type === "hop") {
+    const plan = prepareHop(course);
+    if (!plan || !cue("touchdown1", plan.start)) return null;
+    for (let i = 0; i < course.count; ++i) {
+      const launch = plan.takeoff(i);
+      const top = launch + plan.rise;
+      const next = plan.touchdown(i + 1);
+      if (!(plan.touchdown(i) < launch && launch < top && top < next) ||
+          !cue("takeoff" + (i + 1), launch) || !cue("apex" + (i + 1), top) ||
+          !cue("touchdown" + (i + 2), next)) return null;
+    }
+    hop = plan;
+    include(plan.start, plan.end);
   } else if (course?.type === "jet") {
     const plan = prepareJet(course);
     if (!plan) return null;
@@ -153,14 +185,24 @@ export function prepareEntityClock(
         break;
       case "track": {
         const offset = typeof travel.after === "string" ? times.get(travel.after) : travel.after ?? 0;
-        if (offset === undefined || travel.release !== undefined || travel.launch !== undefined) return null;
-        const move = prepareMove(travel.profile, offset);
+        if (offset === undefined || travel.launch !== undefined) return null;
+        const drive = prepareMove(travel.profile, offset);
+        if (!drive) return null;
+        let move: IEntityClock.IMove = drive;
+        const release: number | undefined = travel.release;
+        if (release !== undefined) {
+          if (!(release >= drive.start && release <= drive.end && Number.isFinite(release))) return null;
+          const { value, rate } = sampleMove(drive, release);
+          if (!Number.isFinite(value) || !Number.isFinite(rate)) return null;
+          move = { start: drive.start, end: Infinity, from: drive.from, to: value,
+            shape: { type: "released", drive, release, value, rate } };
+        }
         const prior = channels.get(travel.link)?.moves.at(-1);
         if (move && prior && prior.end > move.start) {
           overlap?.(index, move.start, prior.end);
           return null;
         }
-        if (!move || !add(travel.link, move) || !cue(travel.begin, move.start) || !cue(travel.finish, move.end))
+        if (!add(travel.link, move) || !cue(travel.begin, move.start) || !cue(travel.finish, release ?? move.end))
           return null;
         break;
       }
@@ -223,21 +265,86 @@ export function prepareEntityClock(
         wings = plan;
         break;
       }
-      case "band":
-      case "chainWave":
+      case "stride": {
+        if (!register(preparePairCycle(travel))) return null;
+        include(travel.start, travel.end ?? Infinity);
+        break;
+      }
+      case "band": {
+        // AutoMovie 3c0be7ab40 prepareBandTravel. The prismatic coordinate
+        // accumulates metres, while one tread pitch completes one turn.
+        const { link, path, pitch, speed, incline, epoch, direction, rails = [], ratings } = travel;
+        const rating = ratings?.find((r) => r.incline >= incline);
+        if (!(pitch > 0 && speed > 0 && incline >= 0 && Number.isFinite(incline) &&
+            (!ratings || (rating && speed <= rating.speed))) || path.length < 3 ||
+            path.some((p, i) => {
+              const q = path[(i + 1) % path.length]!;
+              const length: number = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+              return !(length > 0 && Number.isFinite(length));
+            }) || new Set(rails.map((rail) => rail.name)).size !== rails.length ||
+            !register(preparePeriodicCycle("tread", epoch, Infinity, speed / pitch))) return null;
+        const rate: number = direction * speed;
+        if (!add(link, { start: epoch, end: Infinity, from: 0, to: 0,
+          shape: { type: "rate", initial: rate, final: rate } })) return null;
+        break;
+      }
+      case "swing": {
+        // AutoMovie 3c0be7ab40 prepareSwingTravel.ts and AutoMovieMotionFixture.test.ts.
+        // The small-angle model adds the authored amplitude at each pumped reversal.
+        const { link, length, start: angle, epoch, halves, pumps, increment, limit } = travel;
+        const half: number = Math.PI * Math.sqrt(length / Gravity.STANDARD);
+        const end: number = epoch + halves * half;
+        if (!(Number.isSafeInteger(halves) && halves >= 0 && halves < 0x1_0000_0000 &&
+            Number.isSafeInteger(pumps) && pumps >= 0 && pumps <= halves && increment >= 0 &&
+            Math.abs(angle) <= limit && Number.isFinite(limit + increment) && Number.isFinite(end)) ||
+            !register(preparePeriodicCycle("swing", epoch, end, 1 / (2 * half)))) return null;
+        let from: number = angle;
+        if (!halves) {
+          if (channels.has(link)) return null;
+          channels.set(link, { link, initial: angle, moves: [] });
+          include(epoch, epoch);
+        }
+        for (let i = 0; i < halves; ++i) {
+          const start: number = epoch + i * half, finish: number = epoch + (i + 1) * half;
+          const amplitude: number = Math.min(limit, Math.abs(from) + (i < pumps ? increment : 0));
+          const to: number = from > 0 ? -amplitude : amplitude;
+          if (!(finish > start) || !cue("turn" + (i + 1), finish) ||
+              !add(link, { start, end: finish, from, to, shape: { type: "harmonic" } })) return null;
+          from = to;
+        }
+        break;
+      }
       case "planted":
+        if (!hop || tip !== undefined || !travel.link) return null;
+        tip = travel.link;
+        break;
       case "rotors":
-      case "stride":
+        if (travel !== rotors) return null;
+        break;
+      case "trail": {
+        if (course?.type !== "path" || trail || !travel.links.length) return null;
+        const offsets = new Map<string, { from: number; to: number }>();
+        let from = 0;
+        for (const { id, length, gap = 0 } of travel.links) {
+          const to = from + length;
+          if (!id || offsets.has(id) || !(to > from && gap >= 0 && Number.isFinite(to + gap))) return null;
+          offsets.set(id, { from, to });
+          from = to + gap;
+        }
+        trail = offsets;
+        break;
+      }
+      case "chainWave":
       case "sway":
-      case "swing":
-      case "trail":
       case "wave": return null;
     }
   }
+  if (wings?.frequency && last === -Infinity) include(source.start ?? 0, Infinity);
   const start = source.start ?? (first === Infinity ? 0 : first);
   const end = source.end ?? (last === -Infinity ? start : last);
   if (!Number.isFinite(start) || !(end >= start) || (source.travels?.length && !source.model &&
-      (!wings || wings.wings.shoulders || source.travels.length !== 1))) return null;
+      source.travels.some((travel) => travel.type !== "stride" && travel.type !== "trail" &&
+        (travel.type !== "wings" || travel.shoulders)))) return null;
   const ordered: IEntityClock.IChannel[] = [...channels.values()];
   const driven = new Set(channels.keys());
   for (const drive of rates) {
@@ -262,6 +369,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked, sail, wings,
+  return { start, end, source, channels: ordered, cycles, path, trail, route, flight, hop, tip, jet, orbit, states, banked, sail, wings,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

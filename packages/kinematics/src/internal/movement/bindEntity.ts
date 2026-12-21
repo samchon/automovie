@@ -56,6 +56,11 @@ export function bindEntity(
       inputs.dimensions?.withersHeight, inputs.readPerformance);
   }
   const driven = new Set(channels.map((row) => row.link));
+  const { hop, tip } = clock;
+  if (tip !== undefined) {
+    if (!entity || !hop || driven.has(tip)) return null;
+    driven.add(tip);
+  }
   const wings = clock.wings && bindWings(clock.wings, entity, driven, start, end);
   if (wings === null) return null;
   const boom = clock.sail?.boom;
@@ -68,6 +73,24 @@ export function bindEntity(
   const signs = new Map<string, number>();
   if (rig && entity) {
     const joints = new Map(entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
+    if (source.type === "entity") for (const drive of source.travels ?? []) {
+      if (drive.type === "band") {
+        const joint = joints.get(drive.link);
+        if (joint?.type !== "prismatic" || joint.coupling || (end === Infinity &&
+            (drive.direction === 1 ? joint.limit.max !== Infinity : joint.limit.min !== -Infinity))) return null;
+      } else if (drive.type === "swing") {
+        const joint = joints.get(drive.link);
+        if ((joint?.type !== "revolute" && joint?.type !== "continuous") || joint.coupling) return null;
+      }
+    }
+    if (tip !== undefined && course?.type === "hop") {
+      const joint = joints.get(tip);
+      if (joint?.type !== "prismatic" || joint.coupling) return null;
+      const placed = rig.prepared.links!([tip])({ root: origin, links: {}, travels: {} })[tip]!;
+      const axis = Q.rotateVector(placed.rotation, V.normalize(joint.axis));
+      if (!(axis.y > 0 && Math.hypot(axis.x, axis.z) <= 2 * Math.PI * Number.EPSILON &&
+          V.distance(placed.position, { ...zero, y: -course.leg }) <= Number.EPSILON * course.leg)) return null;
+    }
     if (boom !== undefined) {
       const joint = joints.get(boom);
       if (!joint || (joint.type !== "revolute" && joint.type !== "continuous") || joint.coupling) return null;
@@ -118,6 +141,8 @@ export function bindEntity(
       (course.path.closed ? course.span < path.length : course.span <= path.length)))) return null;
     const positions = "from" in course.run ? [course.run.from, course.run.to] : course.run.map((mark) => mark.distance);
     if (positions.some((x) => x < (course.path.closed ? 0 : offset + (course.span ?? 0)) || x > path.length)) return null;
+    if (clock.trail) for (const { from, to } of clock.trail.values())
+      if (course.path.closed ? to - from >= path.length : to > path.length) return null;
   }
   function limit(time: number): number {
     return Math.max(start, Math.min(end, time));
@@ -133,9 +158,25 @@ export function bindEntity(
     const u = (t - a.time) / (b.time - a.time);
     return (1 - u) * a.distance + u * b.distance;
   }
+  // AutoMovie 3c0be7ab40 prepareChainAlong.ts. Leading and trailing
+  // stations follow the same transported path as a two-bogie carriage.
+  function chordFrame(station: number, span: number): Frame {
+    if (!path || course?.type !== "path") throw new RangeError("A chord needs a path.");
+    if (!course.path.closed && station < span) throw new RangeError("The segment extends before the path.");
+    const wrap = (s: number) => s < 0 ? s - Math.floor(s / path.length) * path.length : s;
+    const frame = path.at(wrap(station));
+    const tail = path.at(wrap(station - span));
+    const chord = V.subtract(frame.position, tail.position);
+    const up = { ...zero, y: 1 };
+    const normal = Q.rotateVector(frame.rotation, up);
+    if (!(V.length(V.cross(chord, normal)) > 0)) throw new RangeError("The segment has no heading.");
+    frame.rotation = Rotation.aimPlane({ ...zero, z: 1 }, up, V.normalize(chord), normal, 0);
+    return frame;
+  }
   function root(time: number): Frame {
     const t = limit(time);
     if (orbit) return orbit.root(t);
+    if (hop) return hop.sample(t).frame.transform;
     if (sail) return sail(t);
     if (clock.states) return clock.states.at(t).transform;
     if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
@@ -154,16 +195,7 @@ export function bindEntity(
     if (course?.type === "path" && path) {
       const station: number = distance(t) - offset;
       const d: number = station < 0 ? station + path.length : station;
-      const frame = path.at(d);
-      if (course.span) {
-        const behind = d - course.span;
-        const tail = path.at(behind < 0 ? behind + path.length : behind);
-        const chord = V.subtract(frame.position, tail.position);
-        const up = { ...zero, y: 1 };
-        const normal = Q.rotateVector(frame.rotation, up);
-        if (!(V.length(V.cross(chord, normal)) > 0)) throw new RangeError("The car span has no heading.");
-        frame.rotation = Rotation.aimPlane({ ...zero, z: 1 }, up, V.normalize(chord), normal, 0);
-      }
+      const frame = course.span ? chordFrame(d, course.span) : path.at(d);
       return course.mount ? Rigid.prepareCompose(frame)(course.mount) : frame;
     }
     return structuredClone(course?.type === "placement" ? course.placement : entry);
@@ -183,7 +215,8 @@ export function bindEntity(
   // every endpoint before allowing a reader to expose a joint coordinate.
   if (rig || (course?.type === "path" && course.span !== undefined)) {
     const limits = new Set([start, ...channels.flatMap((channel) =>
-      channel.moves.flatMap((move) => [move.start, move.end]))]);
+      channel.moves.flatMap((move) => [move.start, move.end]).filter(Number.isFinite))]);
+    if (hop) limits.add(hop.start + hop.half);
     if (course?.type === "path" && !("from" in course.run))
       for (const mark of course.run) limits.add(mark.time);
     if (Number.isFinite(end)) limits.add(end);
@@ -212,6 +245,11 @@ export function bindEntity(
     const t: number = limit(time);
     if (stride) return stride.pose(t);
     const travels = values(t);
+    if (hop) {
+      const sample = hop.sample(t);
+      if (tip !== undefined) travels[tip] = sample.compression;
+      return { root: sample.frame.transform, links: {}, travels: { ...travels } };
+    }
     if (wheels) return wheels.pose(t, travels);
     if (sail) return { root: sail(t, travels), links: {}, travels: { ...travels } };
     return { root: root(time), links: {}, travels: { ...travels } };
@@ -225,10 +263,15 @@ export function bindEntity(
   return {
     ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
     skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
-    cycles: wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
+    cycles: [...(clock.cycles ?? []), ...(wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []))],
     instants: instants.map((row) => ({ ...row })),
-    frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
+    frame(type, id, time) {
+      const segment = type === "link" && clock.trail?.get(id);
+      if (segment) return chordFrame(distance(limit(time)) - offset - segment.from, segment.to - segment.from);
+      return rig ? rig.frame(pose(time), type, id) : null;
+    },
     rate(time) {
+      if (hop && time >= start && time <= end) return hop.sample(time).frame;
       if (orbit && time >= clock.orbit!.epoch && time >= start && time <= end) return orbit.rate(time);
       if (clock.states && time >= start && time <= end) return clock.states.at(time);
       if (bank && time >= start && time <= end) return bank.rate(time);

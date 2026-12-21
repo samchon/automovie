@@ -1,6 +1,7 @@
 import type { IAutoMovieEntity, IAutoMovieMotionCycle } from "@automovie/interface";
 
 import type { prepareWings } from "./prepareWings";
+import { preparePeriodicCycle } from "./preparePeriodicCycle";
 
 export function bindWings(
   plan: NonNullable<ReturnType<typeof prepareWings>>,
@@ -33,13 +34,11 @@ export function bindWings(
     if (parent !== shoulder) return null;
   }
   const cycles: IAutoMovieMotionCycle.IPlanned[] = [];
-  const turns = (t: number) => (Math.max(start, Math.min(t, end)) - start) * frequency;
-  const total = turns(end);
-  if (frequency && !intermittent && start < end) cycles.push({
-    name: "wingbeat", turns, count: (t) => Math.floor(turns(t)), phase: (t) => turns(t) % 1,
-    when: (n) => n <= 0 ? start : n > total ? Infinity : n === total ? end : start + n / frequency,
-    period: (t) => t >= start && t < end ? period : Infinity, footfalls: () => [],
-  });
+  if (frequency && !intermittent && start < end) {
+    const cycle = preparePeriodicCycle("wingbeat", start, end, frequency);
+    if (!cycle) return null;
+    cycles.push(cycle);
+  }
   const signed = mode === "hover" ? -extent : extent;
   function drive(t: number, travels: Record<string, number>): void {
     if (!shoulders) return;

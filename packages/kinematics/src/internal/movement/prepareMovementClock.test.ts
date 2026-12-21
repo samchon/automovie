@@ -15,6 +15,7 @@ import { preparePerformanceClock } from "../performance/preparePerformanceClock"
 import { bindEntity } from "./bindEntity";
 import { prepareClinicalLimb } from "./prepareClinicalLimb";
 import { prepareEntityRig } from "./prepareEntityRig";
+import { prepareEntityClock } from "./prepareEntityClock";
 import { prepareMovementClock } from "./prepareMovementClock";
 import { prepareTow } from "./prepareTow";
 import { publishFootfalls } from "./publishFootfalls";
@@ -37,6 +38,46 @@ function rig(): IAutoMovieEntity {
   return { id: "rig", profile: null, sites: [], slots: [], effectors: [], bodies: [],
     rig: { id: "rig", bones: [{ bone: "body", parent: null, rest: at(0, 0, 0), joint: { type: "fixed" } }] } };
 }
+
+test("spring contact exchanges energy with flight and refuses a bottomed leg", () => {
+  const course = { type: "hop", start: 3, mass: 0.2, stiffness: 120, leg: 0.18, apex: 0.15,
+    distance: 0, count: 2, origin: { x: 0, y: 1, z: 0 } } as const;
+  const clock = prepareEntityClock({ type: "entity", course });
+  assert.ok(clock);
+  const body = bindEntity(clock, null);
+  assert.ok(body);
+  assert.deepEqual(body.instants.map((i) => i.name),
+    ["touchdown1", "takeoff1", "apex1", "touchdown2", "takeoff2", "apex2", "touchdown3"]);
+  const launch = body.instants[1]!.time;
+  const apex = body.instants[2]!.time;
+  assert.ok(body.root((3 + launch) / 2).position.y < 1.18);
+  // Metre-scale roundoff from subtracting the three-second epoch.
+  assert.ok(Math.abs(body.root(apex).position.y - 1.33) < 1e-14);
+  assert.ok(Math.abs(body.rate(launch)!.velocity.y + body.rate(3)!.velocity.y) < 1e-13);
+  assert.deepEqual(body.root(body.end), body.root(3));
+  assert.equal(prepareEntityClock({ type: "entity", course: { ...course, stiffness: 1 } }), null);
+  assert.equal(prepareEntityClock({ type: "entity", course: { ...course, count: 1.5 } }), null);
+});
+
+test("a moving trail keeps its segment offsets and publishes one bounded stride", () => {
+  const course = { type: "path", path: { points: [{ x: 0, y: 0, z: 0 }, z], join: "straight" },
+    run: [{ time: 0, distance: 0.5 }, { time: 2, distance: 0.75 }] } as const;
+  const stride = { type: "stride", start: 0, end: 2, frequency: 2, duty: 0.75, lag: 0.25,
+    pairs: [{ left: "front" }, { left: "hind", right: "other" }] } as const;
+  const trail = { type: "trail", links: [{ id: "head", length: 0.125 }, { id: "tail", length: 0.25 }] } as const;
+  const clock = prepareEntityClock({ type: "entity", course, travels: [stride, trail] });
+  assert.ok(clock);
+  const body = bindEntity(clock, null);
+  assert.ok(body);
+  const cycle = body.cycles[0]!;
+  assert.equal(cycle.count(3), 4);
+  assert.equal(cycle.phase(-1), 0);
+  assert.deepEqual(cycle.footfalls(1).map((foot) => foot.touchdown), [0.25, 0, 0.5]);
+  assert.equal(body.frame("link", "tail", 1)?.position.z, 0.5);
+  assert.equal(prepareEntityClock({ type: "entity", course, travels: [stride, stride] }), null);
+  assert.equal(prepareEntityClock({ type: "entity", travels: [trail] }), null);
+  assert.equal(prepareEntityClock({ type: "entity", travels: [{ ...stride, frequency: 0 }] }), null);
+});
 
 const gait: Omit<IAutoMovieMotionMovementGait, "model"> = {
   type: "legged", ground: { type: "plane", height: 2 },
