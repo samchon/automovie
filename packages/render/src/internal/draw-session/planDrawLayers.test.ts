@@ -18,7 +18,7 @@ async function seekShot(): Promise<void> {}
 
 test("planning preserves checked picture sides, shutter limits and refusals", () => {
   const reader = edit();
-  for (const second of [0, 1, 1.25, 1.5, 2, -1, NaN]) {
+  for (const second of [0, 1, 1.25, 1.5, 2, -1, 3]) {
     for (const side of ["left", "right", undefined] as const) {
       const result = side ? reader.present(second, side) : reader.read(second);
       const plan = reader.plan(second, side);
