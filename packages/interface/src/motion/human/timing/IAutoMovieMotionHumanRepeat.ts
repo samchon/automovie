@@ -69,6 +69,8 @@ export namespace IAutoMovieMotionHumanRepeat {
      * absent.
      */
     events?: string;
+    /** An independent name for the first decisive point, without numbering. */
+    firstEvent?: string;
 
     /**
      * The pace in metres per second for a phase as long as the strokes; the

@@ -412,7 +412,7 @@ export namespace AutoMovieMotionHumanEveryday {
     const pat: IAutoMovieMotionHumanOperand = {
       type: "of",
       props: {
-        start: "start", end: "rest", count, cycleSeconds,
+        start: "start", end: "rest", count, cycleSeconds, firstEvent: "ready",
         stroke: {
           type: "between",
           from: { effector, target: above, align: "frame" },

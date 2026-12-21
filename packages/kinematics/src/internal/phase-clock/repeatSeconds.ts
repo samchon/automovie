@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanOperationLength,
+  IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
 
 /** Resolve an event directly on a uniform cycle clock, independent of count. */
@@ -18,7 +19,7 @@ export function repeatSeconds(
     return seconds > 0 && Number.isFinite(seconds) ? seconds : "timing";
   }
   if (operation.type !== "of") return "service";
-  const { count, events, stroke, speed, cycleSeconds, envelope } = operation.props;
+  const { count, events, firstEvent, stroke, speed, cycleSeconds, envelope } = operation.props;
   if (!Number.isSafeInteger(count) || count <= 0) return "timing";
   if (envelope && envelope !== "flat") return "service";
   let period = cycleSeconds;
@@ -41,14 +42,19 @@ export function repeatSeconds(
   if (!(period > 0 && Number.isFinite(period))) return "timing";
   function index(name: string | undefined, fallback: number): number | undefined {
     if (name === undefined) return fallback;
+    if (name === firstEvent) return repeatPoint(stroke.type, 1);
     if (!events || !name.startsWith(events)) return;
     const n = Number(name.slice(events.length));
     if (!Number.isSafeInteger(n) || n < 1 || n > count || name !== events + n) return;
-    // Pivots land at the end. Other strokes turn halfway through the cycle.
-    return stroke.type === "pivot" ? n : n - 0.5;
+    return repeatPoint(stroke.type, n);
   }
   const first = index(start, 0);
   const last = index(end, count);
   if (first === undefined || last === undefined) return "service";
   return (last - first) * period;
+}
+
+/** In cycle units, pivots land at the end and returning strokes turn halfway. */
+export function repeatPoint(stroke: IAutoMovieMotionHumanRepeat.IStroke["type"], cycle: number): number {
+  return stroke === "pivot" ? cycle : cycle - 0.5;
 }

@@ -160,6 +160,7 @@ describe("everyday patSurface", () => {
     const opLeft = left.binding?.groups?.layers?.[0];
     assert.ok(opRight?.type === "of" && opLeft?.type === "of");
     assert.equal(opRight.props.count, 2);
+    assert.equal(opRight.props.firstEvent, "ready");
     assert.equal(opLeft.props.count, 4);
     assert.equal(right.binding?.timing?.phases[1]?.length, 0.25);
     assert.equal(left.binding?.timing?.phases[1]?.length, 0.5);

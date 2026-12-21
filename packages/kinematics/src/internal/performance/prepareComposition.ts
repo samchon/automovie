@@ -51,6 +51,7 @@ import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import { repeatPoint } from "../phase-clock/repeatSeconds";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
@@ -733,9 +734,18 @@ export function prepareComposition(
   }
   let closure = false;
   for (const part of resolved) if ((part.type === "handClose" && part.events !== "none") ||
-      part.type === "handSequence" || part.type === "handFasten") {
+      part.type === "handSequence" || part.type === "handFasten" ||
+      (part.type === "of" && part.props.firstEvent !== undefined)) {
     const anchors: Record<string, number> = {};
-    if (part.type === "handSequence") {
+    if (part.type === "of") {
+      const { start, end, count, firstEvent, stroke } = part.props;
+      const from = phases.value.instants.find((item) => item.name === start)?.filmSecond;
+      const to = phases.value.instants.find((item) => item.name === end)?.filmSecond;
+      if (from === undefined || to === undefined || !(from < to && Number.isSafeInteger(count) && count > 0))
+        return motionFailure("motion.phase", "timing", count, "an ordered repeat window and positive count",
+          "The first stroke has no measured cycle.", ["timing"]);
+      anchors[firstEvent!] = from + (to - from) / count * repeatPoint(stroke.type, 1);
+    } else if (part.type === "handSequence") {
       let previous: number = -Infinity;
       for (const [index, key] of part.props.keys.entries()) {
         const instant = phases.value.instants.find((item) => item.name === key.time);

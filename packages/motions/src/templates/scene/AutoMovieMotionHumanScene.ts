@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanScene {
       ...Gait.approach({ target: { kind: "prop", subject: dog, point: site }, at: props.gap }),
     }).sync(props.cue);
     return props.touch ? approach.play({
-      id: "pat", location,
+      id: "touch", location,
       ...Everyday.patSurface({ ...props.pat, target: { type: "site", entity: dog, site } }),
     }) : approach;
   }
