@@ -40,7 +40,7 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   };
   const SAVE: Omit<AutoMovieHostMotionTake.IOpenInput, "root"> = {
     ...REOPEN,
-    create: { mode: "save", outputSeconds: 0.25 },
+    create: { mode: "save", outputSeconds: 0.25, side: "after" },
   };
 
   /** Write the production: installed packages, configuration and authoring. */
