@@ -9,7 +9,7 @@ Establish the anatomical cause, owning builder and mathematical or geometric met
 
 ## Establishing the case
 
-For a defect, reproduce the first failed invariant or visible symptom. Record inputs, contributing factors and affected neighbours.
+For a defect, establish the cause under [repair](../../../../../.agents/skills/development/repair.md#before-editing) and record the affected neighbouring regions.
 
 For new anatomy, identify measurable controls and the surface or connection that can carry them.
 
@@ -50,4 +50,4 @@ Carry measurement error and prediction uncertainty separately. Preserve dependen
 
 ## Removing failed trials
 
-Remove a trial path or special case when a measurement shows that it degrades the result or unaffected regions, or that a measured replacement is better. Leave no superseded fallback branch or dead trial code in source.
+Remove a trial path when a measurement shows that it degrades the result or unaffected regions, or that a measured replacement is better. Leave no dead trial code in source.

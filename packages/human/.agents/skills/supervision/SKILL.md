@@ -27,11 +27,11 @@ At each audit of a `packages/human` change, check these invariants on the actual
   - Verify compiler preparation lifetimes and [work per sample](../../../../../.agents/skills/optimization/work.md#stage). Return any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget to its owner to stop and [profile](../verification/SKILL.md#profile-skin-preparation).
   - Confirm that the change keeps the package's exports, published files and local assets as its code rules require.
 
-## Correcting by cause
+## Correcting Human geometry
 
-Run each visual correction round under [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md). Preserve the failing inputs, revision, cameras and diagnostics, and trace every reached refusal branch before editing. Group coupled boundary and neighbouring-surface symptoms by root cause in curve order, tangent plane, sidedness or orientation.
+Run each visual correction round under [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md) and each repair under [repair](../../../../../.agents/skills/development/repair.md). Group coupled boundary and neighbouring-surface defects by a shared fault in curve order, tangent plane, sidedness or orientation.
 
-If an edit triggers a new admission refusal or pushes a defect into a neighbouring region, stop tuning parameters and reopen the anatomy, parameterization and geometry ownership across the full failure set. Capture the complete visual verification set once on the combined candidate and judge from one coherent set of diagnostics.
+When an edit triggers a new admission refusal or pushes a defect into a neighbouring region, the [round rule](../../../../../.agents/skills/development/workflow.md#rounds) returns its cause to research. Reopen the anatomy, parameterization and geometry ownership across the full failure set. Capture the complete visual verification set once on the combined candidate and judge from one coherent set of diagnostics.
 
 ## Delivery verification
 
