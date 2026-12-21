@@ -27,11 +27,8 @@ import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLa
  * a skeleton.
  */
 export interface IPlaygroundComposition {
-  /**
-   * The format's version: 1 has people only, 2 adds `objects`, and 3 adds
-   * authored impulses and garments. `PlaygroundAddress` reads all three.
-   */
-  version: 1 | 2 | 3;
+  /** The composition format version. */
+  version: 3;
 
   /** The seed every draw of the performance starts from. */
   seed: string;
@@ -426,8 +423,7 @@ export namespace IPlaygroundComposition {
 
     /**
      * Where the action is cut, as `AutoMovieMotionHumanChain.until` takes it;
-     * uncut when absent. Saved legacy shapes are normalized when the address is
-     * read.
+     * uncut when absent.
      */
     until?: IAutoMovieIntent.IUntil;
 

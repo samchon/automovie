@@ -40,7 +40,7 @@ const MEETING_HIGH_FIVE_AT = {
 };
 
 const MEETING: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "meeting",
   performers: [
     {
@@ -234,7 +234,7 @@ const MEETING: SceneBuild.Composition = {
 };
 
 const FALL: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "fall",
   performers: [
     {
@@ -349,7 +349,7 @@ const FALL: SceneBuild.Composition = {
 
 /** Every site body standing side by side, for the Human page's lineup. */
 const LINEUP: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "lineup",
   performers: ["f1", "f2", "m1", "m2"].map(
     (body: string, index: number): SceneBuild.Performer => ({

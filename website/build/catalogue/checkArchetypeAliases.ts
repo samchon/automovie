@@ -69,9 +69,46 @@ import { GalleryArchetype } from "../../src/gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../src/gallery/package/GalleryCatalogue";
 import { SceneChainNames } from "../../src/scenes/package/SceneChainNames";
 
-/** A version-two composition encoded by the original lz-string writer. */
-const SAVED_LINK: string =
-  "#c=N4IgbgpgTgzglgewHYgFwCYA0IYQgEzRwENJ8BaGAYwiQhGwAdoAzBKAW2hjQG0BdbBwCuAF2HEANj1QDsCAEYArCFVEzeoGMOWrRRSbRjkWcAB7io9JlAT5hNKESpXioiABEIYODQYgAazgkQlQQKmIuKGJ-XAIiAHZ-MzQARmwATzQABgA6AA5sAC80LBAM4gB3NABObIBfTC0dFTUiAjhRckliRlEERn9GW3tHZ1d3AGkIDIUEYihCbCCQg17+wew40JAk7BTUcnTytOLT8qq0-OzsUzN41FEoYQhG5t02sJhSAnJGAAtkNYQMM7A5oOMIG5PN5fMCVjsAUChgtIjJQJU4PhRP8crlsgljv8IHAAOb-fSoPKpACsxxxvgCdBgMjy2Wy+UaIAONxOVNyNLOh2OFWqqAALDT6vx6kA";
+/** A version-three composition naming dispatcher producers for round-trip checks. */
+const SAVED_COMPOSITION: IPlaygroundComposition = {
+  version: 3,
+  seed: "saved-link",
+  performers: [],
+  mutuals: [],
+  objects: [
+    {
+      subject: "lens-fixture",
+      producer: "createDevice",
+      kind: "camera",
+      seed: 7,
+      x: 1,
+      y: 0.8,
+      z: 2,
+      yaw: 90,
+    },
+    {
+      subject: "edit-laptop",
+      producer: "createKeyboard",
+      kind: "laptop",
+      seed: 7,
+      x: -1,
+      y: 1,
+      z: 1,
+      yaw: 180,
+      fixed: true,
+    },
+    {
+      subject: "saved-phone",
+      producer: "createDevice",
+      kind: "phone",
+      params: { width: 0.071, height: 0.151, thickness: 0.008 },
+      x: 0,
+      y: 0.9,
+      z: 0,
+      yaw: 0,
+    },
+  ],
+};
 
 /** Check the site's saved links, seeded animal samples and restored objects. */
 export function checkArchetypeAliases(): void {
@@ -1094,8 +1131,10 @@ export function checkArchetypeAliases(): void {
   ).affordance("lead");
   assert.deepEqual(newLead, oldLead, "the named dog's lead retains its frame");
 
-  const restored = PlaygroundAddress.decode(SAVED_LINK)!;
-  assert.equal(restored.version, 2);
+  const restored = PlaygroundAddress.decode(
+    PlaygroundAddress.encode(SAVED_COMPOSITION),
+  )!;
+  assert.equal(restored.version, 3);
   assert.deepEqual(
     restored.objects?.map((object) => object.seed),
     [7, 7, undefined],
@@ -1136,8 +1175,8 @@ export function checkArchetypeAliases(): void {
   );
   /*
    * Scenarios:
-   * 1. The saved v2 dispatcher calls and v3 canonical names emit usable SDK
-   *    imports and create the same objects as the site restores.
+   * 1. Dispatcher calls and canonical producer names emit usable SDK imports
+   *    and create the same objects through PlaygroundAddress round-trips.
    * 2. The v3 paper fixture above uses the paper namespace and authored format.
    */
   const bindings: readonly string[] = [

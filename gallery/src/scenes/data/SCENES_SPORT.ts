@@ -583,7 +583,7 @@ function scene(
   seed: string,
   performers: SceneBuild.Performer[],
 ): SceneBuild.Composition {
-  return { version: 1, seed, performers, mutuals: [] };
+  return { version: 3, seed, performers, mutuals: [] };
 }
 
 const WARM_UP: SceneBuild.Composition = scene("warm-up", [

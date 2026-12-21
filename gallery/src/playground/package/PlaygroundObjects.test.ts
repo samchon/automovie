@@ -189,7 +189,7 @@ describe("PlaygroundObjects", (): void => {
       "ser",
     );
     const composition: IPlaygroundComposition = {
-      version: 2,
+      version: 3,
       seed: "armour-admission",
       performers: [
         SceneBuild.person("ser", "m1", 0, 0, 0, [SceneBuild.act("stand", { hold: 0.5 })]),

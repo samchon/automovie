@@ -54,7 +54,7 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
         },
         profile: { proficiency: { type: "level", level: "trained" } },
         actions: admitted(PlaygroundChain.build({
-          version: 1,
+          version: 3,
           seed: "crown",
           performers: [SceneBuild.person("p", bodyId, 0, z, yaw, [SceneBuild.act("stand", { hold: 0.2 })])],
           mutuals: [],

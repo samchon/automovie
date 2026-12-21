@@ -185,7 +185,7 @@ function buildFigure(
 ): AutoMovieRenderHumanPolygon.IDrawing {
   const { body, x, z, yaw }: IWoodStudy.IFigure = study.figure;
   const prepared: ReturnType<typeof PlaygroundPerformance.prepare> = PlaygroundPerformance.prepare({
-    version: 1,
+    version: 3,
     seed: study.id,
     performers: [
       {

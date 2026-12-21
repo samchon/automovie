@@ -200,7 +200,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming });
   const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming, posture: { trunk: { pitch: 12 } } });
   for (const [entry, action] of [
-    [sit, sit],
+    [undefined, sit],
     [sit, act("shift", { by: 0.08, side: "left", seatOff: 0.16, seatContact: 0.71, seconds: 0.9 })],
     [sit, act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 })],
     [slumpSit, act("crossAnkleOverKnee", {
@@ -213,7 +213,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   ] as const)
     fixtures.set(action.name, {
       version: 3, seed: action.name,
-      performers: [person("a", "m2", 0, 0.3, 0, action === sit ? [sit] : [entry, action])],
+      performers: [person("a", "m2", 0, 0.3, 0, entry === undefined ? [action] : [entry, action])],
       objects: [object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 })],
       mutuals: [],
     });
@@ -420,13 +420,16 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     ],
     mutuals: [],
   });
-  for (const action of [
-    act("aim", { crossbow: "crossbow", hand: "right", goal: downrangeGoal, raise: 0.45, hold: 0.5 }),
-    act("shoot", {
+  const stockBoltObj = object("bolt", "createStageShaftToken", "bolt", -0.2, 0.5, 0, 1.4, {
+    model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
+  });
+  for (const [action, extraObjects] of [
+    [act("aim", { crossbow: "crossbow", hand: "right", goal: downrangeGoal, raise: 0.45, hold: 0.5 }), []],
+    [act("shoot", {
       crossbow: "crossbow", hand: "right", goal: downrangeGoal, recoil: downrangeRecoil,
       press: 0.2, rise: 0.12, recover: 0.35, bolt: "bolt", speed: 50,
-    }),
-  ])
+    }), [stockBoltObj]],
+  ] as const)
     fixtures.set(action.name, {
       version: 3,
       seed: action.name,
@@ -436,11 +439,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       ])],
       objects: [
         object("crossbow", "createStageStockBowProp", undefined, -0.18, 0.72, 180, 0.95, { triggerTravel: 0.004 }),
-        ...(action.name === "shoot"
-          ? [object("bolt", "createStageShaftToken", "bolt", -0.2, 0.5, 0, 1.4, {
-              model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
-            })]
-          : []),
+        ...extraObjects,
       ],
       mutuals: [],
     });
@@ -520,7 +519,10 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   };
   const chargeObj = object("charge", "createStageCartridgeProp", undefined, -0.12, gunMuzzle.z - 0.32, 0, 1.02, { diameter: 0.0165 });
   const wireObj = object("wire", "createStagePrimingWire", undefined, 0.18, gunVent.z + 0.34, 0, 0.95, { mass: 0.026 });
-  for (const name of ["sponge", "ram"] as const)
+  for (const [name, tool] of [
+    ["sponge", rammerObj],
+    ["ram", rammerInvertedObj],
+  ] as const)
     fixtures.set(name, {
       version: 3,
       seed: name,
@@ -528,7 +530,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         act("pickUp", { prop: "rammer", handle: "shaft", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(name, { gun: "gun", rammer: "rammer", hand: "right", depth: 0.25, reach: 0.35, stroke: 0.7, relax: 0.35 }),
       ])],
-      objects: [gunObj, name === "ram" ? rammerInvertedObj : rammerObj],
+      objects: [gunObj, tool],
       mutuals: [],
     });
   fixtures.set("load", {

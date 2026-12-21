@@ -11,7 +11,7 @@ const DEPART: number = 1;
 /** Check authored cue tracks, an animal's gait cue, and an unknown track. */
 export function checkPlaygroundCues(): void {
   const composition: IPlaygroundComposition = {
-    version: 2,
+    version: 3,
     seed: "cues",
     performers: [
       {

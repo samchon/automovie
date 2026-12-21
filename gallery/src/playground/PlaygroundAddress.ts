@@ -1,11 +1,5 @@
 import { AutoMovieHumanoidSurfaceRegions } from "@automovie/human";
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
-import type {
-  IAutoMovieHumanForceSite,
-  IAutoMovieIntent,
-  IAutoMovieMotionHumanForceImpulseInput,
-  IAutoMovieMotionHumanImpulse,
-} from "@automovie/interface";
 import LZString from "lz-string";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
@@ -17,11 +11,8 @@ import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition
  * there and refuses a key it does not know.
  */
 export namespace PlaygroundAddress {
-  /** The newest composition format; versions 1 and 2 remain readable. */
+  /** The composition format version this page writes and reads. */
   export const VERSION: IPlaygroundComposition["version"] = 3;
-
-  /** Every version this page reads. */
-  const READS: readonly number[] = [1, 2, 3];
 
   /** The fragment key the composition is kept under. */
   const KEY: string = "c";
@@ -31,22 +22,23 @@ export namespace PlaygroundAddress {
    *
    * @param composition The composition.
    * @returns The fragment, with its leading `#`.
-   * @throws {Error} When a cut is malformed, authored forces are damaged or
-   *   need version 3.
+   * @throws {Error} When the version, a cut or an authored impulse is invalid.
    */
   export function encode(composition: IPlaygroundComposition): string {
+    if (composition.version !== VERSION)
+      throw new Error(
+        `The address carries a composition of version ${String(composition.version)}; this page reads version ${VERSION}`,
+      );
     admitForces(composition);
-    const canonical: IPlaygroundComposition = normalizeCuts(composition);
-    return `#${KEY}=${LZString.compressToEncodedURIComponent(JSON.stringify(canonical))}`;
+    validateCuts(composition);
+    return `#${KEY}=${LZString.compressToEncodedURIComponent(JSON.stringify(composition))}`;
   }
 
   /**
    * Read the composition of a fragment.
    *
    * @param hash The address's fragment, with or without its leading `#`.
-   * @returns The composition with numeric object seeds, or null when the
-   *   fragment carries none. A saved text seed is read as the same number that
-   *   the former model producer received.
+   * @returns The composition, or null when the fragment carries none.
    * @throws {Error} When the fragment's composition or a cut cannot be read, or
    *   is of another version, naming the version it needs.
    */
@@ -68,18 +60,11 @@ export namespace PlaygroundAddress {
       throw new Error("The address carries a composition that cannot be read");
 
     const version: unknown = (value as IVersionedAddress).version;
-    if (typeof version !== "number" || !READS.includes(version))
+    if (version !== VERSION)
       throw new Error(
-        `The address carries a composition of version ${String(version)}; this page reads versions ${READS.join(" and ")}`,
+        `The address carries a composition of version ${String(version)}; this page reads version ${VERSION}`,
       );
     const composition: IPlaygroundComposition = value as IPlaygroundComposition;
-    if (rigged(composition.entityMotion))
-      throw new Error(
-        "The address carries trousers on a rig, which this page no longer plays; name the trousers in garments with the performer who wears them",
-      );
-    const objects: IPlaygroundComposition.IObject[] | undefined = readObjects(
-      composition.objects,
-    );
     if (
       typeof composition.seed !== "string" ||
       !Array.isArray(composition.performers) ||
@@ -92,6 +77,8 @@ export namespace PlaygroundAddress {
           record(mutual.cast) &&
           record(mutual.params),
       ) ||
+      (composition.objects !== undefined &&
+        !(Array.isArray(composition.objects) && composition.objects.every(object))) ||
       (composition.garments !== undefined &&
         !(Array.isArray(composition.garments) && composition.garments.every(garment))) ||
       (composition.entityMotion !== undefined &&
@@ -106,13 +93,8 @@ export namespace PlaygroundAddress {
     )
       throw new Error("The address carries a composition that cannot be read");
     admitForces(composition);
-    return normalizeCuts({
-      ...composition,
-      ...(objects === undefined ? {} : { objects }),
-      ...(composition.forces === undefined
-        ? {}
-        : { forces: migrateForces(composition.forces) }),
-    });
+    validateCuts(composition);
+    return composition;
   }
 
   /** Check the stored entity-motion envelope before preparing any law. */
@@ -138,178 +120,25 @@ export namespace PlaygroundAddress {
     return record(value) && token(value.subject) && value.kind === "trousers" && token(value.wearer);
   }
 
-  /** Whether a study bends or lifts trousers on a rig, with nobody wearing them. */
-  function rigged(value: unknown): boolean {
-    return record(value) && record(value.cloth) && typeof value.cloth.name === "string" &&
-      value.cloth.name.startsWith("AutoMovieMotionGarmentPose.");
+  /** Validate every tagged cut in a composition and its nested overlays. */
+  function validateCuts(composition: IPlaygroundComposition): void {
+    for (const person of composition.performers)
+      for (const act of person.actions) validateActionCut(act);
   }
 
-  /** Canonicalize cuts without changing a saved composition's other data. */
-  function normalizeCuts(
-    composition: IPlaygroundComposition,
-  ): IPlaygroundComposition {
-    return {
-      ...composition,
-      performers: composition.performers.map(
-        (person: IPlaygroundComposition.IPerformer) => ({
-          ...person,
-          actions: person.actions.map(normalizeAction),
-        }),
-      ),
-    };
-  }
-
-  /** Normalize one action and every action nested in its overlays. */
-  function normalizeAction(
-    action: IPlaygroundComposition.IAction,
-  ): IPlaygroundComposition.IAction {
-    return {
-      ...action,
-      params: savedParams(action),
-      ...(action.until === undefined
-        ? {}
-        : { until: savedCut(action.until) }),
-      ...(action.over === undefined
-        ? {}
-        : { over: action.over.map(normalizeAction) }),
-    };
+  /** Validate one action's cut and every action nested in its overlays. */
+  function validateActionCut(action: IPlaygroundComposition.IAction): void {
+    if (action.until !== undefined)
+      AutoMovieKinematicsScheduleCut.normalize(action.until);
+    if (action.over !== undefined)
+      for (const nested of action.over) validateActionCut(nested);
   }
 
   /**
-   * Convert the earlier stand and face-contact action inputs into current
-   * template parameters.
-   */
-  function savedParams(
-    action: IPlaygroundComposition.IAction,
-  ): IPlaygroundComposition.IAction["params"] {
-    if (action.name === "handToFace" && "contact" in action.params)
-      return savedFaceContact(action.params);
-    if (
-      action.name !== "stand" ||
-      action.params.hold !== undefined ||
-      !("seconds" in action.params)
-    )
-      return action.params;
-    const { seconds, ...params } = action.params;
-    return { ...params, hold: seconds };
-  }
-
-  /** Preserve the hand, dwell and working point of a saved face-contact task. */
-  function savedFaceContact(
-    input: IPlaygroundComposition.IAction["params"],
-  ): IPlaygroundComposition.IAction["params"] {
-    const { contact, hold, ...params } = input;
-    if (!record(contact) || (hold !== undefined && typeof hold !== "number"))
-      throw new Error("The address carries a face contact that cannot be read");
-    const { type } = contact;
-    if (type === "drink" || type === "phone") {
-      if (contact.prop !== undefined && !token(contact.prop))
-        throw new Error("The address carries a face prop that cannot be read");
-      const dwell: number = hold ?? (type === "drink" ? 1.71 : 3);
-      return {
-        ...params,
-        kind: type,
-        ...(contact.prop === undefined
-          ? { hand: params.hand ?? "right" }
-          : { prop: contact.prop }),
-        strokeSeconds: type === "drink" ? dwell : 0,
-        hold: type === "drink" ? 0 : dwell,
-      };
-    }
-    if ((type !== "touch" && type !== "cover" && type !== "wipe") || !token(contact.region))
-      throw new Error("The address carries a face contact that cannot be read");
-    const dwell: number = hold ?? (type === "wipe" ? 0.6 : type === "cover" ? 1.2 : 1);
-    // The current row names the right-hand reference even for a left action.
-    const region: string = params.hand === "left"
-      ? contact.region.replace(/(?:Left|Right)$/u, (side) => side === "Left" ? "Right" : "Left")
-      : contact.region;
-    return {
-      ...params,
-      hand: params.hand ?? "right",
-      strokeSeconds: type === "wipe" ? dwell : 0,
-      kind: {
-        type: "row",
-        row: {
-          region,
-          effector: type === "touch"
-            ? { surface: "indexTip", shape: "point" }
-            : { surface: "palm", shape: "flat" },
-          kind: type === "wipe" ? "rub" : "hold",
-          count: 1,
-          hold: type === "wipe" ? 0 : dwell,
-          tangent: "across",
-          head: 0,
-          at: "atFace",
-        },
-      },
-    };
-  }
-
-  /** Convert the shapes saved by the website before the SDK required tagged cuts. */
-  function savedCut(value: unknown): IAutoMovieIntent.IUntil {
-    if (record(value)) {
-      const keys: string[] = Object.keys(value);
-      if (keys.length === 1 && !("type" in value)) {
-        if ("share" in value)
-          return AutoMovieKinematicsScheduleCut.normalize({ type: "share", ratio: value.share });
-        if ("event" in value)
-          return AutoMovieKinematicsScheduleCut.normalize({ type: "event", event: value.event });
-        if ("proximity" in value)
-          return AutoMovieKinematicsScheduleCut.normalize({ type: "proximity", proximity: value.proximity });
-      }
-      if (!("type" in value) && "of" in value && "event" in value)
-        return AutoMovieKinematicsScheduleCut.normalize({ ...value, type: "anchor-event" });
-      if (keys.length === 2 && value.type === "share" && "share" in value)
-        return AutoMovieKinematicsScheduleCut.normalize({ type: "share", ratio: value.share });
-    }
-    return AutoMovieKinematicsScheduleCut.normalize(value);
-  }
-
-  /**
-   * Admit the object list with legacy text seeds converted at the address
-   * boundary.
-   */
-  function readObjects(
-    value: unknown,
-  ): IPlaygroundComposition.IObject[] | undefined {
-    if (value === undefined) return undefined;
-    if (!Array.isArray(value))
-      throw new Error("The address carries a composition that cannot be read");
-    const objects: unknown[] = value.map(migrateObjectSeed).map(migrateWornSlot);
-    if (!objects.every(object))
-      throw new Error("The address carries a composition that cannot be read");
-    return objects;
-  }
-
-  /** Numeric conversion formerly done by the producer for saved text seeds. */
-  function migrateObjectSeed(value: unknown): unknown {
-    if (!record(value) || (!token(value.seed) && value.seed !== ""))
-      return value;
-    return { ...value, seed: Number(value.seed) };
-  }
-
-  /**
-   * Keep the side of a saved costume piece, which named the body part its kind
-   * already covers.
-   */
-  function migrateWornSlot(value: unknown): unknown {
-    if (!record(value) || !record(value.worn)) return value;
-    const { slot, ...worn } = value.worn;
-    if (slot === "head" || slot === "chest") return { ...value, worn };
-    const side: string | undefined = typeof slot === "string"
-      ? /^(left|right)(?:Hand|LowerArm|LowerLeg)$/u.exec(slot)?.[1]
-      : undefined;
-    return side === undefined ? value : { ...value, worn: { ...worn, side } };
-  }
-
-  /**
-   * Refuse lost force capabilities and malformed impulses before JSON or
-   * playback can discard them.
+   * Refuse malformed impulses before JSON or playback can discard them.
    */
   function admitForces(composition: IPlaygroundComposition): void {
     if (composition.forces === undefined) return;
-    if (composition.version !== 3)
-      throw new Error("Authored impulses require composition version 3");
     if (
       !Array.isArray(composition.forces) ||
       !composition.forces.every(
@@ -368,54 +197,17 @@ export namespace PlaygroundAddress {
       record(value) &&
       value.kind === "impulse" &&
       token(value.subject) &&
-      (numeric(value.time) ? value.seconds === undefined : value.time === undefined && numeric(value.seconds)) &&
+      numeric(value.time) &&
       site(value.at) &&
       vector(value.impulse)
     );
   }
 
-  /**
-   * Whether a force site is a tagged region or bone point, or a form saved
-   * before the tag: a region name or an untagged bone point.
-   */
+  /** Whether a force site is a tagged region or bone point. */
   function site(value: unknown): boolean {
-    if (token(value)) return true;
     if (!record(value)) return false;
     if (value.type === "region") return token(value.region);
-    return (
-      (value.type === "bone" || value.type === undefined) &&
-      token(value.bone) &&
-      vector(value.point)
-    );
-  }
-
-  /** Read saved impulses with their sites under the tags the performance takes. */
-  function migrateForces(
-    forces: readonly IAutoMovieMotionHumanForceImpulseInput[],
-  ): IAutoMovieMotionHumanImpulse[] {
-    return forces.map(
-      ({
-        seconds, time, at, ...force
-      }: IAutoMovieMotionHumanForceImpulseInput & IWithoutDuration): IAutoMovieMotionHumanImpulse => ({
-        ...force,
-        time: time ?? seconds!,
-        at: taggedSite(at),
-      }),
-    );
-  }
-
-  /**
-   * A site's tagged form. A region name is the region shorthand, and a saved
-   * address may still hold a bone and point without the tag.
-   */
-  function taggedSite(
-    at:
-      | IAutoMovieHumanForceSite.Input
-      | Omit<Extract<IAutoMovieHumanForceSite, { type: "bone" }>, "type">,
-  ): IAutoMovieHumanForceSite {
-    if (typeof at === "string") return { type: "region", region: at };
-    if ("type" in at) return at;
-    return { type: "bone", bone: at.bone, point: at.point };
+    return value.type === "bone" && token(value.bone) && vector(value.point);
   }
 
   /**
@@ -671,10 +463,6 @@ export namespace PlaygroundAddress {
 
   interface IVersionedAddress {
     version?: unknown;
-  }
-
-  interface IWithoutDuration {
-    seconds?: number;
   }
 
   interface IPositionRecord {

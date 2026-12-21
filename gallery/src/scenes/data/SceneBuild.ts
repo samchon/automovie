@@ -658,7 +658,7 @@ export namespace SceneBuild {
     garments: NonNullable<IPlaygroundComposition["garments"]> = [],
   ): IScene {
     const composition: IPlaygroundComposition = {
-      version: forces.length + garments.length !== 0 ? 3 : objects.length === 0 ? 1 : 2,
+      version: 3,
       seed,
       performers,
       mutuals,

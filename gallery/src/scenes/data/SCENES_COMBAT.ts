@@ -580,7 +580,7 @@ function defendParams(
 }
 
 const SPARRING: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "sparring",
   performers: [
     {
@@ -761,7 +761,7 @@ const TAI_CHI_TARGET: IAutoMovieMotionFrameTarget = {
 };
 
 const DOJO: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "dojo",
   performers: [
     {

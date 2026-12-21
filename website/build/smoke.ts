@@ -79,7 +79,7 @@ const UNKNOWN: string = "levitate";
 /** A composition whose second action the vocabulary lacks. */
 const REFUSED: string = compressToEncodedURIComponent(
   JSON.stringify({
-    version: 1,
+    version: 3,
     seed: "smoke",
     performers: [
       {
@@ -90,7 +90,7 @@ const REFUSED: string = compressToEncodedURIComponent(
         yaw: 0,
         proficiency: "trained",
         actions: [
-          { name: "stand", params: { seconds: 1 } },
+          { name: "stand", params: { hold: 1 } },
           { name: UNKNOWN, params: {} },
         ],
       },
@@ -102,7 +102,7 @@ const REFUSED: string = compressToEncodedURIComponent(
 /** A saved half-second standing take. */
 const SAVED: string = compressToEncodedURIComponent(
   JSON.stringify({
-    version: 1,
+    version: 3,
     seed: "saved",
     performers: [
       {
