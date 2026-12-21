@@ -73,7 +73,7 @@ export function preparePersonBearing(
     const fail = (kind: string, reason: string) => motionFailure("motion.bearPerson", kind, row.action,
       "matching independent participants with ordered bearing intervals", reason);
     if (partners.borne !== row.performer || partners.bearer === partners.borne ||
-        !(row.interval.start === from && from <= start && start < end && end <= to && to === row.interval.end))
+        row.interval.start !== from || from > start || start >= end || end > to || to !== row.interval.end)
       return fail("timing", "The coupling is incomplete, self-referential or out of order.");
     if (partners.second || secondKey || extra || down)
       return fail("service", "A multiple bearer, additional load or prescribed landing needs a separate solve.");

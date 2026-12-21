@@ -88,7 +88,7 @@ export function prepareTrajectory(
       break;
     }
     const restitution: number | undefined = body.body?.restitution;
-    if (restitution === undefined || !(restitution >= 0 && restitution <= 1))
+    if (restitution === undefined || restitution < 0 || restitution > 1)
       return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
         "The body has no admitted contact response.");
     const contact: NonNullable<IFlightBody["body"]>["contact"] = body.body?.contact;
