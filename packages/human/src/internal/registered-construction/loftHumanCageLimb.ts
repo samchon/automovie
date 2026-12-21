@@ -87,10 +87,29 @@ export function loftHumanCageLimb(
     const foot: ReturnType<typeof humanCageSurface> = humanCageSurface(body, `foot.${side}`);
     const back: number = foot.site("ankle posterior contact");
     const front: number = foot.site("ankle anterior contact");
+    const ball: number = foot.site("ball");
+    // Stop the forefoot rim behind the most posterior exposed toe root
+    // (the fifth metatarsal lies proximal to the first) so the toe web
+    // advances monotonically forward without folding back through the foot.
+    let minToeRootX: number | undefined;
+    for (const number of [1, 2, 3, 4, 5]) {
+      const toe = humanCageSurface(body, `toe.${side}.${number}`);
+      const firstSite = toe.part.side.positive.knots.find(
+        (k) => k.site.startsWith("shaft ") || k.site.startsWith("joint ") || k.site === "end",
+      );
+      if (firstSite !== undefined) {
+        const x: number = toe.at(firstSite.station, 0).point[0];
+        if (minToeRootX === undefined || x < minToeRootX) minToeRootX = x;
+      }
+    }
+    const ballX: number = foot.at(ball, 0).point[0];
+    const forefoot: number = minToeRootX !== undefined && ballX > minToeRootX - 6
+      ? Math.max(front + 10, ball - (ballX - (minToeRootX - 6)))
+      : ball;
     const rows: number[] = [
       ...humanCageInterval(foot.start, back, 4).slice(1),
       ...humanCageInterval(back, front, 4).slice(1),
-      ...humanCageInterval(front, foot.site("ball"), 8).slice(1),
+      ...humanCageInterval(front, forefoot, 8).slice(1),
     ];
     const port: string = `ankle.port.${side}`;
     const sole: number[][] = loftHumanCage(cage, rows, 20, foot.at, [
