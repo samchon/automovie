@@ -667,3 +667,70 @@ test("trunkTurn share hips pivots the pelvis over planted feet and admits sub-re
   })]);
   assert.ok(crouch.success, crouch.success ? undefined : JSON.stringify(crouch.errors));
 });
+
+test("ramped coupled addition certifies swing-twist paths, lateral trunkLean shifts hips over planted feet, and deep flat-heel crouch transfers excess pitch to spine", () => {
+  const armSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      bone("leftShoulder", "chest", 0.15, 0.08),
+      bone("leftUpperArm", "leftShoulder", 0, 0.12),
+    ],
+  };
+  const fk = K.prepareResolvePose(armSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const armRig: IRig = {
+    ...rig,
+    skeleton: armSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(armSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const armActor = {
+    ...actor,
+    bones: armRig.resolve!({ skeleton: armSkeleton.id, root: null, joints: [] }),
+  };
+
+  // Ramped coupled addition within swing-twist ROM succeeds; exceeding ROM fails with witness.
+  const ramped = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftUpperArm: [75, 55, 0] } },
+  })]);
+  assert.ok(ramped.success, ramped.success ? undefined : JSON.stringify(ramped.errors));
+  const outOfRange = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftUpperArm: [0, 0, 160] } },
+  })]);
+  assert.equal(outOfRange.success, false);
+  assert.equal(outOfRange.errors[0]!.kind, "range");
+
+  // Lateral standing weight shift (azimuth = 90) moves hips laterally with both ankles planted.
+  const shifted = prepareHumanTracks(actor, rig, [action({
+    type: "trunkLean",
+    props: { ...span, toward: { type: "heading", azimuth: 90 }, shift: 0.1 },
+  })]);
+  assert.ok(shifted.success, shifted.success ? undefined : JSON.stringify(shifted.errors));
+  for (const t of [0, 0.5, 1, 2, 3]) {
+    const posed = shifted.value.at(t, true);
+    const frame = posed.route?.root ?? posed.pose?.frame ?? actor.root;
+    const world = Rigid.preparePoint(frame);
+    for (const side of ["left", "right"] as const) {
+      const foot = Index[`${side}Foot`];
+      assert.ok(vclose(world(posed.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-3));
+    }
+    if (t === 1) {
+      const hips = world(posed.bones![Index.hips]!.worldPosition);
+      assert.ok(nclose(hips.x, 0.1, 1e-4), `expected hips.x = 0.1, got ${hips.x}`);
+    }
+  }
+
+  // Deep flat-heel crouch (145 deg knee, 25 deg pitch) transfers excess pelvic pitch to spine within hip ROM.
+  const deep = prepareHumanTracks(actor, rig, [action({
+    type: "trunkCrouch",
+    props: { ...span, depth: { type: "knee", degrees: 145 }, pitch: 25 },
+  })]);
+  assert.ok(deep.success, deep.success ? undefined : JSON.stringify(deep.errors));
+  const peak = deep.value.at(1, false);
+  const leftHip = peak.motion!.pose.joints.find((j) => j.bone === "leftUpperLeg");
+  const leftKnee = peak.motion!.pose.joints.find((j) => j.bone === "leftLowerLeg");
+  assert.ok(leftHip && leftHip.flexion! <= 120 + 1e-9);
+  assert.ok(leftKnee && nclose(leftKnee.flexion!, 145, 1e-9));
+});

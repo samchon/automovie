@@ -35,6 +35,7 @@ export function prepareTrunkPivot(
   raised = false,
   bendDeg = 0,
   yaw = 0,
+  shiftX = 0,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -42,7 +43,7 @@ export function prepareTrunkPivot(
   if (!bones) return stance();
   const posedLegs = entered.some((j) => (/Leg|Foot/.test(j.bone) || j.bone === "hips") &&
     (j.flexion || j.abduction || j.twist));
-  if (posedLegs || (shift !== 0 && drop !== 0) || yaw !== 0) {
+  if (posedLegs || (shift !== 0 && drop !== 0) || yaw !== 0 || shiftX !== 0) {
     if (raised) return stance();
     const leftFit = prepareLimbFit(rig, "leftLeg");
     const rightFit = prepareLimbFit(rig, "rightLeg");
@@ -93,8 +94,8 @@ export function prepareTrunkPivot(
     const ratio = recoil === undefined ? 1 : recoil * rise / (2 * Math.abs(pitch));
     const maxLen = Math.max(legs[0]!.length, legs[1]!.length);
     if (!(ratio > 0 && Number.isFinite(ratio) &&
-        Number.isFinite((weight.speed + (recoil ?? 0)) * (maxLen + Math.abs(pitch) + Math.abs(yaw) + knee))))
-      return motionFailure("motion.trunk", "range", pitch || yaw, "a representable posture rate", "The ramps are too short.");
+        Number.isFinite((weight.speed + (recoil ?? 0)) * (maxLen + Math.abs(shift) + Math.abs(shiftX) + Math.abs(pitch) + Math.abs(yaw) + knee))))
+      return motionFailure("motion.trunk", "range", pitch || yaw || shiftX, "a representable posture rate", "The ramps are too short.");
     const turnX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     const turnY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const pitchSpin = pitch * Q.DEG2RAD;
@@ -112,8 +113,8 @@ export function prepareTrunkPivot(
           ? { x: 0, y: yawSpin, z: 0 }
           : V.add({ x: 0, y: yawSpin, z: 0 }, Q.rotateVector(turnY(yaw * u), { x: pitchSpin, y: 0, z: 0 }));
       const rotated = Q.rotateVector(rotation, pivot);
-      const position = V.add(V.subtract(pivot, rotated), { x: 0, y: -targetDrop * u, z: shift * u });
-      const linear = V.subtract({ x: 0, y: -targetDrop, z: shift }, V.cross(omega, rotated));
+      const position = V.add(V.subtract(pivot, rotated), { x: shiftX * u, y: -targetDrop * u, z: shift * u });
+      const linear = V.subtract({ x: shiftX, y: -targetDrop, z: shift }, V.cross(omega, rotated));
       let extraDrop = 0, extraSlope = 0;
       for (const leg of legs) {
         const hipOff = Q.rotateVector(rotation, leg.hip);

@@ -92,7 +92,7 @@ export function prepareTrunk(
   const angles: Angles = {};
   const baseline: Angles = {};
   const bones: Bone[] = [];
-  function range(bone: Bone, axis: "twist" | "flexion") {
+  function range(bone: Bone, axis: "twist" | "flexion" | "abduction") {
     const item = rig.skeleton?.bones.find((row) => row.bone === bone);
     if (!item) return null;
     const limit = item.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
@@ -102,7 +102,7 @@ export function prepareTrunk(
   // The first joint's feasible interval is its own travel intersected with
   // what the second joint can leave it. See 2765abcd37 trunk-pose/
   // prepareHumanTrunkPoseTwist.ts and prepareHumanTrunkPoseDistribute.ts.
-  function split(axis: "twist" | "flexion", delta: number, fraction: number): boolean {
+  function split(axis: "twist" | "flexion" | "abduction", delta: number, fraction: number): boolean {
     const one = range("spine", axis), two = range("chest", axis);
     if (!one || !two) return false;
     const x = entry.get("spine")?.[axis] ?? 0, y = entry.get("chest")?.[axis] ?? 0;
@@ -113,20 +113,23 @@ export function prepareTrunk(
     set("chest", axis, total - first);
     return true;
   }
-  function set(bone: Bone, axis: "twist" | "flexion", value: number): void {
+  function set(bone: Bone, axis: "twist" | "flexion" | "abduction", value: number): void {
     const prior = entry.get(bone);
     const current = angles[bone];
-    angles[bone] = [axis === "flexion" ? value : current?.[0] ?? prior?.flexion ?? 0, prior?.abduction ?? 0,
-      axis === "twist" ? value : current?.[2] ?? prior?.twist ?? 0];
+    angles[bone] = [
+      axis === "flexion" ? value : current?.[0] ?? prior?.flexion ?? 0,
+      axis === "abduction" ? value : current?.[1] ?? prior?.abduction ?? 0,
+      axis === "twist" ? value : current?.[2] ?? prior?.twist ?? 0,
+    ];
     if (!current) bones.push(bone);
   }
-  let pitch = 0, yaw = 0, shift = 0, knee = 0, ankle = 0, drop = 0;
+  let pitch = 0, yaw = 0, shift = 0, shiftX = 0, knee = 0, ankle = 0, drop = 0;
   if (part.type === "add") {
     // On an independent channel a minimum-jerk blend is a convex
     // combination of the entered and peak poses. Box limits therefore
     // need only two checks, regardless of the number of displayed frames.
-    // A constant hold (full === a && release === b) visits only `to`, so
-    // coupled swing-twist or flexion-dependent limits are certified exactly.
+    // Coupled swing-twist or flexion-dependent limits are certified over the
+    // linear clinical ramp at FILM_REFINEMENT_ANGLE resolution during preparation.
     const constantHold = full === a && release === b;
     for (const bone of rig.parents.keys()) {
       const delta = part.props.angles[bone];
@@ -135,8 +138,6 @@ export function prepareTrunk(
       if (!item) return fail("reference", "The added joint is missing from the rig.");
       const limits = item.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
       const coupled = !!(limits?.swingTwist || limits?.twistFlexed);
-      if (coupled && !constantHold)
-        return fail("service", "A coupled addition needs a constrained path.");
       const from: [number, number, number] = [0, 0, 0];
       const to: [number, number, number] = [0, 0, 0];
       const initial = entry.get(bone);
@@ -183,11 +184,28 @@ export function prepareTrunk(
       }
       if (limits && coupled) {
         const scan = Rom.prepareScanJointRom(bone, limits);
+        const travel = constantHold
+          ? 0
+          : Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+        const steps = travel > 0 ? Math.max(1, Math.ceil(travel / Film.FILM_REFINEMENT_ANGLE)) : 0;
         let worst: { axis: string; actual: number; excess: number } | undefined;
-        scan({ bone, flexion: to[0], abduction: to[1], twist: to[2] }, (axis, actual, excess) => {
-          if (excess > Rom.ROM_TOLERANCE && (!worst || excess > worst.excess))
-            worst = { axis, actual, excess };
-        });
+        const check = (flexion: number, abduction: number, twist: number): void => {
+          scan({ bone, flexion, abduction, twist }, (axis, actual, excess) => {
+            if (excess > Rom.ROM_TOLERANCE && (!worst || excess > worst.excess))
+              worst = { axis, actual, excess };
+          });
+        };
+        if (steps === 0) check(to[0], to[1], to[2]);
+        else {
+          for (let k = 0; k <= steps; ++k) {
+            const s = k / steps;
+            check(
+              from[0] + (to[0] - from[0]) * s,
+              from[1] + (to[1] - from[1]) * s,
+              from[2] + (to[2] - from[2]) * s,
+            );
+          }
+        }
         if (worst) {
           return motionFailure(
             "motion.trunk", "range", worst.actual,
@@ -378,16 +396,50 @@ export function prepareTrunk(
         shift = chosen.shift * peak;
         drop = chosen.drop * peak;
       } else {
-        if (p.toward?.type !== "heading" || (p.toward.azimuth !== 0 && Math.abs(p.toward.azimuth) !== 180) ||
+        const sagittal = p.toward?.type === "heading" && (p.toward.azimuth === 0 || Math.abs(p.toward.azimuth) === 180);
+        const horizontalShift = p.toward?.type === "heading" && p.angle === undefined && p.shift !== undefined;
+        if ((!sagittal && !horizontalShift) ||
             p.prepares || p.share === "ankles" ||
             (p.angle !== undefined && typeof p.angle !== "number") ||
             (p.shift !== undefined && typeof p.shift !== "number"))
           return fail("service", "The lean needs an additional goal, direction or lead solve.");
         if (!(p.angle === undefined ? p.shift !== undefined : p.angle > 0))
           return fail("parameter", "Supply a positive lean angle or a weight shift.");
-        const sign: number = p.toward.azimuth === 0 ? 1 : -1;
-        angle = sign * (p.angle ?? 0) * peak;
-        shift = sign * (p.shift ?? 0) * peak;
+        if (sagittal) {
+          const sign: number = p.toward!.azimuth === 0 ? 1 : -1;
+          angle = sign * (p.angle ?? 0) * peak;
+          shift = sign * (p.shift ?? 0) * peak;
+        } else {
+          const azimuth = p.toward!.azimuth;
+          const quarter = Math.abs(azimuth) === 90;
+          const rad = azimuth * Q.DEG2RAD;
+          angle = 0;
+          shift = (quarter ? 0 : Math.cos(rad)) * p.shift! * peak;
+          shiftX = (quarter ? Math.sign(azimuth) : Math.sin(rad)) * p.shift! * peak;
+          // Head-stabilized lateral weight shift (Pozzo et al. 1990, Exp Brain
+          // Res 82:97-106): counter-flex the trunk laterally so the upper body
+          // and capture point remain balanced over the planted stance.
+          if (shiftX !== 0 && rig.skeleton && rig.resolve) {
+            const posed = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+            const spinePos = posed[Index.spine]?.worldPosition;
+            const headPos = posed[Index.head]?.worldPosition;
+            const trunkHeight = spinePos && headPos ? headPos.y - spinePos.y : 0;
+            if (trunkHeight > Math.abs(shiftX)) {
+              const lateralBend = Math.asin(shiftX / trunkHeight) / Q.DEG2RAD;
+              if (split("abduction", lateralBend, lumbopelvicRhythm.lumbarOfSpinal)) {
+                // Keep the downhill hanging arm vertical under gravity as the ribcage tilts.
+                const arm: Bone = shiftX > 0 ? "rightUpperArm" : "leftUpperArm";
+                const armItem = rig.skeleton.bones.find((row) => row.bone === arm);
+                const armMax = (armItem?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[arm] : undefined))?.abduction?.max;
+                if (armItem && armMax !== undefined) {
+                  const prior = entry.get(arm);
+                  const baseAbd = prior?.abduction ?? 0;
+                  set(arm, "abduction", Math.min(armMax, baseAbd + Math.abs(lateralBend)));
+                }
+              }
+            }
+          }
+        }
         share = p.share ?? "rhythm";
       }
     } else {
@@ -422,7 +474,20 @@ export function prepareTrunk(
       }
       angle = requested * peak;
     }
+    const raisedHeels = part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
+      "type" in part.props.depth && part.props.depth.heels === "up";
     pitch = lumbopelvicRhythm.pelvisPitch(angle, share);
+    // In a deep flat-heel squat, anatomical hip flexion limits how far the
+    // pelvis can tilt forward; transfer any remaining inclination to the spine.
+    if (part.type === "trunkCrouch" && share === "rhythm" && knee > 0 && !raisedHeels) {
+      const hipLimit = (bone: "leftUpperLeg" | "rightUpperLeg") => {
+        const item = rig.skeleton?.bones.find((row) => row.bone === bone);
+        return (item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined))?.flexion?.max;
+      };
+      const hipMax = Math.min(hipLimit("leftUpperLeg") ?? Infinity, hipLimit("rightUpperLeg") ?? Infinity);
+      const hipHeadroom = hipMax - (knee - ankle);
+      if (pitch > hipHeadroom) pitch = Math.max(0, hipHeadroom);
+    }
     if (angle !== pitch && !split("flexion", angle - pitch, lumbopelvicRhythm.lumbarOfSpinal))
       return fail("range", "The spine cannot supply the requested inclination.");
     if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
@@ -436,15 +501,17 @@ export function prepareTrunk(
   }));
   const track = poseKeys({ instants }, { frame: "entry",
     channels: part.type === "add" ? ["trunk", "head", "leftArm", "rightArm", "leftHand", "rightHand", "leftLeg", "rightLeg"]
-      : ["trunk", "head"], keys },
+      : angles.leftUpperArm || angles.rightUpperArm ? ["trunk", "head", "leftArm", "rightArm"] : ["trunk", "head"], keys },
     root, entered, bones, Sampling.prepareMinimumJerk());
   if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
     return fail("range", "The joint curve has no representable rate.");
-  if (pitch === 0 && yaw === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
+  if (pitch === 0 && yaw === 0 && shift === 0 && shiftX === 0 && knee === 0 && drop === 0)
+    return { success: true, value: track };
   return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop,
     part.type === "trunkLean" ? part.props.recoil : undefined,
     part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
       "type" in part.props.depth && part.props.depth.heels === "up",
     "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0,
-    yaw);
+    yaw,
+    shiftX);
 }
