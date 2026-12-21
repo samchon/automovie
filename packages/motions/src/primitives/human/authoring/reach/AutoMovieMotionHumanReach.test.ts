@@ -18,6 +18,7 @@ import type { IMotionFeaturePromise } from "../../../../executable/cases/feature
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
+const session = motionSession.file();
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts",
   line: 21,
@@ -65,7 +66,7 @@ function admit<P extends string>(
     binding: { timing: { phases }, operands: { reach: operation } },
   }]).actions;
   assert.ok(action?.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = session().motion.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 }
 
@@ -79,7 +80,7 @@ describe("AutoMovieMotionHumanReach", () => {
       phases: REACH_PHASES,
       declare: () => [Reach.arm<string>({ ...arm, stages: [stage, stage] })],
       promises: [{ type: "refuse", axis: "stages" }],
-    }), []);
+    }, session), []);
   });
 
   test("a lean preserves the requested arm reserve at a reachable palm target", () => {
@@ -97,7 +98,7 @@ describe("AutoMovieMotionHumanReach", () => {
         b: { type: "world", point: RIGHT_POINT },
         during: { type: "at", instants: [{ type: "event", subject: "a", event: "hold", action: "act" }] },
       }],
-    }), []);
+    }, session), []);
   });
 
   test("arm lays the palm on its world target through the hold and returns to entry on both bodies", () => {
@@ -129,7 +130,7 @@ describe("AutoMovieMotionHumanReach", () => {
       ],
     }));
     assert.deepEqual(
-      Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props)])),
+      Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props, session)])),
       Object.fromEntries(cases.map(({ name }) => [name, []])),
     );
   });
