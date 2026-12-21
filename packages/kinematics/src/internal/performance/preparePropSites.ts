@@ -50,9 +50,16 @@ export namespace preparePropSites {
     }
     const sites = new Map<string, Map<string, Frame>>();
     const apertures = new Map<string, { width: number; height: number }>();
-    for (const [index, prop] of props.entries()) {
+    for (let index = 0; index < props.length; ++index) {
+      const prop = props[index]!;
       const { id, subject, mounted, held, worn, mate } = prop;
-      if ([mounted, held, worn, mate, prop.fixed].filter(Boolean).length > 1 ||
+      let authorities = 0;
+      if (mounted) ++authorities;
+      if (held) ++authorities;
+      if (worn) ++authorities;
+      if (mate) ++authorities;
+      if (prop.fixed) ++authorities;
+      if (authorities > 1 ||
           (mate?.type === "socket" && (mate.blade !== id || mate.carrier === id)))
         return motionFailure("motion.prop", "conflict", id, "a single placement authority",
           "The prop has incompatible initial attachments.", ["props", index]);
@@ -72,8 +79,14 @@ export namespace preparePropSites {
         handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);
       const solids = physical.has(id) || round ? request.model.product(model, { type: "solids" }) : undefined;
       if (solids && !solids.success) return solids;
+      let shapes: NonNullable<Prop["shapes"]>[number][] | undefined;
+      if (solids) {
+        shapes = [];
+        for (const list of Object.values(solids.value))
+          for (let i = 0; i < list.length; ++i) shapes.push(list[i]!);
+      }
       participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
-        ...(solids && { shapes: Object.values(solids.value).flat() }),
+        ...(shapes && { shapes }),
         affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
       const frames = new Map<string, Frame>();
       for (const item of available.value) {
@@ -92,7 +105,8 @@ export namespace preparePropSites {
     }
     const sheaths = new Map<string, Sheath.IStaging>();
     const occupied = new Set<string>();
-    for (const [index, { mate, id }] of declarations.entries()) {
+    for (let index = 0; index < declarations.length; ++index) {
+      const { mate, id } = declarations[index]!;
       if (mate?.type !== "socket") continue;
       if (occupied.has(mate.carrier)) return motionFailure("motion.prop", "conflict", mate.carrier,
         "one guide per carrier", "Two blades require the same slider.", ["props", index, "mate"]);

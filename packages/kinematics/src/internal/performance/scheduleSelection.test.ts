@@ -871,3 +871,75 @@ test("toward side selection resolves a partner performer human site at entry", (
   assert.ok(result.success, JSON.stringify(result));
   assert.equal(result.value.actions.length, 1);
 });
+
+test("timed stepLocomote converts to a travel clock and scales duration for water and sand drag", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const goal = { x: 0, y: 0, z: 4 };
+  const facts: NonNullable<IPerformanceCall["facts"]> = {
+    measures: [
+      { actor: "a", name: "hipHeight", value: 0.93 },
+      { actor: "a", name: "thigh", value: 0.43 },
+      { actor: "a", name: "shank", value: 0.43 },
+    ],
+    stations: [],
+  };
+  function scheduleMedium(medium?: readonly ({ type: "water" | "sand"; depth: number })[]) {
+    const base = call("a", {
+      timing: {
+        phases: [{
+          name: "travel",
+          length: { type: "operation", operation: { type: "input", name: "terrain" } },
+          event: false,
+          fixed: true,
+        }],
+        names: { end: "arrived" },
+      },
+      operands: {
+        terrain: {
+          type: "stepLocomote",
+          props: {
+            mode: "walk",
+            start: "start",
+            end: "end",
+            path: [goal],
+            ...(medium ? { medium } : {}),
+          },
+        },
+      },
+    }, 0);
+    const walk: IPerformanceCall = {
+      ...base,
+      facts,
+      program: {
+        ...base.program,
+        commands: [{
+          type: "compose",
+          id: "play",
+          input: "actor",
+          law: {
+            type: "human",
+            timing: { type: "input" },
+            base: { type: "input", operation: "stepLocomote", name: "terrain" },
+            parts: [],
+            policy: { decisive: "arrived" },
+          },
+        }],
+      },
+      entry: () => origin,
+    };
+    const result = schedulePerformance(context, clock, ["a"], [walk], []);
+    assert.ok(result.success, JSON.stringify(result));
+    const human = result.value.humans?.[0];
+    assert.ok(human);
+    assert.equal(human.parts[0]?.type, "travel");
+    assert.ok(human.travel);
+    assert.equal(human.row.interval.end, human.travel.seconds);
+    assert.equal(human.row.instants.find((i) => i.name === "arrived")?.filmSecond, human.travel.seconds);
+    assert.ok(Math.abs(human.travel.exit.position.z - goal.z) < 1e-6);
+    return human.travel.seconds;
+  }
+  const firm = scheduleMedium();
+  const sand = scheduleMedium([{ type: "sand", depth: 0.05 }]);
+  const water = scheduleMedium([{ type: "water", depth: 0.2 }]);
+  assert.ok(firm > 0 && firm < sand && sand < water, `${firm} < ${sand} < ${water}`);
+});

@@ -9,7 +9,11 @@ export function prepareAuditBounds(reader: Reader, interval: Reader["interval"])
   function prepare(id: string) {
     const bound = envelope?.bound(id, interval);
     if (!bound) return null;
-    const boundaries = new Map(bound.boundaries.map((b) => [b.filmSecond, b]));
+    const boundaries = new Map<number, Reader.IBoundary>();
+    for (let i = 0; i < bound.boundaries.length; ++i) {
+      const b = bound.boundaries[i]!;
+      boundaries.set(b.filmSecond, b);
+    }
     // Both rigid and articulated envelopes partition time before emitting
     // one piece per solid. A pair may subdivide any of those spans further.
     const spans = new Map<number, { end: number; shapes: string[]; pieces: Map<string, Reader.IPiece> }>();
@@ -27,7 +31,8 @@ export function prepareAuditBounds(reader: Reader, interval: Reader["interval"])
     }
     const starts = [...spans.keys()].sort((a, b) => a - b);
     const keys = new Set(boundaries.keys());
-    for (const [i, start] of starts.entries()) {
+    for (let i = 0; i < starts.length; ++i) {
+      const start = starts[i]!;
       const { end } = spans.get(start)!;
       if (end > (starts[i + 1] ?? Infinity)) return null;
       keys.add(start);
@@ -36,7 +41,7 @@ export function prepareAuditBounds(reader: Reader, interval: Reader["interval"])
     function cover(lo: number, hi: number) {
       let a = 0, b = starts.length;
       while (a < b) {
-        const mid = Math.floor((a + b) / 2);
+        const mid = (a + b) >>> 1;
         if (starts[mid]! <= lo) a = mid + 1;
         else b = mid;
       }
