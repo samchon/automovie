@@ -23,7 +23,7 @@ import { transverseGrip } from "./transverseGrip";
 
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
-  context: ICustodyAction, rig: IRig, side: AutoMovieHumanSide,
+  context: Pick<ICustodyAction, "row" | "base">, rig: IRig, side: AutoMovieHumanSide,
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
   ball: boolean, diameter?: number, opposed = false,
   precisionRound = false, extraFrames?: readonly IFrameKey[],

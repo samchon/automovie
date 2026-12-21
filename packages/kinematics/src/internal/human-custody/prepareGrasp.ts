@@ -103,7 +103,8 @@ export function prepareGrasp(
     "a driven contact without transport", "The moving handle needs its own attachment law.");
   let fitted: IAutoMoviePose | undefined;
   let carry: IHold["paths"][number]["carry"];
-  const free = request.take && !held && !request.use && !request.freedom && handle === raw;
+  const stationary = request.take === false && !held && !live && !drive && !bar && !stages?.length;
+  const free = (request.take || stationary) && !held && !request.use && !request.freedom && handle === raw;
   const opposed = request.take && !request.use && !request.freedom && handle === raw &&
     site?.kind === "handle" && site.symmetry === "none" &&
     (site.grip === "hook" || site.grip === "two-hand" || site.grip === "precision" || site.grip === "power");
@@ -118,7 +119,7 @@ export function prepareGrasp(
   const radius = solid?.kind === "sphere" ? solid.radius : sphere?.radius;
   const ball = free && site?.kind === "handle" && site.symmetry === "round" && radius !== undefined &&
     radius > 0 && site.aperture === 2 * radius && centre !== undefined && V.equals(centre, raw.position);
-  const diameter = free && !ball && site?.kind === "handle" && site.symmetry === "round" &&
+  const diameter = free && !ball && (site?.kind === "handle" || site?.kind === "rein") && site.symmetry === "round" &&
     (site.grip === "power" || site.grip === "hook") && site.length && site.aperture && site.aperture > 0 ? site.aperture : undefined;
   const opposedCarry = site?.kind === "handle" && site.symmetry === "none" && (opposed || request.use)
     ? target.site : undefined;
@@ -341,7 +342,7 @@ export function prepareGrasp(
     seated = { ...posed, root };
   }
   const approach = prepareApproach(context, side, start, time, targetFrame,
-    (request.take || bar) && !live && !drive ? owner : seated, fitted,
+    (request.take || bar || stationary) && !live && !drive ? owner : seated, fitted,
     course?.prop === prop ? course.bend : undefined);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
@@ -366,7 +367,10 @@ export function prepareGrasp(
         "the handle at release", "A driven handle has no release frame.");
       const read = prepareRigidPath([{ time: end, pose: final },
         { time: returned, pose: Rigid.prepareCompose(exit.root)(approach.value) }])!;
-      arms.push({ performer, action, side, start: end, end: returned, at: (instant) => read(instant.filmSecond) });
+      const closure = exit.motion?.pose ?? (rig.skeleton && { skeleton: rig.skeleton.id, root: null, joints: [] });
+      arms.push({ performer, action, side, start: end, end: returned,
+        carry: stationary && fitted && closure ? { start: end, end: returned, opening: fitted, closure } : undefined,
+        at: (instant) => read(instant.filmSecond) });
     }
     return { success: true, value: null };
   }

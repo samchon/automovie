@@ -1,18 +1,16 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareLimbFit } from "../human-action/prepareLimbFit";
-import { handleWraps } from "../human-custody/handleWraps";
+import { selectLiftGrip } from "../human-custody/selectLiftGrip";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { MeetingFrames } from "../human-goals/MeetingFrames";
@@ -90,47 +88,29 @@ export function prepareGripDrive(
   // That frame includes travel already, unlike a fixed model pivot.
   const affordance = context.props.participants?.get(prop)?.affordances?.find((site) => site.id === target.site);
   const riding = affordance?.rides === target.site;
-  let wrap: IAutoMovieQuaternion | undefined;
-  if (mechanism.type === "swing" && !pressing && affordance?.kind === "handle" && affordance.symmetry === "none") {
+  let wrap: Frame | undefined;
+  if (mechanism.type === "swing" && !pressing && affordance?.kind === "handle") {
     const rig = context.rigs.get(performer);
-    const gripSite = rig?.sites.get(`${side === "left" ? "gripLeft" : "gripRight"}`);
-    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
-    if (rig?.skeleton && gripSite && fit) {
-      const parent = Rigid.prepareParent(gripSite.frame);
-      const elbow = Index[`${side}LowerArm`];
-      const checks = [0, 0.5, 1].map((u) => {
-        const filmSecond = close + (open - close) * u;
-        return {
-          frame: carrier?.(prop, target.site, { filmSecond }),
-          actor: context.base(performer, { filmSecond }),
-        };
-      });
-      const fitsAll = (rot: IAutoMovieQuaternion | undefined): boolean => {
-        for (const { frame, actor } of checks) {
-          const middle = actor?.bones?.[elbow];
-          if (!frame || !actor?.bones || !middle) return false;
-          const oriented = rot ? { position: frame.position, rotation: Q.multiply(frame.rotation, rot) } : frame;
-          const wrist = parent(oriented);
-          if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] },
-            actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
-              bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: gripSite.frame.position },
-            action).success) return false;
-        }
-        return true;
-      };
-      if (!fitsAll(undefined)) {
-        // Strictly palm-inward wraps (4 cardinal + 1 closed-form forearm-aligned); never tilt off-normal.
-        const identity = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
-        const first = checks[0]!;
-        const elbowPos = first.actor?.bones?.[elbow]
-          ? Rigid.preparePoint(first.actor.root)(first.actor.bones[elbow]!.worldPosition) : undefined;
-        for (const candidate of handleWraps(side, identity, { world: first.frame, elbow: elbowPos })) {
-          if (fitsAll(candidate.rotation)) {
-            wrap = candidate.rotation;
-            break;
-          }
-        }
+    const grip = rig?.sites.get(side === "left" ? "gripLeft" : "gripRight");
+    const owner = context.base(performer, { filmSecond: close });
+    if (rig?.human && grip && owner && carrier) {
+      const from = row.instants.find((item) => item.name === driveStart)?.filmSecond ?? close;
+      const to = row.instants.find((item) => item.name === holdEnd)?.filmSecond ?? open;
+      // Check both holds and the speed and acceleration extrema of the hinge.
+      const peak = Math.sqrt(3) / 6;
+      const times = new Set([close, from, ...[0.5 - peak, 0.5, 0.5 + peak].map((u) => from + (to - from) * u), to, open]);
+      const keys = [];
+      for (const time of times) {
+        if (time > row.interval.end) break;
+        const pose = carrier(prop, target.site, { filmSecond: time, side: time === open ? "left" : "right" });
+        if (!pose) return motionFailure("motion.grip", "reference", target.site,
+          "the driven handle throughout travel", "A hinge frame is missing.", ["target"]);
+        keys.push({ time, pose });
       }
+      const identity = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+      const diameter = affordance.symmetry === "round" ? affordance.aperture : undefined;
+      wrap = selectLiftGrip({ row, base: context.base }, rig, side, owner, grip.frame, identity, keys,
+        false, diameter, affordance.symmetry === "none")?.handle;
     }
   }
   const moving: IGoalContext = !wrap && (mechanism.type === "swing" || riding) ? context : {
@@ -138,7 +118,7 @@ export function prepareGripDrive(
       const pivot = carrier?.(id, site, instant, selected);
       if (!pivot || id !== prop || site !== target.site) return pivot;
       if (mechanism.type === "swing" || riding)
-        return wrap ? { position: pivot.position, rotation: Q.multiply(pivot.rotation, wrap) } : pivot;
+        return wrap ? Rigid.prepareCompose(pivot)(wrap) : pivot;
       const root = carrier?.(id, undefined, instant, selected);
       const travel = root && drives.pose(id, instant, root)?.travels[target.site];
       if (travel === undefined) return undefined;
