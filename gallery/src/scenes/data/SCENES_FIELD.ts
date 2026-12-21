@@ -509,7 +509,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           recruit: "trunk",
           target: { type: "site", entity: "fen", site: "face" },
           rise: 0.35,
-          hold: 0.6,
+          hold: 2,
           fall: 0.35,
         }),
         act(
