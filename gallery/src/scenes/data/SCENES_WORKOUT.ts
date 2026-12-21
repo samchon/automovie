@@ -1539,6 +1539,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         // A chin-up is the pull-up on the underhand grip.
         act("pullUp", {
           bar: { type: "site", entity: "barS", site: "bar" },
+          width: 0.4,
           count: 3,
           grip: "underhand",
           out: 0.8,
@@ -1553,6 +1554,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("tai", "f1", 0.8, 0, 0, [
         act("hangingKneeRaise", {
           bar: { type: "site", entity: "barT", site: "bar" },
+          width: 0.6,
           count: 4,
           mount: { reach: 0.4, lift: 0.3 },
           out: 0.5,

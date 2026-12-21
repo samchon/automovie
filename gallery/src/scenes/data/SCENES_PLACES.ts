@@ -443,6 +443,10 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("climbLadder", {
           ladder: "ladder",
           rungs: LADDER.rungs,
+          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+          lead: "right",
+          facing: 35,
+          grips: "rungs",
           seconds: LADDER_SECONDS,
         }),
       ]),

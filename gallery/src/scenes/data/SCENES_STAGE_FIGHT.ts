@@ -134,6 +134,8 @@ function flinchPose(
 ): SceneBuildTypes.ActionParams<"flinch"> {
   return {
     ...(target === undefined ? {} : { target }),
+    rise: 0.2,
+    recover: 0.4,
     lean: 11.25,
     duck: 15,
     shift: 0.03,

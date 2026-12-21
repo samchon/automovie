@@ -19,6 +19,8 @@ import {
   type AutoMovieMotionHumanChainCore,
 } from "@automovie/motions";
 
+import { FIST_PUMP } from "../../scenes/data/FIST_PUMP";
+
 type Instant = IAutoMovieMotionHumanGesture.Instant;
 type Phase = IAutoMovieMotionHumanGesture.Phase;
 type Stroke = IAutoMovieMotionHumanGesture.IStroke;
@@ -364,7 +366,10 @@ export function galleryGestureStroke(
         side,
         count,
         hold,
-        ...(params.pump === undefined ? {} : { pump: params.pump }),
+        pump: params.pump ?? FIST_PUMP,
+        cycle: 0.35,
+        approach: 0.3,
+        retract: 0.3,
       });
       return shapeOps.length === 0
         ? base

@@ -101,6 +101,8 @@ const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
 };
 
 const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
+  rise: 0.2,
+  recover: 0.4,
   lean: 15,
   shift: 0.08,
   duck: 12,
@@ -132,6 +134,7 @@ const ONE_KNEE = {
   step: 0.5,
   lower: 0.5,
   settle: 0.5,
+  hold: 1,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
 
