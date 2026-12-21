@@ -7,7 +7,7 @@ Run affected [unit tests](unit.md) with `pnpm test <path>` or `pnpm test -t <nam
 - Pass `--maxWorkers=1` to every Vitest run.
 - Run at most one Vitest process per package at a time across all agents in the checkout, and check for a running one before starting.
 
-Record the selected cases, the behavior they exercise and the results in the change's [verification](../../pull-request/SKILL.md#body).
+Record the selected cases, the behavior they exercise and the results where the change records its verification, such as its pull request or commit message.
 
 ## Judging on HEAD
 

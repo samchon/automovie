@@ -58,9 +58,3 @@ Use a sublist to show a hierarchy or separate conditions under an item.
 ### Tables
 
 Use a table when the reader needs to compare the same details across items. Put an explanation that does not fit its cell in prose after the table.
-
-## Numeric bounds in JSDoc
-
-After a blank line in the field's JSDoc, put each fixed numeric bound on its own line. Use `@minimum` and `@maximum` for inclusive endpoints or `@exclusiveMinimum` and `@exclusiveMaximum` for exclusive ones. Follow each tag with its value. Omit unbounded endpoints.
-
-Keep units, finiteness, sentinel meanings and relationships between fields in prose. Omit duplicate interval notation. Verify each endpoint against the contract and its consumers. A type, example, default or measured range alone establishes no bound.

@@ -46,7 +46,7 @@ Diagnose on chronological sheets at 5 frames per second across the scene. Raise 
 
 For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
-- Inspect at least 10 distinct frames per second, at most 0.1 seconds apart.
+- Inspect at least 10 distinct frames per second, at most 0.1 seconds apart. Plan the frames with `automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]`.
 - In diagnosis and final review, inspect every native frame, with adjacent frames, through decisive moves, contacts, cuts and joins.
 - Match source and delivery times. Record windows and frame indices.
 

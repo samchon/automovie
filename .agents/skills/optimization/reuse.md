@@ -26,6 +26,8 @@ Never hold a result anywhere else, such as a module-level cache, a `WeakMap` mem
 
 ## Test
 
-- Change each input and the code version alone. Require a recomputation.
+- Repeat a request with equal inputs. Require the stored result without a recomputation.
+- Change an input the result does not read. Require the result unchanged and nothing recomputed.
+- Change each input the result reads, and the code version, one at a time. Require a recomputation.
 - Change the input back. Require the original result.
 - Refuse an edit. Require the earlier result to stay readable.

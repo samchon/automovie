@@ -8,7 +8,7 @@ Locate the first stage that violates the contract. Check an observation that cou
 
 When a round returns a cause to research, check the design of the stage that holds it, and simplify or revert that design before another fix.
 
-Trace each cause and its fix through consumers, failure and recovery paths, stores, determinism and supported platforms.
+Group a round's findings by cause. Trace each cause and its fix through consumers, failure and recovery paths, stores, determinism and supported platforms.
 
 ## The fix
 
