@@ -171,7 +171,7 @@ function figures(
   { measures, fit }: Underwear.IParams,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
-  const { girth, underarm } = fit === "close" ? BIBI_BLOCK.close : BIBI_BLOCK;
+  const { girth, underarm, waist, band } = fit === "close" ? BIBI_BLOCK.close : BIBI_BLOCK;
   return [
     { id: "measures.chest", value: sectionGirth(measures.chest) },
     { id: "measures.waist", value: sectionGirth(measures.waist) },
@@ -219,7 +219,7 @@ function figures(
       value: {
         type: "product", values: [
           { type: "sum", values: [hpsToWaistBack, waistToHips] },
-          BIBI_BLOCK.band.height,
+          band.height,
         ],
       },
     },
@@ -240,7 +240,7 @@ function figures(
       value: {
         type: "most", values: [
           { type: "product", values: ["measures.waist", girth.waist, 0.25] },
-          { type: "product", values: ["chestWidth", BIBI_BLOCK.waist] },
+          { type: "product", values: ["chestWidth", waist] },
         ],
       },
     },
