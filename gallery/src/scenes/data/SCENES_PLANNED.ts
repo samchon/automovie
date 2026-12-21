@@ -199,6 +199,32 @@ const HELP_UP_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
   ends: "standing",
 };
 
+const HELP_UP_RISE_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+  stances: [
+    {
+      time: "clasp",
+      contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+      ],
+    },
+    {
+      time: "standing",
+      contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+      ],
+    },
+  ],
+  keys: [
+    { time: "start", posture: "entered", stop: true },
+    { time: "clasp", posture: { trunk: { pitch: 25 }, both: { hip: 105, knee: 110 }, left: { hip: 105, knee: 110, raise: 28, elbow: 35 } } },
+    { time: "standing", posture: { trunk: { pitch: 0 } }, stop: true },
+    { time: "end", posture: { trunk: { pitch: 0 } }, stop: true },
+  ],
+  ends: "standing",
+};
+
 /** Where the shot rings out: a window across the square, world metres. */
 const REPORT: IAutoMovieMotionFrameTarget = world(-7, 3.5, 6);
 
@@ -1331,7 +1357,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("cid", "m2", -1.5, 0, 0, [act("stand", { hold: 0.5 })]),
       person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
       person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
-      person("fox", "m1", 1.5, 0.6, 0, [act("lieDown", { kind: "supine", stage: 0.6, hold: 0.5, from: "standing" })]),
+      person("fox", "m1", 1.5, 0.6, 180, [act("lieDown", { kind: "supine", stage: 0.6, hold: 0.5, from: "standing" })]),
       // The helper's right ribs meet the walker's left, the second helper's
       // left ribs his right: facing +Z, the helper stands on his +X side.
       person("gia", "f2", 5, 0, 0, [act("stand", { hold: 0.5 })]),
@@ -1358,7 +1384,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           hold: 1.2,
           withdraw: 0.45,
           side: "right",
-          support: { helper: HELP_UP_SUPPORT, helped: HELP_UP_SUPPORT },
+          support: { helper: HELP_UP_SUPPORT, helped: HELP_UP_RISE_SUPPORT },
         },
       }),
       mutual({
