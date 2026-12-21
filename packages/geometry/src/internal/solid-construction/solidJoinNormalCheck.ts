@@ -14,11 +14,6 @@ import type { ISolidJoinNormalCheckFailure } from "./ISolidJoinNormalCheckFailur
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const solidBlendBasis = AutoMovieGeometrySolidJoinOperations.solidBlendBasis;
 
-const BLEND_BASIS_BY_SHARES: Map<
-  number,
-  readonly (readonly [readonly number[], readonly number[]])[]
-> = new Map();
-
 /**
  * Observe the join's original consecutive-normal dot predicate at its sampled
  * columns, preserving the rail/blend reads and their evaluation order.
@@ -214,16 +209,13 @@ export function solidJoinNormalCheck(
 function readBlendBasisRows(
   shares: number,
 ): readonly (readonly [readonly number[], readonly number[]])[] {
-  const cached:
-    | readonly (readonly [readonly number[], readonly number[]])[]
-    | undefined = BLEND_BASIS_BY_SHARES.get(shares);
-  if (cached !== undefined) return cached;
-  const rows: (readonly [readonly number[], readonly number[]])[] = [];
+  const rows: (readonly [readonly number[], readonly number[]])[] = new Array<
+    readonly [readonly number[], readonly number[]]
+  >(shares + 1);
   for (let k: number = 0; k <= shares; ++k) {
     const basis: number[][] = solidBlendBasis(k / shares);
-    rows.push([basis[0]!, basis[1]!]);
+    rows[k] = [basis[0]!, basis[1]!];
   }
-  if (BLEND_BASIS_BY_SHARES.size < 16) BLEND_BASIS_BY_SHARES.set(shares, rows);
   return rows;
 }
 
