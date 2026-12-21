@@ -137,8 +137,14 @@ export function legalizeSolidMesh(
       const name: number | string = triangleEdgeKey(t, corner);
       const owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
       if (owners === undefined) continue;
-      for (let i: number = owners.length - 1; i >= 0; --i) {
-        if (owners[i]!.triangle === triangle) owners.splice(i, 1);
+      if (owners.length === 2) {
+        if (owners[1]!.triangle === triangle) owners.pop();
+        if (owners.length > 0 && owners[0]!.triangle === triangle) {
+          if (owners.length === 2) owners[0] = owners[1]!;
+          owners.pop();
+        }
+      } else if (owners.length === 1 && owners[0]!.triangle === triangle) {
+        owners.pop();
       }
       if (owners.length === 0) {
         sides.delete(name);
