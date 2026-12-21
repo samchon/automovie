@@ -81,7 +81,27 @@ export function prepareRootTracks(
   const frames = subject.frames.map(({ world, ...frame }) => ({
     frame, scale: world.scale, relative: local({ position: world.translation, rotation: world.rotation }),
   }));
-  const groupTimes = animation?.groupMotion?.times.length ? new Set(animation.groupMotion.times) : undefined;
+  const hasSolidCarrier = solids.some((s) => s.carrier !== null);
+  let boundaryTimes: Set<number> | undefined;
+  if (animation?.groupMotion?.times.length) {
+    boundaryTimes = new Set(animation.groupMotion.times);
+  }
+  if (rows.length) {
+    boundaryTimes ??= new Set();
+    for (let i = 0; i < rows.length; ++i) {
+      const r = rows[i]!;
+      boundaryTimes.add(r.start);
+      boundaryTimes.add(r.stop);
+    }
+  }
+  if (movements.length) {
+    boundaryTimes ??= new Set();
+    for (let i = 0; i < movements.length; ++i) {
+      const r = movements[i]!;
+      boundaryTimes.add(r.body.start);
+      boundaryTimes.add(r.stop);
+    }
+  }
   function movement(time: number, left: boolean) {
     for (let i = movements.length - 1; i >= 0; i--) {
       const row = movements[i]!;
@@ -94,7 +114,8 @@ export function prepareRootTracks(
     let rotation: IAutoMovieQuaternion = subject.root.rotation;
     let velocity: Vector = zero;
     let angularVelocity: Vector = zero;
-    const travel: Reader.ITravel[] = subject.travel.map((channel) => ({ ...channel, rate: 0 }));
+    const travel: Reader.ITravel[] = subject.travel.length
+      ? subject.travel.map((channel) => ({ ...channel, rate: 0 })) : [];
     const entity = movement(time, left);
     if (entity) {
       const { body, stop } = entity;
@@ -161,8 +182,7 @@ export function prepareRootTracks(
     const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
-      (groupTimes?.has(filmSecond) || rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
-        movements.some((r) => r.body.start === filmSecond || r.stop === filmSecond)) ? pose(filmSecond, true) : null;
+      boundaryTimes?.has(filmSecond) ? pose(filmSecond, true) : null;
     const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
       Q.angle(other.root.rotation, state.root.rotation) !== 0);
     if (offset) state.root = { ...state.root, position: V.add(state.root.position, offset) };
@@ -178,7 +198,24 @@ export function prepareRootTracks(
       state.bones = fitted.value.bones;
       state.limbs = fitted.value.limbs;
     }
-    const world = Rigid.prepareCompose(state.root);
+    const wantShapes = demand !== "subject" && solids.length > 0;
+    const world = frames.length || wantShapes ? Rigid.prepareCompose(state.root) : undefined;
+    let posedFrames: Reader.IFrame[];
+    if (frames.length) {
+      posedFrames = new Array<Reader.IFrame>(frames.length);
+      for (let i = 0; i < frames.length; ++i) {
+        const { frame, relative, scale } = frames[i]!;
+        const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
+          frame.path[0]!, Math.min(filmSecond, entity.stop));
+        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site" ||
+          (rig.human && frame.type === "display-site"))
+          ? rigSite(rig, state.bones, frame.path[0]) : undefined;
+        const posed: Frame = link ?? world!(bone ?? relative);
+        posedFrames[i] = { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
+      }
+    } else {
+      posedFrames = [];
+    }
     const value: Reader.ISubject = {
       ...subject, ...state,
       surfaces: surfaces && entity?.body.skin
@@ -186,19 +223,11 @@ export function prepareRootTracks(
       velocity: carried ? carried.velocity : unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
       angularVelocity: carried ? carried.angularVelocity : discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
         ? null : state.angularVelocity,
-      frames: frames.map(({ frame, relative, scale }) => {
-        const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
-          frame.path[0]!, Math.min(filmSecond, entity.stop));
-        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site" ||
-          (rig.human && frame.type === "display-site"))
-          ? rigSite(rig, state.bones, frame.path[0]) : undefined;
-        const posed: Frame = link ?? world(bone ?? relative);
-        return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
-      }),
+      frames: posedFrames,
     };
     let posedShapes: Shape[] = [];
-    if (demand !== "subject" && solids.length) {
-      const anchors = rig && state.bones ? new Map<string, Frame | undefined>() : undefined;
+    if (wantShapes) {
+      const anchors = hasSolidCarrier && rig && state.bones ? new Map<string, Frame | undefined>() : undefined;
       posedShapes = new Array<Shape>(solids.length);
       for (let i = 0; i < solids.length; ++i) {
         const { shape, frame, bounds, carrier } = solids[i]!;
@@ -210,7 +239,7 @@ export function prepareRootTracks(
             anchors.set(carrier, anchor);
           }
         }
-        const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
+        const posed = world!(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
         posedShapes[i] = { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
       }
     }

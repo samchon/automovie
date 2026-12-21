@@ -18,6 +18,10 @@ import { inlineOwner } from "./inlineOwner";
 import { reviseMember } from "./reviseMember";
 import { rootKey } from "./rootKey";
 
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 // MLIR 7d9aa87dfaff mlir/lib/Transforms/Utils/CSE.cpp:31–47 ignores
 // locations for equivalence. Keep a separate source map per occurrence.
 export function snapshotRoot(
@@ -80,7 +84,7 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) {
-        const ids: Map<string, IAutoMovieCompilerLocation> = siblings ?? new Map();
+        let ids: Map<string, IAutoMovieCompilerLocation> | undefined = siblings;
         // Only one option of a model axis can contribute a given part.
         let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
         return value.map((child: unknown, index: number): unknown => {
@@ -88,6 +92,7 @@ export function snapshotRoot(
           const copy: unknown = visit(child, field);
           if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
               && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
+            ids ??= new Map();
             const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1];
             const previousLocation = ids.get(copy.id);
             let first: IAutoMovieCompilerLocation | undefined = previousLocation;
@@ -178,7 +183,19 @@ export function snapshotRoot(
       // Props and performers address the same subjects within one performance.
       const subjects: Map<string, IAutoMovieCompilerLocation> | undefined =
         owner?.type === "performance" ? new Map() : undefined;
-      for (const name of Object.keys(record).sort(compareKeys)) {
+      const recordKeys: string[] = Object.keys(record);
+      if (recordKeys.length > 1) {
+        let sorted: boolean = true;
+        for (let i: number = 1; i < recordKeys.length; ++i) {
+          if (recordKeys[i - 1]! > recordKeys[i]!) {
+            sorted = false;
+            break;
+          }
+        }
+        if (!sorted) recordKeys.sort(compareStrings);
+      }
+      for (let i: number = 0; i < recordKeys.length; ++i) {
+        const name: string = recordKeys[i]!;
         if (name === "location" && (located || source === undefined)) continue;
         path.push(name);
         data[name] = visit(record[name], name, name === "performers" || name === "props" ? subjects : undefined);

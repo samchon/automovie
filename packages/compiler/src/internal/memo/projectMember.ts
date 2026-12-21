@@ -54,7 +54,7 @@ export function projectMember(
           else record(frame, value);
           observation = value;
         }
-        return structuredClone(item);
+        return item === null || typeof item !== "object" ? item : structuredClone(item);
       },
       child,
       named(id: string): object | undefined {
@@ -83,7 +83,9 @@ export function projectMember(
             durability: durability(node.type), revision: entry.revision,
           });
       }
-      return digest([...node.fields].map(([name, entry]) => [name, entry.digest]));
+      const entries: [string, string][] = [];
+      for (const [name, entry] of node.fields) entries.push([name, entry.digest]);
+      return digest(entries);
     },
   };
   request.store.handles.add(member);

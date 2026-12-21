@@ -40,17 +40,23 @@ export function auditCast(
   const partners = new Map<string, Human.IFinding>();
   const unended: string[] = [];
   const rigs = rigsOf(reader);
+  const basePerformers = new Set<string>();
+  for (let i = 0; i < reader.actions.length; ++i) {
+    const a = reader.actions[i]!;
+    if (a.entryBase || a.exitBase) basePerformers.add(a.performer);
+  }
   const decoded = display && prepareDisplayedCast(display, rigs);
   for (const time of times) {
     const sample = reader.read({ filmSecond: time });
     if (!sample.success) return sample;
     const current = new Map<string, ReturnType<typeof humanSignature>>();
     const humans = new Set<string>();
-    for (const row of sample.value.performers) {
+    for (let i = 0; i < sample.value.performers.length; ++i) {
+      const row = sample.value.performers[i]!;
       const { id } = row;
       ids.add(id);
-      if (rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones ||
-          reader.actions.some((a) => a.performer === id && (a.entryBase || a.exitBase)))) humans.add(id);
+      if (rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones || basePerformers.has(id)))
+        humans.add(id);
     }
     const world = decoded?.begin([...humans], time);
     if (decoded && !world) return decoded.failure!;
@@ -75,21 +81,27 @@ export function auditCast(
     for (const [id, person] of people) if (!current.has(id))
       person.unresolved("balance", time, "The performer is absent at a requested instant.");
     if (!full) continue;
-    const order = [...people.keys()];
-    for (const [i, a] of order.entries()) for (const b of order.slice(i + 1)) {
-      const key = a + "+" + b;
-      const one = people.get(a)!;
-      const other = people.get(b)!;
-      const first = current.get(a);
-      const second = current.get(b);
-      if (!pairs.has(key) && one.profile && other.profile) pairs.set(key, preparePairs(one.profile, other.profile));
-      const result = first && second && pairs.get(key)?.(first.joints, second.joints);
-      if (!result) {
-        one.unresolved("partner", time, "Missing physical evidence for " + key + ".", key);
-        continue;
+    if (people.size > 1) {
+      const order = [...people.keys()];
+      for (let i = 0; i < order.length; ++i) {
+        const a = order[i]!;
+        const one = people.get(a)!;
+        const first = current.get(a);
+        for (let j = i + 1; j < order.length; ++j) {
+          const b = order[j]!;
+          const key = a + "+" + b;
+          const other = people.get(b)!;
+          const second = current.get(b);
+          if (!pairs.has(key) && one.profile && other.profile) pairs.set(key, preparePairs(one.profile, other.profile));
+          const result = first && second && pairs.get(key)?.(first.joints, second.joints);
+          if (!result) {
+            one.unresolved("partner", time, "Missing physical evidence for " + key + ".", key);
+            continue;
+          }
+          if (result.depth > Film.FILM_SELF && result.depth > (partners.get(key)?.value ?? 0))
+            partners.set(key, placeFinding(reader, key, time, "partner", result.where, result.depth, Film.FILM_SELF, a));
+        }
       }
-      if (result.depth > Film.FILM_SELF && result.depth > (partners.get(key)?.value ?? 0))
-        partners.set(key, placeFinding(reader, key, time, "partner", result.where, result.depth, Film.FILM_SELF, a));
     }
     if (time === reader.interval.end) for (const flight of sample.value.flights) {
       const launch = reader.interactions.filter((row) => row.kind === "release" &&
