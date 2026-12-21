@@ -60,25 +60,7 @@ describe("typing and instrumental score performances in gallery scenes", () => {
       const full = checkSceneTakes.compose(job);
       const sub = {
         ...full,
-        performers: full.performers
-          .filter(({ subject }) => subject !== "wri")
-          .map((person) =>
-            person.subject !== "pia" ? person : {
-              ...person,
-              actions: person.actions.map((action) =>
-                action.name !== "play" ? action : {
-                  ...action,
-                  params: {
-                    ...(action.params as Record<string, unknown>),
-                    instrument: {
-                      ...((action.params as { instrument: Record<string, unknown> }).instrument),
-                      zero: 20,
-                    },
-                  },
-                },
-              ),
-            },
-          ),
+        performers: full.performers.filter(({ subject }) => subject !== "wri"),
       };
       const people = sub.performers.map(({ subject }) => subject);
       const played = checkSceneTakes.play(job, sub, { keypoints: people, shapes: people, mass: people });
