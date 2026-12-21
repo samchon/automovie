@@ -30,12 +30,33 @@ export function reportDeliveryDisplacement(
     if (channel.type !== "node" || (law.path !== "translation" && law.path !== "scale")) continue;
     if (channel.node >= children.length) return false;
     let maximum: number = 0;
-    for (const row of capture.rows) {
-      const v: Float64Array = row[i]!;
-      maximum = Math.max(maximum, law.path === "translation" ? Math.hypot(...v) : Math.max(...v));
+    const rows: readonly (readonly Float64Array[])[] = capture.rows;
+    if (law.path === "translation") {
+      for (let r: number = 0; r < rows.length; ++r) {
+        const v: Float64Array = rows[r]![i]!;
+        let norm: number;
+        if (v.length === 3) {
+          const vx: number = v[0]!;
+          const vy: number = v[1]!;
+          const vz: number = v[2]!;
+          const sq: number = vx * vx + vy * vy + vz * vz;
+          norm =
+            sq >= 1e-300 && sq <= 1e300
+              ? Math.sqrt(sq)
+              : Math.hypot(vx, vy, vz);
+        } else norm = Math.hypot(...v);
+        if (norm > maximum) maximum = norm;
+      }
+      length[channel.node] = maximum;
+    } else {
+      for (let r: number = 0; r < rows.length; ++r) {
+        const v: Float64Array = rows[r]![i]!;
+        const peak: number =
+          v.length === 3 ? Math.max(v[0]!, v[1]!, v[2]!) : Math.max(...v);
+        if (peak > maximum) maximum = peak;
+      }
+      scale[channel.node] = maximum;
     }
-    if (law.path === "translation") length[channel.node] = maximum;
-    else scale[channel.node] = maximum;
   }
   for (const [i, list] of children.entries()) for (const child of list) {
     length[child] = length[child]! * scale[i]!;
