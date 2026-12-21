@@ -430,12 +430,13 @@ test("diagnosis never substitutes a pose or an entered clock across a missing pr
       timing: { phases: [{ name: "wait", length: reads === "clock"
         ? { type: "entered", family: "phrase", event: "accent", otherwise: 1 }
         : ordinal ? 1 : -1 }] }, groups: { parts: [] },
+      operands: { stance: { type: "stand", props: {} } },
     }, ordinal);
     const command = source.program.commands[0]!;
     assert.ok(command.type === "compose");
     return { ...source, ordinal, action: { ...source.action, id }, program: {
       ...source.program, commands: [{ ...command, law: { ...command.law,
-        base: reads === "pose" ? command.law.base : { type: "stand", props: {} },
+        base: reads === "pose" ? command.law.base : { type: "input", operation: "stand", name: "stance" },
       } }],
     } };
   }
