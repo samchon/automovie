@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IRig } from "../performance/retainedRigs";
+import type { ISupportInput } from "../human-support/ISupportInput";
 import { prepareFloorRise } from "./prepareFloorRise";
 
 const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
@@ -132,7 +133,7 @@ test("prepareFloorRise partitions incompatible quadruped-to-squat-to-stood stanc
   };
   const times = new Map([["start", 0], ["quad", 0.7], ["squat", 1.5], ["end", 2.3]]);
   const prone = { position: { x: 0, y: 0.12, z: 0 }, rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) };
-  const result = prepareFloorRise({
+  const input: ISupportInput = {
     row: {
       performer: "sol", action: "getUp", program: "getUp", occurrence: { root: "getUp", path: [], iterations: [] },
       role: null, overlay: null, entry: 0, interval: { start: 0, end: 2.3 },
@@ -143,7 +144,8 @@ test("prepareFloorRise partitions incompatible quadruped-to-squat-to-stood stanc
     rig, times, root: prone, bones, entry: [], joints: [], end: 2.3,
     station: (t) => "kind" in t && t.kind === "point"
       ? { frame: { position: t.at, rotation: Q.identity() }, support: { kind: "ground", height: t.at.y } } : undefined,
-  }, props, origin);
+  };
+  const result = prepareFloorRise(input, props, origin);
   assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
   const atStart = result.value.at(0, false);
   const atEnd = result.value.at(2.3, true);
@@ -151,4 +153,13 @@ test("prepareFloorRise partitions incompatible quadruped-to-squat-to-stood stanc
   assert.ok(Math.abs(atEnd.root.position.y) < 1e-3);
   assert.ok(result.value.contacts.some((c) => c.part === "leftFoot" && c.end === 2.3));
   assert.ok(result.value.contacts.some((c) => c.part === "rightFoot" && c.end === 2.3));
+  const contacts = props.stances.slice(0, -1).flatMap(({ time, contacts }, i) =>
+    contacts.map((contact) => ({ ...contact, start: time, end: props.stances[i + 1]!.time })));
+  const windows = { contacts, keys: props.keys, ends: props.ends };
+  const equivalent = prepareFloorRise(input, windows, origin);
+  assert.ok(equivalent.success, equivalent.success ? undefined : JSON.stringify(equivalent.errors));
+  for (const time of [2.3, 1.5, 0.7, 0])
+    assert.deepEqual(equivalent.value.at(time, false).root, result.value.at(time, false).root);
+  const reversed = contacts.map((contact, i) => i ? contact : { ...contact, start: "end" });
+  assert.ok(!prepareFloorRise(input, { ...windows, contacts: reversed }, origin).success);
 });

@@ -1,4 +1,6 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
@@ -7,13 +9,17 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 import type {
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding, IAutoMovieJointPose, IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
+import { prepareFloorCurve } from "./prepareFloorCurve";
 import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
@@ -64,6 +70,79 @@ export function prepareLieDown(
   const sides = ["left", "right"] as const;
   const left = rig.skeleton.bones.find((item) => item.bone === "leftUpperLeg");
   const right = rig.skeleton.bones.find((item) => item.bone === "rightUpperLeg");
+  const entryMap = new Map(entered.map((joint) => [joint.bone, joint]));
+  // A shoulder adjustment can separate only pairs involving an arm.
+  // Leave unrelated collisions to the whole-body audit.
+  const arms = new Set<string>();
+  for (const { bone } of geometry.segments) {
+    for (let id: Bone | null = bone as Bone; id; id = rig.parents.get(id) ?? null) {
+      if (id !== "leftUpperArm" && id !== "rightUpperArm") continue;
+      arms.add(bone);
+      break;
+    }
+  }
+  const selfPairs = preparePairs(geometry, null, arms);
+  const segSlots = geometry.segments.filter((seg) => seg.shapes.length)
+    .map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
+  function clearAbduction(
+    hipAngle: number, kneeAngle: number, armFlex: number,
+    loAbd: number, hiAbd: number,
+    extra?: { ankle?: number; spine?: number; chest?: number },
+  ): number {
+    const targetDepth = Film.FILM_SELF - Film.FILM_REFINEMENT;
+    function selfDepth(abd: number): number {
+      const pose = joints(hipAngle, kneeAngle, armFlex, { ...extra, abd });
+      const resolved = solve({ skeleton, root: null, joints: pose });
+      const frames = new Map<string, Frame>();
+      for (const { bone, index } of segSlots) {
+        const j = resolved[index];
+        if (j) frames.set(bone, Rigid.bone(j));
+      }
+      return selfPairs(frames, frames)?.depth ?? 0;
+    }
+    if (selfDepth(loAbd) <= targetDepth) return loAbd;
+    let lo = loAbd, hi = hiAbd;
+    while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
+      const mid = (lo + hi) / 2;
+      if (selfDepth(mid) > targetDepth) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+  const armAbdMax = Math.min(90,
+    (rig.skeleton.bones.find((b) => b.bone === "leftUpperArm")?.constraint ?? Rom.leftUpperArm)?.abduction?.max ?? 0,
+    (rig.skeleton.bones.find((b) => b.bone === "rightUpperArm")?.constraint ?? Rom.rightUpperArm)?.abduction?.max ?? 0,
+  );
+  const armFlexMax = Math.min(
+    (rig.skeleton.bones.find((b) => b.bone === "leftUpperArm")?.constraint ?? Rom.leftUpperArm)?.flexion?.max ?? 0,
+    (rig.skeleton.bones.find((b) => b.bone === "rightUpperArm")?.constraint ?? Rom.rightUpperArm)?.flexion?.max ?? 0,
+  );
+  const armAbd = {
+    left: entryMap.get("leftUpperArm")?.abduction ?? 0,
+    right: entryMap.get("rightUpperArm")?.abduction ?? 0,
+  };
+  function joints(
+    hipAngle: number, kneeAngle: number, arm: number,
+    extra?: { ankle?: number; spine?: number; chest?: number; abd?: number },
+  ): IAutoMovieJointPose[] {
+    const result: IAutoMovieJointPose[] = [];
+    const ankle = extra?.ankle ?? 0;
+    const abd = extra?.abd;
+    for (const side of sides) {
+      result.push({ bone: `${side}UpperLeg`, flexion: hipAngle, abduction: 0, twist: 0 },
+        { bone: `${side}LowerLeg`, flexion: kneeAngle, abduction: 0, twist: 0 },
+        { bone: `${side}Foot`, flexion: ankle, abduction: 0, twist: 0 },
+        { bone: `${side}UpperArm`, flexion: arm, abduction: abd !== undefined ? Math.max(armAbd[side], abd) : armAbd[side], twist: 0 });
+    }
+    if (extra?.spine !== undefined || extra?.chest !== undefined) {
+      result.push({ bone: "spine", flexion: extra.spine ?? 0, abduction: 0, twist: 0 },
+        { bone: "chest", flexion: extra.chest ?? 0, abduction: 0, twist: 0 });
+    }
+    return result;
+  }
+  const restAbd = supine ? clearAbduction(0, 0, 0, Math.min(armAbd.left, armAbd.right), armAbdMax) : 0;
+  armAbd.left = Math.max(armAbd.left, restAbd);
+  armAbd.right = Math.max(armAbd.right, restAbd);
   // Fold both hips to their common clinical limit to bring the heels as
   // close to the seat as the standing rig allows. Rotate the shank about
   // the knee until the heel and seat lie on the same horizontal plane.
@@ -107,31 +186,81 @@ export function prepareLieDown(
   const jerk = Sampling.prepareMinimumJerk();
   const bones = new Set(entered.map((joint) => joint.bone));
   if ([...bones].some((bone) => /Leg|Foot/.test(bone))) return fail("The legs must enter in their neutral stance.");
-  function joints(hipAngle: number, kneeAngle: number, arm: number): IAutoMovieJointPose[] {
-    const result: IAutoMovieJointPose[] = [];
-    for (const side of sides) {
-      result.push({ bone: `${side}UpperLeg`, flexion: hipAngle, abduction: 0, twist: 0 },
-        { bone: `${side}LowerLeg`, flexion: kneeAngle, abduction: 0, twist: 0 },
-        { bone: `${side}UpperArm`, flexion: arm, abduction: 0, twist: 0 });
-    }
-    return result;
-  }
-  // Fit the floor to the exterior of the posed solids once per bearing.
-  function height(angle: number, pose: IAutoMovieJointPose[]): number {
+  const ankle = point("leftFoot");
+  const shinVec = V.subtract(ankle, knee);
+  const footHeel = V.subtract(heel, ankle);
+  const kneeLimit = Math.min(
+    (rig.skeleton.bones.find((b) => b.bone === "leftLowerLeg")?.constraint ?? Rom.leftLowerLeg)?.flexion?.max ?? 0,
+    (rig.skeleton.bones.find((b) => b.bone === "rightLowerLeg")?.constraint ?? Rom.rightLowerLeg)?.flexion?.max ?? 0,
+  );
+  const ankleLimit = Math.min(
+    (rig.skeleton.bones.find((b) => b.bone === "leftFoot")?.constraint ?? Rom.leftFoot)?.flexion?.max ?? 0,
+    (rig.skeleton.bones.find((b) => b.bone === "rightFoot")?.constraint ?? Rom.rightFoot)?.flexion?.max ?? 0,
+  );
+
+  const profile = rig.segments ?? rig.profile;
+  function comZ(position: Vector, pelvisPitch: number, pose: IAutoMovieJointPose[]): number {
+    if (!profile?.segments.length) return 0;
     const frames = solve({ skeleton, root: null, joints: pose });
+    const compose = Rigid.prepareCompose({ position, rotation: pitch(pelvisPitch) });
+    let mass = 0, z = 0;
+    for (const seg of profile.segments) {
+      const local = rigSite(rig, frames, seg.bone);
+      if (!local || !(seg.mass > 0)) continue;
+      const worldCoM = Rigid.preparePoint(compose(local))(seg.centerOfMass);
+      mass += seg.mass;
+      z += seg.mass * worldCoM.z;
+    }
+    return mass > 0 ? z / mass : 0;
+  }
+  function heelRoot(pelvisPitch: number, hipAngle: number, kneeAngle: number, ankleAngle: number): Vector {
+    const thighPitch = pelvisPitch - hipAngle;
+    const shinPitch = thighPitch + kneeAngle;
+    const footPitch = shinPitch - ankleAngle;
+    return V.subtract(heel, V.add(Q.rotateVector(pitch(pelvisPitch), hip), V.add(
+      Q.rotateVector(pitch(thighPitch), thigh),
+      V.add(Q.rotateVector(pitch(shinPitch), shinVec), Q.rotateVector(pitch(footPitch), footHeel)),
+    )));
+  }
+  const restComZ = supine ? comZ(zero, 0, joints(0, 0, 0)) : 0;
+  // With the sole flat, hip flexion is pitch + knee - ankle. Choose
+  // the deepest common knee angle attainable with a horizontal thigh
+  // and both heels still fixed, then balance the trunk over the feet.
+  const kneeCrouch = Math.min(kneeLimit, 90 + ankleLimit);
+  const shinCrouch = Math.max(0, kneeCrouch - 90);
+  const crouchArmFlex = Math.min(armFlexMax, kneeCrouch - shinCrouch);
+  const crouch = supine ? prepareFloorCurve((u) => {
+    const k = u * kneeCrouch, s = u * shinCrouch, arm = u * crouchArmFlex;
+    let lo = 0, hi = Math.max(0, flex - k + s);
+    if (u === 0 || !profile?.segments.length) hi = 0;
+    while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
+      const mid = (lo + hi) / 2;
+      const h = mid + k - s;
+      const pose = joints(h, k, arm, { ankle: s, abd: restAbd });
+      if (comZ(heelRoot(mid, h, k, s), mid, pose) < restComZ) lo = mid;
+      else hi = mid;
+    }
+    const angle = (lo + hi) / 2;
+    const abduction = clearAbduction(angle + k - s, k, arm, restAbd, armAbdMax, { ankle: s });
+    return { angle, abduction, height: 0 };
+  }) : undefined;
+  const crouchAbd = crouch?.(1).abduction ?? restAbd;
+  const solids = geometry.segments.map(({ bone, shapes }) => ({
+    bone, bounds: shapes.map((shape) => Physics.preparePhysicalShapeBoundsLowest(shape)),
+  }));
+  function height(angle: number, pose: IAutoMovieJointPose[], frames = solve({ skeleton, root: null, joints: pose })): number {
     const turn = Rigid.prepareCompose({ position: zero, rotation: pitch(angle) });
     let low = Infinity;
-    for (const segment of geometry!.segments) {
+    for (const segment of solids) {
       const local = rigSite(rig, frames, segment.bone);
       if (!local) continue;
       const carrier = turn(local);
-      for (const shape of segment.shapes)
-        low = Math.min(low, Physics.preparePhysicalShapeBounds(shape)(carrier).min.y);
+      for (const lowest of segment.bounds) low = Math.min(low, lowest(carrier));
     }
     return Q.rotateVector(pitch(angle), hips).y - low;
   }
   const finalAngle = sitting ? 0 : supine ? -90 : 90;
-  const target = joints(sitting ? 90 : 0, 0, sitting ? 90 : 0);
+  const target = joints(sitting ? 90 : 0, 0, sitting ? 90 : 0, supine ? { spine: 0, chest: 0 } : undefined);
   if (destination === "sitCrossed" || destination === "sitSide") {
     // Open the knees by a hip width and stagger the shins by folding
     // the rear knee fully. In side sitting the leading knee instead
@@ -146,8 +275,8 @@ export function prepareLieDown(
       const angle = outer ? -Math.asin(hip.x / V.length(thigh)) / Q.DEG2RAD : spread;
       if (!bend || !turn || !(upper?.abduction && angle >= upper.abduction.min && angle <= upper.abduction.max))
         return fail("The folded seat requires mobile hips and knees.");
-      target[i * 3] = { bone: `${side}UpperLeg`, flexion: flex, abduction: angle, twist: turn };
-      target[i * 3 + 1] = { bone: `${side}LowerLeg`, flexion: outer ? 90 : i === 0 ? bend : Math.min(bend, flex),
+      target[i * 4] = { bone: `${side}UpperLeg`, flexion: flex, abduction: angle, twist: turn };
+      target[i * 4 + 1] = { bone: `${side}LowerLeg`, flexion: outer ? 90 : i === 0 ? bend : Math.min(bend, flex),
         abduction: 0, twist: 0 };
     }
   }
@@ -156,9 +285,74 @@ export function prepareLieDown(
   const hands = prone ? height(90, joints(90, 90, 90)) : 0;
   if (![finalHeight, kneeling, hands].every(Number.isFinite)) return fail("The body has no finite bearing surface.");
   const first = knots[1]!, last = lateral ? knots[2]! : knots.at(-1)!;
+  const endPitch = crouch?.(1).angle ?? 0;
+  const endHip = endPitch + kneeCrouch - shinCrouch;
+  const seatedKnee = flex + tilt - shin;
+  const seatedArmFlex = supine ? Math.min(armFlexMax, Math.max(crouchArmFlex, Math.max(0, flex - tilt))) : 0;
+  const seatedAbd = supine
+    ? Math.max(crouchAbd, clearAbduction(flex, seatedKnee, seatedArmFlex, restAbd, armAbdMax))
+    : restAbd;
+  // Partition the descent by joint travel. A stop at the deepest knee
+  // bend separates flat-foot support from rotation about the heel.
+  const bend = Math.hypot(endPitch, endHip, kneeCrouch, shinCrouch, crouchArmFlex);
+  const settle = Math.hypot(endPitch + tilt, flex - endHip, kneeCrouch - seatedKnee,
+    shinCrouch, seatedArmFlex - crouchArmFlex);
+  const touch = knots[0]! + (first - knots[0]!) * (bend / (bend + settle));
+  if (supine && !(knots[0]! < touch && touch < first))
+    return fail("The descent needs a distinct knee bend before seat contact.");
+  const isFoot = (bone: string) =>
+    bone === "leftFoot" || bone === "rightFoot" || bone === "leftToes" || bone === "rightToes";
+  const footSolids = solids.filter((segment) => isFoot(segment.bone));
+  function rollPoseWithLift(b: number, lift: number): IAutoMovieJointPose[] {
+    const baseHip = flex * (1 - b);
+    const hipVal = Math.min(flex, baseHip + lift);
+    const kneeVal = seatedKnee * (1 - b);
+    const pose = joints(hipVal, kneeVal, seatedArmFlex * (1 - b),
+      { spine: 0, chest: 0, abd: restAbd + (seatedAbd - restAbd) * (1 - b) });
+    if (sitting) for (const [i, joint] of target.entries()) {
+      const from = pose[i]!;
+      pose[i] = { bone: joint.bone, flexion: from.flexion! + b * joint.flexion!,
+        abduction: b * joint.abduction!, twist: b * joint.twist! };
+    }
+    return pose;
+  }
+  // Solve only the extra hip rotation needed to lift the feet. The
+  // parabolic clearance vanishes at both authored contacts.
+  const roll = supine ? prepareFloorCurve((b) => {
+    const angle = finalAngle * b - tilt * (1 - b);
+    const linear = pelvis.y + b * (finalHeight - pelvis.y);
+    if (!b || b === 1) return { angle: 0, height: linear };
+    const rotation = pitch(angle);
+    const clearance = 4 * b * (1 - b) * (FOOT_BEARING + Film.FILM_SLIP);
+    function measure(lift: number) {
+      const pose = rollPoseWithLift(b, lift);
+      const frames = solve({ skeleton, root: null, joints: pose });
+      const y = Math.max(linear, height(angle, pose, frames));
+      const position = V.subtract({ x: hips.x, y, z: pelvis.z }, Q.rotateVector(rotation, hips));
+      const compose = Rigid.prepareCompose({ position, rotation });
+      let low = Infinity;
+      for (const solid of footSolids) {
+        const local = rigSite(rig, frames, solid.bone);
+        if (!local) continue;
+        const frame = compose(local);
+        for (const lowest of solid.bounds) low = Math.min(low, lowest(frame));
+      }
+      return { angle: lift, height: y, low };
+    }
+    const base = measure(0);
+    if (sitting || base.low >= clearance) return base;
+    let lo = 0, hi = flex * b;
+    while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
+      const mid = (lo + hi) / 2;
+      if (measure(mid).low < clearance) lo = mid;
+      else hi = mid;
+    }
+    return measure(hi);
+  }) : undefined;
   if (supine) {
     for (const side of sides) contacts.push({ ...base, part: `${side}Foot`, kind: "pivot",
       start: knots[0]!, end: Math.min(first, interval.end) });
+
     if (first <= interval.end) contacts.push({ ...base, part: "seat", kind: "seat",
       start: first, end: Math.min(last, interval.end),
       material: { bone: "hips", point: Rigid.preparePoint(placement)({
@@ -172,35 +366,53 @@ export function prepareLieDown(
     return jerk.share(Math.max(0, Math.min(1, (time - knots[i]!) / (knots[i + 1]! - knots[i]!))));
   }
   function at(second: number): ITravelPose {
+    if (supine && second <= first) {
+      let pelvisPitch: number, hipAngle: number, kneeAngle: number, ankleAngle: number,
+        armAngle: number, abd: number;
+      if (second <= touch) {
+        const u = jerk.share(Math.max(0, Math.min(1, (second - knots[0]!) / (touch - knots[0]!))));
+        const bend = crouch!(u);
+        pelvisPitch = bend.angle;
+        kneeAngle = u * kneeCrouch;
+        ankleAngle = u * shinCrouch;
+        hipAngle = pelvisPitch + kneeAngle - ankleAngle;
+        armAngle = u * crouchArmFlex;
+        abd = bend.abduction ?? restAbd;
+      } else {
+        const v = jerk.share(Math.max(0, Math.min(1, (second - touch) / (first - touch))));
+        pelvisPitch = endPitch + v * (-tilt - endPitch);
+        hipAngle = endHip + v * (flex - endHip);
+        kneeAngle = kneeCrouch + v * (seatedKnee - kneeCrouch);
+        const shinPitch = pelvisPitch - hipAngle + kneeAngle;
+        ankleAngle = Math.max(0, Math.min(ankleLimit, shinPitch));
+        armAngle = crouchArmFlex + v * (seatedArmFlex - crouchArmFlex);
+        abd = crouchAbd + (seatedAbd - crouchAbd) * v;
+      }
+      const position = heelRoot(pelvisPitch, hipAngle, kneeAngle, ankleAngle);
+      const pose = joints(hipAngle, kneeAngle, armAngle,
+        { ankle: ankleAngle, abd });
+      return { root: world({ position, rotation: pitch(pelvisPitch) }), velocity: null, angularVelocity: zero,
+        limbs: {}, joints: pose };
+    }
     const a = share(0, second), b = share(1, second), c = prone ? share(2, second) : 0;
     const angle = finalAngle * b - tilt * (a - b);
     const rotation = pitch(angle);
-    let position: Vector;
-    if (supine && second <= first) {
-      const upper = Q.rotateVector(pitch(-a * (flex + tilt)), thigh);
-      const shinToHeel = Q.rotateVector(pitch(-a * shin), lower);
-      position = V.subtract(heel, V.add(Q.rotateVector(rotation, hip), V.add(upper, shinToHeel)));
-    } else {
-      const y = supine ? pelvis.y + b * (finalHeight - pelvis.y)
-        : hips.y + a * (kneeling - hips.y) + b * (hands - kneeling) + c * (finalHeight - hands);
-      position = V.subtract({ x: hips.x, y, z: pelvis.z }, Q.rotateVector(rotation, hips));
-    }
-    const pose = supine ? joints(flex * (a - b), (flex + tilt - shin) * (a - b), 90 * (a - b))
+    const rolled = roll?.(b);
+    const y = rolled ? rolled.height
+      : hips.y + a * (kneeling - hips.y) + b * (hands - kneeling) + c * (finalHeight - hands);
+    const position = V.subtract({ x: hips.x, y, z: pelvis.z }, Q.rotateVector(rotation, hips));
+    const pose = rolled ? rollPoseWithLift(b, rolled.angle)
       : joints(90 * (b - c), 90 * (a - c), 90 * (b - c));
-    if (sitting) for (const [i, joint] of target.entries()) {
-      const from = pose[i]!;
-      pose[i] = { bone: joint.bone, flexion: from.flexion! + b * joint.flexion!,
-        abduction: b * joint.abduction!, twist: b * joint.twist! };
-    }
     return { root: world({ position, rotation }), velocity: null, angularVelocity: zero, limbs: {}, joints: pose };
   }
+  const allKnots = supine ? [...new Set([knots[0]!, touch, ...knots.slice(1)])].sort((a, b) => a - b) : knots;
   if (lateral && last <= interval.end) {
     const back = at(last);
     const turn = prepareLongRoll({ ...action, row: { ...action.row, entryBase: "lying" } },
       { ...part, props: { ...part.props, start: route[1]!.time, route: [route[2]!] } }, rig, back.root, back.joints);
     if (!turn.success) return turn;
-    return { success: true, value: { knots, contacts: [...contacts, ...turn.value.contacts], footfalls: [],
+    return { success: true, value: { knots: allKnots, contacts: [...contacts, ...turn.value.contacts], footfalls: [],
       at: (second, left) => second < last ? at(second) : turn.value.at(second, left) } };
   }
-  return { success: true, value: { at, contacts, knots, footfalls: [] } };
+  return { success: true, value: { at, contacts, knots: allKnots, footfalls: [] } };
 }
