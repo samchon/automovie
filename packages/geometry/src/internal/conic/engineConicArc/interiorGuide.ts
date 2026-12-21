@@ -10,33 +10,31 @@ export function interiorGuide(
   scale: number,
   C: readonly [number, number],
 ): IAutoMoviePolarSector.IGuide {
+  const c0: number = C[0];
+  const c1: number = C[1];
   const s: number = 1 - t;
-  const D: number = s * s + 2 * w * t * s + t * t;
-  const D1: number = -2 * s + 2 * w * (1 - 2 * t) + 2 * t;
+  const oneMinus2t: number = 1 - 2 * t;
+  const twoW: number = 2 * w;
+  const D: number = s * s + twoW * t * s + t * t;
+  const D1: number = -2 * s + twoW * oneMinus2t + 2 * t;
   const D2: number = 4 - 4 * w;
-  const N1: [number, number] = [
-    -2 * s * A + 2 * w * (1 - 2 * t) * A,
-    2 * w * (1 - 2 * t) * B + 2 * t * B,
-  ];
-  const N2: [number, number] = [2 * A - 4 * w * A, 2 * B - 4 * w * B];
-  const C1: [number, number] = [
-    (N1[0] - C[0] * D1) / D,
-    (N1[1] - C[1] * D1) / D,
-  ];
-  const C2: [number, number] = [
-    (N2[0] - 2 * C1[0] * D1 - C[0] * D2) / D,
-    (N2[1] - 2 * C1[1] * D1 - C[1] * D2) / D,
-  ];
-  const rho: number = Math.hypot(...C);
-  const rt: number = (C[0] * C1[0] + C[1] * C1[1]) / rho;
-  const pt: number = (C[0] * C1[1] - C[1] * C1[0]) / (rho * rho);
+  const n1x: number = -2 * s * A + twoW * oneMinus2t * A;
+  const n1y: number = twoW * oneMinus2t * B + 2 * t * B;
+  const n2x: number = 2 * A - 4 * w * A;
+  const n2y: number = 2 * B - 4 * w * B;
+  const c1x: number = (n1x - c0 * D1) / D;
+  const c1y: number = (n1y - c1 * D1) / D;
+  const c2x: number = (n2x - 2 * c1x * D1 - c0 * D2) / D;
+  const c2y: number = (n2y - 2 * c1y * D1 - c1 * D2) / D;
+  const rho: number = Math.hypot(c0, c1);
+  const rho2: number = rho * rho;
+  const rt: number = (c0 * c1x + c1 * c1y) / rho;
+  const pt: number = (c0 * c1y - c1 * c1x) / rho2;
   const rtt: number =
-    (C1[0] * C1[0] + C1[1] * C1[1] + C[0] * C2[0] + C[1] * C2[1] - rt * rt) /
-    rho;
-  const ptt: number =
-    (C[0] * C2[1] - C[1] * C2[0]) / (rho * rho) - (2 * pt * rt) / rho;
+    (c1x * c1x + c1y * c1y + c0 * c2x + c1 * c2y - rt * rt) / rho;
+  const ptt: number = (c0 * c2y - c1 * c2x) / rho2 - (2 * pt * rt) / rho;
   return {
-    angle: start + Math.atan2(C[1], C[0]),
+    angle: start + Math.atan2(c1, c0),
     value: rho * scale,
     slope: (rt / pt) * scale,
     curvature: ((rtt * pt - rt * ptt) / (pt * pt * pt)) * scale,
