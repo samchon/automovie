@@ -557,7 +557,10 @@ export namespace IAutoMovieMotionHumanStep {
     /** The leading foot lands. */
     time: Instant;
 
-    /** Both feet are back; the lunge holds to the act's end when absent. */
+    /** Departure of the return step. Defaults to landing when a return is requested. */
+    recover?: Instant;
+
+    /** Both feet are back. The lunge holds to the act's end when absent. */
     back?: Instant;
   }
 

@@ -22,7 +22,7 @@ import { prepareSupport } from "./prepareSupport";
 import { supportExit } from "./supportExit";
 import { supportSites } from "./supportSites";
 
-type Part = Extract<IHumanAction.Part, { type: "support" | "footwork" | "stepShuffle" }>;
+type Part = Extract<IHumanAction.Part, { type: "support" | "footwork" | "stepShuffle" | "stepLunge" }>;
 
 const origin = { x: 0, y: 0, z: 0 };
 const root: Frame = { position: origin, rotation: Q.identity() };
@@ -367,6 +367,24 @@ test("a footfall in the support frame retains its measured socket across seeks a
   assert.equal(prefix.value.footfalls.length, 0);
   assert.ok(prefix.value.contacts.every((c) => c.end <= 3.375));
   assert.ok(vclose(prefix.value.at(3.375, true).root.position, at(3.375, true).root.position, rounding));
+});
+
+test("a lunge holds until its recovery cue independently of later unrelated instants", () => {
+  for (const side of ["left", "right"] as const) {
+    const part: Part = { type: "stepLunge", props: {
+      side, travel: 0.25, start: "start", time: "load", recover: "push", back: "end",
+    } };
+    const result = prepareSupport(action(part), part, rig(), root, [], []);
+    assert.ok(result.success, JSON.stringify(result));
+    const { at, contacts } = result.value;
+    const limb = side === "left" ? "leftLeg" : "rightLeg";
+    assert.ok(contacts.some((c) => c.part === side + "Foot" && c.start === 3 && c.end === 3.25));
+    assert.ok(at(3.125, false).limbs[limb]!.planted);
+    assert.ok(!at(3.75, false).limbs[limb]!.planted);
+    assert.ok(vclose(at(6, false).limbs[limb]!.point, at(2, false).limbs[limb]!.point, rounding));
+    for (const recover of ["start", "end", "absent"])
+      assert.ok(!prepareSupport(action(part), { ...part, props: { ...part.props, recover } }, rig(), root, [], []).success);
+  }
 });
 
 test("a shuffle opens on the near side and restores the stance at each landing", () => {

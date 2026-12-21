@@ -140,7 +140,7 @@ export namespace AutoMovieMotionHumanThrowing {
           ...(stride === undefined ? {} : {
             stride: AutoMovieMotionHumanStep.lunge({
               side: side === "left" ? "right" : "left",
-              travel: stride, start: "stride", time: "plant", back: "end",
+              travel: stride, start: "stride", time: "plant", recover: "release", back: "end",
             }),
           }),
           launch: AutoMovieMotionHumanCustody.prepareLaunch({

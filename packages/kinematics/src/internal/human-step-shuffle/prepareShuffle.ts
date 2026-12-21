@@ -16,6 +16,7 @@ import { prepareFootwork } from "../human-support/prepareFootwork";
 import { supportLength } from "../human-support/supportLength";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
+import { levelStepLift } from "./levelStepLift";
 
 /** Translate the entered footprints without crossing the stance. */
 export function prepareShuffle(
@@ -90,10 +91,7 @@ export function prepareShuffle(
         kept: true, target: { type: "world", transform: { position, rotation: root.rotation } } });
     }
   }
-  // AutoMovie 3c0be7ab40 defaults/HUMAN_DEFAULT_ENTRIES.ts:395 and
-  // step/stepShuffleResult.ts use the level walking clearance (15 mm,
-  // Killeen et al. 2017, doi:10.1038/s41598-017-02189-y, Results).
-  const lift = row.defaults.some((use) => use.key === "step.clearance") ? undefined : 0.015;
+  const lift: number | undefined = levelStepLift(row);
   return prepareFootwork({ ...input, times }, { start: "start", end: "end", steps, lift },
     { type: "stepShuffle", props });
 }
