@@ -1,18 +1,23 @@
 ---
 name: design
-description: Defines compiler queries and prepared readers for reproducible staging and motion.
+description: Defines compiler query results, failures and prepared readers.
 ---
 
 # Compiler design
 
-Start with what the screenplay needs the audience to see. Keep the participants, contact sites and clock identifiable from a coarse staging through added surface detail, as the [product contract](../../../../../.agents/skills/project/SKILL.md#product-contract) requires.
+A headless request returns the same applicable findings as the corresponding inspected result.
+
+## Bind a reader
+
+Bind the prepared result to the inputs it used. A reader retained across an edit keeps its original meaning. A new request observes the accepted edit.
+
+A sequential cursor may accelerate a seek only if a cold seek returns the same result.
+
+## Trace a declaration
 
 | Task | Read |
 | --- | --- |
-| Add an input or assign a calculation | [Compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) |
-| Define a result, a failure or a reader | [Query boundaries](queries.md) |
-| Trace a model or environment declaration | [Model and environment queries](../../../../geometry/.agents/skills/compiler/SKILL.md) |
-| Trace a Human model declaration | [Human construction](../../../../human/.agents/skills/construction/SKILL.md) |
+| Trace a model or environment declaration | [Model and environment queries](../../../../geometry/.agents/skills/models/SKILL.md) |
+| Construct or prepare a Human model | [Human construction](../../../../human/.agents/skills/construction/SKILL.md) |
 | Bind a motion declaration to its execution clock | [Motion compiler](../../../../kinematics/.agents/skills/compiler/SKILL.md) |
 | Preserve the shot across edits | [Film composition](../../../../film/.agents/skills/composition/SKILL.md) |
-| Check the service through its public caller | [Verification](../verification/SKILL.md) |
