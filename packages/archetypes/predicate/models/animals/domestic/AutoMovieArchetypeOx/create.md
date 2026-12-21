@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeOx.create` draws the Kathani ox and its h
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeOx.create` delegates to `createOxArchetype`, which admits the authored mass, lead and equipment, draws dimensions with `AutoMovieCoreModelCompiler.draw` from the stored Kathani figures, builds the ox's own body proportions, declares the head, horns, lead and optional equipment with anchors, and compiles the declaration with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeOx.create` delegates to `createOxArchetype`, returning an `IAutoMovieModelDeclaration` with Kathani ox body proportions, mass/lead/equipment limits, horns, optional yoke or pack and shared quadruped body parts for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The call path helpers only hold cited ox measures, own-dimension proportions, anchors, limits and refusal findings; equipment fit uses the Core model compiler's `fits` and `draw` services, and geometry, placement, mass and checks are computed by Core.
+The ox call path helpers emit only cited Kathani ox measures, body proportions, anchors and equipment declaration limits; the model compiler computes all dimension validation, geometry, placement, mass and checks.

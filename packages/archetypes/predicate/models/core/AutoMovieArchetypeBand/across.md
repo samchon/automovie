@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeBand.across` spans the finite read figure
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates spanning the read rows' figures and fixed ends to `AutoMovieCoreModelCompiler.band`.
+Function `AutoMovieArchetypeBand.across` packages the supplied catalogue rows, dimension key, metre unit, source citation and optional fixed endpoints into a plain `IAutoMovieModelFigures` observation record for the model compiler to span and verify.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards the rows, dimension, source and fixed ends to the core compiler's band service.
+The method returns the unprocessed observation record directly without scanning rows, computing min/max extrema or enforcing bounds locally; the model compiler computes and validates the band.

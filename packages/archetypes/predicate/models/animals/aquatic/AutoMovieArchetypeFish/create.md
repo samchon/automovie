@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeFish.create` builds the trout's body chai
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeFish.create` delegates to `createFish`, which draws the free dimensions with `AutoMovieCoreModelCompiler.draw`, declares the straight chain of parts, connections, hinges and fins in `declareFish`, derives the mass from the cited FishBase length-weight law through `AutoMovieCoreModelCompiler.derive`, and compiles the declaration with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeFish.create` delegates to `declareFish`, returning an `IAutoMovieModelDeclaration` with `FISH_BANDS`, the `FishBase.OncorhynchusMykiss.totalLengthWeight` draw law, straight-chain body lofts, fins, connections and hinges for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration helper `declareFish` only holds cited outline data, own-dimension profile values, shape directives, anchors and joint limits; the loft shapes, placement, mass and checks are computed by the Core model compiler services.
+The declaration helper `declareFish` emits only cited outline data, dimension-bound arithmetic, shape directives, anchors, joint limits and the FishBase mass-law descriptor; the model compiler computes loft meshes, placement, mass and checks.

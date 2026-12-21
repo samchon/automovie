@@ -296,11 +296,11 @@ The source function `AutoMovieArchetypeRoundabout.create` builds the playground 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `discRoundaboutArchetype` compiles the separate turning-disc declaration from the parent radius and height through `AutoMovieArchetype.compile` and `declareRoundaboutDisc`.
+The helper `declareRoundaboutDisc` returns the separate turning-disc `IAutoMovieModelDeclaration` from the parent roundabout parameters with its platform, grab bars, sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeRoundabout.disc` path through `discRoundaboutArchetype` only reads recorded dimensions and compiles a declaration; its derive formulas stay declaration data, with no hidden calculation.
+The `AutoMovieArchetypeRoundabout.disc` path through `declareRoundaboutDisc` emits plain declaration records and authored arithmetic only without running any local solver or compilation; the model compiler builds the disc geometry and mass.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -338,11 +338,11 @@ The source function `AutoMovieArchetypeSeesaw.create` builds the playground sees
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `beamSeesawArchetype` compiles the separate rocking-beam declaration from the parent length through `AutoMovieArchetype.compile` and `declareSeesawBeam`.
+The helper `declareSeesawBeam` returns the separate rocking-beam `IAutoMovieModelDeclaration` from the parent seesaw parameters with its beam, opposed seats, handles and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeSeesaw.beam` path through `beamSeesawArchetype` only reads the recorded length and compiles a declaration; its derive formulas remain declaration data with no hidden calculation.
+The `AutoMovieArchetypeSeesaw.beam` path through `declareSeesawBeam` emits plain declaration data and authored offsets only without calling any local solver or compile routine; the model compiler computes the rocking-beam geometry and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -394,11 +394,11 @@ The source function `AutoMovieArchetypeSwing.create` builds the swing frame with
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `seatSwingArchetype` compiles the separate hanging-seat declaration from the parent swing dimensions through `AutoMovieArchetype.compile` and `declareSwingSeat`.
+The helper `declareSwingSeat` returns the separate hanging-seat `IAutoMovieModelDeclaration` from the parent swing parameters with its suspension length law, seat, chains, sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeSwing.seat` path through `seatSwingArchetype` only reads recorded dimensions and compiles a declaration; its derive formulas remain declaration data with no hidden calculation.
+The `AutoMovieArchetypeSwing.seat` path through `declareSwingSeat` emits plain declaration nodes and dimension-bound expressions only without invoking any local solver or compile service; the model compiler resolves suspension length, geometry and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

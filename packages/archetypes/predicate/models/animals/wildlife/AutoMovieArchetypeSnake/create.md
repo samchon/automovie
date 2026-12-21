@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeSnake.create` builds the snake's linked b
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeSnake.create` delegates to `createSnake`, which draws the snake's length with `AutoMovieCoreModelCompiler.draw`, declares the link bars, joints, hinges, limits and tissue density in `declareSnake`, and compiles the declaration with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeSnake.create` delegates to `declareSnake`, returning an `IAutoMovieModelDeclaration` with `SNAKE_BANDS`, positive mass limits, linked bar segments, joint spheres, hinges and skin physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration helper `declareSnake` only holds cited outline data, own-dimension radius shares, shape directives, anchors and joint limits; geometry, placement, mass and checks are computed by the Core model compiler and shared services.
+The declaration helper `declareSnake` emits only cited snake radii, dimension-bound segment step arithmetic, shape directives, anchors and joint limits; the model compiler computes geometry, placement, mass and checks.

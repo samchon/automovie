@@ -110,7 +110,7 @@ Layout data only in the terrain module declaration.
 
 Only genuine compiler services are reached for terrain.
 
-The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain` reaches only genuine services: the Environment compiler for terrain layout, the model compiler through tree declarations, `AutoMovieGeometryRandom.deriveNumericSeed` via `deriveArchetypeSeed` for per-planting seeds, and `AutoMovieGeometryMath.linearColorToSrgbHex` for finish color conversion.
+The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain` emits only plain `IAutoMovieEnvironmentTerrain` layout data, finish colors and `declareTerrainPlantings` tree declarations (`createTreeArchetype`), leaving relief synthesis, grading, per-planting seed derivation, placement and color conversion to the Environment and model compilers.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -190,7 +190,7 @@ Layout data only in the bedroom-kit module declaration.
 
 Only genuine compiler services are reached for the bedroom kit.
 
-The `createBedroomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.bedroomKit` reaches only the model compiler through bed and storage declarations, `AutoMovieCoreModelCompiler.fits` for parameter admission, and the Environment compiler for layout; no helper hides a calculation.
+The `createBedroomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.bedroomKit` composes plain `IAutoMovieEnvironmentFurnishing` layout data with bed, wardrobe and chest model declarations (`createPlatformBedArchetype`, `createHingedCabinetArchetype`, `createDrawerUnitArchetype`) and `minimumGap: 0` relation bounds, leaving all parameter admission and placement to the Environment and model compilers.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -210,7 +210,7 @@ Layout data only in the furnished-room module declaration.
 
 Only genuine compiler services are reached for a furnished room.
 
-The `createFurnishedRoom` path for `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` reaches the genuine `AutoMovieCoreEnvironmentCompiler.checkRelations` service for active relations; `declareFurnishing` only maps relations, clearances and overrides to layout data, and the Environment compiler admits the room, the aisle and the override names.
+The `createFurnishedRoom` path for `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` maps each piece's authored `place` relation and `clear` free spaces into plain `IAutoMovieEnvironmentFurnishing` data via `declareFurnishing`, leaving relation validation, room/aisle admission, override checks and placement to the Environment compiler.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -270,7 +270,7 @@ Layout data only in the living-room-kit module declaration.
 
 Only genuine compiler services are reached for the living-room kit.
 
-The `createLivingRoomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit` reaches only the model compiler through seat, table and storage declarations, `AutoMovieCoreModelCompiler.fits` for parameter admission, and the Environment compiler for layout; no helper hides a calculation.
+The `createLivingRoomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit` composes plain `IAutoMovieEnvironmentFurnishing` layout data with sofa, coffee table, armchair and bookcase model declarations (`createSeat`, `createTableArchetype`, `createBookcaseArchetype`) and `minimumGap: 0` gap bounds, leaving admission and layout solving to the Environment and model compilers.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -290,7 +290,7 @@ The car declares box connections, a forward seat and a boarding surface on the p
 
 Only genuine model-compiler services are reached for the coaster car.
 
-The `coasterCarEnvironmentRideArchetype` path for `AutoMovieArchetypeEnvironmentRide.coasterCar` only assembles the car declaration and calls genuine model-compiler draw and compile services; no compiler-owned calculation is hidden locally.
+The `coasterCarEnvironmentRideArchetype` path for `AutoMovieArchetypeEnvironmentRide.coasterCar` returns a plain `IAutoMovieModelDeclaration` built from `declareBoxes` and static seat/boarding site data with `physics: null`, leaving compilation and rest-extent evaluation to the model compiler.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 

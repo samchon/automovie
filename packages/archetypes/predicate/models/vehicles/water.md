@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the boat's kind, read hull, layup and dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared hull panels, boards, thwart, oar, joint, site, line, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts, with oar lengths evaluated by own-dimension `derive` laws.
+Factory `AutoMovieArchetypeBoat.create` delegates to `createBoatArchetype`, returning an `IAutoMovieModelDeclaration` with `BOAT_RECIPE_UNITS`, kind/hull/layup choices, oar-length arithmetic laws, hull panels, boards, thwarts, oars, joints, sites, lines and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble band, model option and declaration rows from the catalogue and drawn dimensions; compiler-owned calls are genuine model compiler `draw`, `derive` and `compile` services, with no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+Helpers `createBoatArchetype` and `declareBoat` assemble catalogue option tables and plain declaration records from named dimensions only, leaving drawing, oar-length evaluation, geometry, buoyancy and mass properties to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -58,11 +58,11 @@ The deck factory `AutoMovieArchetypeDeck.create` declares the weather deck, stan
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the dinghy dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared hull-loft, transom, stem, cockpit, spar, sail, joint, site, line, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts, with boom and luff evaluated by own-dimension `derive` laws.
+Factory `AutoMovieArchetypeDinghy.create` delegates to `createDinghyArchetype`, returning an `IAutoMovieModelDeclaration` with `DINGHY_BANDS`, `DINGHY_UNITS`, `boom` and `luff` draw laws, hull-loft, transom, stem, cockpit, spars, sails, joints, sites, lines and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows and own-dimension law data from the drawn dimensions; compiler-owned calls are genuine model compiler `draw`, `derive` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+Helper `createDinghyArchetype` emits only plain loft, box, strut, joint, site, line and draw-law declaration nodes over named dimensions, leaving spar derivation, loft geometry, contacts and mass to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -72,11 +72,11 @@ The source function `AutoMovieArchetypeDinghy.create` builds the sailing dinghy'
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the shell dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared hull-loft, deck, seat, rail, footplate, scull, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeDoubleScull.create` delegates to `createDoubleScullArchetype`, returning an `IAutoMovieModelDeclaration` with `DOUBLE_SCULL_BANDS`, hull-loft, deck, sliding seats, rails, footplates, sculls, joints, sites, running gear and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows from the drawn dimensions and staged station data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+Helper `createDoubleScullArchetype` emits plain shell, seat-station, scull-joint and site declaration records without invoking any local draw, compile, loft, mass or placement calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -86,11 +86,11 @@ The source function `AutoMovieArchetypeDoubleScull.create` builds the two-statio
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the kayak dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared hull-loft, deck-loft, coaming-path, seat, footplate, connection, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeKayak.create` delegates to `createKayakArchetype`, returning an `IAutoMovieModelDeclaration` with `KAYAK_BANDS`, hull-loft, deck-loft, coaming-path, seat, footplate, connections, sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows from the drawn dimensions and fixed Pungo 120 station data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+Helper `createKayakArchetype` builds only plain Pungo 120 loft, path, connection and site declaration nodes over named dimensions, leaving loft geometry, placement and mass evaluation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -128,11 +128,11 @@ The source function `AutoMovieArchetypePullingBoat.create` selects the launch ki
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory selects the rowboat kind and draws hull and dimensions through `AutoMovieCoreModelCompiler.draw` and `AutoMovieArchetype.compile`; only declared hull panels, boards, thwarts, oars, joints, sites, lines, materials and mass are passed to the model compiler, which computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeRowboat.create` forwards `kind: "rowboat"` to `createBoatArchetype`, returning an `IAutoMovieModelDeclaration` with rowboat hull choices, oar-length laws, hull panels, boards, thwarts, oars, joints, sites, lines and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble band, model option and declaration rows; compiler-owned calls are genuine model compiler `draw`, `derive` and `compile` services, with no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The rowboat wrapper binds only `kind: "rowboat"` before calling `createBoatArchetype`, emitting plain hull and oar declaration records without running local drawing, oar-length solving, lofting or mass calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -142,11 +142,11 @@ The source function `AutoMovieArchetypeRowboat.create` selects the rowboat kind 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the kind and dimensions through `AutoMovieCoreModelCompiler.draw` with declared profile bands and compiles only declared hull-loft, rail-path, post, fitting, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeScenicShip.create` delegates to `createScenicShipArchetype`, returning an `IAutoMovieModelDeclaration` with scenic ship kind profiles, hull-loft, rail-path, post, fitting, bench, sail, oar, site and mass records for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble profile bands and declaration rows from the drawn dimensions and staged profile data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+Helper `createScenicShipArchetype` maps the chosen oared, square-sail or wheelhouse ship profile directly into plain declaration records, leaving hull lofting, placement, contact frames and mass to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

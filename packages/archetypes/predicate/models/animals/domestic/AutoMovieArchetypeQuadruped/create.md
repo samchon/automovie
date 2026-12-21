@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeQuadruped.create` dispatches the requeste
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeQuadruped.create` selects the requested species producer and delegates the parameters and seed to it; the selected producer draws dimensions with Core, declares the shared quadruped body and its species parts, and compiles through `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeQuadruped.create` dispatches the requested species `kind` to its species declaration builder and returns that builder's `IAutoMovieModelDeclaration` (or an empty declaration with an invalid-kind choice) for the model compiler to draw and compile.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The dispatcher only switches on the kind and returns the selected producer's result or a refusal listing the known kinds; no model calculation is performed here.
+The quadruped dispatcher only routes the `kind` option to the matching species declaration builder; all dimension drawing, species validation, geometry construction and mass properties stay in the model compiler.

@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeDeer.create` draws the Boso sika cohort a
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeDeer.create` delegates to `createDeerArchetype`, which admits the authored cohort, mass, antlers and lead, draws the dimensions with `AutoMovieCoreModelCompiler.draw` from the stored Boso sika figures, builds the deer's own body proportions, declares the antlers and optional lead with anchors, and compiles the declaration with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeDeer.create` delegates to `createDeerArchetype`, returning an `IAutoMovieModelDeclaration` with Boso sika cohort choices, mass/antler/lead limits, antler parts and shared quadruped body declarations for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The call path helpers only hold cited deer cohort measures, own-dimension proportions, anchors, limits and refusal findings; geometry, placement, mass and checks are computed by the Core model compiler and shared declaration services.
+The deer call path helpers emit only cited Boso sika cohort measures, authored body proportions, anchors and declaration limits; the model compiler resolves cohort draws, antler eligibility, geometry, placement, mass and checks.

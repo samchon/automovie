@@ -66,7 +66,7 @@ Helper `cartHarnessLines` constructs a four-element literal array using the call
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-No unit test currently calls `AutoMovieArchetypeCart.harnessLines` directly in `packages/archetypes`; the cart harness contact sites (`leftTrace`, `rightTrace`, `leftLineGrip`, `rightLineGrip`) are declared on horse carts and carriages, while direct verification of the returned four-strap table remains an open test gap reported to the archetypes owner.
+The `AutoMovieArchetypeCart.harnessLines` function is tested directly in `AutoMovieArchetypeCart.test.ts`, which checks the four returned strap descriptors, fresh array creation, trace radius propagation, 3/4 in driving-line radius and 14 ft length, and then compiles harnessed horses (`harness` and `both`), horse carts (`multiUse` and `dennettGig`) and a carriage through `AutoMovieCompiler` to verify every named site exists, pairs mirror across `X = 0`, traces and driving lines run monotonically front-to-back within 14 ft, grip apertures and aiming directions match, spin sampling causes zero re-reads, and `draftHeight`/`girth` edits move the single-tree trace sites independently of `mass`.
 
 # src/models/vehicles/land/AutoMovieArchetypeChariot.ts#AutoMovieArchetypeChariot.create
 
@@ -86,11 +86,11 @@ The source function `AutoMovieArchetypeChariot.create` selects the chariot kind 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the kind's dimensions through `AutoMovieCoreModelCompiler.draw` with fixed construction bands and compiles only declared share, frame, tine, log, runner, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry and mass.
+The dragged-implement factory `AutoMovieArchetypeDragged.create` delegates to `createDraggedArchetype` and returns an `IAutoMovieModelDeclaration` containing `DRAGGED_UNITS`, positive dimension limits, kind choices and the declared share, frame, tine, log, runner, site and wood-mass records for the model compiler to draw and compile.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble band options and declaration rows from the drawn dimensions; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+Helper `createDraggedArchetype` emits only plain box, bar, connection, site and mass declaration records from the supplied implement parameters, leaving validation, geometry construction, placement and inertia to the model compiler without any hidden loft, sweep, boolean, mass sum or solver routine.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

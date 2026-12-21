@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeCamel.create` draws the Mauritanian camel
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeCamel.create` delegates to `createCamel`, which admits the authored mass, lead and equipment, draws a whole cohort with `AutoMovieCoreModelCompiler.draw` from the stored Mauritanian figures, builds the camel's own body proportions, declares the hump, lead and optional equipment with anchors, and compiles the declaration with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeCamel.create` delegates to `createCamel`, returning an `IAutoMovieModelDeclaration` with Mauritanian camel cohort choices, mass/lead/equipment limits, hump parts and shared quadruped body declarations for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The call path helpers only hold cited camel cohort measures, own-dimension proportions, anchors, limits and refusal findings; equipment fit uses the Core model compiler services, and geometry, placement, mass and checks are computed by Core.
+The camel call path helpers emit only cited Mauritanian cohort measures, authored body proportions, anchors and equipment declaration limits; the model compiler computes cohort draws, geometry, placement, mass and checks.

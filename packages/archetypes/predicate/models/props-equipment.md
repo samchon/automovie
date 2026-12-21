@@ -436,11 +436,11 @@ The `AutoMovieArchetypeMobilityAid.create` selects a cane, walker or infusion st
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Calling `AutoMovieArchetypeNecklace.create` evaluates `createNecklaceArchetype(params, seed)`; its producer uses the shared `ellipseSemiAxisRamanujan1` core formula for the ellipse dimension and declares the loop, pendant, sites and physics for the model compiler.
+Calling `AutoMovieArchetypeNecklace.create` evaluates `createNecklaceArchetype(params, seed)`, returning an `IAutoMovieModelDeclaration` whose `draw.laws` binds `semiDepth` to the compiler's `ellipse-complement` measure law alongside the loop, pendant, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-For `AutoMovieArchetypeNecklace.create`, the `createNecklaceArchetype(params, seed)` path reaches only declaration data, the genuine shared ellipse-axis service and genuine model-compiler services; no moved family calculation sits on that route.
+For `AutoMovieArchetypeNecklace.create`, the `createNecklaceArchetype(params, seed)` path emits only declaration data and `ellipse-complement` law descriptors; the model compiler resolves the ellipse semi-axis, loop geometry, contacts and mass with no moved family calculation on that route.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

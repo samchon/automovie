@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeHorse.create` draws the horse's breed, ta
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The public factory delegates to the shared equid producer, which chooses its breed, tack, seat and rein through `AutoMovieCoreModelCompiler.draw` and passes only declared dimensions, tack parts, connections, joints, sites, materials and mass properties to `AutoMovieArchetype.compile`. The model compiler and the shared quadruped body build every placed part, mass, joint and contact.
+The public horse factory delegates to the shared equid declaration builder `createEquidArchetype`, returning an `IAutoMovieModelDeclaration` with breed, tack, seat, rein, dimension limits, body parts, connections, joints, sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The call path assembles profile, tack and option records only; its compiler calls are the genuine model compiler draw, compile, derive and fixed-band services, and no loft, sweep, boolean, mass sum, solver, search or hidden calculation runs in the family.
+The horse call path assembles plain equid profile, tack and option declaration records only, leaving dimension drawing, body assembly, rigging, mass properties and contact frames to the model compiler with no hidden solver or geometry calculation.

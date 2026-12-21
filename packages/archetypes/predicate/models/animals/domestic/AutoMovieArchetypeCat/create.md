@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeCat.create` builds the fixed-shape cat fr
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeCat.create` delegates to `createCatArchetype`, which admits the authored mass and tempo, draws dimensions with `AutoMovieCoreModelCompiler.draw` from the cat reference figures, builds the species' own body proportions, declares the shared quadruped body through `declareQuadrupedAnimal`, and compiles the declaration with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeCat.create` delegates to `createCatArchetype`, building the cat's body profile from reference figures and returning an `IAutoMovieModelDeclaration` through `declareQuadrupedAnimal` with mass/tempo limits and quadruped parts for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The call path helpers only record the cat's cited reference measures, own-dimension proportions, anchors and parameter findings; all geometry, placement, mass and checks are computed by the Core model compiler and shared declaration services.
+The cat call path helpers record only cited reference measures, authored body proportions, anchors and declaration limits; the model compiler computes all dimension validation, geometry, placement, mass and checks.

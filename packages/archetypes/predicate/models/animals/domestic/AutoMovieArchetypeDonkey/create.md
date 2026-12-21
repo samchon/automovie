@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeDonkey.create` configures the equid build
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeDonkey.create` delegates to `createDonkeyArchetype`, which configures the equid producer with the stored donkey profile; that producer draws the dimensions with `AutoMovieCoreModelCompiler.draw`, declares the quadruped body and tack from the profile, and compiles with `AutoMovieArchetype.compile`.
+The factory `AutoMovieArchetypeDonkey.create` delegates to `createDonkeyArchetype`, configuring `createEquidArchetype` with the donkey profile to return an `IAutoMovieModelDeclaration` of donkey bands, quadruped body parts, tack and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The profile and producer helpers retain the donkey's cited figures, bands, data and own-dimension ratios evaluated through core `derive`; no solver, geometry computation or moved calculation is hidden on the call path.
+The donkey profile and equid builder helpers emit only cited donkey figures, bands and declaration records without running local geometry solvers, dimension draws or hidden calculations.

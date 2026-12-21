@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the supplied profile to the shared equid producer, which chooses dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared body, tack, connection, joint, site, material and mass records through `AutoMovieArchetype.compile`. The model compiler and shared quadruped base compute every placed part, mass, joint and contact.
+Function `AutoMovieArchetypeEquine.equid` passes the supplied equid profile to `createEquidArchetype` and returns an `IAutoMovieModelDeclaration` containing the profile's dimension bands, tack parts, connections, joints, sites, materials and mass properties for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every helper on the path returns profile, tack or option declaration data; compiler-owned calls are the genuine model compiler draw, compile, derive and fixed-band services, with no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+Every helper on the `AutoMovieArchetypeEquine.equid` path emits plain profile, tack and draw declaration data only, leaving drawing, band validation, rigging, mass properties and contact frames to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -16,11 +16,11 @@ The source function `AutoMovieArchetypeEquine.equid` builds an equid from a supp
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory admits the age range through `AutoMovieCoreModelCompiler.fits`, builds the foal profile from declared growth-law data, and passes the resulting profile to the shared equid producer, which draws dimensions with `AutoMovieCoreModelCompiler.draw` and compiles only declared records through `AutoMovieArchetype.compile`.
+Factory `AutoMovieArchetypeFoal.create` builds the foal profile and age-range limits and returns an `IAutoMovieModelDeclaration` through `createEquidArchetype`, declaring the foal's age-bounded bands, body parts, tack and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers only build profile, band, growth and tack data; the age verdict and growth values come from genuine model compiler `fits` and `derive` services, and no loft, sweep, boolean, mass sum, solver or hidden placement runs on the path.
+Helpers on the `AutoMovieArchetypeFoal.create` path assemble plain profile, age-limit and tack declaration data only, leaving age admission, dimension resolution, geometry and mass calculation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -30,11 +30,11 @@ The source function `AutoMovieArchetypeFoal.create` builds the foal from age, ma
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the brush's dimensions through `AutoMovieCoreModelCompiler.draw` and passes only declared boxes, connections, sites and mass to `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass properties and contacts.
+Factory `AutoMovieArchetypeGroomingBrush.create` delegates to `createGroomingBrushArchetype` and returns an `IAutoMovieModelDeclaration` carrying `GROOMING_BRUSH_BANDS`, bristle and back boxes, connections, grip site and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration helpers only assemble box, connection and site records; the compiler-owned calls are genuine `AutoMovieCoreModelCompiler.draw` and `AutoMovieArchetype.compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement computation.
+Helper `createGroomingBrushArchetype` emits only plain box, connection, site and mass-limit declaration records, leaving dimension drawing, placement, contact frames and inertia to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -44,11 +44,11 @@ The source function `AutoMovieArchetypeGroomingBrush.create` builds the two body
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory admits the fitted head length and radius as fixed dimensions through `AutoMovieCoreModelCompiler.draw` and compiles declared strap boxes, connections, sites and mass through `AutoMovieArchetype.compile`; the model compiler places the parts and computes geometry, mass and contacts.
+Factory `AutoMovieArchetypeHalter.create` delegates to `declareHalter`, returning an `IAutoMovieModelDeclaration` with fitted head-length and radius limits, strap parts, connections, sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers declare the strap sizes and anchor rows using genuine model compiler `draw` and `derive` laws; no hidden solver, search, loft, sweep, boolean, mass sum or placement calculation remains.
+Helper `declareHalter` emits plain strap dimensions, arithmetic expressions, anchor rows and limits as declaration data without solving head clearance, geometry or placement locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -58,11 +58,11 @@ The source function `AutoMovieArchetypeHalter.create` fits its straps round the 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory admits the cannon radius and strap length through `AutoMovieCoreModelCompiler.draw` with a declared separation constraint and compiles the two cuff declarations and their line through `AutoMovieArchetype.compile`; the model compiler computes the geometry, placement and mass.
+Factory `AutoMovieArchetypeHobble.create` delegates to `declareHobble`, returning an `IAutoMovieModelDeclaration` with cannon-radius and strap-length limits, a separation constraint, two cuff declarations and a connecting line for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The overloaded entry only selects the argument form, and the helper builds declaration rows and an own-dimension law evaluated by the genuine model compiler; no solver, search, loft, sweep, boolean, mass sum or hidden calculation runs.
+Helper `declareHobble` normalizes the argument form and emits plain cuff, constraint and taut-line declaration records without running any local solver, placement or geometry computation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -72,11 +72,11 @@ The source function `AutoMovieArchetypeHobble.create` builds two cuffs a strap's
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws an empty dimension set through `AutoMovieCoreModelCompiler.draw` and compiles the declared handle and stock parts, grip site and mass through `AutoMovieArchetype.compile`; the model compiler places the parts and computes the geometry and mass.
+Factory `AutoMovieArchetypeLungeWhip.create` delegates to `declareLungeWhip`, returning an `IAutoMovieModelDeclaration` with an empty draw unit set, handle and stock parts, grip site and stock mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper only returns declaration records and calls the genuine model compiler `draw` and `compile` services; it contains no solver, search, loft, sweep, boolean, mass sum or placement calculation.
+Helper `declareLungeWhip` returns only plain shaft, grip-site and mass declaration records without invoking any local solver, mesh builder or placement routine.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -86,11 +86,11 @@ The source function `AutoMovieArchetypeLungeWhip.create` builds the handle and s
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function reads the compiled equid's pad contact and uses `AutoMovieCoreModelCompiler.draw` with bands bounded by that contact's extent to admit the load dimensions, then compiles two declared boxes and their mass through `AutoMovieArchetype.compile`; the model compiler computes placement and mass properties.
+Function `AutoMovieArchetypeEquinePackLoad.prepare` delegates to `prepareEquinePackLoadArchetype`, returning two shared `leftLoad` and `rightLoad` `IAutoMovieModelDeclaration` box declarations bounded by the supplied pack pad's `along` and `across / 2` limits for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers only create band, option and box declaration records; the compiler-owned calls are genuine `AutoMovieCoreModelCompiler.draw` and `AutoMovieArchetype.compile` services, and no size, clearance or placement solver is kept in the family.
+Helper `prepareEquinePackLoadArchetype` binds the box width, thickness, height and mass to named dimensions inside plain declaration limits derived from `pad.along` and `pad.across / 2`, leaving dimension validation, placement and inertia to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -100,11 +100,11 @@ The source function `AutoMovieArchetypeEquinePackLoad.prepare` builds the paired
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory builds each breed's profile from measured figures and declared bone laws, chooses the breed through `AutoMovieCoreModelCompiler.draw`, and passes only declaration records to the shared equid producer and `AutoMovieArchetype.compile`; the model compiler and shared quadruped base compute the geometry, mass and contacts.
+Factory `AutoMovieArchetypePony.create` passes the pony profile and measured breed choices to `createEquidArchetype`, returning an `IAutoMovieModelDeclaration` with pony bands, bone proportions, tack parts and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Helpers assemble breed profile and option records and call the genuine model compiler `draw`, `derive`, `compile` and fixed-band services; no hidden solver, search, loft, sweep, boolean, mass sum or placement routine remains.
+Helpers for `AutoMovieArchetypePony.create` assemble pony breed profile and option declaration records only, leaving breed selection, bone assembly, contact frames and mass calculation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

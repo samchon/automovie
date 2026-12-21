@@ -114,11 +114,11 @@ The source function `AutoMovieArchetypeMovingWalkway.create` builds the walkway'
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `beltMovingWalkwayArchetype` declares the separate pallet-belt model from the parent length and width with a box part, band site and mass-per-metre physics through model-compiler draw and compile services.
+The helper `beltMovingWalkwayArchetype` returns a plain `IAutoMovieModelDeclaration` for the separate pallet-belt model from the parent length and width with a box part, band site and `massPer` metre physics for the model compiler to draw and compile.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeMovingWalkway.belt` path through `beltMovingWalkwayArchetype` assembles declaration data only and reaches genuine model-compiler services with no hidden calculation.
+The `AutoMovieArchetypeMovingWalkway.belt` path through `beltMovingWalkwayArchetype` assembles plain declaration data only without invoking any local draw, compile or mass solver; the model compiler computes the geometry and mass.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
