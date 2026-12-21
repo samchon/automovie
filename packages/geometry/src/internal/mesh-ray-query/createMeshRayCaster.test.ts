@@ -15,7 +15,7 @@ function throwsError(task: () => unknown, messageIncludes: string): boolean {
 }
 
 describe("createMeshRayCaster", (): void => {
-  test("compiled rays preserve admission and hit order across median splits", (): void => {
+  test("compiled rays preserve admission and hit order across SAH splits", (): void => {
     const create = createMeshRayCaster;
     const mesh: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
@@ -196,15 +196,15 @@ describe("createMeshRayCaster", (): void => {
       "nested traversal leaves the outer triangle order intact",
     );
 
-    // The median X split puts the unit face before the huge face in the right
-    // leaf. The point triangles set the split and cannot intersect this ray.
+    // The SAH X split isolates the negative-X point triangles in the left leaf
+    // and places the unit face before the huge face in the right leaf.
     const huge: number = 1e155;
     const overflow: IAutoMovieMeshRayCaster = create({
       ...stacked,
       positions: [
         ...[0, 0, 0, huge, 0, 0, 0, huge, 0],
         ...[0, 0, 0, 1, 0, 0, 0, 1, 0],
-        ...[-110, -100, -90, 1e156].flatMap((x: number): number[] => [
+        ...[-1e156, -1e156, -1e156, 1e156].flatMap((x: number): number[] => [
           x, 0, 0, x, 0, 0, x, 0, 0,
         ]),
       ],
