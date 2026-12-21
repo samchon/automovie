@@ -12,7 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { filmLensFromView, resolveFilmLens } from "../internal/render/resolveFilmLens";
+import { filmLensFromView } from "../internal/render/filmLensFromView";
+import { resolveFilmLens } from "../internal/render/resolveFilmLens";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 

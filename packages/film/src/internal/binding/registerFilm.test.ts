@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -16,17 +19,23 @@ test("registerFilm turns a throwing service into a typed finding and supports ac
     },
   };
   const context: IAutoMovieCompilerQueryContext = {
-    read: () => ({ present: false }),
-    service(name, run, input) {
+    digest: (): string => "sha256:0",
+    size: (): number => 0,
+    member: (): undefined => undefined,
+    index: (): readonly never[] => [],
+    untracked: (): void => {},
+    service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output {
       calls.push(name);
-      return run(input);
+      return fn(input);
     },
-    untracked: (run) => run(),
-    digest: () => "sha256:0",
-    intern: (value) => value,
+    intern: <T extends object>(_key: string, value: T): T => value,
   };
   const request: IAutoMovieCompilerRequest = {
-    run: (_options, evaluate) => evaluate(context) as never,
+    model: {} as IAutoMovieCompilerModel,
+    environment: {} as IAutoMovieCompilerEnvironment,
+    motion: {} as IAutoMovieCompilerMotion,
+    with: (): IAutoMovieCompilerRequest => request,
+    run: (_site, evaluate) => evaluate(context) as never,
   };
   const failing = registerFilm<number, number>(registry, "film.fail", (x: number): number => {
     if (x < 0) throw new Error("negative input");
@@ -39,6 +48,7 @@ test("registerFilm turns a throwing service into a typed finding and supports ac
 
   const bad = failing(request, -1);
   assert.equal(bad.success, false);
+  assert.equal(bad.errors[0]?.domain, "compiler");
   assert.equal(bad.errors[0]?.kind, "service");
   assert.equal(bad.errors[0]?.producer, "film.fail");
   assert.match(bad.errors[0]?.reason ?? "", /negative input/u);

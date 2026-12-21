@@ -27,7 +27,7 @@ export function registerFilm<Input, Output>(
             success: false,
             value: null,
             errors: [{
-              domain: "film",
+              domain: "compiler",
               kind: "service",
               severity: "error",
               producer: name,
