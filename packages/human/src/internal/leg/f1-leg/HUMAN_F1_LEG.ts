@@ -27,21 +27,21 @@ const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
  * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each
  * section lies in the plane normal to the path, charted by `u` (carried from `up` by the path's rotations) and `v`.
  *
- * Every row of `values` is one section field of `AutoMovieHumanConicSection` at the shared `knots`, a natural cubic between
- * them: the section is a chain of conics through its four extremes and one median point per quarter, fitted to the convex hull of the reference skin
- * (the path of a taut tape).
+ * The section is a chain of conics through four extremes and one median
+ * point per quarter. Each field interpolates the joint-relative sketches
+ * with a natural cubic along the path.
  *
- * Source: the f1 reference body cut by this path's own planes over stations 104 to 975 mm, 436 sections 2 mm apart, every
- * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
- * all sections). Before the plantar adjustment, regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
- * 0.15 mm from it on average and at most 6.04 mm. 861 independent numbers.
+ * The initial calipers came from a least-squares fit to the convex hulls
+ * of F1 reference sections in `test/src/reference-conics/FamilyConicBody.ts`.
+ * The signed sketches retain that fit as their starting point. Later edits
+ * adjusted the forefoot and dome for ground contact and shaped the arch by
+ * eye. The original fit residuals do not describe the edited surface.
  */
 export const HUMAN_F1_LEG: IAutoMovieHumanConicLoft.IFamily = {
   name: "leg",
   ...path,
   up: humanF1PlacementDirection("leg.up"),
   ...buildHumanLegSketches(HUMAN_F1_LEG_SKETCHES, path),
-
 
   // The foot closes as a dome the toes leave (`AutoMovieHumanRootMerge`); its skin shows in the webs. It gathers toward the foot's back, so
   // the back runs on level to the toes' knuckles and the sole rises to the webs.
