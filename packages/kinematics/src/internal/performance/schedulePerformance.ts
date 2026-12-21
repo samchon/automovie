@@ -71,7 +71,8 @@ export function schedulePerformance(
     }
   }
   function depend(consumer: IPerformanceCall, source: IPerformanceCall): void {
-    if (blocked && !blocked.has(consumer)) blocked.set(consumer, blocked.get(source) ?? source);
+    if (blocked && !blocked.has(consumer) && !done.has(consumer))
+      blocked.set(consumer, blocked.get(source) ?? source);
   }
   function lookup(key: Performance.IActionKey, consumer = measuring): readonly Reader.IAction[] {
     const call: IPerformanceCall | undefined = index.get(key.performer)?.get(key.action);
@@ -121,12 +122,14 @@ export function schedulePerformance(
   function predecessor(call: IPerformanceCall) {
     const { action, performer } = call;
     let parent = action.overlay === undefined ? previous.get(call) : index.get(performer)?.get(action.overlay);
-    let chain = parent ? place(parent) : [];
-    if (diagnose && parent && !chain.length && independentClock(call)) {
-      while (parent && !chain.length && !parent.action.interruptedBy && !active.has(parent)) {
-        parent = previous.get(parent);
-        chain = parent ? place(parent) : [];
-      }
+    let chain: readonly Reader.IAction[] = [];
+    while (parent) {
+      // Resolving a back edge closes the cycle and removes the active
+      // marker. Remember it before placement so it cannot be skipped.
+      const backEdge = active.has(parent);
+      chain = place(parent);
+      if (chain.length || !diagnose || backEdge || parent.action.interruptedBy || !independentClock(call)) break;
+      parent = previous.get(parent);
     }
     if (parent && !chain.length) depend(call, parent);
     const skipped = diagnose && !action.overlay && previous.get(call) !== parent ? previous.get(call) : undefined;
@@ -282,6 +285,7 @@ export function schedulePerformance(
     const { action, performer } = call;
     const path: (string | number)[] = ["performers", call.index, "actions", call.ordinal];
     function refuse(kind: string, reason: string, field: string, dropped?: string): readonly Reader.IAction[] {
+      if (diagnose && done.has(call)) return [];
       const error: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
         action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.");
       const cause = blocked?.get(call)?.action.id ?? dropped;

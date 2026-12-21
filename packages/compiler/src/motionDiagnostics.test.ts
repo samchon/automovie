@@ -101,6 +101,26 @@ test("diagnose preserves authored clocks and traces blocked joins to the origina
   }
 });
 
+test("a forward join cannot turn its own implicit back edge into a fresh diagnostic clock", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const invalid = scene({
+      ...rest("loop", 1), at: { type: "join", after: [{ performer: "actor", action: "back" }] },
+    }, rest("back", 1), { ...rest("outside", 1), at: 4 });
+    const report = compiler.motion.diagnose(invalid);
+    if (!report.success) assert.fail(JSON.stringify(report.errors));
+    assert.deepEqual(report.value.map((row) => row.status), ["unresolved", "blocked", "admitted"]);
+    const cycle = report.value[0]!.outcome;
+    assert.ok(!cycle.success && cycle.errors.length === 1 && cycle.errors[0]!.kind === "cycle");
+    const back = report.value[1]!.outcome;
+    assert.ok(!back.success && back.errors[0]!.firstDroppedAction === "loop");
+    assert.equal(report.value[2]!.outcome.value?.entry, 4);
+    assert.ok(!compiler.motion.prepare(invalid).success);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("report duplicate action anchors alongside structural errors and reject negative sway", () => {
   const compiler = new AutoMovieCompiler();
   try {
