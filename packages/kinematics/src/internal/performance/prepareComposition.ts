@@ -37,6 +37,7 @@ import { prepareStanceClock } from "../human-stance/prepareStanceClock";
 import { stanceEntry } from "../human-stance/stanceEntry";
 import { mergeOperationClock } from "./mergeOperationClock";
 import { mergeShuffleClock } from "./mergeShuffleClock";
+import { prepareScootClock } from "../human-support/prepareScootClock";
 import { prepareSwimClock } from "../human-swim/prepareSwimClock";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
 import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
@@ -49,6 +50,7 @@ import { selectHumanPart } from "../human-selection/selectHumanPart";
 import { selectHumanSide } from "../human-selection/selectHumanSide";
 import { responseDelay } from "../human-selection/responseDelay";
 import { proficiencyShare } from "../human-selection/proficiencyShare";
+import { bindToolAxis } from "../human-held-reach/bindToolAxis";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
@@ -384,6 +386,8 @@ export function prepareComposition(
     score = planned.value;
   }
   const shuffle = parts.find((item) => item.type === "stepShuffle");
+  const shift = parts.find((item) => item.type === "scoot");
+  const scoot = shift && timedParts.has(shift) ? prepareScootClock(shift, measure) : undefined;
   const swim = parts.find((item) => item.type === "swim");
   const water = swim && prepareSwimClock(swim, measure("stature"), sequence.phases.length);
   if (water && !water.success) return water;
@@ -528,6 +532,7 @@ export function prepareComposition(
     const owner = owners.get(length);
     if (!owner) return length;
     const measured = owner === route ? travel && { seconds: travel.seconds, anchors: travelAnchors }
+      : owner === shift ? scoot
       : owner === swim ? water?.value : owner === stepOver ? step : owner === flight ? aerial : owner === passage ? score
       : owner === stairs || owner === transition || owner === answer || owner.type === "intercept" ? operation
       : undefined;
@@ -537,7 +542,7 @@ export function prepareComposition(
     const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
-  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score && !water ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score && !water && !scoot ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
@@ -858,7 +863,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: resolved, eventSides: eventSides.length ? eventSides : undefined,
+  return { success: true, value: { parts: bindToolAxis(resolved), eventSides: eventSides.length ? eventSides : undefined,
     score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };

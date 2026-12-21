@@ -134,6 +134,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     }
     const need = dimensionsOf(actor);
     if (part.type === "swim") need("stature");
+    if (part.type === "scoot") for (const name of ["shank", "ankleHeight", "footBreadth"] as const) need(name);
     if (part.type === "tumble" && part.props.axis === "transverse") {
       tumblers.add(actor);
       travelers.add(actor);
