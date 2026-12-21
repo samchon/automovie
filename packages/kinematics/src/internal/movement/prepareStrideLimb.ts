@@ -136,13 +136,16 @@ export function prepareStrideLimb(
     // with the vertical through its target before taking that maximum.
     const depth: number = Math.sqrt((maximum - lateral) * (maximum + lateral));
     const sink: number = Math.max(0, -vertical - depth);
+    // Keep the branch found at the previous shared height for this
+    // target only. Independent seeks always start from the rest chain.
+    const seed: number[] = [];
     function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): number {
       const point = V.addScaled(delta, up, drop);
       if (clinical) {
         const fixed: Record<string, IAutoMovieQuaternion> = {};
         if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
         if (angle) fixed[chain[foldIndex]!] = angle;
-        const error = clinical(V.addScaled(tip, up, drop), rotations, fixed);
+        const error = clinical(V.addScaled(tip, up, drop), rotations, fixed, seed);
         if (!error) return 0;
         // Intersect the reachable set's tangent at the closest point with
         // the vertical through the target. A compensating root drop can
