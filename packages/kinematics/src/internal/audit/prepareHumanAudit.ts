@@ -56,6 +56,9 @@ export function prepareHumanAudit(
   const range = prepareRange(rig?.skeleton);
   const actions = reader.actions.filter((a) => a.performer === id && a.interval.end >= interval.start &&
     a.interval.start <= interval.end);
+  const releasedSimulations = reader.simulations.filter(({ window }) => window.released?.includes(id));
+  const freeBaseActions = actions.filter((a) =>
+    a.entryBase === a.exitBase && (a.entryBase === "airborne" || a.entryBase === "immersed"));
 
   const initial = new Map<Reader.IContact, Map<string, Vector>>();
   const worst = new Map<string, Human.IFinding>();
@@ -123,32 +126,46 @@ export function prepareHumanAudit(
     const time = sample.filmSecond;
     const signature = humanSignature(row, rig, world);
     const center = signature.centre();
-    const feet = bearing.filter((c) => c.part === "leftFoot" || c.part === "rightFoot");
-    const solved = reader.simulations.some(({ window }) => window.start <= time && time <= window.end &&
-      window.released?.includes(id));
+    const feet: Reader.IContact[] = [];
+    for (let i = 0; i < bearing.length; ++i) {
+      const c = bearing[i]!;
+      if (c.part === "leftFoot" || c.part === "rightFoot") feet.push(c);
+    }
+    let solved = false;
+    for (let i = 0; i < releasedSimulations.length; ++i) {
+      const w = releasedSimulations[i]!.window;
+      if (w.start <= time && time <= w.end) {
+        solved = true;
+        break;
+      }
+    }
     const supports: typeof previousSupports = [];
     const lastFloor = floor;
     let incoming: typeof floor;
     floor = undefined;
-    for (const c of bearing) {
+    for (let i = 0; i < bearing.length; ++i) {
+      const c = bearing[i]!;
       const support = readSupport(reader, sample, signature, c);
       if (support?.patch.length) supports.push(support);
       if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
-        // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
-        // does not align local +Y with vertical up; measure free-foot clearance and horizontal
-        // skate in a level frame at the bearing height while keeping ground/level frames exact.
-        const levelFrame = support.frame.rotation.x || support.frame.rotation.z
-          ? { position: support.point ?? support.frame.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }
-          : support.frame;
-        const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
-        if (c === lastFloor?.contact) incoming = placed;
+        const isIncoming = c === lastFloor?.contact;
         const continues = c.end > time;
         const floorContinues = floor ? floor.contact.end > time : false;
         const isFoot = c.part === "leftFoot" || c.part === "rightFoot";
         const floorIsFoot = floor && (floor.contact.part === "leftFoot" || floor.contact.part === "rightFoot");
-        if (!floor || (continues && !floorContinues) ||
-            (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end))))
-          floor = placed;
+        const winsFloor = !floor || (continues && !floorContinues) ||
+          (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end)));
+        if (isIncoming || winsFloor) {
+          // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
+          // does not align local +Y with vertical up; measure free-foot clearance and horizontal
+          // skate in a level frame at the bearing height while keeping ground/level frames exact.
+          const levelFrame = support.frame.rotation.x || support.frame.rotation.z
+            ? { position: support.point ?? support.frame.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+            : support.frame;
+          const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
+          if (isIncoming) incoming = placed;
+          if (winsFloor) floor = placed;
+        }
       }
       if (!full || solved || (c.kind !== "plant" && c.kind !== "pivot")) continue;
       if (!support?.local) {
@@ -236,8 +253,7 @@ export function prepareHumanAudit(
       capture(time, center, V.scale(V.subtract(center, previousMass), 1 / (time - priorTime)), supports);
     } else if (covered) firstCenter = center;
     else if (!solved && !bearing.length && !airborne.some((span) => span.start <= time && time <= span.end) &&
-        !actions.some((a) => a.interval.start <= time && time <= a.interval.end &&
-          a.entryBase === a.exitBase && (a.entryBase === "airborne" || a.entryBase === "immersed")))
+        !freeBaseActions.some((a) => a.interval.start <= time && time <= a.interval.end))
       unresolved("balance", time, "The performance has no resolved bearing contacts.");
     if (rates && previousJoints && priorTime !== undefined) rates(previousJoints, signature.joints, priorTime, time);
     priorFeet = covered ? feet : [];

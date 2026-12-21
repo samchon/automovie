@@ -53,7 +53,8 @@ function channel(item: IPlacedTrack) {
     (jerk ? jerk.rate((time - start) / duration) : 1) / duration;
   // The symmetric quintic velocity 30 u² (1-u)² peaks at u = 1/2.
   const peak = duration === 0 || command.type === "hold" ? 0 : (jerk ? jerk.rate(0.5) : 1) / duration;
-  return { ...item, track, delta, angle, rate, speed: V.length(delta) * peak, spin: V.length(angle) * peak };
+  const scalarDelta = track.type === "scalar" ? track.at(track.end) - track.at(track.start) : 0;
+  return { ...item, track, delta, angle, rate, speed: V.length(delta) * peak, spin: V.length(angle) * peak, scalarDelta };
 }
 
 export function prepareRootTracks(
@@ -135,26 +136,38 @@ export function prepareRootTracks(
           unit: joint.type === "prismatic" ? "m" : "deg", driven: "coupling" in joint && !!joint.coupling });
       }
     }
-    for (const row of rows) {
+    for (let i = 0; i < rows.length; ++i) {
+      const row = rows[i]!;
       if (entity && row.start < entity.body.start) continue;
       if (row.start > time || (row.start === time && left)) break;
       const { track } = row;
       const t = Math.min(time, row.stop);
       const rate = time < row.stop || (left && time === row.stop) ? row.rate(t) : 0;
-      if (track.type === "transform" || track.type === "position") {
-        position = track.type === "transform" ? track.at(t).position : track.at(t);
+      if (track.type === "transform") {
+        const frame = track.at(t);
+        position = frame.position;
+        rotation = frame.rotation;
         velocity = V.scale(row.delta, rate);
-      }
-      if (track.type === "transform" || track.type === "rotation") {
-        rotation = track.type === "transform" ? track.at(t).rotation : track.at(t);
         angularVelocity = V.scale(row.angle, rate);
-      }
-      if (track.type === "scalar" && (track.channel.unit === "metres" || track.channel.unit === "degrees")) {
-        const index = travel.findIndex((item) => item.joint === track.channel.name);
+      } else if (track.type === "position") {
+        position = track.at(t);
+        velocity = V.scale(row.delta, rate);
+      } else if (track.type === "rotation") {
+        rotation = track.at(t);
+        angularVelocity = V.scale(row.angle, rate);
+      } else if (track.type === "scalar" && (track.channel.unit === "metres" || track.channel.unit === "degrees")) {
+        const name = track.channel.name;
+        let index = -1;
+        for (let j = 0; j < travel.length; ++j) {
+          if (travel[j]!.joint === name) {
+            index = j;
+            break;
+          }
+        }
         travel[index < 0 ? travel.length : index] = {
-          joint: track.channel.name, channel: track.channel.name,
+          joint: name, channel: name,
           unit: track.channel.unit === "metres" ? "m" : "deg",
-          value: track.at(t), rate: (track.at(track.end) - track.at(track.start)) * rate, driven: false,
+          value: track.at(t), rate: row.scalarDelta * rate, driven: false,
         };
       }
     }

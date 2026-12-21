@@ -16,7 +16,8 @@ export function recordingSchedule(
 ) {
   const { numerator, denominator } = rate;
   const { start, end } = reader.interval;
-  if (![numerator, denominator].every((n) => Number.isSafeInteger(n) && n > 0)) return null;
+  if (!Number.isSafeInteger(numerator) || numerator <= 0 || !Number.isSafeInteger(denominator) || denominator <= 0)
+    return null;
   if (!(start >= 0 && end >= start && Number.isFinite(end))) return null;
   const [a, b, unit] = Binary.finiteBinary64Grid([start, end, 1]);
   const n: bigint = BigInt(numerator);
@@ -30,9 +31,11 @@ export function recordingSchedule(
     if (start <= time && time <= end) times.add(time);
   }
   let previous: number = -Infinity;
+  const numDyadic = { significand: 0n, exponent: 0 };
+  const denDyadic = { significand: n, exponent: 0 };
   for (let i: bigint = first; i <= last; i++) {
-    const time: number = Binary.roundDyadicQuotient(
-      { significand: i * d, exponent: 0 }, { significand: n, exponent: 0 });
+    numDyadic.significand = i * d;
+    const time: number = Binary.roundDyadicQuotient(numDyadic, denDyadic);
     if (!(time > previous)) return null;
     previous = time;
     retain(time);

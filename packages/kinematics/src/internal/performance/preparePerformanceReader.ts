@@ -59,17 +59,28 @@ export function preparePerformanceReader(
       join === "replay" ? undefined : join, end),
     read,
     batch(instants) {
-      const byTime: Map<number, Map<Reader.IInstant["side"],
-        IAutoMovieResult<Reader.ISample, IAutoMovieCompilerFinding, null>>> = new Map();
-      return instants.map((instant) => {
-        let limits: Map<Reader.IInstant["side"], ReturnType<typeof read>> | undefined = byTime.get(instant.filmSecond);
-        if (!limits) byTime.set(instant.filmSecond, limits = new Map());
-        const previous: ReturnType<typeof read> | undefined = limits.get(instant.side);
-        if (previous) return structuredClone(previous);
-        const result: ReturnType<typeof read> = read(instant);
-        limits.set(instant.side, result);
-        return result;
-      });
+      type Entry = {
+        none?: ReturnType<typeof read>;
+        left?: ReturnType<typeof read>;
+        right?: ReturnType<typeof read>;
+      };
+      const byTime: Map<number, Entry> = new Map();
+      const out: ReturnType<typeof read>[] = new Array(instants.length);
+      for (let i = 0; i < instants.length; ++i) {
+        const instant = instants[i]!;
+        let entry = byTime.get(instant.filmSecond);
+        if (!entry) byTime.set(instant.filmSecond, (entry = {}));
+        const slot: "none" | "left" | "right" = instant.side ?? "none";
+        const previous = entry[slot];
+        if (previous) {
+          out[i] = structuredClone(previous);
+        } else {
+          const result = read(instant);
+          entry[slot] = result;
+          out[i] = result;
+        }
+      }
+      return out;
     },
     garment(request) {
       if (!domains) return motionFailure("motion.garment", "reference", request.subject,
