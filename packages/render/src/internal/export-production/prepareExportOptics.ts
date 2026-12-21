@@ -29,15 +29,10 @@ export function prepareExportOptics(
   const end: number = offset + duration * rate;
   const errors: IAutoMovieExportError[] = [];
   if (!id.length) errors.push(exportFrameError("id", id, "a named occurrence"));
-  if (!(duration >= 0 && Number.isFinite(duration)))
+  if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite nonnegative duration"));
-  if (
-    !(offset >= 0 &&
-    rate > 0 &&
-    Number.isFinite(end) &&
-    (!duration ||
-    end > offset))
-  )
+  // Reject invalid shot-clock bounds or own arithmetic overflow in `offset + duration * rate`.
+  if (offset < 0 || rate <= 0 || end === Infinity || (duration > 0 && end <= offset))
     errors.push(exportFrameError("clock", end, "a representable forward shot interval"));
   if (errors.length) return { success: false, value: null, errors };
   const channels: IAutoMovieExportSource.IChannel[] = [];

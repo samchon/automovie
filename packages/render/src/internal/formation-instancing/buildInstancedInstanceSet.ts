@@ -126,11 +126,7 @@ export function buildInstancedInstanceSet(
             // Compare signs without overflowing a determinant product.
             const { x, y, z } = slot.scale3;
             const reflected: boolean = ((x < 0) !== (y < 0)) !== (z < 0);
-            if (
-              !reflected &&
-              x !== 0 && y !== 0 && z !== 0 &&
-              Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
-            ) {
+            if (!reflected && x !== 0 && y !== 0 && z !== 0) {
               const members: IAutoMovieInstanceSlot[] | undefined = assigned.get(slot.prototype);
               if (members === undefined) assigned.set(slot.prototype, [slot]);
               else members.push(slot);

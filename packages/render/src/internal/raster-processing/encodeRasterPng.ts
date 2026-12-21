@@ -10,8 +10,6 @@ const IEND_CHUNK: readonly number[] = [
   0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ];
 
-let SCRATCH_PNG_ROWS: Uint8Array<ArrayBuffer> | undefined;
-
 /**
  * Encode a picture as RGB PNG, or straight-alpha RGBA when requested.
  *
@@ -46,14 +44,7 @@ export async function encodeRasterPng(
   const channels: number = alpha ? 4 : 3;
   const stride: number = width * channels + 1;
   const totalBytes: number = stride * height;
-  let rows: Uint8Array<ArrayBuffer>;
-  if (zlib !== undefined && totalBytes <= 64 * 1024 * 1024) {
-    if (SCRATCH_PNG_ROWS === undefined || SCRATCH_PNG_ROWS.length < totalBytes)
-      SCRATCH_PNG_ROWS = new Uint8Array(totalBytes);
-    rows = SCRATCH_PNG_ROWS.subarray(0, totalBytes);
-  } else {
-    rows = new Uint8Array(totalBytes);
-  }
+  const rows: Uint8Array<ArrayBuffer> = new Uint8Array(totalBytes);
   const sourceRowBytes: number = width * 4;
   if (alpha) {
     for (let y: number = 0; y < height; y++) {

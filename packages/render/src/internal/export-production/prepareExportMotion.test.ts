@@ -203,7 +203,7 @@ test("refuses a mismatched target and malformed knots without starting playback"
   props.target.bones.get("spine")!.removeFromParent();
   props.target.parts.get("face")!.removeFromParent();
   const result: ReturnType<typeof AutoMovieRenderExport.prepareMotion> = AutoMovieRenderExport.prepareMotion({
-    ...props, source: ["model", "wrong"], times: [Infinity],
+    ...props, source: ["model", "wrong"], times: [-1],
     target: { ...props.target, parts: new Map(), afterAutoMovieFrame(): never { throw new Error("frame"); } },
   });
   assert.ok(!result.success);

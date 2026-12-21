@@ -72,7 +72,7 @@ export function measureForwardFlow(
     const z: number = blend(to, o, 2, m0, m1, m2);
     const w: number = blend(to, o, 3, m0, m1, m2);
     if (
-      !(w > 0) ||
+      w <= 0 ||
       Math.abs(x) > w ||
       Math.abs(y) > w ||
       z < next.floor * w ||

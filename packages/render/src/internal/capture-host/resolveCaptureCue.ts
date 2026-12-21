@@ -61,7 +61,6 @@ export function resolveCaptureCue(
   // must be the event the shot authored.
   if (
     selected.time !== selected.shotTime ||
-    !Number.isFinite(selected.globalTime) ||
     selected.globalTime < 0 ||
     selected.globalTime > subject.durationSeconds
   )

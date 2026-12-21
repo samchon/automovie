@@ -22,19 +22,15 @@ export function prepareExportClip(
   const channels: IAutoMovieExportSource.IChannel[] = [];
   const seen: Set<string> = new Set();
   if (!id.length) errors.push(exportFrameError("id", id, "a named occurrence"));
-  if (!(duration >= 0 && Number.isFinite(duration)))
+  if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite output interval"));
-  if (!(offset >= 0 && Number.isFinite(offset)))
+  if (offset < 0)
     errors.push(exportFrameError("clock.sourceStartSeconds", offset, "a nonnegative finite opening"));
-  if (!(rate > 0 && Number.isFinite(rate)))
+  if (rate <= 0)
     errors.push(exportFrameError("clock.rate", rate, "a positive finite rate"));
-  else if (
-    duration > 0 &&
-    Number.isFinite(duration) &&
-    offset >= 0 &&
-    Number.isFinite(offset)
-  ) {
-    if (!(end > offset && Number.isFinite(end)))
+  else if (duration > 0 && offset >= 0) {
+    // Guard own source-clock arithmetic (`offset + rate * duration`) against overflow.
+    if (end <= offset || end === Infinity)
       errors.push(exportFrameError("clock", end, "a representable source interval"));
   }
   for (const [index, channel] of props.channels.entries()) {
@@ -49,8 +45,9 @@ export function prepareExportClip(
       path === "weights")
     )
       errors.push(exportFrameError(field + ".parent", parent, "a distinct transform parent or null"));
+    // Guard own source-endpoint arithmetic (`offset + rate * duration`) against overflow.
     const output: readonly number[] = channel.timeDomain === "source" && offset >= 0 && rate > 0
-      && end >= offset && Number.isFinite(end) ? times.map((
+      && end >= offset && end < Infinity ? times.map((
         second: number,
         i: number,
       ): number => {
@@ -104,7 +101,7 @@ export function prepareExportClip(
     seen.add(key);
     let previous: number = -1;
     for (const [i, time] of channel.times.entries()) {
-      if (!(time >= 0 && time <= duration && time > previous))
+      if (time < 0 || time > duration || time <= previous)
         errors.push(exportFrameError(field + ".times[" + i + "]", time, "strictly increasing output seconds within the clip"));
       previous = time;
     }

@@ -32,14 +32,14 @@ export function segmentClosestPoints(
   const denom: number = aa * bb - ab * ab;
   const numer: number = at * bb - bt * ab;
   let t: number = denom === 0 ? (numer > 0 ? 1 : 0) : numer / denom;
-  if (!(t > 0)) t = 0;
+  if (t <= 0) t = 0;
   else if (t > 1) t = 1;
 
   const u: number = bb === 0 ? 0 : (t * ab - bt) / bb;
-  if (!(u > 0)) {
+  if (u <= 0) {
     y.copy(q);
     t = aa === 0 ? 0 : at / aa;
-    if (!(t > 0)) {
+    if (t <= 0) {
       x.copy(p);
       vec.subVectors(q, p);
     } else if (t >= 1) {
@@ -53,7 +53,7 @@ export function segmentClosestPoints(
   } else if (u >= 1) {
     y.copy(q).add(b);
     t = aa === 0 ? 0 : (ab + at) / aa;
-    if (!(t > 0)) {
+    if (t <= 0) {
       x.copy(p);
       vec.subVectors(y, p);
     } else if (t >= 1) {
@@ -67,7 +67,7 @@ export function segmentClosestPoints(
     }
   } else {
     y.copy(q).addScaledVector(b, u);
-    if (!(t > 0)) {
+    if (t <= 0) {
       x.copy(p);
       scratchTmp.crossVectors(scratchT, b);
       vec.crossVectors(b, scratchTmp);

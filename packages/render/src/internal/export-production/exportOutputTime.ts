@@ -13,7 +13,7 @@ export function exportOutputTime(
   if (second === end) return duration;
   const inverse: number = (second - offset) / rate;
   const candidate: number = Math.fround(inverse);
-  if (candidate === inverse || !(candidate > 0 && candidate < duration)
+  if (candidate === inverse || candidate <= 0 || candidate >= duration
     || offset + rate * candidate !== second) return inverse;
   const values: Float32Array = new Float32Array([candidate]);
   const words: Uint32Array = new Uint32Array(values.buffer);

@@ -54,8 +54,10 @@ export function computeMorphDisplacementBound(
       const weight: number = influences[t]!;
       if (weight === 0) continue;
       const radius: number = radii[t]!;
-      if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+      // Guard own squared-length / weighted-sum arithmetic overflow to Infinity.
+      if (radius === Infinity) return null;
       margin += Math.abs(weight) * radius;
+      if (margin === Infinity) return null;
     }
     return margin;
   }
@@ -73,8 +75,10 @@ export function computeMorphDisplacementBound(
     const weight: number = influences[t]!;
     if (weight === 0) continue;
     const radius: number = readStockMorphRadius(targets[t]!);
-    if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+    // Guard own squared-length / weighted-sum arithmetic overflow to Infinity.
+    if (radius === Infinity) return null;
     margin += Math.abs(weight) * radius;
+    if (margin === Infinity) return null;
   }
   return margin;
 }
@@ -97,13 +101,14 @@ function readSparseMorphRadii(layout: ISparseMorphLayout): Float64Array {
     const dy: number = entries[o + 1]!;
     const dz: number = entries[o + 2]!;
     const sq: number = dx * dx + dy * dy + dz * dz;
-    if (!Number.isFinite(sq)) maxSq[target] = Infinity;
+    // Detect own squared-norm overflow to Infinity.
+    if (sq === Infinity) maxSq[target] = Infinity;
     else if (sq > maxSq[target]!) maxSq[target] = sq;
   }
   const radii: Float64Array = new Float64Array(targetCount);
   for (let t: number = 0; t < targetCount; ++t) {
     const s: number = maxSq[t]!;
-    radii[t] = !Number.isFinite(s) ? Infinity : s > 0 ? Math.sqrt(s) : 0;
+    radii[t] = s === Infinity ? Infinity : s > 0 ? Math.sqrt(s) : 0;
   }
   SPARSE_MORPH_RADII.set(layout, { version: layout.version, radii });
   return radii;
@@ -125,7 +130,8 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       const dy: number = packed[o + 1]!;
       const dz: number = packed[o + 2]!;
       const sq: number = dx * dx + dy * dy + dz * dz;
-      if (!Number.isFinite(sq)) {
+      // Detect own squared-norm overflow to Infinity.
+      if (sq === Infinity) {
         maxSq = Infinity;
         break;
       }
@@ -137,18 +143,16 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       const dy: number = attribute.getY(v);
       const dz: number = attribute.getZ(v);
       const sq: number = dx * dx + dy * dy + dz * dz;
-      if (!Number.isFinite(sq)) {
+      // Detect own squared-norm overflow to Infinity.
+      if (sq === Infinity) {
         maxSq = Infinity;
         break;
       }
       if (sq > maxSq) maxSq = sq;
     }
   }
-  const radius: number = !Number.isFinite(maxSq)
-    ? Infinity
-    : maxSq > 0
-      ? Math.sqrt(maxSq)
-      : 0;
+  const radius: number =
+    maxSq === Infinity ? Infinity : maxSq > 0 ? Math.sqrt(maxSq) : 0;
   STOCK_MORPH_RADII.set(attribute, { version, radius });
   return radius;
 }

@@ -45,15 +45,15 @@ export function planCaptureFrames(
   props: IAutoMovieCaptureFramePlanProps,
 ): IAutoMovieResult<IAutoMovieCaptureFramePlan, IAutoMovieCaptureAdmissionError, null> {
   const { durationSeconds, fps, sampling, window } = props;
-  if (!Number.isFinite(fps) || fps <= 0)
+  if (fps <= 0)
     return refuseCaptureAdmission(
-      "clock", "subject.fps", fps, "A finite positive frame rate.",
+      "clock", "subject.fps", fps, "A positive frame rate.",
       `A capture's frame rate ${fps} is not positive`,
       "Supply the subject's frame rate.",
     );
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0)
+  if (durationSeconds <= 0)
     return refuseCaptureAdmission(
-      "clock", "subject.durationSeconds", durationSeconds, "A finite positive duration.",
+      "clock", "subject.durationSeconds", durationSeconds, "A positive duration.",
       `A capture's duration ${durationSeconds} s is not positive`,
       "Supply the duration of the source holding the captured frames.",
     );
@@ -109,9 +109,9 @@ export function planCaptureFrames(
           `A capture sampling of ${sampling.from}-${to} s does not lie within the subject's 0-${durationSeconds} s`,
           "Sample an increasing interval within the subject.",
         );
-      if (!Number.isFinite(sampling.rate) || sampling.rate <= 0)
+      if (sampling.rate <= 0)
         return refuseCaptureAdmission(
-          "clock", "request.sampling.rate", sampling.rate, "A finite positive sampling rate.",
+          "clock", "request.sampling.rate", sampling.rate, "A positive sampling rate.",
           "A capture's sampling rate must be positive",
           "Choose a positive number of samples per second.",
         );

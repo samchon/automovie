@@ -60,12 +60,10 @@ export function prepareHumanPolygonFront(
     let front: number | undefined;
     for (let o: number = 0; o < length; o += 13) {
       if (
-        !(
-          y >= packed[o]! &&
-          y <= packed[o + 1]! &&
-          z >= packed[o + 2]! &&
-          z <= packed[o + 3]!
-        )
+        y < packed[o]! ||
+        y > packed[o + 1]! ||
+        z < packed[o + 2]! ||
+        z > packed[o + 3]!
       )
         continue;
       const ay: number = packed[o + 5]! - y;

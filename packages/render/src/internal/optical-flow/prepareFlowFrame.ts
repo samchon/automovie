@@ -95,13 +95,13 @@ export function prepareFlowFrame(
           const l2: number = (cx * X + cy * Y + cw) / det;
           if (l0 < 0 || l1 < 0 || l2 < 0) continue;
           const sum: number = l0 + l1 + l2;
-          if (!(sum > 0)) continue;
+          if (sum <= 0) continue;
           const at: number = py * width + px;
           if (readable[at] === 0) continue;
           const drawn: number = depth[at]!;
           const point: number = (l0 * d0 + l1 * d1 + l2 * d2) / sum;
           if (
-            !(point > 0) ||
+            point <= 0 ||
             drawn < point * FLOW_DEPTH_RATIO ||
             point < drawn * FLOW_DEPTH_RATIO
           )

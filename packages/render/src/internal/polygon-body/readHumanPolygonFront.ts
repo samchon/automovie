@@ -4,7 +4,7 @@ import type * as THREE from "three";
  * Query the frontmost local triangle X for a face attachment at Y/Z. The
  * caller supplies the emitted indexed triangle geometry and its actual local
  * bounds. A +X ray starts behind those bounds, accepts either winding and
- * selects the greatest hit X. Nonfinite Y+Z or no hit returns undefined. The
+ * selects the greatest hit X. No hit returns undefined. The
  * query borrows the mesh and does not apply its posed placement again.
  *
  * Uses Sven Woop, Carsten Benthin, Ingo Wald (2013), "Watertight Ray/Triangle
@@ -32,13 +32,13 @@ export function readHumanPolygonFront(
     const cY: number = positions.getY(ic);
     const minY: number = aY < bY ? (aY < cY ? aY : cY) : bY < cY ? bY : cY;
     const maxY: number = aY > bY ? (aY > cY ? aY : cY) : bY > cY ? bY : cY;
-    if (!(y >= minY && y <= maxY)) continue;
+    if (y < minY || y > maxY) continue;
     const aZ: number = positions.getZ(ia);
     const bZ: number = positions.getZ(ib);
     const cZ: number = positions.getZ(ic);
     const minZ: number = aZ < bZ ? (aZ < cZ ? aZ : cZ) : bZ < cZ ? bZ : cZ;
     const maxZ: number = aZ > bZ ? (aZ > cZ ? aZ : cZ) : bZ > cZ ? bZ : cZ;
-    if (!(z >= minZ && z <= maxZ)) continue;
+    if (z < minZ || z > maxZ) continue;
     const ay: number = aY - y;
     const az: number = aZ - z;
     const by: number = bY - y;

@@ -40,7 +40,7 @@ export function prepareCartoonFaceDriver(
     const path: string = `$input.cues[${index}]`;
     for (const axis of ["at", "ease", "hold"] as const) {
       const seconds: number = cue[axis] ?? 0;
-      if (!(seconds >= 0)) errors.push(cartoonCueFinding({
+      if (seconds < 0) errors.push(cartoonCueFinding({
         kind: "parameter", axis, path: `${path}.${axis}`, value: seconds,
         expected: "A nonnegative time in film seconds.",
         reason: `Cartoon cue ${axis} must be nonnegative`,

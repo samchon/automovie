@@ -32,11 +32,7 @@ export function prepareExportMotion(
   if (model.origin !== "generated" || target.object.parent !== null ||
     target.afterAutoMovieFrame || target.expressionTargets?.length)
     errors.push(exportFrameError("target", model.id, "a detached generated rig without external frame hooks"));
-  if (
-    !(motion.duration > 0 &&
-    Number.isFinite(motion.duration)) ||
-    motion.keyframes.length < 2
-  )
+  if (motion.duration <= 0 || motion.keyframes.length < 2)
     errors.push(exportFrameError("motion", motion.id, "a positive admitted motion with at least two keys"));
   const knots: Set<number> = new Set();
   const before: Map<number, number> = new Map();
@@ -44,10 +40,9 @@ export function prepareExportMotion(
   let prior: IAutoMovieKeyframe | undefined;
   for (const [index, key] of motion.keyframes.entries()) {
     if (
-      !(key.time >= 0 &&
-      key.time <= motion.duration &&
-      (!prior ||
-      key.time > prior.time))
+      key.time < 0 ||
+      key.time > motion.duration ||
+      (prior !== undefined && key.time <= prior.time)
     )
       errors.push(exportFrameError("motion.keyframes[" + index + "].time", key.time, "strictly increasing key seconds"));
     if (prior?.easing === "step") before.set(key.time, prior.time);
@@ -56,7 +51,7 @@ export function prepareExportMotion(
     prior = key;
   }
   for (const time of props.times ?? []) {
-    if (!(time >= 0 && time <= motion.duration))
+    if (time < 0 || time > motion.duration)
       errors.push(exportFrameError("times", time, "a mandatory observation in this cycle"));
     knots.add(time);
   }

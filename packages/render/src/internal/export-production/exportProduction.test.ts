@@ -296,7 +296,7 @@ test("collects independent invalid hard cuts and source clocks before pinning", 
   const timeline: IAutoMoviePlaybackTimeline = props.timeline;
   timeline.entries[1]!.start = 0;
   timeline.entries[1]!.offset = -1;
-  timeline.entries[1]!.playbackRate = Infinity;
+  timeline.entries[1]!.playbackRate = 0;
   timeline.entries[2]!.played = 0.01;
   const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
     AutoMovieRenderExport.prepareProduction(props);

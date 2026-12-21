@@ -254,7 +254,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     report?.(label + " " + JSON.stringify({ beauty, normal, beautyDepth, depth, expected }));
     // Cleared depth is 1. Every card is strictly between the clip planes.
     check(label + " depth", depth.map((value: number): boolean => value < 1), expected);
-    if (depth.some((value: number, index: number): boolean => value !== beautyDepth[index] || !(value > 0 && value <= 1)))
+    if (depth.some((value: number, index: number): boolean => value !== beautyDepth[index] || value <= 0 || value > 1))
       errors.push(label + " film and beauty depth disagree or are invalid");
     if (root === card) {
       // The plane is 4 m from the orthographic camera. Binary16 spacing is
