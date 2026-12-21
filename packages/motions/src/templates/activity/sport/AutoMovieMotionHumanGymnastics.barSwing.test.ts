@@ -56,7 +56,9 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
   assert.equal(swing.props.end, "end");
   assert.equal(swing.props.holds.length, 2);
   for (const phase of phases.slice(1)) {
-    assert.deepEqual(phase.length, { type: "operation", operation: swing });
+    assert.deepEqual(phase.length, {
+      type: "operation", operation: swing, start: "bottom1", end: "bottom2",
+    });
   }
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");

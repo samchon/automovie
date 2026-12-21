@@ -88,7 +88,7 @@ test.each([F_SMALL, M_AVERAGE, M_TALL])("seat and feet meet the floor before the
   assert.ok(nclose(reader.interval.end, down + 1, 1e-9));
   const seat = reader.contacts.find((item) => item.part === "seat" && item.kind === "seat");
   assert.ok(seat?.material && seat.support.kind === "ground");
-  assert.ok(nclose(seat.start, seated, 1e-9) && nclose(seat.end, seated, 1e-9));
+  assert.ok(nclose(seat.start, seated, 1e-9) && nclose(seat.end, down, 1e-9));
   for (const foot of ["leftFoot", "rightFoot"])
     assert.ok(reader.contacts.some((item) => item.part === foot && item.kind === "pivot" &&
       item.start === 0 && nclose(item.end, seated, 1e-9)));
