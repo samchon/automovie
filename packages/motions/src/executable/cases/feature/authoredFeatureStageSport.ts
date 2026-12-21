@@ -48,6 +48,7 @@ function palmGoal(
   place: IAutoMovieMotionFrameTarget,
   normal: IAutoMovieVector3,
   fingers: IAutoMovieVector3,
+  axes: "heading" | "of" = "heading",
 ): IAutoMovieMotionHumanEffectorGoal {
   const out: 1 | -1 = side === "left" ? 1 : -1;
   return {
@@ -55,7 +56,7 @@ function palmGoal(
     target: {
       type: "proportional",
       of: place,
-      axes: "heading",
+      axes,
       facing: {
         y: { ...normal, x: out * normal.x },
         z: { ...fingers, x: out * fingers.x },
@@ -129,21 +130,18 @@ function throwSwing(
 
 function volleyDigArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] {
   const platform = (below: number): IAutoMovieMotionHumanEffectorGoal => {
-    const along: IAutoMovieVector3 = {
-      x: 0,
-      y: -Math.sin((below * Math.PI) / 180),
-      z: Math.cos((below * Math.PI) / 180),
+    const pitched: IAutoMovieMotionFrameTargetProportional = {
+      type: "proportional",
+      of: SHOULDERS,
+      axes: "heading",
+      pitch: below,
     };
     return palmGoal(
       side,
-      {
-        type: "proportional",
-        of: SHOULDERS,
-        y: armLengths(along.y),
-        z: armLengths(along.z),
-      },
+      { type: "proportional", of: pitched, z: armLengths(1) },
       { x: -1, y: 0, z: 0 },
-      along,
+      { x: 0, y: 0, z: 1 },
+      "of",
     );
   };
   return {
@@ -196,7 +194,6 @@ function volleySetArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachA
 
 function throwInArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] {
   const out: 1 | -1 = side === "left" ? 1 : -1;
-  const rise: number = (30 * Math.PI) / 180;
   const behind: IAutoMovieMotionFrameTargetProportional = {
     type: "proportional",
     of: { type: "link", link: "head" },
@@ -207,13 +204,7 @@ function throwInArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm
   };
   const release: IAutoMovieMotionFrameTarget = {
     type: "extended",
-    of: {
-      ...behind,
-      facing: {
-        z: { x: 0, y: Math.sin(rise), z: Math.cos(rise) },
-        y: { x: 0, y: Math.cos(rise), z: -Math.sin(rise) },
-      },
-    },
+    of: { ...behind, pitch: -30 },
     limb: "arm",
     side,
     share: 0.9,
@@ -457,14 +448,51 @@ export function authoredFeatureStageSport(): Pick<
     AutoMovieMotionHumanRacketStroke,
     Omit<AutoMovieMotionHumanSport.IRacketStroke, "kind" | "hand" | "implement">
   >;
-  const footLen = 0.2236;
-  const ballYaw = (-156 * Math.PI) / 180;
-  const ballDx = footLen * Math.sin(ballYaw);
-  const ballDz = footLen * Math.cos(ballYaw);
-  const startHeelX = 0.0905;
-  const startHeelZ = -0.0675;
-  const nextHeelX = startHeelX + ballDx;
-  const nextHeelZ = startHeelZ + ballDz - footLen;
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const hammerHeel: IAutoMovieMotionFrameTarget = {
+    type: "proportional",
+    of: { type: "site", site: "heelLeft" },
+    axes: "heading",
+    yaw: -65,
+  };
+  const hammerBallPivot: IAutoMovieMotionFrameTarget = {
+    type: "turn",
+    degrees: -156,
+    from: { type: "site", site: "heelLeft" },
+    to: {
+      type: "offset",
+      of: { type: "site", site: "heelLeft" },
+      axes: "world",
+      transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity },
+    },
+    of: { type: "site", site: "ballLeft" },
+  };
+  const hammerBall: IAutoMovieMotionFrameTarget = {
+    type: "proportional",
+    of: hammerBallPivot,
+    axes: "world",
+    yaw: -242,
+  };
+  const hammerNextHeel: IAutoMovieMotionFrameTarget = {
+    type: "turn",
+    degrees: -204,
+    from: hammerBallPivot,
+    to: {
+      type: "offset",
+      of: hammerBallPivot,
+      axes: "world",
+      transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity },
+    },
+    of: { type: "site", site: "heelLeft" },
+  };
+  const hammerPlant: IAutoMovieMotionFrameTarget = {
+    type: "proportional",
+    of: hammerNextHeel,
+    axes: "heading",
+    x: { shares: { hipHalfWidth: -2 } },
+    z: { shares: { footLength: 0.55 } },
+    yaw: -360,
+  };
 
   return {
     catch: { one: chestPassStage, paired: chestPassStage },
@@ -583,9 +611,9 @@ export function authoredFeatureStageSport(): Pick<
       football,
       kick: { contactSpeed: 8, follow: 0.2 },
       hammer: {
-        heel: { x: startHeelX, y: 0, z: startHeelZ },
-        ball: { x: startHeelX + ballDx, y: 0, z: startHeelZ + ballDz },
-        plant: { x: nextHeelX - 0.181, y: 0, z: nextHeelZ + 0.149 },
+        heel: hammerHeel,
+        ball: hammerBall,
+        plant: hammerPlant,
       },
       sprint: {
         line: { type: "root" },
@@ -606,7 +634,6 @@ export function authoredFeatureStageSport(): Pick<
           rearKnee: [{ bone: "rightLowerLeg" }],
           rearAnkle: [{ bone: "rightFoot" }],
         },
-        legLength: 0.9,
       },
       catcherCrouch: { throwing: "right", set: 0.6 },
       groundBall: { throwing: "right", set: 0.6, diameter: 0.074 },

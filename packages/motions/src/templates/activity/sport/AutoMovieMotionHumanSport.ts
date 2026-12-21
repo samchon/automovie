@@ -404,11 +404,9 @@ export namespace AutoMovieMotionHumanSport {
       "frontHip" | "frontKnee" | "frontAnkle" | "frontShoulder" | "rearHip" | "rearKnee" | "rearAnkle",
       IAutoMovieMotionHumanFitGoals.Landmark
     >>;
+    /** Optional starting-block prop id carrying `front` and `rear` pedal sites. */
+    on?: string;
   } & (
-    | { on: string; legLength?: never }
-    /** Greater trochanter to lateral malleolus in metres, Cavedon et al. (2019), Methods. */
-    | { on?: never; legLength: number }
-  ) & (
     | { drive?: never }
     | {
         /** Seconds after the gun to block exit, hand release and rear block exit. */
@@ -426,12 +424,13 @@ export namespace AutoMovieMotionHumanSport {
     const plate = (which: "front" | "rear"): IAutoMovieMotionFrameTarget => {
       if (props.on !== undefined) return { type: "site", entity: props.on, site: which };
       const side = which === "front" ? front : rear;
-      // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting.
+      // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting
+      // measured from the bound performer's hip-to-ankle leg length (thigh + shank).
       const behind = which === "front" ? 0.6 : 0.6 + 0.45;
       return {
         type: "proportional", of: line,
         x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
-        z: { metres: -behind * props.legLength },
+        z: { shares: { thigh: -behind, shank: -behind } },
       };
     };
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
@@ -616,13 +615,6 @@ export namespace AutoMovieMotionHumanSport {
   export function kickBall(
     props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
   ): Play {
-    const instep = props.foot === "left" ? "instepLeft" : "instepRight";
-    const pitch = 8 * Math.PI / 180;
-    const rise = 40 * Math.PI / 180;
-    // Plantarflex the instep (+8 deg toes down) while keeping its lateral axis
-    // aligned with the kicker's heading (+X) and lifting 95 mm at windup so the
-    // hip does not twist, unloaded ankle dorsiflexion stays <= 20 deg, and
-    // every sole socket clears the floor without toe skate on recovery.
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
@@ -634,28 +626,10 @@ export namespace AutoMovieMotionHumanSport {
       names: { strokeEnd: "relax" },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
     }, {
-      start: "start", windupTime: "strokeStart",
-      windup: {
-        target: {
-          type: "proportional", of: { type: "site", site: instep },
-          axes: "heading", y: { metres: 0.12 }, z: { metres: 0.06 },
-        },
-      },
-      bend: {
-        type: "pole",
-        target: {
-          type: "proportional", of: { type: "site", site: instep },
-          axes: "heading", y: { shares: { hipHeight: 0.5 } }, z: { metres: 1 },
-        },
-      },
-      limb: props.foot === "left" ? "leftLeg" : "rightLeg",
+      start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
       speed: props.contactSpeed, follow: props.follow,
-      through: { x: 0, y: -Math.sin(pitch + rise), z: Math.cos(pitch + rise) },
       ...(props.follow > 0 && { braking: "rational" as const }),
-    }, undefined, {
-      y: { x: 0, y: -Math.cos(pitch), z: -Math.sin(pitch) },
-      z: { x: 0, y: -Math.sin(pitch), z: Math.cos(pitch) },
     });
   }
 
@@ -1041,7 +1015,7 @@ export namespace AutoMovieMotionHumanSport {
   function racketStroke(props: IRacketStroke): Play {
     const { hand: side, implement, marks, manner } = props;
     const effector: IAutoMovieMotionHumanEffector = implement === undefined
-      ? { type: "hand", side, surface: "grip" }
+      ? { type: "hand", side, surface: "palm" }
       : { type: "held", prop: implement, site: "face" };
     const times = ["ready", "strokeStart", "stroke", "strokeEnd"] as const;
     return {
@@ -1049,10 +1023,7 @@ export namespace AutoMovieMotionHumanSport {
       law: {
         type: "human", timing: { type: "input" },
         base: { type: "input", operation: "support", name: "steps" },
-        parts: [
-          { type: "input", operation: "reachArm", name: "swing", over: ["base"] },
-          ...(implement === undefined ? [{ type: "inputs" as const, name: "grip", over: ["base"] }] : []),
-        ],
+        parts: [{ type: "input", operation: "reachArm", name: "swing", over: ["base"] }],
         policy: { decisive: "stroke", family: props.kind },
       },
       binding: {
@@ -1061,17 +1032,16 @@ export namespace AutoMovieMotionHumanSport {
           steps: Base.support<string>(props.stance),
           swing: Reach.arm<string>({
             side, back: "end",
+            ...(implement === undefined ? { shape: "fist" } : {}),
             stages: times.map((start) => ({
               type: "goal", start, ...(start === "strokeEnd" ? { end: "relax" } : { end: start }),
-              goal: { effector, target: marks[start], align: "frame", track: "live" },
+              goal: {
+                effector, target: marks[start], align: "frame", track: "live",
+                ...(implement === undefined ? { freedom: { type: "slab" as const, normal: { x: 0, y: 1, z: 0 } } } : {}),
+              },
             })),
           }),
         },
-        ...(implement === undefined ? {
-          groups: {
-            grip: [{ type: "handShape", props: { side, shape: "fist", start: "start", end: "end" } }],
-          },
-        } : {}),
       },
     };
   }
@@ -1131,7 +1101,7 @@ export namespace AutoMovieMotionHumanSport {
           type: "goal", start: "pass", end: effector.type === "held" ? "pass" : "back",
           goal: {
             effector, target, align: receiving ? "frame" : "contact", track: "live",
-            ...(receiving ? {} : { delay: props.delay ?? 0 }),
+            ...(props.delay === undefined ? {} : { delay: props.delay }),
           },
         }],
       }),

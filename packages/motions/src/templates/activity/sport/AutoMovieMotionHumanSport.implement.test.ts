@@ -91,7 +91,7 @@ test("a throw-in without a flight time uses the recorded release angle and two p
   assert.deepEqual(launch.props.sides, ["left", "right"]);
 });
 
-test("a mimed racket stroke separates fist handShape into its own group outside multi-stage reachArm", () => {
+test("a mimed racket stroke keeps fist handShape directly on multi-stage reachArm", () => {
   const play = Sport.racket({
     kind: "squashDrive",
     hand: "right",
@@ -111,9 +111,7 @@ test("a mimed racket stroke separates fist handShape into its own group outside 
   });
   const swing = play.binding?.operands?.swing;
   assert.ok(swing?.type === "reachArm");
-  assert.equal(swing.props.shape, undefined);
+  assert.equal(swing.props.shape, "fist");
   assert.equal(swing.props.stages.length, 4);
-  assert.deepEqual(play.binding?.groups?.grip, [
-    { type: "handShape", props: { side: "right", shape: "fist", start: "start", end: "end" } },
-  ]);
+  assert.equal(play.binding?.groups?.grip, undefined);
 });

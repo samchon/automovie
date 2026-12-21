@@ -20,8 +20,8 @@ import { refusedCapture } from "./refusedCapture";
 import { StanceVerdicts } from "./StanceVerdicts";
 
 type Sprint = Omit<
-  Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive?: never }>,
-  "front" | "hold"
+  Extract<AutoMovieMotionHumanSport.ISprintStart, { drive?: never }>,
+  "front" | "hold" | "on"
 >;
 
 interface IAthleticsStage {

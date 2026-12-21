@@ -16,8 +16,8 @@ const start = {
   },
 } as const;
 
-test("the track setup places both feet from the measured marker distance and holds through the gun", () => {
-  const play = Sport.athletics({ ...start, legLength: 1 });
+test("the track setup places both feet from the performer's measured leg shares and holds through the gun", () => {
+  const play = Sport.athletics(start);
   const support = play.binding?.operands?.blocks;
   assert.ok(support?.type === "support");
   const [, front, rear] = support.props.contacts ?? [];
@@ -29,8 +29,8 @@ test("the track setup places both feet from the measured marker distance and hol
     "type" in rear.target &&
     rear.target.type === "proportional",
   );
-  assert.equal(front.target.z?.metres, -0.6);
-  assert.equal(rear.target.z?.metres, -1.05);
+  assert.deepEqual(front.target.z?.shares, { thigh: -0.6, shank: -0.6 });
+  assert.deepEqual(rear.target.z?.shares, { thigh: -1.05, shank: -1.05 });
   assert.deepEqual(support.props.keys?.[1]?.angles?.map(({ degrees }) => degrees), [
     { type: "exact", value: 90 },
     { type: "range", minimum: 106, maximum: 128 },

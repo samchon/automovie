@@ -365,8 +365,8 @@ const COURT_READY_BASE = {
 } as const;
 
 const SPRINT_START: Omit<
-  Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive?: never }>,
-  "hold"
+  Extract<AutoMovieMotionHumanSport.ISprintStart, { drive?: never }>,
+  "hold" | "on"
 > = {
   front: "left",
   line: { type: "root" },
@@ -384,7 +384,6 @@ const SPRINT_START: Omit<
     rearKnee: [{ bone: "rightLowerLeg" }],
     rearAnkle: [{ bone: "rightFoot" }],
   },
-  legLength: 0.9,
 };
 
 const FIST_BUMP_PARTICIPANTS = [

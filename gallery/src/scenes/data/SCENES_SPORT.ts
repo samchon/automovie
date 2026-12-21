@@ -49,8 +49,8 @@ const FLOOR_ROLL: AutoMovieMotionHumanFloor.IRoll = {
 };
 
 const SPRINT_START: Omit<
-  Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive?: never }>,
-  "hold"
+  Extract<AutoMovieMotionHumanSport.ISprintStart, { drive?: never }>,
+  "hold" | "on"
 > = {
   front: "left",
   line: { type: "root" },
@@ -68,7 +68,6 @@ const SPRINT_START: Omit<
     rearKnee: [{ bone: "rightLowerLeg" }],
     rearAnkle: [{ bone: "rightFoot" }],
   },
-  legLength: 0.9,
 };
 
 const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {

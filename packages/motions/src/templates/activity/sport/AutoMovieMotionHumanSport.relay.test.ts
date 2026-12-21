@@ -26,7 +26,7 @@ test("the relay schedules both reaches backward from the same film second", () =
   assert.ok(fist?.type === "goal" && palm?.type === "goal");
   assert.deepEqual(fist.goal.target, { type: "site", entity: "b", site: "palmLeft" });
   assert.equal(fist.goal.align, "contact");
-  assert.equal(fist.goal.delay, 0);
+  assert.equal(fist.goal.delay, undefined);
   assert.equal(palm.goal.align, "frame");
   assert.equal(palm.goal.delay, undefined);
   assert.ok(palm.goal.target.type === "proportional");

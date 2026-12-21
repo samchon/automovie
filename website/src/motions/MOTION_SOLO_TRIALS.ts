@@ -27,7 +27,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("athletics", {
     front: "left",
     line: soloOrigin,
-    legLength: 0.9,
     frontStep: 0.5,
     rearStep: 0.5,
     raise: 0.6,

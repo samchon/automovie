@@ -689,6 +689,7 @@ function palm(side: AutoMovieHumanSide, key: IAutoMovieVector3, ball: string, he
   return {
     effector: { type: "hand", side },
     target: held ? { type: "proportional", of: pose, y: { radii: { [ball]: -1 } } } : pose,
+    freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
     track: "live",
   };
 }

@@ -118,7 +118,6 @@ const DEFAULT_START: AutoMovieMotionHumanSport.ISprintStart = {
     type: "world",
     transform: { position: { x: -6.2, y: 0, z: 0 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } },
   },
-  legLength: 0.9,
   frontStep: 0.4,
   rearStep: 0.4,
   raise: 0.5,
