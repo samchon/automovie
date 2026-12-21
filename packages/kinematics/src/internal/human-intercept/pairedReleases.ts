@@ -44,7 +44,7 @@ export function pairedReleases(
     if (!rig || !rotation || !sphere || attitude || !time || props.swing || props.from ||
         props.start !== undefined || !props.sides.includes("left") || !props.sides.includes("right") ||
         tracks.length !== 2 || !a || !b || a[1]?.start !== time || b[1]?.start !== time ||
-        !a[0] || a[0].start !== b[0]?.start || !(row.entry < a[0].start && a[0].start < time) ||
+        !a[0] || a[0].start !== b[0]?.start || row.entry >= a[0].start || a[0].start >= time ||
         !a.slice(0, 2).every((stage, i) => stage.start === stage.end && stage.start === b[i]?.end))
       return motionFailure("motion.intercept", "service", prop, "two measured palm marks before a direct release",
         "The paired handover needs a settled catch and both palm paths through the stroke.");
@@ -70,8 +70,8 @@ export function pairedReleases(
         const tangent = { x: 0, y: 0, z: 1 };
         // Nanometre-scale roundoff in the fitted frames is admissible.
         // A real gap or a change of grip requires a new registration.
-        if (!(V.distance(centre, fromPalm) <= 1e-8) || (prior &&
-          !(V.distance(Q.rotateVector(prior.rotation, tangent), Q.rotateVector(palm.rotation, tangent)) <= 1e-8)))
+        if (V.distance(centre, fromPalm) > 1e-8 || (prior &&
+          V.distance(Q.rotateVector(prior.rotation, tangent), Q.rotateVector(palm.rotation, tangent)) > 1e-8))
           return motionFailure("motion.intercept", "reach", prop, "opposed palms tangent to the ball",
             "The two fitted palms do not register the same sphere.");
       }

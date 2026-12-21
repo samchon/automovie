@@ -78,7 +78,7 @@ export function prepareLinkedWalk(
     if (!travel || holds.length !== 1 || first.kind !== "bear" || first.effector.type !== "forearm" ||
         (first.on.entity !== undefined && first.on.entity !== partner) || first.on.along ||
         part.props.compliance || part.props.delay || from === undefined || until === undefined ||
-        !(row.entry < from && from < until && until < row.interval.end))
+        row.entry >= from || from >= until || until >= row.interval.end)
       return failure("service", "The drape needs an approach, a walking hold and a withdrawal.");
     const matches = actions.filter(({ row: other, parts: candidates, travel: gait }) =>
       other.performer === partner && gait && candidates.some((item) => item.type === "meetingLink" &&
@@ -89,7 +89,7 @@ export function prepareLinkedWalk(
     if (!companion || matches.length !== 1 || !link || link.props.holds.length !== 2 || consumed.has(link) ||
         companion.row.instants.find((item) => item.name === link.props.start)?.filmSecond !== from ||
         companion.row.instants.find((item) => item.name === link.props.end)?.filmSecond !== until ||
-        !(companion.row.entry < from && until < companion.row.interval.end))
+        companion.row.entry >= from || until >= companion.row.interval.end)
       return failure("timing", "The follower does not share the lead's contact window.");
     const side = first.effector.side;
     const seatSite = first.on.site;
@@ -424,11 +424,11 @@ export function prepareLinkedWalk(
                   const guRaw = gProj(V.subtract(g.pt.position, g.origin));
                   const gvRaw = gProj(Q.rotateVector(g.owner.root.rotation, up));
                   const guLen = V.length(guRaw), gvLen = V.length(gvRaw);
-                  if (!(guLen > 1e-6 && gvLen > 1e-6)) return Infinity;
+                  if (guLen <= 1e-6 || gvLen <= 1e-6) return Infinity;
                   const gu = V.scale(guRaw, 1 / guLen);
                   const gvOrth = V.subtract(gvRaw, V.scale(gu, V.dot(gvRaw, gu)));
                   const gvLen2 = V.length(gvOrth);
-                  if (!(gvLen2 > 1e-6)) return Infinity;
+                  if (gvLen2 <= 1e-6) return Infinity;
                   const gv = V.scale(gvOrth, 1 / gvLen2);
                   const gDir = V.add(V.scale(gu, Math.cos(rad)), V.scale(gv, Math.sin(rad)));
                   const gRot = Rotation.aimPlane(up, tangent, gNrm, gDir, 0);
