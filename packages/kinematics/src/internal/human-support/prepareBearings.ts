@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { poseCurve } from "../human-action/poseCurve";
 import { poseKeys } from "../human-action/poseKeys";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ITravelPose } from "../human-travel/ITravelPose";
@@ -129,6 +130,9 @@ export function prepareBearings(
   complete(sorted);
   const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, root, input.joints, selected, rest);
   if (!preferred) return fail("keys", "The preferred posture could not be bound.");
+  const preferredYaw = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.yaw, stop: k.stop })), rest);
+  const preferredPitch = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.pitch, stop: k.stop })), rest);
+  const preferredRoll = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.roll, stop: k.stop })), rest);
   const knots = new Set([...boundaries, ...authored.keys()]);
   const keys: IKey[] = [];
   const fits = new Map<Limb, NonNullable<ReturnType<typeof prepareLimbFit>>>();
@@ -430,10 +434,15 @@ export function prepareBearings(
           `(status ${evaluation.status}, support points ${targets.length}, contacts ${active.size}, material patches ${patches.size}).`, miss, "balance");
       }
     }
-    const posture = source ? { ...source.posture, joints: { ...source.posture.joints } } :
-      { ...first, joints: { ...first.joints } };
-    if (!source && turns)
-      return fail("keys", "A rotating support change needs a posture at its boundary.", name);
+    const posture = source
+      ? { ...source.posture, joints: { ...source.posture.joints } }
+      : {
+          ...first,
+          yaw: preferredYaw.at(second, false).value,
+          pitch: preferredPitch.at(second, false).value,
+          roll: preferredRoll.at(second, false).value,
+          joints: { ...first.joints },
+        };
     for (const joint of pose.joints) {
       const { bone, flexion, abduction, twist } = joint;
       if (flexion === null || abduction === null || twist === null) continue;

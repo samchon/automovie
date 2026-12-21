@@ -316,6 +316,11 @@ export function prepareStanceTrack(
       if (limit !== undefined && limit < 0) thumbs.set(part, { bone: thumb.bone, limit });
     }
   }
+  if (equilibrium) {
+    for (const bone of ["spine", "chest"] as const) {
+      if (rig.parents.has(bone) && bones[Index[bone]]) selected.add(bone);
+    }
+  }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
   let discontinuity = "";

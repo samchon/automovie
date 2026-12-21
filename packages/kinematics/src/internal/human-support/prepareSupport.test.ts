@@ -768,3 +768,32 @@ test("a wide two-foot stance lowers the pelvis onto the reach-sphere intersectio
   assert.ok(leftDist <= maxReach + 1e-9, `leftDist=${leftDist} > ${maxReach}`);
   assert.ok(rightDist <= maxReach + 1e-9, `rightDist=${rightDist} > ${maxReach}`);
 });
+
+test("a rotating support boundary inherits interpolated orientation when no explicit key is authored there", () => {
+  const body = rig();
+  const forwardLeft = { ...root, position: { x: 0.125, y: 0, z: 0.25 } };
+  const part: Part = {
+    type: "support",
+    props: {
+      balance: "free",
+      contacts: [
+        { effector: { type: "foot", side: "right" } },
+        { effector: { type: "foot", side: "left" }, end: "load", lift: 0.08 },
+        { effector: { type: "foot", side: "left" }, start: "push", end: "recover", target: { type: "world", transform: forwardLeft }, lift: 0.08 },
+        { effector: { type: "foot", side: "left" }, start: "end", target: { type: "site", site: "soleLeft" }, lift: 0.08 },
+      ],
+      keys: [
+        { time: "push", posture: { joints: {}, lift: 0, pitch: 0, roll: 0, yaw: 20 }, stop: true },
+        { time: "recover", posture: { joints: {}, lift: 0, pitch: 0, roll: 0, yaw: 20 }, stop: true },
+        { time: "end", posture: "entered", stop: true },
+      ],
+    },
+  };
+  const prepared = prepareSupport(action(part), part, body, root, [], []);
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  // At load (intermediate step boundary with no authored key), orientation interpolates smoothly toward yaw 20.
+  const atLoad = prepared.value.at(3, false);
+  const atPush = prepared.value.at(3.25, false);
+  assert.ok(Q.angle(atLoad.root.rotation, root.rotation) > 0);
+  assert.ok(Q.angle(atPush.root.rotation, Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20)) < 1e-6);
+});
