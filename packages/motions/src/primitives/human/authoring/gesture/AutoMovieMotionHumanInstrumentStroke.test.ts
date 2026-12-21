@@ -159,7 +159,10 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
     ];
     const drumModel = AutoMovieArchetypeSideDrum.create({ location, id: "drum" });
     playHumanOperand.keeps(BODIES.flatMap((name) => SIDES.flatMap((hand) => HEIGHTS.map(([label, height, low, high]): IMotionFeatureCase => {
-      const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height });
+      const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({
+        hand, stick: "stick", surface: HEAD, height,
+        raise: 0.25, fall: 0.15, rebound: 0.15, recover: 0.3,
+      });
       const face = { type: "site", prop: "stick", site: "face" } as const;
       const head = { type: "site", prop: "drum", site: "head" } as const;
       return {
@@ -190,7 +193,7 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
           phases: stroke.clock,
           declare: () => [
             AutoMovieMotionHumanCustody.prepareCarry({ prop: "stick", sides: [hand], start: "start", end: "end" }),
-            AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height }).operation,
+            stroke.operation,
           ],
         }),
         promises: [
