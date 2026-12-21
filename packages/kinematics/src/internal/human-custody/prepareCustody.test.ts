@@ -365,6 +365,34 @@ test("a second pickup ends the rest at the new closure and uses the deposited fr
   assert.ok(vclose(hand(plan, "right", 7.5).position, { x: -0.25, y: 0.5, z: 2 }, 1e-12));
 });
 
+test("a shared world path binds each station once regardless of performer order", () => {
+  const bodies = new Map(rigs);
+  bodies.set("b", rigs.get("a")!);
+  function carry(performer: string, arrival: Frame): IHumanAction {
+    const result = action("carry", 0, 8, [{ type: "custodyShare", props: {
+      prop: "box", frame: { type: "world", transform: origin },
+      holders: [
+        { subject: "a", side: "left", site: "L", start: "start" },
+        { subject: "b", side: "right", site: "R", start: "start" },
+      ],
+      path: [{ time: "start", pose: frame(0, 1, 1) }, { time: "end", pose: arrival }],
+    } }]);
+    return { ...result, row: { ...result.row, performer } };
+  }
+  const first = carry("a", frame(0, 2, 1));
+  const second = carry("b", frame(0, 2, 1));
+  const result = prepare([second, first], props, bodies);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.custody.map((hold) => hold.carrier), ["a"]);
+  assert.equal(result.value.contacts.length, 2);
+  assert.ok(vclose(hand(result.value, "left", 4).position, { x: 0.25, y: 1.5, z: 1 }));
+  assert.ok(vclose(hand(result.value, "right", 4).position, { x: -0.25, y: 1.5, z: 1 }));
+  for (const participants of [[first], [first, carry("b", frame(1, 2, 1))]]) {
+    const bad = prepare(participants, props, bodies);
+    assert.ok(!bad.success && bad.errors.some((finding) => finding.kind === "conflict"));
+  }
+});
+
 test("a shared pickup drives both grips through a lift and a slide without creating another owner", () => {
   const result = prepare([action("lift", 0, 2, [{
     type: "custodyShare", props: {

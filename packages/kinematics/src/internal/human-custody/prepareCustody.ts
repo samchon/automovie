@@ -36,6 +36,7 @@ import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
 import { prepareLaunchRelease } from "./prepareLaunchRelease";
 import { preparePlacement } from "./preparePlacement";
+import { prepareSharedCarry } from "./prepareSharedCarry";
 import { publishHold } from "./publishHold";
 import { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
@@ -60,6 +61,7 @@ export function prepareCustody(
   const contacts: Reader.IContact[] = [];
   const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
   const held = new Map<string, IHold>();
+  const shared = new Set<IHumanAction.Part>();
   const history: IHold[] = [];
   const launched = new Set<string>();
   const transfers = new Map<string, {
@@ -314,6 +316,19 @@ export function prepareCustody(
     }
     if (part.type === "custodyShare") {
       const { prop, path, holders, approach, recourse } = part.props;
+      if (shared.has(part)) return done;
+      if (holders.some((g) => g.subject !== undefined && g.subject !== performer)) {
+        if (held.has(prop) || mounted(prop) || launched.has(prop) || locations.has(prop))
+          return motionFailure("motion.custody", "conflict", prop, "an independent shared load",
+            "The shared load is already in custody.");
+        const plan = prepareSharedCarry(context, part, actions, history, custody.length, terminal);
+        if (!plan.success) return plan;
+        for (const item of plan.value.consumed) shared.add(item);
+        custody.push(plan.value.custody);
+        history.push(...plan.value.holds);
+        held.set(prop, plan.value.holds[0]!);
+        return done;
+      }
       const first = path[0];
       if (!first || holders.length < 1 || holders.length > 2 ||
           (approach === "together" && holders.length !== 2) ||
