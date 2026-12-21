@@ -201,7 +201,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming, posture: { trunk: { pitch: 12 } } });
   for (const [entry, action] of [
     [sit, sit],
-    [sit, act("shift", { by: 0.08, side: "left" })],
+    [sit, act("shift", { by: 0.08, side: "left", seatOff: 0.16, seatContact: 0.71, seconds: 0.9 })],
     [sit, act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 })],
     [slumpSit, act("crossAnkleOverKnee", {
       side: "right",
