@@ -51,7 +51,7 @@ import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
-import { repeatPoint } from "../phase-clock/repeatSeconds";
+import { repeatSeconds } from "../phase-clock/repeatSeconds";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
@@ -744,7 +744,7 @@ export function prepareComposition(
       if (from === undefined || to === undefined || !(from < to && Number.isSafeInteger(count) && count > 0))
         return motionFailure("motion.phase", "timing", count, "an ordered repeat window and positive count",
           "The first stroke has no measured cycle.", ["timing"]);
-      anchors[firstEvent!] = from + (to - from) / count * repeatPoint(stroke.type, 1);
+      anchors[firstEvent!] = from + (to - from) / count * repeatSeconds.point(stroke.type, 1);
     } else if (part.type === "handSequence") {
       let previous: number = -Infinity;
       for (const [index, key] of part.props.keys.entries()) {

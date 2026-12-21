@@ -42,11 +42,11 @@ export function repeatSeconds(
   if (!(period > 0 && Number.isFinite(period))) return "timing";
   function index(name: string | undefined, fallback: number): number | undefined {
     if (name === undefined) return fallback;
-    if (name === firstEvent) return repeatPoint(stroke.type, 1);
+    if (name === firstEvent) return repeatSeconds.point(stroke.type, 1);
     if (!events || !name.startsWith(events)) return;
     const n = Number(name.slice(events.length));
     if (!Number.isSafeInteger(n) || n < 1 || n > count || name !== events + n) return;
-    return repeatPoint(stroke.type, n);
+    return repeatSeconds.point(stroke.type, n);
   }
   const first = index(start, 0);
   const last = index(end, count);
@@ -54,7 +54,9 @@ export function repeatSeconds(
   return (last - first) * period;
 }
 
-/** In cycle units, pivots land at the end and returning strokes turn halfway. */
-export function repeatPoint(stroke: IAutoMovieMotionHumanRepeat.IStroke["type"], cycle: number): number {
-  return stroke === "pivot" ? cycle : cycle - 0.5;
+export namespace repeatSeconds {
+  /** In cycle units, pivots land at the end and returning strokes turn halfway. */
+  export function point(stroke: IAutoMovieMotionHumanRepeat.IStroke["type"], cycle: number): number {
+    return stroke === "pivot" ? cycle : cycle - 0.5;
+  }
 }
