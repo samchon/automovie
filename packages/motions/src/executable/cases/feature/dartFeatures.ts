@@ -58,6 +58,7 @@ export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCas
             deliver: 0.15,
             follow: 0.2,
             recover: 0.6,
+            tolerance: 0,
             ready: { rightUpperArm: [60, 0, 0], rightLowerArm: [100, 0, 0] },
             released: { rightUpperArm: [60, 0, 0], rightLowerArm: [30, 0, 0] },
             followed: { rightUpperArm: [50, 0, 0], rightLowerArm: [10, 0, 0] },
@@ -167,6 +168,7 @@ function board(): IAutoMovieMotionPerformance.IProp {
       position: { x: 0, y: 1.73, z: 2.37 },
       rotation: IDENTITY,
     },
+    fixed: true,
     points: {},
     subject: {
       type: "supplied-model", id: "board", location,

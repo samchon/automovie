@@ -56,7 +56,7 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
   );
   const radius: number = ballSpec.radius;
   const teeDensity = stage.teeDensity ?? 600;
-  const followSeconds = stage.driveFollowSeconds ?? 0.45;
+  const followSeconds = stage.driveFollowSeconds ?? 0.1;
   return hit({
     name: "sport-golf-drive",
     body: "m-average",

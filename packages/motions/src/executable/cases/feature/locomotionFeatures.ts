@@ -127,7 +127,7 @@ export function locomotionFeatures(cane?: {
         { type: "order", instants: ["resume", "arrive"] },
         {
           type: "meet",
-          a: { type: "joint", bone: "hips" },
+          a: { type: "root" },
           b: { type: "world", point: HALFWAY },
           during: { type: "at", instants: ["resume"] },
           on: "floor",
@@ -198,11 +198,11 @@ function stands(
   };
 }
 
-/** The hips stand over a world point, on the floor, at an event. */
+/** The root stands over a world point, on the floor, at an event. */
 function meetsAt(point: IAutoMovieVector3, event: string): IMotionFeaturePromise {
   return {
     type: "meet",
-    a: { type: "joint", bone: "hips" },
+    a: { type: "root" },
     b: { type: "world", point },
     during: { type: "at", instants: [event] },
     on: "floor",

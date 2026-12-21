@@ -579,6 +579,7 @@ function ledge(): IAutoMovieMotionPerformance.IProp {
       position: { x: 0, y: 0.5, z: 0.4 },
       rotation: IDENTITY,
     },
+    fixed: true,
     points: {
       top: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
     },

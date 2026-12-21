@@ -255,6 +255,7 @@ export namespace ballStrikeCases {
         id: "pickUp", location,
         ...AutoMovieMotionHumanHandling.pickUp({
           prop: "racket", hand: "right", handle: "grip", lift: 0.11,
+          reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35,
           use: { tip: "sweetSpot", line: "oblique" },
         }),
       }).play({

@@ -309,7 +309,7 @@ export namespace AutoMovieMotionHumanReaction {
       type: "freeHand", side,
       operation: AutoMovieMotionHumanReach.arm({
         side, shape: "fist", back: "end",
-        stages: [{ type: "goal", goal, start: "stroke", end: "relax" }],
+        stages: [{ type: "goal", goal, start: "stroke", end: "stroke" }],
       }),
     };
   }

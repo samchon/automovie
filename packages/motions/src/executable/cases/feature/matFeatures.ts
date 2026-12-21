@@ -281,6 +281,7 @@ function bench(input: IMatStage["bench"], edge: number, yaw: number): IAutoMovie
       id: SUBJECT,
       location: settings.location,
       subject: model, frame,
+      fixed: true,
     });
   } finally {
     compiler.close();

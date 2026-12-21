@@ -50,6 +50,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
               ball: THROW_CASE_BALL.id,
               target: { type: "world", transform: { position: mark, rotation: AutoMovieGeometryQuaternion.identity() } },
               side: "right",
+              tolerance: 0,
             }),
           });
         },
@@ -139,7 +140,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
           ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "delivery" }, ball: THROW_CASE_BALL.id, intercept: 1, give: input }),
         });
       },
-      promises: [{ type: "refuse", axis: "partner", value: "delivery" }],
+      promises: [{ type: "refuse", axis: "against", value: "delivery" }],
     },
   ];
 }
@@ -167,6 +168,7 @@ function aimed(style: "overarm" | "windmill", stage: IStaging): IMotionFeatureCa
           aim: {
             type: "angle", elevation: input.angle,
             target: { type: "world", transform: { position: MARK, rotation: AutoMovieGeometryQuaternion.identity() } },
+            tolerance: 0,
           },
           side: "right",
           prop: THROW_CASE_BALL.id,

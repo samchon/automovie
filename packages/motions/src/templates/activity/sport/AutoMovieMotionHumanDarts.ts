@@ -36,6 +36,8 @@ export namespace AutoMovieMotionHumanDarts {
     follow: number;
     /** Seconds from the follow-through back to the entry arm. */
     recover: number;
+    /** Optional admitted target radius in metres. */
+    tolerance?: number;
     /** The arm's joint angles drawn back. */
     ready: IAutoMovieMotionHumanPosture["joints"];
     /** The arm's joint angles at the release. */
@@ -87,7 +89,12 @@ export namespace AutoMovieMotionHumanDarts {
             }),
             AutoMovieMotionHumanCustody.prepareLaunch({
               prop: p.dart, sides: [p.side], time: "release",
-              aim: { type: "target", target: p.board, duration: p.flight },
+              aim: {
+                type: "target",
+                target: p.board,
+                duration: p.flight,
+                ...(p.tolerance === undefined ? {} : { tolerance: p.tolerance }),
+              },
             }),
             AutoMovieMotionHumanHand.shape({
               side: p.side, shape: "flat", start: "release", end: "relax",

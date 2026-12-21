@@ -50,7 +50,7 @@ export function rideFeatures(input?: {
           bindings: [{
             type: "movement", name: "path",
             value: {
-              type: "entity", model: reference, start: 0,
+              type: "entity", model: reference,
               course: {
                 type: "trajectory",
                 trajectory: {

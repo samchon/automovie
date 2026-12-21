@@ -457,7 +457,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
       promises: [
         {
           type: "meet",
-          a: { type: "joint", bone: "hips" },
+          a: { type: "root" },
           b: { type: "world", point: AHEAD },
           during: { type: "at", instants: ["arrive"] },
           on: "floor",

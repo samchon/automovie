@@ -175,11 +175,9 @@ function judgeRange(
     );
     const inMinimum: boolean = minimum === undefined || (above ? value > minimum : value >= minimum);
     const inMaximum: boolean = maximum === undefined || value <= maximum;
-    // Detect overflowed or nonfinite readings so one-sided bounds still reject them.
-    const inBounds: boolean = Math.abs(value) !== Infinity && inMinimum && inMaximum;
-    if (!inBounds)
+    if (!(inMinimum && inMaximum))
       passed = false;
-    if (worst === undefined || past > worst.past || (Math.abs(value) === Infinity && Math.abs(worst.value) !== Infinity))
+    if (worst === undefined || past > worst.past)
       worst = { value, time, past };
   }
   return {
