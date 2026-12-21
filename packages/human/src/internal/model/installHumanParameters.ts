@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanInput,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -17,7 +18,7 @@ import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
 
-type IParameters = Parameters<typeof humanParameterRig>[0];
+type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
 type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
 
 interface IBody {
@@ -45,7 +46,7 @@ export function installHumanParameters(
     execute: (_context, key) => humanBoneObservations(key.input.rows, key.input.posture),
   });
   const generate = registry.register<
-    IParameters, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
+    humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
     IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.parameterRig", keying: "content",
@@ -65,7 +66,21 @@ export function installHumanParameters(
           ["bones", posture], "one registration per posture", "Both absolute and relative landmarks were supplied.")] };
       return stations(context, { type: "content", input: { posture, rows } });
     },
-    generate: (context, parameters) => generate(context, { type: "content", input: parameters }),
+    generate(context, parameters) {
+      // Omit unread ear surface details from the parameter-rig key so edits to
+      // ear geometry never invalidate the skeleton, bind and body observations.
+      const { earPair: _earPair, ...rigHead } = parameters.head;
+      return generate(context, {
+        type: "content",
+        input: {
+          body: parameters.body,
+          head: rigHead,
+          ...(parameters.extremities === undefined
+            ? {}
+            : { extremities: parameters.extremities }),
+        },
+      });
+    },
     admit(context, member) {
       const parameters = member.child("parameters");
       if (!parameters?.child("body") || !parameters.child("head"))

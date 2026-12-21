@@ -29,25 +29,37 @@ export function prepareHumanTongueLiningQuery(
   },
   deferRefit: boolean = false,
 ): IHumanTongueLiningQuery {
-  let topology: IOpenSheetTopology | undefined =
-    topologyCache === undefined
-      ? undefined
-      : openSheetTopologyCache.get(topologyCache.key);
-  if (
-    topology === undefined ||
-    (topologyCache !== undefined &&
-      (topology.restPositionsRef !== topologyCache.restPositions ||
-        topology.restPositionsLength !== topologyCache.restPositions.length ||
-        topology.indicesRef !== indices ||
-        topology.indicesLength !== indices.length))
-  ) {
-    topology = buildOpenSheetTopology(
-      topologyCache === undefined ? restPositions : topologyCache.restPositions,
+  const topology: IOpenSheetTopology = buildOpenSheetTopology(
+    topologyCache === undefined ? restPositions : topologyCache.restPositions,
+    indices,
+  );
+  return instantiateOpenSheetQuery(topology, restPositions, deferRefit);
+}
+
+export namespace prepareHumanTongueLiningQuery {
+  /**
+   * Prepare a caller-owned immutable open-sheet topology factory so posed
+   * queries share the welded topology and static preorder BVH with independent
+   * refitted coordinate buffers and zero module-level caches.
+   */
+  export function factory(
+    restPositions: ArrayLike<number>,
+    indices: ArrayLike<number>,
+  ): (positions: ArrayLike<number>) => IHumanTongueLiningQuery {
+    const topology: IOpenSheetTopology = buildOpenSheetTopology(
+      restPositions,
       indices,
     );
-    if (topologyCache !== undefined)
-      openSheetTopologyCache.set(topologyCache.key, topology);
+    return (positions: ArrayLike<number>): IHumanTongueLiningQuery =>
+      instantiateOpenSheetQuery(topology, positions, false);
   }
+}
+
+function instantiateOpenSheetQuery(
+  topology: IOpenSheetTopology,
+  restPositions: ArrayLike<number>,
+  deferRefit: boolean,
+): IHumanTongueLiningQuery {
   const {
     vertexCount,
     triCount,
@@ -750,7 +762,8 @@ export function prepareHumanTongueLiningQuery(
 
     if (!hasBest) return Infinity;
     const distance: number = Math.sqrt(bestDist2);
-    if (!Number.isFinite(distance))
+    // Detects arithmetic overflow in the squared surface distance.
+    if (distance === Infinity)
       throw new Error("Signed mesh query arithmetic must remain finite.");
     if (distance > maxDistance) return Infinity;
 
@@ -806,8 +819,6 @@ interface IOpenSheetTopology {
   readonly nodeStart: Int32Array;
   readonly nodeCount: Int32Array;
 }
-
-const openSheetTopologyCache: WeakMap<object, IOpenSheetTopology> = new WeakMap();
 
 function buildOpenSheetTopology(
   restPositions: ArrayLike<number>,

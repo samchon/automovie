@@ -10,6 +10,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
+import { humanTrunkFeaturesBaseSurface } from "../trunk-features/humanTrunkFeaturesBaseSurface";
 import { humanTrunkFeaturesBreasts } from "../trunk-features/humanTrunkFeaturesBreasts";
 import { humanTrunkFeaturesButtocks } from "../trunk-features/humanTrunkFeaturesButtocks";
 import { humanTrunkFeaturesScapulae } from "../trunk-features/humanTrunkFeaturesScapulae";
@@ -90,6 +91,7 @@ export function humanTrunkClosureTapes(
     // for every trial, adding displacements in their original order.
     const col: IAutoMovieHumanTrunkColumn.IColumn = humanTrunkKeysColumn(ctx, st);
     const sites: IAutoMovieHumanTrunkFeatures.ISites = humanTrunkKeysSites(ctx, st, col);
+    const base = humanTrunkFeaturesBaseSurface(col);
     const back: IAutoMovieLoftRelief[] = blades(col, sites);
     const section: IAutoMovieHumanTrunkSection = col.at(h.bust);
     const controls: number[] = humanTrunkRingControls(section);
@@ -104,7 +106,7 @@ export function humanTrunkClosureTapes(
           const front: IAutoMovieLoftRelief[] = humanTrunkClosureOptional(
             "trunk.breast",
             (): IAutoMovieLoftRelief[] =>
-              humanTrunkFeaturesBreasts(col, { ...sites, projection }, undefined, controls),
+              humanTrunkFeaturesBreasts(col, { ...sites, projection }, undefined, controls, base),
           );
           return girth([...front, ...back]) - inputs.chest;
         },

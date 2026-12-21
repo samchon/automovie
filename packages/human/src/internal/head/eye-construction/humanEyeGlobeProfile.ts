@@ -37,15 +37,6 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  * single-specimen empirical seating adjustments (`Own` / `ESTIMATE`) rather
  * than a full anatomical exophthalmometry and orbital-soft-tissue seating law.
  */
-interface ICachedEyeGlobeProfile {
-  readonly sections: readonly IHumanEyeGlobeSection[];
-  readonly cornealApexMm: number;
-  readonly chamberDatumMm: number;
-}
-
-const EYE_GLOBE_PROFILE_CACHE_LIMIT: number = 32;
-const eyeGlobeProfileCache: Map<string, ICachedEyeGlobeProfile> = new Map();
-
 export function humanEyeGlobeProfile(
   params: IHumanEyeGlobeParams,
 ): {
@@ -56,31 +47,14 @@ export function humanEyeGlobeProfile(
   const dims: IAutoMovieHumanEyeGlobe.IDimensions = humanEyeGlobeDimensions;
   const maxLimbalWidthMm: number =
     2 * Math.min(dims.limbusRadius, dims.radial - dims.limbusRadius);
-  if (!(params.globeDiameterMm > 0 && Number.isFinite(params.globeDiameterMm)))
+  if (params.globeDiameterMm <= 0)
     throw new Error("eye globe profile requires positive globeDiameterMm");
-  if (!(params.capBlendMm > 0 && Number.isFinite(params.capBlendMm)))
+  if (params.capBlendMm <= 0)
     throw new Error("eye globe profile requires positive capBlendMm");
-  if (!(params.limbalWidthMm > 0 && params.limbalWidthMm < maxLimbalWidthMm))
+  if (params.limbalWidthMm <= 0 || params.limbalWidthMm >= maxLimbalWidthMm)
     throw new Error(
       "eye globe profile requires limbalWidthMm strictly inside the cornea-sclera span",
     );
-  const cacheKey: string = eyeGlobeProfileCacheKey(params);
-  const cached: ICachedEyeGlobeProfile | undefined =
-    eyeGlobeProfileCache.get(cacheKey);
-  if (cached !== undefined) {
-    return {
-      sections: cached.sections.slice(),
-      cornealApexMm: cached.cornealApexMm,
-      chamberDatumMm: cached.chamberDatumMm,
-    };
-  }
-  if (
-    !Number.isFinite(params.apexRecessionMm) ||
-    !Number.isFinite(params.equatorRecessionMm) ||
-    !Number.isFinite(params.posteriorRecessionMm) ||
-    !Number.isFinite(params.visibleCapAdvanceMm)
-  )
-    throw new Error("eye globe profile requires finite seating distances");
   const globe: IAutoMovieHumanEyeGlobe.IDerived = humanEyeGlobeDerive();
   const globeScale: number = params.globeDiameterMm / (2 * dims.radial);
   const anterior: (radius: number) => number = globeAnterior(
@@ -146,10 +120,10 @@ export function humanEyeGlobeProfile(
   // would fold the meridian even if the two poles were still ordered.
   let previous: number = -Infinity;
   for (const section of sections) {
-    if (!(Number.isFinite(section.station) && section.station > previous))
+    // Detects arithmetic overflow or meridian reversal in computed eye stations.
+    if (Math.abs(section.station) === Infinity || section.station <= previous)
       throw new Error("eye globe profile requires increasing finite stations");
     previous = section.station;
-    // The array belongs to its caller. Its scalar rows can be shared safely.
     Object.freeze(section);
   }
   const apexDepthMm: number = globe.apex * globeScale - params.apexRecessionMm;
@@ -158,26 +132,7 @@ export function humanEyeGlobeProfile(
     params.visibleCapAdvanceMm * visibleCap(apexDepthMm / params.capBlendMm);
   const chamberDatumMm: number =
     cornealApexMm - dims.anteriorChamberDepth * globeScale;
-  if (eyeGlobeProfileCache.size >= EYE_GLOBE_PROFILE_CACHE_LIMIT)
-    eyeGlobeProfileCache.clear();
-  eyeGlobeProfileCache.set(cacheKey, {
-    sections: sections.slice(),
-    cornealApexMm,
-    chamberDatumMm,
-  });
   return { sections, cornealApexMm, chamberDatumMm };
-}
-
-function eyeGlobeProfileCacheKey(params: IHumanEyeGlobeParams): string {
-  return [
-    params.globeDiameterMm,
-    params.limbalWidthMm,
-    params.apexRecessionMm,
-    params.equatorRecessionMm,
-    params.posteriorRecessionMm,
-    params.visibleCapAdvanceMm,
-    params.capBlendMm,
-  ].join("|");
 }
 
 function globeAnterior(

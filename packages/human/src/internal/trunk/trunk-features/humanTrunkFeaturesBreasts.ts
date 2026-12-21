@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkFeature,
   IAutoMovieHumanTrunkFeatures,
+  IAutoMovieHumanTrunkReliefNet,
   IAutoMovieHumanTrunkSection,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
@@ -25,6 +26,7 @@ export function humanTrunkFeaturesBreasts(
   sites: IAutoMovieHumanTrunkFeatures.ISites,
   onSeat?: (z: number) => void,
   wall?: readonly number[],
+  base?: IAutoMovieHumanTrunkReliefNet.IBase,
 ): IAutoMovieLoftRelief[] {
   const s: IAutoMovieHumanTrunkSection = col.at(sites.bust);
   const controls: readonly number[] = wall ?? humanTrunkRingControls(s);
@@ -36,7 +38,7 @@ export function humanTrunkFeaturesBreasts(
   );
   const reliefs: IAutoMovieLoftRelief[] = humanBreastReliefCreate({
     dome,
-    base: humanTrunkFeaturesBaseSurface(col),
+    base: base ?? humanTrunkFeaturesBaseSurface(col),
     phaseOf: (z: number): number =>
       humanTrunkFeaturesPhaseAt(
         controls,

@@ -1,14 +1,14 @@
-import type {
-  IAutoMovieHumanSeamKnot,
-  IAutoMovieHumanTrunkAssembly,
-} from "@automovie/interface";
+import type { IAutoMovieHumanTrunkAssembly } from "@automovie/interface";
 
-import { humanSeamKnotAssemble } from "../../seam/seam-knot/humanSeamKnotAssemble";
+import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
+import { humanSeamKnotControls } from "../../seam/seam-knot/humanSeamKnotControls";
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
-import { humanTrunkQuadrantReflect } from "../trunk-quadrant/humanTrunkQuadrantReflect";
 
 /**
  * The ring's controls, `[x_0 .. x_255, z_0 .. z_255]`.
+ *
+ * Uses bilateral symmetry across `z = 0`: evaluates the left half (`0..N/2`)
+ * directly and mirrors each interior knot `k` to `N - k` as `[x, -z]`.
  *
  * @param guides The left side's guides in rising knot order, midline to midline.
  * @param sectors The left side's sectors: sector j lies between guide j and guide j + 1.
@@ -23,54 +23,44 @@ export function humanTrunkAssemblyControls(
     throw new Error(
       `A ring of ${n} left guides needs ${n - 1} sectors, not ${sectors.length}`,
     );
+  const count: number = HUMAN_TRUNK_QUADRANT_ORDER;
+  const h: number = (2 * Math.PI) / count;
+  const h2Over6: number = (h * h) / 6;
+  const out: number[] = new Array<number>(2 * count);
 
-  const all: IAutoMovieHumanSeamKnot.IGuide[] = [];
-  const between: IAutoMovieHumanSeamKnot.ISector[] = [];
+  for (let j: number = 0; j < n; ++j) {
+    const g: IAutoMovieHumanTrunkAssembly.IGuide = guides[j]!;
+    const [p, d1, d2] = humanSeamAdopt(g.jet, g.speed, 0);
+    const [before, at, after] = humanSeamKnotControls([p, d1, d2], h);
+    const prev: number = (g.knot - 1 + count) % count;
+    const next: number = (g.knot + 1) % count;
+    out[prev] = before[0]!;
+    out[count + prev] = before[1]!;
+    out[g.knot] = at[0]!;
+    out[count + g.knot] = at[1]!;
+    out[next] = after[0]!;
+    out[count + next] = after[1]!;
 
-  // The left side, front midline to back midline.
-  guides.forEach(
-    (g: IAutoMovieHumanTrunkAssembly.IGuide, j: number): void => {
-      all.push({ knot: g.knot, jet: g.jet, speed: g.speed });
-      if (j < n - 1)
-        between.push({ name: `left sector ${j}`, jet: sectors[j]! });
-    },
-  );
-
-  // The right side runs back to front: the last left sector mirrored, then
-  // each interior guide mirrored followed by the next left sector mirrored.
-  between.push({
-    name: `right sector ${n - 2}`,
-    jet: mirror(sectors[n - 2]!),
-  });
-  for (let j: number = n - 2; j >= 1; j--) {
-    all.push({
-      knot: HUMAN_TRUNK_QUADRANT_ORDER - guides[j]!.knot,
-      jet: humanTrunkQuadrantReflect(guides[j]!.jet),
-      speed: guides[j]!.speed,
-    });
-    between.push({
-      name: `right sector ${j - 1}`,
-      jet: mirror(sectors[j - 1]!),
-    });
+    if (j < n - 1) {
+      const nextGuide: IAutoMovieHumanTrunkAssembly.IGuide = guides[j + 1]!;
+      const spans: number = (nextGuide.knot - g.knot + count) % count || count;
+      if (spans < 4)
+        throw new Error(`Sector left sector ${j} has ${spans} spans; a sector needs four`);
+      const sector: IAutoMovieHumanTrunkAssembly.Sector = sectors[j]!;
+      for (let i: number = 2; i <= spans - 2; ++i) {
+        const k: number = g.knot + i;
+        const [q, , q2] = sector((2 * Math.PI * k) / count);
+        out[k] = q[0]! - h2Over6 * q2[0]!;
+        out[count + k] = q[1]! - h2Over6 * q2[1]!;
+      }
+    }
   }
-  return humanSeamKnotAssemble(HUMAN_TRUNK_QUADRANT_ORDER, all, between);
-}
-
-/**
- * A left sector as the right side's: evaluated at `2 pi - t` and mirrored.
- * Parameter left: The left sector.
- * Returns: The right sector.
- */
-function mirror(
-  left: IAutoMovieHumanTrunkAssembly.Sector,
-): IAutoMovieHumanTrunkAssembly.Sector {
-  return (t: number): [number[], number[], number[]] => {
-    const [p, d1, d2]: [number[], number[], number[]] = left(2 * Math.PI - t);
-
-    return [
-      [p[0]!, -p[1]!],
-      [-d1[0]!, d1[1]!],
-      [d2[0]!, -d2[1]!],
-    ];
-  };
+  // Reflect interior left knots (1 .. N/2 - 1) to the right side (N - k).
+  const half: number = count >> 1;
+  for (let k: number = 1; k < half; ++k) {
+    const mirrorK: number = count - k;
+    out[mirrorK] = out[k]!;
+    out[count + mirrorK] = -out[count + k]!;
+  }
+  return out;
 }

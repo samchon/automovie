@@ -18,7 +18,7 @@ export function storeHumanSkinCorrectives(
     correctives;
   const template: IHumanBodyCorrectiveTemplate =
     readHumanBodyCorrectiveTemplate();
-  if (network !== template.network)
+  if (!sameCorrectiveNetwork(network, template.network))
     throw new Error("A stored skin needs the package's corrective network.");
   if (corners.length !== 3 * moved.length || shares.length !== corners.length)
     throw new Error("Prepared skin correctives do not match the body.");
@@ -60,4 +60,36 @@ export function storeHumanSkinCorrectives(
     triangles,
     cornerShares,
   };
+}
+
+function sameArray(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function sameSparse(
+  a: IAutoMovieMeshSkinCorrectives.INetwork["hidden"],
+  b: IAutoMovieMeshSkinCorrectives.INetwork["hidden"],
+): boolean {
+  return (
+    sameArray(a.starts, b.starts) &&
+    sameArray(a.columns, b.columns) &&
+    sameArray(a.values, b.values)
+  );
+}
+
+function sameCorrectiveNetwork(
+  a: IAutoMovieMeshSkinCorrectives.INetwork,
+  b: IAutoMovieMeshSkinCorrectives.INetwork,
+): boolean {
+  if (a === b) return true;
+  return (
+    a.vertices === b.vertices &&
+    sameSparse(a.hidden, b.hidden) &&
+    sameSparse(a.output, b.output) &&
+    sameSparse(a.blend, b.blend)
+  );
 }
