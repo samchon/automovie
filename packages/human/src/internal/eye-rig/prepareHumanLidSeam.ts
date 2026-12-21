@@ -8,12 +8,11 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * Bind the two posterior edges to one blink curve.
  *
  * mGear a7dd1292, facial_rigger/eye_rigger.py, midTarget. Both lids
- * approach a shared intermediate arc. The helpers' common turn places it
- * in the eye. Here the input arcs have unequal sampling. Match normalized
- * arc lengths, blend the paired elevations by blink height, average the
- * paired clearances and spread the pairs along the angular interval
- * between canthi. Extra vertices
- * retain their share of the chord between consecutive pairs.
+ * approach a shared intermediate arc. Match normalized arc lengths,
+ * average paired clearances and spread the pairs between the canthi.
+ * A shelf follows the direction of the canthal chord. An isolated
+ * margin blends elevations by blink height. Extra vertices retain
+ * their share of the chord between consecutive pairs.
  *
  * @param margins Upper then lower posterior path, from one canthus to the other.
  * @param points Eye-centred surface samples, updated with angular changes.
