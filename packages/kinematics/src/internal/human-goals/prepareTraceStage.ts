@@ -16,6 +16,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
+import { shaftOpening } from "../human-held-reach/shaftOpening";
 import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
@@ -225,19 +226,32 @@ export function prepareTraceStage(
     "a finite start angle or a unique nearest point", "The circle has no defined start.", [row.action, side]);
   // The offset describes the working point and orientation in the path
   // frame. Bind it once at the centre. Only the path frame turns the radii.
-  const offset = setup?.goal.offset;
+  let clearance: ReturnType<typeof shaftOpening>;
+  if (path.opening) {
+    const { entity } = path.opening;
+    if (effector.type !== "held" || setup?.goal.offset || !entity || !context.declarations.get(entity)?.fixed ||
+        context.props.drives?.has(entity)) return unsupported();
+    const rim = goalFrame(context, path.opening, instant, owner);
+    if (!rim.success) return rim;
+    clearance = shaftOpening(context.props, effector, path.opening, center.value, rim.value, radius);
+    if (!clearance) return motionFailure("motion.reach", "range", path.opening.site,
+      "a measured shaft and parallel opening with room for the entire circle",
+      "The shaft cannot be certified clear of the opening.", [row.action, side, stage.start]);
+  }
+  const offset = clearance?.offset ?? setup?.goal.offset;
   const normal = offset && effector.type === "held" && effector.axis && !effector.axis.edge &&
     Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0
     ? Q.rotateVector(center.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
   const bound = prepareHandStage(context, meetings, row, side, {
     type: "goal", start: stage.start, end: stage.end, ...(contact ? { touch: true } : {}),
-    goal: { ...setup?.goal, effector, align, target: { type: "world", transform: center.value } },
+    goal: { ...setup?.goal, effector, align, offset, target: { type: "world", transform: center.value } },
   }, start, end, departure, previous, pointing, undefined, normal);
   if (!bound.success) return bound;
   const wrist = bound.value.fixed;
   if (!wrist) return unsupported();
   const x = Q.rotateVector(center.value.rotation, { x: radius, y: 0, z: 0 });
   const z = Q.rotateVector(center.value.rotation, { x: 0, y: 0, z: radius });
+
   const cycles = count * turns;
   // A rigid translation leaves the grasp and its orientation invariant.
   // Reduce modulo one turn before evaluating either trigonometric function.
@@ -249,5 +263,10 @@ export function prepareTraceStage(
       rotation: wrist.rotation,
     } };
   };
-  return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at } };
+  const edge = V.addScaled(V.addScaled(wrist.position, x, Math.cos(angle)), z, Math.sin(angle));
+  const passage = clearance && previous ? {
+    edge: { position: edge, rotation: wrist.rotation },
+    above: { position: V.add(edge, clearance.rise), rotation: wrist.rotation },
+  } : undefined;
+  return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at, passage } };
 }

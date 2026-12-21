@@ -16,6 +16,7 @@ import type {
 
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { surfaceSpin } from "../human-held-reach/surfaceSpin";
+import { shaftOpening } from "../human-held-reach/shaftOpening";
 import { propMaterial } from "../human-held-reach/propMaterial";
 import { admitStationary } from "../human-action/admitStationary";
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -651,13 +652,20 @@ export function prepareCustody(
                       // the trace binding does, in the prop's own coordinates.
                       const local = propMaterial(effector, props.sites.get(prop), []);
                       if (local.success && local.value) {
-                        const offset = first.goal.offset;
+                        const path = second?.type === "stroke" && second.stroke.type === "trace" ? second.stroke.path : undefined;
+                        let offset = first.goal.offset;
+                        if (path?.type === "circle" && path.opening && typeof path.radius === "number") {
+                          const rim = context.resolve(path.opening, origin, prop, actor, t);
+                          if (!rim.success) continue;
+                          offset = shaftOpening(props, effector, path.opening, resolved.value, rim.value, path.radius)?.offset;
+                          if (!offset) continue;
+                        }
                         const via = second?.type === "stroke" && second.stroke.type === "trace" &&
                           second.stroke.path.type === "circle" && offset &&
                           Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0
                           ? Q.rotateVector(resolved.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
                         const carried = Rigid.prepareCompose(actor.root)(carrying.pose);
-                        out.push({ time: t, pose: prepareAxisWrist(local.value, carried, via)(placed) });
+                        out.push({ time: t, pose: prepareAxisWrist(local.value, carried, via)(offset ? Rigid.prepareCompose(resolved.value)(offset) : placed) });
                         continue;
                       }
                     }
