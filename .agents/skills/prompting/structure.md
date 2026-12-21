@@ -2,15 +2,15 @@
 
 ## Rule ownership
 
-Give each section one purpose and each rule one owner. Resolve overlap and conflicts at the owner.
+Give each section one purpose. Give each rule one owner, the page for the work it governs. Resolve overlap and conflicts at the owner.
 
 Fix the application when an existing rule covers the failure. Fix the owner and its inbound links when a rule is missing or conflicts.
 
-Record a lesson from a production or campaign at the owner of the rule it adds or changes. Keep no separate list of lessons.
+Place a lesson from a production or campaign at the owner of the rule it adds or changes. Keep no separate list of lessons.
 
 When shortening instructions, keep every rule. Delete a sentence only after its rule lives at its owner or in an executable check.
 
-Content the reader already has from the code, a linked page or general knowledge is not a rule. Neither is a repeat of a rule outside its owner or an entry file. Delete such content without moving it first.
+A repeat of a rule outside its owner is not a rule. Delete it, and content that [omission](documentation.md#omission) excludes, without moving it first.
 
 ## Entry files
 
@@ -20,7 +20,7 @@ Put a rule that holds only inside one folder, such as a package, in that folder'
 
 Open a folder's `AGENTS.md` with a brief definition of its module: what it is, what it owns and what belongs elsewhere. Follow it with the points to note when working there, the rules and pitfalls the code cannot show.
 
-An `AGENTS.md` may briefly restate an essential rule its readers need before following a link. Link to the rule owner for the full guidance.
+Link an `AGENTS.md` rule to its owner instead of restating it. A command, path or file name that holds only in the folder is not a restatement.
 
 Keep rules for agents out of READMEs, which introduce the project to people. Cite a README only for the commands it documents.
 
@@ -52,4 +52,4 @@ A folder's `AGENTS.md` links to the skills it applies. A skill never links to a 
 
 ## Shared skills
 
-Share only rules valid for every receiving project. Name tools, owners and records by role. Leave project decisions and paths to project skills and model-specific settings to the task.
+Share only rules valid for every receiving project. Name tools, owners and records by role. A page whose closing note forbids editing its text keeps the tool and runtime names it uses. Leave project decisions and paths to project skills and model-specific settings to the task.

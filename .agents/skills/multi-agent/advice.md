@@ -8,6 +8,6 @@ Compare the recommendations against the original case. If evidence conflicts, as
 
 ## Adviser
 
-Choose how to investigate the whole problem independently. Your method, evidence and conclusions may overlap with those of other advisers.
+Choose how to investigate the whole problem independently.
 
 Send the supervisor your recommendation, evidence and main uncertainty before reading the other reports.

@@ -1,6 +1,6 @@
 # Conventions
 
-These conventions apply to `packages/`, and every public SDK follows them without exception. Moved, split and renamed code meets them too: remove each construct they forbid in the same change.
+The [TypeScript configuration](#typescript-configuration) and [tooling](#tooling) rules apply to the whole repository. The other conventions apply to `packages/` and every public SDK. Moved, split and renamed code meets them too: remove each construct they forbid in the same change.
 
 ## Package runtime
 
@@ -8,7 +8,7 @@ Keep direct WebAssembly dependencies out of package runtimes. Transitive depende
 
 ## Names
 
-Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, unless the package's `AGENTS.md` sets another prefix.
+Prefix top-level public names with `AutoMovie` and the owning package's name as a singular PascalCase noun, such as `AutoMovieMotion` for `motions` and `AutoMovieArchetype` for `archetypes`, unless the package's `AGENTS.md` sets another prefix.
 
 Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`. Prefix a union whose members are all object types with `I` too; a string-literal union keeps its plain name.
 
@@ -47,21 +47,24 @@ Write a string-literal union plainly, never derived from a tuple.
 
 ## Legacy forms
 
-Keep no legacy, deprecated or compatibility form, since AutoMovie has never been released. Replace an old form and migrate its readers in the same change.
+Keep no legacy, deprecated or compatibility form. Replace an old form and migrate its readers in the same change.
 
 ## Inputs
 
-Trust SDK callers' declared types and shapes. Never repeat shape checks in declarations, consumers or internal calls. Narrow unions and select integer-specific calculations when the algorithm distinguishes integers. Decode external bytes and text by their grammar.
+Trust SDK callers' declared types and shapes. Never repeat shape checks in declarations, consumers or internal calls. Narrow unions and select integer-specific calculations when the algorithm distinguishes integers. Decode external bytes, text and numbers by their grammar.
 
-Enforce domain conditions that types leave open on inputs, decoded values and computed results as soon as the required data exists. Preserve documented sentinels such as infinite search bounds.
+Check only the domain conditions that the algorithm needs and the types cannot express, as soon as the required data exists. Accept an infinite input as a limit value and preserve documented sentinels, such as infinite search bounds.
 
-- Establish required numerical bounds once at the owning operation. For finite coordinates, intervals and error limits, prove the computed result excludes infinities and `NaN`, including after rounding and overflow. Use a range that excludes them or `Number.isFinite` when the derivation alone cannot prove this. Rejecting only `error > limit` admits `NaN`. Check external numbers against their format when decoding.
-- Check converted components for overflow before publishing, including glTF `FLOAT` values. Include rounding in the error budget.
-- Reject non-finite JSON numbers or use the documented encoding. Use `Number.isNaN` when the encoding distinguishes `NaN` from infinities.
+- Establish required numerical bounds once at the owning operation by derivation, including rounding.
+- Never test a value for `NaN` or finiteness, at an external boundary included. Use no `Number.isFinite`, `isFinite`, `Number.isNaN` or `isNaN`, and no negated range test such as `!(x > 0)`.
+- Write each acceptance as a plain test that must hold, such as `error <= limit`, so an overflowed result fails it.
+- Where the operation's own arithmetic can overflow, test the result with `x === Infinity`, `Math.abs(x) === Infinity` or `overflowsBinary64`, with a one-line comment that it detects the operation's own overflow. Test each operation before opposite infinities can meet.
+- Test a converted component for the conversion's own overflow before publishing it, such as a glTF `FLOAT` value that rounds to `Infinity`. Include rounding in the error budget.
+- Write an infinite value to JSON only through the format's documented encoding, since JSON has no infinity.
 
 ## Algorithms
 
-Follow [compiler ownership](../project/SKILL.md#compiler-ownership). Search for an existing operation before writing a helper. Choose its method under the root `optimization` skill.
+Follow [compiler ownership](../project/SKILL.md#compiler-ownership). Search for an existing operation before writing a helper. Choose its method under [optimization](../optimization/SKILL.md).
 
 Use the owning compiler service's documented tolerance and iteration budget. Preserve units and error bounds when moving a numerical operation. Keep a case-specific measurement local to the case.
 
@@ -90,14 +93,18 @@ Follow the [writing rules](../prompting/documentation.md), including [numeric bo
 | String syntax | `@format` or `@pattern` |
 | Array size or uniqueness | `@items`, `@minItems`, `@maxItems`, `@uniqueItems` |
 
-Use `@type uint32` only for an unsigned 32-bit integer. A nonnegative count alone establishes no upper limit. Enforce the [domain conditions](#inputs) in the operation that owns them.
+Use `@type uint32` only for an unsigned 32-bit integer. Enforce the [domain conditions](#inputs) in the operation that owns them.
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
 Private declarations take the same form.
 
+## TypeScript configuration
+
+Set `"types": ["*"]` in every tsconfig. The scaffold's production and workspace configs add `vite/client`. `website/` is exempt and keeps its own TypeScript version.
+
 ## Tooling
 
-Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Run shell commands only in PowerShell. Keep repository scripts in TypeScript, including bulk edits. Ephemeral in-memory Node or TypeScript diagnostics may be run for profiling and CI artifact comparison without writing files to disk.
+Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Run shell commands only in PowerShell. Keep repository scripts in TypeScript, including bulk edits. Ephemeral in-memory Node or TypeScript harnesses may run for profiling, judging a change on HEAD, bisecting and CI artifact comparison. Feed each through standard input and write no file.
 
 The only native script exceptions are [inspect_blender.py](../../../test/src/e2e/export/inspect_blender.py) and [inspect_godot.gd](../../../test/src/e2e/export/inspect_godot.gd). Use the importer's own API only where TypeScript cannot observe the imported state directly. Limit each probe to loading the test asset, exercising it in memory and reporting JSON observations on standard output. The [TypeScript scenario](../../../test/src/e2e/export/test_e2e_export_native.ts) owns fixtures, direct invocation without a shell, comparisons, assertions and cleanup.

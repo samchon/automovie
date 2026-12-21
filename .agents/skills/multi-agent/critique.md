@@ -4,7 +4,7 @@
 
 Start after implementation and only at the user's request. Choose reviewers independent of the authors. Give them the revision, scope, acceptance criteria and check results.
 
-Group confirmed findings by cause and return them to their owners for repair. Repeat the review after repairs with the same reviewers unless they lose independence. Report the [outcome](../review/SKILL.md#overall-self-review) to the user.
+Return confirmed findings to their owners for repair under the [workflow](../development/workflow.md#rounds). Repeat the review after repairs with the same reviewers unless they lose independence. Report the [outcome](../review/SKILL.md#overall-self-review) to the user.
 
 ## Reviewer
 

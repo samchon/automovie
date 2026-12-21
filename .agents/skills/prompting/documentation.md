@@ -16,12 +16,6 @@ Verify claims, names and references against their sources. Distinguish facts fro
 
 State only the conditions, exceptions and checks that change what the reader does. Give a reason only when it changes how the reader applies the rule. Rewrite wording that permits conflicting readings.
 
-### Numeric bounds in JSDoc
-
-After a blank line in the field's JSDoc, put each fixed numeric bound on its own line. Use `@minimum` and `@maximum` for inclusive endpoints or `@exclusiveMinimum` and `@exclusiveMaximum` for exclusive ones. Follow each tag with its value. Omit unbounded endpoints.
-
-Keep units, finiteness, sentinel meanings and relationships between fields in prose. Omit duplicate interval notation. Verify each endpoint against the contract and its consumers. An example, default or measured range alone establishes no bound.
-
 ## Wording
 
 Delete every word whose removal leaves the meaning and grammar intact. Use the shortest wording that keeps the meaning, such as "some" for "a number of".
@@ -53,7 +47,7 @@ Keep each list item, table row and Markdown paragraph on one source line.
 
 Use prose when the reader needs the reasoning behind a conclusion or the relationships between points.
 
-Lead each paragraph with its point. Start a new paragraph whenever the topic changes. Saving a line break has no value.
+Lead each paragraph with its point. Start a new paragraph whenever the topic changes.
 
 ### Lists
 
@@ -64,3 +58,9 @@ Use a sublist to show a hierarchy or separate conditions under an item.
 ### Tables
 
 Use a table when the reader needs to compare the same details across items. Put an explanation that does not fit its cell in prose after the table.
+
+### Numeric bounds in JSDoc
+
+After a blank line in the field's JSDoc, put each fixed numeric bound on its own line. Use `@minimum` and `@maximum` for inclusive endpoints or `@exclusiveMinimum` and `@exclusiveMaximum` for exclusive ones. Follow each tag with its value. Omit unbounded endpoints.
+
+Keep units, finiteness, sentinel meanings and relationships between fields in prose. Omit duplicate interval notation. Verify each endpoint against the contract and its consumers. A type, example, default or measured range alone establishes no bound.

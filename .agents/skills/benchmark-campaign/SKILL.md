@@ -23,14 +23,14 @@ On a fresh checkout or after a scaffold change, refresh the workspace from the A
 pnpm automovie create examples --workspace --name automovie-examples --force
 ```
 
-To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. The examples wrapper also edits the member's `tsconfig.json` on `add`.
+To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. This command bypasses the examples wrapper and leaves the member's `tsconfig.json` unchanged.
 
 ```powershell
 & ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
   ../packages/cli/src/bin.ts add $member --force
 ```
 
-Verify that the [refresh](../project/SKILL.md#what-a-production-owns) preserved existing SDK links and production files. Compare each selected member with the [starter manifest](../../../packages/cli/scaffold/production/package.json). Report migrations outside the commission's authority before running affected cases.
+Check that the member's `tsconfig.json` extends the workspace's `tsconfig.sdk.json`. Verify that the [refresh](../project/SKILL.md#what-a-production-owns) preserved existing SDK links and production files. Compare each selected member with the [starter manifest](../../../packages/cli/scaffold/production/package.json). Report migrations outside the commission's authority before running affected cases.
 
 - Match the `automovie` catalog links for the host, exchange and each SDK dependency to this checkout and its manifest name.
 - Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate obsolete imports, callers and dependencies to the installed public SDK for each [owning package](../project/SKILL.md#packages). Check the promised behavior through the production.
@@ -45,20 +45,19 @@ To add a production, follow the workspace README.
 - Start one [director](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory.
 - Films under one brief share that director.
 - Send it the commission, user decisions and subagent requirements.
-- Use a runtime that can dispatch the required subagents.
-- Write no log or result file; read each run's events from the console.
+- Read each run's events from the console. Record run facts only in the production's run record.
 
-Use the commission's configured agent runtime, model, effort and tool permissions, with workspace write access, subagent dispatch and structured console event output enabled. Keep runtime and model settings in run configuration rather than inside skills. Record the session ID from the runtime's startup event.
+Use the commission's configured agent runtime, model, effort and tool permissions, with workspace write access, subagent dispatch and structured console event output enabled.
 
 ## Monitoring and resumption
 
-Record the session ID and observed runtime settings in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer by resuming the same session ID under the same workspace and tool rules. Monitor the run through handoff.
+Record the session ID from the runtime's startup event and the observed runtime settings in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer by resuming the same session ID under the same workspace and tool rules. Monitor the run through handoff.
 
 ## Findings and improvements
 
 Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
 
-Record each lesson at the [owner](../prompting/structure.md#rule-ownership) of the rule it changes.
+Take each lesson to the rule it changes under [prompting](../prompting/SKILL.md).
 
 ### Blocking defects
 
@@ -67,7 +66,7 @@ Record each lesson at the [owner](../prompting/structure.md#rule-ownership) of t
 3. Trace the cause to the scaffold or [owning package](../project/SKILL.md#packages).
    - For a broken viewer or capture, first [restore the instrument](../visual-debugging/capture.md#restoring-the-instrument).
 4. Repair the product and verify it through the failing production entry point.
-5. With an authorized patch release, [merge](../pull-request/SKILL.md) and publish the fix.
+5. When authorized, [merge](../pull-request/SKILL.md#merging) the fix. Leave its release to the maintainer.
 6. Repeat [scaffold wiring](#scaffold-wiring) if shipped files changed.
 7. Update and reinstall examples' dependencies; restart any running viewer.
 8. Verify which commands and dependency revisions examples uses.

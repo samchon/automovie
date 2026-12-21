@@ -20,7 +20,7 @@ Finish when:
 
 ## Discovery
 
-1. Run a complete round over the declared scope under the [review rules](../review/SKILL.md#review-rules).
+1. Run a complete round over the declared scope under the [review rules](../review/SKILL.md#review-rules), for inspection only. Leave repairs to the pull request phase.
    - Include real workflows and related issues and pull requests.
    - Check behavior against the documented API and its callers even where tests pass.
 2. Check each finding's owner, history and duplicates.
@@ -31,7 +31,7 @@ The last round freezes the accepted set. A target-branch change restarts discove
 
 ## Issues
 
-With publication authority, publish each accepted issue under the [body](../pull-request/SKILL.md#body) rules, written so a fresh agent can start from it alone:
+With publication authority, publish each accepted issue under the [published text](../pull-request/SKILL.md#published-text) rules, written so a fresh agent can start from it alone:
 
 - the problem, its reproduction and root cause;
 - the affected behavior and cases;
@@ -41,9 +41,9 @@ With publication authority, publish each accepted issue under the [body](../pull
 
 ## Pull request
 
-1. Branch from the baseline and push an empty commit.
-2. Open a draft pull request listing every cycle issue without closing keywords.
-3. Implement every issue in dependency order, with its tests.
+1. Branch from the baseline.
+2. Implement every issue in dependency order, with its tests.
+3. With the first pushed commit, open a draft pull request whose body lists every cycle issue without closing keywords.
 4. After each pushed commit, run an [individual self-review](../review/SKILL.md#individual-self-review).
 5. On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
 6. Fix every failed check, pre-existing ones too, and repeat on the new head.
@@ -53,25 +53,25 @@ With publication authority, publish each accepted issue under the [body](../pull
 
 Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
 
-Close each verified issue before merge under [closing issues](../pull-request/SKILL.md#closing-issues), and reopen it if its fix is reverted or regresses. For an issue that must stay open until merge, end its resolving commit with `Close #n: <title>`, remove the line when reverting, and confirm in `git log origin/master..HEAD` before merging that its fix remains.
+Close and reopen issues under [closing issues](../pull-request/SKILL.md#closing-issues).
 
 ## Handoff
 
 When the user ends a campaign, hand off unfinished work and its checks as they stand:
 
-1. Relay the end order to every subagent; each commits its changes, then stops.
-2. Publish one handoff issue that holds everything a fresh session needs.
+1. Relay the end order to every subagent. Each commits its changes, then sends its [final report](../multi-agent/worker.md#final-report) and stops.
+2. Publish one handoff issue with the general overview under the [published text](../pull-request/SKILL.md#published-text) rules. Keep everything else a fresh session needs in the user's gitignored working record.
 3. Comment on each open issue with its progress and the handoff.
-4. Close only issues whose acceptance criteria are met.
-5. State met and unmet criteria in the PR body; merge as the user directs.
+4. State met and unmet criteria in the pull request body. Merge as the user directs.
 
 The handoff issue holds:
 
-- the user's standing rules;
 - where the code, tools and tests are;
 - the baseline results;
 - each open item, in order, with:
   - its verified cause and the measurements that ruled out others;
   - the code it involves;
   - the next action;
-- every finding a successor needs, written in the issue itself.
+- each finding's public summary.
+
+The gitignored working record holds the user's standing rules and verbatim orders, the roster with each agent's assignment and thread ID, and every finding a successor needs in full.

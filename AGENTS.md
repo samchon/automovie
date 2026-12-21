@@ -4,31 +4,26 @@
 
 ## Principles
 
-Before starting work, read every applicable [skill](#skills).
-
 Work from evidence and fix by cause.
 
 - Research uncertainties that affect the task.
-  - Ask the user if evidence leaves the answer unclear or sources conflict.
-- Finish each run, review or inspection before fixing findings by cause.
-- Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
-- Run focused unit tests locally. Use [CI](.agents/skills/development/testing/running.md#ci) for full suites, host scenarios and installed SDK checks.
+  - When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
+- Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
+- Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/SKILL.md#type-checking).
+- [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
-Follow [compiler ownership](.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value. Simple arithmetic on authored parameters is allowed. The compiler owns physical calculations, algorithms and reuse. Compute each needed value once at the first stage with its inputs. Prefer closed forms and simulate last. [Optimization](.agents/skills/optimization/SKILL.md)
+Follow [compiler ownership](.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value. Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md).
 
 Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
-- Ship one pull request per topic.
-- Write no scratch, log or temporary file.
-- Type-check locally only with the [single test ttsc watch](.agents/skills/development/testing/SKILL.md#type-checking). Follow the separate website instructions there and report uncovered files.
+- Ship one pull request per topic, or one per cycle in an [issue campaign](.agents/skills/issue-campaign/SKILL.md).
+- Write no scratch, log or temporary file in the checkout. The test ttsc watch's `type.watch.log`, the test runner's own output folders and the user's gitignored working record are the exceptions.
 
-Carry the work to completion.
+Carry the work to completion under the [workflow](.agents/skills/development/workflow.md#no-waiting).
 
-- Fix a broken viewer at its owner first. Reconnect and verify the consumer.
-- Give progress updates with the next tool call.
-- Finish unless a protected target or a pending user decision blocks progress.
-- Get the user's approval for destructive or outward-facing actions.
+- Give the user progress updates with the next tool call.
+- Get the user's authorization for destructive or outward-facing actions.
 
 ## Attitude
 
@@ -44,19 +39,19 @@ Stay honest.
 
 - Name the commit and check run behind each completion claim.
 - Report an unverified result as unverified.
-- Never deviate from a user order or skill on your own judgment. Change a prescribed method only after a completed round disproves it, and report the contrary result.
+- Never deviate from a user order or skill on your own judgment. Change a [prescribed method](.agents/skills/development/workflow.md#prescribed-methods) only after a completed round disproves it, and report the contrary result.
 - Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
-Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
+Every author and reviewer inspects the work firsthand and rejects every defect or unnatural detail, however small.
 
 ## Skills
 
-You must read each applicable `SKILL.md` and only the pages it directs you to for this task. When the scope changes, read any newly applicable skills before continuing.
+Read skills as [skill structure](.agents/skills/prompting/structure.md#portals-and-resources) directs, before starting work and again when the scope changes.
 
 | Skill | Use when |
 | --- | --- |
-| [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs, assets, materials or lighting |
+| [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs or assets |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
@@ -64,9 +59,9 @@ You must read each applicable `SKILL.md` and only the pages it directs you to fo
 | [optimization](.agents/skills/optimization/SKILL.md) | Design or change a calculation, or reduce its cost |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, ownership or commands, or design, review or consume declarations |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
-| [pull-request](.agents/skills/pull-request/SKILL.md) | Push, open, update or merge an authorized PR |
+| [pull-request](.agents/skills/pull-request/SKILL.md) | Commit or push work, or open, update or merge an authorized PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
-| [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions |
+| [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions, including root skill pages the scaffold copies |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures or change a viewer or capture |
 
 ## Workspace members
@@ -77,7 +72,7 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | --- | --- |
 | [archetypes](packages/archetypes/AGENTS.md) | Design or verify model, garment and environment declarations, including sites and physical inputs |
 | [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
-| [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or caching |
+| [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or stores |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
 | [evidence](packages/evidence/AGENTS.md) | Change the optional integration for existing review data |
 | [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |

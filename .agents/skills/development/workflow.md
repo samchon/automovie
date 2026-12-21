@@ -4,20 +4,20 @@ Run each mission in three steps. Finish each step over the whole scope before st
 
 1. Research the whole scope, including the uses and collisions of each export.
 2. Develop the whole scope, changing each export with its readers.
-3. Verify the whole scope in one round.
+3. Verify the whole scope in each round.
 
-## Why one pass
-
-Only researching, developing and testing the whole scope as one process exposes the shared causes and side effects behind individual issues.
-
-Fixing issues one at a time leaves those causes in place. Fixing A then breaks B, fixing B breaks C, and fixing C breaks A again. A one-off patch per symptom, a monkey patch, hides its cause the same way.
+One pass over the whole scope exposes the shared causes and side effects that fixing issues one at a time, or patching each symptom, leaves in place.
 
 ## Rounds
 
-A round is one finished type check with the tests, renders and logs. Collect all its findings before fixing any.
+A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any.
 
 Group the findings by cause as [repair](repair.md#before-editing) describes. Investigate and fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
 
+## Prescribed methods
+
+Implement a prescribed method first and verify the whole affected scope under its original conditions in one round. Never bypass it before that round. If the round disproves the method, change only the disproved premise. Record the contrary result and its rationale, then verify the whole affected scope again under the same conditions.
+
 ## No waiting
 
-Never stop or wait before the mission is complete. While a test, background job, type check or another subagent's result is pending, develop, review or research.
+Never stop or wait before the mission is complete, unless a protected target or a pending user decision blocks every remaining task. While a test, background job, type check, user decision, viewing or another subagent's result is pending, develop, review or research.

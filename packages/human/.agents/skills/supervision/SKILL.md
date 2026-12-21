@@ -9,23 +9,23 @@ When supervising or auditing `packages/human`, apply these checks alongside the 
 
 ## Audit checks
 
-At each audit, check these invariants on the actual diff, tests and captures:
+At each audit of a `packages/human` change, check these invariants on the actual diff, tests and captures:
 
 - Parameterization and specimen isolation
-  - Realistic human generation logic embeds no F1-specific or single-specimen constants; specimen numbers live only in injectable parameter presets and provenance comments. [Parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas)
-  - `test/` and `packages/*/src/**/*.test.ts` contain no F1-specific constants, fixtures, presets, logic or references; unit tests verify only universal geometric, mathematical or anatomical invariants. [Automated tests](../verification/SKILL.md#automated-tests)
+  - Generation logic holds no single-specimen constant. [Parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas)
+  - Committed tests keep F1 out. [Automated tests](../verification/SKILL.md#automated-tests)
 - Formula soundness and maturity
   - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than ad-hoc specimen offsets.
-  - Check the [basis and maturity](../research/SKILL.md#formula-maturity) of each coefficient. Reject any provisional value that enters a general law.
+  - Check that each coefficient has its measurement record under [formula maturity](../research/SKILL.md#formula-maturity).
 - Geometry ownership and structure
-  - Trace every joint and frame used in fitting, motion and skin binding to the shared skeleton. Fix joins, seams and folds at the owning source curve, frame map or shared geometry operator.
-  - Connection edits remain isolated from wider regional parameterization under [changing a connection](../construction/SKILL.md#changing-a-connection), and no superseded trial path or dead fallback stays in scope.
+  - Trace every joint and frame used in fitting, motion and skin binding to the shared skeleton. Check that joins, seams and folds were corrected at their owner under [connections](../construction/connections.md).
+  - Connection edits remain isolated from wider regional parameterization under [changing a connection](../construction/SKILL.md#changing-a-connection), and trials were removed under [removing failed trials](../research/SKILL.md#removing-failed-trials).
 - Visual verification and neighbours
-  - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
+  - Open the owner's matched captures of the checked revision yourself and verify every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
   - Check topology diagnostics, clearances and whole-figure consistency for unintended side effects.
 - Cost and packaging
-  - Verify compiler preparation lifetimes and [work per sample](../../../../../.agents/skills/optimization/work.md#stage). Stop and [profile](../verification/SKILL.md#profile-skin-preparation) any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
-  - Verify `src/index.ts` exports and `package.json` `files` exclude `src/executable`, `src/internal/test` and `.agents`, and confirm no local reference assets or capture images enter commits.
+  - Verify compiler preparation lifetimes and [work per sample](../../../../../.agents/skills/optimization/work.md#stage). Return any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget to its owner to stop and [profile](../verification/SKILL.md#profile-skin-preparation).
+  - Confirm that the change keeps the package's exports, published files and local assets as its code rules require.
 
 ## Correcting by cause
 
@@ -35,4 +35,4 @@ If an edit triggers a new admission refusal or pushes a defect into a neighbouri
 
 ## Delivery verification
 
-Before accepting a pushed `packages/human` checkpoint, confirm affected unit suites pass, exact-head type checks (`pnpm test:types:watch` or CI `build` and `test-build`) succeed, and matched captures on that exact revision pass visual inspection for both changed regions and their neighbours. Verify exact-head CI before changing [pull request](../../../../../.agents/skills/pull-request/SKILL.md) readiness.
+Before accepting a pushed `packages/human` revision, confirm affected unit suites pass, every [CI workflow](../../../../../.agents/skills/development/testing/running.md#ci) the change affects passes on that exact revision, and matched captures on that exact revision pass visual inspection for both changed regions and their neighbours.

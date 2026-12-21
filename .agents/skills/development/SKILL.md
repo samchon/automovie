@@ -5,7 +5,7 @@ description: Changes and validates AutoMovie code, tests, workflows and package 
 
 # Development
 
-Document behavior at its owner. Keep checklist declarations and proof annotations out of code, tests and documentation. Report actual check results and reproduction steps with the change.
+Document behavior at its owner. Keep checklist declarations and proof annotations out of code, tests and documentation.
 
 | Read | For |
 | --- | --- |
