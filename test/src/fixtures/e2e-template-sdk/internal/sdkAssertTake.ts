@@ -105,9 +105,14 @@ export function sdkAssertTake(
   for (const check of report.value) {
     const verdict: IAutoMovieCompilerMotion.ICheck["verdict"] = check.verdict;
     assert.deepEqual(check.findings, [], JSON.stringify(check.condition));
-    assert.ok(
-      verdict.type === "proof" || verdict.type === "sampled",
-      JSON.stringify(check),
-    );
+    if (verdict.type !== "proof" && verdict.type !== "sampled") {
+      // A dense cast can have millions of per-pair witnesses. Report a
+      // representative witness of the failing kind and retain the counts.
+      const witness = check.evidence.find((item) => item.verdict.type === verdict.type);
+      assert.fail(JSON.stringify({
+        label, condition: check.condition, interval: check.interval, verdict,
+        samples: check.samples.length, evidence: check.evidence.length, witness,
+      }));
+    }
   }
 }
