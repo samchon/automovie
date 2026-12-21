@@ -69,6 +69,7 @@ export function prepareComposition(
   shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
   selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
+  readonly eventSides?: IHumanAction["eventSides"];
   readonly aerial?: IAerialClock;
   readonly force?: IHumanAction["force"];
   readonly intercept?: IHumanAction["intercept"];
@@ -137,6 +138,10 @@ export function prepareComposition(
   const timedParts = new Set<IHumanAction.Part>();
   const choices = new Map<Context.IData<Phases.Length>, Context.IData<Phases.Length>>();
   const selectionErrors: Registry.IRelative<string>[] = [];
+  const eventSides: NonNullable<IHumanAction["eventSides"]>[number][] = [];
+  const intervals = new Map<Context.IData<Phases.Length>, Context.IData<Phases.Length>>();
+  const enteredEvents = new Map<string, number>();
+  let predecessor: IHumanAction | null | undefined;
   visitPhaseSizes(sequence, lengths, { operation(length) {
     const op = length.operation;
     const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
@@ -147,6 +152,36 @@ export function prepareComposition(
     if (!owner) return;
     owners.set(length, owner);
     timedParts.add(owner);
+  }, entered(length) {
+    if (!selection) return undefined;
+    if (predecessor === undefined) {
+      predecessor = null;
+      const previous = selection.previous;
+      for (let i = previous.length - 1; i >= 0; --i) {
+        const item = previous[i]!;
+        if (item.row.performer === input.performer && item.row.overlay === null && item.row.interval.end <= request.start) {
+          predecessor = item;
+          break;
+        }
+      }
+    }
+    const { interval, event } = length;
+    const prior = predecessor && (predecessor.family ?? predecessor.row.program) === length.family
+      ? predecessor.row.events.find((item) => item.name === event) : undefined;
+    if (prior) enteredEvents.set(event, prior.filmSecond);
+    if (typeof interval !== "object" || !("limb" in interval)) return prior ? interval : undefined;
+    const current = selectHumanSide(interval.side, selection, ["timing", "phases", "length", "interval", "side"]);
+    if (!current.success) {
+      if (prior) selectionErrors.push(...current.errors);
+      return undefined;
+    }
+    eventSides.push({ event, limb: interval.limb, side: current.value });
+    if (!prior) return undefined;
+    const previous = predecessor?.eventSides?.find((item) => item.event === event && item.limb === interval.limb);
+    if (!previous) return undefined;
+    const duration = current.value === previous.side ? interval.same : interval.alternating;
+    intervals.set(length, duration);
+    return duration;
   }, choose: selection ? (length) => {
     let selected: Context.IData<Phases.Length>;
     if (length.type === "oneFooted") {
@@ -442,7 +477,7 @@ export function prepareComposition(
       return selected === undefined ? length : bindLength(selected);
     }
     if (length.type === "entered") {
-      const { interval } = length;
+      const interval = intervals.get(length) ?? length.interval;
       return { ...length, otherwise: bindLength(length.otherwise), interval: interval === undefined ? undefined
         : typeof interval === "object" && "limb" in interval
           ? { ...interval, same: bindLength(interval.same), alternating: bindLength(interval.alternating) }
@@ -465,7 +500,7 @@ export function prepareComposition(
     const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
-  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
@@ -492,12 +527,14 @@ export function prepareComposition(
     proficiency: responder.profile.skills?.defend ?? responder.profile.proficiency,
     seed: context.digest(["reaction", responder.seed, input.performer, occurrence]),
   } : undefined;
+  const entered = predecessor && enteredEvents.size
+    ? { family: predecessor.family ?? predecessor.row.program, events: Object.fromEntries(enteredEvents) } : undefined;
   let phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
     ? shared ? agreedTravel ?? shared.agree(shared.call, command, input, request)
       : motionFailure("motion.phase", "reference", input.performer,
         "a placed role group", "The agreement has no partner context.")
     : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared),
-        ...(defender && { defender }), sequence: declared } });
+        ...(defender && { defender }), ...(entered && { entered }), sequence: declared } });
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
@@ -734,7 +771,8 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: resolved, score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
+  return { success: true, value: { parts: resolved, eventSides: eventSides.length ? eventSides : undefined,
+    score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

@@ -9,6 +9,7 @@ import type { IPhaseInputs } from "../phase-clock/IPhaseInputs";
 import type { readDefence } from "../human-strike/readDefence";
 
 export interface IPhaseRequest {
+  readonly entered?: IPhaseInputs["entered"];
   readonly defender?: readDefence.IDefender;
   readonly proficiency?: Context.IData<IAutoMovieProficiency>;
   readonly stimuli?: readonly (readDefence.IStimulus & { performer: string; action: string })[];

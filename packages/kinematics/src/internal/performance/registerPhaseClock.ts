@@ -14,6 +14,7 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
   const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
   return preparePhaseClock(input.sequence, {
     start: input.start,
+    entered: input.entered,
     parameters: input.parameters,
     sizes: input.sizes,
     reaction: (request) => {

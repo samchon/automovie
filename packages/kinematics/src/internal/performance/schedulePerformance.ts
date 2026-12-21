@@ -180,13 +180,25 @@ export function schedulePerformance(
           }
         }
         for (const row of rows) prior.add(row);
+        if (length.type === "reaction") visit(length.movement, [...path, "movement"]);
+        else {
+          if (length.before !== undefined) visit(length.before, [...path, "before"]);
+          if (length.after !== undefined) visit(length.after, [...path, "after"]);
+        }
       } else if (length.type === "beat" && length.source.type !== "tempo") {
         const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
       } else if (length.type === "longest") length.of.forEach((l, i) => visit(l, [...path, "of", i]));
       else if (length.type === "part") { visit(length.of, [...path, "of"]); visit(length.share, [...path, "share"]); }
       else if (length.type === "split") { visit(length.of, [...path, "of"]); visit(length.lead, [...path, "lead"]); }
-      else if (length.type === "entered") visit(length.otherwise, [...path, "otherwise"]);
+      else if (length.type === "film" && length.before !== undefined) visit(length.before, [...path, "before"]);
+      else if (length.type === "entered") {
+        const { interval } = length;
+        if (interval !== undefined && input.entered?.family === length.family &&
+            Object.hasOwn(input.entered.events, length.event) && !(typeof interval === "object" && "limb" in interval))
+          visit(interval, [...path, "interval"]);
+        visit(length.otherwise, [...path, "otherwise"]);
+      }
     }
     for (const [i, phase] of input.sequence.phases.entries())
       if (typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);

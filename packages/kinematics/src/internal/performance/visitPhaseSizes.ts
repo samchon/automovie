@@ -15,6 +15,7 @@ interface IVisitors {
   reference?(key: Performance.IActionKey): void;
   side?(rule: Context.IData<IAutoMovieMotionHumanSideRule>): void;
   operation?(length: Extract<Length, { type: "operation" }>): void;
+  entered?(length: Extract<Length, { type: "entered" }>): Length | undefined;
   choose?(length: Extract<Length, { type: "sided" | "oneFooted" }>): Length | undefined;
 }
 
@@ -22,7 +23,7 @@ interface IVisitors {
 export function visitPhaseSizes(
   sequence: IPhaseRequest["sequence"],
   lengths: Readonly<Partial<Record<string, number>>> | undefined,
-  { need, reference, side, operation, choose }: IVisitors,
+  { need, reference, side, operation, choose, entered }: IVisitors,
 ): void {
   function visit(length?: Context.IData<Phases.Length>): void {
     if (!length || typeof length === "number") return;
@@ -64,6 +65,10 @@ export function visitPhaseSizes(
       case "until": reference?.(length.against); visit(length.before); visit(length.after); break;
       case "entered": {
         visit(length.otherwise);
+        if (entered) {
+          visit(entered(length));
+          break;
+        }
         const { interval } = length;
         if (typeof interval === "object" && "limb" in interval) {
           side?.(interval.side);

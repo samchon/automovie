@@ -357,6 +357,27 @@ test("shuffle steps close after both feet land and stay inside the action", () =
     assert.ok(!result.success && result.errors[0]!.kind === "timing");
 });
 
+test("entered intervals use the previous published event and compare the declared acting sides", () => {
+  function action(id: string, at: number, other?: true, family = "phrase"): IPerformanceCall {
+    const source = call("a", {
+      family, timing: { phases: [
+        { name: "lead", length: { type: "entered", family: "phrase", event: "accent", otherwise: 1,
+          interval: { limb: "hand", side: { type: "dominant", limb: "hand", other }, same: 4, alternating: 3 } } },
+        { name: "accent", length: 1 },
+      ] }, groups: { parts: [] },
+    }, at);
+    return { ...source, action: { ...source.action, id } };
+  }
+  for (const [family, other, expected] of [
+    ["phrase", undefined, 5], ["phrase", true, 4], ["different", true, 3],
+  ] as const) {
+    const result = schedulePerformance(context, clock, ["a"],
+      [action("first", 0, undefined, family), action("second", 2, other)], []);
+    assert.ok(result.success);
+    assert.equal(result.value.actions[1]!.events.find((event) => event.name === "accent")?.filmSecond, expected);
+  }
+});
+
 test("phase selection times only the branch of the entered hand", () => {
   const action = call("a", {
     timing: { phases: [{ name: "hold", length: {
