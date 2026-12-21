@@ -561,6 +561,24 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
           [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0],
         ];
   const gammaSeeds = hasPres ? [0, 90, -90, 180] : [0];
+  const singleSpinSeeds: readonly number[] | undefined = spinIndices.length === 1
+    ? (() => {
+      const sp = keys[spinIndices[0]!]!.spin!;
+      const clamp = (deg: number) => Math.max(sp.from, Math.min(sp.to, deg));
+      const wrap = (deg: number) => {
+        let a = deg;
+        while (a > 180) a -= 360;
+        while (a < -180) a += 360;
+        return clamp(a);
+      };
+      return [...new Set([
+        clamp(sp.bias),
+        wrap(sp.bias + 90),
+        wrap(sp.bias - 90),
+        wrap(sp.bias + 180),
+      ])];
+    })()
+    : undefined;
   const swivelPairs: readonly (readonly [number, number])[] = hasCarry
     ? [[0, 0], [0, 45], [0, -45], [0, 90], [0, -90], [45, 45], [-45, -45], [90, 90], [-90, -90]]
     : [[0, 0], [45, 45], [-45, -45], [90, 90], [-90, -90]];
@@ -578,41 +596,53 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const xi = baseXiSeeds[xiIdx]!;
       const att = buildAttachment(handle, manifold, b, xi);
       for (const gamma of gammaSeeds) {
+        let bestSpinForPair: readonly number[] = defaultSpins;
         for (const [sw, csw] of swivelPairs) {
-          const x0 = [
-            ...xi,
-            ...(hasPres ? [gamma] : []),
-            ...defaultSpins,
-            ...defaultOpenings,
-            sw,
-            ...(hasCarry ? [csw] : []),
-            ...(hasPres ? [0] : []),
-          ];
-          ++tried;
-          const summary = evaluateAttachment(att, gamma, defaultSpins, defaultOpenings, sw, csw, 0);
-          if (!bestMiss || summary.score < bestMiss.score) bestMiss = summary;
-          if (summary.admitted) {
-            const solvedSpins = (spinIndices.length > 0 || openingIndices.length > 0) ? new Map<object, number>() : undefined;
-            if (solvedSpins) {
-              for (let i = 0; i < spinIndices.length; ++i) {
-                const sp = keys[spinIndices[i]!]!.spin!;
-                if (sp.stage) solvedSpins.set(sp.stage, defaultSpins[i]!);
-              }
-              for (let i = 0; i < openingIndices.length; ++i) {
-                const op = keys[openingIndices[i]!]!.opening!;
-                if (op.stage) solvedSpins.set(op.stage, defaultOpenings[i]!);
-              }
+          const spinTrials: readonly (readonly number[])[] =
+            singleSpinSeeds && (xiTangentDim === 0 || (sw === 0 && csw === 0))
+              ? singleSpinSeeds.map((a) => [a])
+              : [bestSpinForPair];
+          let localBestScore = Infinity;
+          for (const spins of spinTrials) {
+            const x0 = [
+              ...xi,
+              ...(hasPres ? [gamma] : []),
+              ...spins,
+              ...defaultOpenings,
+              sw,
+              ...(hasCarry ? [csw] : []),
+              ...(hasPres ? [0] : []),
+            ];
+            ++tried;
+            const summary = evaluateAttachment(att, gamma, spins, defaultOpenings, sw, csw, 0);
+            if (!bestMiss || summary.score < bestMiss.score) bestMiss = summary;
+            if (summary.score < localBestScore) {
+              localBestScore = summary.score;
+              if (sw === 0 && csw === 0) bestSpinForPair = spins;
             }
-            return {
-              status: "admitted",
-              handle: att,
-              poses: summary.poses,
-              ...(solvedSpins ? { solvedSpins } : {}),
-              ...(Math.abs(sw) > Film.FILM_REFINEMENT_ANGLE ? { swivelDeg: sw } : {}),
-              lmIterations: 0,
-            };
+            if (summary.admitted) {
+              const solvedSpins = (spinIndices.length > 0 || openingIndices.length > 0) ? new Map<object, number>() : undefined;
+              if (solvedSpins) {
+                for (let i = 0; i < spinIndices.length; ++i) {
+                  const sp = keys[spinIndices[i]!]!.spin!;
+                  if (sp.stage) solvedSpins.set(sp.stage, spins[i]!);
+                }
+                for (let i = 0; i < openingIndices.length; ++i) {
+                  const op = keys[openingIndices[i]!]!.opening!;
+                  if (op.stage) solvedSpins.set(op.stage, defaultOpenings[i]!);
+                }
+              }
+              return {
+                status: "admitted",
+                handle: att,
+                poses: summary.poses,
+                ...(solvedSpins ? { solvedSpins } : {}),
+                ...(Math.abs(sw) > Film.FILM_REFINEMENT_ANGLE ? { swivelDeg: sw } : {}),
+                lmIterations: 0,
+              };
+            }
+            branchCandidates.push({ x0, score: summary.score, xi0: xi[0] ?? 0, swivel0: sw, carry0: csw, xiIdx });
           }
-          branchCandidates.push({ x0, score: summary.score, xi0: xi[0] ?? 0, swivel0: sw, carry0: csw, xiIdx });
         }
       }
     }

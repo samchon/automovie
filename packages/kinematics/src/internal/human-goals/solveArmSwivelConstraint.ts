@@ -89,7 +89,7 @@ function makeArmBones(side: "left" | "right"): Set<string> {
 export function solveArmSwivelConstraint(
   props: IArmSwivelConstraintProps,
 ): IAutoMovieResult<IArmSwivelConstraintResult, IAutoMovieCompilerFinding, null> {
-  const { rig, row, side, keys, explicitPole, extra } = props;
+  const { rig, row, side, keys, explicitPole, poleAnchor, extra } = props;
   const { performer, action } = row;
   const limb = `${side}Arm` as const;
   const upper: Bone = `${side}UpperArm`;
@@ -180,6 +180,14 @@ export function solveArmSwivelConstraint(
       fixedExplicitPoles.push(p.value);
     }
   }
+  const fixedPoleAnchors: (Frame["position"] | undefined)[] = [];
+  if (poleAnchor) {
+    for (const key of keys) {
+      const p = poleAnchor(key.instant, key.owner);
+      if (!p.success) return p;
+      fixedPoleAnchors.push(p.value);
+    }
+  }
 
   function evaluateAll(swivelDeg: number, extraVals: readonly number[]): IEvalSummary | IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> {
     const evals: IKeyEval[] = [];
@@ -217,7 +225,8 @@ export function solveArmSwivelConstraint(
         );
       }
       const ownerForPole = extra ? { root: key.owner.root, bones: applied.bones } : key.owner;
-      const bend = fixedExplicitPoles[k] ?? rotateSwivelPole(ownerForPole, side, wrist.position, swivelDeg);
+      const bend = fixedExplicitPoles[k]
+        ?? rotateSwivelPole(ownerForPole, side, wrist.position, swivelDeg, fixedPoleAnchors[k]);
       if (!bend) {
         return motionFailure(
           "motion.reach",
@@ -248,6 +257,7 @@ export function solveArmSwivelConstraint(
       let positionMiss = 0;
       let rotationMissRad = 0;
       let romExcessDeg = 0;
+      let poleDriftDeg = 0;
       const romSignedAxes: number[] = [];
       let worstRomJoint = `${side}Arm`;
       let selfDepth = 0;
@@ -260,6 +270,9 @@ export function solveArmSwivelConstraint(
       if (payload) {
         const obs = payload.observation;
         positionMiss = obs.positionErrorMetres;
+        if (fixedPoleAnchors[k] !== undefined) {
+          poleDriftDeg = Math.abs(obs.swivel);
+        }
         const handBone = payload.bones[Index[hand]];
         if (wrist.rotation !== undefined && handBone) {
           const actualRot = Q.multiply(key.owner.root.rotation, handBone.worldRotation);
@@ -302,6 +315,7 @@ export function solveArmSwivelConstraint(
         }
         keyAdmitted = fitted.success
           && romExcessDeg <= Rom.ROM_TOLERANCE
+          && poleDriftDeg <= Film.FILM_REFINEMENT_ANGLE
           && selfDepth <= clearanceLimit
           && counterpartDepth <= clearanceLimit;
       } else {
@@ -311,7 +325,8 @@ export function solveArmSwivelConstraint(
 
       const posViol = Math.max(0, positionMiss - Film.FILM_REFINEMENT);
       const rotViol = Math.max(0, rotationMissRad - Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) * lever;
-      const romViol = Math.max(0, romExcessDeg - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever;
+      const romViol = Math.max(0, romExcessDeg - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever
+        + Math.max(0, poleDriftDeg - Film.FILM_REFINEMENT_ANGLE) * Q.DEG2RAD * lever;
       const selfViol = Math.max(0, selfDepth - clearanceLimit);
       const cpViol = Math.max(0, counterpartDepth - clearanceLimit);
       const keyViol = posViol + rotViol + romViol + selfViol + cpViol;
@@ -379,7 +394,7 @@ export function solveArmSwivelConstraint(
         swivelDegrees: 0,
         extra: seedExtra,
         keyPoses: initial.keys.map((k) => k.fitted!),
-        poleAt: (owner, wristPosition) => rotateSwivelPole(owner, side, wristPosition, 0),
+        poleAt: (owner, wristPosition) => rotateSwivelPole(owner, side, wristPosition, 0, fixedPoleAnchors[0]),
         lmIterations: 0,
       },
     };
@@ -600,6 +615,24 @@ export function solveArmSwivelConstraint(
         const fail = runLmFrom(candidate.angle, seedExtra);
         if (fail) return fail;
         if (admittedBest) break;
+      }
+    }
+  }
+
+  // Bisect back toward phi = 0 when a coarse probe or early-stopping LM landed
+  // inside an admissible interval away from the reference/authored pole.
+  if (admittedBest && hasFreeSwivel && !extra && Math.abs(admittedBest.swivelDegrees) > 0.5) {
+    let lo = 0;
+    let hi = admittedBest.swivelDegrees;
+    for (let step = 0; step < 8; ++step) {
+      const mid = (lo + hi) * 0.5;
+      const ev = evaluateAll(mid, seedExtra);
+      if ("success" in ev) return ev;
+      if (ev.allAdmitted) {
+        considerAdmitted(mid, seedExtra, ev);
+        hi = mid;
+      } else {
+        lo = mid;
       }
     }
   }

@@ -22,6 +22,11 @@ export interface IArmSwivelConstraintProps {
     instant: Reader.IInstant,
     owner: Reader.ISubject,
   ) => IAutoMovieResult<Vector, IAutoMovieCompilerFinding, null>;
+  /** Optional pole anchor for `phi = 0` while keeping swivel free to clear ROM/self-collision near an authored pole. */
+  readonly poleAnchor?: (
+    instant: Reader.IInstant,
+    owner: Reader.ISubject,
+  ) => IAutoMovieResult<Vector, IAutoMovieCompilerFinding, null>;
   /** Optional declared continuous coordinates (e.g. clavicle recourse or contact spin). */
   readonly extra?: {
     readonly seed: readonly number[];

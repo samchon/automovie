@@ -495,7 +495,7 @@ export function prepareReach(
   let swivelDegrees = 0;
   let stageSwivels: number[] | undefined;
   let approachBow: { readonly normal: Frame["position"]; readonly distance: number } | undefined;
-  if (!elbow && rig?.skeleton && rig.resolve) {
+  if (rig?.skeleton && rig.resolve) {
     const actor = context.base(performer, { filmSecond: ready });
     const stage0 = prepared[0]!;
     const wristRes = actor?.bones ? (stage0.independent ? stage0.independent({ filmSecond: ready })
@@ -602,11 +602,18 @@ export function prepareReach(
           if (bone && !selfContactBones.includes(bone)) selfContactBones.push(bone);
         }
       }
+      const poleAnchor = elbow?.type === "pole"
+        ? (instant: Reader.IInstant, poleOwner: Reader.ISubject) => {
+          const p = goalFrame(context, elbow.target, instant, poleOwner);
+          return p.success ? { success: true as const, value: p.value.position } : p;
+        }
+        : undefined;
       const solved = solveArmSwivelConstraint({
         rig,
         row,
         side,
         keys: swivelKeys,
+        ...(poleAnchor ? { poleAnchor } : {}),
         ...(selfContactBones.length ? { contactBones: selfContactBones } : {}),
       });
       if (solved.success) {
@@ -853,13 +860,15 @@ export function prepareReach(
           activeSwivel = startSwivel + MathOps.shortestDegrees(swivelDegrees - startSwivel) * u;
         }
       }
-      let bend = rotateSwivelPole(owner, side, pose.position, activeSwivel)
-        ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
+      let anchorPole: Frame["position"] | undefined;
       if (elbow) {
         const pole = goalFrame(context, elbow.target, instant, owner);
         if (!pole.success) return pole;
-        bend = pole.value.position;
+        anchorPole = pole.value.position;
       }
+      const bend = rotateSwivelPole(owner, side, pose.position, activeSwivel, anchorPole)
+        ?? anchorPole
+        ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
       let fitted: { pose: NonNullable<Reader.ISubject["motion"]>["pose"]; bones: NonNullable<Reader.ISubject["bones"]> } | undefined;
       if (clearedThumb && thumbBones && rig?.resolve && rig.skeleton && t > start) {
         const basePose = owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };

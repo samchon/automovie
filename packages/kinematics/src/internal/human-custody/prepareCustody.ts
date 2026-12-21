@@ -255,11 +255,11 @@ export function prepareCustody(
           "The loose operation has no release on this action.");
       if (time > row.interval.end) return done;
       const item = declarations.get(prop);
-      if (!item || item.fixed || item.worn || item.mate || launched.has(prop))
-        return motionFailure("motion.custody", "conflict", prop, "one available rigid projectile",
-          "The projectile is missing, constrained or already released.");
       const hold = held.get(prop);
       const transfer = transfers.get(prop);
+      if (!item || item.fixed || ((item.worn || item.mate) && !hold && !transfer) || launched.has(prop))
+        return motionFailure("motion.custody", "conflict", prop, "one available rigid projectile",
+          "The projectile is missing, constrained or already released.");
       if (hold) {
         if (!side || hold.performer !== performer || hold.grips.length !== 1 || hold.grips[0]!.side !== side ||
             hold.grips[0]!.start >= time || time > hold.grips[0]!.end || (hold.paths.at(-1)?.stop ?? row.entry) > time)
@@ -751,13 +751,15 @@ export function prepareCustody(
                       : { position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
                     const parent = Rigid.prepareParent(tipSite);
                     const freedom = first.goal.freedom ?? (align === "contact" ? surfaceSpin(props, first.goal.effector) : undefined);
-                    if (freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0 &&
-                        second?.type === "stroke" && second.stroke.type === "twist" && Math.abs(second.stroke.angle) !== Infinity) {
+                    if (freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0) {
                       const from = freedom.turn?.from ?? -180, to = freedom.turn?.to ?? 180;
                       const bias = freedom.bias ?? Math.min(to, Math.max(from, 0));
                       const spin = Q.prepareAxisAngle(V.normalize(freedom.normal));
-                      const angle = second.stroke.angle;
-                      const sweep = [0, angle / 2, angle].map(Q.prepareAxisAngle({ x: 0, y: 1, z: 0 }));
+                      const isTwist = second?.type === "stroke" && second.stroke.type === "twist" &&
+                        Math.abs(second.stroke.angle) !== Infinity;
+                      const sweep = isTwist
+                        ? [0, second.stroke.angle / 2, second.stroke.angle].map(Q.prepareAxisAngle({ x: 0, y: 1, z: 0 }))
+                        : [Q.identity()];
                       const poses = (degrees: number) => {
                         const rotation = Q.multiply(face.rotation, spin(-degrees));
                         return sweep.map((turn) => parent({ position: face.position, rotation: Q.multiply(rotation, turn) }));

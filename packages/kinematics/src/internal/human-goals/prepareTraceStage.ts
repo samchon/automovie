@@ -19,9 +19,11 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
+import { digitChains } from "../human-hand/digitChains";
 import { motionFailure } from "../motion/motionFailure";
 import { shaftOpening } from "../human-held-reach/shaftOpening";
 import { goalFrame } from "./goalFrame";
@@ -204,8 +206,10 @@ export function prepareTraceStage(
     const decisive: number[] = [];
     for (let k = 0; k < knots.length; ++k) {
       decisive.push(knots[k]!);
-      if (k > 0 && rise > 0 && k + 1 < knots.length) {
-        decisive.push((knots[k]! + knots[k + 1]!) / 2);
+      if (k + 1 < knots.length) {
+        const a = knots[k]!;
+        const b = knots[k + 1]!;
+        decisive.push(a + (b - a) * 0.25, (a + b) * 0.5, a + (b - a) * 0.75);
       }
     }
     const rig = context.rigs.get(row.performer);
@@ -234,6 +238,13 @@ export function prepareTraceStage(
         ? Math.max(V.distance(sh.worldPosition, el.worldPosition) + V.distance(el.worldPosition, wr.worldPosition), 0.1)
         : 0.6;
       const romInequalities = prepareArmRomInequalities(rig.skeleton, side, lever);
+      const bodyGeo = rig.geometry ?? rig.segments ?? rig.profile;
+      const armBoneSet = new Set<string>([upper, lower, hand, ...Object.values(digitChains(side)).flat()]);
+      const selfPairs = bodyGeo ? preparePairs(bodyGeo, null, armBoneSet, true) : undefined;
+      const selfSlots = bodyGeo
+        ? bodyGeo.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
+        : [];
+      const selfClearLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
       const unitQ = (x: number, y: number, z: number, w: number): Frame["rotation"] => {
         const len = Math.hypot(x, y, z, w);
         return len > 0 ? { x: x / len, y: y / len, z: z / len, w: w / len } : Q.identity();
@@ -260,14 +271,30 @@ export function prepareTraceStage(
             for (const lim of payload.observation.limits) {
               if (lim.excessDegrees > romErr) romErr = lim.excessDegrees;
             }
+            primary.push(Math.max(0, romErr - Rom.ROM_TOLERANCE * 0.5) * Q.DEG2RAD * lever);
             romInequalities.append(payload.pose, payload.bones, inequalities);
-            if (!fitted.success || posErr > Film.FILM_REFINEMENT || romErr > Rom.ROM_TOLERANCE) {
+            let selfDepth = 0;
+            if (selfPairs) {
+              const frames = new Map<string, Frame>();
+              for (const { bone, index } of selfSlots) {
+                const b = payload.bones[index];
+                if (b) frames.set(bone, Rigid.bone(b));
+              }
+              selfDepth = selfPairs(frames, frames)?.depth ?? 0;
+              primary.push(Math.max(0, selfDepth - selfClearLimit * 0.95));
+              inequalities.push(selfDepth - selfClearLimit);
+            }
+            if (!fitted.success || posErr > Film.FILM_REFINEMENT || romErr > Rom.ROM_TOLERANCE || selfDepth > selfClearLimit) {
               allAdmitted = false;
-              score += posViol + Math.max(0, romErr - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever;
+              score += posViol + Math.max(0, romErr - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever + Math.max(0, selfDepth - selfClearLimit);
             }
           } else {
             allAdmitted = false;
-            primary.push(lever);
+            primary.push(lever, lever);
+            if (selfPairs) {
+              primary.push(lever);
+              inequalities.push(lever);
+            }
             romInequalities.appendPenalty(inequalities);
             score += lever * 2;
           }
@@ -300,7 +327,7 @@ export function prepareTraceStage(
             }
           }
         }
-        let bestSeed = { rot: origin.rotation, score: defaultEval.score };
+        const rankedSeeds: { rot: Frame["rotation"]; score: number }[] = [];
         let admittedRot: Frame["rotation"] | undefined;
         for (const seed of seeds) {
           const ev = evalAttitude(seed, 0);
@@ -308,52 +335,61 @@ export function prepareTraceStage(
             admittedRot = seed;
             break;
           }
-          if (ev.score < bestSeed.score) bestSeed = { rot: seed, score: ev.score };
+          rankedSeeds.push({ rot: seed, score: ev.score });
         }
+        rankedSeeds.sort((a, b) => a.score - b.score);
+        let bestSeed = rankedSeeds[0] ?? { rot: origin.rotation, score: defaultEval.score };
         if (!admittedRot) {
           // Optimize constant wrist attitude on Ceres SO(3) manifold + swivel phi
-          // (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause, `manifold.h:126-180`).
+          // in radians (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause, `manifold.h:126-180`).
           const project = (values: readonly number[]): number[] => {
             const q = unitQ(values[0]!, values[1]!, values[2]!, values[3]!);
-            return [q.x, q.y, q.z, q.w, Math.max(-180, Math.min(180, values[4]!))];
+            return [q.x, q.y, q.z, q.w, Math.max(-Math.PI, Math.min(Math.PI, values[4]!))];
           };
           const descend = K.prepareDescendDigitTasks(4, project);
-          let preparedAt: readonly number[] | undefined;
-          let preparedEv: ReturnType<typeof evalAttitude> | undefined;
-          const evalVec = (at: readonly number[]) => {
-            if (preparedEv && preparedAt && preparedAt.length === at.length && preparedAt.every((v, i) => v === at[i])) {
+          for (const candidateSeed of rankedSeeds.slice(0, 2)) {
+            let preparedAt: readonly number[] | undefined;
+            let preparedEv: ReturnType<typeof evalAttitude> | undefined;
+            const evalVec = (at: readonly number[]) => {
+              if (preparedEv && preparedAt && preparedAt.length === at.length && preparedAt.every((v, i) => v === at[i])) {
+                return preparedEv;
+              }
+              preparedEv = evalAttitude(unitQ(at[0]!, at[1]!, at[2]!, at[3]!), at[4]! / Q.DEG2RAD);
+              preparedAt = at.slice();
               return preparedEv;
+            };
+            const lm = descend({
+              start: [candidateSeed.rot.x, candidateSeed.rot.y, candidateSeed.rot.z, candidateSeed.rot.w, 0],
+              manifolds: [
+                { type: "so3", ambientOffset: 0 },
+                { type: "euclidean", ambientOffset: 4, size: 1 },
+              ],
+              maxIterations: 48,
+              stopAtTolerance: true,
+              skipFinalJacobian: true,
+              relativeStepSize: 1e-4,
+              tolerance: () => 0,
+              admitted: () => preparedEv?.allAdmitted ?? false,
+              prepare(x, _needJacobian, isNewPoint) {
+                if (!isNewPoint && preparedEv && preparedAt && preparedAt.length === x.length &&
+                    preparedAt.every((v, i) => v === x[i])) return;
+                evalVec(x);
+              },
+              read(at) {
+                const ev = evalVec(at);
+                return { primary: ev.primary, secondary: [], inequalities: ev.inequalities };
+              },
+            });
+            const solvedRot = unitQ(lm.values[0]!, lm.values[1]!, lm.values[2]!, lm.values[3]!);
+            const verified = evalAttitude(solvedRot, lm.values[4]! / Q.DEG2RAD);
+            if (verified.allAdmitted) {
+              admittedRot = solvedRot;
+              break;
             }
-            preparedEv = evalAttitude(unitQ(at[0]!, at[1]!, at[2]!, at[3]!), at[4]!);
-            preparedAt = at.slice();
-            return preparedEv;
-          };
-          const lm = descend({
-            start: [bestSeed.rot.x, bestSeed.rot.y, bestSeed.rot.z, bestSeed.rot.w, 0],
-            manifolds: [
-              { type: "so3", ambientOffset: 0 },
-              { type: "euclidean", ambientOffset: 4, size: 1 },
-            ],
-            maxIterations: 28,
-            stopAtTolerance: true,
-            skipFinalJacobian: true,
-            relativeStepSize: 1e-4,
-            tolerance: () => 0,
-            admitted: () => preparedEv?.allAdmitted ?? false,
-            prepare(x, _needJacobian, isNewPoint) {
-              if (!isNewPoint && preparedEv && preparedAt && preparedAt.length === x.length &&
-                  preparedAt.every((v, i) => v === x[i])) return;
-              evalVec(x);
-            },
-            read(at) {
-              const ev = evalVec(at);
-              return { primary: ev.primary, secondary: [], inequalities: ev.inequalities };
-            },
-          });
-          const solvedRot = unitQ(lm.values[0]!, lm.values[1]!, lm.values[2]!, lm.values[3]!);
-          const verified = evalAttitude(solvedRot, lm.values[4]!);
-          if (verified.allAdmitted || verified.score < bestSeed.score) {
-            admittedRot = solvedRot;
+            if (verified.score < bestSeed.score) {
+              bestSeed = { rot: solvedRot, score: verified.score };
+              admittedRot = solvedRot;
+            }
           }
         }
         if (admittedRot) {

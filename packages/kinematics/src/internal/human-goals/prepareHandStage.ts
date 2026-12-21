@@ -295,6 +295,14 @@ export function prepareHandStage(
         alignment === "contact" ? openPalmThumb(rig, side) : undefined;
       const thumbSet = clearedThumb ? new Set(clearedThumb.map((j) => j.bone)) : undefined;
       const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
+      const coupledKeys: {
+        readonly instant: Reader.IInstant;
+        readonly owner: Reader.ISubject;
+        readonly frame: Frame;
+        readonly basePose: NonNullable<Reader.ISubject["motion"]>["pose"];
+        readonly baseBones: NonNullable<Reader.ISubject["bones"]>;
+        readonly partnerFrames?: Map<string, Frame>;
+      }[] = [];
       let initial: Frame | undefined;
       for (const instant of instants) {
         const actor = context.base(performer, instant);
@@ -325,6 +333,7 @@ export function prepareHandStage(
             }
           }
         }
+        coupledKeys.push({ instant, owner: actor, frame, basePose: pose, baseBones: posedBones, partnerFrames });
         const toActorWorld = Rigid.prepareCompose(actor.root);
         for (const rotation of sweep) checks.push((degrees) => {
           spinTurn = Q.multiply(turnOf(-degrees), rotation);
@@ -347,7 +356,55 @@ export function prepareHandStage(
         collect(spinFrom, spinTo, spinBias, violation);
         spinTurn = turnOf(-spinBias);
       } else {
-        const chosen = solveContactSpin(spinFrom, spinTo, spinBias, violation);
+        let chosen = solveContactSpin(spinFrom, spinTo, spinBias, violation);
+        if (chosen === undefined && coupledKeys.length > 0 && sweep.length === 1) {
+          let bestSeed = spinBias;
+          let bestViol = violation(spinBias);
+          const span = spinTo - spinFrom;
+          const step = span > 0 ? Math.max(15, span / 12) : 30;
+          for (let deg = spinFrom; deg <= spinTo + 1e-6; deg += step) {
+            const clamped = Math.min(spinTo, deg);
+            const v = violation(clamped);
+            if (v < bestViol) { bestViol = v; bestSeed = clamped; }
+          }
+          const selfTargetBone = target.type === "site" && (!target.entity || target.entity === performer)
+            ? rig.sites.get(target.site)?.bone : undefined;
+          const skeletonId = rig.skeleton.id;
+          const coupled = solveArmSwivelConstraint({
+            rig,
+            row,
+            side,
+            ...(selfTargetBone ? { contactBone: selfTargetBone } : {}),
+            keys: coupledKeys.map((k) => ({
+              instant: k.instant,
+              owner: k.owner,
+              wrist: (ext?: readonly number[]) => {
+                spinTurn = turnOf(-(ext?.[0] ?? bestSeed));
+                return { success: true, value: wrist(k.frame) };
+              },
+              contact,
+              limits,
+              ...(k.partnerFrames && partnerGeo
+                ? { counterpart: { geometry: partnerGeo, frames: k.partnerFrames } } : {}),
+            })),
+            extra: {
+              seed: [bestSeed],
+              project: ([deg]) => [Math.max(spinFrom, Math.min(spinTo, deg!))],
+              applyPose: (owner) => {
+                const match = coupledKeys.find((k) => k.owner === owner);
+                return match
+                  ? { pose: match.basePose, bones: match.baseBones }
+                  : {
+                    pose: owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] },
+                    bones: owner.bones!,
+                  };
+              },
+            },
+          });
+          if (coupled.success && coupled.value.extra.length > 0) {
+            chosen = coupled.value.extra[0]!;
+          }
+        }
         if (chosen === undefined) {
           const biasViolation = violation(spinBias);
           return motionFailure("motion.reach", "range", side, "an admissible contact spin within arm range",

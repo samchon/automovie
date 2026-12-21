@@ -33,12 +33,14 @@ export function rotateSwivelPole(
   side: AutoMovieHumanSide,
   wristPosition: Vector,
   swivelDegrees: number,
+  anchorPole?: Vector,
 ): Vector | undefined {
   const limb = `${side}Arm` as const;
   const lower = `${side}LowerArm` as const;
   const upper = `${side}UpperArm` as const;
   const middle = owner.bones?.[Index[lower]];
-  const basePole = enteredLimbPole(owner, limb)
+  const basePole = anchorPole
+    ?? enteredLimbPole(owner, limb)
     ?? (middle ? Rigid.preparePoint(owner.root)(middle.worldPosition) : undefined);
   if (!basePole || swivelDegrees === 0) return basePole;
   const shoulder = owner.bones?.[Index[upper]];
