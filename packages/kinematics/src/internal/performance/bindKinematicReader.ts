@@ -43,6 +43,7 @@ import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { prepareGoals } from "../human-goals/prepareGoals";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
+import { preparePropFracture } from "./preparePropFracture";
 import type { IRetainedProps } from "./retainedProps";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { publishShape } from "./publishShape";
@@ -140,12 +141,14 @@ export function bindKinematicReader(
     const visible = actors && !groups ? [...new Set(actors)] : plans.map((_, index) => index);
     const projection = actors && !groups ? new Map(visible.map((id, i) => [id, i])) : undefined;
     const output = projection ? actors!.map((i) => projection.get(i)!) : actors;
+    const interactions = flights
+      ? [...timing.interactions, ...flights.interactions].sort((a, b) => a.filmSecond - b.filmSecond)
+      : timing.interactions;
+    const fracture = preparePropFracture(snapshot, interactions, request);
     return preparePerformanceReader({
       actions: timing.actions.filter((row) => complete || ids.has(row.performer)),
       events: timing.events.filter((event) => complete || ids.has(event.performer)),
-      cues: timing.cues, interactions: flights
-        ? [...timing.interactions, ...flights.interactions].sort((a, b) => a.filmSecond - b.filmSecond)
-        : timing.interactions,
+      cues: timing.cues, interactions,
       footfalls, custody, contacts: published, simulations,
     }, complete ? timing.interval : interval, (instant) => {
       const { filmSecond, side } = instant;
@@ -226,7 +229,9 @@ export function bindKinematicReader(
         }
         return held.placed(id, instant);
       } : held.placed,
-      carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
+      carrier: carrier(fits),
+      ...(fracture ? { fracture } : {}),
+    }, undefined, rigs.size ? rigs : undefined);
   }
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
   // A supporting wrist cannot read a moving grip until its lead reach

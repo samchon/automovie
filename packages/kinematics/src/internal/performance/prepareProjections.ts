@@ -315,12 +315,11 @@ export function prepareProjections(
         "a covered instant", "This impact lies outside playback.");
       const retained = previous(instant);
       if (retained) return retained.fracture(request, instant);
-      const sample = read(instant);
-      if (!sample.success) return sample;
       const hit = data.interactions.find((row) => row.id === request.hit &&
         row.target === request.subject && row.kind === "hit");
       if (!hit || instant.filmSecond < hit.filmSecond ||
           (instant.side === "left" && instant.filmSecond === hit.filmSecond)) return { success: true, value: null };
+      if (prepared?.fracture) return prepared.fracture(request, hit, instant);
       return motionFailure("motion.fracture", "service", request.subject,
         "a retained breakable model", "The struck subject lacks a retained fracture projection.");
     },

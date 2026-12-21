@@ -13,6 +13,8 @@ import type { IFloor } from "./IFloor";
 import type { IPreparedFlights } from "./IPreparedFlights";
 import type { ITrajectory } from "./ITrajectory";
 import { retainedPropsOf } from "../performance/retainedProps";
+import { collectFixedPropObstacles } from "./collectFixedPropObstacles";
+import { firstPropHit } from "./firstPropHit";
 import { flightBody } from "./flightBody";
 import { prepareRebound } from "./prepareRebound";
 import { prepareLaunch } from "./prepareLaunch";
@@ -39,6 +41,8 @@ export function preparePaths(
     return motionFailure("motion.flight", "service", snapshot.environment.id, "the environment collision reader",
       "A placed release requires its environment's measured geometry.");
   const floor: IFloor | undefined = !snapshot.releaseOnly && releases.size && request ? preparedFloor(snapshot, request.environment) : undefined;
+  const fixedObstacles = !snapshot.releaseOnly && releases.size && request
+    ? collectFixedPropObstacles(snapshot, request.model) : [];
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
   const paths: IPath[] = [];
@@ -123,22 +127,58 @@ export function preparePaths(
       errors.push(...trajectory.errors);
       continue;
     }
-    if (landing && (trajectory.value.interactions.length !== 2 ||
-        !(V.distance(trajectory.value.read({ filmSecond: landing.caught, side: "left" }).position,
+    let resolvedTrajectory: ITrajectory = trajectory.value;
+    if (body.value.sphere && fixedObstacles.length) {
+      const hitLimit = trajectory.value.interactions[1]?.filmSecond ?? end;
+      const propHit = firstPropHit(fixedObstacles, prop, body.value.sphere, trajectory.value, time, hitLimit);
+      if (propHit) {
+        const hitEvent: Reader.IInteraction = {
+          ...event,
+          id: `hit:${prop}:${propHit.target}:${propHit.time}`,
+          kind: "hit",
+          source: "collisionSolver",
+          filmSecond: propHit.time,
+          target: propHit.target,
+          velocity: propHit.state.velocity,
+          point: propHit.point,
+          normal: propHit.normal,
+          exit: { x: 0, y: 0, z: 0 },
+          outcome: "stick",
+        };
+        const stopPosition = { ...propHit.state.position };
+        const stopRotation = propHit.state.rotation ? { ...propHit.state.rotation } : undefined;
+        const baseRead = trajectory.value.read;
+        resolvedTrajectory = {
+          interactions: [event, hitEvent],
+          dragSpeedBound: trajectory.value.dragSpeedBound,
+          read(instant) {
+            if (instant.filmSecond > propHit.time || (instant.filmSecond === propHit.time && instant.side !== "left"))
+              return {
+                position: { ...stopPosition },
+                velocity: { x: 0, y: 0, z: 0 },
+                ...(stopRotation ? { rotation: { ...stopRotation } } : {}),
+              };
+            return baseRead(instant);
+          },
+        };
+      }
+    }
+    if (landing && (resolvedTrajectory.interactions.length !== 2 ||
+        !(V.distance(resolvedTrajectory.read({ filmSecond: landing.caught, side: "left" }).position,
           landing.position) <= Film.FILM_SITE)))
       return motionFailure("motion.flight", "reach", prop, "one bounce returning to the registered grip",
         "The integrated flight does not meet its returning hand.");
-    paths.push({ prop, time, caught, trajectory: trajectory.value });
+    paths.push({ prop, time, caught, trajectory: resolvedTrajectory });
     const flight = structuredClone(launch.value);
     launches.push({ performer, action, launch: flight });
-    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? end,
-      dragSpeedBound: trajectory.value.dragSpeedBound });
+    receipts.set(event.id, { launch: flight, end: resolvedTrajectory.interactions[1]?.filmSecond ?? end,
+      dragSpeedBound: resolvedTrajectory.dragSpeedBound });
     // ECMAScript array length must be strictly below 2^32. Avoid passing
     // event counts as function argument counts when a take is long.
-    if (interactions.length + trajectory.value.interactions.length >= 0x1_0000_0000)
+    if (interactions.length + resolvedTrajectory.interactions.length >= 0x1_0000_0000)
       return motionFailure("motion.flight", "range", prop, "a representable interaction list",
         "The combined flight receipts exceed array capacity.");
-    for (const event of structuredClone(trajectory.value.interactions)) interactions.push(event);
+    for (const item of structuredClone(resolvedTrajectory.interactions)) interactions.push(item);
   }
   if (errors.length) return { success: false, errors, value: null };
   return { success: true, value: {

@@ -26,6 +26,7 @@ import { type IRig, rigSite } from "./retainedRigs";
 import { prepareProgramTrack } from "../program/prepareProgramTrack";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { prepareLeggedSurfaces } from "./prepareLeggedSurfaces";
+import { projectClinicalPose } from "./projectClinicalPose";
 import { readPhysicalShape } from "./readPhysicalShape";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
@@ -229,8 +230,11 @@ export function prepareRootTracks(
     } else {
       posedFrames = [];
     }
+    const clinical = subject.clinical && state.motion && state.motion !== subject.motion
+      ? { ...subject.clinical, pose: projectClinicalPose(subject.clinical.pose, state.motion.pose.joints) }
+      : subject.clinical;
     const value: Reader.ISubject = {
-      ...subject, ...state,
+      ...subject, ...state, clinical,
       surfaces: surfaces && entity?.body.skin
         ? surfaces(entity.body.skin(Math.min(filmSecond, entity.stop))) : subject.surfaces,
       velocity: carried ? carried.velocity : unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
