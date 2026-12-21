@@ -62,7 +62,7 @@ export function prepareGrasp(
   if (target.along || (request.along !== undefined && request.along !== 0.5) || request.offset ||
       (request.use && (!request.take || held || context.bearing === prop)) ||
       request.elbow || request.digits || request.beneath || (request.recourse?.length && !lowering) ||
-      (request.carrierRecourse?.length && context.bearing) || request.arrive === "moving" || request.place ||
+      (request.carrierRecourse?.length && context.bearing === prop) || request.arrive === "moving" || request.place ||
       (request.freedom && request.freedom.type !== "fixed") || (request.grip && request.grip !== site?.grip))
     return motionFailure("motion.custody", "service", prop,
       "a rigid grip at the measured centre", "The grip needs an additional grasp or motion law.");
@@ -126,7 +126,7 @@ export function prepareGrasp(
   const ball = free && site?.kind === "handle" && site.symmetry === "round" && radius !== undefined &&
     radius > 0 && site.aperture === 2 * radius && centre !== undefined && V.equals(centre, raw.position);
   const diameter = free && !ball && (site?.kind === "handle" || site?.kind === "rein") && site.symmetry === "round" &&
-    (site.grip === "power" || site.grip === "hook") && site.length && site.aperture && site.aperture > 0 ? site.aperture : undefined;
+    (site.grip === "power" || site.grip === "hook") && site.aperture && site.aperture > 0 ? site.aperture : undefined;
   const opposedCarry = site?.kind === "handle" && site.symmetry === "none" && (opposed || request.use)
     ? target.site : undefined;
   const prepared = precision || ball || diameter || opposed || request.use
@@ -479,6 +479,13 @@ export function prepareGrasp(
       performer, action, side, start, get end() { return Math.min(support.end, held.paths[0]?.start ?? Infinity); },
       station: target.site, follows: lead.side,
       base: (instant) => base(performer, instant),
+      ...(start < time ? {
+        freeArm: {
+          arrival: time,
+          get release() { return Math.min(support.end, held.paths[0]?.start ?? Infinity); },
+          base: (instant) => base(performer, instant),
+        },
+      } : {}),
       resolveFollow,
       at(instant, posed) {
         const carrying = gripFrame(rigs, posed, lead.side);

@@ -792,3 +792,49 @@ test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unma
   assert.equal(unmatched.success, false);
   assert.equal(unmatched.errors[0]?.kind, "conflict");
 });
+
+test("material particle grips drive both hands without rigid custody and validate soft anchors", () => {
+  const textileProps = (anchored: boolean): IRetainedProps => ({
+    declarations: [{
+      id: "cloth", frame: frame(0, 1, 0.3), points: {},
+      soft: {
+        type: "textile", columns: 3, rows: 5, friction: 0.4,
+        ...(anchored ? { anchors: [{ id: "eye", particle: 2, position: null }] } : {}),
+        solver: {
+          fixedStepDuration: 1 / 480, referenceSpeed: 0.6, maxSteps: 4000,
+          gravity: { x: 0, y: -9.80665, z: 0 }, drag: 0.3, iterations: 4,
+          stiffness: { structural: 1, shear: 0.8, bend: 0.2 },
+        },
+      },
+    }],
+    sites: new Map(),
+  });
+  function gripPart(side: "left" | "right", particle: number, anchored?: boolean): IHumanAction.Part {
+    return {
+      type: "gripOn",
+      props: {
+        side, time: "grasped", release: "released", back: "end",
+        target: { type: "material", entity: "cloth", particle, ...(anchored ? { anchored } : {}) },
+        stages: [
+          { type: "goal", start: "grasped", goal: { effector: { type: "hand", side, surface: "grip" }, target: { type: "world", transform: frame(side === "left" ? 0.2 : -0.2, 1.1, 0.3) }, align: "frame" } },
+          { type: "goal", start: "moved", goal: { effector: { type: "hand", side, surface: "grip" }, target: { type: "world", transform: frame(side === "left" ? 0.2 : -0.2, 1.2, 0.4) }, align: "frame" } },
+        ],
+      },
+    };
+  }
+  const act = action("fold", 0, 2, [gripPart("left", 0), gripPart("right", 4)], { grasped: 0.5, moved: 1.0, released: 1.5 });
+  const ok = prepare([act], textileProps(false));
+  assert.ok(ok.success, ok.success ? "" : JSON.stringify(ok.errors));
+  assert.equal(ok.value.custody.length, 0);
+  assert.deepEqual(ok.value.contacts.map((c) => c.support.kind === "prop" ? c.support.materialParticle : -1), [0, 4]);
+
+  const anchoredAct = action("tie", 0, 2, [gripPart("left", 0, true), gripPart("right", 4, true)], { grasped: 0.5, moved: 1.0, released: 1.5 });
+  assert.equal(prepare([anchoredAct], textileProps(false)).success, false);
+  assert.ok(prepare([anchoredAct], textileProps(true)).success);
+
+  // Rigid prop refuses material grip; duplicate particle refuses with conflict.
+  const rigidProps: IRetainedProps = { declarations: [{ id: "cloth", frame: frame(0, 1, 0.3), points: {} }], sites: new Map() };
+  assert.equal(prepare([act], rigidProps).success, false);
+  const dup = action("dup", 0, 2, [gripPart("left", 0), gripPart("right", 0)], { grasped: 0.5, moved: 1.0, released: 1.5 });
+  assert.equal(prepare([dup], textileProps(false)).success, false);
+});

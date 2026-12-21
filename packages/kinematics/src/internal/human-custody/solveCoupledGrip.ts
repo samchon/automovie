@@ -509,7 +509,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         ? [[0, 0], [45, 0], [-45, 0], [90, 0], [-90, 0], [135, 0], [-135, 0], [180, 0]]
         : [[0, 0, 0, 1], [s2, 0, 0, s2], [0, s2, 0, s2], [0, 0, s2, s2], [1, 0, 0, 0]];
   const gammaSeeds = hasPres ? [0, 90, -90, 180] : [0];
-  const swivelSeeds = !isBall ? [0, 45, -45] : [0];
+  const swivelSeeds = !isBall ? [0, 45, -45, 90, -90] : [0];
 
   for (let b = 0; b < branchCount; ++b) {
     const branchCandidates: { readonly x0: number[]; readonly score: number; readonly xi0: number; readonly swivel0: number }[] = [];
@@ -565,6 +565,11 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         });
         if (distinct) {
           initialSeeds.push({ branch: b, x0: distinct.x0, score: distinct.score });
+        }
+        const distinctSwivel = branchCandidates.find((c) =>
+          c !== first && c !== distinct && Math.abs(c.swivel0 - first.swivel0) >= 60);
+        if (distinctSwivel) {
+          initialSeeds.push({ branch: b, x0: distinctSwivel.x0, score: distinctSwivel.score });
         }
       }
     }

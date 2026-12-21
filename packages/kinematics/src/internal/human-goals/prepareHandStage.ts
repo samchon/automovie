@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -18,7 +19,9 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import { prepareAgainst } from "../human-against/resolveAgainst";
+import { digitChains } from "../human-hand/digitChains";
 import { surfaceSpin } from "../human-held-reach/surfaceSpin";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
@@ -26,6 +29,7 @@ import { selectAxisWrist } from "../human-held-reach/selectAxisWrist";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { limbFitViolation } from "./limbFitViolation";
+import { openPalmThumb } from "../human-hand/openPalmThumb";
 import { sameAuthoringValue } from "./sameAuthoringValue";
 import { solveContactSpin } from "./solveContactSpin";
 import { goalFrame } from "./goalFrame";
@@ -273,6 +277,23 @@ export function prepareHandStage(
       const checks: ((degrees: number) => number)[] = [];
       const turnOf = Q.prepareAxisAngle(spinAxis);
       const sweep = twist ? [0, twist / 2, twist].map(Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })) : [Q.identity()];
+      const partnerId = entity && entity !== performer && context.actors.has(entity) ? entity : undefined;
+      const selfGeo = partnerId ? (rig.geometry ?? rig.segments ?? rig.profile) : undefined;
+      const partnerRig = partnerId ? context.rigs.get(partnerId) : undefined;
+      const partnerGeo = partnerRig ? (partnerRig.geometry ?? partnerRig.segments ?? partnerRig.profile) : undefined;
+      const armBoneSet = selfGeo && partnerGeo
+        ? new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`, ...Object.values(digitChains(side)).flat()])
+        : undefined;
+      const armSegments = selfGeo && armBoneSet
+        ? selfGeo.segments.filter((s) => armBoneSet.has(s.bone))
+        : undefined;
+      const partnerPairs = selfGeo && partnerGeo && armSegments
+        ? preparePairs({ ...selfGeo, segments: armSegments }, partnerGeo)
+        : undefined;
+      const clearedThumb = partnerId && effector.type === "hand" && (effector.surface ?? "palm") === "palm" &&
+        alignment === "contact" ? openPalmThumb(rig, side) : undefined;
+      const thumbSet = clearedThumb ? new Set(clearedThumb.map((j) => j.bone)) : undefined;
+      const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
       let initial: Frame | undefined;
       for (const instant of instants) {
         const actor = context.base(performer, instant);
@@ -285,14 +306,39 @@ export function prepareHandStage(
           initial = goal.value;
         }
         const frame = initial;
-        const pose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+        const rawPose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+        const pose = clearedThumb && thumbSet
+          ? { ...rawPose, joints: [...rawPose.joints.filter((j) => !thumbSet.has(j.bone)), ...clearedThumb] }
+          : rawPose;
+        const posedBones = clearedThumb && rig.resolve ? rig.resolve(pose) : bones;
         const bend = elbowAt?.(actor, instant) ?? Rigid.preparePoint(actor.root)(elbow.worldPosition);
+        let partnerFrames: Map<string, Frame> | undefined;
+        if (partnerPairs && partnerId && partnerGeo) {
+          const partnerActor = context.base(partnerId, instant);
+          if (partnerActor?.bones) {
+            const pWorld = Rigid.prepareCompose(partnerActor.root);
+            partnerFrames = new Map<string, Frame>();
+            for (const seg of partnerGeo.segments) {
+              const b = partnerActor.bones[Index[seg.bone as AutoMovieHumanoidBone]];
+              if (b) partnerFrames.set(seg.bone, pWorld(Rigid.bone(b)));
+            }
+          }
+        }
+        const toActorWorld = Rigid.prepareCompose(actor.root);
         for (const rotation of sweep) checks.push((degrees) => {
           spinTurn = Q.multiply(turnOf(-degrees), rotation);
           const w = wrist(frame);
-          const result = fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
+          const result = fit(actor.root, pose, posedBones, { point: w.position, rotation: w.rotation, bend,
             reach: "exact", contact, limits }, action);
-          return limbFitViolation(result);
+          const romViolation = limbFitViolation(result);
+          if (romViolation > 0 || !result.success || !partnerPairs || !partnerFrames || !armSegments) return romViolation;
+          const armFrames = new Map<string, Frame>();
+          for (const seg of armSegments) {
+            const b = result.value.bones[Index[seg.bone as AutoMovieHumanoidBone]];
+            if (b) armFrames.set(seg.bone, toActorWorld(Rigid.bone(b)));
+          }
+          const depth = partnerPairs(armFrames, partnerFrames)?.depth ?? 0;
+          return depth > clearanceLimit ? (depth - clearanceLimit) * 1000 : 0;
         });
       }
       const violation = (angle: number) => checks.reduce((worst, check) => Math.max(worst, check(angle)), 0);

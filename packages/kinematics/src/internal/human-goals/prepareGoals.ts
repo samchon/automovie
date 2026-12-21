@@ -216,11 +216,47 @@ export function prepareGoals(
       if (!track.success) return track;
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "gripOn" && part.props.target.entity &&
-        rigs.get(part.props.target.entity)?.human) {
+        rigs.get(part.props.target.entity)?.human && part.props.target.entity !== row.performer) {
       const result = preparePartnerGrip(context, meetings.value, row, part.props, actions);
       if (!result.success) return result;
       arms.push(result.value.arm);
       contacts.push(result.value.contact);
+    } else if (part.type === "gripOn" && part.props.target.type === "site" &&
+        (!part.props.target.entity || part.props.target.entity === row.performer) &&
+        part.props.take !== true) {
+      const { side, target, start, time, release, back } = part.props;
+      const track = prepareReach(context, meetings.value, row, {
+        side, start, back,
+        stages: [{
+          type: "goal",
+          start: time,
+          ...(release !== undefined ? { end: release } : {}),
+          touch: true,
+          goal: {
+            effector: { type: "hand", side, surface: "palm" },
+            target: { type: "site", entity: row.performer, site: target.site },
+            align: "contact",
+          },
+        }],
+      });
+      if (!track.success) return track;
+      if (track.value.start <= track.value.end) arms.push(track.value);
+      const siteBone = rigs.get(row.performer)?.sites.get(target.site)?.bone;
+      const tMap = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+      const gripStart = tMap.get(time);
+      const gripEnd = release === undefined ? context.terminal : tMap.get(release);
+      if (siteBone && gripStart !== undefined && gripEnd !== undefined && gripStart < gripEnd) {
+        contacts.push({
+          performer: row.performer,
+          action: row.action,
+          part: `${side}Hand`,
+          kind: "grip",
+          counterpart: row.performer,
+          start: gripStart,
+          end: Math.min(row.interval.end, gripEnd),
+          support: { kind: "person", subject: row.performer, type: "bone", bone: siteBone },
+        });
+      }
     } else if (part.type === "gripDriveTool") {
       const result = prepareGripDriveTool(context, row, part.props);
       if (!result.success) return result;
@@ -287,21 +323,42 @@ export function prepareGoals(
     } else if (part.type === "meetingLink") {
       if (consumed.has(part)) continue;
       const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
-      if (!actors.has(partner) || partner === row.performer || !holds.length ||
-          (anchor !== undefined && !actions.some((action) =>
-            action.row.performer === partner && action.row.action === anchor)))
+      if (!actors.has(partner) || partner === row.performer)
         return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
-          "The partner, action or holds are missing.", [row.action, partner]);
-      if (role !== "lead" || compliance || delay !== undefined)
+          "The partner, action or holds are missing.", [row.action, "partner"]);
+      if (!holds.length)
+        return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
+          "The partner, action or holds are missing.", [row.action, "holds"]);
+      if (anchor !== undefined && !actions.some((action) =>
+            action.row.performer === partner && action.row.action === anchor))
+        return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
+          "The partner, action or holds are missing.", [row.action, "anchor"]);
+      if (role !== "lead")
         return motionFailure("motion.link", "service", role, "a lead on its own gait",
-          "Following, delay and compliance require the partner's resolved gait.", [row.action, partner]);
+          "Following, delay and compliance require the partner's resolved gait.", [row.action, "role"]);
+      if (compliance)
+        return motionFailure("motion.link", "range", role, "a lead on its own gait",
+          "Following, delay and compliance require the partner's resolved gait.", [row.action, "compliance"]);
+      if (delay !== undefined)
+        return motionFailure("motion.link", "service", role, "a lead on its own gait",
+          "Following, delay and compliance require the partner's resolved gait.", [row.action, "delay"]);
+      const approachStart = rigs.get(row.performer)?.human ? undefined : start;
       for (const { effector, kind, on } of holds) {
         if (kind !== "bear" || effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
           return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
             "The hold requires a different chain or a grip solution.", [row.action, partner]);
         const track = prepareReach(context, meetings.value, row, {
-          side: effector.side, start, back: end, stages: [{ type: "goal", start, end, touch: true,
-            goal: { effector, target: { ...on, entity: partner }, align: "contact", track: "live" } }],
+          side: effector.side,
+          ...(approachStart !== undefined ? { start: approachStart } : {}),
+          back: end,
+          stages: [{ type: "goal", start, end, touch: true,
+            goal: {
+              effector,
+              target: { ...on, entity: partner },
+              align: "contact",
+              track: "live",
+              freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
+            } }],
         });
         if (!track.success) return track;
         if (track.value.start <= track.value.end) arms.push(track.value);

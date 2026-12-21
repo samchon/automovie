@@ -232,17 +232,19 @@ export function prepareGripLowering(
   const point = frame.position;
   const shoulder = at(`${side}UpperArm`);
   const elbow = at(`${side}LowerArm`), wrist = at(`${side}Hand`);
-  if (!shoulder || !elbow || !wrist || point.y >= hip.y) return;
+  if (!shoulder || !elbow || !wrist) return;
   const a = V.distance(shoulder, elbow), b = V.distance(elbow, wrist);
   const handle = props?.participants?.get(target.entity)?.affordances?.find((h) => h.id === target.site);
   const diameter = (handle?.kind === "handle" || handle?.kind === "rein") && handle.grip === "power" && handle.symmetry === "round" &&
     handle.length && !grip!.props.use ? handle.aperture : undefined;
+  const along = Q.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
+  const verticalShaft = diameter !== undefined && Math.abs(along.y) > 0.5;
+  if (point.y >= (verticalShaft ? shoulder.y : hip.y)) return;
   const hand = diameter ? 0 : V.length(socket.frame.position);
   // A transverse power grip rotates the wrist around the shaft. Keep the
   // entire roll circle available so the loaded elbow can fold to a right
   // angle while the wrist solver chooses an attitude for all stages.
   const wristOffset = diameter && Rigid.prepareParent(socket.frame)(transverseGrip(frame, diameter, 1, 0));
-  const along = Q.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
   const offset = wristOffset ? V.subtract(wristOffset.position, point) : { x: 0, y: 0, z: 0 };
   const axial = V.dot(offset, along);
   const ring = V.length(V.addScaled(offset, along, -axial));
@@ -259,7 +261,7 @@ export function prepareGripLowering(
     const excess = (height - axial) * Math.sign(along.y) - rise;
     return Math.max(far, reach + excess);
   }
-  if (distance(shoulder.y, shoulder.z) <= a + b + hand) return;
+  if (distance(shoulder.y, shoulder.z, verticalShaft) <= a + b + hand) return;
   // Use the same functional elbow margin as prepareReachLean. The grip
   // solver still has to satisfy the full oriented wrist frame.
   const radius = diameter ? reach : armReachRadius(a, b, { type: "bend", least: 30 }) + hand;

@@ -73,12 +73,42 @@ export function prepareClosure(
     support = { kind: "person", subject: id, type: "bone", bone: carrier };
     const world = Rigid.prepareCompose(other.root);
     const forearm = carrier === "leftHand" ? "leftLowerArm" : carrier === "rightHand" ? "rightLowerArm" : undefined;
-    for (const segment of geometry.segments) {
-      if (segment.bone !== carrier && segment.bone !== forearm) continue;
-      const posed = segment.bone === carrier ? bone : forearm && other.bones?.[Index[forearm]];
-      if (!posed) continue;
-      const frame = world(Rigid.bone(posed));
-      for (const shape of segment.shapes) distances.push(Physics.preparePhysicalShapeSegmentDistance(shape)(frame));
+    const handIndex = Index[`${side}Hand`];
+    const addPartnerShapes = (
+      otherPose: Reader.ISubject,
+      mapFrame: (frame: ReturnType<typeof world>) => ReturnType<typeof world>,
+    ): void => {
+      if (!otherPose.bones) return;
+      const otherWorld = Rigid.prepareCompose(otherPose.root);
+      for (const segment of geometry.segments) {
+        if (segment.bone !== carrier && segment.bone !== forearm) continue;
+        const posed = segment.bone === carrier
+          ? otherPose.bones[Index[carrier]]
+          : forearm ? otherPose.bones[Index[forearm]] : undefined;
+        if (!posed) continue;
+        const frame = mapFrame(otherWorld(Rigid.bone(posed)));
+        for (const shape of segment.shapes) distances.push(Physics.preparePhysicalShapeSegmentDistance(shape)(frame));
+      }
+    };
+    addPartnerShapes(other, (frame) => frame);
+    if (release > close) {
+      const toCloseWrist = Rigid.prepareCompose(wrist);
+      const samples = 8;
+      for (let k = 1; k <= samples; ++k) {
+        const t = close + (release - close) * (k / samples);
+        const sampleInstant: Reader.IInstant = k === samples
+          ? { filmSecond: t, side: "left" }
+          : { filmSecond: t };
+        const ownerAtT = read(performer, sampleInstant);
+        if (!ownerAtT || "success" in ownerAtT) continue;
+        const handAtT = ownerAtT.bones?.[handIndex];
+        if (!handAtT) continue;
+        const otherAtT = id === performer ? ownerAtT : read(id, sampleInstant);
+        if (!otherAtT || "success" in otherAtT || !otherAtT.bones) continue;
+        const wristAtT = Rigid.prepareCompose(ownerAtT.root)(Rigid.bone(handAtT));
+        const relative = Rigid.prepareRelative(wristAtT);
+        addPartnerShapes(otherAtT, (frame) => toCloseWrist(relative(frame)));
+      }
     }
   } else {
     const frame = prop?.fixed ? prop.frame : context.props.carrier?.(id, undefined, instant);

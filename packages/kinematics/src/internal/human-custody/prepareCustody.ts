@@ -39,6 +39,7 @@ import type { IFrameKey } from "./IFrameKey";
 import type { IHold } from "./IHold";
 import { prepareGrasp } from "./prepareGrasp";
 import { prepareHandover } from "./prepareHandover";
+import { prepareMaterialGrip } from "./prepareMaterialGrip";
 import { heldFrame } from "./heldFrame";
 import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
@@ -331,8 +332,14 @@ export function prepareCustody(
           context.rowing?.hull === prop || context.handlebars?.id === prop ? row.interval.end : terminal);
         return grasp.success ? done : grasp;
       }
+      // A non-taking site grip on the performer's own body routes to self-body
+      // hand contact in prepareGoals without transferring rigid prop custody.
+      if (!item && target.type === "site" && (!prop || prop === performer) && take !== true) {
+        return done;
+      }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
         "a staged rigid prop", "The grip does not name a staged prop.");
+      if (target.type === "material") return prepareMaterialGrip(context, part.props, item, contacts, terminal);
       const closeTime = times.get(part.props.time);
       const attached = (item.worn || mounted(prop)) && !held.has(prop) && take === true &&
         release === undefined && closeTime !== undefined
@@ -865,7 +872,7 @@ export function prepareCustody(
           }
           const root = id === prop ? entry
             : fixed?.fixed ? fixed.frame
-            : mounted(id) ? resolveAttached(id, time) : undefined;
+            : (mounted(id) || fixed?.worn) ? resolveAttached(id, time) : undefined;
           const local = site === undefined ? undefined : props.sites.get(id)?.get(site);
           if (!root || (site !== undefined && !local))
             return motionFailure("motion.custody", "reference", site ?? id,
