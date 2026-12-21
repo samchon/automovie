@@ -8,7 +8,7 @@ Prepare joint frames, section curves and contact sites separately. Account for c
 
 Prepare mesh, binding and [appearance](appearance.md) only for their consumers.
 
-For a calibrated body, derive the mesh, eye pieces, lid margins and mouth from one resolved body and the shared skeleton's frames. Use those same inputs for the compiler's identity and preparation. A preparation child receives resolved inputs from the compiler. If preparation fails, report the failure to the compiler without a local retry or substitute skin.
+For a calibrated body, derive the mesh, eye pieces, lid margins and mouth from one resolved body and the shared skeleton's frames. Use those same inputs for the compiler's identity and preparation. If preparation fails, report the failure to the compiler without a local retry or substitute skin.
 
 ## Preserve material coordinates
 
@@ -28,7 +28,7 @@ Exercise two people sharing a rig at one level. Count one subset build and compa
 
 Round skin weights to their stored values before baking correctives, lid, jaw and viseme targets or self-contact, so inverse skinning uses the runtime's weights. Round rest positions and normals before fitting tongue contacts.
 
-Apportion each vertex's rounded weights by largest remainder so that the stored integers sum to full scale. Rounding each weight alone can break the sum.
+Apportion each vertex's rounded weights by largest remainder so that the stored integers sum to full scale.
 
 Require rounding to be idempotent. A decoded skin must match the cold one bit for bit and encode to the same bytes.
 

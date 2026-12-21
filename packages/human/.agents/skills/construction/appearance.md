@@ -16,7 +16,7 @@ Locate marks and masks in stable skin coordinates relative to named landmarks. A
 
 Anchor scalp hair, brows and lashes to their respective surfaces. Place lashes on the lid margins. Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Transport brow and lash growth with the deformed frame.
 
-Test scalp and brow roots on both head charts. The native head lies on `trunk` and the generated head on `head.mass`.
+Test scalp and brow roots on every head chart.
 
 Register scalp hair with the head's inverse bind and the body's bind matrix. Mount it on a turned head and check that the roots stay on the skinned scalp after another turn.
 

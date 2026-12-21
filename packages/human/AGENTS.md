@@ -22,7 +22,7 @@ Check the intent of each model and movement that reads Human data. Verify the la
 
 ## Code
 
-- Keep specimen data in [presets](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record the measurement under [formula maturity](.agents/skills/research/SKILL.md#formula-maturity) before generalizing a value from the [rule inventory](docs/techniques/f1-rules.md).
+- Keep specimen data in [presets](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance) before generalizing it from the [rule inventory](docs/techniques/f1-rules.md).
 - Keep restricted exemplar data, reference assets, F1 case sources, receipts and capture outputs local, out of commits and out of package publication.
 - Define anatomical nodes, frames and surface rules here. Give shared geometric operators independent unit tests in the package that owns them.
 - Limit `src/index.ts` to topic barrels of public queries and their contracts. Keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
@@ -37,4 +37,4 @@ The polygon man is the rigid figure that motion verification and diffusion hints
 
 Run affected unit suites, and the motion suites that [automated tests](.agents/skills/verification/SKILL.md#automated-tests) names, under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Verify prepared-skin, archive and digest coverage in [CI](../../.agents/skills/development/testing/running.md#ci). Follow [inspection commands](docs/inspection.md#commands) and [testing](../../.agents/skills/development/testing/SKILL.md).
 
-The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts run the CLI source without a type check. Run them from the root with `pnpm --filter @automovie/human <script>`.
+The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts run the CLI source without a type check.

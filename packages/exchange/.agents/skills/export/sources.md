@@ -2,7 +2,7 @@
 
 ## Pin and release
 
-Acquire the generation and request synchronous admission of its structure and budgets through the compiler. Read resources only during preparation.
+Request synchronous admission of the generation's structure and budgets through the compiler. Read resources only during preparation.
 
 Acquire the generation once and release it exactly once. A successful admission or preparation passes the held generation to its result. Release it on refusal, disposal or a completed write, before returning that outcome.
 

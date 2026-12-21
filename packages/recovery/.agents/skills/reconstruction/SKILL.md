@@ -5,7 +5,7 @@ description: Turns a registered mesh into saved curve, chart and metaball coeffi
 
 # Reconstruction
 
-The saved coefficients define the recovered model. Retain the source mesh for comparison. A caller supplies the recovered model to the compiler for admission and any derived physical properties.
+The saved coefficients define the recovered model.
 
 ## Observe sections
 
@@ -44,8 +44,6 @@ Keep saved inputs immutable. A replacement curve binds to the verified hashes of
 
 ## Replay in metres
 
-Apply the [unit conversion](../measurement/SKILL.md#frames-and-units) of the saved artifact at realization. The recipe keeps coefficient authority, and a generated mesh exists only when triangles were emitted.
+Apply the [unit conversion](../measurement/SKILL.md#frames-and-units) of the saved artifact at realization. A generated mesh exists only when triangles were emitted.
 
 Unsupported coverage gives a partial model. Admission and callback failures return diagnostics without one. Cancellation keeps geometry that was already generated and marks the result cancelled.
-
-Qualify every replay against the source as the [qualification](../qualification/SKILL.md) skill directs.

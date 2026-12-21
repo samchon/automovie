@@ -14,6 +14,10 @@ Apply [lofting connections](../../../../../.agents/skills/3d-modeling/crafting/l
 
 The parent owns its shared loop and publishes the original curve and available transverse derivatives. The child starts at those values under the declared frame and parameter maps. Correct gaps, folds and unsupported turns at the owning source curve.
 
+## Change a connection
+
+Verify any required regional parameter before changing the connection. Isolate the change to the source curves it needs. Hold unrelated neighbouring surfaces fixed and verify them in matched views.
+
 ## Check the interface
 
 For a port, cut the parent in the port bone's frame. Check the loop against its landmarks.

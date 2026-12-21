@@ -14,8 +14,6 @@ Define each region's binding during construction. Distinguish the source surface
 
 Evaluate weights only for surviving rows at their original station and phase. Follow the final remap even when a copy survives without its source.
 
-Verify that display copies of one physical point coincide after deformation.
-
 Require nonnegative weights summing to one at storage precision. Check joint indices and pose combinations under [rigging](../../../../../.agents/skills/3d-modeling/rigging.md).
 
 ## Joint deformation

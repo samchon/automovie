@@ -22,19 +22,15 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 
 Inject measurements through parameter structures. Restrict F1 and other specimen values to pure numeric presets and provenance comments. Keep specimen names and assumptions out of general builders, branches, fallback values and public helpers.
 
-Ground each equation and coefficient in the relation it models. Record its measurement and derivation under [formula maturity](../research/SKILL.md#formula-maturity).
+Ground each equation and coefficient in the relation it models. Record its basis and derivation under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 
 A first trial on one specimen establishes only that case. Generalize by replacing presets or refining the relation.
 
 ## Anatomical inputs
 
-Measure each input at its published site and posture. Use millimetres for body and head measures. Match body protocols to ISO 8559-1 or ANSUR II and head protocols to Farkas.
-
 Transfer a published relation under [basis and sources](../research/SKILL.md#basis-and-sources).
 
 Derive the loft path and section scaling centres independently where their definitions differ.
-
-Resolve each girth at its own site on the original surface.
 
 ## Body and surface architecture
 
@@ -48,13 +44,9 @@ Share one realized atlas across binding, appearance and export. Keep modelled sk
 
 1. Read existing section curves at their original knots. Apply [mesh recovery](../../../../../.agents/skills/3d-modeling/crafting/recovery.md) only where a mesh is the sole source. Fit editable arcs to those cuts and reserve intermediate sections for verification.
 2. Absorb relief into the main loft where each ray still meets one boundary. Join an independent protrusion by union. Carve or trim an opening and continue its shared boundary into the lining.
-3. Derive each coefficient from the individual's measurements and the anatomical relation it controls. Keep private origins and readings local. A residual copied from another person cannot supply missing measurements.
+3. Derive each coefficient from the individual's measurements and the anatomical relation it controls. A residual copied from another person cannot supply missing measurements.
 4. Regenerate from the parameters alone. Compare signed section errors, landmark positions and relief depths at the measured and reserved stations. [Verify the edit](measurements.md#verify-an-edit).
 
 ## Connections
 
-Choose the [connection and its boundary checks](connections.md) from the anatomical relationship and topology.
-
-### Changing a connection
-
-Verify any required regional parameter before changing the connection. Isolate the change to the source curves it needs. Hold unrelated neighbouring surfaces fixed and verify them in matched views.
+Choose the [connection, its boundary checks and the procedure to change it](connections.md) from the anatomical relationship and topology.

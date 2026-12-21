@@ -8,8 +8,6 @@ Use the [measurement protocol](measurements.md) at each station. A taut planar t
 2\sqrt{W^2+D^2}\le G\le 2(W+D).
 ```
 
-Each coordinate travels twice its span around a convex boundary. The norm of the two totals bounds girth below. Their sum bounds it above.
-
 ## Resolve shape ambiguity
 
 A reflected outline can retain both widths and girth. Measure front, back and lateral reaches independently to preserve asymmetry.

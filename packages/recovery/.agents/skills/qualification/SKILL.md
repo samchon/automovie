@@ -9,7 +9,7 @@ A converged fit proves only that the solver stopped. Every claim needs its own e
 
 ## Report what was established
 
-Return one of three outcomes: refused with located reasons, partial with the established part and named omissions, or complete. Report a cancelled or failed run as such, even when it returns usable output. Never fill a missing domain with a default or a neighbour's value.
+Return the coverage or the termination that the result contract defines. Coverage is `complete`, or `partial` with the established part and named omissions. Termination is `refused` with located reasons, `failed` or `cancelled`, even when the run returns usable output. Refuse only under [accept](../../../../../.agents/skills/optimization/solving.md#accept). Report an exhausted budget or a failed start as undecided, with its residual or bound, never as refused. Never fill a missing domain with a default or a neighbour's value.
 
 Qualify coverage, fit and continuity separately. A complete coverage report says nothing about tolerance, and a met tolerance says nothing about smoothness across a shared boundary. Keep the plane allowance, the observation fit error and the approximation error as separate quantities.
 
@@ -61,4 +61,4 @@ Cut the regenerated surface at each marked height instead of trusting a matching
 
 ## Test against known truth
 
-Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or undecided result as strictly as a success. Limit each conclusion to the stated inputs.
+Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or undecided result as strictly as a success.

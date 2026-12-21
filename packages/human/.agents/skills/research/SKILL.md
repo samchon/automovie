@@ -17,7 +17,7 @@ For new anatomy, identify measurable controls and the surface or connection that
 
 Use primary anthropometry and anatomy references for measurements and frames. Check the population, posture and units before transferring a relation.
 
-Use licensed public geometry (such as pinned HM08) to observe and check form. Measurements from an experimental specimen never establish universal acceptance.
+Use licensed public geometry, such as the [public reference](../../../docs/testing/consistency.md#public-reference), to observe and check form.
 
 ## Principled formulas and provenance
 
@@ -30,13 +30,11 @@ Classify every rule and parameter preset by its basis:
 | `Own` | Measured in-house under a stated anatomical definition, with the measurement sweep recorded |
 | `ESTIMATE` | Engineering or geometric parameter chosen from inspection or bounded trials when no primary source gives the value; state its formula, role, bounds and limitation |
 
-Record the classification and calculation beside each formula and preset. Give an `Own` coefficient a recorded measurement. An `ESTIMATE` coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
+Record the classification and calculation beside each formula and preset. An `ESTIMATE` coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
 
 ## Formula maturity
 
-A measured calibration coefficient may enter a general law when its derivation and measurement sweep are recorded.
-
-Before adopting a formula, check its assumptions, derivation and range under [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). Use an open-source implementation and its tests as a check where one exists. Record the derivation and the measured sweep.
+Before adopting a formula, check its assumptions, derivation and range under [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). Use an open-source implementation and its tests as a check where one exists.
 
 Bound extrema over feasible inputs under [interval checks](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval) before claiming clearance or fit.
 

@@ -2,7 +2,7 @@
 
 ## Define the observation
 
-Define each measure under [dimensions](../../../../archetypes/.agents/skills/construction/dimensions.md), and record side, posture, breathing or contraction state and anatomical frame.
+Define each measure under [dimensions](../../../../archetypes/.agents/skills/construction/dimensions.md), and record side, posture, breathing or contraction state and anatomical frame. Use millimetres for body and head measures. Match body protocols to ISO 8559-1 or ANSUR II and head protocols to Farkas.
 
 | Measure | Required definition |
 | --- | --- |
@@ -15,7 +15,7 @@ Keep stature and measured segment lengths independent. Check their compatibility
 
 ## Resolve the person
 
-Preserve left and right observations separately. A single scalar cannot determine two independent dimensions. Resolve [missing observations](../research/SKILL.md#missing-observations) after applying direct measurements.
+Preserve left and right observations separately. A single scalar cannot determine two independent dimensions. Resolve each girth at its own site on the original surface. Resolve [missing observations](../research/SKILL.md#missing-observations) after applying direct measurements.
 
 ## Test feasibility
 
@@ -25,4 +25,4 @@ Report conflicting input paths and residuals. Distinguish impossible dimensions 
 
 ## Verify an edit
 
-Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/crafting/construction.md#tests). Remeasure with an independent implementation of the protocol. A round trip through the builder's own inverse can repeat its error. Check that unrelated regions stay fixed in their local frames. Test a conditional control in both its active and inactive states.
+Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/crafting/construction.md#tests). Remeasure with an independent implementation of the protocol, never the builder's own inverse. Check that unrelated regions stay fixed in their local frames. Test a conditional control in both its active and inactive states.
