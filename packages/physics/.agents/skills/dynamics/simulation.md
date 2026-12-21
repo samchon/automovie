@@ -10,6 +10,8 @@ a=\frac{\Delta x}{h^{2}},\qquad f=\frac{\lambda n}{h^{2}}.
 
 Convert every physical limit through these relations. A torque cap $\tau$ becomes an impulse cap $\tau h$ over the substep. Fix each substep's mass blocks before projecting its constraints.
 
+Keep cloth, garment barrier, soft-body and fluid coupling inside the same deterministic step schedule. Advance moving colliders and cloth together across each substep, preserve material rest coordinates and report any unresolved swept contact or inverted element instead of clipping or silently damping it away.
+
 ## Checkpoints
 
 Write the settings, bodies, colliders and joints in creation order, the warm-started contacts and the next handle. Omitting warm contacts or the handle counter makes a resumed run diverge from an uninterrupted one.
