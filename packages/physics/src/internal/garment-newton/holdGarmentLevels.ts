@@ -17,16 +17,32 @@ export function holdGarmentLevels(
   levels: readonly IGarmentLevel[],
   square: number,
 ): IGarmentTerm {
-  const block: Float64Array = Float64Array.of(0, 0, 0, 0, square * ATTACHMENT, 0, 0, 0, 0);
+  const k: number = square * ATTACHMENT;
+  const halfK: number = k / 2;
+  const block: Float64Array = Float64Array.of(0, 0, 0, 0, k, 0, 0, 0, 0);
+  const len: number = levels.length;
   return {
-    energy: (): number => levels.reduce((sum, { particle, height }) =>
-      sum + square * ATTACHMENT / 2 * (positions[3 * particle + 1]! - height) ** 2, 0),
+    energy: (): number => {
+      let sum: number = 0;
+      for (let i: number = 0; i < len; ++i) {
+        const level: IGarmentLevel = levels[i]!;
+        const dy: number = positions[3 * level.particle + 1]! - level.height;
+        sum += halfK * (dy * dy);
+      }
+      return sum;
+    },
     force: (gradient): void => {
-      for (const { particle, height } of levels)
-        gradient[3 * particle + 1]! += square * ATTACHMENT * (positions[3 * particle + 1]! - height);
+      for (let i: number = 0; i < len; ++i) {
+        const level: IGarmentLevel = levels[i]!;
+        const yIdx: number = 3 * level.particle + 1;
+        gradient[yIdx]! += k * (positions[yIdx]! - level.height);
+      }
     },
     stiffen: (add): void => {
-      for (const { particle } of levels) add(particle, particle, block);
+      for (let i: number = 0; i < len; ++i) {
+        const p: number = levels[i]!.particle;
+        add(p, p, block);
+      }
     },
   };
 }

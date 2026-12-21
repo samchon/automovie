@@ -50,4 +50,31 @@ describe("prepareGarmentContacts", () => {
     // A fall that ends above every surface is not cut.
     assert.equal(fall([high, ...others], 0.25), 0.25);
   });
+
+  it("matches exact advance and collect bounds on large stationary obstacle meshes (> 2048 triangles)", () => {
+    // 40 x 40 grid = 3,200 triangles spanning x in [0, 4], z in [0, 4] at y = 0.7.
+    const cols: number = 40;
+    const rows: number = 40;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let r: number = 0; r <= rows; ++r) {
+      for (let c: number = 0; c <= cols; ++c) {
+        positions.push((4 * c) / cols, 0.7, (4 * r) / rows);
+      }
+    }
+    for (let r: number = 0; r < rows; ++r) {
+      for (let c: number = 0; c < cols; ++c) {
+        const a: number = r * (cols + 1) + c;
+        const b: number = a + 1;
+        const d: number = a + cols + 1;
+        const e: number = d + 1;
+        indices.push(a, d, b, b, d, e);
+      }
+    }
+    const denseFloor: IGarmentObstacle = { positions, indices, clearance: CLEARANCE };
+    const time: number = fall([denseFloor], 1);
+    assert.ok(time <= 0.3 - CLEARANCE, `${time}`);
+    assert.ok(time > 0.8 * (0.3 - CLEARANCE), `${time}`);
+    assert.equal(fall([denseFloor], 0.25), 0.25);
+  });
 });

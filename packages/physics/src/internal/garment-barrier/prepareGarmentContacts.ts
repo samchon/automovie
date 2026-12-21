@@ -10,7 +10,11 @@ import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { prepareFrozenGarmentTree } from "./prepareFrozenGarmentTree";
+import { prepareStationaryObstacleIndex } from "./prepareStationaryObstacleIndex";
 import { readGarmentPair } from "./readGarmentPair";
+
+/** Above this stationary obstacle triangle count, use the two-level active-shell index. */
+const LARGE_STATIONARY_TRIS: number = 2048;
 
 /**
  * Enumerate the point-triangle and edge-edge pairs of a cloth with itself
@@ -50,12 +54,12 @@ export function prepareGarmentContacts(props: {
     a === b || (sewn !== undefined && sewn[a] === sewn[b]);
   const length: number = obstacles.reduce((sum, one) => sum + one.positions.length, 3 * count);
   const positions: Float64Array = new Float64Array(length);
-  const skinFaces: IndexedClothFeature[] = [];
   const clearances: Float64Array = new Float64Array(length / 3);
+  let totalObstacleTris: number = 0;
   let filled: number = count;
   for (const obstacle of obstacles) {
     positions.set(obstacle.positions, 3 * filled);
-    for (const face of collectFaces(obstacle.indices, filled)) skinFaces.push(face);
+    totalObstacleTris += Math.floor(obstacle.indices.length / 3);
     clearances.fill(obstacle.clearance, filled, filled += obstacle.positions.length / 3);
   }
   const steps: Float64Array = new Float64Array(positions.length);
@@ -63,31 +67,15 @@ export function prepareGarmentContacts(props: {
   const inverseMass: Float64Array = new Float64Array(0);
   const clothFaces: IndexedClothFeature[] = collectFaces(indices, 0);
   const clothEdges: IndexedClothFeature[] = collectEdges(clothFaces);
-  const skinEdges: IndexedClothFeature[] = collectEdges(skinFaces);
   const clothPoints: IndexedClothFeature[] = collectPoints(clothFaces);
-  const skinPoints: IndexedClothFeature[] = collectPoints(skinFaces);
   const lengths: number[] = clothEdges.map(([a, b]) => rest(a!, b!) ** 2);
-  const skinLengths: number[] = skinEdges.map(([a, b]) =>
-    (positions[3 * a!]! - positions[3 * b!]!) ** 2 +
-    (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
-    (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
   const moments = {
     still: { position: positions, predicted: positions, inverseMass },
     swept: { position: positions, predicted: ends, inverseMass },
   };
   const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) + activation;
   const inner: number = thickness + activation;
-  // Only a moving obstacle needs another refit.
-  const skinTree = (
-    features: readonly IndexedClothFeature[],
-  ): ((mode: "still" | "swept") => IndexedClothSweptQuery) => {
-    if (!moving) return prepareFrozenGarmentTree(features, outer, positions, ends);
-    const refit: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(features, outer)();
-    return (mode) => refit(moments[mode]);
-  };
-  const skinFaceTree = skinTree(skinFaces);
-  const skinEdgeTree = skinTree(skinEdges);
-  const skinPointTree = skinTree(skinPoints);
+
   const refitFaces: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothFaces, inner)();
   const refitEdges: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothEdges, inner)();
   const isHeld: Uint8Array = new Uint8Array(count);
@@ -100,8 +88,68 @@ export function prepareGarmentContacts(props: {
   for (let i: number = 0; i < clothFaces.length; ++i)
     if (free(clothFaces[i]!)) clothFaceFree[i] = 1;
   const clothEdgeFree: Uint8Array = new Uint8Array(clothEdges.length);
+  const looseEdges: IndexedClothFeature[] = [];
+  const looseEdgeScales: number[] = [];
   for (let i: number = 0; i < clothEdges.length; ++i)
-    if (free(clothEdges[i]!)) clothEdgeFree[i] = 1;
+    if (free(clothEdges[i]!)) {
+      clothEdgeFree[i] = 1;
+      looseEdges.push(clothEdges[i]!);
+      looseEdgeScales.push(1e-3 * lengths[i]!);
+    }
+
+  const useStationaryShell: boolean = !moving && totalObstacleTris > LARGE_STATIONARY_TRIS;
+  const stationaryIndex = useStationaryShell
+    ? prepareStationaryObstacleIndex({
+        count,
+        totalVerts: length / 3,
+        freePoints,
+        freeFaces,
+        looseEdges,
+        looseEdgeScales,
+        obstacles,
+        positions,
+        ends,
+        clearances,
+        outer,
+      })
+    : undefined;
+
+  let skinFaces: readonly IndexedClothFeature[] = [];
+  let skinEdges: readonly IndexedClothFeature[] = [];
+  let skinPoints: readonly IndexedClothFeature[] = [];
+  let skinLengths: readonly number[] = [];
+  let skinFaceTree: ((mode: "still" | "swept") => IndexedClothSweptQuery) | undefined;
+  let skinEdgeTree: ((mode: "still" | "swept") => IndexedClothSweptQuery) | undefined;
+  let skinPointTree: ((mode: "still" | "swept") => IndexedClothSweptQuery) | undefined;
+
+  if (!useStationaryShell) {
+    const collectedFaces: IndexedClothFeature[] = [];
+    let obsOffset: number = count;
+    for (const obstacle of obstacles) {
+      for (const face of collectFaces(obstacle.indices, obsOffset)) collectedFaces.push(face);
+      obsOffset += obstacle.positions.length / 3;
+    }
+    const collectedEdges: IndexedClothFeature[] = collectEdges(collectedFaces);
+    const collectedPoints: IndexedClothFeature[] = collectPoints(collectedFaces);
+    skinFaces = collectedFaces;
+    skinEdges = collectedEdges;
+    skinPoints = collectedPoints;
+    skinLengths = collectedEdges.map(([a, b]) =>
+      (positions[3 * a!]! - positions[3 * b!]!) ** 2 +
+      (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
+      (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
+    // Only a moving obstacle needs another refit.
+    const skinTree = (
+      features: readonly IndexedClothFeature[],
+    ): ((mode: "still" | "swept") => IndexedClothSweptQuery) => {
+      if (!moving) return prepareFrozenGarmentTree(features, outer, positions, ends);
+      const refit: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(features, outer)();
+      return (mode) => refit(moments[mode]);
+    };
+    skinFaceTree = skinTree(collectedFaces);
+    skinEdgeTree = skinTree(collectedEdges);
+    skinPointTree = skinTree(collectedPoints);
+  }
 
   let curAccept: (
     edges: boolean, a: number, b: number, c: number, d: number,
@@ -158,27 +206,41 @@ export function prepareGarmentContacts(props: {
     ) => void,
     /** Cut the travel of a feature before its box is drawn. */
     shorten: (feature: IndexedClothFeature) => void = noopShorten,
+    onSkinChunk?: () => void,
   ): void {
     curAccept = accept;
     const mode = sweep ? "swept" : "still";
     const faces: IndexedClothSweptQuery = refitFaces(moments[mode]);
     const edges: IndexedClothSweptQuery = refitEdges(moments[mode]);
-    const nearFaces: IndexedClothSweptQuery = skinFaceTree(mode);
-    const nearEdges: IndexedClothSweptQuery = skinEdgeTree(mode);
-    const nearPoints: IndexedClothSweptQuery = skinPointTree(mode);
-    for (let idx: number = 0; idx < freePoints.length; ++idx) {
-      const point: IndexedClothFeature = freePoints[idx]!;
-      curP = point[0]!;
-      shorten(point);
-      nearFaces(point, 0, visitFreePointFace);
-    }
-    for (let idx: number = 0; idx < freeFaces.length; ++idx) {
-      const face: IndexedClothFeature = freeFaces[idx]!;
-      curF0 = face[0]!;
-      curF1 = face[1]!;
-      curF2 = face[2]!;
-      shorten(face);
-      nearPoints(face, 0, visitFreeFacePoint);
+    if (stationaryIndex !== undefined) {
+      stationaryIndex.visit(sweep, accept, onSkinChunk);
+    } else {
+      const nearFaces: IndexedClothSweptQuery = skinFaceTree!(mode);
+      const nearEdges: IndexedClothSweptQuery = skinEdgeTree!(mode);
+      const nearPoints: IndexedClothSweptQuery = skinPointTree!(mode);
+      for (let idx: number = 0; idx < freePoints.length; ++idx) {
+        const point: IndexedClothFeature = freePoints[idx]!;
+        curP = point[0]!;
+        shorten(point);
+        nearFaces(point, 0, visitFreePointFace);
+      }
+      for (let idx: number = 0; idx < freeFaces.length; ++idx) {
+        const face: IndexedClothFeature = freeFaces[idx]!;
+        curF0 = face[0]!;
+        curF1 = face[1]!;
+        curF2 = face[2]!;
+        shorten(face);
+        nearPoints(face, 0, visitFreeFacePoint);
+      }
+      for (let i: number = 0; i < clothEdges.length; ++i) {
+        if (clothEdgeFree[i] === 0) continue;
+        const edge: IndexedClothFeature = clothEdges[i]!;
+        curA = edge[0]!;
+        curB = edge[1]!;
+        curLenScale = 1e-3 * lengths[i]!;
+        shorten(edge);
+        nearEdges(edge, 0, visitClothEdgeSkin);
+      }
     }
     for (let idx: number = 0; idx < clothPoints.length; ++idx) {
       const point: IndexedClothFeature = clothPoints[idx]!;
@@ -194,7 +256,6 @@ export function prepareGarmentContacts(props: {
       curLoose = clothEdgeFree[i] === 1;
       curLenScale = 1e-3 * lengths[i]!;
       shorten(edge);
-      if (curLoose) nearEdges(edge, 0, visitClothEdgeSkin);
       edges(edge, i + 1, visitClothEdgeSelf);
     }
   }
@@ -322,7 +383,7 @@ export function prepareGarmentContacts(props: {
         ends[i] = positions[i]! + limit * steps[i]!;
       advanceTime = limit;
       advanceBatchCount = 0;
-      visit(true, advanceAccept, advanceShorten);
+      visit(true, advanceAccept, advanceShorten, flushAdvance);
       flushAdvance();
       return advanceTime;
     },

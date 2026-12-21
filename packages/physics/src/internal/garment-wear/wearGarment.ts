@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentCut,
@@ -29,8 +28,7 @@ import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { suspendGarment } from "./suspendGarment";
-
-const createMeshWindingQuery = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery;
+import { wearerContainsAnyPoint } from "./wearerContainsAnyPoint";
 
 /** The forty seconds of GarmentCode's `max_sim_steps` in the solver's steps. */
 const STEPS: number = 1000;
@@ -104,18 +102,10 @@ export function wearGarment(
   const obstacles = [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under]
     .map((one) => ({ ...one, clearance: one.clearance + margin }));
   // Contact keeps each particle on its side of the skin, so it starts outside.
-  const winding = createMeshWindingQuery({
-    positions: Array.from(wearer.positions),
-    indices: Array.from(wearer.indices),
-    normals: null,
-    uvs: null,
-    skin: null,
-  });
-  for (let i: number = 0; i < placed.length; i += 3)
-    if (winding([placed[i]!, placed[i + 1]!, placed[i + 2]!]).inside) {
-      reject("at", at, "a piece starts inside the body");
-      return { success: false, value: null, errors };
-    }
+  if (wearerContainsAnyPoint(wearer, placed)) {
+    reject("at", at, "a piece starts inside the body");
+    return { success: false, value: null, errors };
+  }
   /** How long the last rest took, as a refusal names it. */
   let rested: string = "";
   let final: ReturnType<typeof measureGarmentExtension> | undefined;
