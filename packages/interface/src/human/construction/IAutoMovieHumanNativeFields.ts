@@ -36,9 +36,18 @@ export interface IAutoMovieHumanNativeFields extends Required<
 
   /** Rigid skeletal distances, separate from soft-tissue observations. */
   lengths: IAutoMovieHumanNativeFields.ILengths;
+
+  /** Additional transverse wall sections ordered from chin to crown. */
+  head?: readonly IAutoMovieHumanNativeFields.IHeadSection[];
 }
 
 export namespace IAutoMovieHumanNativeFields {
+  /** Full skin supports on the head before attaching the nose and ears. */
+  export interface IHeadSection extends ISize {
+    /** Signed material height above the bitragion in the reference head frame, mm. */
+    height: number;
+  }
+
   /** The trunk and breast material inputs consumed by tape inversion. */
   export interface ITapeFields {
     /** Full wall measurements on the original trunk path. */

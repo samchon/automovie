@@ -1,11 +1,22 @@
 import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
+import { humanHeadSections } from "../../internal/native-body/native-scaling/humanHeadSections";
+
 type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg" | "extremities">;
 
 /** Change the full support distances of a section in its own material plane. */
-export function editNativeSections<T extends Partial<Fields>>(reference: T, input: unknown): T {
-  const result = { ...reference };
+export function editNativeSections<T extends Partial<Fields>>(
+  reference: T,
+  input: unknown,
+): T & Pick<IAutoMovieHumanNativeFields, "head"> {
+  const result: T & Pick<IAutoMovieHumanNativeFields, "head"> = { ...reference };
   for (const [group, stations] of entries(input, "sections")) {
+    if (group === "head") {
+      if (!reference.wall) throw new Error("Unavailable head wall.");
+      humanHeadSections(stations);
+      result.head = stations.map((section) => ({ ...section }));
+      continue;
+    }
     if (group !== "wall" && group !== "roots" && group !== "arm" && group !== "leg" && group !== "extremities")
       throw new Error("Unknown section group " + group);
     const family: Record<string, IAutoMovieHumanNativeFields.ISize> | undefined = reference[group];

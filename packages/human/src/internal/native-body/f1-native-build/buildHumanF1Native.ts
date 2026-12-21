@@ -16,6 +16,7 @@ import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surfac
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanF1NativeCalibrationSame } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationSame";
+import { humanNativeCalipersRead } from "../../calibration/native-calipers/humanNativeCalipersRead";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirror";
@@ -48,6 +49,7 @@ import { buildHumanWallScaleProfile } from "../native-scaling/buildHumanWallScal
 import { carryHumanToeCalipers } from "../native-scaling/carryHumanToeCalipers";
 import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
 import { humanHandScaleSites } from "../native-scaling/humanHandScaleSites";
+import { humanHeadSections } from "../native-scaling/humanHeadSections";
 import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { measureHumanShoulderReach } from "../native-scaling/measureHumanShoulderReach";
 import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttachments";
@@ -122,6 +124,28 @@ export function buildHumanF1Native(
       AutoMovieVector2Tuple,
     ] => [station, humanCaliperRatios(fields.wall[name], zero.wall[name])],
   );
+  if (request.scope === "all" && request.fields.head !== undefined) {
+    const sections = request.fields.head;
+    humanHeadSections(sections);
+    const source = originals.get(original.body.trunk.name)!;
+    // Keep a vault-only edit above the globe. Without a superior support
+    // the spline from the head caliper to the vault displaces the cornea.
+    const superior = stationOf(original.frames.get("eye")!.origin) + eyeParams.globeDiameterMm / 2;
+    if (superior > sites.at(-1)![0] &&
+        preset.trunk.bitragionStationMm + sections[0]!.height > superior)
+      sites.push([superior, sites.at(-1)![1]]);
+    // Convert the signed local offsets once. The trunk path then carries
+    // these material planes with the neck and cranial length edits.
+    for (const section of sections) {
+      const station = preset.trunk.bitragionStationMm + section.height;
+      if (!(station > preset.trunk.neckTop.front && station < preset.trunk.endStationMm) ||
+          sites.some(([s]) => s === station))
+        throw new RangeError("Expected a distinct head station between menton and crown.");
+      const rest = humanNativeCalipersRead(source, station);
+      sites.push([station, humanCaliperRatios(section, rest)]);
+    }
+    sites.sort(([a], [b]) => a - b);
+  }
   // At the shoulder's joint the trunk is as broad as the joints stand apart: its wall there is the girdle's, not the chest's tissue.
   // MakeHuman's weight targets hold it so: from the average to the greatest weight the trunk's side moves 4.5 to 6 % at the chest and
   // 0.3 to 0.8 % at the joint's height, and the joint not at all.
@@ -289,10 +313,7 @@ export function buildHumanF1Native(
   );
   const trunkProtection: AutoMovieHumanNativeFamily.ISpec["protection"] = [
     ...measured(original.body.trunk, trunkPath, trunkFeatures, sites),
-    ...(humanF1NativeCalibrationSame(
-      fields.wall.headSkin,
-      zero.wall.headSkin,
-    )
+    ...(sites.at(-1)![1].every((ratio) => ratio === 1)
       ? [
           {
             sources: originals,
