@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { authoredMotionFeatureStage } from "./authoredMotionFeatureStage";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { playMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
@@ -15,7 +16,7 @@ const [shard, shards]: number[] = (process.env.MOTION_CASE_SHARD ?? "0/1")
   .map(Number);
 
 describe("motion feature cases", async () => {
-  const families = await listMotionFeatureFamilies();
+  const families = await listMotionFeatureFamilies(authoredMotionFeatureStage());
   const features: readonly IMotionFeatureCase[] = families.flatMap(
     ({ cases }) => cases,
   );
