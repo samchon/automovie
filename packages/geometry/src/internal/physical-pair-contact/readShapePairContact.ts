@@ -11,7 +11,6 @@ import type { IHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegme
 import type { IHullSegmentVertex } from "../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "../convex-hull/physical-hull/hullSegment/IHullSegmentWorkspace";
 import { combineHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegment/combineHullSegmentSimplex";
-import { createHullSegmentWorkspace } from "../convex-hull/physical-hull/hullSegment/createHullSegmentWorkspace";
 import { isolateHullSegmentVertex } from "../convex-hull/physical-hull/hullSegment/isolateHullSegmentVertex";
 import { reduceHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegment/reduceHullSegmentSimplex";
 import { segmentBoxBound } from "../physical-geometry/segmentBoxBound";
@@ -33,9 +32,11 @@ import { CONTACT_BOX_CORNERS } from "./CONTACT_BOX_CORNERS";
 import { CONTACT_CONVEX_CORE } from "./CONTACT_CONVEX_CORE";
 import { CONTACT_SUPPORT_FRAME } from "./CONTACT_SUPPORT_FRAME";
 import type { IContactConvexCore } from "./IContactConvexCore";
+import type { IContactGjkWorkspace } from "./IContactGjkWorkspace";
 import type { IShapeContact } from "./IShapeContact";
 import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
+import { createContactGjkWorkspace } from "./createContactGjkWorkspace";
 import { readRoundPair } from "./readRoundPair";
 
 export function readShapePairContact(
@@ -47,6 +48,7 @@ export function readShapePairContact(
     IAutoMoviePhysicalShapeBounds.IResult,
     IAutoMoviePhysicalShapeBounds.IResult,
   ],
+  workspace?: IContactGjkWorkspace,
 ): IAutoMoviePhysicalShapePairContact {
   if (a.round !== null && b.round !== null)
     return readRoundPair(a.round, b.round, poseA, poseB);
@@ -77,6 +79,7 @@ export function readShapePairContact(
       cachedFrameB,
       radiusA,
       radiusB,
+      workspace,
     );
     if (gjk.kind === "separated") return gjk.contact;
     if (gjk.kind === "overlapping") {
@@ -243,12 +246,6 @@ export function readShapePairContact(
   return best!;
 }
 
-interface IContactGjkWorkspace {
-  readonly gjk: IHullSegmentWorkspace;
-  readonly aPoints: Float64Array;
-  readonly bPoints: Float64Array;
-}
-
 type IContactGjkOutcome =
   | {
       readonly kind: "separated";
@@ -260,14 +257,6 @@ type IContactGjkOutcome =
 const OVERLAPPING: IContactGjkOutcome = { kind: "overlapping" };
 const FALLBACK: IContactGjkOutcome = { kind: "fallback" };
 
-function createContactGjkWorkspace(): IContactGjkWorkspace {
-  return {
-    gjk: createHullSegmentWorkspace(),
-    aPoints: new Float64Array(12),
-    bPoints: new Float64Array(12),
-  };
-}
-
 function solveConvexPairContact(
   coreA: IContactConvexCore,
   coreB: IContactConvexCore,
@@ -275,6 +264,7 @@ function solveConvexPairContact(
   frameB: IPhysicalShapeFrame,
   radiusA: number,
   radiusB: number,
+  workspace?: IContactGjkWorkspace,
 ): IContactGjkOutcome {
   // Rotation matrix M_A of frameA (maps A-local -> world).
   const aq: IAutoMovieQuaternion = frameA.rotation;
@@ -344,7 +334,7 @@ function solveConvexPairContact(
   const r21: number = ryz + rwx;
   const r22: number = 1 - rxx - ryy;
 
-  const work: IContactGjkWorkspace = createContactGjkWorkspace();
+  const work: IContactGjkWorkspace = workspace ?? createContactGjkWorkspace();
   const gjk: IHullSegmentWorkspace = work.gjk;
   const aPoints: Float64Array = work.aPoints;
   const bPoints: Float64Array = work.bPoints;
