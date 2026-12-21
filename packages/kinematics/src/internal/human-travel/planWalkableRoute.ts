@@ -99,15 +99,16 @@ export function planWalkableRoute(
   const legacy = floor as WalkableFloor & { readonly radius?: number; readonly height?: number };
   const measuredRadius = measure?.shoulderHalfWidth !== undefined && measure?.upperArmRadius !== undefined
     ? measure.shoulderHalfWidth + measure.upperArmRadius : undefined;
-  const radius = floor.clearance ?? legacy.radius ?? measuredRadius;
+  const rawRadius = floor.clearance ?? legacy.radius ?? measuredRadius;
   const height = legacy.height ?? measure?.stature ?? Infinity;
-  if (!(radius !== undefined && radius > 0 && Number.isFinite(radius)) || floor.area.outer.points.length < 3) {
+  if (!(rawRadius !== undefined && rawRadius > 0 && Number.isFinite(rawRadius)) || floor.area.outer.points.length < 3) {
     const requested = path.at(-1) ?? entry;
     return {
       feasible: false, prefix: [], stop: entry, witness: { ...entry, y }, requested,
       reason: "The walkable floor requires a valid boundary and measured clearance.",
     };
   }
+  const radius: number = rawRadius;
 
   const containsArea = Space.prepareFootprintContains(floor.area);
   const obstacleRings: IAutoMovieFootprintRing[] = [];

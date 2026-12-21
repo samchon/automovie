@@ -430,7 +430,7 @@ export function prepareComposition(
   }
   const timed = windowed ?? resolved.find((part) => part.type === "stepLocomote");
   if (timed) {
-    const act = shared?.call.program.id ?? command.id;
+    const act = shared?.call.program.id ?? occurrence.root;
     const instance = (selection?.previous.filter((item) =>
       item.row.performer === input.performer && item.row.program === act).length ?? 0) + 1;
     const travelContext = timed.type === "travel" ? resolveTravelContext(timed) : undefined;
