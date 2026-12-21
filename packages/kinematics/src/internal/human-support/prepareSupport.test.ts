@@ -10,6 +10,7 @@ import {
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieBone,
+  IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieSkeleton,
@@ -796,4 +797,89 @@ test("a rotating support boundary inherits interpolated orientation when no expl
   const atPush = prepared.value.at(3.25, false);
   assert.ok(Q.angle(atLoad.root.rotation, root.rotation) > 0);
   assert.ok(Q.angle(atPush.root.rotation, Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20)) < 1e-6);
+});
+
+test("standing entry with residual pelvis pitch measures authored posture keys from level heading instead of stacking pitch", () => {
+  const body = rig();
+  const pitchedRoot = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(35),
+  };
+  const part: Part = {
+    type: "support",
+    props: {
+      balance: "free",
+      contacts: feet,
+      keys: [
+        { time: "load", posture: { pitch: 35, joints: { leftUpperLeg: { flexion: 35 }, rightUpperLeg: { flexion: 35 } } }, stop: true },
+        { time: "end", posture: "entered", stop: true },
+      ],
+      ends: "standing",
+    },
+  };
+  const entryJoints: IAutoMovieJointPose[] = [
+    { bone: "leftUpperLeg", flexion: 35, abduction: 0, twist: 0 },
+    { bone: "rightUpperLeg", flexion: 35, abduction: 0, twist: 0 },
+  ];
+  const prepared = prepareSupport(action(part), part, body, pitchedRoot, entryJoints, []);
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const atLoad = prepared.value.at(3, false);
+  // Must stay at ~35 deg pitch from level rather than stacking to 70 deg.
+  assert.ok(Q.angle(atLoad.root.rotation, pitchedRoot.rotation) < 1e-4);
+});
+
+test("single-foot balanced lift with self-referenced returning sole uses upward floor normal", () => {
+  const base = rig();
+  const sole = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const sites = new Map(base.sites);
+  sites.set("heelLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("heelRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("toeLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  sites.set("toeRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  const body: IRig = {
+    ...base,
+    human: true,
+    sites,
+    segments: {
+      id: "trapper", mass: 70, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "single-foot balance test",
+      segments: [
+        { bone: "hips", mass: 40, neutral: root, centerOfMass: { x: 0, y: 0, z: 0 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+        { bone: "spine", mass: 30, neutral: root, centerOfMass: { x: 0, y: 0.25, z: 0 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+      ],
+      joints: [],
+    },
+  };
+  const part: Part = {
+    type: "support",
+    props: {
+      contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" }, end: "load" },
+        { effector: { type: "foot", side: "right" }, start: "recover", target: { type: "site", site: "soleRight" } },
+      ],
+      keys: [
+        { time: "load", posture: "entered" },
+        { time: "push", posture: { joints: { rightUpperLeg: { flexion: 45 }, rightLowerLeg: { flexion: 70 } } } },
+        { time: "recover", posture: "entered" },
+        { time: "end", posture: "entered" },
+      ],
+      ends: "standing",
+    },
+  };
+  const prepared = prepareSupport(action(part), part, body, root, [], []);
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const atPush = prepared.value.at(3.25, false);
+  const pushBones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...atPush.joints] });
+  const pushWorld = Rigid.preparePoint(atPush.root);
+  // Weighted CoM of hips (40 kg) + spine (30 kg) must lie over left sole (x = 0.125).
+  const hipsPos = pushWorld(pushBones[0]!.worldPosition);
+  const spinePos = pushWorld({ ...pushBones[1]!.worldPosition, y: pushBones[1]!.worldPosition.y + 0.25 });
+  const comX = (40 * hipsPos.x + 30 * spinePos.x) / 70;
+  assert.ok(Math.abs(comX - 0.125) <= 0.02, `comX=${comX}`);
+  const atRecover = prepared.value.at(4, false);
+  const bones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...atRecover.joints] });
+  const world = Rigid.preparePoint(atRecover.root);
+  assert.ok(Math.abs(world(rigSite(body, bones, "soleRight")!.position).y) <= 1e-3);
 });

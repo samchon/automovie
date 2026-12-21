@@ -625,3 +625,45 @@ test("trunkTurn resolves self-referenced aimed archery targets against the enter
   const chest = atPeak.motion?.pose.joints.find((j) => j.bone === "chest")?.twist ?? 0;
   assert.ok(Math.abs(spine + chest) > 10 && Math.abs(spine + chest) <= 35 + 1e-6);
 });
+
+test("trunkTurn share hips pivots the pelvis over planted feet and admits sub-refinement anatomical toe asymmetry in raised crouch", () => {
+  const turned = prepareHumanTracks(actor, rig, [action({
+    type: "trunkTurn",
+    props: { ...span, by: { type: "yaw", degrees: 25 }, share: "hips" },
+  })]);
+  assert.ok(turned.success, turned.success ? undefined : JSON.stringify(turned.errors));
+  const initialBones = actor.bones!;
+  for (const t of [0, 0.5, 1, 2, 2.5, 3]) {
+    const posed = turned.value.at(t, true);
+    const frame = posed.route?.root ?? posed.pose?.frame ?? actor.root;
+    const world = Rigid.preparePoint(frame);
+    for (const side of ["left", "right"] as const) {
+      const foot = Index[`${side}Foot`];
+      assert.ok(vclose(world(posed.bones![foot]!.worldPosition), initialBones[foot]!.worldPosition, 1e-3));
+    }
+  }
+
+  // Real human skeletons can differ by nanometres between left and right toe
+  // sockets; a raised-heel crouch admits asymmetry bounded by FILM_REFINEMENT / 2.
+  const asymRig: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      { ...bone("leftToes", "leftFoot", -0.06), rest: { ...Transform.identity(), translation: { x: 0, y: -0.06, z: 0.15 } } },
+      { ...bone("rightToes", "rightFoot", -0.06), rest: { ...Transform.identity(), translation: { x: 0, y: -0.06 - 1e-8, z: 0.15 + 1e-8 } } },
+    ],
+  };
+  const fk = K.prepareResolvePose(asymRig, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const measured: IRig = {
+    ...rig,
+    skeleton: asymRig,
+    resolve: (p) => K.indexResolvedBones(fk(p)),
+    parents: new Map(asymRig.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const initial = measured.resolve!({ skeleton: asymRig.id, root: null, joints: [] });
+  const crouch = prepareHumanTracks({ ...actor, bones: initial }, measured, [action({
+    type: "trunkCrouch",
+    props: { ...span, depth: { type: "knee", degrees: 150, heels: "up" }, pitch: 20 },
+  })]);
+  assert.ok(crouch.success, crouch.success ? undefined : JSON.stringify(crouch.errors));
+});

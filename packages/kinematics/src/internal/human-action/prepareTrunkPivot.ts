@@ -34,6 +34,7 @@ export function prepareTrunkPivot(
   recoil?: number,
   raised = false,
   bendDeg = 0,
+  yaw = 0,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -41,7 +42,7 @@ export function prepareTrunkPivot(
   if (!bones) return stance();
   const posedLegs = entered.some((j) => (/Leg|Foot/.test(j.bone) || j.bone === "hips") &&
     (j.flexion || j.abduction || j.twist));
-  if (posedLegs || (shift !== 0 && drop !== 0)) {
+  if (posedLegs || (shift !== 0 && drop !== 0) || yaw !== 0) {
     if (raised) return stance();
     const leftFit = prepareLimbFit(rig, "leftLeg");
     const rightFit = prepareLimbFit(rig, "rightLeg");
@@ -92,16 +93,27 @@ export function prepareTrunkPivot(
     const ratio = recoil === undefined ? 1 : recoil * rise / (2 * Math.abs(pitch));
     const maxLen = Math.max(legs[0]!.length, legs[1]!.length);
     if (!(ratio > 0 && Number.isFinite(ratio) &&
-        Number.isFinite((weight.speed + (recoil ?? 0)) * (maxLen + Math.abs(pitch) + knee))))
-      return motionFailure("motion.trunk", "range", pitch, "a representable posture rate", "The ramps are too short.");
-    const turn = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-    const spin = pitch * Q.DEG2RAD;
+        Number.isFinite((weight.speed + (recoil ?? 0)) * (maxLen + Math.abs(pitch) + Math.abs(yaw) + knee))))
+      return motionFailure("motion.trunk", "range", pitch || yaw, "a representable posture rate", "The ramps are too short.");
+    const turnX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    const turnY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const pitchSpin = pitch * Q.DEG2RAD;
+    const yawSpin = yaw * Q.DEG2RAD;
     const enteredMap = new Map(entered.map((j) => [j.bone, j]));
     function kinematics(u: number, rate: number) {
-      const rotation = turn(pitch * u);
+      const rotation = yaw === 0
+        ? turnX(pitch * u)
+        : pitch === 0
+          ? turnY(yaw * u)
+          : Q.multiply(turnY(yaw * u), turnX(pitch * u));
+      const omega = yaw === 0
+        ? { x: pitchSpin, y: 0, z: 0 }
+        : pitch === 0
+          ? { x: 0, y: yawSpin, z: 0 }
+          : V.add({ x: 0, y: yawSpin, z: 0 }, Q.rotateVector(turnY(yaw * u), { x: pitchSpin, y: 0, z: 0 }));
       const rotated = Q.rotateVector(rotation, pivot);
       const position = V.add(V.subtract(pivot, rotated), { x: 0, y: -targetDrop * u, z: shift * u });
-      const linear = { x: 0, y: -targetDrop + spin * rotated.z, z: shift - spin * rotated.y };
+      const linear = V.subtract({ x: 0, y: -targetDrop, z: shift }, V.cross(omega, rotated));
       let extraDrop = 0, extraSlope = 0;
       for (const leg of legs) {
         const hipOff = Q.rotateVector(rotation, leg.hip);
@@ -112,14 +124,14 @@ export function prepareTrunkPivot(
         const maxH = Math.sqrt(limit * limit - horiz2);
         const excess = delta.y - maxH;
         if (excess <= extraDrop) continue;
-        const vHip = { x: linear.x, y: linear.y - spin * hipOff.z, z: linear.z + spin * hipOff.y };
+        const vHip = V.add(linear, V.cross(omega, hipOff));
         extraSlope = vHip.y + (delta.x * vHip.x + delta.z * vHip.z) / maxH;
         extraDrop = excess;
       }
       return {
         frame: world({ position: { ...position, y: position.y - extraDrop }, rotation }),
         velocity: Q.rotateVector(root.rotation, V.scale({ ...linear, y: linear.y - extraSlope }, rate)),
-        angularVelocity: Q.rotateVector(root.rotation, { x: rate * spin, y: 0, z: 0 }),
+        angularVelocity: Q.rotateVector(root.rotation, V.scale(omega, rate)),
       };
     }
     const legBoneNames: readonly Bone[] = [
@@ -343,10 +355,10 @@ export function prepareTrunkPivot(
       knee = ankle + Math.acos(projection / thigh) / Q.DEG2RAD;
     }
   }
-  // The composed bind translation can round a vertical link one adjacent
-  // float to either side of its parent (notably the lateral hip offset).
+  // Allow anatomical left-right and vertical alignment offsets whose worst-case
+  // rotation displacement stays within film refinement (2 * delta <= FILM_REFINEMENT).
   const aligned = (a: number, b: number): boolean =>
-    a === b || (Number.isFinite(a) && Number.isFinite(b) && Math3.adjacentFloat64(a, b > a) === b);
+    Math.abs(a - b) <= Film.FILM_REFINEMENT / 2;
   // Choose the shank inclination that puts the hip over the ankle at
   // maximum flexion. This is the argument of calf + thigh exp(i knee).
   // The metatarsal pivot takes only the angle beyond dorsiflexion.

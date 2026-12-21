@@ -84,6 +84,30 @@ export function prepareBearings(
   const changes = new Set(boundaries);
   const flightTimes = new Set(flights.flatMap((f) => [f.start, f.end]));
   const landings = new Map(flights.map((f) => [f.end, f.start]));
+  // On a standing entry whose preceding action exited with a forward/lateral
+  // pelvic tilt (e.g. a pitched clean rest entering a snatch), measure authored
+  // IBodyShape pitch/roll from the level standing heading frame rather than
+  // stacking pitch on top of the entry tilt, while "entered" keys keep the
+  // exact entry attitude.
+  let levelRoot: Frame = root;
+  let entryPitch: number = 0;
+  let entryRoll: number = 0;
+  if (row.entryBase === "standing" && (root.rotation.x !== 0 || root.rotation.z !== 0)) {
+    const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
+    if (Math.hypot(forward.x, forward.z) > 0) {
+      const levelRot = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward));
+      const rel = Q.multiply(Q.inverse(levelRot), root.rotation);
+      const relFwd = Q.rotateVector(rel, { x: 0, y: 0, z: 1 });
+      entryPitch = Math.atan2(-relFwd.y, relFwd.z) / Q.DEG2RAD;
+      const unpitched = Q.multiply(
+        Q.inverse(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(entryPitch)),
+        rel,
+      );
+      const relRight = Q.rotateVector(unpitched, { x: 1, y: 0, z: 0 });
+      entryRoll = Math.atan2(relRight.y, relRight.x) / Q.DEG2RAD;
+      levelRoot = { position: root.position, rotation: levelRot };
+    }
+  }
   let prior = -Infinity;
   let flightIndex = 0;
   for (const key of props.keys ?? []) {
@@ -96,6 +120,10 @@ export function prepareBearings(
     if (flying && key.stop) return fail("flights", "The root cannot stop in flight.", key.time, "timing");
     const posture = supportPosture(key, entry, rig.parents, rig, !flying);
     if (!posture) return fail("keys", "The posture needs another fit or an unresolved joint.", key.time);
+    if (key.posture === "entered" && (entryPitch !== 0 || entryRoll !== 0)) {
+      posture.pitch = entryPitch;
+      posture.roll = key.mirrored === true ? (entryRoll === 0 ? 0 : -entryRoll) : entryRoll;
+    }
     authored.set(second, { time: key.time, second, stop: key.stop ?? (!flying && changes.has(second)),
       posture, position: root.position });
     prior = second;
@@ -103,6 +131,10 @@ export function prepareBearings(
   if (!(end > start)) return fail("contacts", "A support track needs a positive interval.", end, "timing");
   const anchors = new Map(row.instants.map((a) => [a.filmSecond, a.name]));
   const first = supportPosture({ time: "start", posture: "entered" }, entry, rig.parents)!;
+  if (entryPitch !== 0 || entryRoll !== 0) {
+    first.pitch = entryPitch;
+    first.roll = entryRoll;
+  }
   const explicitStart = authored.has(start);
   if (!explicitStart) authored.set(start, { time: "start", second: start, stop: true,
     posture: first, position: root.position });
@@ -128,7 +160,7 @@ export function prepareBearings(
     }
   }
   complete(sorted);
-  const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, root, input.joints, selected, rest);
+  const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, levelRoot, input.joints, selected, rest);
   if (!preferred) return fail("keys", "The preferred posture could not be bound.");
   const preferredYaw = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.yaw, stop: k.stop })), rest);
   const preferredPitch = poseCurve(sorted.map((k) => ({ second: k.second, value: k.posture.pitch, stop: k.stop })), rest);
@@ -205,7 +237,7 @@ export function prepareBearings(
         const point = entered ? Rigid.preparePoint(root)(entered.position) : { ...destination, y: root.position.y };
         const previous = item.inherited ?? (entered && input.entry.find((c) => c.part === item.part));
         const rotation = entered ? Q.multiply(Q.multiply(root.rotation, entered.rotation),
-          { x: 0, y: 0, z: 1, w: 0 }) : root.rotation;
+          { x: 0, y: 0, z: 1, w: 0 }) : levelRoot.rotation;
         item.frame = { position: point, rotation };
         item.support = previous?.support ?? { kind: "ground", height: point.y };
       }
@@ -458,7 +490,7 @@ export function prepareBearings(
     if (authored.has(second)) previousKey = second;
   }
   complete(keys);
-  const body = poseKeys({ instants }, { keys, frame: "entry" }, root, input.joints, selected, rest);
+  const body = poseKeys({ instants }, { keys, frame: "entry" }, levelRoot, input.joints, selected, rest);
   const path = supportTrajectory(keys, flights, rest);
   if (!body || !path || !(body.spin <= Number.MAX_VALUE) || [...body.rates.values()].some((v) => !(v <= Number.MAX_VALUE)))
     return fail("flights", "Missing launch, absorption or representable pose rates.", action, "timing");

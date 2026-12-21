@@ -19,12 +19,27 @@ export function preparePhysicalDisturbancePlacementReachable(
   stance: readonly PhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] = [],
 ): (state: PhysicalDisturbanceForm.IState) =>
   (remaining: number) => PhysicalPlanarPolygon.IPoint[] {
+  // On biped single support, IHMC OneStepCaptureRegionCalculator l.102-121
+  // bounds the step reach from the planted stance sole so consecutive steps
+  // cannot grow an unbounded inter-foot split across multiple capture steps.
+  // Circumscribe the disc polygon (matching reachableFanOf) so chord facets
+  // stay outside maximumStep rather than shrinking it by ~1.4%.
+  const sole: PhysicalBalanceTypes.IPrepareDisturbanceSpanFoot | undefined =
+    scope.input.feet.length === 2 && stance.length === 1
+      ? stance[0]
+      : undefined;
+  const discHalf: number =
+    Math.PI / (PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS - 1);
   const reach: PhysicalSupportSpanContacts.IReachAt<
     PhysicalDisturbanceForm.IState
   >[] = [
     {
-      center: toPhysicalSupportSpanContactsLocal(swing.frame.origin),
-      radius: scope.input.maximumStep,
+      center: toPhysicalSupportSpanContactsLocal(
+        sole ? sole.frame.origin : swing.frame.origin,
+      ),
+      radius: sole
+        ? scope.input.maximumStep / Math.cos(discHalf)
+        : scope.input.maximumStep,
     },
   ];
   const { leg } = swing;
@@ -45,12 +60,7 @@ export function preparePhysicalDisturbancePlacementReachable(
   // On one sole of two the step also keeps to the sole's reachable fan, the
   // half plane on the swing side half the sole's width off its centre line
   // (`OneStepCaptureRegionCalculator` l.102-121, l.220-228), so no step
-  // lands across the sole. The fan's radius holds the whole disc above, so
-  // it takes no reach away.
-  const sole: PhysicalBalanceTypes.IPrepareDisturbanceSpanFoot | undefined =
-    scope.input.feet.length === 2 && stance.length === 1
-      ? stance[0]
-      : undefined;
+  // lands across the sole.
   const fan:
     | ((
         region: PhysicalPlanarPolygon.IPoint[],
@@ -59,14 +69,7 @@ export function preparePhysicalDisturbancePlacementReachable(
     sole === undefined
       ? undefined
       : preparePlanarPolygonIntersect(
-          reachableFanOf(
-            sole,
-            scope.input.maximumStep +
-              Math.hypot(
-                swing.frame.origin.x - sole.frame.origin.x,
-                swing.frame.origin.z - sole.frame.origin.z,
-              ),
-          ),
+          reachableFanOf(sole, scope.input.maximumStep),
         );
   return (state) => {
     const at = capture(toPhysicalSupportSpanContactsLocal(state.xi), state);
