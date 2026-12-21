@@ -1,5 +1,6 @@
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { STATIONERY_INPUTS } from "../../../executable/cases/internal/STATIONERY_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -34,5 +35,35 @@ describe("AutoMovieArchetypeBook", (): void => {
     assert.ok(Math.abs(edge.frame.translation.y - (leaf.low + leaf.high) / 2) <= 1e-12);
     assert.equal(edge.rides, "page");
     assert.equal(stationerySite(book.model, "face").rides, "hinge");
+  });
+
+  test("compiles REFERENCE explicitly while still refusing omitted required dimensions or an oversized leaf", (): void => {
+    const location = { file: "src/models/props/household/AutoMovieArchetypeBook.test.ts", line: 42, column: 22 };
+    const book = prepareStationery(AutoMovieArchetypeBook.create({
+      location,
+      ...AutoMovieArchetypeBook.REFERENCE,
+    }));
+    const x = archetypeExtent(book.reader, "x");
+    const y = archetypeExtent(book.reader, "y");
+    const z = archetypeExtent(book.reader, "z");
+    assert.ok(Math.abs(x.high - x.low - AutoMovieArchetypeBook.REFERENCE.width) <= 1e-12);
+    assert.ok(Math.abs(y.high - y.low - AutoMovieArchetypeBook.REFERENCE.thickness) <= 1e-12);
+    assert.ok(Math.abs(z.high - z.low - AutoMovieArchetypeBook.REFERENCE.length) <= 1e-12);
+    for (const field of ["width", "length", "thickness", "leaf", "mass"] as const) {
+      const partial: Record<string, unknown> = { location, ...AutoMovieArchetypeBook.REFERENCE };
+      delete partial[field];
+      const refused = compiler.model.compile(
+        AutoMovieArchetypeBook.create(partial as unknown as AutoMovieArchetypeBook.IParams),
+      );
+      assert.equal(refused.success, false, `omitting ${field} must still be refused`);
+      assert.ok(refused.errors.some(({ segments }): boolean => segments.includes(field)), field);
+    }
+    const thickLeaf = compiler.model.compile(AutoMovieArchetypeBook.create({
+      location,
+      ...AutoMovieArchetypeBook.REFERENCE,
+      leaf: AutoMovieArchetypeBook.REFERENCE.thickness,
+    }));
+    assert.equal(thickLeaf.success, false);
+    assert.ok(thickLeaf.errors.some(({ segments }): boolean => segments.includes("leaf")));
   });
 });
