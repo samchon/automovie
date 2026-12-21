@@ -10,12 +10,15 @@ import type {
 
 import type { AutoMovieGeometryConstructionSkinCut } from "../../geometry/construction/AutoMovieGeometryConstructionSkinCut";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import { prepareConstructionSkinCut } from "../construction-skin/prepareConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
 import { sectionConstructionComposedEnd } from "./sectionConstructionComposedEnd";
@@ -73,8 +76,7 @@ export function deriveConstructionSplitCompose(
   function ring(
     phi: number,
   ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-    const sampled = host.surface.jet(host.station, phi);
-    return sampled.success ? { ...sampled, value: sampled.value.p } : sampled;
+    return solidSurfacePoint(host.surface, host.station, phi);
   }
   const m: number = 8 * count;
   const sampledRing: AutoMovieVector3Tuple[] = [];
@@ -175,9 +177,9 @@ export function deriveConstructionSplitCompose(
       });
     return planes;
   }
-  const bounds: IAutoMovieConstructionSkinCut.ICut[] = [];
+  const bounds: IPreparedConstructionSkinCut[] = [];
   for (const [i, child] of children.entries()) {
-    const made: ReturnType<typeof AutoMovieGeometryConstructionSkinCut.create> = createConstructionSkinCut(
+    const made: ReturnType<typeof prepareConstructionSkinCut> = prepareConstructionSkinCut(
       {
         surface: child.surface,
         planes: wedge(i, [0, 0, 0]),
@@ -268,12 +270,10 @@ export function deriveConstructionSplitCompose(
       function at(
         psi: number,
       ): IAutoMovieResult<ReturnType<typeof place>, IAutoMovieGeometryError, null> {
-        const root = bounds[i]!.at(psi);
-        if (!root.success) return root;
-        const sampled = child.surface.jet(root.value.station, psi);
-        return sampled.success
-          ? { ...sampled, value: place(sampled.value.p) }
-          : sampled;
+        const root = bounds[i]!.pointAt(psi);
+        return root.success
+          ? { ...root, value: place(root.value.point) }
+          : root;
       }
       const start = at(pa);
       if (!start.success) return start;

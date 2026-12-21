@@ -10,9 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import { constructionSkinCutReaders } from "../construction-skin/constructionSkinCutReaders";
 
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
+import { constructionSplitRailPoint } from "./constructionSplitRailPoint";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
@@ -83,15 +86,24 @@ export function constructionSplitRealizeRailOf(
       }),
       ...(warnings === undefined ? {} : { warnings }),
     };
+  const readers: IPreparedConstructionSkinCut | undefined =
+    constructionSkinCutReaders.get(rail);
+  const at = (psi: number): ReturnType<IConstructionSplitRealizeRail["at"]> => {
+    if (readers !== undefined) {
+      const root = readers.pointAt(psi);
+      return root.success ? { ...root, value: root.value.station } : root;
+    }
+    const root: ReturnType<typeof rail.at> = rail.at(psi);
+    return root.success ? { ...root, value: root.value.station } : root;
+  };
+  if (readers !== undefined)
+    constructionSplitRailPoint.set(at, readers.pointAt);
   return {
     success: true,
     ...(warnings === undefined ? {} : { warnings }),
     value: {
       station: (rail.reach.minimum + rail.reach.maximum) / 2,
-      at(psi: number): ReturnType<IConstructionSplitRealizeRail["at"]> {
-        const root: ReturnType<typeof rail.at> = rail.at(psi);
-        return root.success ? { ...root, value: root.value.station } : root;
-      },
+      at,
       cut: rail,
     },
   };

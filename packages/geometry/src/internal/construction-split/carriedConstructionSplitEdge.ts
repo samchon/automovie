@@ -11,6 +11,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import { constructionSkinCutReaders } from "../construction-skin/constructionSkinCutReaders";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
@@ -78,6 +80,8 @@ export function carriedConstructionSplitEdge(
       },
     };
   }
+  const railReaders: IPreparedConstructionSkinCut | undefined =
+    constructionSkinCutReaders.get(rail);
   const readChild1:
     | ((
         u: number,
@@ -93,6 +97,22 @@ export function carriedConstructionSplitEdge(
       delta.at(c);
     const chi: number = sense * c + phaseCorrection;
     const chi1: number = sense + correctionFirst;
+    if (railReaders !== undefined) {
+      const root1 = railReaders.jet1At(chi);
+      if (!root1.success) return root1;
+      const { first: r1, jet1: j } = root1.value;
+      const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
+        [r1, j.u],
+        [1, j.v],
+      ]);
+      return {
+        ...root1,
+        value: {
+          p: j.p,
+          d1: AutoMovieGeometrySolidVector.combine([[chi1, along]]),
+        },
+      };
+    }
     const root: ReturnType<IAutoMovieConstructionSkinCut.ICut["at"]> =
       rail(chi);
     if (!root.success) return root;
@@ -130,6 +150,12 @@ export function carriedConstructionSplitEdge(
     ),
     rail(c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> {
       const chi: number = phaseValue(c);
+      if (railReaders !== undefined) {
+        const root1 = railReaders.pointAt(chi);
+        return root1.success
+          ? { ...root1, value: { u: root1.value.station, v: chi } }
+          : root1;
+      }
       const root = rail(chi);
       return root.success
         ? { ...root, value: { u: root.value.station, v: chi } }
