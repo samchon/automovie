@@ -1,3 +1,7 @@
+import { TRUE_PEAK_HALF_PHASE } from "../sound-limiting/TRUE_PEAK_HALF_PHASE";
+import { TRUE_PEAK_QUARTER_PHASE } from "../sound-limiting/TRUE_PEAK_QUARTER_PHASE";
+import { TRUE_PEAK_TAP_COUNT } from "../sound-limiting/TRUE_PEAK_TAP_COUNT";
+import { TRUE_PEAK_THREE_QUARTER_PHASE } from "../sound-limiting/TRUE_PEAK_THREE_QUARTER_PHASE";
 import type { ILoudnessMeterState } from "./ILoudnessMeterState";
 import { K_WEIGHTING_STAGE1_A } from "./K_WEIGHTING_STAGE1_A";
 import { K_WEIGHTING_STAGE1_B } from "./K_WEIGHTING_STAGE1_B";
@@ -12,12 +16,7 @@ export function pushLoudnessSamples(
 ): void {
   const history: Float64Array | null = state.history;
   const count: number = samples.length;
-  if (
-    history === null &&
-    state.channels === 2 &&
-    state.channel === 0 &&
-    (count & 1) === 0
-  ) {
+  if (state.channels === 2 && state.channel === 0 && (count & 1) === 0) {
     const filter: Float64Array = state.filter;
     const b0: number = K_WEIGHTING_STAGE1_B[0];
     const b1: number = K_WEIGHTING_STAGE1_B[1];
@@ -46,42 +45,136 @@ export function pushLoudnessSamples(
     let totalEnergy: number = state.totalEnergy;
     let subBlockFrames: number = state.subBlockFrames;
     const subBlocks: number[] = state.subBlocks;
-    for (let index: number = 0; index < count; index += 2) {
-      const xl: number = samples[index]!;
-      const yl1: number = b0 * xl + b1 * l0 + b2 * l1 - a1 * l2 - a2 * l3;
-      l1 = l0;
-      l0 = xl;
-      l3 = l2;
-      l2 = yl1;
-      const yl2: number = yl1 - 2 * l4 + l5 - a21 * l6 - a22 * l7;
-      l5 = l4;
-      l4 = yl1;
-      l7 = l6;
-      l6 = yl2;
-      const el: number = yl2 * yl2;
-      subBlockEnergy += el;
-      totalEnergy += el;
+    if (history === null) {
+      for (let index: number = 0; index < count; index += 2) {
+        const xl: number = samples[index]!;
+        const yl1: number = b0 * xl + b1 * l0 + b2 * l1 - a1 * l2 - a2 * l3;
+        l1 = l0;
+        l0 = xl;
+        l3 = l2;
+        l2 = yl1;
+        const yl2: number = yl1 - 2 * l4 + l5 - a21 * l6 - a22 * l7;
+        l5 = l4;
+        l4 = yl1;
+        l7 = l6;
+        l6 = yl2;
+        const el: number = yl2 * yl2;
+        subBlockEnergy += el;
+        totalEnergy += el;
 
-      const xr: number = samples[index + 1]!;
-      const yr1: number = b0 * xr + b1 * r0 + b2 * r1 - a1 * r2 - a2 * r3;
-      r1 = r0;
-      r0 = xr;
-      r3 = r2;
-      r2 = yr1;
-      const yr2: number = yr1 - 2 * r4 + r5 - a21 * r6 - a22 * r7;
-      r5 = r4;
-      r4 = yr1;
-      r7 = r6;
-      r6 = yr2;
-      const er: number = yr2 * yr2;
-      subBlockEnergy += er;
-      totalEnergy += er;
+        const xr: number = samples[index + 1]!;
+        const yr1: number = b0 * xr + b1 * r0 + b2 * r1 - a1 * r2 - a2 * r3;
+        r1 = r0;
+        r0 = xr;
+        r3 = r2;
+        r2 = yr1;
+        const yr2: number = yr1 - 2 * r4 + r5 - a21 * r6 - a22 * r7;
+        r5 = r4;
+        r4 = yr1;
+        r7 = r6;
+        r6 = yr2;
+        const er: number = yr2 * yr2;
+        subBlockEnergy += er;
+        totalEnergy += er;
 
-      if (++subBlockFrames === LOUDNESS_SUB_BLOCK) {
-        subBlocks.push(subBlockEnergy / LOUDNESS_SUB_BLOCK);
-        subBlockEnergy = 0;
-        subBlockFrames = 0;
+        if (++subBlockFrames === LOUDNESS_SUB_BLOCK) {
+          subBlocks.push(subBlockEnergy / LOUDNESS_SUB_BLOCK);
+          subBlockEnergy = 0;
+          subBlockFrames = 0;
+        }
       }
+    } else {
+      const q: Float64Array = TRUE_PEAK_QUARTER_PHASE;
+      const h: Float64Array = TRUE_PEAK_HALF_PHASE;
+      const t: Float64Array = TRUE_PEAK_THREE_QUARTER_PHASE;
+      const cursor: Int32Array = state.cursor;
+      const rightBase: number = TRUE_PEAK_TAP_COUNT * 2;
+      let cL: number = cursor[0]!;
+      let cR: number = cursor[1]!;
+      let peak: number = state.peak;
+      for (let index: number = 0; index < count; index += 2) {
+        const xl: number = samples[index]!;
+        const yl1: number = b0 * xl + b1 * l0 + b2 * l1 - a1 * l2 - a2 * l3;
+        l1 = l0;
+        l0 = xl;
+        l3 = l2;
+        l2 = yl1;
+        const yl2: number = yl1 - 2 * l4 + l5 - a21 * l6 - a22 * l7;
+        l5 = l4;
+        l4 = yl1;
+        l7 = l6;
+        l6 = yl2;
+        const el: number = yl2 * yl2;
+        subBlockEnergy += el;
+        totalEnergy += el;
+
+        history[cL] = xl;
+        history[cL + TRUE_PEAK_TAP_COUNT] = xl;
+        if (++cL === TRUE_PEAK_TAP_COUNT) cL = 0;
+        let qL: number = 0;
+        let hL: number = 0;
+        let tL: number = 0;
+        for (let tap: number = 0; tap < TRUE_PEAK_TAP_COUNT; ++tap) {
+          const x: number = history[cL + tap]!;
+          qL += x * q[tap]!;
+          hL += x * h[tap]!;
+          tL += x * t[tap]!;
+        }
+        const axL: number = Math.abs(xl);
+        if (axL > peak) peak = axL;
+        const aqL: number = Math.abs(qL);
+        if (aqL > peak) peak = aqL;
+        const ahL: number = Math.abs(hL);
+        if (ahL > peak) peak = ahL;
+        const atL: number = Math.abs(tL);
+        if (atL > peak) peak = atL;
+
+        const xr: number = samples[index + 1]!;
+        const yr1: number = b0 * xr + b1 * r0 + b2 * r1 - a1 * r2 - a2 * r3;
+        r1 = r0;
+        r0 = xr;
+        r3 = r2;
+        r2 = yr1;
+        const yr2: number = yr1 - 2 * r4 + r5 - a21 * r6 - a22 * r7;
+        r5 = r4;
+        r4 = yr1;
+        r7 = r6;
+        r6 = yr2;
+        const er: number = yr2 * yr2;
+        subBlockEnergy += er;
+        totalEnergy += er;
+
+        history[rightBase + cR] = xr;
+        history[rightBase + cR + TRUE_PEAK_TAP_COUNT] = xr;
+        if (++cR === TRUE_PEAK_TAP_COUNT) cR = 0;
+        const rStart: number = rightBase + cR;
+        let qR: number = 0;
+        let hR: number = 0;
+        let tR: number = 0;
+        for (let tap: number = 0; tap < TRUE_PEAK_TAP_COUNT; ++tap) {
+          const x: number = history[rStart + tap]!;
+          qR += x * q[tap]!;
+          hR += x * h[tap]!;
+          tR += x * t[tap]!;
+        }
+        const axR: number = Math.abs(xr);
+        if (axR > peak) peak = axR;
+        const aqR: number = Math.abs(qR);
+        if (aqR > peak) peak = aqR;
+        const ahR: number = Math.abs(hR);
+        if (ahR > peak) peak = ahR;
+        const atR: number = Math.abs(tR);
+        if (atR > peak) peak = atR;
+
+        if (++subBlockFrames === LOUDNESS_SUB_BLOCK) {
+          subBlocks.push(subBlockEnergy / LOUDNESS_SUB_BLOCK);
+          subBlockEnergy = 0;
+          subBlockFrames = 0;
+        }
+      }
+      cursor[0] = cL;
+      cursor[1] = cR;
+      state.peak = peak;
     }
     filter[0] = l0;
     filter[1] = l1;

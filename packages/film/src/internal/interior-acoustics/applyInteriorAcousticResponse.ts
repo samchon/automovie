@@ -65,13 +65,12 @@ export function applyInteriorAcousticResponse(
     return accept(Float32Array.from(props.samples));
   if (response.path === "different-room") {
     const gain: number | null = response.transmissionGain;
-    if (gain !== null && gain >= 0 && gain <= 1)
-      return accept(
-        Float32Array.from(
-          props.samples,
-          (sample: number): number => sample * gain,
-        ),
-      );
+    if (gain !== null && gain >= 0 && gain <= 1) {
+      const src: Float32Array<ArrayBufferLike> = props.samples;
+      const scaled: Float32Array<ArrayBuffer> = new Float32Array(src.length);
+      for (let i: number = 0; i < src.length; ++i) scaled[i] = src[i]! * gain;
+      return accept(scaled);
+    }
     return refuse(
       "transmissionGain", "A finite gain in [0, 1].",
       "different-room response needs a transmission gain in [0, 1]",
@@ -103,18 +102,20 @@ export function applyInteriorAcousticResponse(
     MAX_TAPS,
     Math.floor((tail * props.sampleRate) / interval),
   );
+  const src: Float32Array<ArrayBufferLike> = props.samples;
+  const sampleCount: number = src.length;
   const output: Float32Array<ArrayBuffer> = new Float32Array(
-    props.samples.length + taps * interval * props.channels,
+    sampleCount + taps * interval * props.channels,
   );
-  output.set(props.samples);
+  output.set(src);
   const wetGain: number = Math.min(1, 1 / Math.sqrt(ratio));
   for (let tap: number = 1; tap <= taps; ++tap) {
     const seconds: number = (tap * interval) / props.sampleRate;
     const gain: number = wetGain *
       powBinary64(10, (-3 * seconds) / reverberation);
     const offset: number = tap * interval * props.channels;
-    for (let index: number = 0; index < props.samples.length; ++index)
-      output[index + offset] += props.samples[index]! * gain;
+    for (let index: number = 0; index < sampleCount; ++index)
+      output[index + offset] = output[index + offset]! + src[index]! * gain;
   }
   return accept(output);
 }

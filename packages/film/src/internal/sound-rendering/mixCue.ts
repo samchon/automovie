@@ -46,10 +46,20 @@ export function mixCue(
   // buffer and one that costs several.
   const played: Float32Array | undefined = source;
   const stream: IAutoMovieRandom = noiseStream(cue.seed);
+  const cueGain: number = cue.gain;
+  const sourceStart: number = range.source.start;
+  const sourceEnd: number = range.source.end;
+  const bus: IAutoMovieProductionSoundCue["bus"] = cue.bus;
+  const hasEnvelope: boolean = scoreEnvelope !== undefined;
+  const playedLimit: number =
+    played !== undefined ? Math.min(sourceEnd, played.length) : 0;
   for (let index: number = 0; index < length; ++index) {
-    const fade: number =
-      Math.min(1, fadeIn === 0 ? 1 : index / fadeIn) *
-      Math.min(1, fadeOut === 0 ? 1 : (length - index) / fadeOut);
+    const fadeInGain: number =
+      fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1;
+    const remain: number = length - index;
+    const fadeOutGain: number =
+      fadeOut === 0 ? 1 : remain < fadeOut ? remain / fadeOut : 1;
+    const fade: number = fadeInGain * fadeOutGain;
     // The trim is read at unit rate from its own start tick. Its source and
     // presentation intervals carry the same frame count through the same
     // nearest-tick rule, so they agree to within one sample of grid phase; the
@@ -57,30 +67,31 @@ export function mixCue(
     // generation both still reach it, and is silent otherwise. A stretch that
     // reconciled the two by resampling would be a rate change the author never
     // asked for, and a read past the trim would leave the declared source.
-    const at: number = range.source.start + index;
+    const at: number = sourceStart + index;
     let signal: number;
     if (played !== undefined) {
-      signal = at < range.source.end && at < played.length ? played[at]! : 0;
+      signal = at < playedLimit ? played[at]! : 0;
     } else {
       // Derived only where it is used: a cue playing its asset never needs the
       // stand-in, and a film-length cue that computed one anyway would pay for
       // a sound nobody hears.
       const t: number = at / sampleRate;
       signal =
-        cue.bus === "music"
+        bus === "music"
           ? Math.sin(2 * Math.PI * 110 * t) * 0.18 +
             Math.sin(2 * Math.PI * 165 * t) * 0.12 +
             Math.sin(2 * Math.PI * 220 * t) * 0.08
-          : cue.bus === "ambience"
+          : bus === "ambience"
             ? seededNoise(stream, at) * 0.09 +
               Math.sin(2 * Math.PI * 48 * t) * 0.04
-            : cue.bus === "effects"
+            : bus === "effects"
               ? seededNoise(stream, at) * 0.16
               : Math.sin(2 * Math.PI * 175 * t) * 0.08;
     }
-    const scoreGain: number = scoreEnvelope?.[start + index] ?? 1;
-    const value: number = signal * cue.gain * fade * scoreGain;
-    accumulateMixSample(pcm, (start + index) * 2, value);
-    accumulateMixSample(pcm, (start + index) * 2 + 1, value);
+    const scoreGain: number = hasEnvelope ? (scoreEnvelope![start + index] ?? 1) : 1;
+    const value: number = signal * cueGain * fade * scoreGain;
+    const out: number = (start + index) * 2;
+    accumulateMixSample(pcm, out, value);
+    accumulateMixSample(pcm, out + 1, value);
   }
 }
