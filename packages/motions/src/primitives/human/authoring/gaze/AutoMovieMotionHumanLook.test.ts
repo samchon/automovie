@@ -6,6 +6,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLook } from "./AutoMovieMotionHumanLook";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
@@ -104,11 +106,18 @@ describe("AutoMovieMotionHumanLook", () => {
         { subject: "b", body, at: { x: 0.8, y: 0, z: 1.2 }, yaw: 180 + Math.atan2(0.8, 1.2) * 180 / Math.PI },
       ],
       ...{ gazes },
-      composition: playHumanOperand.compose({
-        location,
-        phases: clock,
-        declare: () => [AutoMovieMotionHumanHand.shape({ side: "left", shape: "relaxed", start: "wait" })],
-      }),
+      composition: [
+        playHumanOperand.compose({
+          location,
+          phases: clock,
+          declare: () => [AutoMovieMotionHumanHand.shape({ side: "left", shape: "relaxed", start: "wait" })],
+        }),
+        AutoMovieMotionHumanChain.subject("b").play({
+          id: "stand",
+          location,
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 5.5 }),
+        }),
+      ],
       promises: [eyes("a", "first"), eyes("b", "first"), eyes("a", "second"), eyes("b", "second")],
     })));
   });
