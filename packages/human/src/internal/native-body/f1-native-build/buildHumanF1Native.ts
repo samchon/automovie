@@ -48,11 +48,11 @@ import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuil
 import { buildHumanWallScaleProfile } from "../native-scaling/buildHumanWallScaleProfile";
 import { carryHumanToeCalipers } from "../native-scaling/carryHumanToeCalipers";
 import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
-import { humanHandScaleSites } from "../native-scaling/humanHandScaleSites";
 import { humanHeadSections } from "../native-scaling/humanHeadSections";
 import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { measureHumanShoulderReach } from "../native-scaling/measureHumanShoulderReach";
 import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttachments";
+import { prepareHumanArmProfiles } from "../native-scaling/prepareHumanArmProfiles";
 import { prepareHumanWallPoint } from "../native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-scaling/reflectHumanViewAxis";
 import { resolveHumanArmSections } from "../native-scaling/resolveHumanArmSections";
@@ -349,6 +349,11 @@ export function buildHumanF1Native(
   const armSections = request.scope === "all" && request.fields.armSections !== undefined
     ? resolveHumanArmSections(request.fields.armSections, original, originals, preset.armEndMm)
     : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
+  const armProfiles = request.scope === "all" ? prepareHumanArmProfiles(
+    request.fields, zero, preset,
+    armSections.get(original.body.arm.name) ?? [],
+    armSections.get(original.body.hand.name) ?? [],
+  ) : undefined;
   const legSections = request.scope === "all" && request.fields.legSections !== undefined
     ? resolveHumanLegSections(request.fields.legSections, original, originals)
     : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
@@ -361,7 +366,7 @@ export function buildHumanF1Native(
   }: ReturnType<typeof buildHumanF1NativeRoots> =
     buildHumanF1NativeRoots(
       {
-        armSections,
+        armProfiles,
         legSections,
         request,
         original,
@@ -447,14 +452,7 @@ export function buildHumanF1Native(
     }
   }
   const fullFields: IFields = request.fields;
-  const handSites = [...humanHandScaleSites(
-    fullFields,
-    zero,
-    preset.arm.find(([name]) => name === "wrist")![1],
-    preset.extremities.hand,
-  ), ...(armSections.get(original.body.hand.name) ?? [])].sort(([a], [b]) => a - b);
-  const handProfile: AutoMovieHumanNativeScaleProfile.IScale =
-    humanNativeScaleProfileCreate(handSites);
+  const { handSites, handProfile } = armProfiles!;
   const handFeatures: IAutoMovieLoftRelief[] =
     humanNativeFeatureLawResolve(
       original.body.hand.reliefs ?? [],

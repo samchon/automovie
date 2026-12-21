@@ -10,8 +10,8 @@ import { humanCaliperRatios } from "./humanCaliperRatios";
  * generator protects those same anchors when adding local relief.
  */
 export function humanHandScaleSites(
-  fields: IAutoMovieHumanNativeFields,
-  zero: IAutoMovieHumanNativeFields,
+  fields: Pick<IAutoMovieHumanNativeFields, "arm" | "extremities">,
+  zero: Pick<IAutoMovieHumanNativeFields, "arm" | "extremities">,
   wrist: number,
   palm: number,
 ): readonly (readonly [number, AutoMovieVector2Tuple])[] {

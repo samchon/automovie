@@ -24,6 +24,7 @@ import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFa
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
 import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
+import type { prepareHumanArmProfiles } from "../../native-body/native-scaling/prepareHumanArmProfiles";
 import type {
   IAutoMovieHumanF1NativeLaw,
 } from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
@@ -88,20 +89,6 @@ export function buildHumanF1NativeRoots(
     return name === "arm" || name === "breast"
       ? fields.roots[name]
       : complete().roots[name];
-  }
-  function armSites(): (readonly [number, AutoMovieVector2Tuple])[] {
-    return [
-      ...preset.arm.map(
-        ([name, station]: readonly [keyof IFields["arm"], number]): readonly [
-          number,
-          AutoMovieVector2Tuple,
-        ] => [
-          name === "wrist" ? preset.armEndMm : station,
-          humanCaliperRatios(complete().arm[name], zero.arm[name]),
-        ],
-      ),
-      ...(context.armSections.get(original.body.arm.name) ?? []),
-    ].sort(([a], [b]) => a - b);
   }
 
   // One jet-carrying profile down the leg and on to the foot's site: the ankle's ratio is held to its site,
@@ -308,11 +295,11 @@ export function buildHumanF1NativeRoots(
 
       // The part's own scale past its root, as a station function with its jet (the native source applies it
       // to the source function, not at knots): the limb's site profile, or the root ratio for a rigid part.
-      const armTargets = name === "arm" ? armSites() : undefined;
+      const armTargets = name === "arm" ? context.armProfiles!.armSites : undefined;
       const legTargets = name === "leg" ? legSites() : undefined;
       const own: AutoMovieHumanNativeScaleProfile.IScale =
         armTargets !== undefined
-          ? humanNativeScaleProfileCreate(armTargets)
+          ? context.armProfiles!.armProfile
           : legTargets !== undefined
             ? humanNativeScaleProfileCreate(legTargets)
             : humanNativeScaleProfileConstant(rootRatio);
@@ -419,9 +406,7 @@ export function buildHumanF1NativeRoots(
         number,
         AutoMovieVector2Tuple,
       ])[] =
-        armTargets !== undefined
-          ? armTargets.filter(([s]) => s !== preset.armEndMm)
-          : legTargets ?? [];
+        armTargets ?? legTargets ?? [];
       for (const [s, scale] of siteTargets)
         if (
           s >= minimumRail &&
@@ -549,8 +534,8 @@ type ISize = IAutoMovieHumanF1NativeLaw.ISize;
 interface IContext {
   /** Additional leg and toe sections in original material coordinates. */
   legSections: ReadonlyMap<string, readonly (readonly [number, AutoMovieVector2Tuple])[]>;
-  /** Additional arm sections in original material coordinates. */
-  armSections: ReadonlyMap<string, readonly (readonly [number, AutoMovieVector2Tuple])[]>;
+  /** Shared arm and wrist profiles. Omitted for trunk-only tape queries. */
+  armProfiles: ReturnType<typeof prepareHumanArmProfiles> | undefined;
   /**
    * Closed all/tape candidate field request.
    */
