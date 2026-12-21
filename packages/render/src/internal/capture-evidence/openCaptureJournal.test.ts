@@ -200,6 +200,9 @@ describe("openCaptureJournal", (): void => {
     await journal.record(first, await still(folder, first), undefined);
     await journal.clear();
     // The folder's own running record stays too.
-    assert.deepEqual([...memory.files.keys()].sort(), ["out/record.json", "out/t000.000-film-beauty.png"]);
+    assert.deepEqual(
+      [...memory.files.keys()].sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
+      ["out/record.json", "out/t000.000-film-beauty.png"],
+    );
   });
 });

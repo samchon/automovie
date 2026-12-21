@@ -373,7 +373,8 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       mirrored.map = map;
       const pair: THREE.Mesh = new THREE.Mesh(geometry, [alternate, mask]);
       const single: THREE.Mesh = new THREE.Mesh(geometry, mirrored);
-      pair.position.x = single.position.x = 8;
+      pair.position.x = 8;
+      single.position.x = 8;
       try {
         let warm: number[] | undefined;
         for (let frame: number = 0; frame < 3; ++frame) {

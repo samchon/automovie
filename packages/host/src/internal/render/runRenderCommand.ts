@@ -5,9 +5,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-import type {
-  IAutoMovieRenderDrawActivity,
-} from "@automovie/render";
 import type * as Render from "@automovie/render";
 
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
@@ -52,7 +49,7 @@ export async function runRenderCommand(
   const requestedPasses: readonly string[] = options.request.has("passes")
     ? request.passes
     : [];
-  const observe: (activity: IAutoMovieRenderDrawActivity) => void =
+  const observe: (activity: Render.IAutoMovieRenderDrawActivity) => void =
     createRenderProgressObserver(
       (text: string): void => {
         process.stderr.write(text);

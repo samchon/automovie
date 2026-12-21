@@ -5,7 +5,6 @@ import { readProductionSdkIdentity } from "../production/imports/readProductionS
 import { createCompilerStorage } from "./createCompilerStorage";
 import { loadCompilerBundle } from "./loadCompilerBundle";
 import type * as Esbuild from "esbuild";
-import type { BuildResult } from "esbuild";
 import { realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
@@ -103,7 +102,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           await AutoMovieCompiler.refresh(
             await readProductionSdkIdentity(root, "process"),
             async (): Promise<Uint8Array> => {
-              const output: BuildResult<{ write: false; metafile: true }> = await esbuild.build({
+              const output: Esbuild.BuildResult<{ write: false; metafile: true }> = await esbuild.build({
                 absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,
                 platform: "node", format: "cjs", metafile: true, logLevel: "silent",
               });
@@ -133,7 +132,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
         active = { ...refreshed.value, bytes: null };
         inputs = watched;
         for (const input of inputs) this.addWatchFile(input);
-        const built: BuildResult<{ write: false; metafile: true }> =
+        const built: Esbuild.BuildResult<{ write: false; metafile: true }> =
           await esbuild.build({
             absWorkingDir: root,
             entryPoints: [entry],

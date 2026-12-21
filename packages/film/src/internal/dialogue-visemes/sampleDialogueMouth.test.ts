@@ -95,9 +95,9 @@ describe("sampleDialogueMouth", (): void => {
       true,
       "the later-starting line of one actor speaks from its start",
     );
-    assert.equal(
-      JSON.stringify(at("ann", 12.25)) === JSON.stringify(at("ann", 12.25)),
-      true,
+    assert.deepEqual(
+      at("ann", 12.25),
+      at("ann", 12.25),
       "sampling is repeatable",
     );
   });
