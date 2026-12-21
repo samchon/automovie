@@ -132,9 +132,14 @@ export function prepareGoals(
         }
         partnerEntry = openings.get(first.goal.target.entity);
       }
+      const aim = first?.type === "goal" && first.goal.effector.type === "held"
+        ? parts.find((p) => p.type === "aim" && p.props.root === part.props.side + "Hand") : undefined;
+      if (aim && consumed.has(aim)) return motionFailure("motion.aim", "conflict", row.action,
+        "one held reach per aim", "The aimed axis has two controlling reaches.");
       const track = prepareReach(context, meetings.value, row, part.props, enteredWrist,
-        repeat?.type === "of" ? repeat.props : undefined, partnerEntry);
+        repeat?.type === "of" ? repeat.props : undefined, partnerEntry, aim?.type === "aim" ? aim.props : undefined);
       if (!track.success) return track;
+      if (aim) consumed.add(aim);
       if (repeat) consumed.add(repeat);
       if (track.value.held !== undefined) carried.set(key, track.value);
       else carried.delete(key);

@@ -16,6 +16,7 @@ import { prepareHandStage } from "../human-goals/prepareHandStage";
 import { initialCustody } from "../performance/initialCustody";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
+import { prepareHeldAim } from "./prepareHeldAim";
 import { heldMaterial } from "./heldMaterial";
 import { prepareAxisWrist } from "./prepareAxisWrist";
 import { selectAxisWrist } from "./selectAxisWrist";
@@ -294,5 +295,41 @@ test("a repeated twist fixes the working face and a pivot fixes the wrist on arb
       }
     }
     assert.equal(reads, 1);
+  }
+});
+
+test("a held sight points from its offset origin without sliding the other contact", () => {
+  const owner: Reader.ISubject = {
+    id: "actor", root: origin, bones: null, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+  };
+  const ctx = context();
+  const times = new Map([["start", 0], ["arrival", 1], ["release", 2], ["end", 3]]);
+  const base = prepareHandStage(ctx, new Map(), row, "right", stage(tool), 1, 2, 0);
+  assert.ok(base.success && base.value.material);
+  const sight = { ...tool, site: "edge" };
+  const lens = heldMaterial(ctx, row, "right", stage(sight), 0, 3);
+  assert.ok(lens.success);
+  for (const position of [{ ...zero, x: 5 }, { ...zero, z: 5 }, forward]) {
+    const aim = prepareHeldAim(ctx, row, "right", {
+      start: "start", end: "end", rise: { start: "start", end: "arrival" },
+      fall: { start: "release", end: "end" }, root: "rightHand", effector: sight, axis: up,
+      target: { type: "world", transform: { ...origin, position } },
+    }, stage(tool), base.value, 0, 3, times);
+    if (position === forward) {
+      assert.ok(!aim.success);
+      continue;
+    }
+    assert.ok(aim.success && aim.value.fixed);
+    for (const filmSecond of [1.75, 1, 2, 1.75]) {
+      const wrist = aim.value.wrist({ filmSecond }, owner);
+      assert.ok(wrist.success);
+      assert.equal(wrist.value, aim.value.fixed);
+      const compose = Rigid.prepareCompose(wrist.value);
+      assert.ok(vclose(compose(base.value.material).position, zero, precision));
+      const ray = compose(lens.value);
+      const distance = Math.hypot(position.x - ray.position.x, position.y - ray.position.y, position.z - ray.position.z);
+      assert.ok(vclose(Rigid.preparePoint(ray)({ ...zero, y: distance }), position, precision));
+    }
   }
 });

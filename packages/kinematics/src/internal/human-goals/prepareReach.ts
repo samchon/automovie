@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareHeldAim } from "../human-held-reach/prepareHeldAim";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
@@ -35,6 +36,7 @@ export function prepareReach(
   enteredWrist?: Frame,
   repeat?: Extract<IHumanAction.Part, { type: "of" }>["props"],
   partnerEntry?: number,
+  aim?: Extract<IHumanAction.Part, { type: "aim" }>["props"],
 ): IAutoMovieResult<IReachTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { side, elbow } = props;
@@ -59,7 +61,8 @@ export function prepareReach(
   if (props.beneath !== undefined || (props.recourse?.length && !lean) || props.carrierRecourse?.length ||
       (props.shape && props.shape !== "flat" && props.shape !== "point" && props.shape !== "fist") ||
       props.keep || props.rests?.length || props.brace ||
-      (elbow && elbow.type !== "pole" && !(elbow.type === "preset" && elbow.preset === "akimbo")))
+      (elbow && elbow.type !== "pole" && !(elbow.type === "preset" &&
+        (elbow.preset === "akimbo" || elbow.preset === "forward"))))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
@@ -125,11 +128,18 @@ export function prepareReach(
       if (!previous) return motionFailure("motion.reach", "reference", performer,
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
     }
-    const bound = stage.type === "goal"
+    let bound = stage.type === "goal"
       ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat)
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
           props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
+    if (aim) {
+      if (stages.length !== 1 || stage.type !== "goal" || repeat || !back)
+        return motionFailure("motion.aim", "service", action, "one held goal with a return",
+          "The aim needs a single approach and release.", [action, side]);
+      bound = prepareHeldAim(context, row, side, aim, stage, bound.value, start, back, times);
+      if (!bound.success) return bound;
+    }
     prepared.push(bound.value);
     if (stage.type === "goal" && stage.touch && arrival <= end) {
       const { effector, target, offset } = stage.goal;
@@ -237,7 +247,7 @@ export function prepareReach(
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free || keyed || returning ? { arrival: away, release, fixed: !keyed && (offer || world),
+    freeArm: free || keyed || returning ? { arrival: away, release, clasp, fixed: !keyed && (offer || world),
       stages: keyed ? prepared : undefined,
       base: (instant) => returning && (instant.filmSecond === start || instant.filmSecond === end)
         ? carry : context.base(performer, instant) } : undefined,
@@ -255,9 +265,12 @@ export function prepareReach(
         if (!shoulder || !waist) return motionFailure("motion.reach", "reference", performer,
           "a shoulder and pelvis", "The wide elbow needs a waist-height pole.", [action, side]);
         const width = V.distance(shoulder.worldPosition, middle.worldPosition);
+        // Both poles lie below the shoulder. The forward preset uses
+        // the sagittal plane instead of the lateral plane of an akimbo arm.
+        const forward = elbow.preset === "forward";
         bend = Rigid.preparePoint(owner.root)({
-          x: shoulder.worldPosition.x + (side === "left" ? width : -width),
-          y: waist.worldPosition.y, z: shoulder.worldPosition.z,
+          x: shoulder.worldPosition.x + (forward ? 0 : side === "left" ? width : -width),
+          y: waist.worldPosition.y, z: shoulder.worldPosition.z + (forward ? width : 0),
         });
       } else if (elbow) {
         const pole = goalFrame(context, elbow.target, instant, owner);

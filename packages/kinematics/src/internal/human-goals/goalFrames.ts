@@ -44,7 +44,7 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   }
   for (const { row, parts } of actions) {
     for (const part of parts) {
-      if (part.type === "lookAt") visit(part.props.target, row.performer);
+      if (part.type === "lookAt" || part.type === "aim") visit(part.props.target, row.performer);
       if (part.type === "gripOn" && part.props.target.type === "site" &&
           part.props.target.entity !== undefined && part.props.target.entity !== row.performer) {
         visit(part.props.target, row.performer);
