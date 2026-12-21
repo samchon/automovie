@@ -78,6 +78,18 @@ test("an isolated row or a pure upper arm cannot acquire torso influences", () =
   }
 });
 
+test("a connected deltoid patch requires a fixed boundary", () => {
+  const input = fixture("right");
+  const { indices, weights } = pack(input);
+  input.indices = [0, 1, 2];
+  for (const v of [1, 2]) {
+    input.rows.starts[v] = 0;
+    indices.copyWithin(8 * v, 0, 8);
+    weights.copyWithin(8 * v, 0, 8);
+  }
+  assert.throws(() => relaxHumanArmWeights(input, indices, weights), /no fixed arm or trunk boundary/);
+});
+
 test("a small positive chest influence preserves the packed row mass", () => {
   const input = fixture("right");
   const { indices, weights } = pack(input);
