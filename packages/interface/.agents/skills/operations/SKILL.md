@@ -33,4 +33,4 @@ Declare on the reader:
 Add a member that saves a consumer work only when a consumer uses it, and state its equivalence to the plain read.
 
 - A batch read takes the whole set of sites and shares their common work. Each element equals the corresponding single read.
-- An interval certificate can prove that a prop stays at rest. Without a proof, the compiler must supply the required reads or report that the request is undecided. Expose the resulting read plan to the consumer so it never guesses a sampling schedule.
+- A certificate member can prove a property over an interval, such as a prop staying at rest. Without a proof, the compiler must supply the required reads or report that the request is undecided. Expose the resulting read plan to the consumer so it never guesses a sampling schedule.

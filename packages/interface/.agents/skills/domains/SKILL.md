@@ -13,7 +13,7 @@ State the reference frame of every position, direction and rotation, and the sig
 
 ## Time
 
-Name the clock of every time field: film seconds, local seconds, a local phase or a sample index. A time without its clock is converted twice or not at all. State which clock each side of a scale or rate belongs to, such as local seconds per film second.
+Name the clock of every time field: film seconds, local seconds, a local phase or a sample index. State which clock each side of a scale or rate belongs to, such as local seconds per film second.
 
 Where a value or rate can differ on the two sides of an instant, let the reader name the side it approaches from. State what a two-sided read returns there, such as an undefined rate at a kink.
 

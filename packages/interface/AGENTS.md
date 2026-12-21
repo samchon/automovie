@@ -1,6 +1,8 @@
 # Interface
 
-`@automovie/interface` is AutoMovie's pure-type contract language. It owns the authoring AST, shared domain contracts, typed findings and the query registration and read types that compiler families share. Keep the executable SDK, database, sessions, tracking and store internals in `@automovie/compiler`. [Compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership)
+`@automovie/interface` is AutoMovie's pure-type contract language. It owns the authoring AST, shared domain contracts, typed findings and the query registration and read types that compiler families share. Keep the executable SDK, database, sessions, tracking and store internals in `@automovie/compiler`.
+
+This package has no test code and runs no tests. Check changed contracts with the test ttsc watch and the affected consumers' unit suites under [testing](../../.agents/skills/development/testing/SKILL.md).
 
 | Task | Skill |
 | --- | --- |
@@ -10,12 +12,13 @@
 
 ## Contracts
 
-Document [constraints with JSDoc tags](../../.agents/skills/development/convention.md#comments) directly on shared fields. Keep the Human schema types in `packages/human/src/schema` aligned with those contracts.
+Put authorable types here under [authorable capability](../../.agents/skills/project/SKILL.md#authorable-capability), following [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [declaration rules](../../.agents/skills/development/convention.md#declarations).
 
-Keep all source type-only, with zero runtime dependencies, every import inside `src/` and `export type *` in every barrel. Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix. Keep existing `kind` discriminants when adding `type` ones. [Operations](.agents/skills/operations/SKILL.md) · [Authorable capability](../../.agents/skills/project/SKILL.md#authorable-capability) · [Declarations](../../.agents/skills/development/convention.md#declarations)
+- Keep all source type-only, with zero runtime dependencies, every import inside `src/` and `export type *` in every barrel.
+- Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix.
+- Keep each existing `kind` discriminant. Tag a new union with `type`.
+- When a shared contract changes, change the matching Human schema type in `packages/human/src/schema` in the same change.
 
 ## Verify
 
-This package has no test code and runs no tests. Check changed contracts with the test ttsc watch and the affected consumers' unit suites. [Testing](../../.agents/skills/development/testing/SKILL.md)
-
-The type check cannot see a changed unit, frame, clock, missing-value meaning or failure policy. Trace every producer and reader of the field and check the value in the suite of the package that computes it. Verify the declared outcome and refusal against independent cases, including edits that should leave it unchanged.
+The type check cannot see a changed unit, frame, clock, missing-value meaning or failure policy. Trace every producer and reader of the field and check the value in the suite of the package that computes it, including edits that should leave it unchanged.
