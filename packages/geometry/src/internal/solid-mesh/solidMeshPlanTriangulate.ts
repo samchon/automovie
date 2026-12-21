@@ -1,4 +1,5 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import type {
   AutoMovieVector2Tuple,
@@ -20,6 +21,7 @@ import { solidMeshPlanJoin } from "./solidMeshPlanJoin";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 const solidMeshConstraintsSplit = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsSplit;
 
 export function solidMeshPlanTriangulate(
@@ -50,6 +52,82 @@ export function solidMeshPlanTriangulate(
   if (vertices.size === 0)
     return { success: true, value: { triangles: [], constraints: split } };
 
+  let maxId: number = -1;
+  let denseVerts: boolean = true;
+  for (const [id] of vertices) {
+    if (!Number.isInteger(id) || id < 0) denseVerts = false;
+    if (id > maxId) maxId = id;
+  }
+  const useDense: boolean =
+    denseVerts && maxId >= 0 && maxId <= Math.max(4096, vertices.size * 4);
+  const vertU: Float64Array | null = useDense
+    ? new Float64Array(maxId + 1)
+    : null;
+  const vertV: Float64Array | null = useDense
+    ? new Float64Array(maxId + 1)
+    : null;
+  if (useDense) {
+    const vu: Float64Array = vertU!;
+    const vv: Float64Array = vertV!;
+    for (const [id, pt] of vertices) {
+      vu[id] = pt[0];
+      vv[id] = pt[1];
+    }
+  }
+  const phasePeriod: number = period ?? 0;
+  const sc0: AutoMovieVector2Tuple = [0, 0];
+  const sc1: AutoMovieVector2Tuple = [0, 0];
+  const sc2: AutoMovieVector2Tuple = [0, 0];
+  const scProbe: AutoMovieVector2Tuple = [0, 0];
+
+  function loadCover(triangle: IAutoMovieSolidMeshPlan.ITriangle): void {
+    const v0: number = triangle.vertices[0];
+    const v1: number = triangle.vertices[1];
+    const v2: number = triangle.vertices[2];
+    if (vertU !== null) {
+      sc0[0] = vertU[v0]!;
+      sc0[1] = vertV![v0]! + triangle.lifts[0] * phasePeriod;
+      sc1[0] = vertU[v1]!;
+      sc1[1] = vertV![v1]! + triangle.lifts[1] * phasePeriod;
+      sc2[0] = vertU[v2]!;
+      sc2[1] = vertV![v2]! + triangle.lifts[2] * phasePeriod;
+    } else {
+      const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(v0)!;
+      const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(v1)!;
+      const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(v2)!;
+      sc0[0] = p0[0];
+      sc0[1] = p0[1] + triangle.lifts[0] * phasePeriod;
+      sc1[0] = p1[0];
+      sc1[1] = p1[1] + triangle.lifts[1] * phasePeriod;
+      sc2[0] = p2[0];
+      sc2[1] = p2[1] + triangle.lifts[2] * phasePeriod;
+    }
+  }
+
+  function coverSnapshot(
+    triangle: IAutoMovieSolidMeshPlan.ITriangle,
+  ): Readonly<AutoMovieVector2Tuple>[] {
+    loadCover(triangle);
+    return [
+      [sc0[0], sc0[1]],
+      [sc1[0], sc1[1]],
+      [sc2[0], sc2[1]],
+    ];
+  }
+
+  function strictCentroid(
+    triangle: IAutoMovieSolidMeshPlan.ITriangle,
+  ): boolean {
+    loadCover(triangle);
+    scProbe[0] = sc0[0] / 3 + sc1[0] / 3 + sc2[0] / 3;
+    scProbe[1] = sc0[1] / 3 + sc1[1] / 3 + sc2[1] / 3;
+    return (
+      orientSolidChart(sc0, sc1, scProbe) > 0 &&
+      orientSolidChart(sc1, sc2, scProbe) > 0 &&
+      orientSolidChart(sc2, sc0, scProbe) > 0
+    );
+  }
+
   const bridged: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieSolidMeshPlan.IError, null> =
     profiler === undefined
       ? solidMeshPlanJoin(vertices, edges, keeps, period, occupied, scale)
@@ -66,7 +144,8 @@ export function solidMeshPlanTriangulate(
     ((): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieSolidMeshPlan.IError, null> => {
       function runTriangulate(): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieSolidMeshPlan.IError, null> {
         const list: IAutoMovieSolidMeshPlan.ITriangle[] = [];
-        for (const component of boundaries) {
+        for (let bi: number = 0; bi < boundaries.length; ++bi) {
+          const component: ISolidMeshPlanComponent = boundaries[bi]!;
           const made: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
             triangulateSolidBoundary(
               vertices,
@@ -76,27 +155,28 @@ export function solidMeshPlanTriangulate(
               occupied,
             );
           if (!made.success) return solidMeshPlanRefused(made);
-          for (const triangle of made.value) {
-            const points: Readonly<AutoMovieVector2Tuple>[] = triangle.vertices.map(
-              (id: number, index: number): Readonly<AutoMovieVector2Tuple> => [
-                vertices.get(id)![0],
-                vertices.get(id)![1] + triangle.lifts[index]! * (period ?? 0),
-              ],
-            );
-            const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
-              solidMeshPlanCentroid(points);
-            if (!probed.success)
-              return solidMeshPlanRefused(
-                mapGeometryFailureReason(probed, (reason) =>
-                  `boundary ear: ${reason}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
-                ),
-              );
-            const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
-            if (!keeps(probe[0], probe[1]))
+          const madeList: IAutoMovieSolidMeshPlan.ITriangle[] = made.value;
+          for (let ti: number = 0; ti < madeList.length; ++ti) {
+            const triangle: IAutoMovieSolidMeshPlan.ITriangle = madeList[ti]!;
+            if (!strictCentroid(triangle)) {
+              const points: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(triangle);
+              const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
+                solidMeshPlanCentroid(points);
+              if (!probed.success)
+                return solidMeshPlanRefused(
+                  mapGeometryFailureReason(probed, (reason) =>
+                    `boundary ear: ${reason}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
+                  ),
+                );
+            }
+            if (!keeps(scProbe[0], scProbe[1])) {
+              const probe: Readonly<AutoMovieVector2Tuple> = [scProbe[0], scProbe[1]];
+              const points: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(triangle);
               return refusePartition(
                 `native ear left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover: points, probe })}`,
                 probe,
               );
+            }
             list.push(triangle);
           }
         }
@@ -168,37 +248,33 @@ export function solidMeshPlanTriangulate(
   // is sampled and must be kept, and a triangle too thin for one, which an exact split may make, takes its region's sampled reading.
   function runRegionCheck(): IAutoMovieSolidMeshPlan.IResult {
     const regions: readonly number[] = regionSolidMesh(legal, split);
-    const covers: Readonly<AutoMovieVector2Tuple>[][] = legal.map(
-      (
-        triangle: IAutoMovieSolidMeshPlan.ITriangle,
-      ): Readonly<AutoMovieVector2Tuple>[] =>
-        triangle.vertices.map(
-          (id: number, k: number): Readonly<AutoMovieVector2Tuple> => [
-            vertices.get(id)![0],
-            vertices.get(id)![1] + triangle.lifts[k]! * (period ?? 0),
-          ],
-        ),
-    );
-    const sampled: Set<number> = new Set();
-    for (let index: number = 0; index < legal.length; index++) {
-      const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
-        solidMeshPlanCentroid(covers[index]!);
-      if (!probed.success) continue;
-      const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
-      if (!keeps(probe[0], probe[1]))
+    const sampled: Uint8Array = new Uint8Array(legal.length);
+    for (let index: number = 0; index < legal.length; ++index) {
+      const triangle: IAutoMovieSolidMeshPlan.ITriangle = legal[index]!;
+      if (!strictCentroid(triangle)) continue;
+      if (!keeps(scProbe[0], scProbe[1])) {
+        const probe: Readonly<AutoMovieVector2Tuple> = [scProbe[0], scProbe[1]];
+        const cover: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(triangle);
         return refusePartition(
-          `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: legal[index]!.vertices, lifts: legal[index]!.lifts, cover: covers[index], probe })}`,
+          `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover, probe })}`,
           probe,
         );
-      sampled.add(regions[index]!);
+      }
+      sampled[regions[index]!] = 1;
     }
-    const unread: number = regions.findIndex(
-      (region: number): boolean => !sampled.has(region),
-    );
-    if (unread >= 0)
+    let unread: number = -1;
+    for (let index: number = 0; index < regions.length; ++index) {
+      if (sampled[regions[index]!] === 0) {
+        unread = index;
+        break;
+      }
+    }
+    if (unread >= 0) {
+      const cover: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(legal[unread]!);
       return solidMeshPlanRefused(
-        `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(covers[unread])}`,
+        `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(cover)}`,
       );
+    }
     return { success: true, value: { triangles: legal, constraints: split } };
   }
   return profiler === undefined
