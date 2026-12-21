@@ -50,6 +50,8 @@ export interface IGoalTrack {
   readonly limb: AutoMovieHumanLimb;
   readonly start: number;
   readonly end: number;
+  /** Check material constraints after all simultaneous limb fits. */
+  checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
   at(
     instant: Reader.IInstant,
     owner: Reader.ISubject,

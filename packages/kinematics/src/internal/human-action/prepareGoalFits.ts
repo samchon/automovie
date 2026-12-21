@@ -100,6 +100,7 @@ export function prepareGoalFits(
           paths[index] = prepareFreeReach(boundTrack, rig, fits.get(track.limb)!, guard);
       }
     }
+    const checkFits = tracks.some((track) => track.checkFit);
     const apply: ApplyGoals = (instant, owner) => {
       const { filmSecond } = instant;
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
@@ -165,6 +166,10 @@ export function prepareGoalFits(
         subject = { ...subject, bones: fitted.value.bones,
           limbs: [...subject.limbs, fitted.value.observation],
           motion: { pose: fitted.value.pose, expression: subject.motion?.expression ?? null } };
+      }
+      if (checkFits) for (const index of active) {
+        const findings = tracks[index]!.checkFit?.(instant, subject);
+        if (findings) errors.push(...findings);
       }
       return errors.length ? { success: false, value: subject,
         errors: errors.map((error) => ({ ...error, location: { subject: id, filmTime: filmSecond } })) }
