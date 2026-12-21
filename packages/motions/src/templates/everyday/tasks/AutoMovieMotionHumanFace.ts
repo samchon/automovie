@@ -116,14 +116,15 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Bring a hand or held prop to a live region using the named face operation. */
-  export function handToFace(p: Hand & {
+  export type IHandToFace = Hand & {
     region: AutoMovieHumanoidRegion;
     contact: IAutoMovieMotionHumanReach.IFace<string>["contact"];
     arrival: string;
-    prop?: string;
-    site?: string;
     strokeSeconds: number;
-  }): IPlay {
+  } & ({ prop: string; site: string } | { prop?: never; site?: never });
+
+  /** Bring a hand or held prop to a live region using the named face operation. */
+  export function handToFace(p: IHandToFace): IPlay {
     return play("handToFace", p, p.arrival, p.strokeSeconds, entry(p.hand, p.prop), [
       AutoMovieMotionHumanReach.face<string>({
         side: p.hand, region: p.region, contact: p.contact, start: "ready", end: "relax",
