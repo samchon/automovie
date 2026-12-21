@@ -188,7 +188,7 @@ export namespace PlaygroundChain {
       .map(({ role, subject, play }, index) => ({
         role: play.role ?? role,
         subject,
-        id: actionIds[binding.roles[index]!] ?? actionIds[role]!,
+        id: (actionIds[binding.roles[index]!] ?? actionIds[role])!,
         play,
         act: { name: play.name },
       }));
