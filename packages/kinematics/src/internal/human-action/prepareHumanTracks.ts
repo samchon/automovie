@@ -159,6 +159,7 @@ export function prepareHumanTracks(
             part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyRegrip" ||
             part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyLoose" ||
             part.type === "custodyTransfer" || part.type === "custodyPlace" ||
+            part.type === "custodyGive" || part.type === "custodyReceive" ||
             part.type === "custodyPush" || part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);

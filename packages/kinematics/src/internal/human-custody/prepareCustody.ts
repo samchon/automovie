@@ -38,6 +38,7 @@ import type { ICustodyPlan } from "./ICustodyPlan";
 import type { IFrameKey } from "./IFrameKey";
 import type { IHold } from "./IHold";
 import { prepareGrasp } from "./prepareGrasp";
+import { prepareHandover } from "./prepareHandover";
 import { heldFrame } from "./heldFrame";
 import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
@@ -372,6 +373,48 @@ export function prepareCustody(
       }
       return done;
     }
+    if (part.type === "custodyReceive") {
+      if (shared.has(part)) return done;
+      const prop = part.props.prop;
+      const partnerGive = actions.find((other) => other.row.performer !== performer &&
+        other.parts.some((p) => p.type === "custodyGive" && p.props.prop === prop && !shared.has(p)));
+      if (partnerGive) return done;
+      return motionFailure("motion.custody", "conflict", prop ?? row.action,
+        "a matching giver for the handover", "No partner offers this prop at the handover.");
+    }
+    if (part.type === "custodyGive") {
+      if (shared.has(part)) return done;
+      const prop = part.props.prop;
+      const hold = prop === undefined ? undefined : held.get(prop);
+      if (!hold || hold.performer !== performer) {
+        return motionFailure("motion.custody", "reference", prop ?? row.action,
+          "a prop held by " + performer, "The handover has no matching incoming hold.");
+      }
+      let match: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "custodyReceive" }> } | undefined;
+      for (const other of actions) {
+        if (other.row.performer === performer) continue;
+        for (const candidate of other.parts) {
+          if (candidate.type === "custodyReceive" && candidate.props.prop === prop && !shared.has(candidate)) {
+            match = { row: other.row, part: candidate };
+            break;
+          }
+        }
+        if (match) break;
+      }
+      if (!match) {
+        return motionFailure("motion.custody", "conflict", prop ?? row.action,
+          "a matching receiver for the handover", "No partner receives this prop at the handover.");
+      }
+      shared.add(part);
+      shared.add(match.part);
+      const handed = prepareHandover(context, part, match.row, match.part, hold, custody, close, terminal);
+      if (!handed.success) return handed;
+      if (handed.value.receiverHold) {
+        held.set(prop!, handed.value.receiverHold);
+        history.push(handed.value.receiverHold);
+      }
+      return done;
+    }
     if (part.type === "custodyShare") {
       const { prop, path, holders, approach, recourse } = part.props;
       if (shared.has(part)) return done;
@@ -582,6 +625,7 @@ export function prepareCustody(
     }
     if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
         p.type === "custodyCradle" || p.type === "custodyLaunch" || p.type === "custodyLoose" ||
+        p.type === "custodyGive" || p.type === "custodyReceive" ||
         p.type === "custodyShare" || p.type === "custodyPush" || p.type === "custodyPlace" || p.type === "custodyTransfer" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || p.type === "custodyRegrip" ||
         (p.type === "claim" && p.props.role === "grip")))

@@ -741,3 +741,54 @@ test("IHolder.along allows two carriers on one bar site when separated by hand b
   assert.equal(outOfSpan.success, false);
   assert.equal(outOfSpan.errors[0]?.kind, "range");
 });
+
+test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unmatched roles", () => {
+  const bodies = new Map([["a", rigs.get("a")!], ["b", rigs.get("a")!]]);
+  const share = {
+    kind: "handover" as const, prop: "box",
+    roles: [
+      { name: "giver", subject: "a", side: "right" as const },
+      { name: "receiver", subject: "b", side: "right" as const },
+    ],
+    at: { type: "world" as const, transform: frame(0, 1, 0.5) },
+  };
+  const meeting = {
+    frames: {
+      giver: { type: "meeting" as const, meeting: share, role: "giver" },
+      receiver: { type: "meeting" as const, meeting: share, role: "receiver" },
+    },
+    width: 0.07, dwell: 0.3,
+  };
+  function handoverPair(outcome: "transfer" | "withdraw" | "decline"): IHumanAction[] {
+    const give = action("handOver", 2, 4, [{ type: "custodyGive", props: {
+      prop: "box", side: "right", meeting, outcome, time: "contact", release: "release",
+    } }], { contact: 2.5, release: outcome === "withdraw" ? 2.5 : 3.0 });
+    const receive = action("receive", 2, 4, [{ type: "custodyReceive", props: {
+      prop: "box", site: "L", side: "right", meeting, outcome, time: "contact", release: "release",
+    } }], { contact: 2.5, release: outcome === "withdraw" ? 2.5 : 3.0 });
+    return [pickup, give, { ...receive, row: { ...receive.row, performer: "b" } }];
+  }
+
+  const transferred = prepare(handoverPair("transfer"), props, bodies);
+  assert.ok(transferred.success, transferred.success ? "" : JSON.stringify(transferred.errors));
+  assert.deepEqual(transferred.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
+    ["a", 1, 3.0],
+    ["b", 2.5, 8],
+  ]);
+
+  const withdrawn = prepare(handoverPair("withdraw"), props, bodies);
+  assert.ok(withdrawn.success, withdrawn.success ? "" : JSON.stringify(withdrawn.errors));
+  assert.deepEqual(withdrawn.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
+    ["a", 1, 8],
+  ]);
+
+  const declined = prepare(handoverPair("decline"), props, bodies);
+  assert.ok(declined.success, declined.success ? "" : JSON.stringify(declined.errors));
+  assert.deepEqual(declined.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
+    ["a", 1, 8],
+  ]);
+
+  const unmatched = prepare([handoverPair("transfer")[2]!], props, bodies);
+  assert.equal(unmatched.success, false);
+  assert.equal(unmatched.errors[0]?.kind, "conflict");
+});
