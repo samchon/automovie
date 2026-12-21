@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanRepeat,
@@ -20,6 +21,8 @@ export namespace AutoMovieMotionHumanTouch {
     side: AutoMovieHumanSide;
     surface: IAutoMovieMotionHumanHand.Surface;
     target: IAutoMovieMotionFrameTarget;
+    /** Rotations allowed while the named surface stays on the target. */
+    freedom?: IAutoMovieMotionContactFreedom;
     /** A staged miss follows this offset without requiring touching surfaces. */
     miss?: IAutoMovieRigidTransform;
     /** Authored live approach reaction delay in seconds when tracking a moving partner. */
@@ -52,6 +55,7 @@ export namespace AutoMovieMotionHumanTouch {
             type: "goal", start: "ready", end: "relax",
             goal: {
               effector, target, align: "contact", track: "live",
+              ...(hand.freedom && { freedom: hand.freedom }),
               ...(miss ? { offset: miss } : {}),
               ...(delay === undefined ? {} : { delay }),
             },

@@ -225,6 +225,7 @@ export namespace AutoMovieMotionHumanCourt {
     function ride(lowered: number): Goal {
       return {
         effector: { type: "hand", side, surface: "palm" },
+        freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
         target: {
           type: "offset",
           of: {

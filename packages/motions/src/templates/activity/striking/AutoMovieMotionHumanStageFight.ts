@@ -127,6 +127,7 @@ export namespace AutoMovieMotionHumanStageFight {
   export function shove(props: IContact & { other?: IAutoMovieMotionFrameTarget }): Play {
     const palm: Touch.IHand = {
       side: props.hand, target: props.target, surface: "palm", shape: "flat",
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
       ...(props.delay === undefined ? {} : { delay: props.delay }),
     };
     const other: Touch.IHand | undefined = props.other === undefined ? undefined : {

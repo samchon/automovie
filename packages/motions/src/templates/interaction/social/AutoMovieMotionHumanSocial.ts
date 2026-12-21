@@ -88,6 +88,7 @@ export namespace AutoMovieMotionHumanSocial {
   export function comfort(props: IPress): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm",
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
       ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name: "comfort" };
   }
@@ -96,6 +97,7 @@ export namespace AutoMovieMotionHumanSocial {
   export function firmPress(props: IPress): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm", shape: "flat",
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
       ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name: "firmPress" };
   }
