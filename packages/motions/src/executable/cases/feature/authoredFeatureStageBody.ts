@@ -229,6 +229,181 @@ export function authoredFeatureStageBody(): Pick<
         { joints: bothArms([90, 5, 0], 5) },
         { eccentricDuration: 1.5, bottomPauseDuration: 0.2, concentricDuration: 1.2 },
       ),
+      lunge: {
+        ...workoutRow(
+          {
+            pitch: 10,
+            joints: {
+              rightUpperLeg: [90, 0, 0],
+              rightLowerLeg: [90, 0, 0],
+              leftUpperLeg: [-10, 0, 0],
+              leftLowerLeg: [90, 0, 0],
+              leftFoot: [25, 0, 0],
+            },
+          },
+          "entered",
+          { eccentricDuration: 1.2, bottomPauseDuration: 0.2, concentricDuration: 1 },
+        ),
+        side: "right",
+        lift: 0.06,
+        step: {
+          left: {
+            type: "proportional",
+            of: { type: "site", site: "soleLeft" },
+            axes: "heading",
+            z: { shares: { thigh: 1 } },
+          },
+          right: {
+            type: "proportional",
+            of: { type: "site", site: "soleRight" },
+            axes: "heading",
+            z: { shares: { thigh: 1 } },
+          },
+        },
+      },
+      lungeTwist: {
+        ...workoutRow(
+          {
+            pitch: 10,
+            joints: {
+              rightUpperLeg: [90, 0, 0],
+              rightLowerLeg: [90, 0, 0],
+              leftUpperLeg: [-10, 0, 0],
+              leftLowerLeg: [90, 0, 0],
+              leftFoot: [25, 0, 0],
+              spine: [0, 0, -20],
+              chest: [0, 0, -20],
+              ...bothArms([90, 0, 0], 5),
+            },
+          },
+          "entered",
+          { eccentricDuration: 1.2, bottomPauseDuration: 0.4, concentricDuration: 1 },
+        ),
+        side: "right",
+        alternate: true,
+        lift: 0.06,
+        step: {
+          left: {
+            type: "proportional",
+            of: { type: "site", site: "soleLeft" },
+            axes: "heading",
+            z: { shares: { thigh: 1 } },
+          },
+          right: {
+            type: "proportional",
+            of: { type: "site", site: "soleRight" },
+            axes: "heading",
+            z: { shares: { thigh: 1 } },
+          },
+        },
+      },
+      splitSquat: {
+        ...workoutRow(
+          {
+            pitch: 10,
+            joints: {
+              rightUpperLeg: [90, 0, 0],
+              rightLowerLeg: [90, 0, 0],
+              leftUpperLeg: [-10, 0, 0],
+              leftLowerLeg: [90, 0, 0],
+              leftFoot: [25, 0, 0],
+            },
+          },
+          "entered",
+          { eccentricDuration: 1.2, bottomPauseDuration: 0.2, concentricDuration: 1 },
+        ),
+        side: "right",
+        enter: 0.6,
+        release: 0.6,
+        lift: 0.06,
+        step: {
+          type: "proportional",
+          of: { type: "site", site: "soleRight" },
+          axes: "heading",
+          z: { shares: { thigh: 1 } },
+        },
+      },
+      highKnees: {
+        ...workoutRow(
+          {
+            joints: {
+              rightUpperLeg: [95, 0, 0],
+              rightLowerLeg: [95, 0, 0],
+              leftUpperArm: [45, 15, 0],
+              leftLowerArm: [85, 0, 0],
+              rightUpperArm: [-25, 15, 0],
+              rightLowerArm: [85, 0, 0],
+            },
+          },
+          "entered",
+          { eccentricDuration: 0.35, bottomPauseDuration: 0, concentricDuration: 0.35 },
+        ),
+        side: "right",
+      },
+      buttKicks: {
+        ...workoutRow(
+          {
+            joints: {
+              rightUpperLeg: [10, 0, 0],
+              rightLowerLeg: [130, 0, 0],
+              leftUpperArm: [35, 15, 0],
+              leftLowerArm: [85, 0, 0],
+              rightUpperArm: [-25, 15, 0],
+              rightLowerArm: [85, 0, 0],
+            },
+          },
+          "entered",
+          { eccentricDuration: 0.3, bottomPauseDuration: 0, concentricDuration: 0.3 },
+        ),
+        side: "right",
+      },
+      jumpingJack: {
+        ...workoutRow(
+          {
+            joints: {
+              ...bothArms([0, 145, 0], 15),
+              leftUpperLeg: [30, 15, 0],
+              rightUpperLeg: [30, 15, 0],
+              leftLowerLeg: [60, 0, 0],
+              rightLowerLeg: [60, 0, 0],
+              leftFoot: [30, 0, 0],
+              rightFoot: [30, 0, 0],
+            },
+          },
+          { joints: { ...bothArms([0, 24, 0], 10), ...bothLegs(3, 6, 3) } },
+          { eccentricDuration: 0.1, bottomPauseDuration: 0.7, concentricDuration: 0.1 },
+        ),
+        pause: 0.7,
+        enter: 0.7,
+        flight: 0.1,
+        bounce: 0.7,
+        dip: { joints: { ...bothArms([0, 24, 0], 10), ...bothLegs(28, 60, 32) } },
+        widePose: {
+          joints: {
+            ...bothArms([0, 145, 0], 15),
+            leftUpperLeg: [3, 15, 0],
+            rightUpperLeg: [3, 15, 0],
+            leftLowerLeg: [6, 0, 0],
+            rightLowerLeg: [6, 0, 0],
+            leftFoot: [3, 0, 0],
+            rightFoot: [3, 0, 0],
+          },
+        },
+        wide: {
+          left: {
+            type: "proportional",
+            of: { type: "site", site: "soleLeft" },
+            axes: "heading",
+            x: { shares: { shoulderHalfWidth: 0.8 } },
+          },
+          right: {
+            type: "proportional",
+            of: { type: "site", site: "soleRight" },
+            axes: "heading",
+            x: { shares: { shoulderHalfWidth: -0.8 } },
+          },
+        },
+      },
       rows: {
         arabesque: workoutRow(
           { pitch: 25, joints: { rightUpperLeg: [-45, 0, 0], ...bothArms([90, 20, 0], 5) } },
@@ -379,6 +554,26 @@ export function authoredFeatureStageBody(): Pick<
       },
       bounce: { lead: 0.4, beats: dancePlanted(["right", "left", "right", "left"]) },
       sway: { lead: 0.4, beats: dancePlanted(["right", "left", "right", "left"]) },
+      spin: {
+        lead: 0.4,
+        pivot: "left",
+        beats: [
+          { leave: "leave1", time: "beat1", side: "right", posture: { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: { ...bothArms([0, 20, 0], 10), rightUpperLeg: [60, 0, 0], rightLowerLeg: [105, 0, 0], rightFoot: [19, 0, 0] } } },
+          { leave: "leave2", time: "beat2", side: "right", posture: { yaw: 180, pitch: 0, roll: 0, lift: 0, joints: { ...bothArms([0, 20, 0], 10), rightUpperLeg: [60, 0, 0], rightLowerLeg: [105, 0, 0], rightFoot: [19, 0, 0] } } },
+          { leave: "leave3", time: "beat3", side: "right", posture: { yaw: 360, pitch: 0, roll: 0, lift: 0, joints: { ...bothArms([0, 20, 0], 10), rightUpperLeg: [60, 0, 0], rightLowerLeg: [105, 0, 0], rightFoot: [19, 0, 0] } } },
+          { leave: "leave4", time: "beat4", side: "right", posture: { yaw: 360, pitch: 0, roll: 0, lift: 0, joints: {} } },
+        ],
+      },
+      underarmTurn: {
+        lead: 0.4,
+        pivot: "left",
+        beats: [
+          { leave: "leave1", time: "beat1", side: "right", posture: { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: { rightUpperLeg: [60, 0, 0], rightLowerLeg: [105, 0, 0], rightFoot: [19, 0, 0], rightUpperArm: [155, 10, 0], rightLowerArm: [20, 0, 0] } } },
+          { leave: "leave2", time: "beat2", side: "right", posture: { yaw: 180, pitch: 0, roll: 0, lift: 0, joints: { rightUpperLeg: [60, 0, 0], rightLowerLeg: [105, 0, 0], rightFoot: [19, 0, 0], rightUpperArm: [155, 10, 0], rightLowerArm: [20, 0, 0] } } },
+          { leave: "leave3", time: "beat3", side: "right", posture: { yaw: 360, pitch: 0, roll: 0, lift: 0, joints: { rightUpperLeg: [60, 0, 0], rightLowerLeg: [105, 0, 0], rightFoot: [19, 0, 0], rightUpperArm: [155, 10, 0], rightLowerArm: [20, 0, 0] } } },
+          { leave: "leave4", time: "beat4", side: "right", posture: { yaw: 360, pitch: 0, roll: 0, lift: 0, joints: {} } },
+        ],
+      },
     },
     floor: {
       lie: { supine: floorTransfer, prone: floorTransfer, lateralLeft: floorTransfer },

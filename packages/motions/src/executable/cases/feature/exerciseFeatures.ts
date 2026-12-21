@@ -10,11 +10,19 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 interface IExerciseStage {
   mountainHold?: number;
   squat?: Omit<AutoMovieMotionHumanWorkout.IRepetition, "count">;
+  lunge?: Omit<AutoMovieMotionHumanWorkout.ILungeExercise, "kind" | "count">;
+  lungeTwist?: Omit<AutoMovieMotionHumanWorkout.ILungeExercise, "kind" | "count">;
+  splitSquat?: Omit<AutoMovieMotionHumanWorkout.ISplitSquatExercise, "kind" | "count">;
+  highKnees?: Omit<AutoMovieMotionHumanWorkout.IAlternatingLegExercise, "kind" | "count">;
+  buttKicks?: Omit<AutoMovieMotionHumanWorkout.IAlternatingLegExercise, "kind" | "count">;
+  jumpingJack?: Omit<AutoMovieMotionHumanWorkout.IJumpingJackExercise, "kind" | "count">;
   rows?: Partial<Record<(typeof ROWS)[number], Omit<AutoMovieMotionHumanWorkout.IStanding, "kind" | "count">>>;
   stepTouch?: Omit<AutoMovieMotionHumanWorkout.IDanceSteps, "kind" | "bpm">;
   boxStep?: Omit<AutoMovieMotionHumanWorkout.IDanceSteps, "kind" | "bpm">;
   bounce?: Omit<AutoMovieMotionHumanWorkout.IDancePlanted, "kind" | "bpm" | "excursion">;
   sway?: Omit<AutoMovieMotionHumanWorkout.IDancePlanted, "kind" | "bpm" | "excursion">;
+  spin?: Omit<AutoMovieMotionHumanWorkout.IDancePivot, "kind" | "bpm">;
+  underarmTurn?: Omit<AutoMovieMotionHumanWorkout.IDancePivot, "kind" | "bpm">;
 }
 
 /**
@@ -29,12 +37,24 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
         location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 28, column: 9 },
         performers: [PERFORMER],
         get composition() {
-          if (kind !== "squat") throw new Error(`No retained exercise declaration for ${kind}.`);
-          if (!stage.squat) throw new MissingMotionFeatureInput("Missing squat tempo, pause and body shapes.");
+          const play = kind === "squat"
+            ? stage.squat && AutoMovieMotionHumanWorkout.exercise({ ...stage.squat, kind, count: 3 })
+            : kind === "lunge"
+              ? stage.lunge && AutoMovieMotionHumanWorkout.exercise({ ...stage.lunge, kind, count: 3 })
+              : kind === "lungeTwist"
+                ? stage.lungeTwist && AutoMovieMotionHumanWorkout.exercise({ ...stage.lungeTwist, kind, count: 3 })
+                : kind === "splitSquat"
+                  ? stage.splitSquat && AutoMovieMotionHumanWorkout.exercise({ ...stage.splitSquat, kind, count: 3 })
+                  : kind === "highKnees"
+                    ? stage.highKnees && AutoMovieMotionHumanWorkout.exercise({ ...stage.highKnees, kind, count: 3 })
+                    : kind === "buttKicks"
+                      ? stage.buttKicks && AutoMovieMotionHumanWorkout.exercise({ ...stage.buttKicks, kind, count: 3 })
+                      : stage.jumpingJack && AutoMovieMotionHumanWorkout.exercise({ ...stage.jumpingJack, kind, count: 3 });
+          if (!play) throw new MissingMotionFeatureInput(`Missing ${kind} tempo, pause and body shapes.`);
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "exercise",
             location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 35, column: 13 },
-            ...AutoMovieMotionHumanWorkout.exercise({ ...stage.squat, kind, count: 3 }),
+            ...play,
           });
         },
         promises: [
@@ -97,13 +117,17 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
           let score: AutoMovieMotionHumanWorkout.IDance;
           if (params.kind === "bounce" || params.kind === "sway") {
             const input = stage[params.kind];
-            if (!input) throw new MissingMotionFeatureInput(`Missing ${kind} beat cues and lead.`);
+            if (!input) throw new MissingMotionFeatureInput(`Missing ${params.kind} beat cues and lead.`);
             score = { ...input, kind: params.kind, bpm, excursion: params.excursion };
-          } else if (kind === "boxStep" || kind === "stepTouch") {
-            const input = stage[kind];
-            if (!input) throw new MissingMotionFeatureInput(`Missing ${kind} beats, lead, lift and foot placements.`);
-            score = { ...input, kind, bpm };
-          } else throw new Error(`No retained pivot declaration for ${kind}.`);
+          } else if (params.kind === "boxStep" || params.kind === "stepTouch") {
+            const input = stage[params.kind];
+            if (!input) throw new MissingMotionFeatureInput(`Missing ${params.kind} beats, lead, lift and foot placements.`);
+            score = { ...input, kind: params.kind, bpm };
+          } else {
+            const input = stage[params.kind];
+            if (!input) throw new MissingMotionFeatureInput(`Missing ${params.kind} pivot beats and postures.`);
+            score = { ...input, kind: params.kind, bpm };
+          }
           if (score.beats.length !== count)
             throw new MissingMotionFeatureInput(`${kind} requires exactly ${count} authored beats.`);
           return AutoMovieMotionHumanChain.subject("a").play({

@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
@@ -401,7 +402,17 @@ export namespace AutoMovieMotionHumanWorkout {
     excursion: number;
   }
 
-  export type IDance = IDanceSteps | IDancePlanted;
+  export interface IPivotBeat extends IBeat {
+    posture: IAutoMovieMotionHumanPose.IBodyShape | IAutoMovieMotionHumanExerciseKey.IKey | "entered";
+  }
+
+  export interface IDancePivot extends IScore {
+    kind: "spin" | "underarmTurn";
+    beats: readonly [IPivotBeat, ...IPivotBeat[]];
+    pivot: AutoMovieHumanSide;
+  }
+
+  export type IDance = IDanceSteps | IDancePlanted | IDancePivot;
 
   /** Request each authored landing from the tempo or the supplied cue track. */
   export function dance(props: IDance): IPlay {
@@ -420,6 +431,42 @@ export namespace AutoMovieMotionHumanWorkout {
         } },
       ]),
     ];
+    if (props.kind === "spin" || props.kind === "underarmTurn") {
+      const other: AutoMovieHumanSide = props.pivot === "left" ? "right" : "left";
+      const firstLeave: string = beats[0].leave;
+      const lastLand: string = beats[count - 1]!.time;
+      return {
+        name: "dance",
+        law: {
+          type: "human", timing: { type: "input" },
+          base: { type: "input", name: "figure", operation: "support" },
+          parts: [], policy: { decisive: lastLand },
+        },
+        binding: {
+          timing: { phases },
+          operands: {
+            figure: AutoMovieMotionHumanBase.support<string>({
+              contacts: [
+                { effector: { type: "foot", side: props.pivot }, start: "start", end: firstLeave },
+                { effector: { type: "foot", side: props.pivot, point: "ball" }, kind: "pivot", start: firstLeave, end: lastLand },
+                { effector: { type: "foot", side: props.pivot }, start: lastLand, end: "end" },
+                { effector: { type: "foot", side: other }, start: "start", end: firstLeave },
+                { effector: { type: "foot", side: other }, start: lastLand, end: "end" },
+              ],
+              keys: [
+                { time: "start", posture: "entered", stop: true },
+                { time: firstLeave, posture: "entered", stop: true },
+                ...props.beats.map(({ time, posture }, index) => ({
+                  time, posture, ...(index === count - 1 ? { stop: true } : {}),
+                })),
+                { time: "end", posture: props.beats[props.beats.length - 1]!.posture, stop: true },
+              ],
+              ends: "standing",
+            }),
+          },
+        },
+      };
+    }
     const movement: Omit<IAutoMovieMotionHumanBase.IFootwork<string>, "phases"> = {
       start: "start", end: "end", steps: [],
     };
@@ -462,9 +509,260 @@ export namespace AutoMovieMotionHumanWorkout {
     return AutoMovieMotionHumanEveryday.stand(props);
   }
 
-  /** Lower over planted feet, hold the requested depth and rise on the same supports. */
-  export function exercise(props: IRepetition & { kind: "squat" }): IPlay {
-    return repeated("exercise", props, {});
+  export interface ILungeExercise extends IRepetition {
+    kind: "lunge" | "lungeTwist";
+    side: AutoMovieHumanSide;
+    step: Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>;
+    lift: number;
+    alternate?: boolean;
+  }
+
+  export interface ISplitSquatExercise extends IRepetition {
+    kind: "splitSquat";
+    side: AutoMovieHumanSide;
+    step: IAutoMovieMotionFrameTarget;
+    enter: number;
+    release: number;
+    lift: number;
+  }
+
+  export interface IAlternatingLegExercise extends IRepetition {
+    kind: "highKnees" | "buttKicks";
+    side: AutoMovieHumanSide;
+  }
+
+  export interface IJumpingJackExercise extends IRepetition {
+    kind: "jumpingJack";
+    wide: IContacts;
+    widePose: IAutoMovieMotionHumanPose.IBodyShape;
+    enter: number;
+    dip: IAutoMovieMotionHumanPose.IBodyShape;
+    flight: number;
+    bounce: number;
+  }
+
+  export type IExercise =
+    | (IRepetition & { kind: "squat" })
+    | ILungeExercise
+    | ISplitSquatExercise
+    | IAlternatingLegExercise
+    | IJumpingJackExercise;
+
+  /** Lower over planted feet, step into a lunge, alternate raised legs or jump apart and back. */
+  export function exercise(props: IExercise): IPlay {
+    if (props.kind === "squat") return repeated("exercise", props, {});
+    const cut = [{
+      window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
+    }] as const;
+    const bothFeet = [
+      { effector: { type: "foot", side: "left" } },
+      { effector: { type: "foot", side: "right" } },
+    ] as const;
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] = [];
+    const stances: IAutoMovieMotionHumanPartSupport.IStance<string>[] = [];
+    const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [];
+    const flights: IAutoMovieMotionHumanBase.ISupportFlight<string>[] = [];
+    const opposite = (s: AutoMovieHumanSide): AutoMovieHumanSide => (s === "left" ? "right" : "left");
+
+    if (props.kind === "splitSquat") {
+      const trail: AutoMovieHumanSide = opposite(props.side);
+      phases.push(
+        { name: "prepare", length: props.enter / 2, event: false },
+        { name: "stepOut", length: props.enter / 2, event: false },
+      );
+      contacts.push(
+        { effector: { type: "foot", side: props.side }, start: "start", end: "stepOut" },
+        { effector: { type: "foot", side: props.side }, target: props.step, lift: props.lift, start: "eccentricStart1", end: "release" },
+        { effector: { type: "foot", side: props.side }, lift: props.lift, start: "settle", end: "end" },
+        { effector: { type: "foot", side: trail }, start: "start", end: "stepOut" },
+        { effector: { type: "foot", side: trail, point: "ball" }, kind: "pivot", start: "stepOut", end: "settle" },
+        { effector: { type: "foot", side: trail }, start: "settle", end: "end" },
+      );
+      keys.push(
+        { time: "start", posture: "entered", stop: true },
+        { time: "stepOut", posture: "entered", stop: true },
+      );
+      for (let i = 1; i <= props.count; ++i) {
+        const ecc = `eccentricStart${i}`;
+        const bot = `bottom${i}`;
+        const con = `concentricStart${i}`;
+        const top = `top${i}`;
+        phases.push(
+          { name: ecc, length: props.tempo.eccentricDuration },
+          { name: bot, length: props.tempo.bottomPauseDuration, still: true },
+          { name: con, length: props.tempo.concentricDuration },
+          { name: top, length: props.pause, still: true },
+        );
+        keys.push(
+          { time: ecc, posture: props.rest, stop: true },
+          { time: bot, posture: props.effort, stop: true },
+          ...(props.tempo.bottomPauseDuration === 0 ? [] : [{ time: con, posture: props.effort, stop: true }]),
+          { time: top, posture: props.rest, stop: true },
+        );
+      }
+      phases.push(
+        { name: "release", length: props.release / 2 },
+        { name: "settle", length: props.release / 2, event: false },
+      );
+      keys.push(
+        { time: "release", posture: props.rest, stop: true },
+        { time: "settle", posture: "entered", stop: true },
+        { time: "end", posture: "entered", stop: true },
+      );
+    } else if (props.kind === "lunge" || props.kind === "lungeTwist") {
+      phases.push({ name: "prepare", length: props.pause, event: false });
+      contacts.push(
+        { effector: { type: "foot", side: "left" }, start: "start", end: "eccentricStart1" },
+        { effector: { type: "foot", side: "right" }, start: "start", end: "eccentricStart1" },
+      );
+      keys.push({ time: "start", posture: "entered", stop: true });
+      for (let i = 1; i <= props.count; ++i) {
+        const lead: AutoMovieHumanSide = props.alternate && i % 2 === 0 ? opposite(props.side) : props.side;
+        const trail: AutoMovieHumanSide = opposite(lead);
+        const mirrored: boolean = lead !== props.side;
+        const ecc = `eccentricStart${i}`;
+        const bot = `bottom${i}`;
+        const con = `concentricStart${i}`;
+        const top = `top${i}`;
+        const next: string = i < props.count ? `eccentricStart${i + 1}` : "end";
+        phases.push(
+          { name: ecc, length: props.tempo.eccentricDuration },
+          { name: bot, length: props.tempo.bottomPauseDuration, still: true },
+          { name: con, length: props.tempo.concentricDuration },
+          { name: top, length: props.pause, still: true },
+        );
+        contacts.push(
+          { effector: { type: "foot", side: trail, point: "ball" }, kind: "pivot", start: ecc, end: top },
+          { effector: { type: "foot", side: trail }, start: top, end: next },
+          { effector: { type: "foot", side: lead }, target: props.step[lead], lift: props.lift, start: bot, end: con },
+          { effector: { type: "foot", side: lead }, lift: props.lift, start: top, end: next },
+        );
+        const effort: IAutoMovieMotionHumanPose.IBodyShape = mirrored
+          ? mirrorBodyShape(props.effort) : props.effort;
+        keys.push(
+          { time: ecc, posture: props.rest, stop: true },
+          { time: bot, posture: effort, stop: true },
+          ...(props.tempo.bottomPauseDuration === 0 ? [] : [
+            { time: con, posture: effort, stop: true },
+          ]),
+          { time: top, posture: props.rest, stop: true },
+        );
+      }
+      keys.push({ time: "end", posture: "entered", stop: true });
+    } else if (props.kind === "highKnees" || props.kind === "buttKicks") {
+      phases.push({ name: "prepare", length: props.pause, event: false });
+      contacts.push(
+        { effector: { type: "foot", side: "left" }, start: "start", end: "eccentricStart1" },
+        { effector: { type: "foot", side: "right" }, start: "start", end: "eccentricStart1" },
+      );
+      keys.push({ time: "start", posture: "entered", stop: true });
+      for (let i = 1; i <= props.count; ++i) {
+        const active: AutoMovieHumanSide = i % 2 === 1 ? props.side : opposite(props.side);
+        const stance: AutoMovieHumanSide = opposite(active);
+        const mirrored: boolean = active !== props.side;
+        const ecc = `eccentricStart${i}`;
+        const bot = `bottom${i}`;
+        const con = `concentricStart${i}`;
+        const top = `top${i}`;
+        const next: string = i < props.count ? `eccentricStart${i + 1}` : "end";
+        phases.push(
+          { name: ecc, length: props.tempo.eccentricDuration },
+          { name: bot, length: props.tempo.bottomPauseDuration, still: true },
+          { name: con, length: props.tempo.concentricDuration },
+          { name: top, length: props.pause, still: true },
+        );
+        contacts.push(
+          { effector: { type: "foot", side: stance }, start: ecc, end: next },
+          { effector: { type: "foot", side: active }, start: top, end: next },
+        );
+        const effort: IAutoMovieMotionHumanPose.IBodyShape = mirrored
+          ? mirrorBodyShape(props.effort) : props.effort;
+        keys.push(
+          { time: ecc, posture: props.rest, stop: true },
+          { time: bot, posture: effort, stop: true },
+          ...(props.tempo.bottomPauseDuration === 0 ? [] : [
+            { time: con, posture: effort, stop: true },
+          ]),
+          { time: top, posture: props.rest, stop: true },
+        );
+      }
+      keys.push({ time: "end", posture: "entered", stop: true });
+    } else if (props.kind === "jumpingJack") {
+      const wideStance = [
+        { effector: { type: "foot", side: "left" }, target: props.wide.left },
+        { effector: { type: "foot", side: "right" }, target: props.wide.right },
+      ] as const;
+      phases.push(
+        { name: "prepare", length: props.enter / 2, fixed: true, event: false },
+        { name: "dipOut", length: props.enter / 2, fixed: true, event: false },
+      );
+      stances.push({ time: "start", contacts: bothFeet });
+      keys.push(
+        { time: "start", posture: "entered", stop: true },
+        { time: "dipOut", posture: props.dip, stop: true },
+      );
+      for (let i = 1; i <= props.count; ++i) {
+        const takeoffOut = `takeoffOut${i}`;
+        const landOut = `landOut${i}`;
+        const bot = `bottom${i}`;
+        const takeoffIn = `takeoffIn${i}`;
+        const landIn = `landIn${i}`;
+        const top = `top${i}`;
+        phases.push(
+          { name: takeoffOut, length: props.flight, fixed: true },
+          { name: landOut, length: props.bounce / 2, fixed: true },
+          { name: bot, length: props.bounce / 2, fixed: true },
+          { name: takeoffIn, length: props.flight, fixed: true },
+          { name: landIn, length: props.pause / 2, fixed: true },
+          { name: top, length: props.pause / 2, fixed: true },
+        );
+        stances.push(
+          { time: takeoffOut, contacts: [] },
+          { time: landOut, contacts: wideStance },
+          { time: takeoffIn, contacts: [] },
+          { time: landIn, contacts: bothFeet },
+        );
+        flights.push({ start: takeoffOut, end: landOut }, { start: takeoffIn, end: landIn });
+        keys.push(
+          { time: takeoffOut, posture: props.rest, stop: false },
+          { time: landOut, posture: props.widePose, stop: false },
+          { time: bot, posture: props.effort, stop: true },
+          { time: takeoffIn, posture: props.widePose, stop: false },
+          { time: landIn, posture: props.rest, stop: false },
+          { time: top, posture: props.dip, stop: true },
+        );
+      }
+      keys.push({ time: "end", posture: "entered", stop: true });
+    }
+
+    return {
+      name: "exercise",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "stance", operation: "support" },
+        parts: [],
+        policy: {
+          decisive: `bottom${props.count}`,
+          interrupts: { stand: cut, walk: cut, workout: cut, exercise: cut },
+        },
+      },
+      binding: {
+        timing: {
+          phases,
+          names: { end: "relax" },
+          ...(props.manner === undefined ? {} : { manner: props.manner }),
+        },
+        operands: {
+          stance: flights.length
+            ? {
+              type: "support",
+              props: { stances, keys, flights, balance: "free" as const, ends: "standing" },
+            }
+            : AutoMovieMotionHumanBase.support<string>({ contacts, keys, ends: "standing" }),
+        },
+      },
+    };
   }
 
   /** Repeat a standing row or hold a wall sit with both soles planted. */
@@ -651,6 +949,49 @@ export namespace AutoMovieMotionHumanWorkout {
   export function hangRings(props: IHang): IPlay {
     return AutoMovieMotionHumanApparatus.hold({ ...props, apparatus: "rings" });
   }
+}
+
+function mirrorBodyShape(
+  shape: IAutoMovieMotionHumanPose.IBodyShape,
+): IAutoMovieMotionHumanPose.IBodyShape {
+  const joints: IAutoMovieMotionHumanPose.IBodyShape["joints"] = {};
+  const negateAngle = (
+    angle: IAutoMovieMotionHumanPose.Angle,
+  ): IAutoMovieMotionHumanPose.Angle =>
+    typeof angle === "number"
+      ? -angle
+      : "share" in angle && typeof angle.share === "number"
+        ? { ...angle, share: -angle.share }
+        : angle;
+  for (const [bone, value] of Object.entries(shape.joints) as [
+    AutoMovieHumanoidBone,
+    NonNullable<IAutoMovieMotionHumanPose.IBodyShape["joints"][AutoMovieHumanoidBone]>,
+  ][]) {
+    const mirrored: AutoMovieHumanoidBone = bone.startsWith("left")
+      ? (`right${bone.slice(4)}` as AutoMovieHumanoidBone)
+      : bone.startsWith("right")
+        ? (`left${bone.slice(5)}` as AutoMovieHumanoidBone)
+        : bone;
+    if (mirrored !== bone) {
+      joints[mirrored] = value;
+      continue;
+    }
+    if ("0" in value) {
+      joints[bone] = [value[0], negateAngle(value[1]), negateAngle(value[2])];
+    } else {
+      joints[bone] = {
+        ...value,
+        ...(value.abduction === undefined ? {} : { abduction: negateAngle(value.abduction) }),
+        ...(value.twist === undefined ? {} : { twist: negateAngle(value.twist) }),
+      };
+    }
+  }
+  return {
+    ...shape,
+    ...(typeof shape.yaw === "number" ? { yaw: -shape.yaw } : {}),
+    ...(typeof shape.roll === "number" ? { roll: -shape.roll } : {}),
+    joints,
+  };
 }
 
 function machineRide(
