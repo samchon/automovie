@@ -32,8 +32,10 @@ export function fitHumanTongueContact(
   let root: number = Infinity;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
-    const square: number = (rest[i]! - point[0]) ** 2 +
-      (rest[i + 1]! - point[1]) ** 2 + (rest[i + 2]! - point[2]) ** 2;
+    const dx: number = rest[i]! - point[0];
+    const dy: number = rest[i + 1]! - point[1];
+    const dz: number = rest[i + 2]! - point[2];
+    const square: number = dx * dx + dy * dy + dz * dz;
     root = Math.min(root, rest[i]!);
     if (square < minimum) {
       nearest = i;

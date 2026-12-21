@@ -345,17 +345,15 @@ export function bindHumanFaceUnits(
     return grid;
   };
 
-  // Leaves start after the interior nodes. Their ranges reference the
-  // original sample buffers directly, even across different facial classes.
+  // Build leaves in flat temporary arrays, then emit the BVH in DFS pre-order
+  // (left child = id + 1, eliminating nodeLeft) with conservative Float32 AABBs
+  // (widened by 1e-6 m at leaves; min/max propagation in Float32 is lossless).
   if (movingMasks === 0 || vertices.length === 0) leafTotal = 0;
-  const nodeTotal: number = Math.max(0, 2 * leafTotal - 1);
-  const nodeLeft: Int32Array = new Int32Array(nodeTotal);
-  const nodeRight: Int32Array = new Int32Array(nodeTotal);
-  const nodeStart: Int32Array = new Int32Array(nodeTotal);
-  const nodeCount: Int32Array = new Int32Array(nodeTotal);
-  const nodeBounds: Float64Array = new Float64Array(6 * nodeTotal);
-  const nodeMasks: Uint16Array = new Uint16Array(nodeTotal);
-  const nodeMovers: Uint16Array = new Uint16Array(nodeTotal);
+  const leafStart: Int32Array = new Int32Array(leafTotal);
+  const leafCount: Int32Array = new Int32Array(leafTotal);
+  const leafBounds: Float64Array = new Float64Array(6 * leafTotal);
+  const leafMasks: Uint16Array = new Uint16Array(leafTotal);
+  const leafMovers: Uint16Array = new Uint16Array(leafTotal);
   const order: Int32Array = new Int32Array(leafTotal);
   let leaf: number = 0;
   let first: number = 0;
@@ -365,12 +363,12 @@ export function bindHumanFaceUnits(
     const mask: number = admissionOf(parents[q]!);
     const bit: number = 1 << mask;
     while (first < end) {
-      const id: number = leafTotal - 1 + leaf;
-      order[leaf++] = id;
+      const lId: number = leaf;
+      order[leaf++] = lId;
       const stop: number = Math.min(first + leafLimit, end);
-      nodeStart[id] = first;
-      nodeCount[id] = stop - first;
-      nodeMasks[id] = bit;
+      leafStart[lId] = first;
+      leafCount[lId] = stop - first;
+      leafMasks[lId] = bit;
       let minX: number = Infinity;
       let minY: number = Infinity;
       let minZ: number = Infinity;
@@ -382,33 +380,56 @@ export function bindHumanFaceUnits(
         const x: number = places[3 * first]!;
         const y: number = places[3 * first + 1]!;
         const z: number = places[3 * first + 2]!;
-        minX = Math.min(minX, x);
-        minY = Math.min(minY, y);
-        minZ = Math.min(minZ, z);
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
-        maxZ = Math.max(maxZ, z);
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (z < minZ) minZ = z;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+        if (z > maxZ) maxZ = z;
         active |= movers[first]!;
       }
-      const off: number = 6 * id;
-      nodeBounds[off] = minX;
-      nodeBounds[off + 1] = minY;
-      nodeBounds[off + 2] = minZ;
-      nodeBounds[off + 3] = maxX;
-      nodeBounds[off + 4] = maxY;
-      nodeBounds[off + 5] = maxZ;
-      if (active !== 0) nodeMovers[id] = bit;
-      maskMin[3 * mask] = Math.min(maskMin[3 * mask]!, minX);
-      maskMin[3 * mask + 1] = Math.min(maskMin[3 * mask + 1]!, minY);
-      maskMin[3 * mask + 2] = Math.min(maskMin[3 * mask + 2]!, minZ);
+      const off: number = 6 * lId;
+      leafBounds[off] = minX;
+      leafBounds[off + 1] = minY;
+      leafBounds[off + 2] = minZ;
+      leafBounds[off + 3] = maxX;
+      leafBounds[off + 4] = maxY;
+      leafBounds[off + 5] = maxZ;
+      if (active !== 0) leafMovers[lId] = bit;
+      if (minX < maskMin[3 * mask]!) maskMin[3 * mask] = minX;
+      if (minY < maskMin[3 * mask + 1]!) maskMin[3 * mask + 1] = minY;
+      if (minZ < maskMin[3 * mask + 2]!) maskMin[3 * mask + 2] = minZ;
     }
   }
+  const nodeTotal: number = Math.max(0, 2 * leafTotal - 1);
+  const nodeRight: Int32Array = new Int32Array(nodeTotal);
+  const nodeStart: Int32Array = new Int32Array(nodeTotal);
+  const nodeCount: Int32Array = new Int32Array(nodeTotal);
+  const nodeBounds: Float32Array = new Float32Array(6 * nodeTotal);
+  const nodeMasks: Uint16Array = new Uint16Array(nodeTotal);
+  const nodeMovers: Uint16Array = new Uint16Array(nodeTotal);
+  const BOUND_PAD: number = 1e-6;
   let next: number = 0;
   // pbrt-v3 BVHAccel::recursiveBuild, midpoint partition on the widest
   // centroid axis. Bound recursion even for coincident or skewed patches.
   function build(start: number, end: number, depth: number): number {
-    if (end - start === 1) return order[start]!;
     const id: number = next++;
+    if (end - start === 1) {
+      const lId: number = order[start]!;
+      nodeStart[id] = leafStart[lId]!;
+      nodeCount[id] = leafCount[lId]!;
+      nodeMasks[id] = leafMasks[lId]!;
+      nodeMovers[id] = leafMovers[lId]!;
+      const lOff: number = 6 * lId;
+      const nOff: number = 6 * id;
+      nodeBounds[nOff] = Math.fround(leafBounds[lOff]! - BOUND_PAD);
+      nodeBounds[nOff + 1] = Math.fround(leafBounds[lOff + 1]! - BOUND_PAD);
+      nodeBounds[nOff + 2] = Math.fround(leafBounds[lOff + 2]! - BOUND_PAD);
+      nodeBounds[nOff + 3] = Math.fround(leafBounds[lOff + 3]! + BOUND_PAD);
+      nodeBounds[nOff + 4] = Math.fround(leafBounds[lOff + 4]! + BOUND_PAD);
+      nodeBounds[nOff + 5] = Math.fround(leafBounds[lOff + 5]! + BOUND_PAD);
+      return id;
+    }
     let split: number = start;
     if (depth < 48) {
       let axis: number = 0;
@@ -419,9 +440,9 @@ export function bindHumanFaceUnits(
         let hi: number = -Infinity;
         for (let i: number = start; i < end; ++i) {
           const off: number = 6 * order[i]! + k;
-          const centre: number = nodeBounds[off]! + nodeBounds[off + 3]!;
-          lo = Math.min(lo, centre);
-          hi = Math.max(hi, centre);
+          const centre: number = leafBounds[off]! + leafBounds[off + 3]!;
+          if (centre < lo) lo = centre;
+          if (centre > hi) hi = centre;
         }
         if (hi - lo > widest) {
           widest = hi - lo;
@@ -433,7 +454,7 @@ export function bindHumanFaceUnits(
         for (let i: number = start; i < end; ++i) {
           const current: number = order[i]!;
           const off: number = 6 * current + axis;
-          if (nodeBounds[off]! + nodeBounds[off + 3]! < mid) {
+          if (leafBounds[off]! + leafBounds[off + 3]! < mid) {
             order[i] = order[split]!;
             order[split++] = current;
           }
@@ -442,20 +463,18 @@ export function bindHumanFaceUnits(
     if (split === start || split === end) split = (start + end) >> 1;
     const left: number = build(start, split, depth + 1);
     const right: number = build(split, end, depth + 1);
-    nodeLeft[id] = left;
     nodeRight[id] = right;
     nodeMasks[id] = nodeMasks[left]! | nodeMasks[right]!;
     nodeMovers[id] = nodeMovers[left]! | nodeMovers[right]!;
-    for (let k: number = 0; k < 3; ++k) {
-      nodeBounds[6 * id + k] = Math.min(
-        nodeBounds[6 * left + k]!,
-        nodeBounds[6 * right + k]!,
-      );
-      nodeBounds[6 * id + k + 3] = Math.max(
-        nodeBounds[6 * left + k + 3]!,
-        nodeBounds[6 * right + k + 3]!,
-      );
-    }
+    const nOff: number = 6 * id;
+    const lOff: number = 6 * left;
+    const rOff: number = 6 * right;
+    nodeBounds[nOff] = Math.min(nodeBounds[lOff]!, nodeBounds[rOff]!);
+    nodeBounds[nOff + 1] = Math.min(nodeBounds[lOff + 1]!, nodeBounds[rOff + 1]!);
+    nodeBounds[nOff + 2] = Math.min(nodeBounds[lOff + 2]!, nodeBounds[rOff + 2]!);
+    nodeBounds[nOff + 3] = Math.max(nodeBounds[lOff + 3]!, nodeBounds[rOff + 3]!);
+    nodeBounds[nOff + 4] = Math.max(nodeBounds[lOff + 4]!, nodeBounds[rOff + 4]!);
+    nodeBounds[nOff + 5] = Math.max(nodeBounds[lOff + 5]!, nodeBounds[rOff + 5]!);
     return id;
   }
   if (leafTotal > 0) build(0, leafTotal, 0);
@@ -465,7 +484,7 @@ export function bindHumanFaceUnits(
   let stackNode: Int32Array = new Int32Array(128);
   let stackDist: Float64Array = new Float64Array(128);
   function boxDistSq(
-    bounds: Float64Array,
+    bounds: Float32Array,
     nodeId: number,
     px: number,
     py: number,
@@ -588,7 +607,7 @@ export function bindHumanFaceUnits(
         }
         continue;
       }
-      const left: number = nodeLeft[id]!;
+      const left: number = id + 1;
       const right: number = nodeRight[id]!;
       const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
       const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
@@ -666,7 +685,7 @@ export function bindHumanFaceUnits(
           if (foundMover) break;
           continue;
         }
-        const left: number = nodeLeft[id]!;
+        const left: number = id + 1;
         const right: number = nodeRight[id]!;
         if (top + 2 > stackNode.length) {
           const nextCap: number = stackNode.length * 2;
@@ -940,7 +959,7 @@ export function bindHumanFaceUnits(
         }
         continue;
       }
-      const left: number = nodeLeft[id]!;
+      const left: number = id + 1;
       const right: number = nodeRight[id]!;
       const leftOk: boolean = (nodeMasks[left]! & accept) !== 0;
       const rightOk: boolean = (nodeMasks[right]! & accept) !== 0;
@@ -1088,12 +1107,19 @@ export function bindHumanFaceUnits(
     }
   };
 
-  // Per-class last solved vertex for exact triangle-inequality upper bound on
-  // the 33rd nearest sample distance, plus last-cell lookup shortcut.
+  // Per-class last solved vertex and its 33 nearest samples for tight exact
+  // upper bounds on the 33rd nearest squared distance, plus L1 MLS scratch.
   const prevX: Float64Array = new Float64Array(16);
   const prevY: Float64Array = new Float64Array(16);
   const prevZ: Float64Array = new Float64Array(16);
   const prevR: Float64Array = new Float64Array(16).fill(-1);
+  const prevSamples: Int32Array = new Int32Array(16 * (NEIGHBOURS + 1));
+  const nearPx: Float64Array = new Float64Array(NEIGHBOURS);
+  const nearPy: Float64Array = new Float64Array(NEIGHBOURS);
+  const nearPz: Float64Array = new Float64Array(NEIGHBOURS);
+  const nearDx: Float64Array = new Float64Array(NEIGHBOURS);
+  const nearDy: Float64Array = new Float64Array(NEIGHBOURS);
+  const nearDz: Float64Array = new Float64Array(NEIGHBOURS);
   let lastGrid: IHumanFaceUnitsGrid | null = null;
   let lastKey: number = -1;
   let lastCached: boolean | undefined = undefined;
@@ -1150,6 +1176,20 @@ export function bindHumanFaceUnits(
       );
       const rUpper: number = pr + step + 1e-9;
       initWorstSq = rUpper * rUpper;
+      // 33 distinct valid samples from the previous vertex in this class give a
+      // direct pigeonhole upper bound on the 33rd nearest squared distance.
+      const base: number = cls * (NEIGHBOURS + 1);
+      let maxSeedSq: number = 0;
+      for (let k: number = 0; k <= NEIGHBOURS; ++k) {
+        const sOff: number = 3 * prevSamples[base + k]!;
+        const dx: number = places[sOff]! - px;
+        const dy: number = places[sOff + 1]! - py;
+        const dz: number = places[sOff + 2]! - pz;
+        const dSq: number = dx * dx + dy * dy + dz * dz;
+        if (dSq > maxSeedSq) maxSeedSq = dSq;
+      }
+      const seedBound: number = maxSeedSq + 1e-18;
+      if (seedBound < initWorstSq) initWorstSq = seedBound;
     }
     let found: number = findNearest33(
       grid,
@@ -1178,6 +1218,9 @@ export function bindHumanFaceUnits(
     prevY[cls] = py;
     prevZ[cls] = pz;
     prevR[cls] = Math.sqrt(heapDist[0]!);
+    const seedBase: number = cls * (NEIGHBOURS + 1);
+    for (let i: number = 0; i <= NEIGHBOURS; ++i)
+      prevSamples[seedBase + i] = heapSample[i]!;
     let anyMoving: boolean = false;
     for (let i: number = 0; i < found; ++i) {
       if (movers[heapSample[i]!] === 1) {
@@ -1237,9 +1280,15 @@ export function bindHumanFaceUnits(
         for (let q: number = 0; q < NEIGHBOURS; ++q) {
           const w: number = renka[q]!;
           const sOff: number = 3 * nearest[q]!;
-          cx += (w * places[sOff]!) / total;
-          cy += (w * places[sOff + 1]!) / total;
-          cz += (w * places[sOff + 2]!) / total;
+          const sx: number = places[sOff]!;
+          const sy: number = places[sOff + 1]!;
+          const sz: number = places[sOff + 2]!;
+          nearPx[q] = sx;
+          nearPy[q] = sy;
+          nearPz[q] = sz;
+          cx += (w * sx) / total;
+          cy += (w * sy) / total;
+          cz += (w * sz) / total;
         }
         let c00: number = 0;
         let c01: number = 0;
@@ -1249,10 +1298,12 @@ export function bindHumanFaceUnits(
         let c22: number = 0;
         for (let q: number = 0; q < NEIGHBOURS; ++q) {
           const w: number = renka[q]!;
-          const sOff: number = 3 * nearest[q]!;
-          const dx: number = places[sOff]! - cx;
-          const dy: number = places[sOff + 1]! - cy;
-          const dz: number = places[sOff + 2]! - cz;
+          const dx: number = nearPx[q]! - cx;
+          const dy: number = nearPy[q]! - cy;
+          const dz: number = nearPz[q]! - cz;
+          nearDx[q] = dx;
+          nearDy[q] = dy;
+          nearDz[q] = dz;
           const wx: number = w * dx;
           const wy: number = w * dy;
           const wz: number = w * dz;
@@ -1300,16 +1351,59 @@ export function bindHumanFaceUnits(
           const moment: number = ax * mx + ay * my + az * mz;
           const momentOverVar: number = moment / variance;
           for (let q: number = 0; q < NEIGHBOURS; ++q) {
-            const sOff: number = 3 * nearest[q]!;
             const along: number =
-              ax * (places[sOff]! - cx) +
-              ay * (places[sOff + 1]! - cy) +
-              az * (places[sOff + 2]! - cz);
+              ax * nearDx[q]! + ay * nearDy[q]! + az * nearDz[q]!;
             share[q] = share[q]! - renka[q]! * momentOverVar * along;
           }
         }
-        for (let q: number = 0; q < NEIGHBOURS; ++q)
-          add(nearest[q]!, share[q]!);
+        for (let q: number = 0; q < NEIGHBOURS; ++q) {
+          const w: number = share[q]!;
+          if (w === 0) continue;
+          const s: number = nearest[q]!;
+          const sq: number = sampleQuad[s]!;
+          const nDiv: number = quadSubdivisions[sq]!;
+          const u: number = sampleI[s]! / nDiv;
+          const omU: number = 1 - u;
+          const sv: number = sampleJ[s]! / nDiv;
+          const omV: number = 1 - sv;
+          const w0: number = omU * omV;
+          const w1: number = u * omV;
+          const w2: number = u * sv;
+          const w3: number = omU * sv;
+          const qOff: number = 4 * sq;
+          if (w0 !== 0) {
+            const u0: number = quads[qOff]!;
+            if (touchedMark[u0] === 0) {
+              touchedMark[u0] = 1;
+              touched[touchedCount++] = u0;
+            }
+            amounts[u0] = amounts[u0]! + w * w0;
+          }
+          if (w1 !== 0) {
+            const u1: number = quads[qOff + 1]!;
+            if (touchedMark[u1] === 0) {
+              touchedMark[u1] = 1;
+              touched[touchedCount++] = u1;
+            }
+            amounts[u1] = amounts[u1]! + w * w1;
+          }
+          if (w2 !== 0) {
+            const u2: number = quads[qOff + 2]!;
+            if (touchedMark[u2] === 0) {
+              touchedMark[u2] = 1;
+              touched[touchedCount++] = u2;
+            }
+            amounts[u2] = amounts[u2]! + w * w2;
+          }
+          if (w3 !== 0) {
+            const u3: number = quads[qOff + 3]!;
+            if (touchedMark[u3] === 0) {
+              touchedMark[u3] = 1;
+              touched[touchedCount++] = u3;
+            }
+            amounts[u3] = amounts[u3]! + w * w3;
+          }
+        }
       } else {
         // Every sample as far as the 33rd: the closest ones alike.
         let tied: number = 0;

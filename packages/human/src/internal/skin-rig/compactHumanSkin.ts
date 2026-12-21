@@ -210,6 +210,7 @@ function isQuantizedU16Weights(
     let nonzero: boolean = false;
     for (let k: number = 0; k < stride; ++k) {
       const value: number = weights[base + k]!;
+      if (value === 0) continue;
       if (value < 0 || value > 1) return false;
       const q: number = Math.round(value * 65535);
       if (Math.fround(q / 65535) !== value) return false;

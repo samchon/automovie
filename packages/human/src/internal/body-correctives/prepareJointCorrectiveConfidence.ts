@@ -36,7 +36,7 @@ export function prepareJointCorrectiveConfidence(
       return 6;
     return 0;
   });
-  const cosine2 = HUMAN_BODY_MATCH_COSINE ** 2;
+  const cosine2 = HUMAN_BODY_MATCH_COSINE * HUMAN_BODY_MATCH_COSINE;
   return (vertex, corners, shares): number => {
     let pelvis = 0;
     let right = 0, left = 0, rightShoulder = 0, leftShoulder = 0, trunk = 0;

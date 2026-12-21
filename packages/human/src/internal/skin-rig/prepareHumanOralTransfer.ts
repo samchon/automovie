@@ -160,9 +160,11 @@ export function prepareHumanOralTransfer(
         const u: number = chart[3 * i + a]! + phase / 2;
         base[a] = Math.floor(u - 0.5);
         const t: number = u - base[a]! - 1;
-        weights[3 * a] = 0.5 * (0.5 - t) ** 2;
+        const m: number = 0.5 - t;
+        const p: number = 0.5 + t;
+        weights[3 * a] = 0.5 * m * m;
         weights[3 * a + 1] = 0.75 - t * t;
-        weights[3 * a + 2] = 0.5 * (0.5 + t) ** 2;
+        weights[3 * a + 2] = 0.5 * p * p;
       }
       let k: number = i * count + phase * count / 2;
       const origin: number = (base[0]! * stride + base[1]!) * stride + base[2]!;
