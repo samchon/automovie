@@ -32,13 +32,13 @@ interface IExchangeStage {
 }
 
 /**
- * Two people hand over a bottle and shake hands. The partners are given no
- * place: where they stand follows from both bodies, and the meeting the actions
- * declare places them.
+ * Two people hand over a bottle and shake hands. The handshake partners
+ * face one another across the original greeting plane at z = 0.42 m.
+ * Their measured arms determine where the palms meet between them.
  */
 export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFeatureCase[] {
   const bottleProp = () => bottle(stage.bottle ?? DEFAULT_BOTTLE_BODY);
-  const handshakeStage = () => stage.handshake ?? DEFAULT_HANDSHAKE;
+  const handshakeStage = (hand: AutoMovieHumanSide = "right") => stage.handshake ?? handshakeDefaults(hand);
   return [
     ...HANDSHAKE_PAIRS.map(
       ([first, second]): IMotionFeatureCase => ({
@@ -46,7 +46,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 35, column: 9 },
         performers: [
           { subject: "a", body: first },
-          { subject: "b", body: second },
+          { subject: "b", body: second, at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
         ],
         get composition() { return shaking(handshakeStage(), "right", "right"); },
         promises: handshaking(),
@@ -57,7 +57,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
       location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 46, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
-        { subject: "b", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
       get composition() { return shaking({ ...handshakeStage(), count: 3 }, "right", "right"); },
       promises: pumping(3),
@@ -67,9 +67,9 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
       location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 56, column: 7 },
       performers: [
         { subject: "a", body: "m-average", dominance: { hand: "left" } },
-        { subject: "b", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
-      get composition() { return shaking(handshakeStage(), "left", "left"); },
+      get composition() { return shaking(handshakeStage("left"), "left", "left"); },
       promises: [
         {
           type: "meet",
@@ -84,7 +84,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
       location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 73, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
-        { subject: "b", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
       get composition() { return offeringShake(handshakeStage().hold); },
       promises: offering(),
@@ -94,7 +94,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
       location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 83, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
-        { subject: "b", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
       ],
       get composition() { return shaking({ ...handshakeStage(), count: 0 }, "right", "right"); },
       promises: [{ type: "refuse", axis: "count", value: 0 }],
@@ -190,7 +190,6 @@ function offeringShake(hold: number): IMotionFeatureCase["composition"] {
           hand: "right",
           hold,
           outcome: subject === "a" ? "offer" : "refuse",
-          at: HANDSHAKE_SHARE.at,
           approach: 0.45,
           release: 0.45,
         }),
@@ -598,30 +597,28 @@ const DEFAULT_HANDOVER_MEETING: IAutoMovieMotionHumanMeeting.IShared = {
   dwell: 0.35,
 };
 
-const HANDSHAKE_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
-  kind: "handshake",
-  roles: [
-    { name: "initiator", subject: "a", side: "right" },
-    { name: "responder", subject: "b", side: "right" },
-  ],
-  at: {
-    type: "world",
-    transform: { position: { x: 0, y: 1.0, z: 0.42 }, rotation: IDENTITY },
-  },
-};
-
-const DEFAULT_HANDSHAKE: NonNullable<IExchangeStage["handshake"]> = {
-  meeting: {
-    frames: {
-      initiator: { type: "meeting", meeting: HANDSHAKE_SHARE, role: "initiator" },
-      responder: { type: "meeting", meeting: HANDSHAKE_SHARE, role: "responder" },
+function handshakeDefaults(hand: AutoMovieHumanSide): NonNullable<IExchangeStage["handshake"]> {
+  const meeting: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
+    kind: "handshake",
+    roles: [
+      { name: "initiator", subject: "a", side: hand },
+      { name: "responder", subject: "b", side: hand },
+    ],
+    placement: { height: "waist", facing: "medial" },
+  };
+  return {
+    meeting: {
+      frames: {
+        initiator: { type: "meeting", meeting, role: "initiator" },
+        responder: { type: "meeting", meeting, role: "responder" },
+      },
+      width: 0.085,
+      dwell: 0.25,
+      amplitude: 0.06,
     },
-    width: 0.085,
-    dwell: 0.25,
+    hold: 1.8,
+    count: 2,
+    cycleSeconds: 1 / PUMP_HERTZ,
     amplitude: 0.06,
-  },
-  hold: 1.8,
-  count: 2,
-  cycleSeconds: 1 / PUMP_HERTZ,
-  amplitude: 0.06,
-};
+  };
+}
