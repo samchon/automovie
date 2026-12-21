@@ -30,7 +30,10 @@ const LOCATION = {
   column: 5,
 } as const;
 
-export function inspectReferenceGrip(widened?: number): void {
+// Preserve the reference comparison from aae68a6b2c, pick-up-grasp/WIDENED.ts.
+// This 6 mm increment is a test input, independent of the contact tolerance.
+export function inspectReferenceGrip(widened: number = 0.006): void {
+  assert.ok(Number.isFinite(widened) && widened > 0);
   for (const [name, parameters, massKg] of [
     ["f1", f1, 60],
     ["m2", m2, 85],
@@ -92,14 +95,6 @@ export function inspectReferenceGrip(widened?: number): void {
         return grip;
       }
       const near = inspect(2 * RADIUS);
-      if (widened === undefined) {
-        if (!process.env.CI)
-          console.log({
-            name,
-            narrow: Object.fromEntries(near.digits.map((d) => [d.digit, d.measuredGap])),
-          });
-        continue;
-      }
       const far = inspect(2 * RADIUS + widened);
       const back: IAutoMovieVector3 = {
         x: far.wrist.position.x - near.wrist.position.x,
@@ -133,10 +128,6 @@ export function inspectReferenceGrip(widened?: number): void {
       compiler.close();
     }
   }
-  if (widened === undefined)
-    assert.fail(
-      "Missing evidenced widened grip opening delta; supply an evidenced opening width increment to run the widened comparison.",
-    );
 }
 
 const widenedArg = process.argv[2] === undefined ? undefined : Number(process.argv[2]);

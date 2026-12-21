@@ -83,6 +83,36 @@ export function curlPowerDigit(
     reach = 0;
     let open: number = read(i, true);
     if (!(Math.abs(open) < Infinity && reach < Infinity)) return null;
+    // At neutral a wide basal ray can already cross the object. Seek a
+    // clear extension or spread within its admitted range and bracket
+    // contact from that side. Preserve the signed miss if none clears.
+    if (i === 0 && open < 0) {
+      const limits = Rom.readJointRomConstraint(link.record.bone, link.record.constraint);
+      const extension = limits?.flexion?.min ?? 0;
+      const spread = limits?.abduction;
+      for (const [flexion, abduction] of [
+        [extension, 0], [0, spread?.max ?? 0], [0, spread?.min ?? 0],
+        [extension, spread?.max ?? 0], [extension, spread?.min ?? 0],
+      ] as const) {
+        const span = Math.abs(flexion) + Math.abs(abduction);
+        if (!span) continue;
+        const gapAt = (angle: number): number => {
+          const u = 1 - angle / span;
+          joints[0] = link.clamp({ ...joint, flexion: u * flexion, abduction: u * abduction });
+          return read(0, false);
+        };
+        const clear = gapAt(0);
+        if (!(clear > 0)) continue;
+        const resolution = Rom.ROM_TOLERANCE / 2;
+        const bracket = Math3.bracketedCrossing({
+          f: gapAt, past: (value: number) => value <= 0, low: 0, high: span,
+          known: { low: clear, high: open }, tolerance: resolution,
+        });
+        if (gapAt(Math.max(0, bracket.low - resolution)) >= 0) break;
+      }
+      if (read(0, false) >= 0) break;
+      joints[0] = joint;
+    }
     // FCL ae86ecde triangle_motion_bound_visitor-inl.h:128-147,
     // mesh_conservative_advancement_traversal_node-inl.h:150-164 and
     // test/test_fcl_collision.cpp:124-143. Pivot distance bounds the
