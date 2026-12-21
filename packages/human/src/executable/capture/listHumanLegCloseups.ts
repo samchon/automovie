@@ -22,10 +22,11 @@ export function listHumanLegCloseups(): IHumanCaptureBodyFrame[] {
   for (const { entry } of listHumanHipFlexionFrames())
     if (entry.joints.length) entries.push(entry);
   const regions = HUMAN_CAPTURE_BODY_REGIONS.filter(({ name }) =>
-    /^(left-)?(knee|ankle|foot)$/u.test(name));
+    name === "groin" || /^(left-)?(knee|ankle|foot)$/u.test(name));
   return listHumanBodyCloseups(entries, regions)
     .filter(({ region, view, entryIndex }) => {
       if (!region) return false;
+      if (region.name === "groin") return entryIndex >= compound && view.name === "back";
       const side = region.name.startsWith("left-") ? "left" : "right";
       if (entryIndex >= compound)
         return region.name.endsWith("knee") && (view.name === "front" || view.name === side);
