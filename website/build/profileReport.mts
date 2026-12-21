@@ -102,7 +102,7 @@ async function main(): Promise<void> {
   }
   const summary: string = lines.join("\n") + "\n";
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  else console.log(summary);
+  console.log(summary);
 }
 
 main().catch((error: unknown): void => {

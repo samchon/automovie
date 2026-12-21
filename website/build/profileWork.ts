@@ -200,6 +200,7 @@ export function createProfileWork(
         overflow: 0,
         candidates: 0,
         hits: 0,
+        verifies: 0,
         bypasses: 0,
         unknownEligibility: 0,
         invalidations: 0,
@@ -214,7 +215,8 @@ export function createProfileWork(
     } else {
       ++row.calls;
       if (event.type === "execute") ++row.unique;
-      else if (event.type === "reuse" || event.type === "verify") ++row.hits;
+      else if (event.type === "reuse") ++row.hits;
+      else if (event.type === "verify") row.verifies = (row.verifies ?? 0) + 1;
       else if (event.type === "service") {
         // Service dispatches bypass query memoization and carry no memo key.
         ++row.bypasses;

@@ -210,7 +210,7 @@ export function serveProfile(jobs: IProfileJob[]): void {
     const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
     const previousPhase = host.__automovieMotionPhase;
     const previousDiagnosis = host.__automovieMotionDiagnosis;
-    const outcomes = new Map<string, "admitted" | "unresolved" | "infeasible" | "blocked">();
+    const outcomes = new Map<string, "admitted" | "undecided" | "infeasible" | "blocked">();
     host.__automovieMotionDiagnosis = (id, rows) => {
       previousDiagnosis?.(id, rows);
       for (const row of rows) {
@@ -233,7 +233,7 @@ export function serveProfile(jobs: IProfileJob[]): void {
       // A checked take already holds the placements of its timing alone.
       if (result.check === undefined) Object.assign(result, placed());
       if (outcomes.size) {
-        const counts = { admitted: 0, unresolved: 0, infeasible: 0, blocked: 0 };
+        const counts = { admitted: 0, undecided: 0, infeasible: 0, blocked: 0 };
         for (const status of outcomes.values()) ++counts[status];
         result.actionOutcomes = counts;
       }

@@ -63,7 +63,7 @@ test("compiler execution observer counts execute, reuse, verify, evict and servi
   assert.ok(reused.length > 0, "repeated model product read recorded deterministic reuse hits");
   for (const entry of reused) {
     assert.equal(entry.unique, 1, `operation ${entry.operation} executed once before reuse`);
-    assert.equal(entry.calls, entry.unique + entry.hits + entry.unclassified);
+    assert.equal(entry.calls, entry.unique + entry.hits + (entry.verifies ?? 0) + entry.unclassified);
     assert.equal(evaluatedAgain(entry), 0);
   }
   const studyProduct: IProfileWorkCount = row(initial, "model.product");
@@ -133,7 +133,8 @@ test("compiler execution observer counts execute, reuse, verify, evict and servi
   const result: IProfileResult = finish(work);
   const query: IProfileWorkCount = row(result, operation);
   assert.equal(query.unique, 1);
-  assert.equal(query.hits, 2);
+  assert.equal(query.hits, 1);
+  assert.equal(query.verifies, 1);
   assert.equal(query.calls, 3);
   assert.equal(query.invalidations, 1);
   assert.equal(evaluatedAgain(query), 0);

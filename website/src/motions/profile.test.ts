@@ -393,6 +393,7 @@ test("alignment trials beyond one verification per alignment and repeated reques
   };
   assert.equal(evaluatedAgain(count), 258);
   assert.equal(evaluatedAgain({ ...count, hits: 258 }), 0);
+  assert.equal(evaluatedAgain({ ...count, hits: 100, verifies: 158 }), 0);
   assert.equal(evaluatedAgain({ ...count, calls: 5, unique: 0, unclassified: 5, bypasses: 5 }), 0);
   assert.equal(summarizeProfiles([{ ...within, work: [count] }], "local").status, 1);
   assert.equal(summarizeProfiles([{ ...within, work: [{ ...count, calls: 3 }] }], "local").status, 0);
@@ -405,12 +406,12 @@ test("action pass rate aggregates observed cases only and counts unobserved sepa
   const observedA: IProfileRow = {
     id: "scene:a:0", motions: ["walk"], index: 0, total: 3, revision: "rev-1",
     status: "measured", elapsedMs: 2, timing,
-    actionOutcomes: { admitted: 3, unresolved: 0, infeasible: 0, blocked: 0 },
+    actionOutcomes: { admitted: 3, undecided: 0, infeasible: 0, blocked: 0 },
   };
   const observedB: IProfileRow = {
     id: "scene:b:0", motions: ["reach"], index: 1, total: 3, revision: "rev-1",
     status: "refused", elapsedMs: 2, timing: null, reason: "reach refused",
-    actionOutcomes: { admitted: 1, unresolved: 1, infeasible: 2, blocked: 1 },
+    actionOutcomes: { admitted: 1, undecided: 1, infeasible: 2, blocked: 1 },
   };
   const unobserved: IProfileRow = {
     id: "scene:c:0", motions: ["stand"], index: 2, total: 3, revision: "rev-1",
@@ -419,7 +420,7 @@ test("action pass rate aggregates observed cases only and counts unobserved sepa
   const mixed: IProfileSummary = summarizeProfiles([observedA, observedB, unobserved], "rev-1");
   assert.ok(
     mixed.lines.includes(
-      "Action pass rate (observed in 2/3 cases; 1 unobserved): admitted 4/8 (50.0%), unresolved 1, infeasible 2, blocked 1.",
+      "Action pass rate (observed in 2/3 cases; 1 unobserved): admitted 4/8 (50.0%), undecided 1, infeasible 2, blocked 1.",
     ),
     mixed.lines.join("\n"),
   );
