@@ -1,4 +1,4 @@
-import { AutoMoviePhysicsBalance } from "@automovie/physics";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
@@ -33,14 +33,26 @@ export namespace SceneBuild {
     settle: number,
     floorOffset: number,
   ) {
-    const { release, air, distance, below } = AutoMoviePhysicsBalance.harmonicRelease(
-      pivot.x - hips.x, pivot.y - hips.y, drop,
-    );
-    return {
-      landing: { x: pivot.x + distance - hips.z, y: pivot.y - below - hips.y + floorOffset, z: pivot.z + hips.x },
-      release,
-      seconds: release + air + settle,
-    };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const result = compiler.motion.harmonicRelease({
+        hips,
+        pivot,
+        drop,
+        floorOffset,
+        landingRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+        settle,
+      });
+      if (!result.success)
+        throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      return {
+        landing: result.value.landing,
+        release: result.value.release,
+        seconds: result.value.seconds,
+      };
+    } finally {
+      compiler.close();
+    }
   }
 
   /** An action: a name, its parameters, and the optional members. */
@@ -180,7 +192,7 @@ export namespace SceneBuild {
     return object(subject, "createCar", kind, x, z, 0, 0, { ...GALLERY_CARS[kind] });
   }
 
-  /** Place a gallery horse with the authored tack and body measurements. */
+  /** Place a saddled gallery horse with the authored riding tack and body measurements. */
   export function horse(
     subject: string,
     x: number,
@@ -188,7 +200,18 @@ export namespace SceneBuild {
     yaw: number,
     params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
-    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.horse(params));
+    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.saddledHorse(params));
+  }
+
+  /** Place a harnessed gallery horse with the authored draft tack and body measurements. */
+  export function harnessedHorse(
+    subject: string,
+    x: number,
+    z: number,
+    yaw: number,
+    params?: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.harnessedHorse(params));
   }
 
   /** Place a gallery ox with its reference measurements and equipment. */

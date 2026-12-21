@@ -6,98 +6,132 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-type FloorTumble = Exclude<IAutoMovieMotionHumanGymnastics.Tumble["kind"], "handspringVault">;
-
-/** A travelling floor skill with distinct material palm and sole stations. */
-export function floorTumble(
-  kind: FloorTumble,
+/** A travelling cartwheel with distinct material palm and sole stations. */
+export function cartwheel(
   lead: AutoMovieHumanSide,
   x: number,
   z: number,
   heading: number,
-): IAutoMovieMotionHumanGymnastics.Tumble {
+): IAutoMovieMotionHumanGymnastics.ICartwheel {
   const side: number = lead === "left" ? 1 : -1;
-  const angle: number = heading * Math.PI / 180;
-  const sin: number = Math.sin(angle);
-  const cos: number = Math.cos(angle);
-  const cartwheel: boolean = kind === "cartwheel";
-  const turn: number = kind === "roundOff" ? 180 : 0;
-  // As in prepareHandstand, fold the hip and shoulder by the trunk's
-  // pitch so the supporting leg and reaching arm still point down.
-  // Face along the floor course on entry and back towards the hands
-  // when the first cartwheel foot lands.
-  function folded(foot: AutoMovieHumanSide, yaw: number): IAutoMovieMotionHumanExerciseKey.IKey {
-    const pitch: number = 120; // handstand.fold in AutoMovieMotionHumanDefaults
-    const key: IAutoMovieMotionHumanExerciseKey.IKey = posture(pitch, 0, yaw, pitch);
-    return {
-      ...key,
-      joints: {
-        ...key.joints,
-        [foot === "left" ? "leftUpperLeg" : "rightUpperLeg"]: [pitch, 0, 0],
-      },
-    };
-  }
-  const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, cartwheel ? side * 360 : turn);
-  const hands: IAutoMovieMotionHumanGymnastics.IContactCourse["hands"] = cartwheel
-    ? {
-        left: mark(side * (lead === "left" ? 0.68 : 1.02), 0, heading),
-        right: mark(side * (lead === "right" ? 0.68 : 1.02), 0, heading),
-      }
-    : { left: mark(0.18, 0.95, heading), right: mark(-0.18, 0.95, heading) };
-  const feet: IAutoMovieMotionHumanGymnastics.IContactCourse["feet"] = cartwheel
-    ? { left: mark(side * 1.61 + 0.13, 0, heading), right: mark(side * 1.61 - 0.13, 0, heading) }
-    : { left: mark(turn ? -0.13 : 0.13, 2.2, heading + turn), right: mark(turn ? 0.13 : -0.13, 2.2, heading + turn) };
-  const common: IAutoMovieMotionHumanGymnastics.IContactCourse = {
-    hands,
-    feet,
-    kick: { seconds: 0.3, posture: posture(35, cartwheel ? -side * 35 : 0, 0, 80) },
-    handsDown: {
-      seconds: 0.32,
-      posture: folded(lead, cartwheel ? side * 90 : 0),
+  const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, side * 360);
+  const place = floorMark(x, z, heading);
+  return {
+    kind: "cartwheel",
+    lead,
+    hands: {
+      left: place(side * (lead === "left" ? 0.68 : 1.02), 0, heading),
+      right: place(side * (lead === "right" ? 0.68 : 1.02), 0, heading),
     },
-    inverted: {
-      seconds: 0.3,
-      // Both arms follow the line between the hand stations. The round-off
-      // turns on release, once the hands no longer fix that line.
-      posture: posture(180, 0, cartwheel ? side * 180 : 0, 180),
+    feet: {
+      left: place(side * 1.61 + 0.13, 0, heading),
+      right: place(side * 1.61 - 0.13, 0, heading),
     },
-    feetDown: { seconds: cartwheel ? 0.18 : 0.52, posture: straight },
+    kick: { seconds: 0.3, posture: posture(35, -side * 35, 0, 80) },
+    handsDown: { seconds: 0.32, posture: folded(lead, side * 90) },
+    // Both arms follow the line between the hand stations.
+    inverted: { seconds: 0.3, posture: posture(180, 0, side * 180, 180) },
+    // Continue from the inverted pitch and heading without rewinding either axis.
+    firstHandUp: { seconds: 0.18, posture: posture(180, -side * 58, side * 180, 142) },
+    firstFootDown: {
+      seconds: 0.24,
+      posture: folded(lead === "left" ? "right" : "left", side * 270),
+    },
+    feetDown: { seconds: 0.18, posture: straight },
     relax: { seconds: 0.36, posture: straight },
   };
-  if (kind === "cartwheel")
-    return {
-      ...common,
-      kind,
-      lead,
-      // Continue from the inverted pitch and heading without rewinding either axis.
-      firstHandUp: { seconds: 0.18, posture: posture(180, -side * 58, side * 180, 142) },
-      firstFootDown: {
-        seconds: 0.24,
-        posture: folded(lead === "left" ? "right" : "left", side * 270),
-      },
-    };
+}
+
+/** A travelling round-off with distinct material palm and sole stations. */
+export function roundOff(
+  lead: AutoMovieHumanSide,
+  x: number,
+  z: number,
+  heading: number,
+): IAutoMovieMotionHumanGymnastics.IRoundOff {
+  const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, 180);
+  const place = floorMark(x, z, heading);
   return {
-    ...common,
-    kind,
+    kind: "roundOff",
     lead,
+    hands: {
+      left: place(0.18, 0.95, heading),
+      right: place(-0.18, 0.95, heading),
+    },
+    feet: {
+      left: place(-0.13, 2.2, heading + 180),
+      right: place(0.13, 2.2, heading + 180),
+    },
+    kick: { seconds: 0.3, posture: posture(35, 0, 0, 80) },
+    handsDown: { seconds: 0.32, posture: folded(lead, 0) },
+    // The round-off turns on release, once the hands no longer fix that line.
+    inverted: { seconds: 0.3, posture: posture(180, 0, 0, 180) },
     // Both hands still bear on the floor at release (`yaw = 0`); the 180-degree
     // round-off turn happens in flight between `release` and `feetDown`.
     release: { seconds: 0.16, posture: posture(225, 0, 0, 155) },
+    feetDown: { seconds: 0.52, posture: straight },
+    relax: { seconds: 0.36, posture: straight },
   };
+}
 
-  function mark(left: number, forward: number, yaw: number): IAutoMovieMotionFrameTarget {
-    return {
-      type: "world",
-      transform: {
-        position: {
-          x: x + cos * left + sin * forward,
-          y: 0,
-          z: z - sin * left + cos * forward,
-        },
-        rotation: headingRotation(yaw),
+/** A travelling front handspring with distinct material palm and sole stations. */
+export function frontHandspring(
+  lead: AutoMovieHumanSide,
+  x: number,
+  z: number,
+  heading: number,
+): IAutoMovieMotionHumanGymnastics.IHandspring {
+  const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, 0);
+  const place = floorMark(x, z, heading);
+  return {
+    kind: "frontHandspring",
+    lead,
+    hands: {
+      left: place(0.18, 0.95, heading),
+      right: place(-0.18, 0.95, heading),
+    },
+    feet: {
+      left: place(0.13, 2.2, heading),
+      right: place(-0.13, 2.2, heading),
+    },
+    kick: { seconds: 0.3, posture: posture(35, 0, 0, 80) },
+    handsDown: { seconds: 0.32, posture: folded(lead, 0) },
+    inverted: { seconds: 0.3, posture: posture(180, 0, 0, 180) },
+    release: { seconds: 0.16, posture: posture(225, 0, 0, 155) },
+    feetDown: { seconds: 0.52, posture: straight },
+    relax: { seconds: 0.36, posture: straight },
+  };
+}
+
+// As in prepareHandstand, fold the hip and shoulder by the trunk's pitch so
+// the supporting leg and reaching arm still point down.
+function folded(foot: AutoMovieHumanSide, yaw: number): IAutoMovieMotionHumanExerciseKey.IKey {
+  const pitch: number = 120; // handstand.fold in AutoMovieMotionHumanDefaults
+  const key: IAutoMovieMotionHumanExerciseKey.IKey = posture(pitch, 0, yaw, pitch);
+  return {
+    ...key,
+    joints: {
+      ...key.joints,
+      [foot === "left" ? "leftUpperLeg" : "rightUpperLeg"]: [pitch, 0, 0],
+    },
+  };
+}
+
+function floorMark(x: number, z: number, heading: number) {
+  const angle: number = heading * Math.PI / 180;
+  const sin: number = Math.sin(angle);
+  const cos: number = Math.cos(angle);
+  return (left: number, forward: number, yaw: number): IAutoMovieMotionFrameTarget => ({
+    type: "world",
+    transform: {
+      position: {
+        x: x + cos * left + sin * forward,
+        y: 0,
+        z: z - sin * left + cos * forward,
       },
-    };
-  }
+      rotation: headingRotation(yaw),
+    },
+  });
 }
 
 /** A two-flight vault with actual contacts on the box and the mat. */

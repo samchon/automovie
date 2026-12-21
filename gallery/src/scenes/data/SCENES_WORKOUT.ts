@@ -1606,6 +1606,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           forward: 0.3,
           settle: 0.4,
           hold: 0.1,
+          footrests: true,
         }),
         act("rowing", {
           on: "erg", seat: "seat", feet: { left: "leftFoot", right: "rightFoot" },
@@ -1621,6 +1622,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           forward: 0.3,
           settle: 0.4,
           hold: 0.1,
+          footrests: true,
         }),
         act("cycling", {
           count: 3, ready: 0.8, period: 1,

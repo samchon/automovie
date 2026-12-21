@@ -18,7 +18,7 @@ import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
 import { stockBallRadius } from "./stockBallRadius";
-import { floorTumble, handspringVault } from "./tumblingCourse";
+import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblingCourse";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -638,10 +638,10 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("eun", "f1", -3, -3.5, 90, [
         act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
-        act("tumble", { ...floorTumble("cartwheel", "right", -3, -3.5, 90), blend: 0.15 }),
-        act("tumble", { ...floorTumble("roundOff", "right", -3, -1.89, 90), blend: 0.15 }),
+        act("tumble", { ...cartwheel("right", -3, -3.5, 90), blend: 0.15 }),
+        act("tumble", { ...roundOff("right", -3, -1.89, 90), blend: 0.15 }),
         act("stand", { hold: 0.3 }),
-        act("tumble", { ...floorTumble("frontHandspring", "right", -0.8, -1.89, 270), blend: 0.15 }),
+        act("tumble", { ...frontHandspring("right", -0.8, -1.89, 270), blend: 0.15 }),
         act("handstand", {
           hold: 0.5,
           foldSeconds: 0.7,

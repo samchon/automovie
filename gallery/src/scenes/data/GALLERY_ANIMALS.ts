@@ -40,18 +40,30 @@ const HORSE_HARNESS = {
 
 /** Authored synthetic horse and ox defaults shared by gallery scenes. */
 export const GALLERY_ANIMALS = {
-  horse(
+  saddledHorse(
     params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObjectParameters {
-    const tack = params?.tack ?? "saddle";
-    const tackParams = tack === "harness"
-      ? HORSE_HARNESS
-      : tack === "bare"
-        ? { tack: "bare" }
-        : HORSE_SADDLE;
     return {
       ...HORSE_BASE,
-      ...tackParams,
+      ...HORSE_SADDLE,
+      ...params,
+    } as unknown as IPlaygroundComposition.IObjectParameters;
+  },
+  harnessedHorse(
+    params?: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObjectParameters {
+    return {
+      ...HORSE_BASE,
+      ...HORSE_HARNESS,
+      ...params,
+    } as unknown as IPlaygroundComposition.IObjectParameters;
+  },
+  bareHorse(
+    params?: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObjectParameters {
+    return {
+      ...HORSE_BASE,
+      tack: "bare",
       ...params,
     } as unknown as IPlaygroundComposition.IObjectParameters;
   },

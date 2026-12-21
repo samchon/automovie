@@ -614,8 +614,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...SceneBuild.horse("near-horse", 0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
-      { ...SceneBuild.horse("off-horse", -0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.harnessedHorse("near-horse", 0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.harnessedHorse("off-horse", -0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -1647,7 +1647,7 @@ function rowing(): IScene {
     return person(station, body, 0, z, 180, [
       act(
         "sitCarried",
-        { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 },
+        { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1, footrests: true },
         { anchor: `${station}:sit` },
       ),
       act(

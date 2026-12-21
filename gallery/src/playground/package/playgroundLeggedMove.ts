@@ -1,18 +1,14 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { AutoMovieGeometryKinematicsOperations as Kinematics } from "@automovie/geometry";
 import type {
   AutoMovieQuadrupedLink,
-  IAutoMovieAffordance,
+  IAutoMovieCompilerEntityDraw,
   IAutoMovieError,
   IAutoMovieResult,
-  IAutoMovieEntity,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionMovement,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPose,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionEquineGait,
@@ -33,11 +29,11 @@ import { playMovement } from "./playMovement";
  * table of the animal's kind times its footfalls at its withers height, hip
  * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
- * placement and draws the animal at the plan's pose
- * (`Kinematics.prepareEntityDraw`), its neck nodding, as an archetype re-posed
- * with its contacts moved by the links their sites ride, so a rider reads the
- * saddle where the animal carries it. The ride's instants are the plan's: the
- * trajectory's and the footfalls'.
+ * placement and draws the animal at the plan's pose through
+ * `compiler.motion.prepareEntityDraw`, its neck nodding, as an archetype
+ * re-posed with its contacts moved by the links their sites ride, so a rider
+ * reads the saddle where the animal carries it. The ride's instants are the
+ * plan's: the trajectory's and the footfalls'.
  *
  * @param animal The quadruped archetype at rest.
  * @param trajectory The trajectory its root follows.
@@ -53,52 +49,30 @@ export function playgroundLeggedMove(
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject, gait);
   if (!result.success) return result;
-  const { plan, movement, models, prepared, restLinks } = result.value;
-  const draw = Kinematics.prepareEntityDrawFromLinks(
-    animal,
-    prepared.entity,
-    restLinks,
-  );
+  const { draw, movement, models } = result.value;
   const value: ArchetypeRegistry.IRide = {
     movement,
     models,
-    linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
+    linkParts: draw.linkParts,
     at: (seconds: number): ArchetypeRegistry.ISample => {
-      const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
-        plan.pose(seconds);
-      // Each contact moves with the link its site rides; one the entity does
-      // not carry keeps its rest frame.
-      const posed: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
-        prepared.pose({ root: ORIGIN, links: pose.links, travels: pose.travels });
-      const frames: IAutoMovieTransform[] = animal.affordances.map(
-        (affordance: IAutoMovieAffordance): IAutoMovieTransform => {
-          const site: IAutoMovieRigidTransform | undefined = posed.sites[affordance.id];
-          return site === undefined
-            ? affordance.frame
-            : {
-                translation: site.position,
-                rotation: site.rotation,
-                scale: affordance.frame.scale,
-              };
-        },
-      );
+      const sampled = draw.read(seconds);
+      if (!sampled.success)
+        throw new Error(sampled.errors.map((error) => error.reason).join("\n"));
+      const { root, parts, affordances } = sampled.value;
       let model: ArchetypeRegistry.Model | undefined;
       return {
         placement: {
-          translation: pose.root.position,
-          rotation: pose.root.rotation,
+          translation: root.position,
+          rotation: root.rotation,
           scale: { x: 1, y: 1, z: 1 },
         },
         state: {},
         get archetype() {
-          return (model ??= prepareGalleryModel.frame(
-            animal, draw(posed.links).parts,
-            animal.affordances.map((site, i) => ({ ...site, frame: frames[i]! })),
-          ));
+          return (model ??= prepareGalleryModel.frame(animal, [...parts], [...affordances]));
         },
       };
     },
-    instants: plan.instants.map(
+    instants: draw.instants.map(
       (
         instant: IAutoMovieMotionEntityPlan.IInstant,
       ): ArchetypeRegistry.IInstant => ({
@@ -111,13 +85,12 @@ export function playgroundLeggedMove(
 }
 
 export namespace playgroundLeggedMove {
-  /** A prepared legged route and the skeleton needed to draw it. */
+  /** A prepared legged route and the compiler entity draw reader for it. */
   export interface IPrepared {
     plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
     movement: IAutoMovieMotionMovement;
     models: readonly IAutoMovieModelDeclaration[];
-    prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
-    restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
+    draw: IAutoMovieCompilerEntityDraw.IReader;
   }
 
   /** Build a gait from the staged clock and footfall phases. */
@@ -185,14 +158,17 @@ export namespace playgroundLeggedMove {
       PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);
     if (!moved.success) return { ...moved, value: null };
     const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
-    const prepared = Kinematics.prepareEntity(plan.entity);
-    const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
-    return { ...moved, value: { plan, movement, models, prepared, restLinks } };
+    const compiler = new AutoMovieCompiler();
+    let drawn: IAutoMovieResult<IAutoMovieCompilerEntityDraw.IReader, IAutoMovieError, null>;
+    try {
+      drawn = PlaygroundConstraintRefusal.located(
+        compiler.motion.prepareEntityDraw(animal, plan),
+        subject,
+      );
+    } finally {
+      compiler.close();
+    }
+    if (!drawn.success) return { ...drawn, value: null };
+    return { ...moved, value: { plan, movement, models, draw: drawn.value } };
   }
 }
-
-/* The model's origin as a pose's root. */
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

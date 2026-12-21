@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";

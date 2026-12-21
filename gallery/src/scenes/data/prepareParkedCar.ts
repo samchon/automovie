@@ -8,14 +8,19 @@ import type {
 
 import { GALLERY_CARS } from "./GALLERY_CARS";
 
+const PARKED_SPECS = {
+  van: { kind: "van", ...GALLERY_CARS.van },
+  pickup: { kind: "pickup", ...GALLERY_CARS.pickup },
+} as const satisfies Record<"van" | "pickup", Omit<AutoMovieArchetypeCar.IParams, "location">>;
+
 /** Bind the loading scene's parked vehicle and read its closed and open contacts. */
 export function prepareParkedCar(kind: "van" | "pickup", x: number): prepareParkedCar.IContacts {
   const compiler = new AutoMovieCompiler();
   try {
     const declaration = AutoMovieArchetypeCar.create({
-      ...(kind === "van" ? { kind, ...GALLERY_CARS.van } : { kind, ...GALLERY_CARS.pickup }),
+      ...PARKED_SPECS[kind],
       id: kind,
-      location: { file: "gallery/src/scenes/data/prepareParkedCar.ts", line: 15, column: 25 },
+      location: { file: "gallery/src/scenes/data/prepareParkedCar.ts", line: 19, column: 25 },
     });
     const prepared = compiler.model.prepare({
       ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },

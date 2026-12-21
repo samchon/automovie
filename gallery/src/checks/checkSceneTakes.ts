@@ -3,7 +3,7 @@ import type {
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 
 import { BakedTake } from "../baked/BakedTake";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";

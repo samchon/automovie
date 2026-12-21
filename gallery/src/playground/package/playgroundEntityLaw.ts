@@ -1,4 +1,5 @@
-import { AutoMovieGeometryKinematicsOperations as Kinematics, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeFish,
   AutoMovieArchetypeSnake,
@@ -6,14 +7,10 @@ import {
 
 import type {
   AutoMovieQuadrupedLink,
-  IAutoMovieArticulatedRig,
-  IAutoMovieEntity,
   IAutoMovieError,
-  IAutoMovieLinkBody,
   IAutoMovieModelPart,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovement,
-  IAutoMovieMotionPose,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -49,7 +46,6 @@ export function playgroundEntityLaw(
 ): playgroundEntityLaw.IPlan {
   const placed = (): IAutoMovieRigidTransform => playgroundEntityLaw.placement(object);
   const reference = playMovement.reference(object.subject);
-  const shape = (): IAutoMovieEntity => ({ ...Kinematics.entityFromModel(model), id: object.subject });
   function locate(finding: IAutoMovieError, at: IAutoMovieRigidTransform): IAutoMovieError {
     if (finding.domain === "motion") {
       return {
@@ -73,13 +69,11 @@ export function playgroundEntityLaw(
   }
   function drawResult<Link extends string>(
     result: IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieError>,
-    prepared?: IAutoMovieEntity.IPrepared<Link>,
-    rest?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ): playgroundEntityLaw.IPlan {
     const placedRoot = placed();
     const plan: playgroundEntityLaw.IPlan = result.value === null
       ? { start: 0, end, instants: [], unrealized: true, at: () => ({ root: placedRoot, parts: [] }) }
-      : draw(model, result.value, prepared, rest);
+      : draw(model, result.value);
     const frame = !result.success && plan.start >= end ? plan.at(plan.start) : undefined;
     return {
       ...plan,
@@ -96,8 +90,6 @@ export function playgroundEntityLaw(
   function play<Link extends string = string>(
     movement: IAutoMovieMotionMovement,
     noted: readonly IAutoMovieError[] = [],
-    prepared?: IAutoMovieEntity.IPrepared<Link>,
-    rest?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ): playgroundEntityLaw.IPlan {
     const moved: ReturnType<typeof playMovement.rig> = playMovement.rig(movement, {
       roots: [model.declaration],
@@ -106,7 +98,7 @@ export function playgroundEntityLaw(
       ...moved,
       value: moved.value as IAutoMovieMotionEntityPlan<Link> | null,
       warnings: [...noted, ...(moved.warnings ?? [])],
-    }, prepared, rest);
+    });
   }
   switch (law.name) {
     case "AutoMovieMotionAircraft.flight":
@@ -123,13 +115,22 @@ export function playgroundEntityLaw(
       if (!model.entity || !["left", "right"].every((side) =>
         model.entity!.effectors.some((foot) => foot.kind === "foot" && foot.side === side && foot.chain?.[0] === `${side}Knee`)))
         return requires("The walk needs a stock bird with two foot effectors.", "Place a createBird model as this subject.");
-      const entity: IAutoMovieEntity = shape();
-      const prepared: IAutoMovieEntity.IPrepared = Kinematics.prepareEntity(entity);
-      const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
-      const knee: number = rest.leftKnee!.position.y;
+      const compiler = new AutoMovieCompiler();
+      const rest = (() => {
+        try {
+          const result = compiler.model.product(model.declaration, { type: "restLinks" });
+          if (!result.success || result.value === null) return null;
+          return result.value;
+        } finally {
+          compiler.close();
+        }
+      })();
+      if (rest === null || rest.leftKnee === undefined)
+        return requires("The walk needs a stock bird with measured rest links.", "Place a createBird model as this subject.");
+      const knee: number = rest.leftKnee.position.y;
       return play(AutoMovieMotionBird.walk({
         ...law.params, model: reference, reference: knee,
-      }), [], prepared, rest);
+      }));
     }
     case "AutoMovieMotionRotorcraft.autorotate":
       return play(AutoMovieMotionRotorcraft.autorotate({ ...law.params, model: reference }));
@@ -267,7 +268,7 @@ export namespace playgroundEntityLaw {
   /** Whether the placed model is a four-legged animal's, with its dimensions. */
   export function quadruped(model: SceneArchetype.Model): boolean {
     return SceneArchetype.physical(model) && model.dimensions.withersHeight !== undefined &&
-      Kinematics.entityFromModel(model).profile === "quadruped";
+      model.entity?.profile === "quadruped";
   }
 
   /** Prepare the named display channels of an admitted entity plan. */
@@ -310,59 +311,32 @@ const ORIGIN: IAutoMovieRigidTransform = {
 function draw<Link extends string>(
   model: SceneArchetype.Model,
   plan: IAutoMovieMotionEntityPlan<Link>,
-  prepared?: IAutoMovieEntity.IPrepared<Link>,
-  restLinks?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
 ): playgroundEntityLaw.IPlan {
-  const links: Map<Link, IAutoMovieArticulatedRig.IBone<Link>> = new Map(
-    plan.entity.rig.bones.map((bone) => [bone.bone, bone]),
-  );
-  const entity: IAutoMovieEntity<Link> = plan.entity.bodies.length > 0
-    ? plan.entity
-    : {
-        ...plan.entity,
-        bodies: Kinematics.entityFromModel(model).bodies
-          .filter((item): boolean => links.has(item.link as Link))
-          .map((item): IAutoMovieLinkBody<Link> => ({
-            link: item.link as Link,
-            parts: item.parts,
-            shapes: item.shapes,
-            body: null,
-          })),
-      };
-  const moved: Map<Link, boolean> = new Map();
-  const driven = (id: Link): boolean => {
-    const previous: boolean | undefined = moved.get(id);
-    if (previous !== undefined) return previous;
-    const link: IAutoMovieArticulatedRig.IBone<Link> = links.get(id)!;
-    const result: boolean = link.parent !== null &&
-      (link.joint.type !== "fixed" || driven(link.parent));
-    moved.set(id, result);
-    return result;
-  };
-  const partIds: Set<string> = new Set(entity.bodies
-    .filter((body: IAutoMovieLinkBody<Link>): boolean => driven(body.link))
-    .flatMap((body: IAutoMovieLinkBody<Link>): readonly string[] => body.parts));
-  const parts: IAutoMovieModelPart[] = model.parts.filter((part) => partIds.has(part.id));
-  let drawParts: ((pose: IAutoMovieMotionPose<Link>) => readonly IAutoMovieModelPart[]) | undefined;
-  if (parts.length !== 0) {
-    const admitted: IAutoMovieEntity.IPrepared<Link> = prepared ?? Kinematics.prepareEntity(entity);
-    const project = Kinematics.prepareEntityDrawFromLinks(
-      { ...model, parts },
-      admitted.entity,
-      restLinks ?? admitted.pose({ root: ORIGIN, links: {}, travels: {} }).links,
-    );
-    drawParts = (pose): readonly IAutoMovieModelPart[] =>
-      project(admitted.pose({ root: ORIGIN, links: pose.links, travels: pose.travels }).links).parts;
-  }
+  const compiler = new AutoMovieCompiler();
+  const reader = (() => {
+    try {
+      const prepared = compiler.motion.prepareEntityDraw(model, plan);
+      if (!prepared.success)
+        throw new Error(prepared.errors.map((error) => error.reason).join("\n"));
+      return prepared.value;
+    } finally {
+      compiler.close();
+    }
+  })();
+  const driven: ReadonlySet<string> = new Set(reader.drivenParts);
   return {
-    start: plan.start,
-    end: plan.end,
-    instants: plan.instants,
+    start: reader.start,
+    end: reader.end,
+    instants: reader.instants,
     at: (seconds: number): playgroundEntityLaw.ISample => {
-      const pose: IAutoMovieMotionPose<Link> = plan.pose(seconds);
+      const sampled = reader.read(seconds);
+      if (!sampled.success)
+        throw new Error(sampled.errors.map((error) => error.reason).join("\n"));
       return {
-        root: pose.root,
-        parts: drawParts?.(pose) ?? [],
+        root: sampled.value.root,
+        parts: driven.size === 0
+          ? []
+          : sampled.value.parts.filter((part) => driven.has(part.id)),
       };
     },
   };

@@ -1,4 +1,4 @@
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 import LZString from "lz-string";
 import type { IAutoMovieIntent } from "@automovie/interface";
 

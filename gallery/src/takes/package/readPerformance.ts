@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
-import { AutoMovieHumanSurfaceOperations } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -198,62 +197,6 @@ export namespace readPerformance {
     return (filmSecond: number): IAutoMovieVector3 => read(filmSecond).point;
   }
 
-  /** Read an oriented material site frame on a performer through `compiler.motion.frame`. */
-  export function siteFrame(
-    performance: IAutoMoviePerformanceReader,
-    performer: string,
-    siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
-  ): (filmSecond: number) => IAutoMovieRigidTransform {
-    return (filmSecond: number): IAutoMovieRigidTransform => {
-      const compiler = new AutoMovieCompiler();
-      try {
-        const result = compiler.motion.frame(
-          performance,
-          performer,
-          { type: "site", entity: performer, site: siteName },
-          { filmSecond },
-        );
-        if (!result.success)
-          throw new Error(result.errors.map((error) => error.reason).join("\n"));
-        return result.value;
-      } finally {
-        compiler.close();
-      }
-    };
-  }
-
-  /** Read the three plantar foot sites (heel, ball, toe) in world space. */
-  export function footSockets(
-    performance: IAutoMoviePerformanceReader,
-    performer: string,
-    side: AutoMovieHumanSide,
-  ): (filmSecond: number) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3; frame: IAutoMovieRigidTransform }[] {
-    const suffix = side === "left" ? "Left" : "Right";
-    const names: readonly (readonly ["heel" | "ball" | "toe", AutoMovieHumanoidSocket])[] = [
-      ["heel", `heel${suffix}` as AutoMovieHumanoidSocket],
-      ["ball", `ball${suffix}` as AutoMovieHumanoidSocket],
-      ["toe", `toe${suffix}` as AutoMovieHumanoidSocket],
-    ];
-    return (filmSecond: number) => {
-      const compiler = new AutoMovieCompiler();
-      try {
-        return names.map(([socket, siteName]) => {
-          const result = compiler.motion.frame(
-            performance,
-            performer,
-            { type: "site", entity: performer, site: siteName },
-            { filmSecond },
-          );
-          if (!result.success)
-            throw new Error(result.errors.map((error) => error.reason).join("\n"));
-          return { socket, point: result.value.position, frame: result.value };
-        });
-      } finally {
-        compiler.close();
-      }
-    };
-  }
-
   /** Run the compiler's `humanVerdicts` audit on a prepared performance reader. */
   export function humanVerdicts(
     performance: IAutoMoviePerformanceReader,
@@ -372,34 +315,30 @@ export namespace readPerformance {
     id: string = body,
   ): (bones: IAutoMovieResolvedBones) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3 }[] {
     const suffix = side === "left" ? "Left" : "Right";
-    const source = PlaygroundBodies.source(body, id);
+    const sockets = ["heel", "ball", "toe"] as const;
     const compiler = new AutoMovieCompiler();
-    const entries = (() => {
+    const prepared = (() => {
       try {
-        return (["heel", "ball", "toe"] as const).map((socket) => {
-          const result = compiler.model.product(source, {
-            type: "humanoidSite",
-            site: `${socket}${suffix}` as AutoMovieHumanoidSocket,
-          });
-          if (!result.success)
-            throw new Error(result.errors.map((error) => error.reason).join("\n"));
-          return {
-            socket,
-            index: AutoMovieGeometryBoneIndex[result.value.bone],
-            bone: result.value.bone,
-            resolve: AutoMovieHumanSurfaceOperations.prepareResolveHumanoidSurfacePoint(result.value),
-          };
-        });
+        const result = compiler.model.prepareSites(
+          PlaygroundBodies.source(body, id),
+          sockets.map((socket) => `${socket}${suffix}` as AutoMovieHumanoidSocket),
+        );
+        if (!result.success)
+          throw new Error(result.errors.map((error) => error.reason).join("\n"));
+        return result.value;
       } finally {
         compiler.close();
       }
     })();
-    return (bones: IAutoMovieResolvedBones) =>
-      entries.map(({ socket, index, bone, resolve }) => {
-        const placed = bones[index];
-        if (placed === undefined) throw new Error(`Missing resolved bone "${bone}" for ${socket}.`);
-        return { socket, point: resolve(placed) };
-      });
+    return (bones: IAutoMovieResolvedBones) => {
+      const placed = prepared.read(bones);
+      if (!placed.success)
+        throw new Error(placed.errors.map((error) => error.reason).join("\n"));
+      return sockets.map((socket, index) => ({
+        socket,
+        point: placed.value[index]!.point,
+      }));
+    };
   }
 
   /** Read a body's canonical rest bone world positions through the compiler rig service. */
@@ -499,7 +438,7 @@ export namespace readPerformance {
     };
   }
 
-  /** Bind a compiler-measured humanoid material site once via `AutoMovieHumanSurfaceOperations`. */
+  /** Bind a compiler-measured humanoid material site once via `compiler.model.prepareSites`. */
   export function prepareBoneSite(
     body: string,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
@@ -508,16 +447,28 @@ export namespace readPerformance {
     site: IAutoMovieModelProducts.IHumanoidSite;
     at: (bones: IAutoMovieResolvedBones) => { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
   } {
-    const site = humanoidSite(body, siteName, id);
-    const index = AutoMovieGeometryBoneIndex[site.bone];
-    const place = AutoMovieHumanSurfaceOperations.prepareResolveHumanoidSurfacePlace(site);
+    const compiler = new AutoMovieCompiler();
+    const prepared = (() => {
+      try {
+        const result = compiler.model.prepareSites(
+          PlaygroundBodies.source(body, id),
+          [siteName],
+        );
+        if (!result.success)
+          throw new Error(result.errors.map((error) => error.reason).join("\n"));
+        return result.value;
+      } finally {
+        compiler.close();
+      }
+    })();
     return {
-      site,
+      site: prepared.sites[0]!,
       at(bones: IAutoMovieResolvedBones) {
-        const resolved = bones[index];
-        if (resolved === undefined)
-          throw new Error(`Missing resolved bone "${site.bone}" for site "${siteName}".`);
-        return place(resolved);
+        const placed = prepared.read(bones);
+        if (!placed.success)
+          throw new Error(placed.errors.map((error) => error.reason).join("\n"));
+        const { point, normal } = placed.value[0]!;
+        return { point, normal };
       },
     };
   }

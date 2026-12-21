@@ -169,7 +169,9 @@ export namespace PlaygroundObjects {
                 staff.rest.dimensions.staffLength !== rest.dimensions.staffLength ||
                 staff.rest.dimensions.staffDiameter !== rest.dimensions.staffDiameter ||
                 staff.rest.dimensions.width !== rest.dimensions.width ||
-                !staff.rest.affordances.some((site) => site.id === "grip")) {
+                !staff.rest.affordances.some((site) =>
+                  site.kind === "handle" && site.grip === "power" && site.length !== undefined,
+                )) {
               errors.push(PlaygroundConstraintRefusal.finding(
                 object.subject, "soft.staff", object.soft.staff,
                 `Textile ${object.subject} needs its placed rigid flag staff.`,

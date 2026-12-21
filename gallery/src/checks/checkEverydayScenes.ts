@@ -15,7 +15,7 @@ import {
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanHandFrame,
 } from "@automovie/motions";
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 import { Group, type Object3D, PointLight } from "three";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";

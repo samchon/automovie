@@ -370,7 +370,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       performers: [],
       mutuals: [],
       objects: [
-        SceneBuild.horse("horse", 0, 0, 0, { tack: "harness" }),
+        SceneBuild.harnessedHorse("horse", 0, 0, 0),
         SceneBuild.object("cart", "createCart", "cart", 0, 0, 0, 0, {
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,

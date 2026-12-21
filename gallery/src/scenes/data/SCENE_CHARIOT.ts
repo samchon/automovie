@@ -47,8 +47,7 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
 function wheeler(subject: string, x: number): IPlaygroundComposition.IObject {
   const shoulder: number = AutoMovieArchetypeHorse.BODY.lengths.trunk * POLE.y / 2;
   return {
-    ...SceneBuild.horse(subject, x, CHARIOT.z + POLE.z - shoulder, 0, {
-      tack: "harness",
+    ...SceneBuild.harnessedHorse(subject, x, CHARIOT.z + POLE.z - shoulder, 0, {
       withersHeight: POLE.y,
     }),
     gait: GALLERY_GAITS.equine,
