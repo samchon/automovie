@@ -122,14 +122,18 @@ export function measureCameraFrameEdgeSurface(
         total += projectedArea(polygon, count, projection, scratch);
 
         let kept: number = count;
-        for (let k: number = 0; k < count; ++k) inner[k]!.copy(polygon[k]!);
-        for (const plane of sides) {
-          kept = clipInspectionPolygon(inner, kept, plane, scratch);
+        let src: Vector3[] = inner;
+        let dst: Vector3[] = scratch;
+        for (let k: number = 0; k < count; ++k) src[k]!.copy(polygon[k]!);
+        for (let s: number = 0; s < sides.length; ++s) {
+          kept = clipInspectionPolygon(src, kept, sides[s]!, dst);
           if (kept === 0) break;
-          for (let k: number = 0; k < kept; ++k) inner[k]!.copy(scratch[k]!);
+          const next: Vector3[] = src;
+          src = dst;
+          dst = next;
         }
         if (kept >= 3)
-          inside += projectedArea(inner, kept, projection, scratch);
+          inside += projectedArea(src, kept, projection, dst);
       }
     }
   }

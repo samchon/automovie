@@ -151,14 +151,18 @@ export function measureCameraNearClip(
           readVertex(vertex, corners[k]!);
         }
         let count: number = 3;
-        for (let k: number = 0; k < 3; ++k) polygon[k]!.copy(corners[k]!);
-        for (const plane of sides) {
-          count = clipInspectionPolygon(polygon, count, plane, scratch);
+        let src: Vector3[] = polygon;
+        let dst: Vector3[] = scratch;
+        for (let k: number = 0; k < 3; ++k) src[k]!.copy(corners[k]!);
+        for (let s: number = 0; s < sides.length; ++s) {
+          count = clipInspectionPolygon(src, count, sides[s]!, dst);
           if (count === 0) break;
-          for (let k: number = 0; k < count; ++k) polygon[k]!.copy(scratch[k]!);
+          const next: Vector3[] = src;
+          src = dst;
+          dst = next;
         }
         for (let k: number = 0; k < count; ++k) {
-          const point: Vector3 = polygon[k]!;
+          const point: Vector3 = src[k]!;
           const distance: number = near.distanceToPoint(point);
           const tolerance: number =
             slack + inspectionPlaneRoundingSlack(near, point);

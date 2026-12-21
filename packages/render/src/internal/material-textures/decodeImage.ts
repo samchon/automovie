@@ -30,10 +30,9 @@ export async function decodeImage(
     return new Error(`Carried image "${image.id}" ${reason}.`);
   }
   const binary: string = atob(image.data);
-  const bytes: Uint8Array<ArrayBuffer> = Uint8Array.from(
-    binary,
-    (character: string): number => character.charCodeAt(0),
-  );
+  const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(binary.length);
+  for (let i: number = 0; i < binary.length; ++i)
+    bytes[i] = binary.charCodeAt(i);
   if (SIGNATURE.some((value: number, i: number): boolean => bytes[i] !== value))
     throw refuse("is not a PNG");
   // The chunk walk checks no CRC: admission never checks one, so neither does
@@ -69,7 +68,7 @@ export async function decodeImage(
       width = fields.getUint32(0);
       height = fields.getUint32(4);
       channels = samples;
-    } else if (chunk.type === "IDAT") data.push(Uint8Array.from(body));
+    } else if (chunk.type === "IDAT") data.push(body.slice());
   }
   if (channels === undefined || data.length === 0)
     throw refuse("has no image header or data");
@@ -87,18 +86,54 @@ export async function decodeImage(
   }
   // Rows keep their filter bytes; each pixel is read past its row's one.
   unfilterPngScanlines(raw, stride, channels);
-  const grey: boolean = channels <= 2;
   const rgba: Uint8Array = new Uint8Array(width * height * 4);
-  for (let y: number = 0; y < height; ++y)
-    for (let x: number = 0; x < width; ++x) {
-      const at: number = y * (stride + 1) + 1 + x * channels;
-      const i: number = y * width + x;
-      rgba[4 * i] = raw[at]!;
-      rgba[4 * i + 1] = grey ? raw[at]! : raw[at + 1]!;
-      rgba[4 * i + 2] = grey ? raw[at]! : raw[at + 2]!;
-      rgba[4 * i + 3] =
-        channels === 2 ? raw[at + 1]! : channels === 4 ? raw[at + 3]! : 255;
+  const rowBytes: number = stride + 1;
+  if (channels === 4) {
+    for (let y: number = 0; y < height; ++y) {
+      const srcRow: number = y * rowBytes + 1;
+      rgba.set(raw.subarray(srcRow, srcRow + stride), y * width * 4);
     }
+  } else if (channels === 3) {
+    for (let y: number = 0; y < height; ++y) {
+      let src: number = y * rowBytes + 1;
+      let dst: number = y * width * 4;
+      for (let x: number = 0; x < width; ++x) {
+        rgba[dst] = raw[src]!;
+        rgba[dst + 1] = raw[src + 1]!;
+        rgba[dst + 2] = raw[src + 2]!;
+        rgba[dst + 3] = 255;
+        src += 3;
+        dst += 4;
+      }
+    }
+  } else if (channels === 2) {
+    for (let y: number = 0; y < height; ++y) {
+      let src: number = y * rowBytes + 1;
+      let dst: number = y * width * 4;
+      for (let x: number = 0; x < width; ++x) {
+        const v: number = raw[src]!;
+        rgba[dst] = v;
+        rgba[dst + 1] = v;
+        rgba[dst + 2] = v;
+        rgba[dst + 3] = raw[src + 1]!;
+        src += 2;
+        dst += 4;
+      }
+    }
+  } else {
+    for (let y: number = 0; y < height; ++y) {
+      let src: number = y * rowBytes + 1;
+      let dst: number = y * width * 4;
+      for (let x: number = 0; x < width; ++x) {
+        const v: number = raw[src++]!;
+        rgba[dst] = v;
+        rgba[dst + 1] = v;
+        rgba[dst + 2] = v;
+        rgba[dst + 3] = 255;
+        dst += 4;
+      }
+    }
+  }
   const texture: THREE.DataTexture = new THREE.DataTexture(
     rgba,
     width,
