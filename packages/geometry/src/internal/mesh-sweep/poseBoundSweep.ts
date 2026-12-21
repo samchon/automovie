@@ -17,7 +17,6 @@ import {
 } from "../rotation/quaternion";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import type { IPreparedJointScale } from "../sweep-volume/IPreparedJointScale";
-import { measureSweepVolume } from "../sweep-volume/measureSweepVolume";
 import { measureSweepVolumeChanges } from "../sweep-volume/measureSweepVolumeChanges";
 import { momentSweepSections } from "../sweep-volume/momentSweepSections";
 import { prepareJointScale } from "../sweep-volume/prepareJointScale";
@@ -115,7 +114,14 @@ export function poseBoundSweep(
     !joints.some((j: boolean): boolean => j)
   )
     return posed;
-  const target: number = measureSweepVolume(rest);
+  const restMoments: Float64Array = momentSweepSections(rest);
+  const scales: Float64Array = new Float64Array(restMoments.length / 3);
+  readSweepVolumeScales((u: number): number => rest.scale(u), scales);
+  const target: number = sumSweepVolume(
+    restMoments,
+    scales,
+    measureSweepVolumeChanges(rest),
+  );
   const { knots, scaleAtKnot }: IPreparedJointScale = prepareJointScale(
     sweep,
     joints,
@@ -132,12 +138,15 @@ export function poseBoundSweep(
 
   // Compile the first trial in normal admission order. Only scale changes
   // in later trials, so the posed features, moments and frames stay fixed.
+  // Without path-length-dependent features, unscaled section moments match rest.
   const first: IAutoMovieSweepSurface = compileSweep({
     ...posed,
     scale: scaleKnots(1),
   });
-  const moments: Float64Array = momentSweepSections(first);
-  const scales: Float64Array = new Float64Array(moments.length / 3);
+  const moments: Float64Array =
+    (sweep.features?.length ?? 0) === 0
+      ? restMoments
+      : momentSweepSections(first);
   readSweepVolumeScales((u: number): number => first.scale(u), scales);
   const changes: Float64Array = measureSweepVolumeChanges(first);
   const unitVolume: number = sumSweepVolume(moments, scales, changes);

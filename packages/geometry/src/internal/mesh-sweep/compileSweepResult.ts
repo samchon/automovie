@@ -198,6 +198,7 @@ export function compileSweepResult(
     const current: Float64Array | undefined =
       radii ?? (correctRow === undefined ? undefined : row(u));
     const own: number = guided(u, angle, current);
+    if (features.length === 0) return own;
     const readGuided = (at: number, direction: number): number =>
       guided(at, direction, at === u ? current : undefined);
     let r: number = own;
@@ -262,10 +263,33 @@ export function compileSweepResult(
   }
   function prepareRow(input: number, dense: boolean = true): ISweepSectionRow {
     const u: number = Math.min(1, Math.max(0, input));
+    if (byParameter) {
+      if (dense) {
+        const primary = loops[0]!.prepareRow(u);
+        return {
+          profile: primary.radius,
+          shape: (
+            v: number,
+            loop: number = 0,
+          ): IAutoMovieSweepSection.IPoint => {
+            if (loop === 0) return primary.point(v);
+            const compiled: ICompiledLoop | undefined = loops[loop];
+            if (compiled === undefined)
+              throw new Error(`sweep has no loop ${loop}`);
+            return compiled.point(u, v);
+          },
+        };
+      }
+      return {
+        profile: (v: number): number => profile(u, v),
+        shape: (v: number, loop: number = 0): IAutoMovieSweepSection.IPoint =>
+          shaped(u, v, loop),
+      };
+    }
     const radii: Float64Array | undefined =
-      !byParameter && (dense || guides.length > 0) ? row(u) : undefined;
+      dense || guides.length > 0 ? row(u) : undefined;
     return {
-      profile: (v: number): number => profile(u, v, radii),
+      profile: (v: number): number => directional(u, v, radii),
       shape: (v: number, loop: number = 0): IAutoMovieSweepSection.IPoint =>
         shaped(u, v, loop, radii),
     };
@@ -368,6 +392,8 @@ export function compileSweepResult(
     along,
     prepareRow,
     scalePoint,
+    writeFrame: (u: number, out: Float64Array, at: number): void =>
+      orientation.frame(u, out, at),
   };
   return { success: true, value: surface };
 }
