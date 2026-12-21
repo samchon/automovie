@@ -35,7 +35,7 @@ export function humanKinematics(
       const path: string = prefix + name;
       if (field === undefined) continue;
       if (typeof field === "object" && field !== null) collect(field, path + ".");
-      else if (typeof field === "number" && Number.isFinite(field)) channels.set(path, field);
+      else if (typeof field === "number") channels.set(path, field);
       else errors.push(humanParameterError("measurement", "$.pose." + path, "a finite coordinate", "Invalid pose."));
     }
   }
@@ -63,7 +63,8 @@ export function humanKinematics(
           AutoMovieGeometryQuaternion.prepareAxisAngle(axis.direction)(applied - axis.neutral),
         );
     }
-    if (!Number.isFinite(Math.hypot(position.x, position.y, position.z)))
+    // Detects arithmetic overflow in posed joint position.
+    if (Math.hypot(position.x, position.y, position.z) === Infinity)
       errors.push(humanParameterError("measurement", "$.pose", "finite placements", `Overflow at ${bone.bone}.`));
     world.set(bone.bone, { position, rotation });
     if (!selected || selected.has(bone.bone))

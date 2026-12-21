@@ -25,9 +25,10 @@ export function garmentLeftAxis(
     const scale: number = Math.max(Math.abs(x), Math.abs(z));
     // A projected span smaller than the binary64 roundoff of rotating
     // the full span cannot distinguish yaw from a vertical alignment.
+    // Detects arithmetic overflow in the projected hip/shoulder span.
     if (
       scale > 16 * Number.EPSILON * Math.abs(left.y - right.y) &&
-      Number.isFinite(scale)
+      scale < Infinity
     ) {
       const length: number = Math.hypot(x / scale, z / scale);
       return {

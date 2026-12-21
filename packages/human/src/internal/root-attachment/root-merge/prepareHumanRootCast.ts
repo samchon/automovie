@@ -292,7 +292,7 @@ export function prepareHumanRootCast(
       stripBoundMaxZ[i] =
         ringMaxZ[i]! > ringMaxZ[i + 1]! ? ringMaxZ[i]! : ringMaxZ[i + 1]!;
       const rA: number = stationRadius[i]!;
-      if (Number.isFinite(rA)) {
+      if (rA < Infinity) {
         // Every quad in strip i requires lowRing vertex a within REGISTER_SPAN_MM
         // of at least one centre; if the entire low ring lies beyond that radius
         // from all centres, the strip is provably empty.

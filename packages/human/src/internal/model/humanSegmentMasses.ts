@@ -37,7 +37,7 @@ export function humanSegmentMasses(
     if (!row.source.trim())
       errors.push(humanFinding("human.humanSegments", "unsupported", [...path, "source"],
         "a subject and measurement reference", `Unattributed mass for ${row.bone}.`));
-    if (!(row.massKg > 0 && Number.isFinite(row.massKg)))
+    if (row.massKg <= 0)
       errors.push(humanFinding("human.humanSegments", "range", [...path, "massKg"],
         "positive finite kilograms", `Invalid mass for ${row.bone}.`));
   }

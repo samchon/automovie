@@ -45,14 +45,16 @@ export function humanSegmentProperties(
       const parts: Part[] = shapes.map((shape): Part => {
         if (shape.kind !== "hull" || !shape.hull) throw new Error(`Missing ring hull for ${shape.id}.`);
         const solid = Physics.hullFacesMass(shape.hull);
-        if (!(solid.volume > 0 && Number.isFinite(solid.volume))) throw new Error("Invalid volume.");
+        // Detects degenerate or overflowing hull solid volume.
+        if (solid.volume <= 0 || solid.volume === Infinity) throw new Error("Invalid volume.");
         return {
           mass: solid.volume, centerOfMass: solid.centerOfMass,
           inertia: V.scale(solid.inertia, solid.volume), inertiaRotation: solid.inertiaRotation,
         };
       });
       const properties = Physics.combineMassProperties(parts);
-      if (!(properties.mass > 0 && Number.isFinite(properties.mass))) throw new Error("Invalid compound volume.");
+      // Detects degenerate or overflowing combined segment volume.
+      if (properties.mass <= 0 || properties.mass === Infinity) throw new Error("Invalid compound volume.");
       solids.push({ carrier, shapes, properties });
     } catch (error) {
       errors.push(humanFinding("human.segmentProperties", "unsupported", ["observations"],

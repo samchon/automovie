@@ -73,6 +73,7 @@ function frame(data: ArrayLike<number>, a: number, b: number, c: number): IFace 
   const v: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point(data, c), origin);
   const n: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(u, v);
   const length: number = Math.hypot(n.x, n.y, n.z);
-  if (!(length > 0 && Number.isFinite(length))) return undefined;
+  // Detects arithmetic overflow in triangle normal length.
+  if (length <= 0 || length === Infinity) return undefined;
   return { origin, u, v, normal: { x: n.x / length, y: n.y / length, z: n.z / length } };
 }

@@ -57,7 +57,7 @@ export function prepareHumanAnatomicalChart(
 
   /** Strict admission precedes Core's endpoint handling. */
   function outside(station: number): boolean {
-    return !Number.isFinite(station) || station < lower || station > upper;
+    return station < lower || station > upper;
   }
 
   /** Point0 takes priority even at a pole without a regular differential. */

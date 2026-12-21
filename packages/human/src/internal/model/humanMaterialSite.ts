@@ -165,6 +165,7 @@ function tangent(axis: Point, normal: Point): Point {
 
 function unit(v: Point): Point {
   const length = V.length(v);
-  if (!(length > 0 && Number.isFinite(length))) throw new Error("Degenerate material axis.");
+  // Detects degenerate or overflowing material axis length.
+  if (length <= 0 || length === Infinity) throw new Error("Degenerate material axis.");
   return V.scale(v, 1 / length);
 }

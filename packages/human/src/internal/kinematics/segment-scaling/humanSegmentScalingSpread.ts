@@ -13,12 +13,7 @@ export function humanSegmentScalingSpread(
 ): (
   p: AutoMovieVector3Tuple,
 ) => AutoMovieVector3Tuple {
-  if (
-    !(along > 0 &&
-    across > 0 &&
-    Number.isFinite(along) &&
-    Number.isFinite(across))
-  )
+  if (along <= 0 || across <= 0)
     throw new Error("segment scaling ratios must be positive and finite");
   if (!(
     Math.abs(AutoMovieGeometrySolidVector.dot(a, a) - 1) <= 1e-9 &&

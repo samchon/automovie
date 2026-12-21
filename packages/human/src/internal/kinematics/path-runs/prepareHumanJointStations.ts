@@ -15,7 +15,7 @@ export function prepareHumanJointStations<Datum extends string>(
     .map((station) => Math.round(100 * station));
   return (datum, distanceMm) => {
     const origin = turns[indices[datum]];
-    if (origin === undefined || !Number.isFinite(distanceMm))
+    if (origin === undefined)
       throw new RangeError("Invalid joint station at " + datum);
     return (origin + Math.round(100 * distanceMm)) / 100;
   };

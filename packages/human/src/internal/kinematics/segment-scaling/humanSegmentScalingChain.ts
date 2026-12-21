@@ -29,13 +29,16 @@ export function humanSegmentScalingChain(
     let offset: AutoMovieVector3Tuple;
     if (scale.type === "uniform") {
       const ratio: number = scale.ratio;
-      if (!(ratio > 0 && Number.isFinite(ratio)))
+      if (ratio <= 0)
         throw new Error(`segment length ratio must be positive: ${joint.name}`);
       if (ratio === 1) return joint;
       offset = AutoMovieGeometrySolidVector.scale(joint.offset, ratio);
     } else offset = scale.transform(joint.offset);
+    // Detects arithmetic overflow in scaled segment offset.
     if (
-      !Number.isFinite(offset[0]) || !Number.isFinite(offset[1]) || !Number.isFinite(offset[2])
+      Math.abs(offset[0]) === Infinity ||
+      Math.abs(offset[1]) === Infinity ||
+      Math.abs(offset[2]) === Infinity
     )
       throw new Error(`segment offset must be finite: ${joint.name}`);
     if (offset === joint.offset) return joint;

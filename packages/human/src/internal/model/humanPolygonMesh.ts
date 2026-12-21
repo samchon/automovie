@@ -16,7 +16,8 @@ export function humanPolygonMesh(module: IAutoMovieResolveHumanoidRingModules.IM
   const indices: number[] = [];
   const starts: number[] = [];
   function append(p: IAutoMovieVector3): number {
-    if (!Number.isFinite(Math.hypot(p.x, p.y, p.z))) throw new Error("Nonfinite ring point.");
+    // Detects arithmetic overflow in ring vertex norm.
+    if (Math.hypot(p.x, p.y, p.z) === Infinity) throw new Error("Nonfinite ring point.");
     positions.push(p.z, p.y, p.x);
     return positions.length / 3 - 1;
   }
