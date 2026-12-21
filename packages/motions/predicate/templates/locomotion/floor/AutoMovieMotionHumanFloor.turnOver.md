@@ -10,4 +10,4 @@ Builds a one- or two-stage floor route, inserting "lateralLeft" or "lateralRight
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks the intermediate left side and supine arrival. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"a turn via the left side and a longitudinal half turn follow a prone entry"`). The test prepares `turnOver` (`via: "left"`, `to: "supine"`) after a prone entry through `AutoMovieCompiler.motion.prepare` and verifies `lateralLeft` precedes `supine`.

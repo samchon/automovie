@@ -10,4 +10,4 @@ Delegates props to lieDown with from set to "standing" so the requested lying or
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The prone test checks the knee and hand transfers. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"a lateral descent turns from the grounded back onto the named side"` and `"a turn via the left side and a longitudinal half turn follow a prone entry"`). The tests prepare `lieStill` for `lateralLeft`, `lateralRight`, and `prone` through `AutoMovieCompiler.motion.prepare`, checking `seatContact < supine < settled` with final lateral orientation and `kneeContact < handsDown < prone`.

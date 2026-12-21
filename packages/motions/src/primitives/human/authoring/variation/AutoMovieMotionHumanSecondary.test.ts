@@ -40,6 +40,29 @@ describe("AutoMovieMotionHumanSecondary", () => {
       Secondary.breath({ rate: 15, exertion: [{ start: 0, end: 4.5, level: 1, recovery: 2 }] }),
       { type: "breath", rate: 15, exertion: [{ start: 0, end: 4.5, level: 1, recovery: 2 }] },
     );
+
+    const standing = (layers: IAutoMovieMotionPerformance.IPerformer["layers"]): IAutoMovieMotionPerformance => ({
+      type: "performance",
+      id: "secondary-layers",
+      location,
+      performers: [{
+        ...humanPerformer(location, "a", [{
+          name: "hold",
+          law: { type: "human", timing: { type: "input" }, base: { type: "entered", props: {} }, parts: [], policy: {} },
+          binding: { timing: { phases: [{ name: "hold", length: 5, fixed: true }] } },
+        }]),
+        layers,
+      }],
+    });
+    const affectPrepared = motionSession().motion.prepare(standing([Secondary.affect([laugh])]));
+    if (!affectPrepared.success) assert.fail(JSON.stringify(affectPrepared.errors));
+    assert.equal(readPerformance(affectPrepared.value, 1.1).performers[0]!.id, "a");
+
+    const breathPrepared = motionSession().motion.prepare(standing([
+      Secondary.breath({ rate: 15, exertion: [{ start: 0, end: 2.5, level: 1, recovery: 2 }] }),
+    ]));
+    if (!breathPrepared.success) assert.fail(JSON.stringify(breathPrepared.errors));
+    assert.equal(readPerformance(breathPrepared.value, 1.5).performers[0]!.id, "a");
   });
 
   test("follow swings behind an accelerating root and releases the wrist at the named boundary", () => {

@@ -10,4 +10,4 @@ AutoMovieMotionHumanEveryday.overShoulderGlance binds authored values to public 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The look recruits the trunk for the target across the shoulder. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts ("crouch prepares its requested balance at the named hold", "a shoulder glance recruits the trunk beyond the ordinary look field", "seated hold shares the turn and return cues and refuses a standing entry") exercises this behavior through the public SDK and checks the compiled result.
+The test `"a shoulder glance recruits the trunk while an ordinary look defaults to the binocular field"` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts` exercises `overShoulderGlance` through `AutoMovieCompiler.motion.program` and `motion.prepare`, verifying trunk recruitment for targets behind the ordinary binocular field.

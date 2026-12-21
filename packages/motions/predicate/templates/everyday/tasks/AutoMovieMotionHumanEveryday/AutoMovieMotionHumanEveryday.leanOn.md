@@ -10,4 +10,4 @@ AutoMovieMotionHumanEveryday.leanOn binds authored values to public declarations
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Both feet stay in contact while the named support receives the forearm or back over the bearing interval. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts ("crouch prepares its requested balance at the named hold", "a shoulder glance recruits the trunk beyond the ordinary look field", "seated hold shares the turn and return cues and refuses a standing entry") exercises this behavior through the public SDK and checks the compiled result.
+The suite `describe("everyday leanOn", ...)` (`"declares both planted feet, the named fixture bearing window and standing exit"`) in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts` checks `leanOn` through `AutoMovieCompiler.motion.program` and `motion.prepare`, verifying both planted feet, the bearing window on the named fixture, and standing exit.

@@ -10,4 +10,4 @@ Builds AutoMovieMotionHumanBase.crawl with the authored kind, count, stride and 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks liftoff events on successive cycles. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"fixed palm and knee transfer times lead into three diagonal crawl cycles"` and `"translated crawl cycles retain their phase on reverse reads and follow the entered heading"`). The tests prepare `crawl` through `AutoMovieCompiler.motion.prepare` and verify diagonal liftoff ordering, reverse-read phase retention, and travel along the entered heading.

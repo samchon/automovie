@@ -10,4 +10,4 @@ Assembles the VanSant descent route (kneel from standing plus quadruped for pron
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks seat contact before supine arrival. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"a rise from the back crosses the seated stance and recovers standing height"`). The test prepares `lieDown` (`kind: "supine"`, `from: "standing"`) through `AutoMovieCompiler.motion.prepare` and verifies `seatContact` precedes `supine` and the body settles low on the floor before `getUp`.

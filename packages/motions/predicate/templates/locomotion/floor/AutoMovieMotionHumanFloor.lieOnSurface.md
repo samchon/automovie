@@ -10,4 +10,4 @@ Constructs the stage cue list ("lateral" first when position is "supine", then "
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The bed test checks both lateral transfers and carrier contact. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"the bed supports the side transfer in both directions"`). The test prepares seating on a single bed followed by `lieOnSurface` (`rise: false` and `rise: true`, `edge: "rightSide"`, `position: "supine"`) through `AutoMovieCompiler.motion.prepare`, checking lateral-to-supine transfer order and bed-surface carrier contact.

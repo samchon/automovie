@@ -10,4 +10,4 @@ Maps each entry in props.route into a timed phase and an AutoMovieMotionHumanBas
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks the sit and squat order and the change in pelvis height. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"a rise from the back crosses the seated stance and recovers standing height"`). The test prepares `lieDown` followed by `getUp` (`lead: "right"`, `sit -> squat -> stood`) through `AutoMovieCompiler.motion.prepare` and verifies `sit < squat`, standing height recovery above `settled`, root return to origin, and both foot plant spans from `sit` to `standing`.

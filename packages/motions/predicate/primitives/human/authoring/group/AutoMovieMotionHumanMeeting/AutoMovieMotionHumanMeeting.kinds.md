@@ -10,6 +10,4 @@ AutoMovieMotionHumanMeeting.kinds binds authored values to public declarations. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test "kinds lists each kind's roles, timing and source as a copy the caller cannot change", in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts`, requires two things. Every kind names a source and at least two roles. Changing a returned kind's width leaves the next call's value unchanged. It passes at HEAD.
-
-The played `share` test reads the `handshake` and `highFive` roles and dwell ranges, as the `share` and `dwell` evidence states. No test checks the table's values against their cited sources.
+The test `"kinds returns an isolated clone of the supplied contact table"` in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts` imports `AutoMovieMotionHumanMeeting` from `@automovie/motions`, passes an authored contact table covering all ten meeting kinds, verifies `kinds(entries)` deep-equals the input as a distinct object, and confirms mutating the returned `highFive.timing.width` leaves the caller's table unchanged.

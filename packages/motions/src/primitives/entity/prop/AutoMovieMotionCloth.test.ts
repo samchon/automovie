@@ -6,16 +6,19 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCloth } from "./AutoMovieMotionCloth";
+import {
+  AutoMovieMotionCloth,
+  AutoMovieMotionGarmentClosures,
+  AutoMovieMotionGarmentDressing,
+  AutoMovieMotionGarmentPose,
+} from "../../../index";
+import { heldPose, humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import {
   type IMovementModel,
   movementModel,
   playMovement,
+  playPlacedMovement,
 } from "../../../internal/test/motions/entity/playMovement";
-
-import { AutoMovieMotionGarmentPose } from "./AutoMovieMotionGarmentPose";
-import { AutoMovieMotionGarmentClosures } from "./AutoMovieMotionGarmentClosures";
-import { AutoMovieMotionGarmentDressing } from "./AutoMovieMotionGarmentDressing";
 
 /** A triangle of cloth, one corner free and two pinned. */
 const PATCH: IAutoMovieIndexedSoftCloth = {
@@ -152,5 +155,96 @@ test("cloth declarations keep a shared cut and the authored crossing and closure
   assert.equal(dressing.type, "clothDressing");
   assert.equal(dressing.passages[0]!.end, closure.strokes[0]!.start);
   assert.equal(dressing.passages[1]!.start, closure.strokes[0]!.end);
+});
+
+test("garment follow, closure and dressing execute through the public compiler and refuse missing participants", (): void => {
+  const compiler = motionSession();
+  const location = {
+    file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts",
+    line: 160,
+    column: 3,
+  };
+  const followedPatch: IAutoMovieIndexedSoftCloth = {
+    ...PATCH,
+    anchors: [{
+      id: "corner",
+      particle: 0,
+      position: null,
+      binding: { kind: "node", node: "actor", offset: { x: 0, y: 1, z: 0 } },
+    }],
+  };
+  const perf = compiler.motion.prepare({
+    type: "performance",
+    id: "garment-sdk",
+    location,
+    performers: [
+      humanPerformer(location, "actor", [heldPose("stand", 0.75)], {
+        position: { x: 0.4, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      }),
+    ],
+  });
+  if (!perf.success) assert.fail(JSON.stringify(perf.errors));
+
+  const followed = playPlacedMovement(
+    AutoMovieMotionGarmentPose.follow({ cloth: followedPatch, wearer: "actor" }),
+    { performance: perf.value },
+  );
+  if (!followed.success) assert.fail(JSON.stringify(followed.errors));
+  const atMid = followed.value.cloth!(0.5);
+  assert.ok(Math.abs(atMid.positions[0]! - 0.4) < 1e-6);
+
+  const missingWearer = playPlacedMovement(
+    AutoMovieMotionGarmentPose.follow({ cloth: followedPatch, wearer: "missing" }),
+    { performance: perf.value },
+  );
+  assert.equal(missingWearer.success, false);
+  assert.ok(missingWearer.errors.length > 0);
+
+  const topology = {
+    flat: [0, 1].flatMap(() => [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }]),
+    panels: ["L", "L", "L", "L", "R", "R", "R", "R"],
+    particles: [0, 1, 2, 3, 4, 5, 6, 7],
+    masses: [1, 1, 1, 1, 1, 1, 1, 1],
+    indices: [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7],
+    seams: [],
+    rims: ["left", "right"].map((side, i) => ({
+      particles: [0, 1, 2, 3].map((j) => 4 * i + j),
+      names: new Array<string>(4).fill(side + ".cuff"),
+    })),
+  };
+
+  const closureRefused = playPlacedMovement(
+    AutoMovieMotionGarmentClosures.prepare({
+      topology,
+      garment: "missing-coat",
+      performer: "actor",
+      sites: [{ id: "button", left: { panel: "L", point: { x: 2, y: 0 } }, right: { panel: "R", point: { x: 0, y: 0 } } }],
+      mechanism: { type: "buttons", radius: 0.008 },
+      strokes: [{ type: "button", start: 0, end: 0.5, grip: "left", brace: "right", id: "button", close: true, aperture: 0.009 }],
+    }),
+    { performance: perf.value },
+  );
+  assert.equal(closureRefused.success, false);
+  assert.ok(closureRefused.errors.length > 0);
+
+  const dressingRefused = playPlacedMovement(
+    AutoMovieMotionGarmentDressing.prepare({
+      topology,
+      item: "missing-coat",
+      garment: "shirt",
+      supports: [{
+        owner: "hanger",
+        particle: 0,
+        start: 0,
+        end: 0.5,
+        anchor: { type: "site", entity: "rack", site: "hook" },
+      }],
+      passages: [{ limb: "rightHand", opening: "right.cuff", direction: "enter", start: 0, time: 0.25, end: 0.5 }],
+    }),
+    { performance: perf.value },
+  );
+  assert.equal(dressingRefused.success, false);
+  assert.ok(dressingRefused.errors.length > 0);
 });
 

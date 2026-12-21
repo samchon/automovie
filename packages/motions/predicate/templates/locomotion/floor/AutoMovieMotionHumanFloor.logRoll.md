@@ -10,4 +10,4 @@ Pairs the operation and clock from AutoMovieMotionHumanBase.prepareLogRoll as a 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks the start and both end names. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"a turn via the left side and a longitudinal half turn follow a prone entry"`). The test prepares `logRoll` (`type: "halfTurns"`, `halfTurns: 1`, `toward: "right"`) through `AutoMovieCompiler.motion.prepare`, checking `rolling < rolled`, duration equal to `seconds`, `rolled === settled`, lateral translation toward `+X`, and chest flip from upward to downward.

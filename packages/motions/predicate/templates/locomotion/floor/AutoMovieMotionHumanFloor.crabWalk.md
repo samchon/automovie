@@ -10,4 +10,4 @@ Pairs the operation and clock from AutoMovieMotionHumanBase.prepareCrabWalk with
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test requires arrival after settling. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"the three forms of travel on hands and feet reach their travel phase"`). The test prepares `crabWalk` (`count: 1`, `lift: 0.04`, `lower: 1`, `cycle: 1.2`, `to: { x: 0, y: 0, z: -0.35 }`) through `AutoMovieCompiler.motion.prepare` and asserts `settled` precedes `arrived`.

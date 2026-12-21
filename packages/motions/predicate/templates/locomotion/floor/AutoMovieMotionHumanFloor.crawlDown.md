@@ -10,4 +10,4 @@ Builds AutoMovieMotionHumanBase.crawlDown with quadruped posture and fixed lower
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks the two palm contact times, the transfer to the next action and floor support. This SDK case is unverified.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts` (`"fixed palm and knee transfer times lead into three diagonal crawl cycles"`). The test prepares `crawlDown` (`toPalms: 2`, `settle: 1`, `hold: 0.5`) followed by `crawl` through `AutoMovieCompiler.motion.prepare`, checking palm and knee contact timings, floor support, and continuity into the following crawl.

@@ -10,4 +10,4 @@ The function wraps its caller-supplied `IAutoMovieMotionHumanDefault.IValue` rec
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test `"a default request and a duration reference preserve the same key and load"` in `packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.binding.test.ts` verifies that `AutoMovieMotionHumanDefaults.value({ key: "grip.load", load: 2 })` emits `{ type: "default", props }` preserving the requested key and load independently of any resolved performer.
+The test `"value, number and override declare default queries, scalar lengths and cited overrides"` in `packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.test.ts` imports `AutoMovieMotionHumanDefaults` from `@automovie/motions`, checks `value({ key: "cut.smooth" })` and `value({ key: "grip.load", load: 12 })` alongside `number` and cited `override`, compiles the human action through `AutoMovieCompiler.motion.program`, and confirms `motion.prepare` refuses an unmeasured default service with a `service` finding.

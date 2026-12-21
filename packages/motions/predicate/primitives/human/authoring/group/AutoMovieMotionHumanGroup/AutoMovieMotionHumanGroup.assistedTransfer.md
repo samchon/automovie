@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.assistedTransfer binds authored values to public decla
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test 'assigns the helper and helped roles to each other's partner on one shared action' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies roles, shared action name, role parameters, partner mapping and fresh instances per call.
+The test `"assistedTransfer and assistedTransferBody declare paired helper and helped plays that admit in programs"` in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts` imports `AutoMovieMotionHumanGroup` from `@automovie/motions`, builds `assistedTransfer` for both `left` and `right` leads, verifies shared timing, helper `gripOn` (`palmRight`), helped `contact`, and `support` keys, and compiles both role programs through `AutoMovieCompiler.motion.program`. End-to-end two-performer playback of the transfer is not yet covered by this unit test.
