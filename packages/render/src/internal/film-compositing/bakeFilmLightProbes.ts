@@ -97,72 +97,93 @@ export function bakeFilmLightProbes(
     function draw(
       override: THREE.Material | null,
       into: Float32Array,
-    ): IAutoMovieVector3[][] {
+      recordFrames: boolean,
+    ): IAutoMovieVector3[][] | undefined {
       scene.overrideMaterial = override;
       target.viewport.set(0, 0, 6 * side, side);
       renderer.setRenderTarget(target);
       renderer.clear!();
       renderer.autoClear = false;
-      const frames: IAutoMovieVector3[][] = [];
-      FACES.forEach((face: IFace, index: number): void => {
-        camera.up.set(...face.up);
+      const frames: IAutoMovieVector3[][] | undefined = recordFrames
+        ? []
+        : undefined;
+      for (let index: number = 0; index < FACES.length; ++index) {
+        const face: IFace = FACES[index]!;
+        camera.up.set(face.up[0], face.up[1], face.up[2]);
         camera.lookAt(
           camera.position.x + face.forward[0],
           camera.position.y + face.forward[1],
           camera.position.z + face.forward[2],
         );
         camera.updateMatrixWorld(true);
-        const right: THREE.Vector3 = new THREE.Vector3().setFromMatrixColumn(
-          camera.matrixWorld,
-          0,
-        );
-        const up: THREE.Vector3 = new THREE.Vector3().setFromMatrixColumn(
-          camera.matrixWorld,
-          1,
-        );
-        frames.push([
-          { x: face.forward[0], y: face.forward[1], z: face.forward[2] },
-          { x: right.x, y: right.y, z: right.z },
-          { x: up.x, y: up.y, z: up.z },
-        ]);
+        if (frames !== undefined) {
+          const m: readonly number[] = camera.matrixWorld.elements;
+          frames.push([
+            { x: face.forward[0], y: face.forward[1], z: face.forward[2] },
+            { x: m[0]!, y: m[1]!, z: m[2]! },
+            { x: m[4]!, y: m[5]!, z: m[6]! },
+          ]);
+        }
         target.viewport.set(index * side, 0, side, side);
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
-      });
+      }
       renderer.readRenderTargetPixels!(target, 0, 0, 6 * side, side, into);
       return frames;
     }
+    const faceRadiances: Float32Array[] = [];
+    const faceFlags: Uint8Array[] = [];
+    for (let index: number = 0; index < 6; ++index) {
+      faceRadiances.push(new Float32Array(side * side * 4));
+      faceFlags.push(new Uint8Array(side * side));
+    }
+    const faceRowFloats: number = side * 4;
+    const stripRowFloats: number = 6 * faceRowFloats;
+    let cachedFaces: IAutoMovieProjectIrradianceProbe.IFace[] | undefined;
     withFrozenSceneMatrices(scene, (): void => {
       for (const position of grid.positions) {
-        camera.position.set(...position);
-        const frames: IAutoMovieVector3[][] = draw(prior.override, radiance);
-        draw(backFaces, back);
-        const faces: IAutoMovieProjectIrradianceProbe.IFace[] = frames.map(
-          (
-            [forward, right, up]: IAutoMovieVector3[],
-            index: number,
-          ): IAutoMovieProjectIrradianceProbe.IFace => {
-            const own: Float32Array = new Float32Array(side * side * 4);
-            const flags: Uint8Array = new Uint8Array(side * side);
-            for (let j: number = 0; j < side; ++j)
-              for (let i: number = 0; i < side; ++i) {
-                const from: number = 4 * (j * 6 * side + index * side + i);
-                own.set(radiance.subarray(from, from + 4), 4 * (j * side + i));
-                flags[j * side + i] = back[from]! > 0.5 ? 1 : 0;
-              }
-            return {
+        camera.position.set(position[0], position[1], position[2]);
+        const frames: IAutoMovieVector3[][] | undefined = draw(
+          prior.override,
+          radiance,
+          cachedFaces === undefined,
+        );
+        draw(backFaces, back, false);
+        if (cachedFaces === undefined) {
+          cachedFaces = frames!.map(
+            (
+              [forward, right, up]: IAutoMovieVector3[],
+              index: number,
+            ): IAutoMovieProjectIrradianceProbe.IFace => ({
               forward: forward!,
               right: right!,
               up: up!,
-              radiance: own,
-              backFaces: flags,
-            };
-          },
-        );
+              radiance: faceRadiances[index]!,
+              backFaces: faceFlags[index]!,
+            }),
+          );
+        }
+        for (let index: number = 0; index < 6; ++index) {
+          const own: Float32Array = faceRadiances[index]!;
+          const flags: Uint8Array = faceFlags[index]!;
+          const faceOffsetFloats: number = index * faceRowFloats;
+          for (let j: number = 0; j < side; ++j) {
+            const stripRowStart: number = j * stripRowFloats + faceOffsetFloats;
+            const dstRowStart: number = j * faceRowFloats;
+            own.set(
+              radiance.subarray(stripRowStart, stripRowStart + faceRowFloats),
+              dstRowStart,
+            );
+            const flagRowStart: number = j * side;
+            for (let i: number = 0; i < side; ++i)
+              flags[flagRowStart + i] =
+                back[stripRowStart + i * 4]! > 0.5 ? 1 : 0;
+          }
+        }
         probesBaked.push(
           AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
             size: side,
-            faces,
+            faces: cachedFaces,
           }),
         );
       }
