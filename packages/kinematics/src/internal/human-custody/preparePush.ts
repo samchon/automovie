@@ -92,8 +92,12 @@ export function preparePush(
     const diameter = !palm && surface?.symmetry === "round" ? surface.aperture : undefined;
     const selected = selectLiftGrip(context, rig, side, owner, socket.frame, local, keys, false, diameter,
       palm || surface?.symmetry === "none");
-    if (rig.human && !selected) return motionFailure("motion.custody", "reach", site,
-      "one wrap throughout travel", "The measured arm cannot maintain the handle.");
+    if (rig.human && !selected) {
+      const relative = (pose: Frame, root: Frame) => Rigid.prepareRelative(root)(Rigid.prepareCompose(pose)(local)).position;
+      const point = (v: Frame["position"]) => [v.x, v.y, v.z].map((n) => n.toFixed(3)).join(", ");
+      return motionFailure("motion.custody", "reach", site, "one wrap throughout travel",
+        `The ${side} arm cannot maintain the handle at (${point(relative(entry, owner.root))}) to (${point(relative(arrival, final.root))}) m in the actor frame.`);
+    }
     const handle = selected?.handle ?? local;
     if (set < start) {
       const approach = prepareApproach(context, side, set, start, Rigid.prepareCompose(entry)(handle), owner, selected?.poses[0]);
