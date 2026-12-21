@@ -82,7 +82,7 @@ export function installPerformance(
       if (!list.success) return list;
       const source = sources(context, key);
       if (!source.success) return source;
-      const before = interceptPrefix(list.value, source.value.catches);
+      const before = interceptPrefix(list.value, source.value.catches, facts.releases);
       if (!before.success) return before;
       const performers = [...new Set(before.value.calls.map((call) => call.performer))];
       return prepareSnapshot(context, selection, clock, { performers }, facts, before.value, true);
@@ -100,25 +100,37 @@ export function installPerformance(
     const { catches } = result.value;
     if (!facts.success) return reportPerformanceFailure(scope, selection, facts);
     if (!catches.length) return facts;
-    const demand = { performers: [...new Set(catches.map(({ part }) => part.props.against.performer))] };
-    const prefix = scope.run({ selection }, (context) =>
-      launchSnapshot(context, { type: "content", input: { selection, facts: facts.value } }));
-    if (!prefix.success) return prefix;
-    const bound = bindPerformance(scope, prefix.value, demand);
-    if (!bound.success) return reportPerformanceFailure(scope, selection, { ...bound, value: null });
-    const receipts = retainedPropsOf(bound.value)?.releases;
-    const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
-    const { timing } = prefix.value;
-    const names = new Map(timing.calls.map((item) => [
-      JSON.stringify([timing.performers[item.index], item.ordinal]), item.action,
-    ]));
-    for (const event of bound.value.interactions) {
-      const path = receipts?.get(event.id);
-      if (!path || event.kind !== "release") continue;
-      const action = names.get(JSON.stringify([event.actor, event.actionIndex]));
-      if (action !== undefined) releases.push({ action, event, launch: path.launch });
+    let known: IClockFacts = facts.value;
+    let missing = catches.length;
+    for (;;) {
+      const prefix = scope.run({ selection }, (context) =>
+        launchSnapshot(context, { type: "content", input: { selection, facts: known } }));
+      if (!prefix.success) return prefix;
+      const performers = prefix.value.performers.map((actor) => actor.id);
+      const bound = bindPerformance(scope, prefix.value, { performers });
+      if (!bound.success) return reportPerformanceFailure(scope, selection, { ...bound, value: null });
+      const receipts = retainedPropsOf(bound.value)?.releases;
+      const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
+      const { timing } = prefix.value;
+      const names = new Map(timing.calls.map((item) => [
+        JSON.stringify([timing.performers[item.index], item.ordinal]), item.action,
+      ]));
+      for (const event of bound.value.interactions) {
+        const path = receipts?.get(event.id);
+        if (!path || event.kind !== "release") continue;
+        const action = names.get(JSON.stringify([event.actor, event.actionIndex]));
+        if (action !== undefined) releases.push({ action, event, launch: path.launch });
+      }
+      const waiting = catches.filter(({ part: { props: { against, prop } } }) =>
+        !releases.some(({ event, action }) => action === against.action &&
+          event.actor === against.performer && event.object === prop));
+      if (!waiting.length) return { success: true as const, value: { ...facts.value, releases } };
+      if (waiting.length >= missing) return reportPerformanceFailure(scope, selection,
+        motionFailure("motion.intercept", "timing", waiting[0]!.action, "an independent launch",
+          "No further launch can be established before the remaining catches.", ["against"]));
+      missing = waiting.length;
+      known = { ...facts.value, releases };
     }
-    return { success: true as const, value: { ...facts.value, releases } };
   }
   const snapshot = registry.register<{
     selection: Selection; demand: Reader.IRequest; facts: IClockFacts | null;

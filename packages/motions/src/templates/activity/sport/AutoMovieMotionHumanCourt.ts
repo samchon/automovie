@@ -164,7 +164,13 @@ export namespace AutoMovieMotionHumanCourt {
         { type: "holdsProp", side, prop: props.prop, operation: reach(true), otherwise: reach(false) },
         {
           type: "holdsProp", side, prop: props.prop,
-          operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "stroke" }),
+          operation: AutoMovieMotionHumanHand.sequence({
+            side, start: "ready", keys: [{
+              time: "stroke", stop: true,
+              digits: (["thumb", "index", "middle", "ring", "little"] as const).map((digit) =>
+                ({ type: "pose", digit, flexion: [0, 0, 0] })),
+            }],
+          }),
           otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
         },
       );

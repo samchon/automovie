@@ -551,7 +551,7 @@ export namespace AutoMovieMotionHumanSport {
         // Linthorne and Everett (2006), soccer throw-in release angle.
         aim: props.flightDuration === undefined
           ? { type: "angle", target, elevation: 30 }
-          : { type: "target", target, duration: props.flightDuration },
+          : { type: "target", target, duration: props.flightDuration, tolerance: 0 },
       }));
     }
     const instants = ["ready", "strokeStart", "stroke", "strokeEnd", "relax"] as const;

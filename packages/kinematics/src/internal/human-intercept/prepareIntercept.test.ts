@@ -448,3 +448,21 @@ test("release prefixes preserve call ordinals and refuse missing, ambiguous or r
   assert.equal(interceptPrefix({ ...list, calls: [receiver, server, server] }, [request]).success, false);
   assert.equal(interceptPrefix(list, [{ ...request, performer: "a", action: "delivery" }]).success, false);
 });
+
+test("a return pass waits for the named incoming release on this ball", () => {
+  const receiver = call(part);
+  const first = bind();
+  const second = { ...first, performer: "a", action: "return", part: { ...part,
+    props: { ...part.props, against: { performer: "b", action: "pass" } } } };
+  const server = { ...receiver, performer: "a", index: 0, action: { ...receiver.action, id: "delivery" } };
+  const pass = { ...receiver, ordinal: 1, action: { ...receiver.action, id: "pass" } };
+  const back = { ...server, ordinal: 1, action: { ...server.action, id: "return" } };
+  const list = { performers: ["a", "b"], cues: [], calls: [server, back, receiver, pass] };
+  const receipt = { action: "delivery", event, launch };
+  const requests = [second, first];
+  assert.deepEqual(interceptPrefix(list, requests)?.value?.calls, [server]);
+  assert.deepEqual(interceptPrefix(list, requests, [
+    { ...receipt, event: { ...event, object: "another" } },
+  ]).value?.calls, [server]);
+  assert.deepEqual(interceptPrefix(list, requests, [receipt]).value?.calls, [server, receiver, pass]);
+});

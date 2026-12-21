@@ -13,11 +13,14 @@ import {
   AutoMovieMotionHumanCourt,
   AutoMovieMotionHumanIntercept,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanThrowing,
 } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 
 const location = { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 154, column: 7 };
 
@@ -28,6 +31,66 @@ describe("AutoMovieMotionHumanIntercept", () => {
 
   test("takePaired keeps a passed ball between both palms from the contact on", (): void => {
     keeps([caught("intercept-take-paired", (flight) => AutoMovieMotionHumanIntercept.takePaired(flight), ["left", "right"], true)]);
+  });
+
+  test("the receiver returns the same ball and the first passer catches it again", (): void => {
+    const pass = (id: string, z: number) => ({
+      id, location, ...AutoMovieMotionHumanCourt.chestPass({
+        prop: THROW_CASE_BALL.id, at: { ...TARGET, z }, flightDuration: FLIGHT,
+        prepare: FLIGHT, attack: FLIGHT, follow: FLIGHT, hold: GIVE - FLIGHT, relax: FLIGHT,
+        depth: 0, pitch: 0, marks: {
+          ready: { x: 0, y: -1 / 4, z: 1 / 3 },
+          stroke: { x: 0, y: -1 / 4, z: 2 / 3 },
+          strokeEnd: { x: 1 / 4, y: -1 / 4, z: 3 / 4 },
+        },
+      }),
+    });
+    const receive = (performer: string, action: string) => ({
+      id: "receive", location, ...AutoMovieMotionHumanThrowing.catchObject({
+        ball: THROW_CASE_BALL.id, partner: { performer, action }, intercept: FLIGHT, give: GIVE,
+      }),
+    });
+    const feature: IMotionFeatureCase = {
+      name: "intercept-return-pass", location,
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
+      ],
+      props: [THROW_CASE_BALL], promises: [],
+      composition: [
+        AutoMovieMotionHumanChain.subject("a").play(pass("serve", TARGET.z)).play(receive("b", "return")),
+        AutoMovieMotionHumanChain.subject("b").play(receive("a", "serve")).play(pass("return", 0.42)),
+      ],
+    };
+    const compiler = motionSession();
+    const stage = playMotionFeatureCase.stage(compiler, feature);
+    const played = playMotionFeatureCase(compiler, feature, stage);
+    assert.ok(played.success);
+    const reader = played.value;
+    const launches = reader.interactions.filter((item) => item.kind === "release");
+    assert.deepEqual(launches.map((item) => [item.actor, item.object]), [["a", "ball"], ["b", "ball"]]);
+    const caught = launches[0]!.filmSecond + FLIGHT;
+    const returned = launches[1]!.filmSecond;
+    assert.deepEqual(reader.custody.find((item) => item.carrier === "b")?.interval,
+      { start: caught, end: returned });
+    const samples = [caught, caught + GIVE, returned, returned + FLIGHT].map((filmSecond) => {
+      const left = reader.prop("ball", { filmSecond, side: "left" });
+      const right = reader.prop("ball", { filmSecond, side: "right" });
+      assert.ok(left.success && right.success);
+      const detail = JSON.stringify({ filmSecond, left: left.value, right: right.value });
+      for (const axis of ["x", "y", "z"] as const)
+        assert.ok(Math.abs(left.value.position[axis] - right.value.position[axis]) < 1e-10, detail);
+      // Opposite quaternion signs describe the same rigid orientation.
+      const l = left.value.rotation, r = right.value.rotation;
+      const sign = l.x * r.x + l.y * r.y + l.z * r.z + l.w * r.w < 0 ? -1 : 1;
+      for (const axis of ["x", "y", "z", "w"] as const)
+        assert.ok(Math.abs(l[axis] - sign * r[axis]) < 1e-10, detail);
+      return { filmSecond, right };
+    });
+    for (const { filmSecond, right } of samples.reverse())
+      assert.deepEqual(reader.prop("ball", { filmSecond, side: "right" }), right);
+    const audit = stage.entry.motion.humanVerdicts(reader, { numerator: 240, denominator: 1 });
+    assert.ok(audit.success && audit.value.clean, JSON.stringify(audit));
   });
 
   test("takeGloved keeps a passed ball in the pocket of the glove worn on the hand", (): void => {

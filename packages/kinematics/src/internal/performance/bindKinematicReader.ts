@@ -21,6 +21,7 @@ import { mergeGrips } from "../human-action/mergeGrips";
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import { prepareSurfaceDrop } from "../human-intercept/prepareSurfaceDrop";
 import { prepareIntercept } from "../human-intercept/prepareIntercept";
+import { pairedReleases } from "../human-intercept/pairedReleases";
 import type { IInterceptPlan } from "../human-intercept/IInterceptPlan";
 import { prepareCustody } from "../human-custody/prepareCustody";
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -180,7 +181,13 @@ export function bindKinematicReader(
     }, undefined, { ...material, terminal, fits,
       movements: (id) => complete || ids.has(id) ? plans[byId.get(id) ?? -1]?.movements : undefined,
       releases: flights?.releases,
-      placed: catches ? (id, instant) => catches.get(id)?.placed(id, instant) ?? held.placed(id, instant) : held.placed,
+      placed: catches ? (id, instant) => {
+        for (const plan of catches.values()) {
+          const pose = plan.placed(id, instant);
+          if (pose) return pose;
+        }
+        return held.placed(id, instant);
+      } : held.placed,
       carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
@@ -386,7 +393,12 @@ export function bindKinematicReader(
   }
   const velocities = prefix && release?.fitted(prefix);
   if (velocities && !velocities.success) return velocities;
-  const flight = launched && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value) : undefined;
+  const requests = timing.humans?.flatMap(({ intercept }) => intercept ? [intercept] : []) ?? [];
+  const paired = launched && prefix && requests.length ? pairedReleases(timing.humans!, prefix, arms) : undefined;
+  if (paired && !paired.success) return paired;
+  const relays = paired?.value;
+  const flight = launched && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value,
+    relays?.size ? [...relays.values()] : undefined) : undefined;
   if (flight && !flight.success) return flight;
   let paths = flight?.value;
   if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyStrike"))) {
@@ -402,16 +414,16 @@ export function bindKinematicReader(
       read: (instant) => [...a.read(instant), ...b.read(instant)],
     } : b;
   }
-  const requests = timing.humans?.flatMap(({ intercept }) => intercept ? [intercept] : []) ?? [];
-  if (!requests.length) return { success: true, value: prepareReader(fits, false, paths) };
+  if (!requests.length || snapshot.releaseOnly) return { success: true, value: prepareReader(fits, false, paths) };
   const incoming = prepareReader(fits, true, paths);
   const catches = new Map<string, IInterceptPlan>();
   const receiving: IGoalTrack[] = [];
   const occupied = mergeGrips(grips.value, arms);
   const drops: IPreparedFlights[] = [];
   for (const reception of requests) {
-    const binding = { ...reception, terminal };
-    const plan = prepareIntercept(snapshot, incoming, binding);
+    const relay = relays?.get(reception.release.event.id);
+    const binding = { ...reception, terminal: relay?.time ?? terminal };
+    const plan = prepareIntercept(snapshot, incoming, binding, relay);
     if (!plan.success) return plan;
     const { prop, receiver } = reception.part.props;
     if (receiver.type === "surface" && reception.clock.secured < terminal) {
@@ -419,14 +431,17 @@ export function bindKinematicReader(
       if (!drop.success) return drop;
       drops.push(drop.value);
     }
-    if (catches.has(prop)) return motionFailure("motion.intercept", "conflict", prop,
+    if ([...catches.values()].some(({ custody }) => custody?.prop === prop &&
+      custody.interval.end > reception.release.event.filmSecond &&
+      reception.clock.caught < custody.interval.end && custody.interval.start < binding.terminal))
+      return motionFailure("motion.intercept", "conflict", prop,
       "a unique receiving grip", "Another receiver already controls this prop.");
     for (const arm of plan.value.arms)
       if (occupied.some((other) => other.performer === arm.performer && other.limb === arm.limb &&
-          other.start < arm.end && arm.start < other.end))
+          other.start < (relay?.row.entry ?? arm.end) && arm.start < other.end))
         return motionFailure("motion.intercept", "conflict", arm.limb, "one active target per limb",
           "Another goal already controls the receiving arm.", [arm.performer, arm.action, arm.limb]);
-    catches.set(prop, plan.value);
+    catches.set(reception.release.event.id, plan.value);
     receiving.push(...plan.value.arms);
   }
   if (drops.length) {
@@ -443,7 +458,13 @@ export function bindKinematicReader(
   const combined = new Map(fits);
   for (const [id, apply] of received.value) {
     const previous = fits.get(id);
+    const passing = relays && [...relays.values()].filter((item) => item.row.performer === id);
     combined.set(id, (instant, actor) => {
+      // Both incoming wrists keep ownership until the release's left limit.
+      // The original keyed follow-through owns the stroke on the right.
+      if (passing?.some(({ row, time }) => instant.side === "left"
+        ? row.entry < instant.filmSecond && instant.filmSecond <= time
+        : row.entry <= instant.filmSecond && instant.filmSecond < time)) return apply(instant, actor);
       const before = previous?.(instant, actor);
       if (before && !before.success) return before;
       return apply(instant, before?.value ?? actor);

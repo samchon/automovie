@@ -23,6 +23,7 @@ export function preparePaths(
   reader: Reader,
   request: Pick<IAutoMovieCompilerRequest, "model" | "environment"> | undefined,
   releases: ReadonlyMap<string, Parameters<typeof prepareLaunch>[0]>,
+  relays: readonly Parameters<typeof prepareLaunch>[0][] = [],
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
   interface IPath {
     readonly prop: string;
@@ -41,7 +42,7 @@ export function preparePaths(
   const paths: IPath[] = [];
   const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number; dragSpeedBound?: number }>();
   const errors: IAutoMovieCompilerFinding[] = [];
-  for (const release of releases.values()) {
+  for (const release of relays.length ? [...releases.values(), ...relays] : releases.values()) {
     const { prop, row, time } = release;
     const { performer, action, occurrence } = row;
     const retained = bodies?.get(prop);

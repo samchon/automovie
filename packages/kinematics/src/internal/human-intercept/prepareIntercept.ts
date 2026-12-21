@@ -22,12 +22,14 @@ import { retainedPropsOf } from "../performance/retainedProps";
 import { rigsOf } from "../performance/retainedRigs";
 import type { IInterceptBinding } from "./IInterceptBinding";
 import type { IInterceptPlan } from "./IInterceptPlan";
+import type { IPairedRelease } from "./IPairedRelease";
 import { prepareGive } from "./prepareGive";
 
 export function prepareIntercept(
   { timing }: IPerformanceSnapshot,
   reader: Reader,
   request: IInterceptBinding,
+  relay?: IPairedRelease,
 ): IAutoMovieResult<IInterceptPlan, IAutoMovieCompilerFinding, null> {
   const { performer, action, part, clock, start, terminal } = request;
   const { against, prop, after, receiver } = part.props;
@@ -123,7 +125,13 @@ export function prepareIntercept(
       // has no preferred roll, so align its finger axis with the reach.
       if (glove) pole = V.addScaled(pole, forward, length);
       const tangent = handle ? { x: side === "left" ? -1 : 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 };
-      target = { position, rotation: Rotation.aimPlane(
+      // A subsequent paired throw already fixes the palm tangent. Register
+      // it at catch so the sphere never rotates relative to its carrier.
+      const onwardPalm = relay?.marks[0]?.[side];
+      if (onwardPalm && !(V.distance(normal, Q.rotateVector(onwardPalm.rotation, { x: 0, y: 1, z: 0 })) <= 1e-8))
+        return motionFailure("motion.intercept", "reach", hand, "a stable receiving axis",
+          "The returning throw turns away from the incoming grip.");
+      target = { position, rotation: onwardPalm?.rotation ?? Rotation.aimPlane(
         { x: 0, y: 1, z: 0 }, tangent, normal, pole, 0,
       ) };
     } else {
@@ -145,6 +153,9 @@ export function prepareIntercept(
     const approach = prepareRigidPath([{ time: start, pose: from }, { time: caught, pose: to }]);
     if (!approach) return motionFailure("motion.intercept", "timing", action, "a positive approach",
       "The receiving wrist cannot arrive before it starts.");
+    const bend = relay && prepareRigidPath([
+      { time: secured, pose: Rigid.prepareCompose(actor.root)(Rigid.bone(joint)) },
+      ...relay.marks.map((mark) => ({ time: mark.time, pose: side === "left" ? mark.leftPole : mark.rightPole }))]);
     arms.push({
       performer, action, start, end: terminal, limb: side === "left" ? "leftArm" : "rightArm",
       freeArm: {
@@ -161,7 +172,7 @@ export function prepareIntercept(
           : { position: V.add(to.position, offset(filmSecond)), rotation: to.rotation };
         return { success: true, value: {
           point: pose.position, rotation: pose.rotation, reach: "exact",
-          bend: Rigid.preparePoint(owner.root)(middle.worldPosition),
+          bend: bend && filmSecond >= secured ? bend(filmSecond).position : Rigid.preparePoint(owner.root)(middle.worldPosition),
           ...(filmSecond >= caught && { contact: material.frame.position }),
         } };
       },
@@ -180,8 +191,13 @@ export function prepareIntercept(
   const give = prepareGive(clock, ball, flight.velocity, closing > 0 ? depth / closing : undefined);
   if (!give) return motionFailure("motion.intercept", "range", prop, "representable travel to rest",
     "The measured incoming velocity and give exceed the position range.");
-  const offset = give;
-  const travel = offset(secured);
+  const travel = give(secured);
+  const onward = relay && prepareRigidPath([
+    { time: secured, pose: { position: V.add(ball.position, travel), rotation: ball.rotation } },
+    ...relay.marks.map((mark) => ({ time: mark.time, pose: mark.ball })),
+  ]);
+  const offset = onward ? (time: number) => time < secured ? give(time)
+    : V.subtract(onward(time).position, ball.position) : give;
   for (const { hand, to, target } of registrations)
     for (const axis of ["x", "y", "z"] as const)
       if (!(Math.abs(to.position[axis]) + Math.abs(travel[axis]) <= Number.MAX_VALUE &&
@@ -194,7 +210,9 @@ export function prepareIntercept(
       if (receiver.type === "surface" && (filmSecond > secured ||
           (filmSecond === secured && side !== "left" && secured < terminal))) return null;
       if (id !== prop || filmSecond < caught || filmSecond > terminal ||
-          (filmSecond === caught && side === "left") || (filmSecond === terminal && side === "right")) return null;
+          (filmSecond === caught && side === "left") ||
+          (filmSecond === terminal && (relay ? side !== "left" : side === "right"))) return null;
+      if (onward && filmSecond >= secured) return structuredClone(onward(filmSecond));
       return { position: V.add(ball.position, offset(filmSecond)), rotation: { ...ball.rotation } };
     },
   } };
