@@ -10,9 +10,9 @@ Delete every sentence whose removal leaves what the reader does or checks unchan
 
 ### Accuracy
 
-Verify claims, names and references against their sources. Distinguish facts from estimates and inferences. Omit an unverified claim, or mark it unknown when the reader's action depends on it.
+Verify claims, names and references against their sources. Distinguish facts from estimates and inferences. Omit an unverified claim, or mark it unverified when the reader's action depends on it.
 
-### Instructions
+### Conditions and reasons
 
 State only the conditions, exceptions and checks that change what the reader does. Give a reason only when it changes how the reader applies the rule. Rewrite wording that permits conflicting readings.
 
@@ -59,7 +59,7 @@ Use a sublist to show a hierarchy or separate conditions under an item.
 
 Use a table when the reader needs to compare the same details across items. Put an explanation that does not fit its cell in prose after the table.
 
-### Numeric bounds in JSDoc
+## Numeric bounds in JSDoc
 
 After a blank line in the field's JSDoc, put each fixed numeric bound on its own line. Use `@minimum` and `@maximum` for inclusive endpoints or `@exclusiveMinimum` and `@exclusiveMaximum` for exclusive ones. Follow each tag with its value. Omit unbounded endpoints.
 

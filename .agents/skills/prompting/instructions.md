@@ -1,6 +1,6 @@
 # Instruction writing
 
-Apply the [writing rules](documentation.md). An instruction also omits what its reader can infer from the request.
+Apply the [writing rules](documentation.md).
 
 ## Task instructions
 
