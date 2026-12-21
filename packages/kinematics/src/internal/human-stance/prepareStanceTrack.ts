@@ -58,8 +58,9 @@ export function prepareStanceTrack(
   if (!plan.success) return plan;
   const { bearings, boundaries } = plan.value;
   const profile = rig.segments ?? rig.profile;
-  if (!profile?.segments.length || !(profile.mass > 0 && profile.mass <= Number.MAX_VALUE) ||
-      profile.segments.some((s) => !Object.hasOwn(Index, s.bone) || !bones[Index[s.bone as Bone]]))
+  const equilibrium = props.balance !== "free";
+  if (equilibrium && (!profile?.segments.length || !(profile.mass > 0 && profile.mass <= Number.MAX_VALUE) ||
+      profile.segments.some((s) => !Object.hasOwn(Index, s.bone) || !bones[Index[s.bone as Bone]])))
     return fail("reference", performer, "Missing segment mass or carrier for static balance.", "balance");
   // A seated root need not be at floor level. Recover the supporting floor
   // of the preceding approach from the performed foot windows.
@@ -242,12 +243,32 @@ export function prepareStanceTrack(
     }
     last.set(item.part, item);
   }
+  const constrained = new Map<number, NonNullable<typeof props.keys>[number]>();
   for (const key of props.keys ?? []) {
     const second = times.get(key.time);
-    const posture = supportPosture(key, entry, rig.parents, rig);
+    const { angles, centre, ...base } = key;
+    // A performance profile carries no body sex. A sex-indexed distance
+    // therefore leaves the centre free under IFitCentre.
+    if (centre && "novice" in centre.behind)
+      return fail("service", key.time, "The centre needs a resolved performer distance.", key.time);
+    const posture = supportPosture(base, entry, rig.parents, rig);
     if (second === undefined || !posture || keys.has(second))
       return fail("reference", key.time, "A posture or its placed instant cannot be resolved.", key.time);
     for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
+    for (const angle of angles ?? []) {
+      const degrees = angle.degrees;
+      const min = degrees.type === "exact" ? degrees.value : degrees.minimum;
+      const max = degrees.type === "exact" ? degrees.value : degrees.maximum;
+      if (!(0 < min && min <= max && max < 180))
+        return fail("range", key.time, "Included angles must lie strictly between zero and 180 degrees.", key.time);
+      for (const landmark of angle.points) for (const point of landmark) {
+        if (!bones[Index[point.bone]])
+          return fail("reference", point.bone, "Missing landmark carrier.", key.time);
+        for (let bone: Bone | null = point.bone; bone && bone !== "hips"; bone = rig.parents.get(bone) ?? null)
+          selected.add(bone);
+      }
+    }
+    if (angles?.length) constrained.set(second, key);
     keys.set(second, posture);
     events.add(second);
   }
@@ -385,14 +406,15 @@ export function prepareStanceTrack(
       props.contacts?.every((c) => c.target && !c.start && !c.end);
     // A settled brace is a hold until release. Reuse only identical
     // material pins, postures and headings, never a moving apex.
-    const repeated = lastFit && previous?.yaw === heading &&
+    const angles = constrained.get(second)?.angles;
+    const repeated = !angles && lastFit && previous?.yaw === heading &&
       tasks.length === lastFit.tasks.length && tasks.every((t, i) => {
         const prior = lastFit!.tasks[i]!;
         return !t.moving && t.bearing === prior.bearing && t.target === prior.target && t.relative === prior.relative;
       }) && preferred.every((v, i) => v === lastFit!.desired[i]);
     const pivot = !!input.crossing && !posture && !standing;
     let solved: ReturnType<typeof fit> = repeated ? lastFit!.solved
-      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, true, undefined, pivot);
+      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, equilibrium, undefined, pivot, angles, true);
     if (!solved.accepted && pivot && previous) {
       // A foot landing beyond the rim can require the pelvis to open
       // sideways. Bisect the entered stance and the new foot baseline
@@ -402,7 +424,7 @@ export function prepareStanceTrack(
       if (left && right && left.y !== right.y) {
         const d = Rigid.prepareLocalDirection(root)(V.subtract(left, right));
         const angle = Math.atan2(-d.z, d.x) / Q.DEG2RAD;
-        const alternate = fit(tasks, angle / 2, preferred, previous.x, false, true, undefined, true);
+        const alternate = fit(tasks, angle / 2, preferred, previous.x, false, equilibrium, undefined, true, angles, true);
         if (alternate.accepted) solved = alternate;
       }
     }

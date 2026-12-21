@@ -12,6 +12,7 @@ import {
 import type {
   IAutoMovieFitDigitDescent as Descent,
   IAutoMovieJointPose as Joint,
+  IAutoMovieMotionHumanFitGoals as Goals,
   IAutoMovieResolvedBones as Bones,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
@@ -90,6 +91,8 @@ export function prepareStanceFit(
     tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
     prior: readonly number[], entered: boolean, equilibrium: boolean = true, pelvis?: Vector,
     freeHeading = false,
+    angles?: readonly Goals.IAngle[],
+    atKey = equilibrium,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
@@ -118,6 +121,37 @@ export function prepareStanceFit(
       const primary: number[] = [];
       let miss: number = 0;
       let where: string = "";
+      // The included angle is invariant under the common root transform.
+      // Use the same angular error budget as the supporting normals.
+      for (const angle of angles ?? []) {
+        const landmark = (points: Goals.Landmark) => {
+          let sum: Vector = { x: 0, y: 0, z: 0 };
+          for (const { bone, point } of points) {
+            const link = bones[Index[bone]]!;
+            sum = V.add(sum, point ? Rigid.preparePoint(Rigid.bone(link))(point) : link.worldPosition);
+          }
+          return V.scale(sum, 1 / points.length);
+        };
+        const [a, b, c] = angle.points;
+        const origin = landmark(b);
+        const firstRay = V.subtract(landmark(a), origin);
+        const secondRay = V.subtract(landmark(c), origin);
+        const area = V.length(V.cross(firstRay, secondRay));
+        const measured = Math.atan2(area, V.dot(firstRay, secondRay));
+        const target = angle.degrees;
+        const min = (target.type === "exact" ? target.value : target.minimum) * Q.DEG2RAD;
+        const max = (target.type === "exact" ? target.value : target.maximum) * Q.DEG2RAD;
+        const delta = measured - Math.max(min, Math.min(max, measured));
+        const displacement = 2 * lever * Math.sin(delta / 2);
+        primary.push(displacement);
+        if (!(area > 0)) {
+          miss = Infinity;
+          where = "coincident or collinear angle landmarks";
+        } else if (Math.abs(displacement) > miss) {
+          miss = Math.abs(displacement);
+          where = "included angle at " + b[0].bone;
+        }
+      }
       for (const task of tasks) {
         const { bearing, moving, shin, patch, relative } = task;
         const target = relative
@@ -262,7 +296,7 @@ export function prepareStanceFit(
     const refine = !equilibrium && transfer && result.miss > tolerance && tasks.some((task) => task.shin);
     if (!entered && (!valid(result) || refine)) {
       const seeds: (readonly number[])[] = [];
-      if (equilibrium) {
+      if (atKey) {
         if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent ||
             (!crossing && Math.abs(preferred[0]!) >= 90 && t.bearing.site.startsWith("palm"))))
           seeds.push(x);
@@ -296,13 +330,13 @@ export function prepareStanceFit(
           }
           seeds.push(model.project(seed));
         }
-        seeds.push(prior, model.middle);
+        seeds.push(prior, model.middle, x);
       } else seeds.push(x);
       for (const [i, seed] of seeds.entries()) {
         if (seeds.slice(0, i).some((s) => s.every((value, j) => value === seed[j]))) continue;
-        const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
+        const attempt = descend({ start: seed, read: atKey ? read : (x) => ({
           primary: read(x).primary, secondary: [],
-        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium || transfer,
+        }), secondaryAfterPrimary: true, stopAtTolerance: !atKey || transfer,
           tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
         const candidate = read(attempt.values);
         if (candidate.outside > 0 && candidate.outside <= precision && candidate.miss <= precision) {

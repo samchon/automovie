@@ -121,11 +121,15 @@ export function prepareStanceSpan(
           const tasks = guide ? guide(time, held) : held;
           const anchor = from && chordVector ? V.addScaled(from, chordVector, time) : undefined;
           let solved = fit(tasks, mid[n]!, preferred, preferred, false, false, anchor);
-          // A planted palm can cross a wrist branch as the body inverts.
-          // Bisect towards the last feasible pose and retain the same targets.
-          if (!solved.accepted && held.some((task) => task.bearing.site.startsWith("palm"))) {
-            const seed = preferred.map((value, j) => (a.values[j]! + value) / 2);
-            solved = fit(tasks, mid[n]!, seed, seed, false, false, anchor);
+          // A joint near a branch boundary can put the interpolated seed
+          // outside the feasible basin. Approach from both fitted endpoints,
+          // keeping the original midpoint preference and every contact.
+          if (!solved.accepted) for (const endpoint of [a, b]) {
+            const seed = preferred.map((value, j) => (endpoint.values[j]! + value) / 2);
+            solved = fit(tasks, mid[n]!, seed, preferred, false, false, anchor);
+            if (solved.accepted) break;
+            solved = fit(tasks, mid[n]!, endpoint.values.slice(0, n), preferred, false, false, anchor);
+            if (solved.accepted) break;
           }
           if (!solved.accepted) return undefined;
           next.push(point(time, { x: solved.x, yaw: mid[n]!, second: time, position: solved.root.position }));

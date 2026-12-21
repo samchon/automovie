@@ -74,6 +74,23 @@ function hinge(observe: () => void) {
   return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
 
+test("an included angle uses the mean landmark and cannot move a pinned entry", () => {
+  const { fit, seated, folded } = hinge(() => assert.fail("a fixed entry must use the supplied bones"));
+  const points = [
+    [{ bone: "hips", point: { x: 1, y: 1, z: 0 } }, { bone: "hips", point: { x: 1, y: -1, z: 0 } }],
+    [{ bone: "hips" }],
+    [{ bone: "hips", point: { x: 0, y: 1, z: 0 } }],
+  ] as const;
+  const exact = (value: number) => fit([seated], 0, folded, folded, true, false, undefined, false,
+    [{ points, degrees: { type: "exact", value } }]);
+  assert.equal(exact(90).accepted, true);
+  assert.equal(exact(45).accepted, false);
+  assert.equal(fit([seated], 0, folded, folded, true, false, undefined, false,
+    [{ points, degrees: { type: "range", minimum: 80, maximum: 90 } }]).accepted, true);
+  assert.equal(fit([seated], 0, folded, folded, true, false, undefined, false,
+    [{ points: [points[0], points[1], points[0]], degrees: { type: "exact", value: 90 } }]).accepted, false);
+});
+
 test("the inclined shin escapes across a turned rim even when its axis extents still overlap", () => {
   const { root } = hinge(() => {});
   const slab = { kind: "box" as const, id: "top", material: "wood", transform: root,
