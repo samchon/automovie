@@ -151,6 +151,37 @@ export function prepareUseHandle(
       carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
     }))
     : [];
+  if (symmetry === "round") {
+    // The wrist centre is offset from the palm's contact radius. Project
+    // that offset and the shoulder onto the cross section of the handle.
+    // The bisector shares roll between closure and the ends of a twist.
+    const aims = [turn];
+    for (const stage of [...(stageFrames?.slice(1) ?? []), ...extras]) {
+      const upper = stage.actor?.bones?.[Index[`${side}UpperArm`]];
+      if (!upper || !stage.actor || stage.carrySocket) continue;
+      const world = stage.place(handle);
+      const delta = V.subtract(Rigid.preparePoint(stage.actor.root)(upper.worldPosition), world.position);
+      const local = Q.rotateVector(Q.inverse(world.rotation), delta);
+      if (Math.hypot(local.y, local.z) > 0) aims.push(Math.atan2(local.z, local.y) / Q.DEG2RAD);
+    }
+    const ends = aims.length;
+    for (let i = 1; i < ends; ++i) {
+      for (const from of new Set([aims[0]!, aims[i - 1]!])) {
+        const delta = (aims[i]! - from) * Q.DEG2RAD;
+        aims.push(from + Math.atan2(Math.sin(delta), Math.cos(delta)) / (2 * Q.DEG2RAD));
+      }
+    }
+    const angles = new Set(rotations);
+    for (const rotation of wraps) {
+      const offset = joint({ position: { x: 0, y: diameter / 2, z: 0 }, rotation }).position;
+      const phase = Math.atan2(offset.z, offset.y) / Q.DEG2RAD;
+      for (const aim of aims) {
+        angles.add(aim - phase);
+        angles.add(aim - phase + 180);
+      }
+    }
+    rotations.splice(0, rotations.length, ...angles);
+  }
   for (const angle of rotations) {
     const spin = roll(angle);
     const position = Q.rotateVector(spin, { x: 0, y: diameter / 2, z: 0 });
