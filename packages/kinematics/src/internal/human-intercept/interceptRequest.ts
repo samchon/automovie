@@ -55,7 +55,7 @@ export function interceptRequest(
         props.time !== give.name || (props.end !== undefined && props.end !== "end"))
       return motionFailure("motion.intercept", "service", action.id, "a fixed approach followed by a timed give",
         "The receiver requires a different clock or another body layer.", ["timing"]);
-    if (!(give.length > 0 && give.length < Infinity))
+    if (give.length <= 0)
       return motionFailure("motion.intercept", "timing", action.id, "a positive give in seconds",
         "The incoming velocity needs time to reach rest.", ["timing", "phases", 1, "length"]);
     return { success: true, value: {

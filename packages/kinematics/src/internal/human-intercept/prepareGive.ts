@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
@@ -17,10 +20,11 @@ export function prepareGive(
   braking: number = secured - caught,
 ): ((second: number) => Vector) | null {
   const duration: number = Math.min(secured - caught, braking);
-  if (!(duration > 0 && caught + duration > caught)) return null;
+  if (duration <= 0 || caught + duration <= caught) return null;
   const distance: Vector = V.scale(velocity, duration / 2);
   for (const axis of ["x", "y", "z"] as const)
-    if (!(Math.abs(incoming.position[axis]) + Math.abs(distance[axis]) <= Number.MAX_VALUE) ||
+    // Detect own braking displacement arithmetic overflow or underflow to zero.
+    if (Math3.overflowsBinary64(incoming.position[axis] + distance[axis]) ||
         (velocity[axis] !== 0 && distance[axis] === 0)) return null;
   return (second: number): Vector => {
     if (second >= secured || second - caught >= duration) return distance;

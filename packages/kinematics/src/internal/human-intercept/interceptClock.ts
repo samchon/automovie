@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionPropLaunch as Launch,
@@ -24,7 +27,7 @@ export function interceptClock(
       launch.prop !== prop || (against.performer === request.performer && against.action === request.action))
     return motionFailure("motion.intercept", "reference", prop, "an independent release from the named action",
       "The selected release cannot supply this interception.", ["against"]);
-  if (!sphere || !rotation || !(sphere.radius > 0 && sphere.radius < Infinity))
+  if (!sphere || !rotation || sphere.radius <= 0)
     return motionFailure("motion.intercept", "reference", prop, "a posed sphere of measured radius",
       "The catch needs the collision surface in the release frame.", ["prop"]);
   if (after === undefined)
@@ -32,14 +35,14 @@ export function interceptClock(
       "Earliest reachable interception needs a continuous reach solve.", ["after"]);
   const delay: number | null = typeof after === "number" ? after
     : crossing(Rigid.preparePoint({ position: point, rotation })(sphere.centre), event.velocity, after.point);
-  if (delay === null || !(delay > 0))
+  if (delay === null || delay <= 0)
     return motionFailure("motion.intercept", "timing", prop, "a positive delay on the launch trajectory",
       "The requested meeting is not ahead of the release.", ["after"]);
   const caught: number = event.filmSecond + delay;
   const approach: number = caught - request.start;
   const secured: number = caught + request.give;
-  if (!(request.start >= 0 && caught > event.filmSecond && approach > 0 &&
-      secured > caught && secured < Infinity))
+  if (request.start < 0 || caught <= event.filmSecond || approach <= 0 ||
+      secured <= caught || Math3.overflowsBinary64(secured))
     return motionFailure("motion.intercept", "timing", prop, "distinct release, catch and stop times",
       "The film clock cannot represent a positive approach and give.", ["after"]);
   return { success: true, value: { approach, caught, secured } };
