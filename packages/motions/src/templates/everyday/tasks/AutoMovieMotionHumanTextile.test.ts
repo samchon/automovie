@@ -153,7 +153,7 @@ test("a rope pull takes two particles and leaves the root free", () => {
   assert.deepEqual(grips.map(({ support }) => {
     assert.equal(support.kind, "prop");
     return support.materialParticle;
-  }).sort(), [0, 4]);
+  }).sort((a, b) => (a ?? 0) - (b ?? 0)), [0, 4]);
   assert.equal(prepare(play, [AutoMovieMotionHumanObject.prop(placement)]).success, false);
 });
 

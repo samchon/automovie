@@ -29,9 +29,20 @@ export function readNodeTrack(track: IAutoMovieTrack, time: number, size: 3 | 4)
     const q: IAutoMovieQuaternion = Q.prepareSlerp(at(a), at(b))(t);
     return [q.x, q.y, q.z, q.w];
   }
+  const out: number[] = new Array<number>(size);
+  if (interpolation === "linear") {
+    const oneMinusT: number = 1 - t;
+    for (let i: number = 0; i < size; i++)
+      out[i] = oneMinusT * values[a + i]! + t * values[b + i]!;
+    return out;
+  }
   const u: number = UnitStep.smoothstep(t);
-  return Array.from({ length: size }, (_, i) => interpolation === "linear"
-    ? (1 - t) * values[a + i]! + t * values[b + i]!
-    : (1 - u) * values[a + i]! + u * values[b + i]! +
-      duration * (t * (1 - t) ** 2 * values[a + size + i]! - t * t * (1 - t) * values[b - size + i]!));
+  const oneMinusU: number = 1 - u;
+  const oneMinusT: number = 1 - t;
+  const outWeight: number = t * oneMinusT * oneMinusT;
+  const inWeight: number = t * t * oneMinusT;
+  for (let i: number = 0; i < size; i++)
+    out[i] = oneMinusU * values[a + i]! + u * values[b + i]! +
+      duration * (outWeight * values[a + size + i]! - inWeight * values[b - size + i]!);
+  return out;
 }
