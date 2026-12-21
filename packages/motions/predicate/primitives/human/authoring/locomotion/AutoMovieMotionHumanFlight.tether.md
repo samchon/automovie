@@ -10,4 +10,4 @@ The function wraps the supplied props in the literal flightTether record and per
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFlight.tether declares: It declares a vertical fall and rebound on a virtual elastic cord as a flightTether operation with the authored anchor, cord, window and velocity, which the Motion compiler resolves as slack free fall and damped spring oscillation. The public SDK test packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.test.ts ("AutoMovieMotionHumanFlight declarations in a composition", "a push emits the takeoff and hands a continuous root to the flight after it", "a turning flight closes, peaks and opens") exercises this behavior through the public SDK and checks the compiled result.
+The passing test `"bounce, tether, impact and leap declare valid flight operations and refuse unbound services cleanly"` in `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.test.ts` admits `AutoMovieMotionHumanFlight.tether` through `AutoMovieCompiler.motion.program` and verifies unbound service refusal in `motion.prepare`.

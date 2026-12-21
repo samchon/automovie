@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It declares the drawn body's turn over the thrower's fulcrum as an answerForce operation with outcome drawn, start, end and the authored over fields naming thrower and meeting regions.
+Motion primitive. Declares a partner-contact pivot about a fulcrum region on the authored clock; the Motion compiler resolves the turn and partner loading.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The function only destructures start and end from the authored pivot props and assembles the literal answerForce declaration; it invokes no helper and delegates the drawn turn to the Motion compiler.
+Wraps the caller's props directly in the literal `forcePivot` operation without solving partner kinematics.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanForce.pivot declares: It declares the drawn body's turn over the thrower's fulcrum as an answerForce operation with outcome drawn, start, end and the authored over fields naming thrower and meeting regions. The public SDK test packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts ("AutoMovieMotionHumanForce declarations", "pivot turns the drawn body over the thrower's fulcrum") compiles AutoMovieMotionHumanForce.pivot with a partner and checks that the drawn turn publishes its kuzushi and release events over the thrower's fulcrum.
+The passing test `"enter and pivot bind partner fulcrum and contact regions on the declared clock"` in `packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts` constructs `AutoMovieMotionHumanForce.pivot`, verifies its fulcrum and contact region bindings, and admits it through `AutoMovieCompiler.motion.program`. Played pivot kinematics are not exercised by this unit test.

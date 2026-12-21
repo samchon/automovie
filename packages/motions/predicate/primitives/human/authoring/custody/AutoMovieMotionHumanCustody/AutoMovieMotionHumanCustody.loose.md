@@ -10,4 +10,4 @@ It calls no helper and returns the literal `custodyLoose` operation built from t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("loose sends the prop along its own line at the stated speed ...") compiles an arrow loosed along its own nock-to-tip line. It checks one launch at the stated instant along that line at the stated speed, a doubled speed for a doubled input, a launch turned with the arrow when the arrow is turned, the same launch for the same input, and the refusals of an undeclared point and of a launcher's mouth.
+The passing test `"tool, prepareCarry and loose declare wielded sites, upright carry and own-line release"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.loose`, verifies `type: "custodyLoose"` and `speed: 40`, and admits it through `AutoMovieCompiler.motion.program`. Played projectile release is exercised in archery feature cases rather than this unit test.

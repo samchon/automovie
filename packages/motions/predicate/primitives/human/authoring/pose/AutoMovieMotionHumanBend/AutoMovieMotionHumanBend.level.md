@@ -10,4 +10,4 @@ AutoMovieMotionHumanBend.level builds only the literal level declaration and rea
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBend.level declares: Returns the upper-arm level elbow declaration { type: "level" } for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts ("level holds the upper arm level and forearmLevel holds the forearm level") checks the level declaration, compiles a right-arm reach to a world target, checks the palm reaches within 6 cm and the elbow height stays within 0.03 m of the shoulder height.
+The passing test `"arm, solve, level, forearmLevel and crossed declare bend policies and crossed-arm operations"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts` exercises `AutoMovieMotionHumanBend.level`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

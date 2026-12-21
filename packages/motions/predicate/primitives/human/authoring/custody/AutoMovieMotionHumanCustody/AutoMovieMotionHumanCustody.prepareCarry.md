@@ -10,4 +10,4 @@ It calls no helper and returns the literal `custodyCarry` operation with its pro
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("prepareCarry keeps the held prop gripped and held over its window ...") compiles a carry of a held arrow. It checks the grip and the hold of the holding hand over the window, an added track that keeps the prop upright on request, and the refusal of a hand that holds another prop.
+The passing test `"tool, prepareCarry and loose declare wielded sites, upright carry and own-line release"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.prepareCarry`, verifies `type: "custodyCarry"` and `orientation: "upright"`, and admits it through `AutoMovieCompiler.motion.program`. Played carried-prop orientation is exercised in feature and scene suites rather than this unit test.

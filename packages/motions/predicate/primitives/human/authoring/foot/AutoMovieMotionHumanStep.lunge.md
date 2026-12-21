@@ -10,4 +10,4 @@ The function wraps the supplied props in the literal stepLunge record and calls 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanStep.lunge declares: It declares a lunge onto a leading foot and an optional step back as a stepLunge operation carrying the authored foot, travel distance and instants for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.test.ts ("AutoMovieMotionHumanStep declarations", "lunge steps the leading foot forward and back") compiles AutoMovieMotionHumanStep.lunge through the public compiler and checks that the leading leftFoot carries a contact after stepping.
+The passing test `"climb, climbing, prepareWalk, approach, follow, lunge, capture, shuffle, locomote, slip and board declare valid operations"` in `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.test.ts` calls `AutoMovieMotionHumanStep.lunge`, checks its emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

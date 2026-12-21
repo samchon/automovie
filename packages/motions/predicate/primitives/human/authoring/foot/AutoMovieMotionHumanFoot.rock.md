@@ -10,4 +10,4 @@ It builds the rock's turn keyframes from the authored start, peak, hold end, end
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFoot.rock declares: It declares a standing foot rocking its heel or forefoot about a fixation point through the authored angle and instants as a footPlant operation, leaving the rocker pose and contact to the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts ("AutoMovieMotionHumanFoot declarations", "rock raises the heel to its angle and returns flat with the ball fixed") compiles ball and heel rocks through AutoMovieMotionHumanFoot.rock, checks the raised free end and fixed bearing socket, the return flat, the angle refusal, and the shared verdicts and determinism of the rock.
+The passing test `"rock raises the heel about the held ball"` in `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts` plays `AutoMovieMotionHumanFoot.rock` through `AutoMovieCompiler.motion.prepare` and verifies the heel rises about the held ball.

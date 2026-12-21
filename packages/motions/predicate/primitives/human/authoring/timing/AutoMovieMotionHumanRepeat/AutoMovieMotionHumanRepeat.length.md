@@ -10,4 +10,4 @@ AutoMovieMotionHumanRepeat.length returns { type: "operation", operation } for t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanRepeat.length makes a phase as long as a repeated stroke. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts ("length declares a phase as long as the repeated stroke at its pace or cycle seconds") asserts the operation length of the same declaration and compiles a clock whose only phase is that length: two cycles of a 0.4 m stroke out and back at 0.8 m/s last 2 s, three 0.25 s cycles last 0.75 s, and the same two cycles at 1.6 m/s last 1 s.
+Two passing tests in `packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts` — `"of, jointOrbit and length declare repeated strokes and operation-backed phase lengths"` and `"prepare refuses repeated stroke operations as service until the repeat law is bound"` — verify `AutoMovieMotionHumanRepeat.length` admits through `AutoMovieCompiler.motion.program` and that `motion.prepare` refuses unbound repeated-stroke preparation with a `service` finding.

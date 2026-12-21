@@ -10,4 +10,4 @@ It returns the literal footSlide declaration with the caller's props unchanged a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFoot.slide declares: It declares sliding a standing foot along its support and stopping as a footSlide operation carrying the authored foot, window, travel distance and bearing part for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts ("AutoMovieMotionHumanFoot declarations", "slide moves the standing foot along its support and stops it there") compiles a sole slide through AutoMovieMotionHumanFoot.slide, checks the authored travel, stop and held contact window, the along-plane refusal, and the shared verdicts and determinism of the slide.
+The passing test `"slide travels along the floor and refuses movement off it"` in `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts` plays `AutoMovieMotionHumanFoot.slide` through `AutoMovieCompiler.motion.prepare`, verifying floor travel and refusal of off-floor motion.

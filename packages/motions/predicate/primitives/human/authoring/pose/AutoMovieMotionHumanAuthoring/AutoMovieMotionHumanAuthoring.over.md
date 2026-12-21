@@ -10,4 +10,4 @@ AutoMovieMotionHumanAuthoring.over only spreads the given part declaration and w
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanAuthoring.over declares: Returns the caller's IAutoMovieMotionHumanPartInput declaration with the earlier part slot indices copied into its over field. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring.test.ts ("over records the supplied earlier slots on a fresh input declaration") calls over with an input declaring earlier index 9 and slots [0, 1], checks a fresh declaration preserves type, operation, index and stopOnRefusal, replaces over with [0, 1], leaves the caller's input unchanged at [9], and accepts an empty slot list.
+The passing test `"over attaches earlier part names without mutating the input part and admits in a human program"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring.test.ts` verifies `AutoMovieMotionHumanAuthoring.over` returns a fresh part with earlier part names attached and admits it through `AutoMovieCompiler.motion.program`.

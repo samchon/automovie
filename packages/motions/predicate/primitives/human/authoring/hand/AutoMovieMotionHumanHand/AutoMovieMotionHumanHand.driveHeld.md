@@ -10,4 +10,4 @@ It uses no helper and returns the literal `handDriveHeld` operation from its pro
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanHand.driveHeld: Motion primitive. It declares one finger driving a held prop's hinge or slider between the named instants; the Motion compiler solves the digit and articulation path. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand driveHeld keeps the held prop, digit joint and interval") exercises `AutoMovieMotionHumanHand.driveHeld` directly and asserts that hand driveHeld keeps the held prop, digit joint and interval.
+The public SDK test `"driveHeld turns the held scissors' thumb ring with the thumb on it and brings it back, the hand still holding and the wrist still, for any body"` in `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` exercises `AutoMovieMotionHumanHand.driveHeld` on `m-average` and `f-small` through `AutoMovieCompiler.motion.prepare`.

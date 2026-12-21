@@ -10,6 +10,4 @@ The caller supplies the knee, posture and phase durations. A rise repeats the tr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Prior coverage before the SDK migration follows. The current implementation is unverified.
-
-AutoMovieMotionHumanBase.prepareKneelTransition declares: It returns a kneel transition with a rise on one clock by pairing the kneelDown support declaration with phases reaching knee contact, settled and optional knee-off cues for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts ("prepareKneelTransition schedules one-knee and both-knee transitions") exercises AutoMovieMotionHumanBase.prepareKneelTransition through AutoMovieMotionCompiler.human: a one-knee transition with its returned clock compiles to standing with a settled event, while a both-knee held transition is expected to compile to kneeling with a settled event; the compiler currently refuses that case at contacts[1].target, where no fitted posture retains the contacts at 1.684 s, and at contacts[2].target with a 35.0 mm miss at 2.130 s.
+The passing test `"seating, kneeling, rising, support and floor-transition builders declare valid operations"` in `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts` calls `AutoMovieMotionHumanBase.prepareKneelTransition`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It declares the body's answer to sustained forces as an answerForce operation over the authored window whose outcome the forces decide when absent, so the Motion compiler resolves leaning, resisting or base break.
+Motion primitive. Declares an absorb, step, or drawn response to an external impulse or push; the Motion compiler solves the recovery motion.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It directly returns the literal answerForce declaration with its props spread unchanged and calls no private calculation; the forces and resulting response are evaluated by the compiler.
+Wraps the caller's props directly in the literal response operation without evaluating impulse dynamics or balance.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanForce.respond declares: It declares the body's answer to sustained forces as an answerForce operation over the authored window whose outcome the forces decide when absent, so the Motion compiler resolves leaning, resisting or base break. The public SDK tests packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts ("AutoMovieMotionHumanForce declarations", "respond absorbs a push over planted feet and steps for a push past them", "respond draws a body along the pull until its base breaks") compile AutoMovieMotionHumanForce.respond for absorb, step and drawn outcomes, check planted feet, tipped and caught timing, mismatch refusals for outcome and push, and shared verdicts and determinism; the public feature cases reaction-stagger-ahead and reaction-stagger-side and AutoMovieMotionHumanReaction.test.ts ("AutoMovieMotionHumanReaction.stagger", "Catch a stated push with recovery steps, and refuse one no steps catch") verify the same response laws.
+The test `"respond declares absorb, step and drawn outcomes with impulse or push inputs"` in `packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts` constructs `AutoMovieMotionHumanForce.respond` for `absorb`, `step`, and `drawn` outcomes and checks their operation type before admitting through `AutoMovieCompiler.motion.program`. The test currently fails because `respond` emits `type: "answerForce"` while the test asserts `"forceRespond"`.

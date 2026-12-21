@@ -10,4 +10,4 @@ AutoMovieMotionHumanBend.solve constructs only the literal strain tag with no ar
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBend.solve declares: Returns the strain-minimizing elbow declaration { type: "strain" } for the Motion compiler to solve. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts ("solve places the elbow at a feasible least-strain bend that reaches the goal") checks solve returns the strain declaration, compiles a right-arm reach to a world target and checks the palm lands within 6 cm with finite elbow coordinates, and checks a repeated compile places the elbow identically.
+The passing test `"arm, solve, level, forearmLevel and crossed declare bend policies and crossed-arm operations"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts` exercises `AutoMovieMotionHumanBend.solve`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

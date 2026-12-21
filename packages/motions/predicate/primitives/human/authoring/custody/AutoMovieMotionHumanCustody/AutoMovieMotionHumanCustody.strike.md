@@ -10,4 +10,4 @@ It uses no helper and returns the literal `custodyStrike` operation from its pro
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("strike sends a loose prop from where it lies at the impact ...") compiles a palm strike of a loose ball. It checks one launch of the ball at the impact instant from where it lies with the aimed velocity, a different velocity for a different aim, and the refusals of a held prop and of a dragged prop aimed at a target.
+The passing test `"give, receive, juggle, cradle, push, share and strike declare their custody operations"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.strike` and admits it through `AutoMovieCompiler.motion.program`. Played prop striking is exercised in sport feature cases rather than this unit test.

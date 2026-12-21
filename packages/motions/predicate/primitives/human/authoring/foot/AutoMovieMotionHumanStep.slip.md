@@ -10,4 +10,4 @@ It adds the literal soles part to the authored props and forwards them to AutoMo
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanStep.slip declares: It declares sliding down an incline on both soles as a glide operation made through AutoMovieMotionHumanBase.slide with the authored plane, friction coefficient and window for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.test.ts ("AutoMovieMotionHumanStep declarations", "slip slides both soles down an incline") compiles AutoMovieMotionHumanStep.slip on a tilted plane and checks the left sole traveling down the incline.
+The passing test `"climb, climbing, prepareWalk, approach, follow, lunge, capture, shuffle, locomote, slip and board declare valid operations"` in `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.test.ts` calls `AutoMovieMotionHumanStep.slip`, checks its emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

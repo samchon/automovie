@@ -10,4 +10,4 @@ It calls no helper and returns the literal `custodyTool` record built from props
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("tool names the held prop's working sites in the hand that holds it ...") compiles a chisel named as a tool in the left and in the right hand. It checks that the compiled motion wields it from the holding hand with the named working sites, and the refusals of a free hand, of a prop no hand holds and of an undeclared site.
+The passing test `"tool, prepareCarry and loose declare wielded sites, upright carry and own-line release"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.tool`, verifies `type: "custodyTool"` and `{ prop, tip, from }`, and admits it through `AutoMovieCompiler.motion.program`. Played tool-tip alignment is exercised in tool feature cases rather than this unit test.

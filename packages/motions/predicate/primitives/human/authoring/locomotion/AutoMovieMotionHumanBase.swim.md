@@ -10,4 +10,4 @@ The function emits the literal swim declaration from props unchanged without hel
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBase.swim declares: It declares swimming a stroke along a path or in place as a swim operation carrying the authored stroke, path or cycles, water height and window for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts ("swim and measureSwim keep the immersed base and time whole strokes") verifies AutoMovieMotionHumanBase.swim through AutoMovieMotionCompiler.human: the stroke and cycles on a declared water surface compile to an immersed end publishing stroke1 and stroke2 with deterministic continuous in-range posture, while zero cycles is refused on the cycles axis.
+The passing test `"movement, apparatus, climbing, rolling and swimming base builders declare valid operations"` in `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts` calls `AutoMovieMotionHumanBase.swim`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

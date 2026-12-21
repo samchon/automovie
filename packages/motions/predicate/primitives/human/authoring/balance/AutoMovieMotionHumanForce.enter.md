@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It declares the thrower's entry under the partner as a warpRoot operation targeting the partner's named region with the thrower's fulcrum site over the authored window.
+Motion primitive. Declares an entry into a partner's stance or throwing space over an authored clock window; the Motion compiler resolves the approach and fulcrum alignment.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The body only wraps the authored fulcrum, partner region and instants into literal site targets and the warpRoot declaration; no helper or geometric calculation is called, and the compiler places the root.
+Wraps the caller's props directly in the literal `forceEnter` operation without solving partner contacts or positions.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanForce.enter declares: It declares the thrower's entry under the partner as a warpRoot operation targeting the partner's named region with the thrower's fulcrum site over the authored window. The public SDK test packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts ("AutoMovieMotionHumanForce declarations", "enter brings the thrower's fulcrum under the partner's region") compiles AutoMovieMotionHumanForce.enter, checks the thrower's hipRight meeting the partner abdomen at the end, missing-partner refusal, and shared verdicts and determinism of the warp.
+The passing test `"enter and pivot bind partner fulcrum and contact regions on the declared clock"` in `packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts` constructs `AutoMovieMotionHumanForce.enter`, verifies its declaration fields, and admits it through `AutoMovieCompiler.motion.program`. Played partner entry kinematics are not exercised by this unit test.

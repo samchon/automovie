@@ -10,4 +10,4 @@ It calls no helper and returns the literal `custodyGive` operation from its prop
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("give brings the held prop to the meeting by the contact ...") compiles a hand-over of a held tool to a partner. It checks that the giving hand's grip surface reaches the meeting point by the contact and stays there until the release, that the grip ends and no hold remains after a transfer, that a withdrawal keeps the grip and the hold, and the refusals of an empty hand and of a meeting the performer plays no role in.
+The passing test `"give, receive, juggle, cradle, push, share and strike declare their custody operations"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.give` with a shared handover meeting and admits it through `AutoMovieCompiler.motion.program`. Played partner handover is not exercised by this unit test.

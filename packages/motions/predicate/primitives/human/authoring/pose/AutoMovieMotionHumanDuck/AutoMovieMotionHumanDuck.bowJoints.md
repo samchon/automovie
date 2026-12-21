@@ -10,4 +10,4 @@ AutoMovieMotionHumanDuck.bowJoints allocates a literal bone-name array and calls
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDuck.bowJoints declares: Returns a fresh proximal-to-distal trunk and head bone list for bowing under an obstacle edge. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanDuck.test.ts ("bowJoints returns a fresh proximal-to-distal trunk and head bone list") checks the list begins at spine, ends at head, has no duplicates, every bone's parent is the preceding bone, and mutating a returned list does not change a later call.
+The passing test `"bowJoints lists a fresh chain from spine up to head, each joint the parent of the next"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanDuck.test.ts` verifies `AutoMovieMotionHumanDuck.bowJoints` returns a fresh proximal-to-distal spine-to-head joint chain.

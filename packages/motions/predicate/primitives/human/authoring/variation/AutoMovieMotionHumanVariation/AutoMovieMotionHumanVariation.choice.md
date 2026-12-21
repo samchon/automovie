@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.choice spreads the caller's key, options and sourc
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.choice picks one of weighted options. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("choice declares weighted options of which the compiler draws one per seed") compiles options 1 (weight 1) and 3 (weight 2) as a phase length under sixteen seeds and asserts every length is 1 or 3 s and both occur, and that a single option of 7 settles to 7 s.
+The passing test `"quantity, between, choice, fault, accuracy, transport, anticipation and reaction declare phase lengths that admit in programs"` in `packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts` imports `AutoMovieMotionHumanVariation` from `@automovie/motions`, verifies `choice` emits a `choice` phase length, and admits it through `AutoMovieCompiler.motion.program`.

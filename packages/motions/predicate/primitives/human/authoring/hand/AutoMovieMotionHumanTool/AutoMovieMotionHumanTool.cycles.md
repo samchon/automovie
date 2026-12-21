@@ -10,4 +10,4 @@ The author supplies the work frame, cycle period and tool-specific motion. The a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTool.cycles: Motion primitive. It returns a timed `reachArm` operation whose clock opens the tool's work and return; the Motion compiler plans the repeated stroke and reports each cycle contact. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts` ("tool cycles declares the approach, contact count and recovery") exercises `AutoMovieMotionHumanTool.cycles` directly and asserts that tool cycles declares the approach, contact count and recovery.
+The public SDK test `"cycles brings a hammer taken up from the bench onto the work, lands its face there at every contact it publishes, as many as authored, keeping the grip, for any body"` in `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts` (alongside `AutoMovieMotionHumanTool.binding.test.ts`) exercises `AutoMovieMotionHumanTool.cycles` through `AutoMovieCompiler.motion.prepare`.

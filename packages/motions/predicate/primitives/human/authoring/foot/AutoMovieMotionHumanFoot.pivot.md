@@ -10,4 +10,4 @@ It delegates to the local plant builder with turn keyframes built from the autho
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFoot.pivot declares: It declares a standing foot turning about its ball or heel through the authored yaw and heel rise and held to the action's end as a footPlant operation, leaving the turning pose to the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts ("AutoMovieMotionHumanFoot declarations", "pivot turns about the ball through yaw and heel and undoes at back") compiles a ball pivot through AutoMovieMotionHumanFoot.pivot, checks the turned heading and raised heel, the return at back, the yaw refusal, and the shared verdicts and determinism of the pivot.
+The passing test `"pivot turns outward on the bearing point"` in `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts` plays `AutoMovieMotionHumanFoot.pivot` through `AutoMovieCompiler.motion.prepare` and verifies outward rotation about the bearing point.

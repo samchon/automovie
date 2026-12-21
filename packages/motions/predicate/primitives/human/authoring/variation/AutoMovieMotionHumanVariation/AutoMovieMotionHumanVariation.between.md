@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.between spreads the caller's key, bounds and sourc
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.between draws a quantity evenly between two bounds. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("between declares bounds the compiler draws evenly within per seed, and an inverted pair is refused") compiles a 1.5 to 2.1 s phase under twelve seeds and asserts every length lies within the bounds, repeats for the same seed and takes more than one value across seeds; equal bounds of 1.25 give exactly 1.25 s; and bounds 2 to 1 are refused as a parameter finding whose path ends in maximum.
+The passing test `"quantity, between, choice, fault, accuracy, transport, anticipation and reaction declare phase lengths that admit in programs"` in `packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts` imports `AutoMovieMotionHumanVariation` from `@automovie/motions`, verifies `between` emits a `between` phase length, and admits it through `AutoMovieCompiler.motion.program`.

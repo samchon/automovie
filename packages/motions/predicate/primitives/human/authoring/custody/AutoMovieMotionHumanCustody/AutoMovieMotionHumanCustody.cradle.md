@@ -10,4 +10,4 @@ It calls no helper and returns the literal `custodyCradle` operation holding its
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("cradle lays the held body in the crook ...") compiles a cradle of an infant model held in the left arm, for the `m-average` and `f-small` bodies. It checks that the left hand keeps its grip and the right hand bears the body from the cradle instant, that a `held` event is published there, that the arm stays still without a sway, that a sway swings the elbow across its line by more for a wider amplitude and brings it back after a whole period, and the refusal of a body without a `nape` site.
+The passing test `"give, receive, juggle, cradle, push, share and strike declare their custody operations"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.cradle` and admits it through `AutoMovieCompiler.motion.program`. Played cradling is not exercised by this unit test.

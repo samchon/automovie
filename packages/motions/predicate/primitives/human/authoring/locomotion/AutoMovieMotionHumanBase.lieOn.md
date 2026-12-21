@@ -10,4 +10,4 @@ It wraps the caller's props in the literal lieOn declaration and invokes no help
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBase.lieOn declares: It declares lying on a raised prop from its edge or sitting up there as a lieOn operation carrying the authored prop, surface, edge, position, direction and instants for the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts ("lieOn lies on a bed's surface from its edge and rises again") exercises AutoMovieMotionHumanBase.lieOn through the public lieOnSurface template on a bed: lying down in supine and lateral positions ends lying, and rising from the edge seat ends seated.
+The passing test `"movement, apparatus, climbing, rolling and swimming base builders declare valid operations"` in `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts` calls `AutoMovieMotionHumanBase.lieOn`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

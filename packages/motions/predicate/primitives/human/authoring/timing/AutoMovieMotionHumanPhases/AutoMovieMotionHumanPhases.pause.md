@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.pause delegates to readHumanPhasePause, a constant ta
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.pause names how long a performer pauses. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts ("span reads the signed seconds between two instants of a clock, and pause names increasing seconds") asserts none is 0 s, none, brief, beat and long strictly increase, and brief reads the same on every call; "sequenceResult declares named phases whose compiled clock keeps fixed phases and scales moving and still phases by the manner" uses pause("beat") as a still phase's length and asserts pace 2 halves it on the compiled clock.
+The public SDK test `"pause names increasing seconds"` in `packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts` verifies `AutoMovieMotionHumanPhases.pause` returns the ordered duration sequence for the named pause presets.

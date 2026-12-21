@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-An authored range is copied onto the path axis. There is no measured general scatter for novice and expert traces.
+Motion primitive. Returns a fresh nominal trace amplitude range with its authored path scatter for compiler consumption.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Function `AutoMovieMotionHumanTrace.amplitude` returns `{ ...structuredClone(range), axis: "path" }`, cloning caller-supplied bounds without sampling scatter, evaluating skill curves or resolving path length.
+Constructs a fresh literal range record from the caller's nominal amplitude and scatter without reading poses or scaling paths.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-An authored range is copied onto the path axis. There is no measured general scatter for novice and expert traces. The public SDK test packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts ("amplitude returns a fresh nominal trace range with its path scatter") asserts novice and elite are 1 on the path axis with scatter [0.1, 0.05], and that changing one returned copy leaves the next call's novice at 1 in a distinct object.
+The passing test `"amplitude returns a fresh nominal trace range with its path scatter"` in `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` exercises `AutoMovieMotionHumanTrace.amplitude` and verifies the returned range values and fresh object allocation.

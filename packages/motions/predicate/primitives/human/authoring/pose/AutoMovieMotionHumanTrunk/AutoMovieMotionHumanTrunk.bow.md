@@ -10,4 +10,4 @@ AutoMovieMotionHumanTrunk.bow names the forward heading and the hips share over 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTrunk.bow bows forward from the hips and recovers. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts ("bow pitches the trunk forward from the hips with the authored back shift and recovers") compiles a 25 degree bow with a 0.05 m back shift and asserts at the peak the head is more than 5 cm further ahead of the hips and more than 2 cm lower, the left foot stays put, and at the end the root and within 1 cm the head are back; the hips sit more than 2 cm further back than in a bow without the shift; and the same props give an equal declaration.
+The passing test `"lean, bow, turn and crouch hold their peak over stationary feet and recover"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts` plays `AutoMovieMotionHumanTrunk.bow` through `AutoMovieCompiler.motion.prepare`, verifying peak trunk motion over stationary feet and recovery.

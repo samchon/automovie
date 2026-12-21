@@ -10,4 +10,4 @@ The function returns the literal flightLeap declaration with props unchanged and
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFlight.leap declares: It declares a leap from a moving support at that support's own velocity as a flightLeap operation with the authored seat, push and instants, leaving carry, unfolding and landing to the Motion compiler. The public SDK test packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.test.ts ("AutoMovieMotionHumanFlight declarations in a composition", "a push emits the takeoff and hands a continuous root to the flight after it", "a turning flight closes, peaks and opens") exercises this behavior through the public SDK and checks the compiled result.
+The passing test `"bounce, tether, impact and leap declare valid flight operations and refuse unbound services cleanly"` in `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.test.ts` admits `AutoMovieMotionHumanFlight.leap` through `AutoMovieCompiler.motion.program` and verifies unbound service refusal in `motion.prepare`.

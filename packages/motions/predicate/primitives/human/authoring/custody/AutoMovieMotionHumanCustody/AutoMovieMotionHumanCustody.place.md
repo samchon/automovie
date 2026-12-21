@@ -10,4 +10,4 @@ It uses no helper and returns the literal `custodyPlace` operation from the give
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("place brings the held prop onto its socket by the bearing instant ...") compiles a held tool mounted on a rack hook at two different offsets. It checks the mount at the bearing instant, the placing grip ending there, the evaluated tool on each hook, and the refusals of a tie off a body and of a support by the placing hand.
+The passing test `"place, move, prepareLaunch and regrip bind prop placement, keyed paths, launch velocity and twist"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.place`, verifies `type: "custodyPlace"`, and admits it through `AutoMovieCompiler.motion.program`. Played placement onto a mount or rest is exercised in handling feature cases rather than this unit test.

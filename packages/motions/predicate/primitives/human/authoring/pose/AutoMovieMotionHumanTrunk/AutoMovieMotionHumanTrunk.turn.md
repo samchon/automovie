@@ -10,4 +10,4 @@ AutoMovieMotionHumanTrunk.turn wraps the yaw, righting and instants under the tr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTrunk.turn twists the trunk about its long axis. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts ("turn twists the spine, keeps the head facing with righting, and refuses an excessive yaw") asserts a 30 degree yaw sums to 30 degrees, within 1, of twist over spine, chest, neck and head at the peak from none at the entry, with the root back at the end; -30 degrees gives -30; righting leaves the head at least 5 degrees further from the full 30; and a 150 degree yaw is refused on by.degrees.
+The passing test `"lean, bow, turn and crouch hold their peak over stationary feet and recover"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts` plays `AutoMovieMotionHumanTrunk.turn` through `AutoMovieCompiler.motion.prepare`, verifying peak trunk motion over stationary feet and recovery.

@@ -10,4 +10,4 @@ It calls no helper and wraps the given props in the literal `custodyLaunch` oper
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("prepareLaunch releases the held prop from its hand at the release ...") compiles launches of a tool from either hand. It checks one launch of the named prop at the release, the releasing hand's grip ending there, a different launch for a different aimed velocity, the same launch for the same input, and the refusals of a hand without the prop and of a rebound without restitution.
+The passing test `"place, move, prepareLaunch and regrip bind prop placement, keyed paths, launch velocity and twist"` in `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` calls `AutoMovieMotionHumanCustody.prepareLaunch`, verifies `type: "custodyLaunch"`, and admits it through `AutoMovieCompiler.motion.program`. Played throwing launch is exercised in throwing feature cases rather than this unit test.

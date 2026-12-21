@@ -10,4 +10,4 @@ The function builds the literal partner requirement array from its props and ret
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanEntry.partner declares: It declares an entry requirement that another performer takes part as an entry requirement record holding the authored partner subject for AutoMovieMotionHumanBase.entered, which the Motion compiler checks. The public SDK test packages/motions/src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.test.ts ("partner requires the named performer and refuses a missing one") verifies AutoMovieMotionHumanEntry.partner through AutoMovieMotionCompiler.human: an entered base requiring partner b admits a context with that staged partner, while a context without partner b is refused on a participant axis with its reason.
+The passing test `"planted, held, free and partner build entry requirements that admit in human programs"` in `packages/motions/src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.test.ts` verifies `AutoMovieMotionHumanEntry.partner` builds its entry requirement and admits it through `AutoMovieCompiler.motion.program`.

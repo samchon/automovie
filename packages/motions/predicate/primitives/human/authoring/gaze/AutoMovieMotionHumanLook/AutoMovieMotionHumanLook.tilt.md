@@ -10,4 +10,4 @@ AutoMovieMotionHumanLook.tilt returns its literal lookTilt operation without cal
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanLook.tilt declares: Returns the IAutoMovieMotionHumanPartLookTilt declaration for authored head roll, yaw and shoulder direction, and the Motion compiler performs the tilt. The public SDK test packages/motions/src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.test.ts ("tilt rolls and turns the head toward the named shoulder and returns to rest") compiles left and right tilts, checks the signed neck-plus-head abduction totals equal the authored roll with opposite signs by shoulder, checks the yaw total, checks start and end joints return to rest, and checks a novice-to-elite roll range resolves to 4 degrees at skill p=0 and 18 degrees at p=1.
+The test `"aim and tilt bind head targeting and roll declarations on the compiler program"` in `packages/motions/src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.test.ts` verifies `AutoMovieMotionHumanLook.tilt` builds its declaration and admits it through `AutoMovieCompiler.motion.program`.

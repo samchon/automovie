@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.transport spreads the reach under the transport ta
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.transport times a movement in free space. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("transport declares a free movement the compiler times by Fitts's law to the free tolerance") compiles a 0.5 m reach as a phase length and asserts it lasts intercept + slope log2(0.5/FREE + 1) with the generic mechanisms at skill 0 and at skill 1, reporting exactly the intercept and slope keys, the elite faster than the novice.
+The passing test `"quantity, between, choice, fault, accuracy, transport, anticipation and reaction declare phase lengths that admit in programs"` in `packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts` imports `AutoMovieMotionHumanVariation` from `@automovie/motions`, verifies `transport` emits a `transport` phase length, and admits it through `AutoMovieCompiler.motion.program`.

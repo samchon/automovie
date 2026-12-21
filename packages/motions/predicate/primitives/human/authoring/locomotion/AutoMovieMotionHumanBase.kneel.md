@@ -10,4 +10,4 @@ The body returns the literal kneel operation with an empty props object and call
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBase.kneel declares: It declares a base that stays kneeling as entered, returning a kneel part with an empty props record for the Motion compiler to hold the posture. The public SDK test packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts ("kneel holds a kneeling entry and refuses another base") verifies AutoMovieMotionHumanBase.kneel through AutoMovieMotionCompiler.human: the held kneeling base keeps the entry root with deterministic continuous in-range motion, and a standing entry is refused on the base axis.
+The passing test `"seating, kneeling, rising, support and floor-transition builders declare valid operations"` in `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts` calls `AutoMovieMotionHumanBase.kneel`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.

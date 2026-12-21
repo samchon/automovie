@@ -10,4 +10,4 @@ AutoMovieMotionHumanTrunk.crouch wraps the depth, pitch and instants under the t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTrunk.crouch sinks the hips into bent knees. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts ("crouch sinks the hips into bent knees by the authored depth and pitch") compiles a 70 degree knee crouch with a 20 degree pitch and asserts the hips drop more than 5 cm, the left knee bends past 50 degrees, both feet stay within 1 mm, the root moves more than 5 cm and returns at the end, a 35 degree crouch leaves the hips more than 3 cm higher, and a depth of -10 degrees is refused on depth.degrees.
+The passing test `"lean, bow, turn and crouch hold their peak over stationary feet and recover"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts` plays `AutoMovieMotionHumanTrunk.crouch` through `AutoMovieCompiler.motion.prepare`, verifying peak trunk motion over stationary feet and recovery.

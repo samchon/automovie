@@ -10,4 +10,4 @@ It calls no helper; the target is literal frame data consisting of the site refe
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanHand.pressFacing: Motion primitive. It returns an aimed frame target whose palm faces the named site along the performer's heading; the Motion compiler aligns the hand frame with that live target. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand pressFacing builds an aimed press frame with the authored offset") exercises `AutoMovieMotionHumanHand.pressFacing` directly and asserts that hand pressFacing builds an aimed press frame with the authored offset.
+The public SDK test `"pressFacing lays the palm flat on the key field with the fingers along the performer's heading, for any body"` in `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` exercises `AutoMovieMotionHumanHand.pressFacing` on `m-average` and `f-small` through `AutoMovieCompiler.motion.prepare`.

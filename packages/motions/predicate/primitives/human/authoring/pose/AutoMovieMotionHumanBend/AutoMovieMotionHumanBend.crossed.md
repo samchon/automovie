@@ -10,4 +10,4 @@ AutoMovieMotionHumanBend.crossed delegates to declareCrossedArms, which emits th
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBend.crossed declares: Returns an IAutoMovieMotionHumanPartReachBoth declaration folding both palms onto the opposite upper arms with optional timing and rest options. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts ("crossed folds both palms onto opposite upper arms with the authored timing options") calls crossed with folded, part and back instants and with only folded, checks a reachBoth with left and right side arms, the left goal targeting the rightUpperArm front segment over folded-to-part timing, the right rest on leftLowerArm, and back carried when authored and absent otherwise.
+The passing test `"arm, solve, level, forearmLevel and crossed declare bend policies and crossed-arm operations"` in `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts` exercises `AutoMovieMotionHumanBend.crossed`, checks the emitted declaration, and admits it through `AutoMovieCompiler.motion.program`.
