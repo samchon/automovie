@@ -8,14 +8,18 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone as Bone,
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { limbFitViolation } from "../human-goals/limbFitViolation";
 import { solveContactSpin } from "../human-goals/solveContactSpin";
+import { digitChains } from "../human-hand/digitChains";
 import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
@@ -166,6 +170,25 @@ export function selectLiftGrip(
   const elbowPos = owner.bones?.[elbow]?.worldPosition;
   const upper = shoulderPos && elbowPos ? V.distance(shoulderPos, elbowPos) : 0;
   const elbowStepLimit = 2 * upper * Math.sin(Film.FILM_SITE_ATTITUDE * Q.DEG2RAD / 2);
+  const geometry = rig.geometry ?? rig.segments ?? rig.profile;
+  const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+  for (const chain of Object.values(digitChains(side))) {
+    for (const bone of chain) armBones.add(bone);
+  }
+  const selfPairs = geometry ? preparePairs(geometry, null, armBones, true) : undefined;
+  const slots = geometry
+    ? geometry.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
+    : [];
+  const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
+  const isSelfClear = (bones: IAutoMovieResolvedBones): boolean => {
+    if (!selfPairs) return true;
+    const map = new Map<string, Frame>();
+    for (const { bone, index } of slots) {
+      const b = bones[index];
+      if (b) map.set(bone, Rigid.bone(b));
+    }
+    return (selfPairs(map, map)?.depth ?? 0) <= clearanceLimit;
+  };
   const first = keys[0], next = keys[1];
   // Read the same minimum-jerk trajectory as the hold, including the
   // acceleration extrema and peak velocity. Reuse these poses across wraps.
@@ -202,6 +225,7 @@ export function selectLiftGrip(
   for (const local of options) {
     const poses: IAutoMoviePose[] = [];
     const elbows: Frame["position"][] = [];
+    let selfClear = true;
     for (const [keyIndex, { time, place, actor, carrySocket }] of frames.entries()) {
       const middle = actor?.bones?.[elbow];
       if (!actor?.bones || !middle)
@@ -218,11 +242,15 @@ export function selectLiftGrip(
         recordMiss(keyIndex, time, result);
         break;
       }
+      if (!isSelfClear(result.value.bones)) {
+        selfClear = false;
+        break;
+      }
       poses.push(result.value.pose);
       const solvedElbow = result.value.bones[elbow]?.worldPosition;
       if (solvedElbow) elbows.push(Rigid.preparePoint(actor.root)(solvedElbow));
     }
-    if (!poses.length || poses.length !== frames.length) continue;
+    if (!selfClear || !poses.length || poses.length !== frames.length) continue;
     if (lift && first && next && elbows.length >= 2) {
       const point = (time: number): Frame["position"] | undefined => {
         const { actor, pose } = sample(time);
@@ -325,8 +353,8 @@ export function selectLiftGrip(
         actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
           bend, contact: grip.position },
         context.row.action);
-      if (!extraRes.success) {
-        recordMiss(frames.length + extraIdx, time, extraRes);
+      if (!extraRes.success || !isSelfClear(extraRes.value.bones)) {
+        if (!extraRes.success) recordMiss(frames.length + extraIdx, time, extraRes);
         fitsExtra = false;
         break;
       }

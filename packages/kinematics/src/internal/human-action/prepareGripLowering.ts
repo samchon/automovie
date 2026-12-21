@@ -70,10 +70,10 @@ export function prepareGripLowering(
       if (!site || !socket) return;
       const point = Rigid.prepareRelative(root)(site).position;
       const offset = V.length(socket.frame.position);
-      // One attainable wrist orientation on the round handle suffices when
-      // ranking support and balance at the lowered shoulder.
+      // Keep the entire wrist circle around the handle inside working arm
+      // radius so custody can choose any wrap on the balanced shoulder pose.
       resolvedStages.push({ start: hold.time, end: hold.release!, wrist: point,
-        limit: radius + offset, needsLower: V.distance(shoulder, point) > maxArm + offset && point.y < hip.y });
+        limit: Math.max(0, radius - offset), needsLower: V.distance(shoulder, point) > maxArm - offset && point.y < hip.y });
     }
     for (const stage of stages) {
       if (stage.type !== "goal" || stage.goal.effector.type !== "hand" ||
@@ -124,7 +124,9 @@ export function prepareGripLowering(
       const hipDz = calf * Math.sin(s) - thigh * Math.sin(t);
       const maxHipPitch = Math.max(0, flex - t) / lumbopelvicRhythm.pelvisShare;
       const maxSpinePitch = spineMax > 0 ? spineMax / lumbopelvicRhythm.spinalShare : maxHipPitch;
-      const clampedPitch = allowLean ? Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad)) : 0;
+      // A deep planted squat shifts the hips backward (hipDz < 0) and requires
+      // counterbalancing forward trunk pitch to keep CoM over the support base.
+      const clampedPitch = Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad));
       let y = hip!.y - depth, z = hip!.z + hipDz;
       for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
         const cos = Math.cos(clampedPitch * factor), sin = Math.sin(clampedPitch * factor), link = links[i]!;
@@ -156,9 +158,16 @@ export function prepareGripLowering(
       if (score.excess < Infinity) {
         // Admitted balance excess.
       } else return;
-      if (!best || score.excess < best.excess ||
-          (score.excess === best.excess && (score.spread < best.spread ||
-            (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u))))) {
+      const preferThis = !best
+        || score.excess < best.excess
+        || (score.excess === best.excess && (
+          !allowLean
+            ? (trial.pitch < best.pitch || (trial.pitch === best.pitch && (score.spread < best.spread ||
+              (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u)))))
+            : (score.spread < best.spread || (score.spread === best.spread &&
+              (functional !== best.functional ? functional : u < best.u)))
+        ));
+      if (preferThis) {
         best = { depth: trial.depth, pitch: trial.pitch, pos: trial.pos, excess: score.excess, spread: score.spread, u, functional };
       }
     };
@@ -167,19 +176,18 @@ export function prepareGripLowering(
     const cells = (angle: number, radius: number) => Math.max(1, Math.ceil(angle /
       (2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)))));
     const uSteps = cells(fullKnee, thigh + calf);
-    const pSteps = allowLean ? cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0)) : 0;
+    const pSteps = cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0));
     if (uSteps + pSteps < Infinity) {
       // Representable discretization step count.
     } else return;
     for (let iu = 1; iu <= uSteps; ++iu) {
       const u = iu / uSteps;
       const cap = poseAt(u, Infinity).maxPitch;
-      if (!allowLean) consider(u, 0);
-      else for (let ip = 0; ip <= pSteps; ++ip) consider(u, (cap * ip) / pSteps);
+      for (let ip = 0; ip <= pSteps; ++ip) consider(u, (cap * ip) / pSteps);
     }
     // Refine the feasible cell down to the compiler's angular resolution.
     // Re-centre on the accepted pair so a shift in one axis can free the other.
-    if (best && allowLean) {
+    if (best) {
       let du = 1 / uSteps, dp = poseAt(best.u, Infinity).maxPitch / pSteps;
       while (Math.max(du * fullKnee, dp) > Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) {
         du /= 2;

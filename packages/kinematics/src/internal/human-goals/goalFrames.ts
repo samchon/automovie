@@ -155,7 +155,26 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
           const effector = stage.type === "goal" ? stage.goal.effector : stage.effector;
           if (row.performer === id && effector?.type === "hand")
             sites.add(handSite(effector.side, effector.surface));
-          if (stage.type === "goal") visit(stage.goal.target, row.performer);
+          if (stage.type === "goal") {
+            if (stage.goal.target.type === "meeting" &&
+                !("elbows" in stage.goal.target.meeting) &&
+                !stage.goal.target.meeting.at &&
+                stage.goal.target.meeting.placement) {
+              const surface = effector?.type === "hand" ? effector.surface ?? "palm" : "palm";
+              for (const role of stage.goal.target.meeting.roles) {
+                if (role.subject === id) {
+                  if (role.side === "left" || role.side === "right") {
+                    sites.add(handSite(role.side, surface));
+                  } else {
+                    sites.add(handSite("left", surface));
+                    sites.add(handSite("right", surface));
+                  }
+                  if (stage.goal.target.meeting.placement.height === "crown") sites.add("crown");
+                }
+              }
+            }
+            visit(stage.goal.target, row.performer);
+          }
           else if (stage.type === "trace") visit(stage.frame, row.performer);
           else if (stage.stroke.type === "trace") visit(stage.stroke.frame, row.performer);
         }

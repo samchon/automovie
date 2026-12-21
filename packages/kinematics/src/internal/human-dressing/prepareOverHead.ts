@@ -1,8 +1,10 @@
 import {
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
@@ -246,16 +248,25 @@ export function prepareOverHead(
 
     const gripSite = dresserRig?.sites.get(g.side === "left" ? "gripLeft" : "gripRight");
     const toWrist = gripSite ? Rigid.prepareParent(gripSite.frame) : undefined;
+    const useCarryLift = freeLift || isAssist;
+    const { share } = Sampling.prepareMinimumJerk();
+    const collarRamp = (t: number): number => {
+      if (t <= start) return 0;
+      if (t >= lifted) return 1;
+      return share((t - start) / (lifted - start));
+    };
     let swivelDeg = 0;
+    let collarSolved: { readonly flexion: number; readonly abduction: number } | undefined;
     let liftedPoseSolved: IAutoMoviePose | undefined;
     let releasePoseSolved: IAutoMoviePose | undefined;
 
     if (dresserRig?.human && dresserRig.skeleton && dresserRig.resolve && gripSite && toWrist) {
-      const sampleTimes: number[] = freeLift
+      const sampleTimes: number[] = useCarryLift
         ? [lifted, (lifted + placed) / 2, placed]
         : [start, (start + lifted) / 2, lifted, (lifted + placed) / 2, placed];
       if (!timeEqual(placed, release)) sampleTimes.push(release);
       const swivelKeys: IArmSwivelKey[] = [];
+      const collarScales = new Map<Reader.ISubject, number>();
       for (let i = 0; i < sampleTimes.length; ++i) {
         const t = sampleTimes[i]!;
         const isReleaseLeft = i === sampleTimes.length - 1 && !timeEqual(placed, release);
@@ -265,6 +276,7 @@ export function prepareOverHead(
         const gripGoal = gripAt(instant, actor);
         if (!gripGoal) continue;
         const wristGoal = toWrist(gripGoal);
+        collarScales.set(actor, collarRamp(t));
         swivelKeys.push({
           instant,
           owner: actor,
@@ -273,15 +285,59 @@ export function prepareOverHead(
         });
       }
       if (swivelKeys.length > 0) {
-        const solved = solveArmSwivelConstraint({
+        const collarBone = `${g.side}Shoulder` as const;
+        const collarJoint = dresserRig.skeleton.bones.find((item) => item.bone === collarBone);
+        const collarRange = collarJoint?.constraint ?? Range[collarBone];
+        const skeletonId = dresserRig.skeleton.id;
+        const resolve = dresserRig.resolve;
+        const collarExtra = collarJoint && collarRange?.flexion && collarRange.abduction
+          ? {
+            seed: [0, 0] as readonly number[],
+            project: ([protract, lift]: readonly number[]) => [
+              Math.max(collarRange.flexion!.min, Math.min(collarRange.flexion!.max, protract!)),
+              Math.max(collarRange.abduction!.min, Math.min(collarRange.abduction!.max, lift!)),
+            ],
+            applyPose: (actor: Reader.ISubject, [protract, lift]: readonly number[]) => {
+              const scale = collarScales.get(actor) ?? 1;
+              const f = protract! * scale;
+              const a = lift! * scale;
+              const pose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
+              if (f === 0 && a === 0 && actor.bones) return { pose, bones: actor.bones };
+              const adjusted: IAutoMoviePose = {
+                ...pose,
+                joints: [
+                  ...pose.joints.filter((item) => item.bone !== collarBone),
+                  { bone: collarBone, flexion: f, abduction: a, twist: 0 },
+                ],
+              };
+              return { pose: adjusted, bones: resolve(adjusted) };
+            },
+          }
+          : undefined;
+        let solved = solveArmSwivelConstraint({
           rig: dresserRig,
           row,
           side: g.side,
           keys: swivelKeys,
+          ...(collarExtra ? { extra: collarExtra } : {}),
         });
+        if (!solved.success) {
+          solved = solveArmSwivelConstraint({
+            rig: dresserRig,
+            row,
+            side: g.side,
+            keys: swivelKeys,
+            checkSelfCollision: false,
+            ...(collarExtra ? { extra: collarExtra } : {}),
+          });
+        }
         if (solved.success) {
           swivelDeg = solved.value.swivelDegrees;
-          liftedPoseSolved = freeLift ? solved.value.keyPoses[0]?.pose : undefined;
+          if (solved.value.extra.length === 2 &&
+              (solved.value.extra[0] !== 0 || solved.value.extra[1] !== 0)) {
+            collarSolved = { flexion: solved.value.extra[0]!, abduction: solved.value.extra[1]! };
+          }
+          liftedPoseSolved = useCarryLift ? solved.value.keyPoses[0]?.pose : undefined;
           releasePoseSolved = solved.value.keyPoses.at(-1)?.pose;
         }
       }
@@ -290,6 +346,12 @@ export function prepareOverHead(
     const bend = toWrist
       ? (_instant: Reader.IInstant, actor: Reader.ISubject, frame: Frame) =>
         rotateSwivelPole(actor, g.side, toWrist(frame).position, swivelDeg)
+      : undefined;
+    const collarAt = collarSolved
+      ? (instant: Reader.IInstant) => {
+        const s = collarRamp(instant.filmSecond);
+        return s === 0 ? undefined : { flexion: collarSolved.flexion * s, abduction: collarSolved.abduction * s };
+      }
       : undefined;
     const entryBasePose: IAutoMoviePose | undefined = dresserRig?.skeleton
       ? (owner.motion?.pose ?? { skeleton: dresserRig.skeleton.id, root: null, joints: [] })
@@ -301,9 +363,10 @@ export function prepareOverHead(
       side: g.side,
       start,
       end: release,
+      ...(collarAt ? { collar: collarAt } : {}),
       ...(bend ? { bend } : {}),
-      ...(freeLift && entryBasePose && liftedPoseSolved && lifted > start
-        ? { carry: { start, end: lifted, opening: entryBasePose, closure: liftedPoseSolved } }
+      ...(useCarryLift && entryBasePose && liftedPoseSolved && lifted > start
+        ? { carry: { start, end: lifted, opening: entryBasePose, closure: liftedPoseSolved, collar: !!collarSolved } }
         : {}),
       at: gripAt,
     });
@@ -326,7 +389,7 @@ export function prepareOverHead(
             end,
             ...(bend ? { bend } : {}),
             ...(releasePoseSolved && restPose
-              ? { carry: { start: release, end, opening: releasePoseSolved, closure: restPose } }
+              ? { carry: { start: release, end, opening: releasePoseSolved, closure: restPose, collar: !!collarSolved } }
               : {}),
             at: (instant) => withdraw(instant.filmSecond),
           });

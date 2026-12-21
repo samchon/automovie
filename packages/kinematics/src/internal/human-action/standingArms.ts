@@ -79,8 +79,7 @@ export function standingArms(
   );
   let lo = 0;
   let hi = maxAbduction;
-  let best = candidate(hi);
-  if (!best) return undefined;
+  let best: ReturnType<typeof candidate>;
   while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
     const mid = (lo + hi) / 2;
     const result = candidate(mid);
@@ -89,5 +88,5 @@ export function standingArms(
       hi = mid;
     } else lo = mid;
   }
-  return best;
+  return best ?? candidate(hi);
 }

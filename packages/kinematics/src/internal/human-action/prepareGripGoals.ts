@@ -47,10 +47,29 @@ export function prepareGripGoals(
         const middle = owner.bones?.[elbow];
         if (!middle) return motionFailure("motion.grip", "reference", site,
           "a posed elbow", "The grip has no measured bend plane.");
+        const clavicle = track.collar?.(instant);
+        let fitted: { pose: NonNullable<typeof owner.motion>["pose"]; bones: NonNullable<typeof owner.bones> } | undefined;
+        let poleOwner = owner;
+        if (clavicle && (clavicle.flexion !== 0 || clavicle.abduction !== 0) && rig?.skeleton && rig.resolve) {
+          const collarBone = `${side}Shoulder` as const;
+          const basePose = owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+          const adjusted = {
+            ...basePose,
+            joints: [
+              ...basePose.joints.filter((j) => j.bone !== collarBone),
+              { bone: collarBone, flexion: clavicle.flexion, abduction: clavicle.abduction, twist: 0 },
+            ],
+          };
+          const resolvedBones = rig.resolve(adjusted);
+          fitted = { pose: adjusted, bones: resolvedBones };
+          poleOwner = { ...owner, bones: resolvedBones, motion: { pose: adjusted, expression: owner.motion?.expression ?? null } };
+        }
+        const activeMiddle = poleOwner.bones?.[elbow] ?? middle;
         return { success: true, value: {
           point: wrist.position, rotation: wrist.rotation,
-          bend: track.bend?.(instant, owner, frame) ?? Rigid.preparePoint(owner.root)(middle.worldPosition),
+          bend: track.bend?.(instant, poleOwner, frame) ?? Rigid.preparePoint(owner.root)(activeMiddle.worldPosition),
           reach: "exact", contact: grip.frame.position,
+          ...(fitted ? { fitted } : {}),
         } };
       },
     };
@@ -59,7 +78,7 @@ export function prepareGripGoals(
       if (start < carry.start) goals.push({ ...goal, end: carry.start });
       goals.push({ ...goal, start: carry.start, end: carry.end,
         pickup: prepareArmPath(side, rig.resolve, carry.start, carry.end,
-          carry.opening, carry.closure, grip.frame.position) });
+          carry.opening, carry.closure, grip.frame.position, false, !!carry.collar) });
       if (carry.end < end) goals.push({ ...goal, start: carry.end });
     } else goals.push(goal);
   }
