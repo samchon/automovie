@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
+import { prepareResolveContactEventsCertified } from "../internal/continuous-contact/prepareResolveContactEventsCertified";
+import type { IResolveContactEventsCertified } from "../internal/continuous-contact/IResolveContactEventsCertified";
 import { prepareSweepAndPrune } from "../internal/spatial-search/prepareSweepAndPrune";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
@@ -201,6 +203,17 @@ export namespace AutoMoviePhysicsCompositionContact {
     end: number,
   ) => IAutoMovieResolveContactEvents.IEvent[] {
     return prepareResolveContactEvents(input);
+  }
+
+  /**
+   * Prepare mutual contact-event resolution returning both resolved stops and
+   * any undecided interval witnesses where conservative advancement exhausted
+   * its read cap or a scanned body lacked a certifying speed bound.
+   */
+  export function prepareResolveEventsCertified(
+    input: Omit<IAutoMovieResolveContactEvents.IInput, "start" | "end">,
+  ): (start: number, end: number) => IResolveContactEventsCertified {
+    return prepareResolveContactEventsCertified(input);
   }
 
   /**
