@@ -104,6 +104,16 @@ describe("AutoMovieMotionHumanBearing", () => {
     const couplePerf = admit(couple, [{ name: "hold", length: 1, fixed: true }]);
     const preparedCouple = motionSession().motion.prepare(couplePerf);
     assert.equal(preparedCouple.success, false);
-    assert.ok(preparedCouple.errors.some((error) => error.kind === "service"));
+    assert.ok(preparedCouple.errors.some((error) => error.kind === "reference"));
+
+    const unboundCouple = Bearing.couple<"hold" | "start" | "end">({
+      ...couple.props,
+      partners: { bearer: "b", second: "c", borne: "a" },
+      role: "borne",
+    });
+    const unboundCouplePerf = admit(unboundCouple, [{ name: "hold", length: 1, fixed: true }]);
+    const preparedUnboundCouple = motionSession().motion.prepare(unboundCouplePerf);
+    assert.equal(preparedUnboundCouple.success, false);
+    assert.ok(preparedUnboundCouple.errors.some((error) => error.kind === "service"));
   });
 });
