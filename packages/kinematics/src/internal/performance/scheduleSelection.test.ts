@@ -451,6 +451,26 @@ test("diagnosis never substitutes a pose or an entered clock across a missing pr
   assert.ok(!strict.success && !strict.value.actions.length);
 });
 
+test("mechanism events follow the drive window independently of touch and withdrawal", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  for (const separate of [false, true]) {
+    const action = call("a", {
+      timing: { phases: ["approach", "contact", "push", "withdraw"].map((name) => ({ name, length: 1 })) },
+      groups: { parts: [{ type: "gripDrive", props: {
+        target: { type: "world", transform: frame },
+        effector: { type: "hand", side: "right", surface: "indexTip" },
+        mechanism: { type: "press", travel: 0.01 }, time: "contact",
+        ...(separate ? { driveStart: "push", holdEnd: "withdraw" } : {}),
+      } }] },
+    }, 2);
+    const result = schedulePerformance(context, clock, ["a"], [action], []);
+    assert.ok(result.success);
+    const row = result.value.actions[0]!;
+    assert.equal(row.events.find(({ name }) => name === "drive")?.filmSecond, separate ? 4 : 3);
+    assert.equal(row.events.find(({ name }) => name === "driven")?.filmSecond, separate ? 5 : 6);
+  }
+});
+
 test("phase selection times only the branch of the entered hand", () => {
   const action = call("a", {
     timing: { phases: [{ name: "hold", length: {

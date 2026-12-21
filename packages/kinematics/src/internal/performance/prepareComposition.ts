@@ -766,7 +766,7 @@ export function prepareComposition(
   let closure = false;
   for (const part of resolved) if ((part.type === "handClose" && part.events !== "none") ||
       (part.type === "lookAt" && part.props.quiet && part.props.arrival !== undefined) ||
-      part.type === "handSequence" || part.type === "handFasten" ||
+      part.type === "handSequence" || part.type === "handFasten" || part.type === "gripDrive" ||
       (part.type === "of" && part.props.firstEvent !== undefined)) {
     const anchors: Record<string, number> = {};
     if (part.type === "lookAt") {
@@ -806,6 +806,8 @@ export function prepareComposition(
       if (!Object.keys(anchors).length) continue;
     } else for (const [name, at] of part.type === "handFasten"
       ? [["pinched", part.props.time], ["fastened", part.props.holdEnd]] as const
+      : part.type === "gripDrive"
+      ? [["drive", part.props.driveStart ?? part.props.time], ["driven", part.props.holdEnd ?? "end"]] as const
       : [["gripClosed", part.props.start], ["gripOpen", part.props.end]] as const) {
       if (at === undefined) continue;
       const instant = phases.value.instants.find((item) => item.name === at);
