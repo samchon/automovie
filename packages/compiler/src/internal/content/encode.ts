@@ -166,23 +166,33 @@ export function encode(
     if (Array.isArray(item)) {
       tag(7);
       length(item.length);
-      for (let i: number = 0; i < item.length; ++i)
-        if (Object.hasOwn(item, i)) write(item[i]);
+      for (let i: number = 0; i < item.length; ++i) {
+        const element: unknown = item[i];
+        if (element !== undefined || Object.hasOwn(item, i)) write(element);
         else tag(0);
+      }
     } else if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       tag(8);
       binary(item);
     } else if (item instanceof Map) {
       tag(9);
       length(item.size);
-      const keys: unknown[] = [...item.keys()];
-      const ordered: unknown[] = keys.slice().sort(compareKeys);
-      for (const [index, key] of ordered.entries()) {
-        if (!Object.is(key, keys[index])) unordered = true;
-        if (index && compareKeys(ordered[index - 1], key) === 0)
-          throw new TypeError("Duplicate structural map key");
-        write(key);
-        write(item.get(key));
+      if (item.size <= 1) {
+        for (const [key, entry] of item) {
+          write(key);
+          write(entry);
+        }
+      } else {
+        const keys: unknown[] = [...item.keys()];
+        const ordered: unknown[] = keys.slice().sort(compareKeys);
+        for (let index: number = 0; index < ordered.length; ++index) {
+          const key: unknown = ordered[index];
+          if (!Object.is(key, keys[index])) unordered = true;
+          if (index && compareKeys(ordered[index - 1], key) === 0)
+            throw new TypeError("Duplicate structural map key");
+          write(key);
+          write(item.get(key));
+        }
       }
     } else {
       const prototype: unknown = Object.getPrototypeOf(item);

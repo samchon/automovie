@@ -26,7 +26,7 @@ export function unpack(
   stored: IAutoMovieCompilerStorage.IStored | null,
 ): unpack.IResult | undefined {
   if (!stored || stored.bytes.length !== stored.size || stored.size <= address.length) return;
-  const bytes: Uint8Array = new Uint8Array(stored.bytes);
+  const bytes: Uint8Array = stored.bytes;
   const payload: Uint8Array = bytes.subarray(address.length);
   const checksum: string = AutoMovieGeometryPicture.digestAutoMovieBytes(payload);
   for (let i: number = 0; i < checksum.length; ++i)

@@ -51,26 +51,41 @@ export function boundHuman(
     const opening = walk && (walk.start === t ? at : sample(walk.start, "right"));
     const sweep = walk && opening && prepareWalkSweep(walk.track.sweep!, opening.subject, rig);
     if (walk && !sweep) return null;
-    const joints = new Map(motion.joints);
-    for (const span of spans) if (span.start <= t && t < span.end)
-      for (const [bone, rate] of span.rates) joints.set(bone, (joints.get(bone) ?? 0) + rate);
+    let groupMotion = motion;
+    if (spans.length) {
+      const joints = new Map(motion.joints);
+      for (const span of spans) if (span.start <= t && t < span.end)
+        for (const [bone, rate] of span.rates) joints.set(bone, (joints.get(bone) ?? 0) + rate);
+      groupMotion = { ...motion, joints };
+    }
     const member = prepareGroupMember({ id: plan.id, sample: () => at,
-      groupMotion: { ...motion, joints } }, 0, rig, t, undefined);
+      groupMotion }, 0, rig, t, undefined);
     if (!member) return null;
     const closing = next === undefined ? at : sample(next, "left");
     if (closing.errors?.length || (opening && opening.errors?.length)) return null;
     for (const { index, speed, shape, bone } of member.solids) {
       const last = closing.shapes[index]!;
-      const swept = sweep && opening ? sweep(bone, opening.shapes[index]!) : structuredClone(shape.bounds);
+      const base = shape.bounds;
+      const swept = sweep && opening ? sweep(bone, opening.shapes[index]!) : {
+        min: { x: base.min.x, y: base.min.y, z: base.min.z },
+        max: { x: base.max.x, y: base.max.y, z: base.max.z },
+      };
       if (!swept) return null;
       // Every point lies within half a span of the nearer endpoint.
       const margin = sweep ? 0 : speed * ((next ?? t) - t) / 2;
-      for (const axis of ["x", "y", "z"] as const) {
-        swept.min[axis] = Math.min(swept.min[axis], last.bounds.min[axis]) - margin;
-        swept.max[axis] = Math.max(swept.max[axis], last.bounds.max[axis]) + margin;
-        bounds.min[axis] = Math.min(bounds.min[axis], swept.min[axis]);
-        bounds.max[axis] = Math.max(bounds.max[axis], swept.max[axis]);
-      }
+      const lmin = last.bounds.min, lmax = last.bounds.max;
+      swept.min.x = Math.min(swept.min.x, lmin.x) - margin;
+      swept.max.x = Math.max(swept.max.x, lmax.x) + margin;
+      swept.min.y = Math.min(swept.min.y, lmin.y) - margin;
+      swept.max.y = Math.max(swept.max.y, lmax.y) + margin;
+      swept.min.z = Math.min(swept.min.z, lmin.z) - margin;
+      swept.max.z = Math.max(swept.max.z, lmax.z) + margin;
+      bounds.min.x = Math.min(bounds.min.x, swept.min.x);
+      bounds.max.x = Math.max(bounds.max.x, swept.max.x);
+      bounds.min.y = Math.min(bounds.min.y, swept.min.y);
+      bounds.max.y = Math.max(bounds.max.y, swept.max.y);
+      bounds.min.z = Math.min(bounds.min.z, swept.min.z);
+      bounds.max.z = Math.max(bounds.max.z, swept.max.z);
       if (next !== undefined) {
         maximumSpeed = sweep || maximumSpeed === null ? null : Math.max(maximumSpeed, speed);
         pieces.push({ body: plan.id, shape: shape.id, interval: { start: t, end: next },

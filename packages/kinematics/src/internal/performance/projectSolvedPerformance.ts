@@ -439,18 +439,26 @@ export function projectSolvedPerformance(
     }, effectiveInterval, (instant) => {
       const sample = solved.reader.read(instant);
       if (!sample.success) return sample;
-      const byId = new Map<string, Reader.ISubject>();
-      for (const row of sample.value.performers) byId.set(row.id, row);
+      const performers = sample.value.performers;
+      const byId = keepOrder && performers.length > 1 ? new Map<string, Reader.ISubject>() : undefined;
+      if (byId) for (let i = 0; i < performers.length; ++i) byId.set(performers[i]!.id, performers[i]!);
       const actors: Reader.ISubject[] = [];
-      const shapes: Shape[] = sample.value.shapes.filter((s) => shapedSet.has(s.entryId));
+      const shapes: Shape[] = [];
+      for (let i = 0; i < sample.value.shapes.length; ++i) {
+        const s = sample.value.shapes[i]!;
+        if (shapedSet.has(s.entryId)) shapes.push(s);
+      }
       const left = instant.side === "left";
-      for (const id of keepOrder ?? sample.value.performers.map((p) => p.id)) {
-        const actor = byId.get(id);
+      const count = keepOrder ? keepOrder.length : performers.length;
+      for (let idx = 0; idx < count; ++idx) {
+        const actor = keepOrder
+          ? (byId ? byId.get(keepOrder[idx]!) : performers[0]?.id === keepOrder[idx] ? performers[0] : undefined)
+          : performers[idx];
+        const id = keepOrder ? keepOrder[idx]! : actor!.id;
         if (!actor) return motionFailure("motion.window", "reference", id,
           "an active performer", "The requested performer is absent at this instant.");
         const rig = rigs.get(id);
         const actorBones = actor.bones ?? staticBones.get(id) ?? null;
-        const world = Rigid.prepareCompose(actor.root);
         const addedSolids = extraSolids.get(id);
         if (addedSolids && shapedSet.has(id))
           shapes.push(...poseAddedSolids(rig, actor, actorBones, addedSolids));
@@ -469,6 +477,7 @@ export function projectSolvedPerformance(
         const addedFrames = extraFrames.get(id);
         let frames = actor.frames;
         if (addedFrames?.length) {
+          const world = Rigid.prepareCompose(actor.root);
           frames = [
             ...frames,
             ...addedFrames.map(({ frame, relative, scale }) => {

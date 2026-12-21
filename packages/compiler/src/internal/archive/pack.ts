@@ -12,9 +12,9 @@ export function pack(
 ): Uint8Array {
   // Never pass store.values here so intern tag 12 cannot enter serialized archive bytes.
   const payload: Uint8Array = encode([address, rows, inputs, edges]).bytes;
-  const checksum: Uint8Array = new TextEncoder().encode(AutoMovieGeometryPicture.digestAutoMovieBytes(payload));
+  const checksum: string = AutoMovieGeometryPicture.digestAutoMovieBytes(payload);
   const bytes: Uint8Array = new Uint8Array(checksum.length + payload.length);
-  bytes.set(checksum);
+  for (let i: number = 0; i < checksum.length; ++i) bytes[i] = checksum.charCodeAt(i);
   bytes.set(payload, checksum.length);
   return bytes;
 }

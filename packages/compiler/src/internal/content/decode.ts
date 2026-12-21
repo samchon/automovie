@@ -13,7 +13,9 @@ export function decode(bytes: Uint8Array): unknown {
     return offset - size;
   }
   function count(): number {
-    const size: number = view.getFloat64(take(8), true);
+    if (offset + 8 > bytes.length) throw new RangeError("Truncated compiler data");
+    const size: number = view.getFloat64(offset, true);
+    offset += 8;
     if (!Number.isSafeInteger(size) || size < 0 || size > bytes.length - offset)
       throw new RangeError("Invalid compiler data length");
     return size;
@@ -49,7 +51,7 @@ export function decode(bytes: Uint8Array): unknown {
     const size: number = count();
     function buffer(width: number): ArrayBuffer {
       const start: number = take(size * width);
-      const copy: Uint8Array<ArrayBuffer> = new Uint8Array(bytes.subarray(start, offset));
+      const copy: Uint8Array<ArrayBuffer> = bytes.slice(start, offset);
       if (width !== 1 && !IS_LITTLE_ENDIAN)
         for (let i: number = 0; i < copy.length; i += width)
           copy.subarray(i, i + width).reverse();
@@ -79,12 +81,18 @@ export function decode(bytes: Uint8Array): unknown {
     }
   }
   function read(): unknown {
-    switch (view.getUint8(take(1))) {
+    if (offset >= bytes.length) throw new RangeError("Truncated compiler data");
+    switch (bytes[offset++]!) {
       case 1: return undefined;
       case 2: return null;
       case 3: return false;
       case 4: return true;
-      case 5: return view.getFloat64(take(8), true);
+      case 5: {
+        if (offset + 8 > bytes.length) throw new RangeError("Truncated compiler data");
+        const number: number = view.getFloat64(offset, true);
+        offset += 8;
+        return number;
+      }
       case 6: return text();
       case 7: {
         const values: unknown[] = new Array(count());
