@@ -73,6 +73,7 @@ export namespace AutoMovieMotionHumanRest {
     const work: IAutoMovieMotionHumanOperand[] = [];
     const approach: IAutoMovieMotionHumanPhases.Length[] = [];
     const lower: IAutoMovieMotionHumanPhases.Length[] = [];
+    let crossed: boolean = false;
     function arm(side: AutoMovieHumanSide, place: Place | undefined): Arm | undefined {
       if (place === undefined || place === "side") return undefined;
       const target = goal(side, place, p.left === p.right);
@@ -95,11 +96,13 @@ export namespace AutoMovieMotionHumanRest {
       stages.push({ type: "goal", goal: target, start: "placed", end: "end" });
       if (place === "chinRest")
         work.push(AutoMovieMotionHumanHand.shape({ side, shape: "fist", start: "start" }));
-      if (place === "crossed")
+      if (place === "crossed") {
+        crossed = true;
         work.push(AutoMovieMotionHumanHand.close({
           side, target: { type: "site", site: side === "left" ? "upperArmRight" : "upperArmLeft" },
           start: "wrapped", open: { start: "placed" },
         }));
+      }
       const elbow: Arm["elbow"] =
         place === "hip"
           ? AutoMovieMotionHumanBend.arm(side, "hips", 1, 0)
@@ -121,7 +124,7 @@ export namespace AutoMovieMotionHumanRest {
         name: lower.length ? "lowered" : "approach", event: lower.length !== 0,
         length: p.approach ?? { type: "longest", of: approach },
       });
-    if (p.left === "crossed") {
+    if (crossed) {
       const lead: IAutoMovieMotionHumanPhases.Length = p.close ?? { type: "default", key: "grip.closure" };
       const split = {
         type: "split", of: p.hold, lead, exact: true,

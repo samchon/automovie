@@ -215,13 +215,16 @@ describe("compiler performance reader", (): void => {
 
   test("returns rhythm bearing for held custody and resolves world and self target aims", (): void => {
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare({
-      type: "performance",
-      id: "bearing-and-aim",
-      location,
-      performers: [humanPerformer(location, "a", [heldPose("stand", 1)])],
-      props: [heldBall("leftBall", "left"), heldBall("rightBall", "right")],
-    });
+    const prepared = compiler.motion.prepare(
+      {
+        type: "performance",
+        id: "bearing-and-aim",
+        location,
+        performers: [humanPerformer(location, "a", [heldPose("stand", 1)])],
+        props: [heldBall("leftBall", "left"), heldBall("rightBall", "right")],
+      },
+      { frames: [{ type: "site", performer: "a", path: ["sternum"] }] },
+    );
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const reader = prepared.value;
     const instant = { filmSecond: 0.5 };

@@ -13,12 +13,12 @@ import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 export namespace AutoMovieMotionHumanStandingTransitions {
   type Play = AutoMovieMotionHumanEveryday.IPlay;
   type Kneel = Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0];
-  export interface IKneel extends Omit<Kneel, "rise" | "hold"> {
+  export interface IKneel extends Omit<Kneel, "rise"> {
     balance?: IAutoMovieMotionHumanBalance;
   }
 
-  function kneeling(name: string, { balance, ...p }: IKneel, hold: number, rise: boolean): Play {
-    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition({ ...p, hold, rise });
+  function kneeling(name: string, { balance, ...p }: IKneel, rise: boolean): Play {
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition({ ...p, rise });
     return {
       name,
       law: {
@@ -46,34 +46,36 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     };
   }
 
-  /** Hold the requested kneeling posture for three seconds. */
+  /** Hold the requested kneeling posture for `hold` seconds. */
   export function takeAKnee(p: IKneel): Play {
-    return kneeling("takeAKnee", p, 3, false);
+    return kneeling("takeAKnee", p, false);
   }
 
-  /** Rise after one second on the requested knee supports. */
+  /** Rise after holding the requested knee supports for `hold` seconds. */
   export function kneelBriefly(p: IKneel): Play {
-    return kneeling("kneelBriefly", p, 1, true);
+    return kneeling("kneelBriefly", p, true);
   }
 
-  /** Settle on the heels with both knees down for three seconds. */
+  /** Settle on the heels with both knees down for `hold` seconds. */
   export function kneelSit(p: Omit<IKneel, "kind">): Play {
-    return kneeling("kneelSit", { ...p, kind: "sitBack" }, 3, false);
+    return kneeling("kneelSit", { ...p, kind: "sitBack" }, false);
   }
 
   export interface ISquat {
     degrees: IAutoMovieMotionHumanTrunkKnee["degrees"];
     pitch: number;
     descend: number;
+    /** Seconds held in the raised-heel squat. */
+    hold: number;
     ascend: number;
     balance?: IAutoMovieMotionHumanBalance;
     manner?: IAutoMovieMotionManner;
   }
 
-  /** Hold a raised-heel squat for three seconds and rise. */
-  export function squatSit({ degrees, pitch, descend, ascend, balance, manner }: ISquat): Play {
+  /** Hold a raised-heel squat for `hold` seconds and rise. */
+  export function squatSit({ degrees, pitch, descend, hold, ascend, balance, manner }: ISquat): Play {
     const play = AutoMovieMotionHumanEveryday.crouch({
-      depth: { type: "knee", degrees, heels: "up" }, pitch, descend, hold: 3, ascend,
+      depth: { type: "knee", degrees, heels: "up" }, pitch, descend, hold, ascend,
     });
     return {
       ...play, name: "squatSit",

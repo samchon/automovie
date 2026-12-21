@@ -173,14 +173,13 @@ function judgeRange(
       minimum === undefined ? -Infinity : minimum - value,
       maximum === undefined ? -Infinity : value - maximum,
     );
-    // A nonfinite reading satisfies no bound, even a one-sided one.
-    if (
-      !Number.isFinite(value) ||
-      !(minimum === undefined || (above ? value > minimum : value >= minimum)) ||
-      !(maximum === undefined || value <= maximum)
-    )
+    const inMinimum: boolean = minimum === undefined || (above ? value > minimum : value >= minimum);
+    const inMaximum: boolean = maximum === undefined || value <= maximum;
+    // Detect overflowed or nonfinite readings so one-sided bounds still reject them.
+    const inBounds: boolean = Math.abs(value) !== Infinity && inMinimum && inMaximum;
+    if (!inBounds)
       passed = false;
-    if (worst === undefined || !(past <= worst.past))
+    if (worst === undefined || past > worst.past || (Math.abs(value) === Infinity && Math.abs(worst.value) !== Infinity))
       worst = { value, time, past };
   }
   return {

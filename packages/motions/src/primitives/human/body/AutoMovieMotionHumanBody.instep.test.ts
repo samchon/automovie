@@ -86,11 +86,11 @@ describe("instep sockets", () => {
         && nclose(left.z, right.z, 0.005),
     );
     assert.equal(
-      work.filter(({ type, name }) => type === "execute" && name === "human.humanoidSite").length,
+      work.filter(({ type, name }) => type === "execute" && name === "human.footSite").length,
       0,
-      "repeated instep reads reuse cached humanoidSite products",
+      "repeated instep reads reuse cached footSite products",
     );
-    assert.ok(work.some(({ type, name }) => type === "reuse" && name === "human.humanoidSite"));
+    assert.ok(work.some(({ type, name }) => type === "reuse" && name === "human.footSite"));
   });
 
   test("refuses instep sites when foot observations or plantar landmarks are absent", () => {

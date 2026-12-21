@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanFormationMember,
+  IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanOperand,
@@ -146,6 +147,8 @@ export namespace AutoMovieMotionHumanGroup {
     clock: IAutoMovieMotionHumanPhases.ISequence<string, string>;
     operations: readonly IAutoMovieMotionHumanOperand<string>[];
     latency: IAutoMovieMotionHumanPhases.Length;
+    /** Which segments may join the cue gaze; compiler default (`"auto"`) when absent. */
+    recruit?: IAutoMovieMotionHumanGaze.Recruit;
   }
 
   /** Keep the scene's cue target in sight during the declared reaction. */
@@ -171,7 +174,7 @@ export namespace AutoMovieMotionHumanGroup {
             type: "lookAt",
             props: {
               target: AutoMovieMotionHumanFrame.of({ target: props.target }),
-              recruit: props.reaction === "deject" ? "head" : "auto",
+              ...(props.recruit === undefined ? {} : { recruit: props.recruit }),
               track: "live", start: "start", end: "end", fall: 0,
             },
           },

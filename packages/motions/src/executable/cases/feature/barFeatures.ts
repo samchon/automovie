@@ -47,7 +47,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
           location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 51, column: 11 },
-          ...AutoMovieMotionHumanBar.pullUp({ ...(stage[grip] ?? DEFAULT_PULL), bar: BAR, count: 2, grip }),
+          ...AutoMovieMotionHumanBar.pullUp({ ...(stage[grip] ?? DEFAULT_PULL), bar: BAR, count: 2, grip, width }),
         });
       },
       promises: [
@@ -90,7 +90,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangingKneeRaise",
           location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 94, column: 11 },
-          ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...(stage.hanging ?? DEFAULT_HANGING_KNEE), bar: BAR, count: 2 }),
+          ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...(stage.hanging ?? DEFAULT_HANGING_KNEE), bar: BAR, width: 0.6, count: 2 }),
         });
       },
       promises: [
@@ -218,7 +218,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 };
 
 export namespace barFeatures {
-  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip">;
+  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip" | "width">;
   export type GymBar = Extract<AutoMovieArchetypePullUpBar.IParams, { kind: "gym" }>;
 
   export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
@@ -267,6 +267,7 @@ const DEFAULT_PULL: Cycle & Pull = {
 
 const DEFAULT_STAY: barFeatures.HangingEntry = {
   grip: "overhand",
+  width: 0.6,
   mount: { reach: 0.6, lift: 0.6 },
   out: 0.8,
   back: 0.8,

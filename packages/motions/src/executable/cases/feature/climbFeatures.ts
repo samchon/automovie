@@ -48,7 +48,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
   const barProp = () => rim(stage.bar ?? DEFAULT_GYM_BAR);
   const stayEntry = () => stage.stay ?? DEFAULT_STAY;
   const startHang = () => hung(stayEntry());
-  const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip });
+  const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip, width: stayEntry().width });
   return [
     {
       name: "climb-ledge-hang",
@@ -135,7 +135,15 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
         location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 136, column: 9 },
-        ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({ ladder: "ladder", rungs: 3, seconds: 12 }),
+        ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({
+          ladder: "ladder",
+          rungs: 3,
+          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+          lead: "right",
+          facing: 35,
+          grips: "rungs",
+          seconds: 12,
+        }),
       }),
       promises: [
         { type: "order", instants: ["move1", "move2"] },
@@ -193,6 +201,10 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           ladder: "ladder",
           rungs: 3,
           landing: { prop: "deck", point: "top" },
+          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
+          lead: "right",
+          facing: 35,
+          grips: "rungs",
           seconds: 16,
         }),
       }),
@@ -719,6 +731,7 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
 
 const DEFAULT_STAY: barFeatures.HangingEntry = {
   grip: "overhand",
+  width: 0.6,
   mount: { reach: 0.6, lift: 0.6 },
   out: 0.8,
   back: 0.8,

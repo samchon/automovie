@@ -320,6 +320,7 @@ test("the startle covers with free hands and retains a weapon on the same clock"
   // Isolate the hip and arm response with neutral neck flexion.
   const pose: Reaction.IStartle = {
     target: { kind: "point", frame: "world", at: { x: 0, y: 1.6, z: 1 } },
+    rise: 0.2, recover: 0.4,
     lean: 15, shift: 0.08, duck: 0,
     left: {
       effector: { type: "hand", side: "left", surface: "fist" },

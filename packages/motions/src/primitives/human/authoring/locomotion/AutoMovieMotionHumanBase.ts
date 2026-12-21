@@ -355,12 +355,28 @@ export namespace AutoMovieMotionHumanBase {
     return { type: "operation", operation, ...span };
   }
 
+  /** Instants for a two-knee descent and its optional rise. */
+  export interface IKneelBothAt<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanBase.IKneelDownAt<Instant>, "second" | "back"> {
+    readonly second: Instant;
+    readonly back?: Omit<IAutoMovieMotionHumanBase.IKneelBackAt<Instant>, "second"> & {
+      readonly second: Instant;
+    };
+  }
+
+  /** Kneeling transition inputs, with second-knee instants required when both knees descend. */
+  export type IKneelDownProps<Instant extends string> =
+    Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases" | "hands" | "knees" | "times"> &
+    ({ hands?: undefined } | { hands: "thigh"; heldUntil: Instant }) &
+    { posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"] } &
+    (
+      | { knees: "one"; times: IAutoMovieMotionHumanBase.IKneelDownAt<Instant> }
+      | { knees: "both" | "sitBack"; times: IKneelBothAt<Instant> }
+    );
+
   /** Kneel on the named supports and release them only at the rise cues. */
   export function kneelDown<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases" | "hands"> &
-      ({ hands?: undefined } | { hands: "thigh"; heldUntil: Instant }) & {
-      posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
-    },
+    props: IKneelDownProps<Instant>,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
     const { lead, times, on, palm, posture } = props;
     const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
@@ -384,18 +400,17 @@ export namespace AutoMovieMotionHumanBase {
       },
     ];
     if (props.knees !== "one") {
-      if (times.second === undefined || (back !== undefined && back.second === undefined))
-        throw new Error("Both knees need separate contact and release instants.");
+      const bothBack = props.times.back;
       const window = {
-        start: times.second,
-        ...(back?.second === undefined ? {} : { end: back.second }),
+        start: props.times.second,
+        ...(bothBack === undefined ? {} : { end: bothBack.second }),
       };
       contacts.push(
         { effector: { type: "foot", side: trail, point: "toe" }, ...window },
         { effector: { type: "knee", side: trail }, ...window },
       );
-      if (back !== undefined)
-        contacts.push({ effector: { type: "foot", side: trail }, start: back.start });
+      if (bothBack !== undefined)
+        contacts.push({ effector: { type: "foot", side: trail }, start: bothBack.start });
     }
     if (back !== undefined)
       contacts.push({ effector: { type: "foot", side: lead }, start: back.end });
@@ -457,28 +472,34 @@ export namespace AutoMovieMotionHumanBase {
       if (both) phases.push({ name: "frontUp", length: lower });
       phases.push({ name: "stepForward", length: step });
     }
+    const common = {
+      lead: props.knee,
+      hands: "thigh" as const,
+      heldUntil: (props.rise ? "kneeOff" : "end") as KneelingInstant | "start" | "end",
+      posture: props.posture,
+      ...(props.at === undefined ? {} : { on: props.at }),
+    };
+    const operation: IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end"> =
+      props.kind === "one"
+        ? kneelDown<KneelingInstant | "start" | "end">({
+            ...common,
+            knees: "one",
+            times: {
+              start: "stepBack", stepped: "lowering", contact: "kneeContact", settled: "settled",
+              ...(props.rise ? { back: { start: "kneeOff", step: "stepForward", end: "end" } } : {}),
+            },
+          })
+        : kneelDown<KneelingInstant | "start" | "end">({
+            ...common,
+            knees: props.kind,
+            times: {
+              start: "stepBack", stepped: "lowering", contact: "kneeContact", second: "secondKnee", settled: "settled",
+              ...(props.rise ? { back: { second: "kneeOff", start: "frontUp", step: "stepForward", end: "end" } } : {}),
+            },
+          });
     return {
       clock: { phases, ...(manner === undefined ? {} : { manner }) },
-      operation: kneelDown<KneelingInstant | "start" | "end">({
-        knees: props.kind,
-        lead: props.knee,
-        hands: "thigh",
-        heldUntil: props.rise ? "kneeOff" : "end",
-        posture: props.posture,
-        ...(props.at === undefined ? {} : { on: props.at }),
-        times: {
-          start: "stepBack", stepped: "lowering", contact: "kneeContact", settled: "settled",
-          ...(both ? { second: "secondKnee" } : {}),
-          ...(props.rise ? {
-            back: {
-              ...(both ? { second: "kneeOff" } : {}),
-              start: both ? "frontUp" : "kneeOff",
-              step: "stepForward",
-              end: "end",
-            },
-          } : {}),
-        },
-      }),
+      operation,
     };
   }
 
@@ -1100,15 +1121,7 @@ export namespace AutoMovieMotionHumanBase {
   export function climb<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IClimb<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartClimb<Instant> {
-    const { route } = props;
-    if (route.type !== "ladder") return { type: "climb", props };
-    return { type: "climb", props: { ...props, route: {
-      ...route,
-      holds: route.holds ?? { prefix: "rung", rails: ["leftRail", "rightRail"] },
-      lead: route.lead ?? "right",
-      facing: route.facing ?? 35,
-      grips: route.grips ?? "rungs",
-    } } };
+    return { type: "climb", props };
   }
 
   /**

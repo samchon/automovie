@@ -163,6 +163,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
       [Firearm.draw({
         prop: "gun",
         hand: "right",
+        lift: 0.15,
         reach: 0.35,
         gripClosed: 0.12,
         liftOff: 0.25,
@@ -215,7 +216,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
 
   test("draw and holster refuse through IAutoMovieResult when phase durations are omitted", () => {
     for (const [id, play, props] of [
-      ["firearm-draw-no-timing", Firearm.draw({ prop: "gun", hand: "right" }), [pistolProp(false)]],
+      ["firearm-draw-no-timing", Firearm.draw({ prop: "gun", hand: "right", lift: 0.15 }), [pistolProp(false)]],
       ["firearm-holster-no-timing", Firearm.holster({
         prop: "gun",
         hand: "right",

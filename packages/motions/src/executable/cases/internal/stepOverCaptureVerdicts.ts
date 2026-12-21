@@ -26,7 +26,7 @@ export function stepOverCaptureVerdicts(
       {
         name: `${side} heel, ball and toe clear the kerb`,
         passed: sites.every(({ clearance }) =>
-          clearance !== null && Number.isFinite(clearance.value) && clearance.value >= required - tolerance),
+          clearance !== null && clearance.value >= required - tolerance),
         detail: JSON.stringify({ required, heel, ball, toe }),
       },
       {

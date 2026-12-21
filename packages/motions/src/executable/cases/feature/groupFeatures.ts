@@ -75,7 +75,7 @@ const REACTION_CLOCK: AutoMovieMotionHumanGroup.IReaction["clock"] = {
 
 const DEFAULT_REACTIONS: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>> = {
   cheer: { clock: REACTION_CLOCK, operations: [], latency: 0.18 },
-  deject: { clock: REACTION_CLOCK, operations: [], latency: 0.22 },
+  deject: { clock: REACTION_CLOCK, operations: [], latency: 0.22, recruit: "head" },
   startle: { clock: REACTION_CLOCK, operations: [], latency: 0.15 },
   brace: { clock: REACTION_CLOCK, operations: [], latency: 0.2 },
 };

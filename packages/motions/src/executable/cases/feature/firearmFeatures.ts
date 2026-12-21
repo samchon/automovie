@@ -216,6 +216,7 @@ const DRAW_CARRY: IAutoMovieMotionFrameTarget = {
 };
 
 const DRAW_STAGE = {
+  lift: 0.15,
   reach: 0.35,
   gripClosed: 0.12,
   liftOff: 0.25,
