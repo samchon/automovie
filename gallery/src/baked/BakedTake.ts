@@ -45,11 +45,18 @@ export namespace BakedTake {
 
     // Each frame after the first as its difference from the one before.
     const width: number = values.length / Math.max(1, take.track.frames);
-    const set: DataView["setInt16"] =
-      stride === 2 ? view.setInt16.bind(view) : view.setInt32.bind(view);
-    for (let i: number = 0; i < values.length; i++) {
-      const before: number = i >= width ? values[i - width]! : 0;
-      set(start + i * stride, values[i]! - before, true);
+    const total: number = values.length;
+    const firstEnd: number = Math.min(width, total);
+    if (stride === 2) {
+      for (let i: number = 0, off: number = start; i < firstEnd; ++i, off += 2)
+        view.setInt16(off, values[i]!, true);
+      for (let i: number = firstEnd, off: number = start + firstEnd * 2; i < total; ++i, off += 2)
+        view.setInt16(off, values[i]! - values[i - width]!, true);
+    } else {
+      for (let i: number = 0, off: number = start; i < firstEnd; ++i, off += 4)
+        view.setInt32(off, values[i]!, true);
+      for (let i: number = firstEnd, off: number = start + firstEnd * 4; i < total; ++i, off += 4)
+        view.setInt32(off, values[i]! - values[i - width]!, true);
     }
     return bytes;
   }
@@ -78,11 +85,17 @@ export namespace BakedTake {
     const values: SceneTrack.Values =
       stride === 2 ? new Int16Array(count) : new Int32Array(count);
     const width: number = count / Math.max(1, header.track.frames);
-    const get: DataView["getInt16"] =
-      stride === 2 ? view.getInt16.bind(view) : view.getInt32.bind(view);
-    for (let i: number = 0; i < count; i++) {
-      const delta: number = get(start + i * stride, true);
-      values[i] = i >= width ? values[i - width]! + delta : delta;
+    const firstEnd: number = Math.min(width, count);
+    if (stride === 2) {
+      for (let i: number = 0, off: number = start; i < firstEnd; ++i, off += 2)
+        values[i] = view.getInt16(off, true);
+      for (let i: number = firstEnd, off: number = start + firstEnd * 2; i < count; ++i, off += 2)
+        values[i] = values[i - width]! + view.getInt16(off, true);
+    } else {
+      for (let i: number = 0, off: number = start; i < firstEnd; ++i, off += 4)
+        values[i] = view.getInt32(off, true);
+      for (let i: number = firstEnd, off: number = start + firstEnd * 4; i < count; ++i, off += 4)
+        values[i] = values[i - width]! + view.getInt32(off, true);
     }
     return { ...header, track: { ...header.track, values, figures: header.figures } };
   }

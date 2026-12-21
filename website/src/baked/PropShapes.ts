@@ -120,18 +120,17 @@ export namespace PropShapes {
           point.fromBufferAttribute(position, i);
           if (entry === undefined) point.applyMatrix4(node.matrixWorld);
           else point.multiply(node.scale);
-          const key: string = `${point.x.toFixed(3)},${point.y.toFixed(3)},${point.z.toFixed(3)}`;
+          const sx: string = point.x.toFixed(3);
+          const sy: string = point.y.toFixed(3);
+          const sz: string = point.z.toFixed(3);
+          const key: string = `${sx},${sy},${sz}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          points.push(
-            Number(point.x.toFixed(3)),
-            Number(point.y.toFixed(3)),
-            Number(point.z.toFixed(3)),
-          );
+          points.push(Number(sx), Number(sy), Number(sz));
         }
-        const material: THREE.Material = [
-          node.material,
-        ].flat()[0] as THREE.Material;
+        const material: THREE.Material = Array.isArray(node.material)
+          ? node.material[0]!
+          : node.material;
         const colour: THREE.Color | undefined = (
           material as THREE.MeshStandardMaterial
         ).color;

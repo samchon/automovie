@@ -35,6 +35,7 @@ import { PropShapes } from "../src/baked/PropShapes";
 import { bakeCache } from "./bakeCache";
 import { serveBake } from "./bakeTakeProfile";
 import {
+  type BakeResult,
   readBakeCheck,
   readBakeResult,
   writeBakeCheck,
@@ -340,9 +341,13 @@ function reportResults(
   keyed: readonly IKeyed[],
   complete: boolean,
 ): IReport {
-  const report: IReport = { scenes: 0, trials: 0, failures: [] };
+  const report: IReport = { scenes: 0, trials: 0, failures: [], results: new Map() };
   for (const { job, key, check } of keyed) {
-    const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
+    let result: BakeResult | null | undefined = report.results.get(key);
+    if (result === undefined) {
+      result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
+      if (result !== null) report.results.set(key, result);
+    }
     if (result === null) {
       if (complete) throw new Error(`Missing verified result: ${job.id}`);
       continue;
@@ -380,6 +385,9 @@ interface IReport {
 
   /** Failed or missing verdicts for scenes that returned playable takes. */
   failures: string[];
+
+  /** Verified results already read and digest-checked for this report. */
+  results: Map<string, BakeResult>;
 }
 
 /**
@@ -448,8 +456,8 @@ function publish(
       }
     }
     for (const { job, key } of keyed) {
-      const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
-      if (result === null)
+      const result: BakeResult | undefined = report.results.get(key);
+      if (result === undefined)
         throw new Error(`Missing verified result: ${job.id}`);
       if (result.type === "refusal") continue;
       const take: ITake = BakedTake.decode(
