@@ -71,21 +71,53 @@ export function mixEvent(
     const modeGains: Float64Array = new Float64Array(modeCount);
     const modeDecays: Float64Array = new Float64Array(modeCount);
     const modeHzs: Float64Array = new Float64Array(modeCount);
+    const modeStepRe: Float64Array = new Float64Array(modeCount);
+    const modeStepIm: Float64Array = new Float64Array(modeCount);
+    const modeRe: Float64Array = new Float64Array(modeCount);
+    const modeIm: Float64Array = new Float64Array(modeCount);
+    const twoPi: number = 2 * Math.PI;
     for (let m: number = 0; m < modeCount; ++m) {
       const mode = voice.modes[m]!;
       modeGains[m] = mode.gain;
       modeDecays[m] = mode.decaySeconds;
       modeHzs[m] = mode.hz;
+      const decayStep: number = Math.exp(-1 / (sampleRate * mode.decaySeconds));
+      const omega: number = (twoPi * mode.hz) / sampleRate;
+      modeStepRe[m] = decayStep * Math.cos(omega);
+      modeStepIm[m] = decayStep * Math.sin(omega);
     }
+    const burstStep: number = Math.exp(-1 / (sampleRate * burstSeconds));
+    let burstEnv: number = 1;
+    // Periodically resync damped complex phasors every 1024 samples so binary64
+    // recurrence error stays ~1e-13 (six orders of magnitude below Float32 ULP).
     for (let index: number = 0; index < count; ++index) {
-      const t: number = index / sampleRate;
-      const noise: number = seededNoise(stream, index);
-      let base: number = noise * noiseShare * Math.exp(-t / burstSeconds);
-      for (let m: number = 0; m < modeCount; ++m)
-        base +=
-          modeGains[m]! *
-          Math.exp(-t / modeDecays[m]!) *
-          Math.sin(2 * Math.PI * modeHzs[m]! * t);
+      if ((index & 1023) === 0) {
+        const t: number = index / sampleRate;
+        burstEnv = Math.exp(-t / burstSeconds);
+        for (let m: number = 0; m < modeCount; ++m) {
+          const env: number = modeGains[m]! * Math.exp(-t / modeDecays[m]!);
+          if (env === 0) {
+            modeRe[m] = 0;
+            modeIm[m] = 0;
+          } else {
+            const phase: number = twoPi * modeHzs[m]! * t;
+            modeRe[m] = env * Math.cos(phase);
+            modeIm[m] = env * Math.sin(phase);
+          }
+        }
+      }
+      let base: number =
+        burstEnv > 0 ? seededNoise(stream, index) * noiseShare * burstEnv : 0;
+      for (let m: number = 0; m < modeCount; ++m) {
+        const re: number = modeRe[m]!;
+        const im: number = modeIm[m]!;
+        base += im;
+        const sr: number = modeStepRe[m]!;
+        const si: number = modeStepIm[m]!;
+        modeRe[m] = re * sr - im * si;
+        modeIm[m] = re * si + im * sr;
+      }
+      burstEnv *= burstStep;
       const impulse: number = index === 0 ? 1 : 0;
       const dry: number = level * (base * 0.28 + impulse * 0.5);
       filtered += spectralGain * (dry - filtered);
@@ -99,13 +131,16 @@ export function mixEvent(
     return;
   }
   const denom: number = Math.max(1, length - 1);
+  const decayStep: number = Math.exp(-5 / denom);
+  let envelope: number = 1;
   for (let index: number = 0; index < count; ++index) {
     const t: number = index / sampleRate;
-    const noise: number = seededNoise(stream, index);
     const normalized: number = index / denom;
+    if ((index & 1023) === 0) envelope = Math.exp(-5 * normalized);
+    const noise: number = seededNoise(stream, index);
     const base: number =
-      soundEventTone(event.kind, t, normalized, noise) *
-      Math.exp(-5 * normalized);
+      soundEventTone(event.kind, t, normalized, noise) * envelope;
+    envelope *= decayStep;
     const impulse: number = index === 0 ? 1 : 0;
     const dry: number = level * (base * 0.28 + impulse * 0.5);
     filtered += spectralGain * (dry - filtered);
