@@ -240,10 +240,13 @@ export function prepareProjectileDragFlight(
           velocity: { x: v * ux, y: v * uy, z: v * uz },
         };
       };
-      const step: number = Math.min(
+      // Choose an exact dyadic binary64 step <= min(defaultStep, 0.25 * tau) so
+      // every grid boundary k * step is representable without rounding drift.
+      const rawStep: number = Math.min(
         integrateMotionTrajectoryStepImplementation(),
         Math.max(1e-4, 0.25 * tau),
       );
+      const step: number = Math.pow(2, Math.floor(Math.log2(rawStep)));
       const makeAnalyticFlight = (horizon?: number): IAutoMovieProjectileFlight => {
         const readTime = (t: number): number => {
           const time: number = flightProjectileDragFlightTime(t);
@@ -256,11 +259,11 @@ export function prepareProjectileDragFlight(
           fastest,
           interval(t: number): IAutoMovieProjectileDragInterval {
             const time: number = readTime(t);
-            const idx: number = Math.floor(time / step);
+            let idx: number = Math.floor(time / step);
             let a: number = idx * step;
             let b: number = (idx + 1) * step;
-            if (time < a) { a -= step; b -= step; }
-            else if (time >= b) { a += step; b += step; }
+            while (time < a) { idx -= 1; a = idx * step; b = (idx + 1) * step; }
+            while (time >= b) { idx += 1; a = idx * step; b = (idx + 1) * step; }
             return { start: a, end: b, startState: stateAt(a), endState: stateAt(b) };
           },
           at(t: number): IAutoMovieProjectileState {
