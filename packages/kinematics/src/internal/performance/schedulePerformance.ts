@@ -224,8 +224,10 @@ export function schedulePerformance(
         visit(length.otherwise, [...path, "otherwise"]);
       }
     }
-    for (const [i, phase] of input.sequence.phases.entries())
-      if (phase.length && typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
+    for (let i = 0; i < input.sequence.phases.length; ++i) {
+      const length = input.sequence.phases[i]!.length;
+      if (length && typeof length !== "number") visit(length, ["phases", i, "length"]);
+    }
     if (cycle) return cycle;
     const proficiency = ranged && !input.defender && activePerformer
       ? selection?.performers.find(({ id }) => id === activePerformer)?.profile?.proficiency : undefined;
@@ -241,7 +243,7 @@ export function schedulePerformance(
       if (ordered) {
         let end = rows.length;
         while (first < end) {
-          const mid = Math.floor((first + end) / 2);
+          const mid = (first + end) >>> 1;
           if (rows[mid]!.filmSecond < input.start) first = mid + 1;
           else end = mid;
         }
@@ -438,9 +440,14 @@ export function schedulePerformance(
     done.set(call, rows);
     return rows;
   }
-  const actions: Reader.IAction[] = calls.flatMap((call) => place(call));
+  const actions: Reader.IAction[] = [];
+  for (let i = 0; i < calls.length; ++i) {
+    const rows = place(calls[i]!);
+    for (let j = 0; j < rows.length; ++j) actions.push(rows[j]!);
+  }
   if (humans.length) {
-    const order = new Map(actions.map(({ occurrence }, i) => [occurrence, i]));
+    const order = new Map<Reader.IAction["occurrence"], number>();
+    for (let i = 0; i < actions.length; ++i) order.set(actions[i]!.occurrence, i);
     humans.sort((a, b) => order.get(a.row.occurrence)! - order.get(b.row.occurrence)!);
   }
   const delivered = deliverCues(cues, humans, performers, errors);
@@ -458,10 +465,20 @@ export function schedulePerformance(
       if (!writer || writer.stop < item.stop) writers.set(id, item);
     }
   }
-  const end: number = actions.reduce((maximum, row) => Math.max(maximum, row.interval.end), 0);
-  const events: Reader.IEvent[] = actions.flatMap((row) => row.events)
-    .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
-    .sort((a, b) => a.filmSecond - b.filmSecond);
+  let end = 0;
+  for (let i = 0; i < actions.length; ++i) {
+    const rowEnd = actions[i]!.interval.end;
+    if (rowEnd > end) end = rowEnd;
+  }
+  const events: Reader.IEvent[] = [];
+  for (let i = 0; i < actions.length; ++i) {
+    const rowEvents = actions[i]!.events;
+    for (let j = 0; j < rowEvents.length; ++j) {
+      const event = rowEvents[j]!;
+      if (event.filmSecond >= 0 && event.filmSecond < end) events.push(event);
+    }
+  }
+  events.sort((a, b) => a.filmSecond - b.filmSecond);
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues: delivered, events, interactions: [],
     humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };

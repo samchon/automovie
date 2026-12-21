@@ -29,8 +29,9 @@ function bindMaterial(domain: IReplayInput["domain"], history: Soft.IHistory, we
     const next = history.frames[step + 1];
     if (wearer && next && seconds > step * dt) {
       const fraction = (seconds - step * dt) / dt;
+      const oneMinus = 1 - fraction;
       for (let i = 0; i < positions.length; ++i)
-        positions[i] = positions[i]! * (1 - fraction) + next[i]! * fraction;
+        positions[i] = positions[i]! * oneMinus + next[i]! * fraction;
     }
     return draw({ step, positions });
   }
@@ -48,12 +49,14 @@ export function prepareMaterials(
   const errors: Finding[] = [];
   const materials = new Map<string, ReturnType<typeof bindMaterial>>();
   const inputs = new Map<string, IReplayInput>();
-  for (const [i, prop] of props.entries()) {
+  const performerSet = new Set(performers);
+  for (let i = 0; i < props.length; ++i) {
+    const prop = props[i]!;
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
     const soft = structuredClone(prop.soft) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
     const wearer = soft.type === "clothFollow" ? soft.wearer : undefined;
-    if (wearer !== undefined && !performers.includes(wearer)) {
+    if (wearer !== undefined && !performerSet.has(wearer)) {
       errors.push(...motionFailure("motion.soft", "service", prop.id, "a resolved cloth or lattice and wearer",
         "This material requires an unavailable rest mesh or attachment.", path).errors);
       continue;
@@ -101,7 +104,7 @@ export function prepareMaterials(
   const value = preparePerformanceReader(base, base.interval, (instant) => {
     const result = base.read(instant);
     if (!result.success) return result;
-    const effects: Reader.IEffect[] = [...result.value.effects];
+    const effects: Reader.IEffect[] = result.value.effects.slice();
     for (const [subject, material] of materials)
       effects.push({ type: "cloth", subject, surface: material.surface(instant.filmSecond) });
     return { success: true, value: { ...result.value, effects } };
@@ -121,7 +124,7 @@ export function prepareMaterials(
   };
   value.softLoad = (prop, performer, side, instant) => {
     const domain = active(prop, instant);
-    return domain && performers.includes(performer)
+    return domain && performerSet.has(performer)
       ? { success: true, value: domain.load(performer, side, instant.filmSecond) }
       : base.softLoad(prop, performer, side, instant);
   };
