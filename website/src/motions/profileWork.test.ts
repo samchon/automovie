@@ -34,25 +34,25 @@ function row(result: IProfileResult, operation: string): IProfileWorkCount {
 
 test("compiler execution observer counts execute, reuse, verify, evict and service bypasses without false repeats", (): void => {
   const work: Work = createProfileWork(() => {});
+  const location = { file: "website/src/motions/profileWork.test.ts", line: 34, column: 5 };
+  const declaration = AutoMovieArchetypeBox.create({
+    location,
+    id: "study-box",
+    width: 0.43,
+    height: 0.33,
+    depth: 0.36,
+    mass: 0.65,
+  });
+
+  // 1. Successful key repeated: each reused operation executes once before reuse.
   work.start("compiler:box-reuse");
   const compiler = new AutoMovieCompiler({ observe: work.observe });
   try {
-    const location = { file: "website/src/motions/profileWork.test.ts", line: 34, column: 5 };
-    const declaration = AutoMovieArchetypeBox.create({
-      location,
-      id: "study-box",
-      width: 0.43,
-      height: 0.33,
-      depth: 0.36,
-      mass: 0.65,
-    });
     assert.equal(compiler.replace([declaration]).success, true);
     const first = compiler.model.product("study-box", { type: "solids" });
     assert.equal(first.success, true);
     const second = compiler.model.product("study-box", { type: "solids" });
     assert.equal(second.success, true);
-    const missing = compiler.model.product("missing-box", { type: "solids" });
-    assert.equal(missing.success, false);
   } finally {
     compiler.close();
   }
@@ -63,8 +63,64 @@ test("compiler execution observer counts execute, reuse, verify, evict and servi
   assert.ok(reused.length > 0, "repeated model product read recorded deterministic reuse hits");
   for (const entry of reused) {
     assert.equal(entry.unique, 1, `operation ${entry.operation} executed once before reuse`);
-    assert.ok(entry.calls >= entry.unique + entry.hits);
+    assert.equal(entry.calls, entry.unique + entry.hits + entry.unclassified);
+    assert.equal(evaluatedAgain(entry), 0);
   }
+  const studyProduct: IProfileWorkCount = row(initial, "model.product");
+  assert.equal(studyProduct.unique, 1);
+  assert.equal(studyProduct.hits, 1);
+  assert.equal(studyProduct.calls, 2);
+  const studyBind: IProfileWorkCount = row(initial, "model.bind");
+  assert.equal(studyBind.unique, 1);
+  assert.equal(studyBind.hits, 0);
+  assert.equal(studyBind.calls, 1);
+
+  // 2. Missing key repeated: refusal executes once and is reused on repeat.
+  work.start("compiler:box-missing-reuse");
+  const missingCompiler = new AutoMovieCompiler({ observe: work.observe });
+  try {
+    assert.equal(missingCompiler.replace([declaration]).success, true);
+    const missingFirst = missingCompiler.model.product("missing-box", { type: "solids" });
+    assert.equal(missingFirst.success, false);
+    const missingSecond = missingCompiler.model.product("missing-box", { type: "solids" });
+    assert.equal(missingSecond.success, false);
+  } finally {
+    missingCompiler.close();
+  }
+  const missingResult: IProfileResult = finish(work);
+  const missingProduct: IProfileWorkCount = row(missingResult, "model.product");
+  assert.equal(missingProduct.unique, 1);
+  assert.equal(missingProduct.hits, 1);
+  assert.equal(missingProduct.calls, 2);
+  assert.equal(evaluatedAgain(missingProduct), 0);
+  const missingBind: IProfileWorkCount = row(missingResult, "model.bind");
+  assert.equal(missingBind.unique, 1);
+  assert.equal(missingBind.hits, 0);
+  assert.equal(missingBind.calls, 1);
+
+  // 3. Combined distinct keys in one operation bucket count 1 execute and 1 hit per distinct key.
+  work.start("compiler:box-distinct-keys");
+  const combinedCompiler = new AutoMovieCompiler({ observe: work.observe });
+  try {
+    assert.equal(combinedCompiler.replace([declaration]).success, true);
+    assert.equal(combinedCompiler.model.product("study-box", { type: "solids" }).success, true);
+    assert.equal(combinedCompiler.model.product("study-box", { type: "solids" }).success, true);
+    assert.equal(combinedCompiler.model.product("missing-box", { type: "solids" }).success, false);
+    assert.equal(combinedCompiler.model.product("missing-box", { type: "solids" }).success, false);
+  } finally {
+    combinedCompiler.close();
+  }
+  const combinedResult: IProfileResult = finish(work);
+  const combinedProduct: IProfileWorkCount = row(combinedResult, "model.product");
+  assert.equal(combinedProduct.unique, 2);
+  assert.equal(combinedProduct.hits, 2);
+  assert.equal(combinedProduct.calls, 4);
+  assert.equal(evaluatedAgain(combinedProduct), 0);
+  const combinedBind: IProfileWorkCount = row(combinedResult, "model.bind");
+  assert.equal(combinedBind.unique, 2);
+  assert.equal(combinedBind.hits, 0);
+  assert.equal(combinedBind.calls, 2);
+  assert.equal(evaluatedAgain(combinedBind), 0);
 
   work.start("compiler:verify-evict-service");
   const operation: string = reused[0]!.operation;
