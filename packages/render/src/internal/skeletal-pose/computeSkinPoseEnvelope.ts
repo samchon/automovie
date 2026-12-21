@@ -24,44 +24,56 @@ export function computeSkinPoseEnvelope(
   if (used.length === 0) return false;
   const workspace = pose.envelopeWorkspace;
 
-  if (
-    pose.restPosition?.attribute !== position ||
-    pose.restPosition.version !== version
-  ) {
-    const packed: THREE.TypedArray | null = readPackedSkinAttribute(
-      position,
-      3,
-    );
-    const count: number = position.count;
-    if (packed !== null) {
-      const restSphere: AutoMovieGeometrySkinning.ISkinRestSphere =
-        AutoMovieGeometrySkinning.prepareRestSphere(packed, count);
-      pose.rest.center.set(
-        restSphere.center.x,
-        restSphere.center.y,
-        restSphere.center.z,
+  function ensureRestSphere(): AutoMovieGeometrySkinning.ISkinRestSphere {
+    if (
+      pose.restPosition?.attribute !== position ||
+      pose.restPosition.version !== version
+    ) {
+      const packed: THREE.TypedArray | null = readPackedSkinAttribute(
+        position,
+        3,
       );
-      pose.rest.radius = restSphere.radius;
-    } else {
-      workspace.box.makeEmpty();
-      for (let v: number = 0; v < count; ++v)
-        workspace.box.expandByPoint(
-          workspace.point.fromBufferAttribute(position, v),
+      const count: number = position.count;
+      if (packed !== null) {
+        const restSphere: AutoMovieGeometrySkinning.ISkinRestSphere =
+          AutoMovieGeometrySkinning.prepareRestSphere(packed, count);
+        pose.rest.center.set(
+          restSphere.center.x,
+          restSphere.center.y,
+          restSphere.center.z,
         );
-      workspace.box.getCenter(pose.rest.center);
-      let farthest: number = 0;
-      for (let v: number = 0; v < count; ++v)
-        farthest = Math.max(
-          farthest,
-          pose.rest.center.distanceToSquared(
+        pose.rest.radius = restSphere.radius;
+      } else {
+        workspace.box.makeEmpty();
+        for (let v: number = 0; v < count; ++v)
+          workspace.box.expandByPoint(
             workspace.point.fromBufferAttribute(position, v),
-          ),
-        );
-      pose.rest.radius = Math.sqrt(farthest);
+          );
+        workspace.box.getCenter(pose.rest.center);
+        let farthest: number = 0;
+        for (let v: number = 0; v < count; ++v)
+          farthest = Math.max(
+            farthest,
+            pose.rest.center.distanceToSquared(
+              workspace.point.fromBufferAttribute(position, v),
+            ),
+          );
+        pose.rest.radius = Math.sqrt(farthest);
+      }
+      pose.restPosition = { attribute: position, version };
     }
-    pose.restPosition = { attribute: position, version };
+    return {
+      center: {
+        x: pose.rest.center.x,
+        y: pose.rest.center.y,
+        z: pose.rest.center.z,
+      },
+      radius: pose.rest.radius,
+    };
   }
 
+  // Evaluate restSphere lazily so refused opposing dual-quaternion poses skip
+  // scanning rest vertices altogether.
   const envelope: AutoMovieGeometrySkinning.ISkinEnvelopeResult | null =
     AutoMovieGeometrySkinning.computePoseEnvelope(
       {
@@ -69,13 +81,8 @@ export function computeSkinPoseEnvelope(
         palette: pose.palette,
         paletteMethod: pose.paletteMethod ?? "linear",
         stretch: pose.stretch,
-        restSphere: {
-          center: {
-            x: pose.rest.center.x,
-            y: pose.rest.center.y,
-            z: pose.rest.center.z,
-          },
-          radius: pose.rest.radius,
+        get restSphere(): AutoMovieGeometrySkinning.ISkinRestSphere {
+          return ensureRestSphere();
         },
         morphMargin,
         jointStride: SKIN_JOINT_STRIDE,
