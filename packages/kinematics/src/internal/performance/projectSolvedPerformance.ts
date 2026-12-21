@@ -490,7 +490,7 @@ export function projectSolvedPerformance(
         });
       }
       return { success: true, value: { ...sample.value, performers: actors, shapes } };
-    }, solved.reader, solved.retained, undefined, rigs.size ? rigs : undefined, keepOrder ? selectedSet : undefined);
+    }, solved.reader, undefined, undefined, rigs.size ? rigs : undefined, keepOrder ? selectedSet : undefined);
 
     if (!solved.hasGroups && !solved.hasDomains) {
       if (extraShapesById.size > 0) {

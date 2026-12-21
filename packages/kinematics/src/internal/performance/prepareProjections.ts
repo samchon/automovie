@@ -235,7 +235,10 @@ export function prepareProjections(
       if (!admitted(instant)) return refuse(performer, "aim", "instant", String(instant.filmSecond));
       if (selected && !selected.has(performer)) return refuse(performer, "aim", "performer", performer);
       const retained = previous(instant);
-      if (retained) return retained.aim(performer, target, instant);
+      if (retained) {
+        const result = retained.aim(performer, target, instant);
+        if (result.success || join !== undefined) return result;
+      }
       const sample = read(instant);
       if (!sample.success) return projectionFailure(sample, performer, "aim", instant);
       const actor = sample.value.performers.find((row) => row.id === performer);

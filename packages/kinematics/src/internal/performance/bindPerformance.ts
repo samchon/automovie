@@ -41,7 +41,7 @@ import { prepareSubject } from "./prepareSubject";
 import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
-import type { IRetainedProps } from "./retainedProps";
+import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
 
 export function bindPerformance(
@@ -463,7 +463,8 @@ export namespace bindPerformance {
     return {
       success: true,
       value: {
-        snapshot: fitted, reader: resultReader.value, plans, rigs, retained, subjects: subjectsMap,
+        snapshot: fitted, reader: resultReader.value, plans, rigs,
+        retained: retainedPropsOf(resultReader.value) ?? retained, subjects: subjectsMap,
         notes: notesCollected, errors: [], travelErrors: [], end: timing.interval.end,
         hasDomains: false, hasGroups: false, hasPassages: false, pendingCount: pending.size,
       },
@@ -505,7 +506,8 @@ export namespace bindPerformance {
   return {
     success: true,
     value: {
-      snapshot: fitted, reader, plans, rigs, retained, subjects: subjectsMap,
+      snapshot: fitted, reader, plans, rigs,
+      retained: retainedPropsOf(reader) ?? retained, subjects: subjectsMap,
       notes: notesCollected, errors, travelErrors, end,
       hasDomains: domains, hasGroups: !!groups, hasPassages: !!passages.length, pendingCount: pending.size,
     },
