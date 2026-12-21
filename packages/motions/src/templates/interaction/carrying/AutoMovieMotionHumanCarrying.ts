@@ -69,12 +69,17 @@ export namespace AutoMovieMotionHumanCarrying {
   /** Transfer the load to the named surface before withdrawing both hands. */
   export function setDownTwoHand(props: ITabletop & {
     on: IAutoMovieMotionFrameTarget;
+    /** Distance above the support for the final approach, in metres. */
+    setback: number;
+    /** Distance both hands withdraw after release, in metres. */
+    retreat: number;
   }): IPlay {
     return play("setDownTwoHand", props, [
       {
         type: "custodyPlace",
         props: {
           prop: props.prop, side: "right", target: { type: "rest", on: props.on },
+          setback: props.setback, retreat: props.retreat,
           start: "start", time: "arrive", end: "end",
           support: { side: "left", site: props.leftSite, freedom: { type: "fixed" }, end: "arrive" },
         },

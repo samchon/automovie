@@ -173,6 +173,8 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
               leftSite: "left",
               rightSite: "right",
               on,
+              setback: 0.03,
+              retreat: 0.06,
               seconds: 1,
               hold,
             }),
