@@ -506,7 +506,7 @@ export function prepareReach(
     (back === end || release === end) && start < prepared[0]!.start && release <= end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free || aimedHeld || keyed || returning ? { arrival: away, release, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
+    freeArm: free || aimedHeld || keyed || returning ? { arrival: away, release, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
       digits: thumbBones,
       stages: keyed ? prepared : undefined,
       base: (instant) => returning && (instant.filmSecond === start || instant.filmSecond === end)
