@@ -491,6 +491,72 @@ test("a toast opposes the measured lips while both glasses stay upright", () => 
   assert.equal(preparePair().success, false);
 });
 
+test("a held round-rim toast keeps upright carry yaw without flipping when the wrist sits on the lip side", () => {
+  const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
+  const meeting = { kind: "toast", roles, at: { type: "world", transform: origin } } as const;
+  const glasses: IRetainedProps = { declarations: [], sites: new Map() };
+  const held: Reader.ICustody[] = [];
+  const sites = new Map<string, Map<string, Frame>>();
+  const glassRig: IRig = { ...body, sites: new Map([["gripRight", { bone: "rightHand", frame: origin }]]) };
+  const cast: Rigs = new Map([["a", glassRig], ["b", glassRig]]);
+  // Simulate a vessel held with wrist on the +Z lip side (rotated 180 deg around Y from facing).
+  const flippedGrip: Frame = { position: { x: 0, y: 0, z: 0.02 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const actions = roles.map(({ name, subject }) => {
+    const prop = "wine-" + subject;
+    sites.set(prop, new Map([["rim", { position: { x: 0, y: 0.1, z: 0.03 }, rotation }]]));
+    held.push({ carrier: subject, prop, interval: { start: 0, end: 4 }, moving: false,
+      site: "gripRight", bone: "rightHand", frame: flippedGrip });
+    return action(subject, { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: { type: "held", prop, site: "rim" }, align: "frame",
+          target: { type: "meeting", role: name, meeting } } }],
+    } });
+  });
+  const base = (id: string) => actor(id, { position: { ...zero, x: id === "a" ? -0.5 : 0.5 }, rotation });
+  const pair = prepareGoals(snapshot(...actions), { ...glasses, sites }, cast,
+    [base("a"), base("b")], base, held);
+  assert.ok(pair.success);
+  for (const arm of pair.value.arms) {
+    const goal = read(arm, 1);
+    const sign = arm.performer === "a" ? 1 : -1;
+    // Wrist stays on the holder's own side (no 180-deg flip) and the opposite rim meets the origin.
+    assert.ok(vclose(goal.point, { x: -sign * 0.05, y: -0.1, z: 0 }, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, normal), normal, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), { ...zero, x: sign }, precision));
+  }
+});
+
+test("mimed toast, toastOfFour local role, and fistBump oppose fist knuckles with natural palm axes", () => {
+  const fistRig: IRig = { ...body, sites: new Map([
+    ["fistRight", { bone: "rightHand", frame: { position: { x: 0, y: 0.04, z: 0 }, rotation } }],
+  ]) };
+  const cast: Rigs = new Map([["a", fistRig], ["b", fistRig]]);
+  const base = (id: string) => actor(id, { position: { ...zero, x: id === "a" ? -0.5 : 0.5 }, rotation });
+  for (const [kind, roleNames] of [["toast", ["first", "second"]], ["toast", ["outer", "local"]], ["fistBump", ["first", "second"]]] as const) {
+    const roles = [
+      { name: roleNames[0], subject: "a", side: "right" as const },
+      { name: roleNames[1], subject: "b", side: "right" as const },
+    ];
+    const meeting = { kind, roles, at: { type: "world" as const, transform: origin } };
+    const actions = roles.map(({ name, subject }) => action(subject, { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: { type: "hand", side: "right", surface: "fist" }, align: "frame",
+          target: { type: "meeting", role: name, meeting } } }],
+    } }));
+    const res = prepareGoals(snapshot(...actions), props, cast, [base("a"), base("b")], base);
+    assert.ok(res.success, `${kind} (${roleNames.join("/")}) should succeed`);
+    for (const arm of res.value.arms) {
+      const goal = read(arm, 1);
+      const sign = arm.performer === "a" ? 1 : -1;
+      assert.ok(vclose(goal.point, { x: -sign * 0.04, y: 0, z: 0 }, precision));
+      assert.ok(vclose(Q.rotateVector(goal.rotation!, normal), { x: sign, y: 0, z: 0 }, precision));
+      const palmDir = Q.rotateVector(goal.rotation!, forward);
+      if (kind === "fistBump") assert.ok(vclose(palmDir, { x: 0, y: -1, z: 0 }, precision));
+      else assert.ok(Math.abs(palmDir.y) < precision && Math.abs(palmDir.z) > 1 - precision);
+    }
+  }
+});
+
 test("repeated high fives read the first role's root and selected measure at each meeting", () => {
   const at: Target = { type: "proportional", of: { type: "root" }, y: { shares: { eyeHeight: 1 } } };
   const a = five("a", at);

@@ -39,9 +39,11 @@ export function prepareMeetings(
       // contact and the responder has no arm goal to pair with it.
       const offer = meeting.kind === "handshake" && !stage.touch && role === meeting.roles[0]?.name;
       const rim = meeting.kind === "toast" && effector.type === "held" && effector.site !== undefined;
-      if ((!rim && meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
+      const fist = (meeting.kind === "fistBump" || (meeting.kind === "toast" && effector.type === "hand")) &&
+        effector.type === "hand" && effector.surface === "fist";
+      if ((!rim && !fist && meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
           (!meeting.at && meeting.kind !== "lowFive") || (stage.goal.track === "live" && meeting.at?.type !== "world"))
-        return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five, handshake or pair of held rims",
+        return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five, handshake, fist bump or pair of rims",
           "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
       if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject ||
@@ -50,11 +52,12 @@ export function prepareMeetings(
           "The meeting does not identify two participants.", [row.action, role]);
       const actor = first.name === role ? first : second;
       // A group toast has an outer role for each guest and two local
-      // roles per pair. The named performer still owns exactly one rim.
+      // roles per pair. The named performer still owns exactly one rim or fist.
       const local = row.role === null || row.role === role ||
-        (rim && !meeting.roles.some((item) => item.name === row.role));
+        (meeting.kind === "toast" && !meeting.roles.some((item) => item.name === row.role));
       if (actor.subject !== row.performer || !local ||
-          actor.side !== part.props.side || (!rim && (effector.type !== "hand" || effector.side !== actor.side ||
+          actor.side !== part.props.side || (fist && effector.side !== actor.side) ||
+          (!rim && !fist && (effector.type !== "hand" || effector.side !== actor.side ||
           (effector.surface ?? "palm") !== "palm")) || align === "contact" || offset || (!offer && !stage.touch))
         return motionFailure("motion.meeting", "conflict", role, "the named palm on its own role frame",
           "The role, performer, hand or contact alignment differs.", [row.action, role]);
@@ -124,21 +127,63 @@ export function prepareMeetings(
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
-      if (rim) {
-        // Drinkware registers its lip on +Z. Keep both glasses upright
-        // about the placed up axis and point the two lips at each other.
+      if (rim || fist) {
+        // Keep both glasses or fists upright about the placed up axis and
+        // oppose them along the horizontal line between the two holders.
+        const up = { x: 0, y: 1, z: 0 };
+        const vertical = Q.rotateVector(rotation, up);
         let facing = turns.get(key);
+        const from = context.base(first.subject, { filmSecond: start })?.root;
+        const to = context.base(second.subject, { filmSecond: start })?.root;
+        const line = from && to && V.subtract(to.position, from.position);
+        if (!line || !(V.length(V.cross(vertical, line)) > 0))
+          return motionFailure("motion.meeting", "reference", role, "two separated participants",
+            "The pair has no horizontal line of approach.", [row.action, role]);
+        if (fist) {
+          const dir = actor === first ? line : V.scale(line, -1);
+          // fist sockets register +Y on the knuckles and +Z on the palm side.
+          // Mimed toasts keep the palm inward (thumb up); fist bumps keep the
+          // palm down.
+          const palmAxis = meeting.kind === "toast"
+            ? V.scale(V.cross(vertical, dir), actor.side === "right" ? 1 : -1)
+            : V.scale(vertical, -1);
+          at.set(target, {
+            position: frame.position,
+            rotation: Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dir, palmAxis, 0),
+          });
+          continue;
+        }
         if (!facing) {
-          const from = context.base(first.subject, { filmSecond: start })?.root;
-          const to = context.base(second.subject, { filmSecond: start })?.root;
-          const line = from && to && V.subtract(to.position, from.position);
-          const up = { x: 0, y: 1, z: 0 };
-          const vertical = Q.rotateVector(rotation, up);
-          if (!line || !(V.length(V.cross(vertical, line)) > 0))
-            return motionFailure("motion.meeting", "reference", role, "two separated glass holders",
-              "The pair has no horizontal line of approach.", [row.action, role]);
           facing = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, vertical, line, 0);
           turns.set(key, facing);
+        }
+        if (effector.type === "held" && effector.site !== undefined) {
+          const socket = actor.side === "left" ? "gripLeft" : "gripRight";
+          const hold = (context.custody ?? []).find((c) => c.prop === effector.prop &&
+            c.carrier === actor.subject && c.site === socket && !c.moving &&
+            c.interval.start <= start && c.interval.end >= end);
+          const grip = hold && context.rigs.get(actor.subject)?.sites.get(socket);
+          const lipLocal = context.props.sites.get(effector.prop)?.get(effector.site);
+          if (hold && grip && lipLocal) {
+            const wristToProp = Rigid.prepareCompose(grip.frame)(hold.frame);
+            const wristInProp = Rigid.prepareLocalPoint(wristToProp)({ x: 0, y: 0, z: 0 });
+            const lipRadius = Math.hypot(lipLocal.position.x, lipLocal.position.z);
+            if (lipRadius > 0 && wristInProp.x * lipLocal.position.x + wristInProp.z * lipLocal.position.z > 0) {
+              // The holder grips the vessel on its registered lip side (e.g.
+              // after a round-handle pickup turn). Keep the hand on its own
+              // side and touch the opposite point of the circular rim at frame.
+              const dir = V.normalize(V.addScaled(line, vertical, -V.dot(line, vertical)));
+              const toward = actor === first ? dir : V.scale(dir, -1);
+              const propRotation = actor === first ? Q.multiply(facing, { x: 0, y: 1, z: 0, w: 0 }) : facing;
+              const propCenter = V.addScaled(
+                V.addScaled(frame.position, vertical, -lipLocal.position.y),
+                toward,
+                -lipRadius,
+              );
+              at.set(target, Rigid.prepareCompose({ position: propCenter, rotation: propRotation })(lipLocal));
+              continue;
+            }
+          }
         }
         at.set(target, { position: frame.position, rotation: actor === first ? facing :
           Q.multiply(facing, { x: 0, y: 1, z: 0, w: 0 }) });
