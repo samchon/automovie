@@ -373,6 +373,24 @@ export function prepareStanceFit(
         if (accepted) break;
       }
     }
+    if (atKey && !entered && !valid(result) && Number.isFinite(result.miss + result.outside)) {
+      // A clinical reporting increment is coarser than a numerical
+      // convergence test. Finish the primary task from the best seed
+      // using Ceres 70d6efc7c756 solver.h:317-319 and
+      // trust_region_minimizer.cc:725-742. Bound the Euclidean step
+      // via its largest coordinate. Leave admission unchanged.
+      const relative = 1e-8;
+      const step = relative * (Math.hypot(...x) + relative) / Math.sqrt(x.length);
+      const solve = x.length === count ? descend : pivot;
+      const retry = solve({ start: x, read: (v) => ({
+        primary: read(v, result.outside > 0).primary, secondary: [],
+      }), convergenceStep: () => step, tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
+      const corrected = read(retry.values);
+      if (valid(corrected) || Math.hypot(...corrected.primary) < Math.hypot(...result.primary)) {
+        x = retry.values;
+        result = corrected;
+      }
+    }
     while (clearance && valid(result)) {
       const violated = clearance.inspect(result.root, result.bones);
       if (violated === undefined) return { ...result, where: "crossing geometry", x, heading, accepted: false };
