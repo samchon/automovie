@@ -76,7 +76,10 @@ export function prepareGltfBatch(
   const collect: (() => void)[] = [];
   const { clips, scenes } = catalog;
   if (
-    segments.some((segment: IAutoMovieExportSource.ISegment): boolean => typeof segment.binding?.clip === "string")
+    segments.some(
+      (segment: IAutoMovieExportSource.ISegment): boolean =>
+        segment.binding?.clip !== null && segment.binding?.clip !== undefined,
+    )
   )
     indexExportRecords(generation.clips,
       (clip: IAutoMovieExportSource.IClip): string => clip.id, "source.clips", errors, clips);
