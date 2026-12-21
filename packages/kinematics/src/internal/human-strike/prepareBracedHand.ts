@@ -46,18 +46,14 @@ export function prepareBracedHand(
   const turnFor = Joint.prepareJointToQuaternionOnBasis(elbowAxes, Rest[lower]);
   const palm = Q.multiply(wrist.rest.rotation, brace);
   const hand = V.add(wrist.rest.translation, Q.rotateVector(palm, point));
-  const makeChain = (twistAngle: number) => {
-    const turn = turnFor({ flexion: 0, abduction: 0, twist: twistAngle });
-    const forearm = Q.multiply(elbow.rest.rotation, turn);
-    const rotation = Q.multiply(forearm, palm);
-    const ik = prepareLimbIK(elbow.rest.translation, Q.rotateVector(forearm, hand), {
-      axis: elbowAxis, branch: 1, minimum: -Math.PI, maximum: Math.PI,
-    });
-    return ik.success ? { ik, rotation } : undefined;
-  };
-  const baseChain = makeChain(twist);
-  if (!baseChain) return;
-  const chain = baseChain.ik;
+  const turn = turnFor({ flexion: 0, abduction: 0, twist });
+  const forearm = Q.multiply(elbow.rest.rotation, turn);
+  const rotation = Q.multiply(forearm, palm);
+  const ik = prepareLimbIK(elbow.rest.translation, Q.rotateVector(forearm, hand), {
+    axis: elbowAxis, branch: 1, minimum: -Math.PI, maximum: Math.PI,
+  });
+  if (!ik.success) return;
+  const chain = ik;
   // At the reach boundary, protract the clavicle so impact and follow-through
   // stay within the two-link span. The shoulder traces a circle intersecting
   // the sphere around the target contact (IK-Geo a3a1675, sp_3).
@@ -91,10 +87,8 @@ export function prepareBracedHand(
     } else finishAdvance = hitAdvance;
   }
   return function aim(
-    owner: Reader.ISubject, target: Vector, pole: Vector, share: number, twistAngle?: number, reachWeight = 1,
+    owner: Reader.ISubject, target: Vector, pole: Vector, share: number, reachWeight = 1,
   ): ReturnType<IGoalTrack["at"]>["value"] {
-    const active = twistAngle === undefined || twistAngle === twist ? baseChain : makeChain(twistAngle);
-    if (!active) return null;
     const base = owner.motion?.pose ?? { skeleton: skeleton!.id, root: null, joints: [] };
     const collarFlex = hitAdvance * reachWeight + (finishAdvance - hitAdvance) * share;
     const pose = collarFlex ? { ...base, joints: [...base.joints.filter((joint) => joint.bone !== collar),
@@ -103,9 +97,9 @@ export function prepareBracedHand(
     const shoulder = (fitted ?? owner).bones?.[Index[upper]];
     if (!shoulder) return null;
     const from = Rigid.preparePoint(owner.root)(shoulder.worldPosition);
-    const solved = active.ik.solve({ point: V.subtract(target, from), pole: V.subtract(pole, from), weight: 1, twistRadians: 0 });
+    const solved = chain.solve({ point: V.subtract(target, from), pole: V.subtract(pole, from), weight: 1, twistRadians: 0 });
     if (!solved.success) return null;
-    const attitude = Q.multiply(Q.multiply(solved.upper, solved.lower), active.rotation);
+    const attitude = Q.multiply(Q.multiply(solved.upper, solved.lower), rotation);
     // Subtract the actual material offset from the requested position so
     // the final clinical fit still reports a miss outside the reach shell.
     return { point: V.subtract(target, Q.rotateVector(attitude, point)), rotation: attitude,

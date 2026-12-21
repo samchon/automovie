@@ -262,8 +262,12 @@ export function prepareOfferBlocks(
       if (!solved) return motionFailure("motion.strike", "reach", limb, "a reachable defensive forearm guard",
         "The offered forearm cannot cover the incoming line within joint range.", [row.action, limb]);
       const contactFrame: Frame = solved.site;
-      const readAt = times.get("read");
-      const raiseStart = readAt !== undefined && readAt < start ? readAt : row.entry;
+      // ozz-animation 744eb9d src/animation/offline/raw_animation_utils.cc:96-110,
+      // test/animation/offline/raw_animation_utils_tests.cc:95-122.
+      // Use the key immediately preceding the open interval.
+      let raiseStart = row.entry;
+      for (const { filmSecond } of row.instants)
+        if (filmSecond < start && filmSecond > raiseStart) raiseStart = filmSecond;
       const returnEnd = row.interval.end;
       const collar = `${side}Shoulder` as const;
       const upper = `${side}UpperArm` as const;

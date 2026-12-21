@@ -289,6 +289,17 @@ test("a knee cannot extend against an unplaced shadow opponent", () => {
   assert.equal(result.errors[0]?.segments.at(-1), "at");
 });
 
+test("an unplaced surface cannot receive a hand contact either", () => {
+  const hand = blow({
+    effector: { type: "hand", side: "right", surface: "palm" },
+    target: { type: "surfacePatch", of: { kind: "none" }, placement: { type: "offset", up: 0, out: 0 } },
+  });
+  const result = prepareStrike(snapshot({ row, parts: [hand] }), context());
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]?.kind, "reference");
+  assert.equal(result.errors[0]?.segments.at(-1), "at");
+});
+
 test("incomplete clocks, ambiguous grips and permission without a stopped held landing refuse", () => {
   const blade = blow({ effector: { type: "held", prop: "blade", site: "point" }, taken: true });
   const ctx: IGoalContext = context();

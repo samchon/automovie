@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { handSite } from "../human-goals/handSite";
 import { openPalmThumb } from "../human-hand/openPalmThumb";
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -120,7 +119,10 @@ export function clampOfferedTracks(
     }
     if (!others.length) return track;
 
-    const releaseShifts = new Map<number, Vector>();
+    const firstStart = active.reduce((min, window) => Math.min(min, window.start), Infinity);
+    const lastEnd = active.reduce((max, window) => Math.max(max, window.end), -Infinity);
+    const riseSpan = firstStart - track.start;
+    const fallSpan = track.end - lastEnd;
     return {
       ...track,
       freeArm: undefined,
@@ -129,34 +131,18 @@ export function clampOfferedTracks(
         if (!result.success || !result.value) return result;
         const t = instant.filmSecond;
         const goal = result.value;
-        function alignGoal(sampleOwner: Reader.ISubject, sampleGoal: NonNullable<typeof result.value>, weight: number) {
+        function alignGoal(sampleGoal: NonNullable<typeof result.value>, weight: number) {
           const wristRot = sampleGoal.rotation ?? Q.identity();
           const palmWorldPos = V.add(sampleGoal.point, Q.rotateVector(wristRot, palm.frame.position));
           const palmWorldRot = Q.multiply(wristRot, palm.frame.rotation);
           const palmNormal = Q.rotateVector(palmWorldRot, up);
           const palmForward = Q.rotateVector(palmWorldRot, { x: 0, y: 0, z: 1 });
-          let bend = enteredLimbPole(sampleOwner, track.limb) ?? sampleGoal.bend;
-          const ownerLower = sampleOwner.bones?.[Index[lowerBone]];
-          const ownerShoulder = sampleOwner.bones?.[Index[`${side}UpperArm`]];
-          const ownerHips = sampleOwner.bones?.[Index.hips];
-          if (ownerShoulder && ownerLower && weight > 0) {
-            const world = Rigid.preparePoint(sampleOwner.root);
-            const shoulderPos = world(ownerShoulder.worldPosition);
-            const hipsPos = ownerHips ? world(ownerHips.worldPosition) : undefined;
-            const upperLen = V.distance(ownerShoulder.worldPosition, ownerLower.worldPosition);
-            const lateral = Q.rotateVector(sampleOwner.root.rotation, { x: (side === "left" ? 0.5 : -0.5) * upperLen, y: 0, z: 0 });
-            const elbowY = hipsPos ? 0.5 * (shoulderPos.y + hipsPos.y) : shoulderPos.y;
-            const pressPole: Vector = V.add(
-              { x: shoulderPos.x, y: elbowY, z: (shoulderPos.z + palmWorldPos.z) * 0.5 },
-              lateral,
-            );
-            bend = V.prepareLerp(bend, pressPole)(weight);
-          }
+          const bend = sampleGoal.bend;
           let alignedRot = wristRot;
           let alignedPoint = sampleGoal.point;
           const forearm = V.subtract(sampleGoal.point, bend);
           const proj = V.subtract(forearm, V.scale(palmNormal, V.dot(forearm, palmNormal)));
-          if (weight > 0 && V.length(proj) > 1e-4) {
+          if (weight > 0 && V.length(proj) > 0) {
             const want = V.normalize(proj);
             const sin = V.dot(palmNormal, V.cross(palmForward, want));
             const cos = V.dot(palmForward, want);
@@ -166,15 +152,14 @@ export function clampOfferedTracks(
           }
           return { bend, alignedPoint, alignedRot };
         }
-        const ramp = (track.end - track.start) * 0.2;
-        const rawW = t < track.start + ramp
-          ? (t - track.start) / ramp
-          : t > track.end - ramp
-            ? (track.end - t) / ramp
+        const rawW = t < firstStart
+          ? (riseSpan > 0 ? (t - track.start) / riseSpan : 1)
+          : t > lastEnd
+            ? (fallSpan > 0 ? (track.end - t) / fallSpan : 0)
             : 1;
         const clampedW = Math.min(1, Math.max(0, rawW));
         const rollWeight = clampedW * clampedW * (3 - 2 * clampedW);
-        const { bend, alignedPoint, alignedRot } = alignGoal(owner, goal, rollWeight);
+        const { bend, alignedPoint, alignedRot } = alignGoal(goal, rollWeight);
         // Open the thumb back into the palm plane during an offered palm press
         // so the thumb tip does not protrude ahead of the palm surface.
         function spreadFor(sampleOwner: Reader.ISubject, targetWrist: Vector, weight: number) {
@@ -195,7 +180,7 @@ export function clampOfferedTracks(
               const armSpan = V.distance(sBone.worldPosition, eBone.worldPosition) +
                 V.distance(eBone.worldPosition, hBone.worldPosition);
               const deficit = V.distance(world(sBone.worldPosition), targetWrist) - armSpan;
-              if (deficit > 0 && collarLen > 1e-6) {
+              if (deficit > 0 && collarLen > 0) {
                 const need = Math.min(collarMax, 2 * Math.asin(Math.min(1, deficit / (2 * collarLen))) / Q.DEG2RAD);
                 extras.push({ bone: collarBone, flexion: need * weight, abduction: 0, twist: 0 });
               }
@@ -262,16 +247,26 @@ export function clampOfferedTracks(
           if (!(startDepth > stopDepth)) return null;
           const palmOut = Q.rotateVector(Q.multiply(baseRot, palm.frame.rotation), up);
           const shoulder = sampleOwner.bones?.[Index[`${side}UpperArm`]];
-          const toShoulder = shoulder
-            ? V.subtract(Rigid.preparePoint(sampleOwner.root)(shoulder.worldPosition), basePoint)
-            : V.scale(palmOut, -1);
-          const dir = V.dot(palmOut, toShoulder) < 0 ? V.scale(palmOut, -1) : palmOut;
+          if (!shoulder) return null;
+          const toShoulder = V.subtract(Rigid.preparePoint(sampleOwner.root)(shoulder.worldPosition), basePoint);
+          const projection = V.dot(palmOut, toShoulder);
+          const dir = projection < 0 ? V.scale(palmOut, -1) : palmOut;
+          // Stop at the closest point on the retraction line to the shoulder.
+          // SciPy e29dcb6 scipy/optimize/_bracket.py:35, tests/test_bracket.py:67-83,
+          // Zeros/bisect.c:29-42 and tests/test_zeros.py:168-192. Retain the
+          // clear endpoint so rounding cannot increase the allowed overlap.
+          const limit = Math.abs(projection);
+          if (!(limit > 0 && Number.isFinite(limit))) return null;
           let lo = 0;
-          let hi = Math.max(0.05, startDepth * 2);
-          for (let i = 0; i < 6 && depthAt(V.scale(dir, hi)) > stopDepth; ++i) hi *= 2;
-          if (depthAt(V.scale(dir, hi)) > stopDepth) return null;
-          for (let i = 0; i < 24; ++i) {
-            const mid = (lo + hi) / 2;
+          let hi = Math.min(limit, startDepth);
+          while (depthAt(V.scale(dir, hi)) > stopDepth) {
+            if (hi === limit) return null;
+            lo = hi;
+            hi = Math.min(limit, hi * 2);
+          }
+          while (hi - lo > Film.FILM_REFINEMENT) {
+            const mid = lo + (hi - lo) / 2;
+            if (mid === lo || mid === hi) break;
             if (depthAt(V.scale(dir, mid)) > stopDepth) lo = mid;
             else hi = mid;
           }
@@ -281,28 +276,27 @@ export function clampOfferedTracks(
         const inWindow = active.find(({ start, end }) => start <= t && t <= end);
         if (inWindow) {
           const shift = computeClamp(instant, posedOwner, alignedPoint, alignedRot);
-          if (shift && t === inWindow.end) releaseShifts.set(inWindow.end, shift);
           return { success: true, value: { ...goal, bend, point: shift ? V.add(alignedPoint, shift) : alignedPoint,
             rotation: alignedRot, ...(fitted ? { fitted } : {}) } };
         }
         // After an offer closes, carry its release stop smoothly back to zero on return
         // so the limb withdraws from the contacted surface instead of jumping inward.
-        const ended = active.filter(({ end }) => end < t).sort((a, b) => b.end - a.end)[0];
-        if (ended && track.end > ended.end) {
-          let shift = releaseShifts.get(ended.end);
-          if (shift === undefined) {
-            const atEnd = track.at({ filmSecond: ended.end, side: "left" }, owner);
-            if (atEnd.success && atEnd.value) {
-              const endAligned = alignGoal(owner, atEnd.value, 1);
-              const endSpread = spreadFor(owner, endAligned.alignedPoint, 1);
-              const endOwner: Reader.ISubject = endSpread ? { ...owner, bones: endSpread.bones } : owner;
-              shift = computeClamp({ filmSecond: ended.end, side: "left" }, endOwner, endAligned.alignedPoint, endAligned.alignedRot)
-                ?? { x: 0, y: 0, z: 0 };
-              releaseShifts.set(ended.end, shift);
-            }
-          }
-          if (shift && (shift.x || shift.y || shift.z)) {
-            const u = Math.min(1, Math.max(0, (track.end - t) / (track.end - ended.end)));
+        let ended: number | undefined;
+        for (const window of active)
+          if (window.end < t && (ended === undefined || window.end > ended)) ended = window.end;
+        if (ended !== undefined && track.end > ended) {
+          // A direct seek must see the same release geometry as forward play.
+          const release = { filmSecond: ended, side: "left" } as const;
+          const actor = context.base(track.performer, release);
+          if (!actor) return result;
+          const atEnd = track.at(release, actor);
+          if (!atEnd.success || !atEnd.value) return atEnd;
+          const aligned = alignGoal(atEnd.value, 1);
+          const spread = spreadFor(actor, aligned.alignedPoint, 1);
+          const endOwner = spread ? { ...actor, bones: spread.bones } : actor;
+          const shift = computeClamp(release, endOwner, aligned.alignedPoint, aligned.alignedRot);
+          if (shift) {
+            const u = Math.min(1, Math.max(0, (track.end - t) / (track.end - ended)));
             const s = u * u * (3 - 2 * u);
             return { success: true, value: { ...goal, bend, point: V.addScaled(alignedPoint, shift, s),
               rotation: alignedRot, ...(fitted ? { fitted } : {}) } };
