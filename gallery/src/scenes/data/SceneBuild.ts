@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -405,7 +406,7 @@ export namespace SceneBuild {
    * @param side Carrying hand side.
    * @returns Proportional carry frame aligned with the hand's grip socket.
    */
-  export function carryTarget(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+  export function carryTarget(side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetProportional {
     const sign: number = side === "left" ? 1 : -1;
     return {
       type: "proportional",
