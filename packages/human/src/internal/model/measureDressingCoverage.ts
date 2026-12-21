@@ -9,6 +9,7 @@ import type {
 import { GarmentCoverageMask } from "./GarmentCoverageMask";
 import { garmentProjection } from "./garmentProjection";
 import { garmentRegionPlanes } from "./garmentRegionPlanes";
+import { prepareWearerCleftDepth } from "./prepareWearerCleftDepth";
 
 /**
  * Select material points on the neutral triangles, then integrate their
@@ -34,6 +35,11 @@ export function measureDressingCoverage(
     return values;
   }
   const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
+  let cleftDepthQuery: ((face: readonly number[]) => number) | undefined;
+  function cleftDepth(face: readonly number[]): number {
+    cleftDepthQuery ??= prepareWearerCleftDepth(skin, wearer.indices, wearer.joints);
+    return cleftDepthQuery(face);
+  }
   function panel(layer: number): IAutoMovieMeshQueryHierarchy<IClothFace> | null {
     const known = prepared.get(layer);
     if (known) return known;
@@ -102,6 +108,33 @@ export function measureDressingCoverage(
           if (projection.possible) pending.push(projection);
           for (const patch of patches)
             if (!patch.take(projection.planes).empty()) covered?.(i / 3, layers[layer]!.name);
+        }
+      }
+      // If any patch remains uncovered at the strict standoff slab, measure the
+      // local transverse taut-membrane concavity depth d_cleft >= 0 so taut
+      // opaque cloth bridging a genuine anatomical valley (intermammary or
+      // gluteal cleft) is evaluated in [minimum, maximum + d_cleft], while
+      // convex and flat surfaces keep d_cleft === 0 unchanged.
+      if (patches.some((patch: GarmentCoverageMask): boolean => !patch.empty())) {
+        const extra: number = cleftDepth(face);
+        if (extra > 0) {
+          const limit: number = maximum + extra;
+          const range: IAutoMovieGarmentStretchSet.ICoverage["standoff"] = {
+            minimum,
+            maximum: limit,
+          };
+          for (const layer of eligible) {
+            const root = panel(layer);
+            if (!root) return refuse("Nonfinite garment triangle.");
+            for (const { cloth } of candidates(root, bounds, limit)) {
+              if (patches.every((patch: GarmentCoverageMask): boolean => patch.empty())) break;
+              const projection: ReturnType<typeof garmentProjection> = garmentProjection(face, cloth, range);
+              if (projection === null) continue;
+              if (projection.possible) pending.push(projection);
+              for (const patch of patches)
+                if (!patch.take(projection.planes).empty()) covered?.(i / 3, layers[layer]!.name);
+            }
+          }
         }
       }
       for (const patch of patches) {
