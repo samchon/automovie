@@ -119,7 +119,6 @@ export function checkExportTimeline(
           ? row.play.shotId === entry.play.shotId &&
             row.play.playbackRate === entry.play.playbackRate &&
             row.play.playbackRate > 0 &&
-            row.play.playbackRate < Infinity &&
             sameRange(row.play.central, entry.play.central) &&
             sameRange(row.play.trim, entry.play.trim) &&
             close(row.play.played, entry.play.played) &&

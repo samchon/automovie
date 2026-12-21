@@ -92,8 +92,7 @@ export function prepareGltfBatch(
       || binding.origin < 0 || binding.origin > start || (start !== first &&
         binding.origin !== start)
       || (binding.camera === null) !== (scene.cameras.length === 0)
-      || binding.aspectRatio <= 0
-      || binding.aspectRatio === Infinity) {
+      || binding.aspectRatio <= 0) {
       errors.push(
         exportError(
           "binding",
@@ -148,11 +147,11 @@ export function prepareGltfBatch(
       ? undefined
       : clips.get(binding.clip);
     // Detect overflow of the mapped shot-clock end time.
-    if (begin === null || last === null || rate <= 0 || rate === Infinity || sourceStartSeconds < 0
+    if (begin === null || last === null || rate <= 0 || sourceStartSeconds < 0
       || sourceStartSeconds + last * rate === Infinity
       || (end - start > 1 && last <= begin)
       || (binding.clip !== null &&
-        (!clip || last > clip.duration || clip.duration === Infinity))) {
+        (!clip || last > clip.duration))) {
       errors.push(
         exportError(
           "interval",

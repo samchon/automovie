@@ -22,7 +22,7 @@ export function garmentSource(
 ): IAutoMovieExportSource {
   const { model: id, revision } = request;
   const histories: IAutoMovieGarmentHistory[] = [];
-  if (Math.abs(t) === Infinity || !layers.length)
+  if (!layers.length)
     errors.push(exportError("interval", "evaluation", t, "A snapshot of one or more layers at a finite time.",
       "The outfit or sample time is missing.", "Select layers and a recorded second."));
   const subjects: Set<string> = new Set();
