@@ -330,7 +330,7 @@ const DRILL_REST_ARMS: IAutoMovieMotionHumanPose.IBodyShape = {
 };
 
 function legDrill(
-  kind: "highKnees" | "buttKicks",
+  flexion: { upperLeg: number; lowerLeg: number; foot: number },
   count: number,
   upSeconds: number,
   downSeconds: number,
@@ -341,9 +341,9 @@ function legDrill(
     const stance: AutoMovieHumanSide = leg === "right" ? "left" : "right";
     const raised: IAutoMovieMotionHumanPose.IBodyShape = {
       joints: {
-        [`${leg}UpperLeg`]: { flexion: kind === "highKnees" ? 90 : 10 },
-        [`${leg}LowerLeg`]: { flexion: kind === "highKnees" ? 90 : 130 },
-        [`${leg}Foot`]: { flexion: kind === "highKnees" ? -15 : -20 },
+        [`${leg}UpperLeg`]: { flexion: flexion.upperLeg },
+        [`${leg}LowerLeg`]: { flexion: flexion.lowerLeg },
+        [`${leg}Foot`]: { flexion: flexion.foot },
         [`${leg}UpperArm`]: { flexion: -30, abduction: 10 },
         [`${stance}UpperArm`]: { flexion: 45, abduction: 10 },
         leftLowerArm: { flexion: 90 },
@@ -372,12 +372,12 @@ function legDrill(
 
 /** High knees in place, `count` alternating drives on a running cadence. */
 function highKnees(count: number): SceneBuild.Action {
-  return legDrill("highKnees", count, 0.6, 0.6);
+  return legDrill({ upperLeg: 90, lowerLeg: 90, foot: -15 }, count, 0.6, 0.6);
 }
 
 /** Alternating butt kicks (130 deg knee flexion, Novacheck 1998). */
 function buttKicks(count: number): SceneBuild.Action {
-  return legDrill("buttKicks", count, 0.3, 0.3);
+  return legDrill({ upperLeg: 10, lowerLeg: 130, foot: -20 }, count, 0.3, 0.3);
 }
 
 /**

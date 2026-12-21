@@ -35,7 +35,13 @@ import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { TAKE_OFF } from "./TAKE_OFF";
-import { battingAddress, golfAddress, racketReady, racketSplit } from "./sportAddress";
+import {
+  type IGolfAddressPose,
+  battingAddress,
+  golfAddress,
+  racketReady,
+  racketSplit,
+} from "./sportAddress";
 import {
   BASEBALL_HIT,
   BASEBALL_PITCH,
@@ -663,8 +669,9 @@ function readyRacket(
 function golfClubAddress(
   implement: string,
   hold: number,
+  pose: IGolfAddressPose,
 ): AutoMovieMotionHumanSport.IRacket {
-  const params = golfAddress(implement, hold);
+  const params = golfAddress(implement, hold, pose);
   if (!("address" in params)) {
     throw new Error("golfAddress did not return an address position");
   }
@@ -1351,7 +1358,14 @@ export const SCENES_GAMES: readonly IScene[] = [
           carry: SceneBuild.carryTarget("right"),
           use: { tip: "head", line: "forearm" },
         }),
-        act("racket", golfClubAddress("driver", 0.8)),
+        act(
+          "racket",
+          golfClubAddress("driver", 0.8, {
+            lean: 30,
+            shaftAngle: -22,
+            position: { x: 0.08, y: 0.02, z: 0.53 },
+          }),
+        ),
         act("golfDrive", GOLF_DRIVE),
         // Turn down the line before looking beyond the head's field of view.
         act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
@@ -1386,7 +1400,14 @@ export const SCENES_GAMES: readonly IScene[] = [
             carry: SceneBuild.carryTarget("right"),
             use: { tip: "head", line: "forearm" },
           }),
-          act("racket", golfClubAddress("putter", 0.6)),
+          act(
+            "racket",
+            golfClubAddress("putter", 0.6, {
+              lean: 46,
+              shaftAngle: -6,
+              position: { x: 0.02, y: 0.06, z: 0.22 },
+            }),
+          ),
           act("golfPutt", GOLF_PUTT),
           act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
           act("look", {

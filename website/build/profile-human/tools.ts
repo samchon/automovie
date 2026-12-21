@@ -78,34 +78,9 @@ export function tools(cases: HumanCases): void {
     openSeconds: 0.25, dwellSeconds: 0.125, closeSeconds: 0.375,
   }), () => [inHand("scissors", "createScissors", "fingerRing")]);
   stage(cases, act("pinchChopsticks", {
-    chopsticks: "sticks", side: "right", indexSite: "indexPad",
+    chopsticks: "sticks", side: "right", indexSite: "index",
     pinchSeconds: 0.25, dwellSeconds: 0.25, openSeconds: 0.375,
-  }), () => {
-    const model = ArchetypeRegistry.build("createChopsticks", { id: "sticks" });
-    const grip: IAutoMovieAffordance = model.affordance("grip");
-    const declaration = {
-      ...model.declaration,
-      id: "sticks",
-      sites: [
-        ...(model.declaration.sites ?? []),
-        {
-          id: "indexPad",
-          kind: "surface" as const,
-          at: { part: null, offset: grip.frame.translation },
-          rides: "pinch",
-        },
-      ],
-    };
-    return [{
-      ...AutoMovieMotionHumanObject.prop({
-        id: "sticks",
-        location: profileEntityLocation,
-        subject: declaration,
-        frame: origin,
-      }),
-      held: { subject: "a", side: "right", site: "grip" },
-    }];
-  });
+  }), () => [inHand("sticks", "createChopsticks", "grip")]);
   cases.set("cutWithKnifeAndFork", {
     motions: ["pickUp", "cutWithKnifeAndFork"],
     actionCount: 3,
