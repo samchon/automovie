@@ -59,63 +59,100 @@ export function createRecoveryMapTriangularMetric(
       throw new Error("camera-feasible: unresolved triangular metric action");
     return answer;
   }
+  const pointCount: number = triangles.length;
+  const pointMark: Uint8Array = new Uint8Array(pointCount);
+  const pointList: Int32Array = new Int32Array(pointCount);
+  const pointRhs: Float64Array = new Float64Array(3 * pointCount);
   function tryWhiten(row: IAutoMovieSimplexAtom): IAutoMovieSimplexAtom | null {
     validateRecoveryMapMetricRow(row, width);
     const cameraRight: number[] = new Array<number>(cameraWidth).fill(0);
-    const points: Map<number, number[]> = new Map();
-    for (let at: number = 0; at < row.indices.length; at++) {
-      const axis: number = row.indices[at]!;
+    let touchedPoints: number = 0;
+    const rowIndices = row.indices;
+    const rowValues = row.values;
+    for (let at: number = 0; at < rowIndices.length; at++) {
+      const axis: number = rowIndices[at]!;
       if (axis < cameraWidth)
-        cameraRight[axis] = row.values[at]! / cameraScales[axis]!;
+        cameraRight[axis] = rowValues[at]! / cameraScales[axis]!;
       else {
-        const point: number = Math.floor((axis - cameraWidth) / 3);
-        const local: number = (axis - cameraWidth) % 3;
-        let right: number[] | undefined = points.get(point);
-        if (right === undefined) {
-          right = [0, 0, 0];
-          points.set(point, right);
+        const rel: number = axis - cameraWidth;
+        const point: number = (rel / 3) | 0;
+        const local: number = rel - 3 * point;
+        const pOff: number = 3 * point;
+        if (pointMark[point] === 0) {
+          pointMark[point] = 1;
+          pointList[touchedPoints++] = point;
+          pointRhs[pOff] = 0;
+          pointRhs[pOff + 1] = 0;
+          pointRhs[pOff + 2] = 0;
         }
-        right[local] = row.values[at]! / pointScales[point]![local]!;
+        pointRhs[pOff + local] = rowValues[at]! / pointScales[point]![local]!;
       }
     }
-    for (const [point, right] of points) {
+    for (let pi: number = 0; pi < touchedPoints; pi++) {
+      const point: number = pointList[pi]!;
+      const pOff: number = 3 * point;
       const triangular: readonly (readonly number[])[] = triangles[point]!;
-      for (let axis: number = 0; axis < 3; axis++) {
-        let value: number = right[axis]!;
-        for (let previous: number = 0; previous < axis; previous++)
-          value -= triangular[previous]![axis]! * right[previous]!;
-        right[axis] = value / triangular[axis]![axis]!;
-        if (
-          triangular[axis]![axis] === 0 ||
-          isRecoveryCameraArithmeticOverflow(right[axis]!)
-        )
-          return null;
+      const t0: readonly number[] = triangular[0]!;
+      const t1: readonly number[] = triangular[1]!;
+      const t2: readonly number[] = triangular[2]!;
+      const r0: number = pointRhs[pOff]! / t0[0]!;
+      if (t0[0] === 0 || isRecoveryCameraArithmeticOverflow(r0)) {
+        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        return null;
       }
-      for (let column: number = 0; column < cameraWidth; column++)
-        for (let axis: number = 0; axis < 3; axis++)
-          cameraRight[column]! -= triangular[axis]![3 + column]! * right[axis]!;
+      const r1: number = (pointRhs[pOff + 1]! - t0[1]! * r0) / t1[1]!;
+      if (t1[1] === 0 || isRecoveryCameraArithmeticOverflow(r1)) {
+        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        return null;
+      }
+      const r2: number =
+        (pointRhs[pOff + 2]! - t0[2]! * r0 - t1[2]! * r1) / t2[2]!;
+      if (t2[2] === 0 || isRecoveryCameraArithmeticOverflow(r2)) {
+        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        return null;
+      }
+      pointRhs[pOff] = r0;
+      pointRhs[pOff + 1] = r1;
+      pointRhs[pOff + 2] = r2;
+      for (let column: number = 0; column < cameraWidth; column++) {
+        let cr: number = cameraRight[column]!;
+        cr -= t0[3 + column]! * r0;
+        cr -= t1[3 + column]! * r1;
+        cr -= t2[3 + column]! * r2;
+        cameraRight[column] = cr;
+      }
     }
     for (let axis: number = 0; axis < cameraWidth; axis++) {
       let value: number = cameraRight[axis]!;
       for (let previous: number = 0; previous < axis; previous++)
         value -= camera[previous]![axis]! * cameraRight[previous]!;
-      cameraRight[axis] = value / camera[axis]![axis]!;
-      if (
-        camera[axis]![axis] === 0 ||
-        isRecoveryCameraArithmeticOverflow(cameraRight[axis]!)
-      )
+      const diag: number = camera[axis]![axis]!;
+      const solved: number = value / diag;
+      cameraRight[axis] = solved;
+      if (diag === 0 || isRecoveryCameraArithmeticOverflow(solved)) {
+        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
         return null;
-    }
-    const indices: number[] = Array.from(
-      { length: cameraWidth },
-      (_: unknown, axis: number): number => axis,
-    );
-    const values: number[] = cameraRight;
-    for (const [point, right] of points)
-      for (let axis: number = 0; axis < 3; axis++) {
-        indices.push(cameraWidth + 3 * point + axis);
-        values.push(right[axis]!);
       }
+    }
+    const outLen: number = cameraWidth + 3 * touchedPoints;
+    const indices: number[] = new Array<number>(outLen);
+    const values: number[] = cameraRight;
+    values.length = outLen;
+    for (let axis: number = 0; axis < cameraWidth; axis++) indices[axis] = axis;
+    let outAt: number = cameraWidth;
+    for (let pi: number = 0; pi < touchedPoints; pi++) {
+      const point: number = pointList[pi]!;
+      pointMark[point] = 0;
+      const pOff: number = 3 * point;
+      const baseAxis: number = cameraWidth + pOff;
+      indices[outAt] = baseAxis;
+      values[outAt] = pointRhs[pOff]!;
+      indices[outAt + 1] = baseAxis + 1;
+      values[outAt + 1] = pointRhs[pOff + 1]!;
+      indices[outAt + 2] = baseAxis + 2;
+      values[outAt + 2] = pointRhs[pOff + 2]!;
+      outAt += 3;
+    }
     return { indices, values, offset: row.offset };
   }
   return {

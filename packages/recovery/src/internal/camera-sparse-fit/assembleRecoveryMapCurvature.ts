@@ -38,24 +38,22 @@ export function assembleRecoveryMapCurvature(
       "camera-curvature: matching current scales and original population required",
     );
   validateRecoveryMapMetricScales(scales.cameraScales, scales.pointScales);
-  const camera: number[][] = Array.from(
-    { length: cameraWidth },
-    (_: unknown, axis: number): number[] =>
-      Array.from(
-        { length: cameraWidth },
-        (_: unknown, other: number): number => (axis === other ? damping : 0),
-      ),
-  );
-  const points: number[][][] = Array.from(
-    { length: state.landmarks.length },
-    (): number[][] =>
-      Array.from({ length: 3 }, (_: unknown, axis: number): number[] =>
-        Array.from(
-          { length: cameraWidth + 3 },
-          (_: unknown, other: number): number => (axis === other ? damping : 0),
-        ),
-      ),
-  );
+  const camera: number[][] = new Array<number[]>(cameraWidth);
+  for (let axis: number = 0; axis < cameraWidth; axis++) {
+    const rowArr: number[] = new Array<number>(cameraWidth).fill(0);
+    rowArr[axis] = damping;
+    camera[axis] = rowArr;
+  }
+  const points: number[][][] = new Array<number[][]>(state.landmarks.length);
+  for (let p: number = 0; p < state.landmarks.length; p++) {
+    const pBlock: number[][] = new Array<number[]>(3);
+    for (let axis: number = 0; axis < 3; axis++) {
+      const rowArr: number[] = new Array<number>(cameraWidth + 3).fill(0);
+      rowArr[axis] = damping;
+      pBlock[axis] = rowArr;
+    }
+    points[p] = pBlock;
+  }
   const tangent: [number, number, number][] = createRecoveryMapTangent(
     state.poses[1]!.translation,
   );
@@ -63,6 +61,8 @@ export function assembleRecoveryMapCurvature(
     selected: number = 0;
   for (let point: number = 0; point < state.landmarks.length; point++) {
     const landmark: (typeof state.landmarks)[number] = state.landmarks[point]!;
+    const pBlock: number[][] = points[point]!;
+    const pScales: readonly number[] = scales.pointScales[point]!;
     for (const observation of landmark.observations) {
       row++;
       const lambda: number =
@@ -76,16 +76,15 @@ export function assembleRecoveryMapCurvature(
           view === 0 ? [] : view === 1 ? tangent : null,
         );
       if (local === null) return null;
-      const count: number = local.jacobian[0]!.length - 3;
+      const jac0: number[] = local.jacobian[0]!;
+      const jac1: number[] = local.jacobian[1]!;
+      const hess0: number[][] = local.hessians[0]!;
+      const hess1: number[][] = local.hessians[1]!;
+      const count: number = jac0.length - 3;
       const start: number = view === 1 ? 0 : 5 + 6 * (view - 2);
-      const residual: number[] = [
-        local.pixel[0] - observation.pixel[0],
-        local.pixel[1] - observation.pixel[1],
-      ];
-      const h: number = Math.hypot(
-        1,
-        Math.hypot(...residual) / policy.lossScalePx,
-      );
+      const r0: number = local.pixel[0] - observation.pixel[0];
+      const r1: number = local.pixel[1] - observation.pixel[1];
+      const h: number = Math.hypot(1, Math.hypot(r0, r1) / policy.lossScalePx);
       const inverse: number = 1 / h;
       const disk: number =
         (2 * lambda) /
@@ -96,31 +95,31 @@ export function assembleRecoveryMapCurvature(
       // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (h === Infinity || disk === Infinity || robust === Infinity)
         return null;
-      for (let axis: number = 0; axis < count + 3; axis++)
-        for (let other: number = axis; other < count + 3; other++) {
-          let value: number = 0,
-            firstResidual: number = 0,
-            secondResidual: number = 0;
-          for (let pixelAxis: number = 0; pixelAxis < 2; pixelAxis++) {
-            const first: number = local.jacobian[pixelAxis]![axis]!;
-            const second: number = local.jacobian[pixelAxis]![other]!;
-            value +=
-              (inverse + disk) * first * second +
-              (inverse + disk) *
-                residual[pixelAxis]! *
-                local.hessians[pixelAxis]![axis]![other]!;
-            firstResidual += residual[pixelAxis]! * first;
-            secondResidual += residual[pixelAxis]! * second;
-          }
+      const invPlusDisk: number = inverse + disk;
+      const dim: number = count + 3;
+      for (let axis: number = 0; axis < dim; axis++) {
+        const j0a: number = jac0[axis]!;
+        const j1a: number = jac1[axis]!;
+        const h0a: number[] = hess0[axis]!;
+        const h1a: number[] = hess1[axis]!;
+        const firstResidual: number = r0 * j0a + r1 * j1a;
+        const firstScale: number =
+          axis < count
+            ? scales.cameraScales[start + axis]!
+            : pScales[axis - count]!;
+        for (let other: number = axis; other < dim; other++) {
+          const j0b: number = jac0[other]!;
+          const j1b: number = jac1[other]!;
+          let value: number =
+            invPlusDisk * j0a * j0b +
+            invPlusDisk * r0 * h0a[other]! +
+            (invPlusDisk * j1a * j1b + invPlusDisk * r1 * h1a[other]!);
+          const secondResidual: number = r0 * j0b + r1 * j1b;
           value -= robust * firstResidual * secondResidual;
-          const firstScale: number =
-            axis < count
-              ? scales.cameraScales[start + axis]!
-              : scales.pointScales[point]![axis - count]!;
           const secondScale: number =
             other < count
               ? scales.cameraScales[start + other]!
-              : scales.pointScales[point]![other - count]!;
+              : pScales[other - count]!;
           value = value / firstScale / secondScale;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
           if (Math.abs(value) === Infinity) return null;
@@ -128,11 +127,12 @@ export function assembleRecoveryMapCurvature(
           if (other < count)
             total = camera[start + axis]![start + other]! += value;
           else if (axis < count)
-            total = points[point]![other - count]![3 + start + axis]! += value;
-          else total = points[point]![axis - count]![other - count]! += value;
+            total = pBlock[other - count]![3 + start + axis]! += value;
+          else total = pBlock[axis - count]![other - count]! += value;
           // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
           if (Math.abs(total) === Infinity) return null;
         }
+      }
     }
   }
   if (row + 1 !== seed.rowCount || selected !== seed.selected.length)

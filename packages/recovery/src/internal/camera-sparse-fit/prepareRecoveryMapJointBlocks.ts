@@ -73,10 +73,15 @@ export function prepareRecoveryMapJointBlocks(
     }
     if (scales.some((value: number): boolean => value <= 0))
       throw new Error("camera-map: unresolved landmark direction");
-    const pointRows: number[][] = block.pointRows.map(
-      (row: number[]): number[] =>
-        row.map((value: number, at: number): number => value / scales[at]!),
-    );
+    const rowCount: number = block.right.length;
+    const pointRows: number[][] = new Array<number[]>(rowCount);
+    const s0: number = scales[0]!;
+    const s1: number = scales[1]!;
+    const s2: number = scales[2]!;
+    for (let r: number = 0; r < rowCount; r++) {
+      const pr: number[] = block.pointRows[r]!;
+      pointRows[r] = [pr[0]! / s0, pr[1]! / s1, pr[2]! / s2];
+    }
     const factors: IAutoMovieSingularDecomposition =
       AutoMovieGeometryMath.decomposeSingularMatrix(pointRows, {
         maxEntries: budget.maxLinearEntries,
@@ -87,19 +92,24 @@ export function prepareRecoveryMapJointBlocks(
       factors.singularValues[2]! / factors.singularValues[0]!;
     if (ratio < minimumRatio)
       throw new Error("camera-map: rank-degenerate landmark block");
-    minimumPointDesignRatio = Math.min(minimumPointDesignRatio, ratio);
+    if (ratio < minimumPointDesignRatio) minimumPointDesignRatio = ratio;
     if (measureGradient) {
-      for (let column: number = 0; column < 3; column++)
-        gradient = Math.max(
-          gradient,
-          Math.abs(
-            pointRows.reduce(
-              (sum: number, row: number[], at: number): number =>
-                sum + row[column]! * block.right[at]!,
-              0,
-            ),
-          ),
-        );
+      let g0: number = 0,
+        g1: number = 0,
+        g2: number = 0;
+      for (let r: number = 0; r < rowCount; r++) {
+        const pr: number[] = pointRows[r]!;
+        const rhsVal: number = block.right[r]!;
+        g0 += pr[0]! * rhsVal;
+        g1 += pr[1]! * rhsVal;
+        g2 += pr[2]! * rhsVal;
+      }
+      const a0: number = Math.abs(g0);
+      const a1: number = Math.abs(g1);
+      const a2: number = Math.abs(g2);
+      if (a0 > gradient) gradient = a0;
+      if (a1 > gradient) gradient = a1;
+      if (a2 > gradient) gradient = a2;
     }
     pointScales.push(scales);
   }
@@ -122,62 +132,68 @@ export function prepareRecoveryMapJointBlocks(
     const reduced: number[][] = [],
       right: number[] = [],
       triangular: number[][][] = [];
+    const sqrtAmount: number = amount > 0 ? Math.sqrt(amount) : 0;
     for (let at: number = 0; at < blocks.length; at++) {
       const block: (typeof blocks)[number] = blocks[at]!;
-      const rows: number[][] = block.right.map(
-        (value: number, row: number): number[] => [
-          ...block.pointRows[row]!.map(
-            (entry: number, column: number): number =>
-              entry / pointScales[at]![column]!,
-          ),
-          ...block.cameraRows[row]!.map(
-            (entry: number, column: number): number =>
-              entry / cameraScales[column]!,
-          ),
-          value,
-        ],
-      );
-      if (amount > 0)
-        for (let column: number = 0; column < 3; column++)
-          rows.push(
-            Array.from(
-              { length: localWidth },
-              (_: unknown, index: number): number =>
-                index === column ? Math.sqrt(amount) : 0,
-            ),
-          );
-      for (let column: number = 0; column < 3; column++)
-        for (let row: number = rows.length - 1; row > column; row--) {
-          const a: number = rows[column]![column]!,
-            b: number = rows[row]![column]!;
+      const pScales: number[] = pointScales[at]!;
+      const ps0: number = pScales[0]!;
+      const ps1: number = pScales[1]!;
+      const ps2: number = pScales[2]!;
+      const rLen: number = block.right.length;
+      const totalLocalRows: number = amount > 0 ? rLen + 3 : rLen;
+      const rows: number[][] = new Array<number[]>(totalLocalRows);
+      for (let r: number = 0; r < rLen; r++) {
+        const out: number[] = new Array<number>(localWidth);
+        const pr: number[] = block.pointRows[r]!;
+        const cr: number[] = block.cameraRows[r]!;
+        out[0] = pr[0]! / ps0;
+        out[1] = pr[1]! / ps1;
+        out[2] = pr[2]! / ps2;
+        for (let c: number = 0; c < cameraWidth; c++)
+          out[3 + c] = cr[c]! / cameraScales[c]!;
+        out[3 + cameraWidth] = block.right[r]!;
+        rows[r] = out;
+      }
+      if (amount > 0) {
+        for (let column: number = 0; column < 3; column++) {
+          const dampRow: number[] = new Array<number>(localWidth).fill(0);
+          dampRow[column] = sqrtAmount;
+          rows[rLen + column] = dampRow;
+        }
+      }
+      for (let column: number = 0; column < 3; column++) {
+        const pivotRow: number[] = rows[column]!;
+        for (let row: number = totalLocalRows - 1; row > column; row--) {
+          const curRow: number[] = rows[row]!;
+          const b: number = curRow[column]!;
           if (b === 0) continue;
+          const a: number = pivotRow[column]!;
           const norm: number = Math.hypot(a, b),
             cosine: number = a / norm,
             sine: number = b / norm;
           for (let index: number = column; index < localWidth; index++) {
-            const first: number = rows[column]![index]!,
-              second: number = rows[row]![index]!;
-            rows[column]![index] = cosine * first + sine * second;
-            rows[row]![index] = -sine * first + cosine * second;
+            const first: number = pivotRow[index]!,
+              second: number = curRow[index]!;
+            pivotRow[index] = cosine * first + sine * second;
+            curRow[index] = -sine * first + cosine * second;
           }
         }
-      triangular.push(rows.slice(0, 3));
-      for (const row of rows.slice(3)) {
+      }
+      triangular.push([rows[0]!, rows[1]!, rows[2]!]);
+      for (let r: number = 3; r < totalLocalRows; r++) {
+        const row: number[] = rows[r]!;
         reduced.push(row.slice(3, 3 + cameraWidth));
         right.push(row[3 + cameraWidth]!);
       }
     }
-    if (amount > 0)
+    if (amount > 0) {
       for (let row: number = 0; row < cameraWidth; row++) {
-        reduced.push(
-          Array.from(
-            { length: cameraWidth },
-            (_: unknown, column: number): number =>
-              column === row ? Math.sqrt(amount) : 0,
-          ),
-        );
+        const dampRow: number[] = new Array<number>(cameraWidth).fill(0);
+        dampRow[row] = sqrtAmount;
+        reduced.push(dampRow);
         right.push(0);
       }
+    }
     return { rows: reduced, right, triangular };
   }
   return {
