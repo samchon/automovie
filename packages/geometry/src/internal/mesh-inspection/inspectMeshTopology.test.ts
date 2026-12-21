@@ -56,4 +56,50 @@ describe("inspectMeshTopology", () => {
   test("refuses a used vertex whose weld cell overflows", () => {
     assert.throws(() => inspectMeshTopology(mesh([1e300, 0, 0, 0, 1, 0, 0, 0, 1], [0, 1, 2])), /unrepresentable weld cell/);
   });
+
+  test("verifies a 20,000-triangle closed torus watertight with consistent volume", () => {
+    const uSteps: number = 100;
+    const vSteps: number = 100;
+    const major: number = 2;
+    const minor: number = 0.5;
+    const positions: number[] = new Array<number>(uSteps * vSteps * 3);
+    for (let i: number = 0; i < uSteps; ++i) {
+      const u: number = (2 * Math.PI * i) / uSteps;
+      const cu: number = Math.cos(u);
+      const su: number = Math.sin(u);
+      for (let j: number = 0; j < vSteps; ++j) {
+        const v: number = (2 * Math.PI * j) / vSteps;
+        const r: number = major + minor * Math.cos(v);
+        const at: number = (i * vSteps + j) * 3;
+        positions[at] = r * cu;
+        positions[at + 1] = r * su;
+        positions[at + 2] = minor * Math.sin(v);
+      }
+    }
+    const indices: number[] = new Array<number>(uSteps * vSteps * 6);
+    let write: number = 0;
+    for (let i: number = 0; i < uSteps; ++i) {
+      const iNext: number = (i + 1) % uSteps;
+      for (let j: number = 0; j < vSteps; ++j) {
+        const jNext: number = (j + 1) % vSteps;
+        const a: number = i * vSteps + j;
+        const b: number = iNext * vSteps + j;
+        const c: number = iNext * vSteps + jNext;
+        const d: number = i * vSteps + jNext;
+        indices[write++] = a;
+        indices[write++] = b;
+        indices[write++] = c;
+        indices[write++] = a;
+        indices[write++] = c;
+        indices[write++] = d;
+      }
+    }
+    const topology = inspectMeshTopology(mesh(positions, indices));
+    assert.equal(topology.triangles, 20_000);
+    assert.equal(topology.degenerate, 0);
+    assert.equal(topology.boundaryEdges, 0);
+    assert.equal(topology.nonManifoldEdges, 0);
+    assert.equal(topology.watertight, true);
+    assert.ok(Math.abs(topology.volume - 2 * Math.PI * Math.PI * major * minor * minor) < 0.05);
+  });
 });
