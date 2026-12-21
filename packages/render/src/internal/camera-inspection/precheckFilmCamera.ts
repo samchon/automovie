@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { readLayerTime } from "../draw-session/readLayerTime";
 import { productionTimeline } from "../production-scheduling/productionTimeline";
 import type {
@@ -11,6 +10,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
 import { precheckCamera } from "./precheckCamera";
@@ -23,12 +23,11 @@ export async function precheckFilmCamera<Source>(
   options?: AutoMovieRenderInspectionCamera.IPrecheckOptions,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const production: IAutoMovieRenderFilmProduction<Source> = await film.create();
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const width: number = film.width ?? 1280;
     const height: number = film.height ?? 720;
     const reader = production.playback?.production;
-    const clock = compiler.film.clock;
+    const clock = statelessFilm().clock;
     const rate = reader?.rate ?? clock.rate(film.fps).value;
     if (!rate) throw new RangeError("Invalid precheck frame rate");
     const layout = reader?.layout;
@@ -89,10 +88,6 @@ export async function precheckFilmCamera<Source>(
     );
     return await precheckCamera({ ...options, shots }, true);
   } finally {
-    try {
-      production.dispose();
-    } finally {
-      compiler.close();
-    }
+    production.dispose();
   }
 }

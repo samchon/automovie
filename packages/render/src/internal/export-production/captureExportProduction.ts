@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
@@ -8,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { appendExportTrackLosses } from "./appendExportTrackLosses";
 
 /** Carry continuity through omitted prefixes, never evaluating an omitted suffix. */
@@ -24,7 +24,6 @@ export function captureExportProduction<State>(
     : evaluation.start;
   const end: number = evaluation.type === "frame" ? start + 1 : evaluation.end;
   const budget: number = request.limits.captureBytes;
-  let compiler: AutoMovieCompiler | undefined;
   const lease: AutoMovieRenderExport.IPin<State> | null = pin(request);
   if (lease === null) return null;
   try {
@@ -68,7 +67,7 @@ export function captureExportProduction<State>(
           if (stage.omitted)
             appendExportTrackLosses(
               stage.omitted, entry, begin, stop,
-              (compiler ??= new AutoMovieCompiler()).film.clock, frameRate, outcomes,
+              statelessFilm().clock, frameRate, outcomes,
             );
           for (const outcome of stage.outcomes)
             outcomes.push({ ...outcome, source: ["shot", String(entry.origin), ...outcome.source] });
@@ -112,7 +111,5 @@ export function captureExportProduction<State>(
       );
     }
     throw cause;
-  } finally {
-    compiler?.close();
   }
 }

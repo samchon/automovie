@@ -26,7 +26,7 @@ import { writeExpressionWeights } from "./writeExpressionWeights";
  * {@link prepareRebindableApplyPose}.
  */
 export function prepareApplySceneExpression(
-  motion: IAutoMovieCompilerMotion,
+  motion: Pick<IAutoMovieCompilerMotion, "expression">,
   target: IAutoMovieRenderModelObject,
 ): (
   expression: IAutoMovieExpression | null,

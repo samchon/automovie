@@ -12,19 +12,21 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
+import type { ICameraRayScene } from "./ICameraRayScene";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import type { IRow } from "./IRow";
 import { PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET";
 import { PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET } from "./PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET";
 import { PREVIEW_RAY_TRIANGLE_BUDGET } from "./PREVIEW_RAY_TRIANGLE_BUDGET";
+import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import { observeCameraSubject } from "./observeCameraSubject";
-import { observeInspectionCamera } from "./observeInspectionCamera";
+import { prepareCameraRayScene } from "./prepareCameraRayScene";
 import { reportFrameEdge } from "./reportFrameEdge";
 import { reportNearSurface } from "./reportNearSurface";
 import { reportPixels } from "./reportPixels";
@@ -76,6 +78,15 @@ export function observeRequirements(
   }
   const rayTriangles: number = share(PREVIEW_RAY_TRIANGLE_BUDGET);
   const clipTriangles: number = share(PREVIEW_NEAR_CLIP_TRIANGLE_BUDGET);
+  // Settle matrices and share projection/frustum and lazy blocker traversal
+  // once across all requirements in the same placed sample.
+  sample.scene.updateMatrixWorld();
+  sample.camera.updateWorldMatrix(true, false);
+  const cameraScene: ICameraRayScene = prepareCameraRayScene(
+    sample.scene,
+    sample.camera,
+    STOCK_CAMERA_THREE,
+  );
   for (const requirement of distinct) {
     const { path, target, targetBounds, maxOcclusionRatio } = requirement;
     const input: AutoMovieRenderInspectionCamera.IObserveProps = {
@@ -88,10 +99,14 @@ export function observeRequirements(
       !preview && maxOcclusionRatio !== undefined
         ? sample.auditRaster
         : undefined;
-    // Sparse rays update the live scene. The exact raster route instead runs
-    // its renderer after the surface checks, so it can retain stock geometry.
-    const prepared: IPreparedCameraSubject | undefined =
-      raster === undefined ? undefined : {};
+    // Share the settled scene and retain stock target meshes/bounds for the
+    // subsequent near-clip and frame-edge surface checks.
+    const prepared: IPreparedCameraSubject = {
+      worldCurrent: true,
+      cameraScene,
+      three: STOCK_CAMERA_THREE,
+      retainStock: true,
+    };
     const initial: IAutoMovieCameraInspection.IResult = observeCameraSubject(
       { ...input, triangleBudget: raster === undefined ? rayTriangles : 0 },
       prepared,
@@ -298,10 +313,17 @@ export function observeRequirements(
     const observation: IAutoMovieCameraInspection.IOcclusion =
       raster === undefined
         ? initial.occlusion
-        : observeInspectionCamera({
-            ...input,
-            triangleBudget: rayTriangles,
-          }).occlusion;
+        : observeCameraSubject(
+            {
+              ...input,
+              triangleBudget: rayTriangles,
+            },
+            {
+              worldCurrent: true,
+              cameraScene,
+              three: STOCK_CAMERA_THREE,
+            },
+          ).occlusion;
     if (
       observation.status === "witnesses" &&
       observation.samples.blocked > 0 &&
