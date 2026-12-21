@@ -162,7 +162,7 @@ describe("AutoMovieMotionHumanPose", () => {
     performanceOf(supported, [{ name: "up", length: 1, fixed: true }]);
   });
 
-  test("add declares additive joint angles, admits in a program and refuses preparation as service", () => {
+  test("add blends additive joint pulses over stationary and moving tracks and refuses coupled or out-of-range additions", () => {
     const added = Pose.add<"raise" | "hold" | "start" | "end">({
       start: "start",
       end: "end",
@@ -179,7 +179,83 @@ describe("AutoMovieMotionHumanPose", () => {
       false,
     );
     const prepared = motionSession().motion.prepare(performance);
-    assert.equal(prepared.success, false);
-    assert.ok(prepared.errors.some((error) => error.kind === "service"));
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const startHand = readPerformance(prepared.value, 0).performers[0]!.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
+    const peak = readPerformance(prepared.value, 0.5).performers[0]!.motion?.pose.joints;
+    const peakHand = peak?.find(({ bone }) => bone === "leftHand");
+    const peakFoot = peak?.find(({ bone }) => bone === "leftFoot");
+    const endHand = readPerformance(prepared.value, 1).performers[0]!.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
+    assert.ok(Math.abs(startHand?.flexion ?? 0) < 1e-6);
+    assert.ok(peakHand !== undefined && Math.abs((peakHand.flexion ?? 0) - 25) < 1e-6);
+    assert.ok(Math.abs((peakHand.abduction ?? 0) - -10) < 1e-6);
+    assert.ok(peakFoot !== undefined && Math.abs((peakFoot.flexion ?? 0) - 8) < 1e-6);
+    assert.ok(Math.abs(endHand?.flexion ?? 0) < 1e-6);
+
+    // Live overlapping additive blend over a moving poseKeys track sums base + delta.
+    const baseKeys = Pose.keys<"move" | "start" | "end">({
+      frame: "entry",
+      keys: [
+        { time: "start", posture: neutral({ joints: { leftHand: [10, 0, 0] } }) },
+        { time: "end", posture: neutral({ joints: { leftHand: [30, 0, 0] } }) },
+      ],
+    });
+    const pulse = Pose.add<"move" | "start" | "end">({
+      start: "start",
+      end: "end",
+      angles: { leftHand: [15, -5, 0] },
+    });
+    const layered: IAutoMovieMotionPerformance = {
+      type: "performance",
+      id: "pose-add-overlap",
+      location,
+      performers: [
+        humanPerformer(
+          location,
+          "a",
+          [{
+            name: "layeredAdd",
+            law: {
+              type: "human",
+              timing: { type: "input" },
+              base: { type: "input", operation: "poseKeys", name: "base" },
+              parts: [{ type: "input", operation: "add", name: "pulse", over: ["base"] }],
+              policy: {},
+            },
+            binding: { timing: { phases: ONE_SECOND }, operands: { base: baseKeys, pulse } },
+          }],
+          { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        ),
+      ],
+    };
+    const layeredPrepared = motionSession().motion.prepare(layered);
+    if (!layeredPrepared.success) assert.fail(JSON.stringify(layeredPrepared.errors));
+    const layeredMid = readPerformance(layeredPrepared.value, 0.5).performers[0]!.motion?.pose.joints.find(
+      ({ bone }) => bone === "leftHand",
+    );
+    // Base is 20° at midpoint and pulse is at full peak (+15°, -5°).
+    assert.ok(layeredMid !== undefined && Math.abs((layeredMid.flexion ?? 0) - 35) < 1e-6, String(layeredMid?.flexion));
+    assert.ok(Math.abs((layeredMid.abduction ?? 0) - -5) < 1e-6, String(layeredMid?.abduction));
+
+    // Negative: coupled swing-twist joint additions remain refused as service.
+    const coupled = motionSession().motion.prepare(
+      performanceOf(
+        Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftUpperArm: [20, 0, 0] } }),
+        ONE_SECOND,
+        false,
+      ),
+    );
+    assert.equal(coupled.success, false);
+    assert.ok(coupled.errors.some((error) => error.kind === "service"));
+
+    // Negative: out-of-range joint additions remain refused as range.
+    const outOfRange = motionSession().motion.prepare(
+      performanceOf(
+        Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftHand: [120, 0, 0] } }),
+        ONE_SECOND,
+        false,
+      ),
+    );
+    assert.equal(outOfRange.success, false);
+    assert.ok(outOfRange.errors.some((error) => error.kind === "range"));
   });
 });
