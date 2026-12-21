@@ -1,2 +1,2 @@
 /** Bump whenever preparation output or its binary representation changes. */
-export const PREPARED_SKIN_VERSION: number = 76;
+export const PREPARED_SKIN_VERSION: number = 77;
