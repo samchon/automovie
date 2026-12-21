@@ -54,6 +54,8 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { type IRig, rigSite } from "./retainedRigs";
 
+const terminal = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
+
 /** Bind only demanded projections. Every retained frame and solid is already in world metres. */
 export function prepareSubject(
   request: IAutoMovieCompilerRequest,
