@@ -1,5 +1,5 @@
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
-import { relaxHumanLegShares } from "./relaxHumanLegShares";
+import { relaxHumanLimbShares } from "./relaxHumanLimbShares";
 
 /**
  * The seated F1 posterior showed several parallel shelves even at 25°
@@ -15,5 +15,5 @@ export function relaxHumanHipWeights(
 ): void {
   const groups = binding.palette.map((name) =>
     name === "hips" ? -1 : name.startsWith("rightUpperLeg") || name.startsWith("leftUpperLeg") ? 1 : 0);
-  relaxHumanLegShares(binding, slots, weights, groups, groups);
+  relaxHumanLimbShares(binding, slots, weights, groups, groups);
 }

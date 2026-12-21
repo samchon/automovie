@@ -6,7 +6,7 @@ import { relaxHumanCarrierShares } from "./relaxHumanCarrierShares";
  * palette slots as proximal (-1), distal (+1) or unrelated (0). Keep each
  * group's internal proportions, including its axial twist carriers.
  */
-export function relaxHumanLegShares(
+export function relaxHumanLimbShares(
   binding: IHumanBodyWeightBinding,
   slots: ArrayLike<number>,
   weights: number[],
