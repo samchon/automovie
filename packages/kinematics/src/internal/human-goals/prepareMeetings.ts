@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
   AutoMovieGeometryViolationCollector,
 } from "@automovie/geometry";
@@ -37,9 +38,10 @@ export function prepareMeetings(
       // An unaccepted offer has only the first palm. There is no opposed
       // contact and the responder has no arm goal to pair with it.
       const offer = meeting.kind === "handshake" && !stage.touch && role === meeting.roles[0]?.name;
-      if ((meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
+      const rim = meeting.kind === "toast" && effector.type === "held" && effector.site !== undefined;
+      if ((!rim && meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
           (!meeting.at && meeting.kind !== "lowFive") || (stage.goal.track === "live" && meeting.at?.type !== "world"))
-        return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five or handshake",
+        return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five, handshake or pair of held rims",
           "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
       if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject ||
@@ -47,9 +49,13 @@ export function prepareMeetings(
         return motionFailure("motion.meeting", "reference", role, "two distinct meeting roles",
           "The meeting does not identify two participants.", [row.action, role]);
       const actor = first.name === role ? first : second;
-      if (actor.subject !== row.performer || (row.role !== null && row.role !== role) ||
-          actor.side !== part.props.side || effector.type !== "hand" || effector.side !== actor.side ||
-          (effector.surface ?? "palm") !== "palm" || align === "contact" || offset || (!offer && !stage.touch))
+      // A group toast has an outer role for each guest and two local
+      // roles per pair. The named performer still owns exactly one rim.
+      const local = row.role === null || row.role === role ||
+        (rim && !meeting.roles.some((item) => item.name === row.role));
+      if (actor.subject !== row.performer || !local ||
+          actor.side !== part.props.side || (!rim && (effector.type !== "hand" || effector.side !== actor.side ||
+          (effector.surface ?? "palm") !== "palm")) || align === "contact" || offset || (!offer && !stage.touch))
         return motionFailure("motion.meeting", "conflict", role, "the named palm on its own role frame",
           "The role, performer, hand or contact alignment differs.", [row.action, role]);
       const start = row.instants.find((item) => item.name === stage.start)?.filmSecond;
@@ -118,6 +124,26 @@ export function prepareMeetings(
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
+      if (rim) {
+        // Drinkware registers its lip on +Z. Keep both glasses upright
+        // about the placed up axis and point the two lips at each other.
+        let facing = turns.get(key);
+        if (!facing) {
+          const from = context.base(first.subject, { filmSecond: start })?.root;
+          const to = context.base(second.subject, { filmSecond: start })?.root;
+          const line = from && to && V.subtract(to.position, from.position);
+          const up = { x: 0, y: 1, z: 0 };
+          const vertical = Q.rotateVector(rotation, up);
+          if (!line || !(V.length(V.cross(vertical, line)) > 0))
+            return motionFailure("motion.meeting", "reference", role, "two separated glass holders",
+              "The pair has no horizontal line of approach.", [row.action, role]);
+          facing = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, vertical, line, 0);
+          turns.set(key, facing);
+        }
+        at.set(target, { position: frame.position, rotation: actor === first ? facing :
+          Q.multiply(facing, { x: 0, y: 1, z: 0, w: 0 }) });
+        continue;
+      }
       // A repeated declaration may reach a different place on each occurrence.
       const aligned = role === first.name ? frame.rotation : Q.multiply(frame.rotation,
         meeting.kind !== "highFive" ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 });
