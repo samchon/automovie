@@ -75,6 +75,33 @@ const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
 };
 
 describe("carryHumanFaceUnits", (): void => {
+  test.each([false, true])("the generated eye lining excludes donor motion without a port (bound %s)", (bound: boolean): void => {
+    const { faceLandmarks } = createHumanSkinTubeFace();
+    const owners: string[] = ["head.mass", "eye.left", "eye.right"];
+    const coordinates: number[] = [0, 0, 0, 1, 1, 0, 2, 1, 0, 1, 0, 0];
+    const region: ReturnType<typeof prepareHumanFaceUnitRegion> = prepareHumanFaceUnitRegion({
+      positions: Array.from({ length: 4 }, (): number[] => [0.09, 1.565, 0.032]).flat(),
+      coordinates, owners,
+      palette: ["head"],
+      boneIndices: new Uint8Array(16),
+      weights: Array.from({ length: 4 }, (): number[] => [1, 0, 0, 0]).flat(),
+      rimSides: new Int8Array(4),
+      lipContact: (): number => faceLandmarks.stomion[1]!,
+      landmarks: faceLandmarks,
+    });
+    const targets = prepareHumanFaceUnitTargets({
+      region, followers: NO_FOLLOWERS, coincident: Int32Array.of(0, 1, 2, 3),
+      coordinates, owners, influence: bound ? new Map([[3, 0.5]]) : undefined,
+      keep: (name: string): boolean => name === "cheekPuff",
+    });
+    assert.ok(targets.length > 0);
+    for (const target of targets) {
+      assert.ok(target.indices!.includes(0));
+      assert.ok(!target.indices!.includes(1) && !target.indices!.includes(2));
+      assert.equal(target.indices!.includes(3), bound);
+    }
+  });
+
   test.each([false, true])("a donor moves only the free part of the orbit (bound %s)", (bound: boolean): void => {
     const { faceLandmarks }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const owners: string[] = ["trunk", humanEyelidPortBand("eye.pocket"), "eye.pocket"];

@@ -30,6 +30,25 @@ test("the dorsal section reaches the tip overlap and the chin fold is wider than
     fold.size.height < fold.size.halfExtent, JSON.stringify({ difference, fold: fold.size }));
 });
 
+test.each([M_AVERAGE, F_AVERAGE])("the fold apex lies at the prescribed normal depth from the lower lip crest to the chin", (person) => {
+  const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
+  assert.ok(head.success);
+  const originals = head.value.originals(["lip.lower", "sulcus.mentolabial"]);
+  const { plan } = head.value.source.tapeInvariant;
+  const lip = originals.sources.get("lip.lower")!;
+  const frame = lip.axis.at(0);
+  const relief: number = lip.side.positive.knots.find((k) => k.station === 0)!.value;
+  const fold = originals.sources.get("sulcus.mentolabial")!;
+  const apex = fold.axis.at(fold.stations.at(-1)!).origin;
+  const [x, y] = plan.landmarks.pogonion;
+  const dx: number = frame.origin[0] + relief * frame.v[0] - x;
+  const dy: number = frame.origin[1] + relief * frame.v[1] - y;
+  const depth: number = (dx * (apex[1] - y) - dy * (apex[0] - x)) / Math.hypot(dx, dy);
+  const prior = HUMAN_HEAD_PRIOR_PRIOR.profile;
+  // The source coordinates are in millimetres, before tessellation.
+  assert.ok(Math.abs(depth - prior.sulcus * plan.faceHeight / prior.unit) < 1e-8, String(depth));
+});
+
 test.each([M_AVERAGE, F_AVERAGE])("projecting the facial groove anchors onto the original skin leaves them fixed", (person) => {
   const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
   assert.ok(head.success);

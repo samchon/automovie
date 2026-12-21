@@ -36,7 +36,7 @@ export function prepareHumanFaceUnitTargets(
     if (band >= 0) spans.set(band, [Infinity, -Infinity]);
   }
   let binding: IHumanFaceUnitsBinding = region.binding;
-  if (pocket.size || influence?.size) {
+  if (pocket.size || influence?.size || owners.includes("eye.left") || owners.includes("eye.right")) {
     // Unbound ports have no indexed cover. Their equally spaced interior
     // stations start at L / rows and end at L - L / rows. The quintic
     // joins the host and pocket with two vanishing derivatives.
@@ -57,6 +57,10 @@ export function prepareHumanFaceUnitTargets(
         if (pocket.has(owner)) return 0;
         const bound: number | undefined = influence?.get(v);
         if (bound !== undefined) return 1 - bound;
+        // The generated chart continues behind the shelf. Only its indexed
+        // outer rows can take a complementary share of donor motion.
+        const ownerName: string = owners[owner]!;
+        if (ownerName === "eye.left" || ownerName === "eye.right") return 0;
         const range: [number, number] | undefined = spans.get(owner);
         if (range === undefined) return 1;
         return 1 - smoothstep5(coordinates[3 * v + 1]! / (range[0] + range[1]));

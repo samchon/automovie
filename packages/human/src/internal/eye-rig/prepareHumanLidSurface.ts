@@ -262,7 +262,7 @@ export function prepareHumanLidSurface(
         for (let i: number = 0; i < 3; ++i) p[i] = x[i]! + f * (y[i]! - x[i]!);
       }
     }
-    if (close > 0)
+    if (closure !== 0 || pitch !== 0)
       for (const [v, contact] of returns) {
         const a = samples.get(contact)!.point;
         const p = samples.get(v)!.point;

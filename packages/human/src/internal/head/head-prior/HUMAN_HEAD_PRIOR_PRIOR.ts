@@ -39,7 +39,10 @@ export const HUMAN_HEAD_PRIOR_PRIOR: IAutoMovieHumanHeadPrior.IPrior = {
     joint: 0.09,
     philtrum: [0.9, 3.2],
     eyeRecess: 13.5,
-    globeRise: 2.2,
+    // Place the globe axis at Rana 2023's MRD1:MRD2 (3.5:5.2) split inside
+    // the palpebral fissure so the upper lid clears the pupil and the lower
+    // lid meets the inferior limbus without scleral show.
+    globeRise: 0.45,
     radius: 11.392,
     margin: [
       [-1.6, 1.27, -3.3, -0.14, -0.7, -0.1],
