@@ -59,7 +59,8 @@ export function prepareReachLean(
   const drive = !arm ? action.parts.find((part) => part.type === "gripDrive") : undefined;
   const grip = !arm && !drive ? action.parts.find((part) => part.type === "gripOn") : undefined;
   const score = !arm && !drive && !grip
-    ? action.parts.find((part) => part.type === "voice" || part.type === "typing") : undefined;
+    ? action.parts.find((part) => part.type === "voice" || part.type === "typing" ||
+        part.type === "pressSites") : undefined;
   const seated = action.row.entryBase === "seated";
   if ((!arm && !drive && !grip && !score) || !rig.resolve || !rig.skeleton ||
       (action.row.entryBase !== "standing" && !seated) ||
@@ -70,6 +71,7 @@ export function prepareReachLean(
         part.type !== "custodyCarry" &&
         !(part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side))) return;
   if (score) {
+    if (score.type === "pressSites" && score.props.arms === "kept") return;
     const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
     const hip = bones[Index.leftUpperLeg]?.worldPosition;
     const spineBone = bones[Index.spine]?.worldPosition;
@@ -78,7 +80,7 @@ export function prepareReachLean(
     const pivot = { x: 0, y: pivotJoint.y, z: pivotJoint.z };
     const times = new Map(action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const start = score.props.start ?? "start";
-    const end = (score.type === "voice" ? score.props.end : undefined) ?? "end";
+    const end = (score.type === "typing" ? undefined : score.props.end) ?? "end";
     const tStart = times.get(start), tEnd = times.get(end);
     if (tStart === undefined || tEnd === undefined || !(tStart < tEnd)) return;
     if (!action.score?.contacts.length) return;

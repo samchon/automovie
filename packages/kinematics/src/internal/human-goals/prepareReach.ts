@@ -413,7 +413,8 @@ export function prepareReach(
     prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&
     back === end && release < end;
   const selfHold = !repeat && (back === end || (back === undefined && release === end)) && effector?.type === "hand" && (
-    (target?.type === "offset" && target.of.type === "root" && target.of.entity === undefined) ||
+    (target?.type === "offset" && (target.of.type === "root" || target.of.type === "link") &&
+      (target.of.entity === undefined || target.of.entity === performer)) ||
     (target?.type === "site" && (target.entity === undefined || target.entity === performer)) ||
     (target?.type === "place" && (target.entity === undefined || target.entity === performer))
   );
