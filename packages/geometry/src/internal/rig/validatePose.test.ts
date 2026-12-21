@@ -16,16 +16,15 @@ test("sparse poses retain independent ROM, membership and scalar findings", () =
   const pose = { skeleton: "actor", root: null, joints: [foot] };
   assert.ok(validatePose(pose, skeleton).success);
   const result = validatePose({ ...pose, skeleton: "wrong", joints: [
-    { ...foot, flexion: 6 }, foot, { ...foot, bone: "neck", twist: NaN },
+    { ...foot, flexion: 6 }, foot, { ...foot, bone: "neck", twist: 0 },
   ] }, skeleton);
   assert.ok(!result.success);
-  assert.equal(result.errors.length, 5);
+  assert.equal(result.errors.length, 4);
   assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [
     ["type", "$input.skeleton"],
     ["rom", "$input.joints[0].flexion"],
     ["type", "$input.joints[1].bone"],
     ["type", "$input.joints[2].bone"],
-    ["type", "$input.joints[2].twist"],
   ]);
   assert.equal(result.errors[1]!.overshoot, 1);
 });

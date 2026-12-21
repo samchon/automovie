@@ -22,7 +22,8 @@ export function create(
   const span: number = xs[n - 1]! - xs[0]!;
   const first: number[] = [];
   const second: number[] = [];
-  if (n < 2 || !Number.isFinite(span) || span <= 0)
+  // Own subtraction can overflow binary64 on wide representable spans.
+  if (n < 2 || span <= 0 || span === Infinity)
     return refuseGeometry("surface", "normalized source jets need a positive whole parameter span");
   if (
     range !== undefined &&

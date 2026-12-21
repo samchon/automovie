@@ -30,8 +30,8 @@ export function admitConstructionGrid(
     value: number | undefined,
     label: string,
   ): boolean {
-    if (value === undefined || !Number.isFinite(value))
-      report(path, value, `${label} is not finite`);
+    if (value === undefined)
+      report(path, value, `${label} is required`);
     else if (value <= 0) report(path, value, `${label} is not positive`);
     else return true;
     return false;
@@ -42,11 +42,7 @@ export function admitConstructionGrid(
     label: string,
   ): void {
     const { start, end } = window;
-    if (!Number.isFinite(start))
-      report(`${path}.start`, start, `${label} start is not finite`);
-    if (!Number.isFinite(end))
-      report(`${path}.end`, end, `${label} end is not finite`);
-    if (Number.isFinite(start) && Number.isFinite(end) && end <= start)
+    if (end <= start)
       report(path, window, `${label} requires end > start`);
   }
   function steps(
@@ -96,10 +92,6 @@ export function admitConstructionGrid(
         (probes ??= new Set()).add(face);
       if (spec.phaseChord !== undefined)
         positive(`${path}.phaseChord`, spec.phaseChord, `grid phaseChord ${spec.phaseChord} m for face ${face}`);
-      if (spec.requiredPhases !== undefined)
-        for (const [i, v] of spec.requiredPhases.entries())
-          if (!Number.isFinite(v))
-            report(`${path}.requiredPhases[${i}]`, v, `grid meridian ${i} on face ${face} is not finite`);
       if (phases !== undefined && (
         !Number.isInteger(phases) ||
           phases < 12 ||

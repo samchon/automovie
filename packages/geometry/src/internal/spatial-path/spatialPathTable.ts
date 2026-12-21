@@ -24,7 +24,7 @@ export function spatialPathTable(path: IAutoMovieMotionSpatialPath): ISpatialPat
   const ends: number[] = [];
   const initial: IAutoMovieVector3 = V.normalize(spans[0]!.linear);
   const right: IAutoMovieVector3 = V.cross(path.up ?? up, initial);
-  if (!(V.length(right) > 0)) return null;
+  if (V.length(right) <= 0) return null;
   const first: IAutoMovieVector3 = V.normalize(V.cross(initial, right));
   let normal: IAutoMovieVector3 = first;
   let tangent: IAutoMovieVector3 = initial;
@@ -37,12 +37,13 @@ export function spatialPathTable(path: IAutoMovieMotionSpatialPath): ISpatialPat
       const low: number = knots[i - 1]!;
       const high: number = knots[i]!;
       const direction: IAutoMovieVector3 = V.normalize(spanDerivative(span, low));
-      if (!(V.length(direction) > 0)) return null;
+      if (V.length(direction) <= 0) return null;
       normal = Q.rotateVector(shortestArcBetween(tangent, direction), normal);
       tangent = direction;
       const next: IAutoMovieVector3 = spanPoint(span, high);
       const end: number = length + V.distance(previous, next);
-      if (!(end > length && Number.isFinite(end))) return null;
+      // Own cumulative arc length can overflow binary64.
+      if (end <= length || end === Infinity) return null;
       cells.push({ span, start: length, end, low, high, tangent, normal });
       length = end;
       previous = next;

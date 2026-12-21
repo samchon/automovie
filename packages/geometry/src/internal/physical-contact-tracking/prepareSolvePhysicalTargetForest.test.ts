@@ -64,7 +64,7 @@ test("invalid topology, budgets and incomplete goals fail before any measurement
   const measure = (): never => assert.fail("No residual is defined for a refused target");
   const solve = prepareSolvePhysicalTargetForest(forest);
   for (const change of [
-    { iterations: 1.5 }, { iterations: NaN }, { tolerance: Infinity }, { tolerance: NaN },
+    { iterations: 1.5 }, { iterations: 0 }, { tolerance: 0 }, { tolerance: -1 },
     { targets: { base: origin, arm: origin } },
   ]) {
     const result = solve({ ...moment, ...change, measure });
@@ -75,18 +75,15 @@ test("invalid topology, budgets and incomplete goals fail before any measurement
   for (const read of [unknown, cycle]) assert.ok(!read({ ...moment, measure }).success);
 });
 
-test("nonfinite row norms and probe errors never replace the last finite motor goals", (): void => {
+test("overflowing row norms and probe slopes never replace the last accepted motor goals", (): void => {
   const solve = prepareSolvePhysicalTargetForest(forest);
-  for (const rows of [[NaN], [Infinity], [Number.MAX_VALUE, Number.MAX_VALUE]]) {
-    const initial = solve({ ...moment, measure: () => rows });
-    assert.ok(!initial.success && initial.value === null);
-  }
+  const initial = solve({ ...moment, measure: () => [Number.MAX_VALUE, Number.MAX_VALUE] });
+  assert.ok(!initial.success && initial.value === null);
   const measure = (): number[] => [1];
-  const badModel = solve({ ...moment, measure, linearize: () => () => [NaN] });
-  const badProbe = solve({ ...moment, measure, linearize: () => (_, moved) => moved ? [NaN] : [1] });
-  const rejected = solve({ ...moment, measure: (poses) => poses.tip!.position.y === 0 ? [1] : [NaN],
+  const badProbe = solve({ ...moment, measure, linearize: () => (_, moved) => moved ? [Number.MAX_VALUE] : [1] });
+  const rejected = solve({ ...moment, measure: (poses) => poses.tip!.position.y === 0 ? [1] : [Number.MAX_VALUE, Number.MAX_VALUE],
     linearize: () => (poses) => [1 - poses.tip!.position.y] });
-  for (const result of [badModel, badProbe, rejected]) {
+  for (const result of [badProbe, rejected]) {
     assert.ok(!result.success && result.value);
     assert.equal(result.value.residual, 1);
     assert.equal(result.value.targets.tip!.position.y, 0);

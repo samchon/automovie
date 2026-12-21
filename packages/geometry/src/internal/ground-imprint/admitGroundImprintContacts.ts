@@ -43,7 +43,7 @@ export function admitGroundImprintContacts(
       fix,
     });
   };
-  if (!(compliance >= 0 && Number.isFinite(compliance)))
+  if (compliance < 0)
     report(
       "range",
       "material.compliance",
@@ -52,7 +52,7 @@ export function admitGroundImprintContacts(
       "A load must lower the support or leave it unchanged.",
       "Use nonnegative compliance.",
     );
-  if (!(depth >= 0 && Number.isFinite(depth)))
+  if (depth < 0)
     report(
       "range",
       "material.depth",
@@ -61,7 +61,7 @@ export function admitGroundImprintContacts(
       "A negative depth cap would raise the surface under load.",
       "Use a nonnegative depth cap.",
     );
-  if (!(compression >= 0 && compression <= 1))
+  if (compression < 0 || compression > 1)
     report(
       "range",
       "material.compression",
@@ -70,7 +70,7 @@ export function admitGroundImprintContacts(
       "Compression is the fraction of displaced volume retained by the material.",
       "Use a compression fraction from 0 to 1.",
     );
-  if (!(repose > 0 && repose <= 90))
+  if (repose <= 0 || repose > 90)
     report(
       "range",
       "material.repose",
@@ -79,7 +79,8 @@ export function admitGroundImprintContacts(
       "The angle must allow a positive displacement slope up to vertical.",
       "Use an angle above 0 and at most 90 degrees.",
     );
-  if (!(spacing > 0 && Number.isFinite(spacing) && Number.isFinite(1 / spacing)))
+  // Own reciprocal `1 / spacing` overflows binary64 for subnormal spacing.
+  if (spacing <= 0 || 1 / spacing === Infinity)
     report(
       "range",
       "material.spacing",
@@ -108,7 +109,7 @@ export function admitGroundImprintContacts(
     const prefix: string = "contacts[" + index + "]";
     const { start, end, load }: AutoMovieGeometryGroundImprint.IContact = contact;
     const before: number = errors.length;
-    if (!(start >= priorStart && Number.isFinite(start)))
+    if (start < priorStart)
       report(
         "temporal",
         prefix + ".start",
@@ -117,7 +118,7 @@ export function admitGroundImprintContacts(
         "The contact starts before the film clock or an earlier authored contact.",
         "Use nonnegative starts in nondecreasing order.",
       );
-    if (!(end > start))
+    if (end <= start)
       report(
         "temporal",
         prefix + ".end",
@@ -126,7 +127,7 @@ export function admitGroundImprintContacts(
         "The contact interval must have positive duration.",
         "End the contact after its start.",
       );
-    if (!(load >= 0 && Number.isFinite(load)))
+    if (load < 0)
       report(
         "range",
         prefix + ".load",
@@ -135,7 +136,7 @@ export function admitGroundImprintContacts(
         "A press applies compression to the support.",
         "Use a nonnegative normal load.",
       );
-    if (Number.isFinite(start)) priorStart = Math.max(priorStart, start);
+    priorStart = Math.max(priorStart, start);
     if (!materialAdmitted || errors.length !== before) continue;
     if (compliance === 0 || depth === 0 || load === 0) {
       if (mode === "compressed") sinks.push(readNoGroundImprint);
@@ -175,7 +176,8 @@ export function admitGroundImprintContacts(
     }
     const area: number =
       grid?.area ?? (bounds.right - bounds.left) * (bounds.far - bounds.near);
-    if (!(area > 0 && Number.isFinite(area))) {
+    // Own area product can overflow binary64 on large footprints.
+    if (area <= 0 || area === Infinity) {
       report("range", prefix + ".outline", outline, "Finite positive area.",
         "The press area cannot be represented.", "Rescale the outline and spacing.");
       continue;

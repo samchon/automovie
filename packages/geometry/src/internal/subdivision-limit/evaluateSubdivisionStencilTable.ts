@@ -42,9 +42,6 @@ export function evaluateSubdivisionStencilTable(
     throw new Error(
       `subdivision normals need ${3 * table.refinedVertexCount} numbers, not ${outNormals.length}`,
     );
-  for (let k: number = 0; k < cagePositions.length; ++k)
-    if (!Number.isFinite(cagePositions[k]))
-      throw new Error("subdivision cage positions must be finite");
   const { offsets, indices, weights } = table;
   const cage: Float64Array =
     cagePositions instanceof Float64Array
@@ -63,10 +60,11 @@ export function evaluateSubdivisionStencilTable(
       y += w * cage[j + 1]!;
       z += w * cage[j + 2]!;
     }
+    // Own stencil weighted sum can overflow binary64 on large coordinates.
     if (
-      !Number.isFinite(x) ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(z)
+      Math.abs(x) === Infinity ||
+      Math.abs(y) === Infinity ||
+      Math.abs(z) === Infinity
     )
       throw new Error("subdivision stencil evaluation must remain finite");
     const at: number = 3 * i;
@@ -124,7 +122,8 @@ export function evaluateSubdivisionStencilTable(
     const y: number = n[i + 1]!;
     const z: number = n[i + 2]!;
     const square: number = x * x + y * y + z * z;
-    if (!Number.isFinite(square))
+    // Own normal squared length can overflow binary64 on large faces.
+    if (square === Infinity)
       throw new Error("subdivision normal must remain finite");
     const size: number = Math.sqrt(square);
     if (size === 0) {

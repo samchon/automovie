@@ -32,8 +32,6 @@ export function refineSubdivisionCage(
     throw new Error("subdivision refinement levels must be 1 or 2");
   const projectToLimit: boolean = props.projectToLimit ?? true;
   let level = admitSubdivisionCage(cage);
-  if (level.positions.some((value: number): boolean => !Number.isFinite(value)))
-    throw new Error("subdivision cage positions must be finite");
   const cageVertexCount: number = level.topology.vertexCount;
   let rows: Array<Map<number, number>> = Array.from(
     { length: cageVertexCount },

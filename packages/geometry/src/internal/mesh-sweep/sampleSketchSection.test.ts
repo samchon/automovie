@@ -248,28 +248,7 @@ describe("sampleSketchSection", () => {
       for (const key of ["x", "y", "dx", "dy"] as const)
         assert.ok(Math.abs(wrapped[key] - first[key]) <= 1e-12, key);
     }
-    assert.throws(() => sampleSketchSection(section, NaN), /finite/);
-    assert.throws(
-      () => sampleSketchSection(section, Number.POSITIVE_INFINITY),
-      /finite/,
-    );
-    assert.throws(
-      () =>
-        prepareSketchSection({
-          type: "sketch",
-          segments: [
-            {
-              kind: "conic",
-              p0: { x: 0, y: 0 },
-              p1: { x: 1, y: 0 },
-              p2: { x: 0, y: 1 },
-              weight: Number.POSITIVE_INFINITY,
-            },
-          ],
-        }),
-      /weight must be positive and finite/,
-    );
-    for (const sharpness of [NaN, -1, 11])
+    for (const sharpness of [-1, 11])
       assert.throws(
         () =>
           prepareSketchSection({

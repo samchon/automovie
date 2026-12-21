@@ -11,5 +11,5 @@
  * Error `<label> must be > 0` when the value is refused.
  */
 export function positive(value: number, label: string): void {
-  if (!(value > 0 && Number.isFinite(value))) throw new Error(`${label} must be > 0`);
+  if (value <= 0) throw new Error(`${label} must be > 0`);
 }

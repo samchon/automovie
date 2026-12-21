@@ -41,12 +41,7 @@ test("audio reads the sum before the display clamp and dedicated targets reset a
   assert.equal(direct(null).weights.get("viseme_aa"), 0);
 });
 
-test("refuse non-finite channel or viseme weights without retaining the failed read", () => {
+test("reads empty weights when expression and voice are absent", () => {
   const read = prepareExpression({});
-  assert.throws(() => read({ preset: "neutral", intensity: 1, blendshapes: [
-    { channel: "jawOpen", weight: NaN },
-  ] }), /finite expression weight/);
-  assert.throws(() => read(null, { aa: Infinity }), /finite expression weight/);
-  assert.throws(() => visemeChannels({ O: NaN }), /Nonfinite viseme weight for O/);
   assert.equal(read(null).weights.size, 0);
 });

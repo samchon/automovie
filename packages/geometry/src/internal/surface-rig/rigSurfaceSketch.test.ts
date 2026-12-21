@@ -257,7 +257,6 @@ describe("rigSurfaceNetwork surface compiler capabilities", () => {
 
   test("refuses invalid curve and ring sharpness and admits Infinity", () => {
     for (const sharpness of [
-      NaN,
       -1,
       Number.NEGATIVE_INFINITY,
       11,

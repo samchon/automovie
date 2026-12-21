@@ -32,7 +32,7 @@ export function refinePlanarMesh(
   triangles: readonly (readonly [number, number, number])[],
   size: number,
 ): [number, number, number][] {
-  if (!(size > 0))
+  if (size <= 0)
     throw new RangeError("Expected a positive edge length.");
   const faces: [number, number, number][] = triangles.map((t) => [...t]);
   /** The face across each side from corner `k` to the next, or -1. */
@@ -164,7 +164,13 @@ function circumcentre(
   const cx: number = c[0] - a[0];
   const cy: number = c[1] - a[1];
   const area: number = 2 * (bx * cy - by * cx);
-  const x: number = a[0] + (cy * (bx * bx + by * by) - by * (cx * cx + cy * cy)) / area;
-  const y: number = a[1] + (bx * (cx * cx + cy * cy) - cx * (bx * bx + by * by)) / area;
-  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+  const b2: number = bx * bx + by * by;
+  const c2: number = cx * cx + cy * cy;
+  // Own squared edge lengths or determinant can overflow binary64.
+  if (area === 0 || Math.abs(area) === Infinity || b2 === Infinity || c2 === Infinity)
+    return null;
+  const x: number = a[0] + (cy * b2 - by * c2) / area;
+  const y: number = a[1] + (bx * c2 - cx * b2) / area;
+  // Own division by near-zero area can overflow binary64.
+  return Math.abs(x) !== Infinity && Math.abs(y) !== Infinity ? [x, y] : null;
 }

@@ -8,7 +8,6 @@ export function visemeChannels(input: IAutoMovieHumanVisemeWeights): Map<string,
   for (const [key, preset] of VISEME_PRESETS) {
     const value = input[key];
     if (value === undefined) continue;
-    if (!Number.isFinite(value)) throw new RangeError("Nonfinite viseme weight for " + key);
     const weight = Math.min(1, Math.max(0, value));
     weights.set(preset, (weights.get(preset) ?? 0) + weight);
     for (const [channel, factor] of presets[preset] ?? [])

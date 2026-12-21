@@ -70,16 +70,11 @@ describe("buildWall", (): void => {
     assertRefused(wall([opening("a", 0, 0, 1, 1), opening("b", 1, 1, 1, 1)]), /^wall openings meet at \(1, 1\) and pinch the wall to a line$/);
   });
 
-  test("refuses non-finite, overflow, sub-cell and unrepresentable wall or opening values", (): void => {
+  test("refuses non-positive, overflow, sub-cell and unrepresentable wall or opening values", (): void => {
     const cases: Array<[ReturnType<typeof buildWall>, RegExp]> = [
-      [buildWall({ width: NaN, height: 3, depth: 1, openings: [] }), /wall width must be finite/],
-      [buildWall({ width: 3, height: Number.POSITIVE_INFINITY, depth: 1, openings: [] }), /wall height must be finite/],
-      [buildWall({ width: 3, height: 3, depth: Number.NEGATIVE_INFINITY, openings: [] }), /wall depth must be finite/],
       [buildWall({ width: 3, height: 3, depth: -1, openings: [] }), /wall depth must be > 0/],
       [buildWall({ width: 1e-12, height: 3, depth: 1, openings: [] }), /wall width must span at least one mesh weld cell/],
       [buildWall({ width: Number.MAX_VALUE, height: 3, depth: 1, openings: [] }), /wall width must span a safe number of mesh weld cells/],
-      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, Number.POSITIVE_INFINITY, 1)] }), /wall opening\[0\] width must be finite/],
-      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, 1, NaN)] }), /wall opening\[0\] height must be finite/],
       [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, 1, 1e-12)] }), /wall opening\[0\] height must span at least one mesh weld cell/],
       [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", Number.MAX_VALUE, 0, Number.MAX_VALUE, 1)] }), /wall opening "a" must lie on safe mesh weld cells/],
     ];

@@ -57,8 +57,9 @@ export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.
     const error: string | null = planarRingFailure(loop, panel.id);
     if (error) throw new RangeError(error);
     const result: number = measurePlanarArea(loop);
-    if (!(result > 0 && Number.isFinite(result)))
-      throw new RangeError(`Piece ${panel.id} needs a finite counterclockwise loop`);
+    // Own planar area sum can overflow binary64 on extreme loops.
+    if (result <= 0 || result === Infinity)
+      throw new RangeError(`Piece ${panel.id} needs a representable counterclockwise loop`);
     return result;
   }
 }

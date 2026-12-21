@@ -16,8 +16,7 @@ const NORM_FAST_MAX: number = powBinary64(2, 450);
 
 /** Binary64 enclosures for the represented inputs and exact rigid rotations. */
 export class GjkEnclosure {
-  private rounded(value: number, error: number = NaN): IGjkInterval {
-    if (Number.isNaN(value)) return UNBOUNDED;
+  private rounded(value: number, error: number): IGjkInterval {
     return [
       error >= 0 ? value : readGjkAdjacentDouble(value, false),
       error <= 0 ? value : readGjkAdjacentDouble(value, true),
@@ -25,8 +24,14 @@ export class GjkEnclosure {
   }
 
   private sum(a: number, b: number): IGjkInterval {
+    if (a === -b && Math.abs(a) === Infinity) return UNBOUNDED;
     const value: number = a + b;
-    if (!Number.isFinite(value)) return this.rounded(value);
+    // Own interval addition can overflow binary64 to +/-Infinity.
+    if (Math.abs(value) === Infinity)
+      return [
+        readGjkAdjacentDouble(value, false),
+        readGjkAdjacentDouble(value, true),
+      ];
     return this.rounded(value, readGjkSumError(a, b, value));
   }
 
@@ -35,15 +40,22 @@ export class GjkEnclosure {
     if (a === 1 || b === 1 || a === -1 || b === -1)
       return toGjkExactInterval(a * b);
     const value: number = a * b;
+    // Own interval product can overflow binary64 to +/-Infinity.
+    if (Math.abs(value) === Infinity)
+      return [
+        readGjkAdjacentDouble(value, false),
+        readGjkAdjacentDouble(value, true),
+      ];
     return this.rounded(value, readGjkProductError(a, b, value));
   }
 
   public addLower(a: number, b: number): number {
     if (a === 0) return b;
     if (b === 0) return a;
+    if (a === -b && Math.abs(a) === Infinity) return -Infinity;
     const value: number = a + b;
-    if (Number.isNaN(value)) return -Infinity;
-    if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+    // Own interval addition can overflow binary64 to +/-Infinity.
+    if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
     return readGjkSumError(a, b, value) >= 0
       ? value
       : readGjkAdjacentDouble(value, false);
@@ -52,9 +64,10 @@ export class GjkEnclosure {
   public addUpper(a: number, b: number): number {
     if (a === 0) return b;
     if (b === 0) return a;
+    if (a === -b && Math.abs(a) === Infinity) return Infinity;
     const value: number = a + b;
-    if (Number.isNaN(value)) return Infinity;
-    if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, true);
+    // Own interval addition can overflow binary64 to +/-Infinity.
+    if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, true);
     return readGjkSumError(a, b, value) <= 0
       ? value
       : readGjkAdjacentDouble(value, true);
@@ -62,11 +75,11 @@ export class GjkEnclosure {
 
   public divideLower(numerator: number, positive: number): number {
     if (numerator === 0) return 0;
-    if (!(positive > 0) || !Number.isFinite(positive)) return -Infinity;
+    if (positive <= 0 || positive === Infinity) return -Infinity;
     if (positive === 1) return numerator;
     const value: number = numerator / positive;
-    if (Number.isNaN(value)) return -Infinity;
-    if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+    // Own interval quotient can overflow binary64 to +/-Infinity.
+    if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
     return productGjkUpper(value, positive, value * positive) <= numerator
       ? value
       : readGjkAdjacentDouble(value, false);
@@ -77,7 +90,7 @@ export class GjkEnclosure {
     const ay: number = Math.abs(y);
     const az: number = Math.abs(z);
     const largest: number = Math.max(ax, ay, az);
-    if (!Number.isFinite(largest) || largest === 0) return largest;
+    if (largest === Infinity || largest === 0) return largest;
     if (largest < NORM_FAST_MIN || largest > NORM_FAST_MAX)
       return this.normUpper([
         [x, x],
@@ -92,9 +105,9 @@ export class GjkEnclosure {
       productGjkUpper(az, az, az * az),
     );
     let length: number = Math.sqrt(squared);
-    if (!(productLower(length, length) >= squared)) {
+    if (productLower(length, length) < squared) {
       length = readGjkAdjacentDouble(length, true);
-      if (!(productLower(length, length) >= squared)) return Infinity;
+      if (productLower(length, length) < squared) return Infinity;
     }
     return length;
   }
@@ -125,7 +138,12 @@ export class GjkEnclosure {
     if (numerator === 0) return gjkZeroInterval;
     if (positive === 1) return toGjkExactInterval(numerator);
     const value: number = numerator / positive;
-    if (!Number.isFinite(value)) return this.rounded(value);
+    // Own interval quotient can overflow binary64 to +/-Infinity.
+    if (Math.abs(value) === Infinity)
+      return [
+        readGjkAdjacentDouble(value, false),
+        readGjkAdjacentDouble(value, true),
+      ];
     const product: IGjkInterval = this.product(value, positive);
     return [
       product[1] <= numerator ? value : readGjkAdjacentDouble(value, false),
@@ -135,7 +153,7 @@ export class GjkEnclosure {
 
   public divide(a: IGjkInterval, positive: IGjkInterval): IGjkInterval {
     if (isGjkZeroInterval(a)) return gjkZeroInterval;
-    if (!(positive[0] > 0) || !Number.isFinite(positive[1])) return UNBOUNDED;
+    if (positive[0] <= 0 || positive[1] === Infinity) return UNBOUNDED;
     const low: IGjkInterval = this.quotient(
       a[0],
       a[0] >= 0 ? positive[1] : positive[0],
@@ -164,7 +182,7 @@ export class GjkEnclosure {
     const ay: number = maxMagnitude(y);
     const az: number = maxMagnitude(z);
     const largest: number = Math.max(ax, ay, az);
-    if (!Number.isFinite(largest) || largest === 0) return largest;
+    if (largest === Infinity || largest === 0) return largest;
     const scale: number =
       largest < NORM_FAST_MIN || largest > NORM_FAST_MAX ? largest : 1;
     let sx: number = ax;
@@ -185,9 +203,9 @@ export class GjkEnclosure {
     );
     let length: number = Math.sqrt(squared);
     // Verify the square root even on implementations that approximate it.
-    if (!(productLower(length, length) >= squared)) {
+    if (productLower(length, length) < squared) {
       length = readGjkAdjacentDouble(length, true);
-      if (!(productLower(length, length) >= squared)) return Infinity;
+      if (productLower(length, length) < squared) return Infinity;
     }
     return productGjkUpper(length, scale, length * scale);
   }

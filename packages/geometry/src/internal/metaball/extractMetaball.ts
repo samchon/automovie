@@ -36,7 +36,7 @@ export function extractMetaball(
     maxTriangles = 500_000,
     maxBytes = 512 * 1024 * 1024,
   } = options;
-  if (!Number.isFinite(spacing) || spacing <= 0)
+  if (spacing <= 0)
     throw new RangeError("Metaball spacing must be positive.");
   for (
     const count of
@@ -191,7 +191,8 @@ export function extractMetaball(
       const t: number = positions[3 * c + j]! - positions[3 * a + j]!;
       dot += (u * t - v * s) * (to.point[axis]! - from.point[axis]!);
     }
-    if (!(Math.abs(dot) > 0 && Math.abs(dot) <= Number.MAX_VALUE))
+    // Own orientation determinant can overflow binary64 on huge triangles.
+    if (dot === 0 || Math.abs(dot) > Number.MAX_VALUE)
       abort("invalid-mesh", "A triangle has zero or unrepresentable orientation.");
     reserve(2048);
     if (dot > 0) indices.push(a, b, c);
@@ -215,9 +216,9 @@ export function extractMetaball(
       if (
         !Number.isSafeInteger(n) || n <= 0 ||
         n > maxCells / cells || n + 1 > Number.MAX_SAFE_INTEGER / 8 / points ||
-        !(base + first * spacing < base + (first + 1) * spacing) ||
-        !(base + last * spacing > base + (last - 1) * spacing) ||
-        !(Math.abs(base) + Math.max(-first, last) * spacing <= Number.MAX_VALUE)
+        base + first * spacing >= base + (first + 1) * spacing ||
+        base + last * spacing <= base + (last - 1) * spacing ||
+        Math.abs(base) + Math.max(-first, last) * spacing > Number.MAX_VALUE
       )
         abort("budget", "maxCells or representable lattice dimensions exceeded.");
       start.push(first);

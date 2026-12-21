@@ -249,8 +249,8 @@ function readShapePairDistance(
 
   // One direct convex-vs-convex GJK distance solve for separated cores.
   if (a.gjkReady && b.gjkReady) {
-    const gjk: number = solveConvexPairGjk(a, b, frameA, frameB, best);
-    if (!Number.isNaN(gjk)) return gjk < best ? gjk : best;
+    const gjk: number | null = solveConvexPairGjk(a, b, frameA, frameB, best);
+    if (gjk !== null) return gjk < best ? gjk : best;
   }
 
   // Exact signed wire-vs-solid fallback for penetrating or degenerate cores.
@@ -263,7 +263,7 @@ function readShapePairDistance(
  * (JoltPhysics `GJKClosestPoint.h`, 7f019b736a, MIT).
  *
  * Returns the exact signed distance (`||v|| - (rA + rB)`), `best` on early
- * separating-axis pruning, or `NaN` when the convex cores touch/penetrate so
+ * separating-axis pruning, or `null` when the convex cores touch/penetrate so
  * the caller falls back to exact signed wire-vs-solid depth.
  */
 function solveConvexPairGjk(
@@ -272,7 +272,7 @@ function solveConvexPairGjk(
   frameA: IPhysicalShapeFrame,
   frameB: IPhysicalShapeFrame,
   best: number,
-): number {
+): number | null {
   // Inverse of A's rotation (unit conjugate).
   const aq: IAutoMovieQuaternion = frameA.rotation;
   const bq: IAutoMovieQuaternion = frameB.rotation;
@@ -309,6 +309,9 @@ function solveConvexPairGjk(
   const dcx: number = frameB.centre.x - frameA.centre.x;
   const dcy: number = frameB.centre.y - frameA.centre.y;
   const dcz: number = frameB.centre.z - frameA.centre.z;
+  // Guard before rotation multiplication so wide separations cannot overflow binary64.
+  if (Math.abs(dcx) >= 1e140 || Math.abs(dcy) >= 1e140 || Math.abs(dcz) >= 1e140)
+    return null;
   const ttx: number = 2 * (iay * dcz - iaz * dcy);
   const tty: number = 2 * (iaz * dcx - iax * dcz);
   const ttz: number = 2 * (iax * dcy - iay * dcx);
@@ -316,15 +319,8 @@ function solveConvexPairGjk(
   const ty: number = dcy + iaw * tty + (iaz * ttx - iax * ttz);
   const tz: number = dcz + iaw * ttz + (iax * tty - iay * ttx);
 
-  if (
-    !Number.isFinite(tx) ||
-    !Number.isFinite(ty) ||
-    !Number.isFinite(tz) ||
-    Math.abs(tx) >= 1e140 ||
-    Math.abs(ty) >= 1e140 ||
-    Math.abs(tz) >= 1e140
-  )
-    return Number.NaN;
+  if (Math.abs(tx) >= 1e140 || Math.abs(ty) >= 1e140 || Math.abs(tz) >= 1e140)
+    return null;
 
   const coreA: IConvexCore = a.core;
   const coreB: IConvexCore = b.core;
@@ -452,7 +448,7 @@ function solveConvexPairGjk(
       const vy: number = v.y;
       const vz: number = v.z;
       const vv: number = vx * vx + vy * vy + vz * vz;
-      if (vv <= tolSq) return Number.NaN;
+      if (vv <= tolSq) return null;
 
       let free: number = 0;
       while ((used & (1 << free)) !== 0) ++free;
@@ -475,13 +471,13 @@ function solveConvexPairGjk(
           break;
         }
       }
-      if (duplicate) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
+      if (duplicate) return vDotW > 0 ? vLen - radiusSum : null;
 
       simplex.vertices[simplex.size++] = next;
-      if (!reduceHullSegmentSimplex(simplex, reduced, work)) return Number.NaN;
+      if (!reduceHullSegmentSimplex(simplex, reduced, work)) return null;
       const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, work.ray);
       const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
-      if (uu >= vv) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
+      if (uu >= vv) return vDotW > 0 ? vLen - radiusSum : null;
 
       const previous: IHullSegmentSimplex = simplex;
       simplex = reduced;
@@ -491,7 +487,7 @@ function solveConvexPairGjk(
       for (let i: number = 0; i < simplex.size; ++i)
         used |= 1 << simplex.vertices[i]!.slot;
     }
-    return Number.NaN;
+    return null;
   } finally {
     if (borrowed !== undefined) sharedGjkWork = borrowed;
   }

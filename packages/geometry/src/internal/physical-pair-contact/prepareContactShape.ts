@@ -97,9 +97,7 @@ function buildConvexCore(shape: IAutoMoviePhysicalShape): IContactConvexCore {
     return {
       kind: "capsule",
       halfLength: shape.halfLength,
-      gjkReady:
-        Number.isFinite(shape.halfLength) &&
-        Math.abs(shape.halfLength) < 1e140,
+      gjkReady: Math.abs(shape.halfLength) < 1e140,
     };
   if (shape.kind === "box") {
     const hx: number = shape.halfExtents.x;
@@ -131,9 +129,6 @@ function buildConvexCore(shape: IAutoMoviePhysicalShape): IContactConvexCore {
     coords[o + 1] = py;
     coords[o + 2] = pz;
     if (
-      !Number.isFinite(px) ||
-      !Number.isFinite(py) ||
-      !Number.isFinite(pz) ||
       Math.abs(px) >= 1e140 ||
       Math.abs(py) >= 1e140 ||
       Math.abs(pz) >= 1e140

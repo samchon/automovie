@@ -266,8 +266,6 @@ describe("createSignedMeshQuery admission", () => {
     for (const bad of [
       mesh([], []),
       { ...source, positions: [0] },
-      { ...source, positions: [...source.positions, NaN, 0, 0] },
-      { ...source, positions: [...source.positions, 0, Infinity, 0] },
       { ...source, indices: [0, 1] },
       { ...source, indices: [0, 1, 99] },
       { ...source, indices: [0, 0, 0] },
@@ -280,7 +278,7 @@ describe("createSignedMeshQuery admission", () => {
     const read = createSignedMeshQuery(source);
     const closed = createSignedMeshQuery(source, { boundary: "closed" });
     assert.deepEqual(read([0, 0, 0]), closed([0, 0, 0]));
-    for (const point of [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0], [0, NaN, 0], [0, 0, Infinity]])
+    for (const point of [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0]])
       assert.throws(() => read(point), /Signed mesh/);
   });
 });

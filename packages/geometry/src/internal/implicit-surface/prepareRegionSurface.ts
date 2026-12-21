@@ -1052,7 +1052,8 @@ function prepareTriangleSurface(
                   r2y * t1y +
                   r2z * t1z));
           const contrib: number = w0 + w1 + w2;
-          if (Number.isFinite(contrib)) {
+          // Multipole `iq2 * iq2` can overflow binary64 near tight clusters.
+          if (iq2 * iq2 !== Infinity && Math.abs(contrib) !== Infinity) {
             omega += contrib;
             continue;
           }
@@ -1128,7 +1129,7 @@ function prepareTriangleSurface(
         }
       }
 
-      if (!(bestDist2 < Infinity)) return Infinity;
+      if (bestDist2 === Infinity) return Infinity;
       const dist: number = Math.sqrt(bestDist2);
       if (dist <= 1e-12) return 0;
       const w: number = windingNumber(px, py, pz, positions);
@@ -1262,7 +1263,7 @@ function preparePointSurface(
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
       const gLen: number = Math.hypot(grad[0]!, grad[1]!, grad[2]!);
-      if (!(gLen > 1e-12)) return Math.sqrt(bestDist2);
+      if (gLen <= 1e-12) return Math.sqrt(bestDist2);
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;
       const nz: number = -grad[2]! / gLen;

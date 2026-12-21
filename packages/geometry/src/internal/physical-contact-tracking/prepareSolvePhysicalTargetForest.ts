@@ -101,8 +101,8 @@ export function prepareSolvePhysicalTargetForest(
   ): IAutoMovieResult<IPhysicalTargetForestResult, IAutoMoviePhysicalSimulationError, IPhysicalTargetForestResult | null> => {
     if (!Number.isInteger(input.iterations) || input.iterations < 1 || input.iterations > 64)
       return invalid("settings", "iterations", input.iterations, "1–64 bounded updates");
-    if (!(input.tolerance > 0 && Number.isFinite(input.tolerance)))
-      return invalid("settings", "tolerance", input.tolerance, "a finite positive residual tolerance");
+    if (input.tolerance <= 0)
+      return invalid("settings", "tolerance", input.tolerance, "a positive residual tolerance");
     const absent = required.find(
       (bone) => !Object.hasOwn(input.targets, bone),
     );
@@ -130,17 +130,18 @@ export function prepareSolvePhysicalTargetForest(
       return invalid("budget", "measure", errors.length,
         `1–${PHYSICAL_TARGET_LIMITS.rows} residual rows`);
     let norm = Math.hypot(...errors);
-    if (!Number.isFinite(norm))
-      return invalid("target", "measure", errors, "a finite metre residual norm");
+    // Own residual norm can overflow binary64 on extreme residuals.
+    if (norm === Infinity)
+      return invalid("target", "measure", errors, "a representable metre residual norm");
     let iterations: number = 0;
     while (iterations < input.iterations && norm > input.tolerance && coordinates.length) {
       iterations++;
       const linear = input.linearize?.(targets);
       const model = linear ?? input.measure;
       const baseline: number[] = linear ? linear(targets) : errors;
-      if (linear && (baseline.length !== errors.length || !baseline.every(Number.isFinite)))
+      if (linear && baseline.length !== errors.length)
         return invalid("target", "linearize", baseline,
-          `exactly ${errors.length} finite linearized rows`, acceptedState(iterations - 1));
+          `exactly ${errors.length} linearized rows`, acceptedState(iterations - 1));
       // One-sided columns: a row that is the least of several linear pieces
       // (a contact patch) has a different slope each way. The one-sided step
       // solves with each coordinate's slope on the side it moves to, re-solving
@@ -180,9 +181,10 @@ export function prepareSolvePhysicalTargetForest(
         const column: number[] = [];
         for (let row = 0; row < residual.length; ++row) {
           const slope = (residual[row]! - baseline[row]!) / step;
-          if (!Number.isFinite(slope))
+          // Own finite-difference slope division can overflow binary64.
+          if (Math.abs(slope) === Infinity)
             return { ...invalid("target", linear ? "linearize" : "measure", residual[row],
-              "finite probe residuals and representable slopes"), value: null };
+              "representable probe slopes"), value: null };
           column.push(slope);
         }
         return { success: true, value: column };
@@ -292,8 +294,9 @@ export function prepareSolvePhysicalTargetForest(
             return invalid("target", "measure", residual.length,
               `exactly ${errors.length} residual rows`, acceptedState(iterations - 1));
           const next = Math.hypot(...residual);
-          if (!Number.isFinite(next))
-            return invalid("target", "measure", residual, "a finite metre residual norm", acceptedState(iterations - 1));
+          // Own residual norm can overflow binary64 on extreme residuals.
+          if (next === Infinity)
+            return invalid("target", "measure", residual, "a representable metre residual norm", acceptedState(iterations - 1));
           if (next >= before) continue;
           norm = next;
           values = candidate;

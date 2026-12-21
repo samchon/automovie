@@ -30,7 +30,8 @@ export function draftPanel(
     if (!cutPresent(values, p.when)) continue;
     if (!p.id || landmarks.has(p.id)) throw new RangeError(`Repeated or empty point name ${p.id}`);
     const built: IAutoMovieVector2 = construct(p);
-    if (!Number.isFinite(built.x) || !Number.isFinite(built.y))
+    // Own geometric construction can overflow binary64.
+    if (Math.abs(built.x) === Infinity || Math.abs(built.y) === Infinity)
       throw new RangeError(`Unrepresentable point ${p.id}`);
     landmarks.set(p.id, built);
   }
@@ -68,12 +69,15 @@ export function draftPanel(
       const at: number = dart.from === "end" ? length - read(dart.at) : read(dart.at);
       const left: number = at - intake / 2;
       const right: number = at + intake / 2;
-      if (!(depth > 0 && intake > 0 && left >= 0 && right <= length))
+      if (depth <= 0 || intake <= 0 || left < 0 || right > length)
         throw new RangeError(`Dart mouth or depth outside run ${run.id}`);
       const p: IAutoMovieVector2 = cutStation(points, left);
       const q: IAutoMovieVector2 = cutStation(points, right);
-      const scale: number = depth / Math.hypot(q.x - p.x, q.y - p.y);
-      if (!Number.isFinite(scale)) throw new RangeError("Collapsed dart mouth");
+      const mouth: number = Math.hypot(q.x - p.x, q.y - p.y);
+      if (mouth === 0) throw new RangeError("Collapsed dart mouth");
+      const scale: number = depth / mouth;
+      // Own ratio division can overflow binary64 on near-collapsed dart mouths.
+      if (scale === Infinity) throw new RangeError("Collapsed dart mouth");
       darts.push({
         edge: run.id,
         from: piece.mirror ? 1 - right / length : left / length,
@@ -84,10 +88,10 @@ export function draftPanel(
       finished -= intake;
     }
     lengths.set(run.id, finished);
-    if (!(run.allowance >= 0)) throw new RangeError(`Negative allowance on ${run.id}`);
+    if (run.allowance < 0) throw new RangeError(`Negative allowance on ${run.id}`);
     const notches: { id: string; at: number }[] = [];
     for (const notch of run.notches ?? []) {
-      if (!notch.id || !(notch.at >= 0 && notch.at <= 1) || notches.some(
+      if (!notch.id || notch.at < 0 || notch.at > 1 || notches.some(
         (n: { id: string }): boolean => n.id === notch.id,
       )) throw new RangeError(`Invalid notch on ${run.id}`);
       notches.push({ id: notch.id, at: piece.mirror ? 1 - notch.at : notch.at });
@@ -108,7 +112,7 @@ export function draftPanel(
     translation: { x: read(place.translation.x), y: read(place.translation.y), z: read(place.translation.z) },
     turn: { y: read(place.turn?.y ?? 0), z: read(place.turn?.z ?? 0) },
   };
-  if (!piece.id || !(Math.hypot(piece.grain.x, piece.grain.y) > 0))
+  if (!piece.id || Math.hypot(piece.grain.x, piece.grain.y) <= 0)
     throw new RangeError("Each piece needs a name and a nonzero grain");
   return {
     panel: { id: piece.id, grain: reflect(piece.grain), edges: piece.mirror ? edges.reverse() : edges,
@@ -155,9 +159,19 @@ export function draftPanel(
       case "toward": {
         const a: IAutoMovieVector2 = point(p.from);
         const b: IAutoMovieVector2 = point(p.to);
-        const t: number = p.fraction !== undefined && p.length === undefined ? read(p.fraction)
-          : p.length !== undefined && p.fraction === undefined ? read(p.length) / Math.hypot(b.x - a.x, b.y - a.y)
-          : NaN;
+        let t: number;
+        if (p.fraction !== undefined && p.length === undefined) {
+          t = read(p.fraction);
+        } else if (p.length !== undefined && p.fraction === undefined) {
+          const span: number = Math.hypot(b.x - a.x, b.y - a.y);
+          if (span === 0) throw new RangeError(`Unrepresentable point ${p.id}`);
+          t = read(p.length) / span;
+          // Own ratio division can overflow binary64 on tiny spans.
+          if (Math.abs(t) === Infinity)
+            throw new RangeError(`Unrepresentable point ${p.id}`);
+        } else {
+          throw new RangeError(`Unrepresentable point ${p.id}`);
+        }
         return cutPoint([a, b], t);
       }
       case "meet": {

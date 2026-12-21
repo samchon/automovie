@@ -107,27 +107,20 @@ describe("evaluateSubdivisionStencilTable", () => {
         ),
       /normals need 12 numbers, not 11/,
     );
-    for (const bad of [NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      const positionsWithBad: number[] = [...SQUARE];
-      positionsWithBad[5] = bad;
-      assert.throws(
-        () => evaluateSubdivisionStencilTable(identity, positionsWithBad, positions),
-        /cage positions must be finite/,
-      );
-    }
   });
 
-  test("refuses a computed NaN coordinate and an overflowing normal", () => {
-    const nanRow: IAutoMovieSubdivisionStencilTable = table({
+  test("refuses an overflowing coordinate and an overflowing normal", () => {
+    const overflowRow: IAutoMovieSubdivisionStencilTable = table({
       offsets: Int32Array.from([0, 1, 2, 3, 4]),
-      indices: Int32Array.from([0, 1, 2, 3]),
-      weights: Float64Array.from([NaN, 1, 1, 1]),
+      indices: Int32Array.from([1, 1, 2, 3]),
+      weights: Float64Array.from([Number.MAX_VALUE, 1, 1, 1]),
     });
+    const scaled: number[] = SQUARE.map((v: number): number => v * 2);
     assert.throws(
       () =>
         evaluateSubdivisionStencilTable(
-          nanRow,
-          SQUARE,
+          overflowRow,
+          scaled,
           new Float64Array(12),
         ),
       /subdivision stencil evaluation must remain finite/,

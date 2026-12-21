@@ -96,19 +96,20 @@ export function certifyGjkDistance<Point>(
   }
   function retainUpper(coreUpper: number): void {
     const candidate: number = arithmetic.addUpper(coreUpper, -radius[0]);
-    if (Number.isFinite(candidate)) upper = Math.min(upper, candidate);
+    // Unbounded interval upper bound is represented as +/-Infinity.
+    if (Math.abs(candidate) !== Infinity) upper = Math.min(upper, candidate);
   }
   function retainLower(projection: number, direction: IAutoMovieVector3): void {
-    if (projection < 0 || !Number.isFinite(projection)) return;
+    if (projection < 0 || projection === Infinity) return;
     const length: number = arithmetic.normUpperExact(
       direction.x,
       direction.y,
       direction.z,
     );
-    if (!(length > 0) || !Number.isFinite(length)) return;
+    if (length <= 0 || length === Infinity) return;
     const coreLower: number = arithmetic.divideLower(projection, length);
     const candidate: number = arithmetic.addLower(coreLower, -radius[1]);
-    if (Number.isFinite(candidate) && candidate > lower) {
+    if (Math.abs(candidate) !== Infinity && candidate > lower) {
       lower = candidate;
       axis = direction;
     }
@@ -198,10 +199,8 @@ export function certifyGjkDistance<Point>(
     let squared: number = dotVector3(direction, direction);
     for (;;) {
       const length: number = Math.sqrt(squared);
-      if (
-        !Number.isFinite(length) ||
-        length <= gjkZeroDistance
-      ) {
+      // Own squared direction norm can overflow binary64.
+      if (length === Infinity || length <= gjkZeroDistance) {
         if (containsOrigin(simplex, arithmetic)) retainUpper(0);
         return finish();
       }
@@ -231,7 +230,7 @@ export function certifyGjkDistance<Point>(
         simplex.closestX * simplex.closestX +
         simplex.closestY * simplex.closestY +
         simplex.closestZ * simplex.closestZ;
-      const stopped: boolean = !(after < squared);
+      const stopped: boolean = after >= squared;
       if (
         stopped ||
         (floor !== undefined &&
@@ -394,7 +393,7 @@ function certifyExactCoords(
     const dzHi: number = addScalarUpper(az, -bz);
     const coreUpper: number = normUpperPair(ax, ay, az, bx, by, bz, arithmetic);
     const candUpper: number = addScalarUpper(coreUpper, -radiusLo);
-    if (Number.isFinite(candUpper) && candUpper < upper) upper = candUpper;
+    if (Math.abs(candUpper) !== Infinity && candUpper < upper) upper = candUpper;
 
     if (seed !== undefined) {
       const mag: number = Math.max(
@@ -420,12 +419,12 @@ function certifyExactCoords(
           sdy,
           sdz,
         );
-        if (proj >= 0 && Number.isFinite(proj)) {
+        if (proj >= 0 && proj !== Infinity) {
           const len: number = normUpperExactScalar(sdx, sdy, sdz, arithmetic);
-          if (len > 0 && Number.isFinite(len)) {
+          if (len > 0 && len !== Infinity) {
             const coreLow: number = divScalarLower(proj, len);
             const candLow: number = addScalarLower(coreLow, -radiusHi);
-            if (Number.isFinite(candLow) && candLow > lower) {
+            if (Math.abs(candLow) !== Infinity && candLow > lower) {
               lower = candLow;
               axisX = sdx;
               axisY = sdy;
@@ -472,12 +471,12 @@ function certifyExactCoords(
       ddy,
       ddz,
     );
-    if (proj >= 0 && Number.isFinite(proj)) {
+    if (proj >= 0 && proj !== Infinity) {
       const len: number = normUpperExactScalar(ddx, ddy, ddz, arithmetic);
-      if (len > 0 && Number.isFinite(len)) {
+      if (len > 0 && len !== Infinity) {
         const coreLow: number = divScalarLower(proj, len);
         const candLow: number = addScalarLower(coreLow, -radiusHi);
-        if (Number.isFinite(candLow) && candLow > lower) {
+        if (Math.abs(candLow) !== Infinity && candLow > lower) {
           lower = candLow;
           axisX = ddx;
           axisY = ddy;
@@ -539,19 +538,19 @@ function certifyExactCoords(
       probeGjkExactScalar(aCoords, -initDx, -initDy, -initDz, probeA);
       probeGjkExactScalar(bCoords, initDx, initDy, initDz, probeB);
       const projection: number = addScalarLower(-probeA[3]!, -probeB[3]!);
-      if (projection >= 0 && Number.isFinite(projection)) {
+      if (projection >= 0 && projection !== Infinity) {
         const len: number = normUpperExactScalar(
           initDx,
           initDy,
           initDz,
           arithmetic,
         );
-        if (len > 0 && Number.isFinite(len)) {
+        if (len > 0 && len !== Infinity) {
           const candLow: number = addScalarLower(
             divScalarLower(projection, len),
             -radiusHi,
           );
-          if (Number.isFinite(candLow) && candLow > lower) {
+          if (Math.abs(candLow) !== Infinity && candLow > lower) {
             lower = candLow;
             axisX = initDx;
             axisY = initDy;
@@ -578,7 +577,7 @@ function certifyExactCoords(
         ),
         -radiusLo,
       );
-      if (Number.isFinite(startUpper) && startUpper < upper) upper = startUpper;
+      if (Math.abs(startUpper) !== Infinity && startUpper < upper) upper = startUpper;
       const initLen: number = Math.hypot(initDx, initDy, initDz);
       const est: number =
         (initDx * diffMid(startAx, startBx) +
@@ -605,7 +604,7 @@ function certifyExactCoords(
         ),
         -radiusLo,
       );
-      if (Number.isFinite(startUpper) && startUpper < upper) upper = startUpper;
+      if (Math.abs(startUpper) !== Infinity && startUpper < upper) upper = startUpper;
     }
     if (floor !== undefined && (lower >= floor || upper < floor)) {
       if (lower > upper) return unresolvedGjkBound();
@@ -630,24 +629,25 @@ function certifyExactCoords(
 
     for (;;) {
       const length: number = Math.sqrt(squared);
-      if (!Number.isFinite(length) || length <= gjkZeroDistance) {
+      // Own squared direction norm can overflow binary64.
+      if (length === Infinity || length <= gjkZeroDistance) {
         if (checkContainsOrigin(simplex.count, coords, arithmetic)) {
           const zUpper: number = addScalarUpper(0, -radiusLo);
-          if (Number.isFinite(zUpper) && zUpper < upper) upper = zUpper;
+          if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
         }
         break;
       }
       probeGjkExactScalar(aCoords, -dirX, -dirY, -dirZ, probeA);
       probeGjkExactScalar(bCoords, dirX, dirY, dirZ, probeB);
       const projection: number = addScalarLower(-probeA[3]!, -probeB[3]!);
-      if (projection >= 0 && Number.isFinite(projection)) {
+      if (projection >= 0 && projection !== Infinity) {
         const len: number = normUpperExactScalar(dirX, dirY, dirZ, arithmetic);
-        if (len > 0 && Number.isFinite(len)) {
+        if (len > 0 && len !== Infinity) {
           const candLow: number = addScalarLower(
             divScalarLower(projection, len),
             -radiusHi,
           );
-          if (Number.isFinite(candLow) && candLow > lower) {
+          if (Math.abs(candLow) !== Infinity && candLow > lower) {
             lower = candLow;
             axisX = dirX;
             axisY = dirY;
@@ -667,7 +667,7 @@ function certifyExactCoords(
       const nDz: number = diffMid(nAz, nBz);
       const pairEstSq: number = nDx * nDx + nDy * nDy + nDz * nDz;
       if (
-        !(pairEstSq >= 0) ||
+        pairEstSq === Infinity ||
         Math.sqrt(pairEstSq) - radiusLo <=
           upper + Math.abs(upper) * 1e-12 + 1e-12
       ) {
@@ -675,7 +675,7 @@ function certifyExactCoords(
           normUpperPair(nAx, nAy, nAz, nBx, nBy, nBz, arithmetic),
           -radiusLo,
         );
-        if (Number.isFinite(pairUpper) && pairUpper < upper) upper = pairUpper;
+        if (Math.abs(pairUpper) !== Infinity && pairUpper < upper) upper = pairUpper;
       }
       const est: number = (dirX * nDx + dirY * nDy + dirZ * nDz) / length;
       if (est > estimatedLower) estimatedLower = est;
@@ -691,7 +691,7 @@ function certifyExactCoords(
             feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
             -radiusLo,
           );
-          if (Number.isFinite(feasUpper) && feasUpper < upper)
+          if (Math.abs(feasUpper) !== Infinity && feasUpper < upper)
             upper = feasUpper;
         }
         break;
@@ -708,7 +708,7 @@ function certifyExactCoords(
       if (!reduceGjkSimplex(simplex)) {
         if (checkContainsOrigin(simplex.count, coords, arithmetic)) {
           const zUpper: number = addScalarUpper(0, -radiusLo);
-          if (Number.isFinite(zUpper) && zUpper < upper) upper = zUpper;
+          if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
         }
         break;
       }
@@ -729,7 +729,7 @@ function certifyExactCoords(
       const cy: number = simplex.closestY;
       const cz: number = simplex.closestZ;
       const after: number = cx * cx + cy * cy + cz * cz;
-      const stopped: boolean = !(after < squared);
+      const stopped: boolean = after >= squared;
       // Certify the convex combination only when needed: on the final simplex
       // or when the reduced simplex may settle `upper < floor` early.
       if (
@@ -741,7 +741,7 @@ function certifyExactCoords(
           feasibleUpperCoords(keptCount, weights, coords, arithmetic),
           -radiusLo,
         );
-        if (Number.isFinite(feasUpper) && feasUpper < upper) upper = feasUpper;
+        if (Math.abs(feasUpper) !== Infinity && feasUpper < upper) upper = feasUpper;
         if (floor !== undefined && (lower >= floor || upper < floor)) break;
       }
       if (stopped) break;
@@ -767,9 +767,10 @@ function certifyExactCoords(
 function addScalarLower(a: number, b: number): number {
   if (a === 0) return b;
   if (b === 0) return a;
+  if (a === -b && Math.abs(a) === Infinity) return -Infinity;
   const value: number = a + b;
-  if (Number.isNaN(value)) return -Infinity;
-  if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+  // Own interval addition can overflow binary64 to +/-Infinity.
+  if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
   return readGjkSumError(a, b, value) >= 0
     ? value
     : readGjkAdjacentDouble(value, false);
@@ -778,9 +779,10 @@ function addScalarLower(a: number, b: number): number {
 function addScalarUpper(a: number, b: number): number {
   if (a === 0) return b;
   if (b === 0) return a;
+  if (a === -b && Math.abs(a) === Infinity) return Infinity;
   const value: number = a + b;
-  if (Number.isNaN(value)) return Infinity;
-  if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, true);
+  // Own interval addition can overflow binary64 to +/-Infinity.
+  if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, true);
   return readGjkSumError(a, b, value) <= 0
     ? value
     : readGjkAdjacentDouble(value, true);
@@ -790,8 +792,8 @@ function mulScalarLower(a: number, b: number): number {
   if (a === 0 || b === 0) return 0;
   if (a === 1 || b === 1 || a === -1 || b === -1) return a * b;
   const value: number = a * b;
-  if (Number.isNaN(value)) return -Infinity;
-  if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+  // Own interval product can overflow binary64 to +/-Infinity.
+  if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
   return readGjkProductError(a, b, value) >= 0
     ? value
     : readGjkAdjacentDouble(value, false);
@@ -801,8 +803,8 @@ function mulScalarUpper(a: number, b: number): number {
   if (a === 0 || b === 0) return 0;
   if (a === 1 || b === 1 || a === -1 || b === -1) return a * b;
   const value: number = a * b;
-  if (Number.isNaN(value)) return Infinity;
-  if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, true);
+  // Own interval product can overflow binary64 to +/-Infinity.
+  if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, true);
   return readGjkProductError(a, b, value) <= 0
     ? value
     : readGjkAdjacentDouble(value, true);
@@ -810,11 +812,11 @@ function mulScalarUpper(a: number, b: number): number {
 
 function divScalarLower(numerator: number, positive: number): number {
   if (numerator === 0) return 0;
-  if (!(positive > 0) || !Number.isFinite(positive)) return -Infinity;
+  if (positive <= 0 || positive === Infinity) return -Infinity;
   if (positive === 1) return numerator;
   const value: number = numerator / positive;
-  if (Number.isNaN(value)) return -Infinity;
-  if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, false);
+  // Own interval quotient can overflow binary64 to +/-Infinity.
+  if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
   return productGjkUpper(value, positive, value * positive) <= numerator
     ? value
     : readGjkAdjacentDouble(value, false);
@@ -822,11 +824,11 @@ function divScalarLower(numerator: number, positive: number): number {
 
 function divScalarUpper(numerator: number, positive: number): number {
   if (numerator === 0) return 0;
-  if (!(positive > 0) || !Number.isFinite(positive)) return Infinity;
+  if (positive <= 0 || positive === Infinity) return Infinity;
   if (positive === 1) return numerator;
   const value: number = numerator / positive;
-  if (Number.isNaN(value)) return Infinity;
-  if (!Number.isFinite(value)) return readGjkAdjacentDouble(value, true);
+  // Own interval quotient can overflow binary64 to +/-Infinity.
+  if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, true);
   return mulScalarLower(value, positive) >= numerator
     ? value
     : readGjkAdjacentDouble(value, true);
@@ -834,7 +836,8 @@ function divScalarUpper(numerator: number, positive: number): number {
 
 function intervalMid(lo: number, hi: number): number {
   const mid: number = lo + (hi - lo) / 2;
-  return Number.isFinite(mid) ? mid : lo / 2 + hi / 2;
+  // Own span subtraction `hi - lo` can overflow binary64 on wide intervals.
+  return Math.abs(mid) !== Infinity ? mid : lo / 2 + hi / 2;
 }
 
 function dotIntervalExactLower(
@@ -861,20 +864,22 @@ function diffMid(a: number, b: number): number {
   if (b === 0) return a;
   if (a === 0) return -b;
   const v: number = a + -b;
-  if (!Number.isFinite(v)) return v;
+  // Own difference can overflow binary64 to +/-Infinity.
+  if (Math.abs(v) === Infinity) return v;
   const err: number = readGjkSumError(a, -b, v);
   if (err === 0) return v;
   const lo: number = err > 0 ? v : readGjkAdjacentDouble(v, false);
   const hi: number = err > 0 ? readGjkAdjacentDouble(v, true) : v;
   const mid: number = lo + (hi - lo) / 2;
-  return Number.isFinite(mid) ? mid : lo / 2 + hi / 2;
+  return Math.abs(mid) !== Infinity ? mid : lo / 2 + hi / 2;
 }
 
 function diffMaxMag(a: number, b: number): number {
   if (b === 0) return Math.abs(a);
   if (a === 0) return Math.abs(-b);
   const v: number = a + -b;
-  if (!Number.isFinite(v)) return Infinity;
+  // Own difference can overflow binary64 to +/-Infinity.
+  if (Math.abs(v) === Infinity) return Infinity;
   const err: number = readGjkSumError(a, -b, v);
   const lo: number = err >= 0 ? v : readGjkAdjacentDouble(v, false);
   const hi: number = err <= 0 ? v : readGjkAdjacentDouble(v, true);
@@ -883,7 +888,7 @@ function diffMaxMag(a: number, b: number): number {
 
 function normUpperMagScalars(ax: number, ay: number, az: number): number {
   const largest: number = Math.max(ax, ay, az);
-  if (!Number.isFinite(largest) || largest === 0) return largest;
+  if (largest === Infinity || largest === 0) return largest;
   const scale: number = largest < FAST_MIN || largest > FAST_MAX ? largest : 1;
   const sx: number = scale === 1 ? ax : divScalarUpper(ax, scale);
   const sy: number = scale === 1 ? ay : divScalarUpper(ay, scale);
@@ -896,9 +901,9 @@ function normUpperMagScalars(ax: number, ay: number, az: number): number {
     productGjkUpper(sz, sz, sz * sz),
   );
   let length: number = Math.sqrt(squared);
-  if (!(mulScalarLower(length, length) >= squared)) {
+  if (mulScalarLower(length, length) < squared) {
     length = readGjkAdjacentDouble(length, true);
-    if (!(mulScalarLower(length, length) >= squared)) return Infinity;
+    if (mulScalarLower(length, length) < squared) return Infinity;
   }
   return scale === 1 ? length : productGjkUpper(length, scale, length * scale);
 }
@@ -913,7 +918,7 @@ function normUpperExactScalar(
   const ay: number = Math.abs(y);
   const az: number = Math.abs(z);
   const largest: number = Math.max(ax, ay, az);
-  if (!Number.isFinite(largest) || largest === 0) return largest;
+  if (largest === Infinity || largest === 0) return largest;
   if (largest < FAST_MIN || largest > FAST_MAX)
     return arithmetic.normUpper([
       [x, x],
@@ -928,9 +933,9 @@ function normUpperExactScalar(
     productGjkUpper(az, az, az * az),
   );
   let length: number = Math.sqrt(squared);
-  if (!(mulScalarLower(length, length) >= squared)) {
+  if (mulScalarLower(length, length) < squared) {
     length = readGjkAdjacentDouble(length, true);
-    if (!(mulScalarLower(length, length) >= squared)) return Infinity;
+    if (mulScalarLower(length, length) < squared) return Infinity;
   }
   return length;
 }
@@ -948,7 +953,7 @@ function normUpperPair(
   const sy: number = diffMaxMag(ay, by);
   const sz: number = diffMaxMag(az, bz);
   const largest: number = Math.max(sx, sy, sz);
-  if (!Number.isFinite(largest) || largest === 0) return largest;
+  if (largest === Infinity || largest === 0) return largest;
   if (largest < FAST_MIN || largest > FAST_MAX) {
     return arithmetic.normUpper(
       arithmetic.difference(
@@ -973,9 +978,9 @@ function normUpperPair(
     productGjkUpper(sz, sz, sz * sz),
   );
   let length: number = Math.sqrt(squared);
-  if (!(mulScalarLower(length, length) >= squared)) {
+  if (mulScalarLower(length, length) < squared) {
     length = readGjkAdjacentDouble(length, true);
-    if (!(mulScalarLower(length, length) >= squared)) return Infinity;
+    if (mulScalarLower(length, length) < squared) return Infinity;
   }
   return length;
 }
@@ -1021,7 +1026,7 @@ function feasibleUpperCoords(
     pzLo = addScalarLower(pzLo, mulScalarLower(dzLo, w));
     pzHi = addScalarUpper(pzHi, mulScalarUpper(dzHi, w));
   }
-  if (!(sumLo > 0) || !Number.isFinite(sumHi)) return Infinity;
+  if (sumLo <= 0 || sumHi === Infinity) return Infinity;
   const ax: number = divScalarUpper(
     Math.max(Math.abs(pxLo), Math.abs(pxHi)),
     sumLo,
@@ -1037,7 +1042,7 @@ function feasibleUpperCoords(
   const largest: number = Math.max(ax, ay, az);
   if (largest >= FAST_MIN && largest <= FAST_MAX)
     return normUpperMagScalars(ax, ay, az);
-  if (!Number.isFinite(largest) || largest === 0) return largest;
+  if (largest === Infinity || largest === 0) return largest;
   const iSum: IGjkInterval = [sumLo, sumHi];
   return arithmetic.normUpper([
     arithmetic.divide([pxLo, pxHi], iSum),

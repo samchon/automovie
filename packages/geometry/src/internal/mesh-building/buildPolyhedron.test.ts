@@ -28,11 +28,7 @@ function signedVolume(positions: readonly number[], indices: readonly number[]):
 }
 
 describe("buildPolyhedron", (): void => {
-  test("rejects a non-finite corner outside the normal calculation and overflow from finite edges", () => {
-    for (const z of [NaN, Infinity, -Infinity])
-      assert.throws(() => buildPolyhedron([[
-        v(0, 0, 0), v(1, 0, 0), v(1, 1, z), v(0, 1, 0),
-      ]]), /face\[0\] is not planar/);
+  test("rejects overflow from finite edges", () => {
     assert.throws(() => buildPolyhedron([[
       v(0, 0, 0), v(1e200, 0, 0), v(0, 1e200, 0),
     ]]), /representable normal/);

@@ -40,8 +40,6 @@ export function createSignedMeshQuery(
     const x: number = positions[at]!;
     const y: number = positions[at + 1]!;
     const z: number = positions[at + 2]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-      throw new Error("Signed mesh positions must be finite.");
     const key: string = `${x},${y},${z}`;
     let identity: number | undefined = identities.get(key);
     if (identity === undefined) {
@@ -85,8 +83,8 @@ export function createSignedMeshQuery(
     const spans: number = aa * bb;
     const shared: number = abac * abac;
     const determinant: number = spans - shared;
-    // Overflow in either Gram product leaves a non-finite difference.
-    if (!(determinant > 0 && Number.isFinite(determinant)))
+    // Overflow in either Gram product leaves an unrepresentable determinant.
+    if (spans === Infinity || shared === Infinity || determinant <= 0)
       throw new Error(
         `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${indices.slice(at, at + 3).join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
       );
@@ -207,7 +205,7 @@ export function createSignedMeshQuery(
           Math.abs(point[axis]! - root.high[axis]!),
         ) ** 2;
     // A finite query far from the mesh can overflow its squared extent.
-    if (!Number.isFinite(extent2))
+    if (extent2 === Infinity)
       throw new Error("Signed mesh query arithmetic must remain finite.");
     const best: IBest = {
       seed: recent,
@@ -234,10 +232,11 @@ export function createSignedMeshQuery(
       normal === undefined
         ? Infinity
         : Math.sign(dot(subtract(point, best.point), normal.raw)) * distance;
+    // Own signed-distance calculation can overflow binary64 on extreme queries.
     if (
       best.hit === undefined ||
       normal === undefined ||
-      !Number.isFinite(signedDistance)
+      Math.abs(signedDistance) === Infinity
     )
       throw new Error("Signed mesh query arithmetic must remain finite.");
     recent = best.hit;

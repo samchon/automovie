@@ -15,7 +15,7 @@ export function admitBodies<Link extends string>(
     if (body.body === null) {
       if (body.inertia !== undefined || body.principal !== undefined)
         throw new RangeError(`Driven link ${link} has no independent inertia`);
-    } else if (!body.body || !(body.body.mass > 0 && Number.isFinite(body.body.mass)))
+    } else if (!body.body || body.body.mass <= 0)
       throw new RangeError(`Invalid dynamic mass on ${link}`);
     owners.add(link);
     for (const part of body.parts) {

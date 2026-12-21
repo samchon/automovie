@@ -122,10 +122,12 @@ export function createConstructionSplitBoundary(
         { path: "hostCut", value: { station: s, phase } },
       );
     }
-    // A root or rate outside the chart cannot belong to the retained skin.
+    // A root or rate outside the chart or overflowing binary64 cannot belong to the retained skin.
     if (
       (planar ? s <= lo || s >= hi : s < lo || s > hi) ||
-      ![s, first, second].every(Number.isFinite)
+      Math.abs(s) === Infinity ||
+      Math.abs(first) === Infinity ||
+      Math.abs(second) === Infinity
     )
       return outside();
     if (source !== undefined) {

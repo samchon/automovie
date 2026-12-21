@@ -249,8 +249,6 @@ export function createConstructionSkinCut(
     at(
       psi: number,
     ): IAutoMovieResult<IAutoMovieConstructionSkinCut.IStationJet, IAutoMovieGeometryError, null> {
-      if (!Number.isFinite(psi))
-        return refuseGeometry("construction", `${surface.name}'s cut requires a finite phase`, { path: "phase", value: psi });
       const solved = solve(psi);
       if (!solved.success) return solved;
       const { u, jet, gradient, weights, Fu }: ICreateConstructionSkinCutSample = solved.value;

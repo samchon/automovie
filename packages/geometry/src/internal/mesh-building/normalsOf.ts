@@ -46,11 +46,22 @@ export function normalsOf(
     }
   }
   for (let index: number = 0; index < normals.length; index += 3) {
-    const normal: IAutoMovieVector3 = normalize({
-      x: normals[index]!,
-      y: normals[index + 1]!,
-      z: normals[index + 2]!,
-    });
+    const x: number = normals[index]!;
+    const y: number = normals[index + 1]!;
+    const z: number = normals[index + 2]!;
+    // Own cross-product accumulation can overflow binary64 on huge faces;
+    // preserve Infinity instead of dividing Infinity by Infinity inside normalize.
+    if (
+      Math.abs(x) === Infinity ||
+      Math.abs(y) === Infinity ||
+      Math.abs(z) === Infinity
+    ) {
+      normals[index] = Infinity;
+      normals[index + 1] = Infinity;
+      normals[index + 2] = Infinity;
+      continue;
+    }
+    const normal: IAutoMovieVector3 = normalize({ x, y, z });
     normals[index] = normal.x;
     normals[index + 1] = normal.y;
     normals[index + 2] = normal.z;

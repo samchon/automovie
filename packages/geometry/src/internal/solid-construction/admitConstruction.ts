@@ -27,7 +27,7 @@ export function admitConstruction(
     }).errors);
   }
   function positive(value: number): boolean {
-    return Number.isFinite(value) && value > 0;
+    return value > 0;
   }
   /** An invalid branch cannot supply names to dependent reference checks. */
   function check(
@@ -91,10 +91,12 @@ export function admitConstruction(
         if (node.interiorGuide !== undefined) {
           const { direction, chordShare } = node.interiorGuide;
           const length: number = Math.hypot(...direction);
+          // Own direction norm can overflow binary64 on huge components.
           if (
             node.kind !== "merge" ||
             node.parameter.type !== "arc" ||
-            !positive(length) ||
+            length <= 0 ||
+            length === Infinity ||
             !positive(chordShare)
           )
             invalid(
@@ -118,8 +120,7 @@ export function admitConstruction(
         const sourceShape: boolean = loop?.shapeSampling === "source";
         if (
           loop !== undefined &&
-          (!Number.isFinite(loop.centre.station) || !Number.isFinite(loop.centre.phase) ||
-            !positive(loop.semi.stationMetres) ||
+          (!positive(loop.semi.stationMetres) ||
             !positive(loop.semi.phaseRadians) ||
             loop.semi.phaseRadians >= Math.PI ||
             (loop.shape !== undefined &&
@@ -197,9 +198,9 @@ export function admitConstruction(
           plane: IAutoMovieConstructionSplit.IPlane,
           what: string,
         ): void {
-          if (plane.point.some((value) => !Number.isFinite(value)))
-            refuse(`${what} plane requires a finite point`);
-          if (!positive(Math.hypot(...plane.normal)))
+          const normalLength: number = Math.hypot(...plane.normal);
+          // Own normal length can overflow binary64 on huge components.
+          if (normalLength <= 0 || normalLength === Infinity)
             refuse(
               `${what} plane (point [${plane.point.join(", ")}] m, normal [${plane.normal.join(", ")}]) has no nonzero normal`,
             );
@@ -219,12 +220,7 @@ export function admitConstruction(
         if (!composed) {
           inner = node.seam;
           const { startPhaseRad: a, endPhaseRad: b } = inner;
-          if (
-            !Number.isFinite(a) ||
-            !Number.isFinite(b) ||
-            a >= b ||
-            b >= a + 2 * Math.PI
-          )
+          if (a >= b || b >= a + 2 * Math.PI)
             refuse(`seam [${a}, ${b}] is not a < b < a + 2 pi`);
         }
         if (
@@ -258,8 +254,7 @@ export function admitConstruction(
             refuse("profile has no knot");
           let previous: [number, number] = [0, 0];
           for (const { alongM: along, depthM: depth } of profile.knots) {
-            if (!Number.isFinite(along) || !Number.isFinite(depth) || along < 0 ||
-                (along === previous[0] && depth === previous[1]))
+            if (along < 0 || (along === previous[0] && depth === previous[1]))
               refuse(
                 `profile knot [${along}, ${depth}] m has a negative along or repeats the knot before`,
               );
@@ -285,10 +280,14 @@ export function admitConstruction(
             );
           const heading: [number, number, number] | undefined =
             profile.heading;
-          if (heading !== undefined && !positive(Math.hypot(...heading)))
-            refuse(
-              `profile heading [${heading.join(", ")}] is not a nonzero direction`,
-            );
+          if (heading !== undefined) {
+            const headingLength: number = Math.hypot(...heading);
+            // Own heading norm can overflow binary64 on huge components.
+            if (headingLength <= 0 || headingLength === Infinity)
+              refuse(
+                `profile heading [${heading.join(", ")}] is not a nonzero direction`,
+              );
+          }
         }
         admit(node.profile);
         // Further seams each enclose the one before, and the children are one
@@ -297,7 +296,6 @@ export function admitConstruction(
           if (inner !== undefined) {
             const { startPhaseRad: oa, endPhaseRad: ob } = outer.seam;
             if (
-              !Number.isFinite(oa) || !Number.isFinite(ob) ||
               oa >= inner.startPhaseRad || ob <= inner.endPhaseRad || ob >= oa + 2 * Math.PI
             )
               refuse(
@@ -332,8 +330,7 @@ export function admitConstruction(
           const crease: typeof child.crease = child.crease;
           if (
             crease !== undefined &&
-            (!Number.isFinite(crease.start) || !Number.isFinite(crease.end) ||
-              crease.start > crease.end ||
+            (crease.start > crease.end ||
               crease.end >= crease.start + 2 * Math.PI ||
               !positive(crease.transition))
           )
@@ -361,7 +358,6 @@ export function admitConstruction(
         if (part !== null) need(part.views, node.partFace, "part face");
         const semi: typeof node.loop.semi = node.loop.semi;
         if (
-          !Number.isFinite(node.loop.centre.station) || !Number.isFinite(node.loop.centre.phase) ||
           !positive(semi.stationMetres) ||
           !positive(semi.phaseRadians) ||
           semi.phaseRadians >= Math.PI
@@ -408,11 +404,10 @@ export function admitConstruction(
           const disordered: boolean =
             profile.knots.length === 0 ||
             profile.knots.some(
-              ([t, depth]: [number, number], k: number): boolean =>
-                !Number.isFinite(depth) || !positive(t) || t >= 1 || (k !== 0 && t <= profile.knots[k - 1]![0]),
+              ([t]: [number, number], k: number): boolean =>
+                !positive(t) || t >= 1 || (k !== 0 && t <= profile.knots[k - 1]![0]),
             );
           const unwindowed: boolean =
-            !Number.isFinite(profile.start) || !Number.isFinite(profile.end) ||
             profile.start > profile.end ||
             profile.end >= profile.start + 2 * Math.PI ||
             !positive(profile.transition);
@@ -438,23 +433,19 @@ export function admitConstruction(
               : `realizeAutoMovieConstruction: ${name}'s loop shape is not ${node.count} positive shares, one per column`,
           );
         const bend: number[] | undefined = node.loop.bend;
-        if (
-          bend !== undefined &&
-          (bend.length < 2 ||
-            bend.some((x: number): boolean => !Number.isFinite(x)))
-        )
+        if (bend !== undefined && bend.length < 2)
           invalid(
-            `realizeAutoMovieConstruction: ${name}'s loop bend is not at least 2 finite station offsets`,
+            `realizeAutoMovieConstruction: ${name}'s loop bend is not at least 2 station offsets`,
           );
         const crease: readonly number[] | undefined = node.crease;
-        if (
-          crease !== undefined &&
-          (crease.some((x: number): boolean => !Number.isFinite(x)) ||
-            !(Math.hypot(crease[0]!, crease[1]!, crease[2]!) > 0))
-        )
-          invalid(
-            `realizeAutoMovieConstruction: ${name}'s crease is not a finite direction of positive length`,
-          );
+        if (crease !== undefined) {
+          const creaseLength: number = Math.hypot(crease[0]!, crease[1]!, crease[2]!);
+          // Own crease direction norm can overflow binary64 on huge components.
+          if (creaseLength <= 0 || creaseLength === Infinity)
+            invalid(
+              `realizeAutoMovieConstruction: ${name}'s crease is not a direction of positive length`,
+            );
+        }
         if (seen.has(node.band))
           invalid(
             `realizeAutoMovieConstruction: the name ${node.band} is used twice`,

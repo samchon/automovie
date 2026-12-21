@@ -25,8 +25,9 @@ export function revolveMeridians(
     (point: IAutoMovieProfilePoint, index: number): void => {
       if (point.x < 0)
         throw new Error(`revolve profile[${index}] radius must be >= 0`);
-      if (!Number.isFinite(2 * Math.PI * point.x) || !Number.isFinite(point.y))
-        throw new Error(`revolve profile[${index}] requires finite coordinates and circumference`);
+      // Own circumference multiplication can overflow binary64 on huge radii.
+      if (2 * Math.PI * point.x === Infinity)
+        throw new Error(`revolve profile[${index}] requires representable circumference`);
     },
   );
   const meridian: number[] = [0];
@@ -38,8 +39,9 @@ export function revolveMeridians(
           props.profile[index]!.y - props.profile[index - 1]!.y,
         ),
     );
-  if (!Number.isFinite(meridian[meridian.length - 1]))
-    throw new Error("revolve meridian length must be finite");
+  // Own cumulative meridian arc length can overflow binary64.
+  if (meridian[meridian.length - 1] === Infinity)
+    throw new Error("revolve meridian length must be representable");
   const positions: number[] = [];
   const uvs: number[] = [];
   for (let segment: number = 0; segment <= props.segments; ++segment) {
@@ -73,7 +75,8 @@ export function revolveMeridians(
         : [index, props.segments * count + index],
   );
   const mesh: IAutoMovieMesh = meshOf(positions, indices, uvs, normalGroups);
-  if (!mesh.normals!.every(Number.isFinite))
+  // Own normal computation can overflow binary64 on extreme coordinates.
+  if (mesh.normals!.some((n: number): boolean => Math.abs(n) === Infinity))
     throw new Error("revolve normals must be representable");
   return mesh;
 }

@@ -310,18 +310,14 @@ function solveConvexPairContact(
   const dcx: number = frameB.centre.x - frameA.centre.x;
   const dcy: number = frameB.centre.y - frameA.centre.y;
   const dcz: number = frameB.centre.z - frameA.centre.z;
+  // Guard before rotation multiplication so wide separations cannot overflow binary64.
+  if (Math.abs(dcx) >= 1e140 || Math.abs(dcy) >= 1e140 || Math.abs(dcz) >= 1e140)
+    return FALLBACK;
   const tx: number = a00 * dcx + a10 * dcy + a20 * dcz;
   const ty: number = a01 * dcx + a11 * dcy + a21 * dcz;
   const tz: number = a02 * dcx + a12 * dcy + a22 * dcz;
 
-  if (
-    !Number.isFinite(tx) ||
-    !Number.isFinite(ty) ||
-    !Number.isFinite(tz) ||
-    Math.abs(tx) >= 1e140 ||
-    Math.abs(ty) >= 1e140 ||
-    Math.abs(tz) >= 1e140
-  )
+  if (Math.abs(tx) >= 1e140 || Math.abs(ty) >= 1e140 || Math.abs(tz) >= 1e140)
     return FALLBACK;
 
   // Relative rotation qRel = conj(qA) * qB -> 3x3 matrix R (maps B-local -> A-local).

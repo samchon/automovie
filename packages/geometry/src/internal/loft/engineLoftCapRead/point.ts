@@ -16,7 +16,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseLoftPhase } from "../refuseLoftPhase";
 import { phase as capPhase } from "./phase";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -96,7 +95,6 @@ export function point(
     value(
       phi: number,
     ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-      if (!Number.isFinite(phi)) return refuseLoftPhase(phi);
       let p: [number, number, number];
       if (local === null) {
         p = [...owner.point];

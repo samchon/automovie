@@ -18,7 +18,7 @@ export function settleImprint(
   const x1: number = Math.round(right / spacing);
   const z0: number = Math.round(near / spacing);
   const z1: number = Math.round(far / spacing);
-  if (!((x1 - x0 - 1) * (z1 - z0 - 1) <= 0xffffffff)) return false;
+  if ((x1 - x0 - 1) * (z1 - z0 - 1) > 0xffffffff) return false;
   const displaced = new Map<IImprintColumn, number>();
   const changed = new Set<IImprintColumn>();
   function neighbours({ x, z }: IImprintColumn): IImprintColumn[] {
@@ -27,7 +27,7 @@ export function settleImprint(
   for (let x: number = x0 + 1; x < x1; ++x)
     for (let z: number = z0 + 1; z < z1; ++z) {
       const depth: number = stamp.read(x * spacing, z * spacing);
-      if (!(depth > 0)) continue;
+      if (depth <= 0) continue;
       const node = column(x, z);
       if (node.height <= -depth) continue;
       displaced.set(node, (node.height + depth) * (1 - compression));
@@ -70,7 +70,8 @@ export function settleImprint(
   while (active.size) {
     const changes = new Map<IImprintColumn, number>();
     for (const node of active) {
-      if (!Number.isFinite(node.height) || !Number.isSafeInteger(node.x) || !Number.isSafeInteger(node.z))
+      // Own height redistribution sum can overflow binary64.
+      if (Math.abs(node.height) === Infinity || !Number.isSafeInteger(node.x) || !Number.isSafeInteger(node.z))
         return false;
       if (limit === Infinity) continue;
       for (const next of neighbours(node)) {

@@ -9,14 +9,15 @@ import type { IPathSpan } from "./IPathSpan";
 export function preparePathSpans(path: IAutoMovieMotionSpatialPath): IPathSpan[] | null {
   const points: IAutoMovieVector3[] = path.points.map((p) => ({ ...p }));
   const n: number = points.length;
-  if (n < 2 || (path.tilt && (path.tilt.length !== n || !path.tilt.every(Number.isFinite)))) return null;
+  if (n < 2 || (path.tilt && path.tilt.length !== n)) return null;
   const count: number = path.closed ? n : n - 1;
   const chords: IAutoMovieVector3[] = [];
   const steps: number[] = [];
   for (let i: number = 0; i < count; i++) {
     const chord: IAutoMovieVector3 = V.subtract(points[(i + 1) % n]!, points[i]!);
     const step: number = Math.sqrt(V.length(chord));
-    if (!(step > 0 && Number.isFinite(step))) return null;
+    // Own chord length can overflow binary64 on extreme point spacing.
+    if (step <= 0 || step === Infinity) return null;
     steps.push(step);
     chords.push(chord);
   }
@@ -31,7 +32,7 @@ export function preparePathSpans(path: IAutoMovieMotionSpatialPath): IPathSpan[]
         V.scale(chords[before]!, k / (h + k) / h),
         V.scale(chords[after]!, h / (h + k) / k),
       );
-      if (!(V.length(d) > 0)) return null;
+      if (V.length(d) <= 0) return null;
       derivatives.push(d);
     }
   return chords.map((chord, i) => {

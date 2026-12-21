@@ -23,10 +23,9 @@ function area(polygon: readonly P[]): number {
 const sorted = (polygon: readonly P[]): string[] => polygon.map((q: P) => q.join(",")).sort();
 
 describe("intersectConvexPolygons", () => {
-  test("refuses nonfinite corners and overflowing signed areas", (): void => {
+  test("refuses overflowing signed areas and distances", (): void => {
     const max: number = Number.MAX_VALUE;
     for (const result of [
-      Planar.intersectConvexPolygons([[NaN, 0]], []),
       Planar.intersectConvexPolygons([], [[0, 0], [max, 0], [max, max]]),
       Planar.intersectConvexPolygons([[max, max]], [[0, 0], [2, 0], [0, 2]]),
     ]) {

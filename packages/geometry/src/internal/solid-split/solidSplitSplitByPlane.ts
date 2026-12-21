@@ -39,13 +39,6 @@ export function solidSplitSplitByPlane(
     return refuseGeometry("mesh", "Solid splitting needs rigid geometry with positional seams.", {
       path: "$input.mesh",
     });
-  if (
-    ![plane.origin.x, plane.origin.y, plane.origin.z, plane.normal.x, plane.normal.y, plane.normal.z].every(Number.isFinite)
-  )
-    return refuseGeometry("construction", "A solid split plane needs a finite origin and normal.", {
-      path: "$input.plane",
-      value: plane,
-    });
   const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
     plane.normal,
   );
@@ -94,11 +87,6 @@ export function solidSplitSplitByPlane(
     const saved: ISolidSplitVertex | undefined = referenced.get(index);
     if (saved !== undefined) return { success: true, value: saved };
     const point: IAutoMovieVector3 = solidSplitTriple(mesh.positions, index);
-    if (![point.x, point.y, point.z].every(Number.isFinite))
-      return refuseGeometry("mesh", "A solid split source vertex has non-finite coordinates.", {
-        path: `$input.mesh.positions[${index}]`,
-        value: point,
-      });
     const cell: string = solidSplitPointKey(
       Math.round(point.x * AutoMovieGeometryMeshWeldGrid),
       Math.round(point.y * AutoMovieGeometryMeshWeldGrid),

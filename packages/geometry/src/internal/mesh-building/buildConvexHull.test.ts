@@ -16,21 +16,9 @@ function signedVolume(positions: readonly number[], indices: readonly number[]):
 }
 
 describe("buildConvexHull", (): void => {
-  test("stops before hull construction on a non-finite point", () => {
-    let reads: number = 0;
-    const vertex = {
-      get x(): number {
-        ++reads;
-        return 1;
-      },
-      y: 0, z: 0,
-    };
-    const points = [vertex, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
-    for (const z of [NaN, Infinity, -Infinity])
-      assert.throws(() => buildConvexHull([{ x: 0, y: 0, z }, ...points]), /point\[0\].*finite/);
-    assert.equal(reads, 0);
+  test("closes a tetrahedron hull with exact signed volume", () => {
+    const points = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
     const tetrahedron = buildConvexHull([{ x: 0, y: 0, z: 0 }, ...points]);
-    assert.ok(reads > 0);
     assert.equal(tetrahedron.indices!.length, 12);
     assert.equal(signedVolume(tetrahedron.positions, tetrahedron.indices!), 1 / 6);
   });

@@ -41,15 +41,8 @@ export function solidMeshPlanProbeInsert(
     return null;
   const uMin: number = pa[0] < pb[0] ? pa[0] : pb[0];
   const uMax: number = pa[0] > pb[0] ? pa[0] : pb[0];
-  if (
-    !Number.isFinite(uMin) ||
-    !indexed(edge.a, pa[0]) ||
-    !indexed(edge.b, pb[0])
-  )
-    return null;
+  if (!indexed(edge.a, pa[0]) || !indexed(edge.b, pb[0])) return null;
   const count: number = index.edgeCount;
-  for (let i: number = 0; i < count; ++i)
-    if (!Number.isFinite(index.edgeUMin[i]!)) return null;
   const at: number = searchSorted(index.edgeUMin, uMin, "right", count);
   const edgeUMax: Float64Array = float64(index.edgeUMax, uMax);
   const blockSize: number = index.blockSize;

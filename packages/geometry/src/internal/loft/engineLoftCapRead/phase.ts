@@ -16,8 +16,6 @@ import type {
 import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 
-import { refuseLoftPhase } from "../refuseLoftPhase";
-
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;
 const capAt = AutoMovieGeometryLoftCapSourceOperations.at;
@@ -63,7 +61,6 @@ export function phase(
   return { ...result, value(
     phi: number,
   ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
-    if (!Number.isFinite(phi)) return refuseLoftPhase(phi);
     let p: [number, number, number];
     let t: [number, number, number];
     if (local === null) {

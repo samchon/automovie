@@ -14,8 +14,6 @@ import { point as capPoint } from "../engineLoftCapRead/point";
 
 import { point as sectionPoint } from "../engineLoftSection/point";
 
-import { refuseLoftPhase } from "../refuseLoftPhase";
-
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;
 const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;
@@ -67,7 +65,6 @@ export function whole(
   return { ...source, value(
     t: number,
   ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-    if (!Number.isFinite(t)) return refuseLoftPhase(t);
     const at = source.value?.(t);
     if (at?.success === false) return at;
     const p: readonly number[] =

@@ -74,7 +74,7 @@ describe("solveActiveSetLdp", (): void => {
       assert.ok(Math.abs(res.h[0]! - 0.5) <= 1e-11, `h0=${res.h[0]}`);
       assert.ok(Math.abs(res.h[1]! - 1.5) <= 1e-11, `h1=${res.h[1]}`);
       assert.ok(Math.abs(res.h[2]! + 1) <= 1e-11, `h2=${res.h[2]}`);
-      assert.deepEqual([...res.active].sort(), [0, 1, 2]);
+      assert.deepEqual([...res.active].sort((a, b) => a - b), [0, 1, 2]);
     }
   });
 
@@ -158,7 +158,7 @@ describe("solveActiveSetLdp", (): void => {
     if (res.status === "optimal") {
       assert.ok(Math.abs(res.h[0]! - 0.25) <= 1e-12, `h0=${res.h[0]}`);
       assert.ok(Math.abs(res.h[1]!) <= 1e-12, `h1=${res.h[1]}`);
-      assert.deepEqual([...res.active].sort(), [0, 1]);
+      assert.deepEqual([...res.active].sort((a, b) => a - b), [0, 1]);
     }
   });
 });

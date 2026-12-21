@@ -10,7 +10,7 @@ export function solidCyclePhaseIndex(
   ends: Float64Array,
   period: number,
 ): { starts: Uint32Array; offsets: Uint32Array; bucket: (phase: number) => number } | undefined {
-  if (!(period > 0 && Number.isFinite(period)) || !ends.length || ends.length > 0xffffffff) return undefined;
+  if (period <= 0 || !ends.length || ends.length > 0xffffffff) return undefined;
   const n: number = ends.length / 6;
   const starts: Uint32Array = new Uint32Array(n + 1);
   // Limit candidate storage to the number of scalars in the input.

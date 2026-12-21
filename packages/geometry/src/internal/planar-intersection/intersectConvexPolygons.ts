@@ -9,13 +9,9 @@ export function intersectConvexPolygons(
   subject: readonly (readonly [number, number])[],
   boundary: readonly (readonly [number, number])[],
 ): IAutoMovieResult<[number, number][], IAutoMovieGeometryError, null> {
-  for (const [name, points] of [["subject", subject], ["boundary", boundary]] as const)
-    for (const [index, point] of points.entries())
-      if (!Number.isFinite(point[0]) || !Number.isFinite(point[1]))
-        return refuseGeometry("measurement", "A planar corner needs finite coordinates.",
-          { path: `$input.${name}[${index}]`, value: point });
   const signed: number = measureTuplePlanarArea(boundary);
-  if (!Number.isFinite(signed))
+  // Own boundary area sum can overflow binary64 on large polygons.
+  if (Math.abs(signed) === Infinity)
     return refuseGeometry("measurement", "The boundary area exceeds binary64.",
       { path: "$input.boundary", value: boundary });
   if (signed === 0) return { success: true, value: [] };
@@ -32,8 +28,16 @@ export function intersectConvexPolygons(
     polygon = clipPlanarPolygonEdge(
       polygon,
       (p: [number, number]): number => {
-        const distance: number = sense * (dx * (p[1] - a[1]) - dy * (p[0] - a[0]));
-        if (!Number.isFinite(distance)) failed = true;
+        const u: number = dx * (p[1] - a[1]);
+        const v: number = dy * (p[0] - a[0]);
+        const distance: number = sense * (u - v);
+        // Own edge-distance products or difference can overflow binary64.
+        if (
+          Math.abs(u) === Infinity ||
+          Math.abs(v) === Infinity ||
+          Math.abs(distance) === Infinity
+        )
+          failed = true;
         return distance;
       },
       0,
@@ -51,7 +55,8 @@ export function intersectConvexPolygons(
         const t: number = dp / scale / (dp / scale - dc / scale);
         const x: number = dx === 0 ? a[0] : interpolate(previous[0], current[0], t);
         const y: number = dy === 0 ? a[1] : interpolate(previous[1], current[1], t);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) failed = true;
+        // Own edge crossing interpolation can overflow binary64.
+        if (Math.abs(x) === Infinity || Math.abs(y) === Infinity) failed = true;
         return [x, y];
       },
     );

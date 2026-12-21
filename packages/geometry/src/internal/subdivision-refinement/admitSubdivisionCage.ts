@@ -54,12 +54,8 @@ export function admitSubdivisionCage(
         `subdivision cage crease ${i} must join two cage vertices`,
       );
     if (
-      !(
-        crease.sharpness === Infinity ||
-        (Number.isFinite(crease.sharpness) &&
-          crease.sharpness >= 0 &&
-          crease.sharpness <= 10)
-      )
+      crease.sharpness !== Infinity &&
+      (crease.sharpness < 0 || crease.sharpness > 10)
     )
       throw new Error(
         `subdivision cage crease ${i} sharpness must be from 0 to 10 or Infinity`,

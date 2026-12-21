@@ -32,7 +32,8 @@ export function faceNormal(
       ),
     );
     const area: number = length(spans);
-    if (!Number.isFinite(area))
+    // Own edge cross-product length can overflow binary64 on large faces.
+    if (area === Infinity)
       throw new Error(`polyhedron face[${face}] needs a representable normal`);
     if (area > FACE_EPSILON) return normalize(spans);
   }

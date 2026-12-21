@@ -34,8 +34,7 @@ export function prepareImprintField(
       fix: "Rescale the footprint, spacing and depth or increase the repose angle.",
     }] };
   }
-  if (!Number.isFinite(level)) return refusal("level", level);
-  if (!(limit > 0)) return refusal("material.repose", repose);
+  if (limit <= 0) return refusal("material.repose", repose);
   for (const [i, stamp] of admitted.value.stamps.entries())
     if (!settleImprint(stamp, spacing, compression, limit, column)) {
       const index: number = admitted.value.prints[i]!.contact;
@@ -46,7 +45,8 @@ export function prepareImprintField(
     const readers = new Map<number, (t: number) => number>();
     for (const [z, { history }] of row) {
       if (!history.length) continue;
-      if (history.some(([, h]) => !Number.isFinite(level + h))) return refusal("level", level);
+      // Own elevation addition can overflow binary64 at extreme scale.
+      if (history.some(([, h]) => Math.abs(level + h) === Infinity)) return refusal("level", level);
       const after = prepareFirstAfter(history.length, (i) => history[i]![0]);
       readers.set(z, (t) => history[after(t) - 1]?.[1] ?? 0);
     }
@@ -80,7 +80,8 @@ export function prepareImprintField(
     const dx: number = ((1 - v) * (b - a) + v * (d - c)) / width;
     const dz: number = (far - near) / depth;
     const norm: number = Math.hypot(dx, 1, dz);
-    if (!(Number.isFinite(height) && Number.isFinite(norm)))
+    // Own interpolation or normal length can overflow binary64.
+    if (Math.abs(height) === Infinity || norm === Infinity)
       throw new RangeError("Unrepresentable imprint sample.");
     return { height, normal: { x: -dx / norm, y: 1 / norm, z: -dz / norm }, velocity: { x: 0, y: 0, z: 0 } };
   } } };

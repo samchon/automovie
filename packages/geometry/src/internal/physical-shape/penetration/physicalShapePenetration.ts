@@ -153,7 +153,8 @@ function expand(
     const v: IVertex = support(nn);
     const vp: IAutoMovieVector3 = v.p;
     const upper = vp.x * nn.x + vp.y * nn.y + vp.z * nn.z;
-    if (!Number.isFinite(upper)) return undefined;
+    // Own support dot product can overflow binary64 on huge scaled polytopes.
+    if (Math.abs(upper) === Infinity) return undefined;
     if (upper <= 0) return null;
     if (upper - nearest.distance < tolerance) break;
     // A polytope has finitely many support vertex pairs. A repeated

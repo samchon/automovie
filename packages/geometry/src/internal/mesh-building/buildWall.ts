@@ -30,13 +30,6 @@ export function buildWall(
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   for (const dimension of ["width", "height", "depth"] as const) {
     const value: number = props[dimension];
-    if (!Number.isFinite(value))
-      return refuse(
-        dimension,
-        value,
-        `wall ${dimension} must be finite`,
-        "Use a finite positive wall dimension.",
-      );
     if (value <= 0)
       return refuse(dimension, value, `wall ${dimension} must be > 0`, "Use a positive wall dimension.");
   }
@@ -83,13 +76,6 @@ export function buildWall(
     ids.add(opening.id);
     for (const dimension of ["width", "height"] as const) {
       const value: number = opening[dimension];
-      if (!Number.isFinite(value))
-        return refuse(
-          `${path}.${dimension}`,
-          value,
-          `wall opening[${index}] ${dimension} must be finite`,
-          "Use a finite positive opening dimension.",
-        );
       if (value <= 0)
         return refuse(
           `${path}.${dimension}`,
@@ -98,13 +84,6 @@ export function buildWall(
           "Use a positive opening dimension.",
         );
     }
-    if (!Number.isFinite(opening.x) || !Number.isFinite(opening.y))
-      return refuse(
-        path,
-        opening,
-        `wall opening "${opening.id}" must have finite coordinates`,
-        "Move the opening to finite wall-local coordinates.",
-      );
     const maxX: number = opening.x + opening.width;
     const maxY: number = opening.y + opening.height;
     const x: number | null = latticeCells(opening.x);
