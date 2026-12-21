@@ -108,13 +108,18 @@ export function applyInteriorAcousticResponse(
     sampleCount + taps * interval * props.channels,
   );
   output.set(src);
+  let firstNonzero: number = 0;
+  while (firstNonzero < sampleCount && src[firstNonzero] === 0) ++firstNonzero;
+  if (firstNonzero === sampleCount) return accept(output);
+  let lastNonzero: number = sampleCount - 1;
+  while (lastNonzero > firstNonzero && src[lastNonzero] === 0) --lastNonzero;
   const wetGain: number = Math.min(1, 1 / Math.sqrt(ratio));
   for (let tap: number = 1; tap <= taps; ++tap) {
     const seconds: number = (tap * interval) / props.sampleRate;
     const gain: number = wetGain *
       powBinary64(10, (-3 * seconds) / reverberation);
     const offset: number = tap * interval * props.channels;
-    for (let index: number = 0; index < sampleCount; ++index)
+    for (let index: number = firstNonzero; index <= lastNonzero; ++index)
       output[index + offset] = output[index + offset]! + src[index]! * gain;
   }
   return accept(output);
