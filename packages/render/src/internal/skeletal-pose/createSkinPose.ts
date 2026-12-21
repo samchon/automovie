@@ -39,5 +39,9 @@ export function createSkinPose(mesh: ISkinPoseMesh): ISkinPose {
       point: new THREE.Vector3(),
       box: new THREE.Box3(),
     },
+    jointMatrix: new THREE.Matrix4(),
+    jointRotation: new THREE.Quaternion(),
+    offsets8: new Int32Array(8),
+    weights8: new Float64Array(8),
   };
 }

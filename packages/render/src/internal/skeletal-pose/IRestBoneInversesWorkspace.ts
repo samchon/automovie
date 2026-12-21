@@ -14,4 +14,13 @@ export interface IRestBoneInversesWorkspace {
     THREE.Object3D,
     { readonly matrix: THREE.Matrix4; stamp: number }
   >;
+
+  /** Optional reusable translation scratch vector. */
+  readonly position?: THREE.Vector3;
+
+  /** Optional reusable rotation scratch quaternion. */
+  readonly rotation?: THREE.Quaternion;
+
+  /** Optional reusable unit scale vector. */
+  readonly unit?: THREE.Vector3;
 }

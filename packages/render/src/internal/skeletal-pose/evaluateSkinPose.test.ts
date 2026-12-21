@@ -9,6 +9,7 @@ import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
 import { applyEightSlotSkinning } from "./applyEightSlotSkinning";
+import { buildSparseMorphLayout } from "../scene-assembly/buildSparseMorphLayout";
 
 interface IRigged {
   pose: ISkinPose;
@@ -293,6 +294,84 @@ describe("evaluateSkinPose", (): void => {
       assert.ok(shader.vertexShader.includes("skinIndex1"), `${method}: missing skinIndex1 in shader`);
       assert.ok(shader.vertexShader.includes("skinWeight1"), `${method}: missing skinWeight1 in shader`);
       mat.dispose();
+    }
+  });
+
+  test("matches packed sparse-morph fast path bit-exactly against interleaved fallback", (): void => {
+    const rawPositions: number[] = [
+      1.25, -0.5, 0.75,
+      -0.75, 2.0, -1.5,
+      0.0, 0.25, 3.25,
+    ];
+    const rawIndices: number[] = [0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0];
+    const rawWeights: number[] = [0.75, 0.25, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0];
+    const targets = [
+      { name: "smile", indices: [0, 2], positions: [0.1, -0.2, 0.3, -0.15, 0.05, 0.25], normals: null },
+      { name: "blink", indices: [0, 1], positions: [0.02, 0.04, -0.06, 0.12, -0.08, 0.01], normals: null },
+    ];
+    const influences: number[] = [0.65, 0.4];
+
+    for (const method of ["linear", "dual-quaternion"] as const) {
+      const makeSkeleton = (): THREE.Skeleton => {
+        const root: THREE.Bone = new THREE.Bone();
+        const tip: THREE.Bone = new THREE.Bone();
+        tip.position.set(0.3, 1.1, -0.2);
+        tip.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.7);
+        root.updateMatrixWorld(true);
+        tip.updateMatrixWorld(true);
+        return new THREE.Skeleton([root, tip], [new THREE.Matrix4(), new THREE.Matrix4()]);
+      };
+
+      const layout = buildSparseMorphLayout(targets, 3);
+      try {
+        const packedGeom: THREE.BufferGeometry = new THREE.BufferGeometry();
+        packedGeom.setAttribute("position", new THREE.Float32BufferAttribute(rawPositions, 3));
+        packedGeom.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(rawIndices, 4));
+        packedGeom.setAttribute("skinWeight", new THREE.Float32BufferAttribute(rawWeights, 4));
+        packedGeom.userData.automovieMorphLayout = layout;
+        const packedPose: ISkinPose = createSkinPose({
+          geometry: packedGeom,
+          skeleton: makeSkeleton(),
+          morphTargetInfluences: influences,
+          bindMatrix: new THREE.Matrix4(),
+          bindMatrixInverse: new THREE.Matrix4(),
+          method,
+        });
+
+        const fallbackGeom: THREE.BufferGeometry = new THREE.BufferGeometry();
+        const interleaved: THREE.InterleavedBuffer = new THREE.InterleavedBuffer(
+          new Float32Array([
+            1.25, -0.5, 0.75, 0,
+            -0.75, 2.0, -1.5, 0,
+            0.0, 0.25, 3.25, 0,
+          ]),
+          4,
+        );
+        fallbackGeom.setAttribute("position", new THREE.InterleavedBufferAttribute(interleaved, 3, 0));
+        fallbackGeom.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(rawIndices, 4));
+        fallbackGeom.setAttribute("skinWeight", new THREE.Float32BufferAttribute(rawWeights, 4));
+        fallbackGeom.userData.automovieMorphLayout = layout;
+        const fallbackPose: ISkinPose = createSkinPose({
+          geometry: fallbackGeom,
+          skeleton: makeSkeleton(),
+          morphTargetInfluences: influences,
+          bindMatrix: new THREE.Matrix4(),
+          bindMatrixInverse: new THREE.Matrix4(),
+          method,
+        });
+
+        evaluateSkinPose(packedPose);
+        evaluateSkinPose(fallbackPose);
+        for (let i: number = 0; i < packedPose.posed.length; ++i)
+          assert.ok(
+            Object.is(packedPose.posed[i], fallbackPose.posed[i]),
+            `${method} sparse float ${i}: ${packedPose.posed[i]} vs ${fallbackPose.posed[i]}`,
+          );
+        assert.ok(Object.is(packedPose.radius, fallbackPose.radius));
+        assert.ok(Object.is(packedPose.padding, fallbackPose.padding));
+      } finally {
+        layout.dispose();
+      }
     }
   });
 });

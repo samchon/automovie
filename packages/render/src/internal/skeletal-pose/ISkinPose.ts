@@ -105,4 +105,16 @@ export interface ISkinPose {
 
   /** Per-pose reusable scratch workspace for {@link computeSkinPoseEnvelope}. */
   readonly envelopeWorkspace: ISkinEnvelopeWorkspace;
+
+  /** Per-pose reusable matrix scratch for {@link writeSkinJoint} and {@link writeSkinStretch}. */
+  readonly jointMatrix: THREE.Matrix4;
+
+  /** Per-pose reusable rotation scratch for {@link writeSkinJoint}. */
+  readonly jointRotation: THREE.Quaternion;
+
+  /** Per-pose reusable 8-slot offset scratch for {@link evaluateSkinPose}. */
+  readonly offsets8: Int32Array;
+
+  /** Per-pose reusable 8-slot weight scratch for {@link evaluateSkinPose}. */
+  readonly weights8: Float64Array;
 }

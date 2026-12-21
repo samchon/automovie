@@ -44,30 +44,65 @@ export function buildSparseMorphLayout(
     let anyPos: boolean = false;
     let anyNorm: boolean = false;
     if (normals === null) {
+      if (indices === null) {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          if (
+            positions[o] !== 0 ||
+            positions[o + 1] !== 0 ||
+            positions[o + 2] !== 0
+          ) {
+            posCounts[k] = posCounts[k]! + 1;
+            anyPos = true;
+          }
+        }
+      } else {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          if (
+            positions[o] !== 0 ||
+            positions[o + 1] !== 0 ||
+            positions[o + 2] !== 0
+          ) {
+            const v: number = indices[k]!;
+            posCounts[v] = posCounts[v]! + 1;
+            anyPos = true;
+          }
+        }
+      }
+    } else if (indices === null) {
       for (let k: number = 0; k < count; ++k) {
-        const o: number = 3 * k;
-        const dx: number = positions[o]!;
-        const dy: number = positions[o + 1]!;
-        const dz: number = positions[o + 2]!;
-        if (dx !== 0 || dy !== 0 || dz !== 0) {
-          const v: number = indices === null ? k : indices[k]!;
-          posCounts[v] = posCounts[v]! + 1;
+          const o: number = 3 * k;
+        const posNz: boolean =
+          positions[o] !== 0 ||
+          positions[o + 1] !== 0 ||
+          positions[o + 2] !== 0;
+        const normNz: boolean =
+          normals[o] !== 0 ||
+          normals[o + 1] !== 0 ||
+          normals[o + 2] !== 0;
+        if (posNz) {
+          posCounts[k] = posCounts[k]! + 1;
           anyPos = true;
+        }
+        if (normNz) {
+          normCounts[k] = normCounts[k]! + 1;
+          anyNorm = true;
         }
       }
     } else {
       for (let k: number = 0; k < count; ++k) {
-        const o: number = 3 * k;
-        const dx: number = positions[o]!;
-        const dy: number = positions[o + 1]!;
-        const dz: number = positions[o + 2]!;
-        const dnx: number = normals[o]!;
-        const dny: number = normals[o + 1]!;
-        const dnz: number = normals[o + 2]!;
-        const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
-        const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
+          const o: number = 3 * k;
+        const posNz: boolean =
+          positions[o] !== 0 ||
+          positions[o + 1] !== 0 ||
+          positions[o + 2] !== 0;
+        const normNz: boolean =
+          normals[o] !== 0 ||
+          normals[o + 1] !== 0 ||
+          normals[o + 2] !== 0;
         if (posNz || normNz) {
-          const v: number = indices === null ? k : indices[k]!;
+          const v: number = indices[k]!;
           if (posNz) {
             posCounts[v] = posCounts[v]! + 1;
             anyPos = true;
@@ -152,71 +187,137 @@ export function buildSparseMorphLayout(
       normEntries === null ||
       normCursor === null
     ) {
-      for (let k: number = 0; k < count; ++k) {
-        const o: number = 3 * k;
-        const dx: number = positions[o]!;
-        const dy: number = positions[o + 1]!;
-        const dz: number = positions[o + 2]!;
-        if (dx !== 0 || dy !== 0 || dz !== 0) {
-          const v: number = indices === null ? k : indices[k]!;
-          const slot: number = posCursor[v]!;
-          posCursor[v] = slot + 1;
-          const dst: number = slot * 4;
-          posEntries[dst] = dx;
-          posEntries[dst + 1] = dy;
-          posEntries[dst + 2] = dz;
-          posEntries[dst + 3] = t;
+      if (indices === null) {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          const dx: number = positions[o]!;
+          const dy: number = positions[o + 1]!;
+          const dz: number = positions[o + 2]!;
+          if (dx !== 0 || dy !== 0 || dz !== 0) {
+            const slot: number = posCursor[k]!;
+            posCursor[k] = slot + 1;
+            const dst: number = slot * 4;
+            posEntries[dst] = dx;
+            posEntries[dst + 1] = dy;
+            posEntries[dst + 2] = dz;
+            posEntries[dst + 3] = t;
+          }
+        }
+      } else {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          const dx: number = positions[o]!;
+          const dy: number = positions[o + 1]!;
+          const dz: number = positions[o + 2]!;
+          if (dx !== 0 || dy !== 0 || dz !== 0) {
+            const v: number = indices[k]!;
+            const slot: number = posCursor[v]!;
+            posCursor[v] = slot + 1;
+            const dst: number = slot * 4;
+            posEntries[dst] = dx;
+            posEntries[dst + 1] = dy;
+            posEntries[dst + 2] = dz;
+            posEntries[dst + 3] = t;
+          }
         }
       }
     } else if (!hasPos) {
       const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
-      for (let k: number = 0; k < count; ++k) {
-        const o: number = 3 * k;
-        const dnx: number = normals[o]!;
-        const dny: number = normals[o + 1]!;
-        const dnz: number = normals[o + 2]!;
-        if (dnx !== 0 || dny !== 0 || dnz !== 0) {
-          const v: number = indices === null ? k : indices[k]!;
-          const slot: number = normCursor[v]!;
-          normCursor[v] = slot + 1;
-          const dst: number = slot * 4;
-          normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
-          normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
-          normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
-          normEntries[dst + 3] = halfTarget;
+      if (indices === null) {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          const dnx: number = normals[o]!;
+          const dny: number = normals[o + 1]!;
+          const dnz: number = normals[o + 2]!;
+          if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+            const slot: number = normCursor[k]!;
+            normCursor[k] = slot + 1;
+            const dst: number = slot * 4;
+            normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+            normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+            normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+            normEntries[dst + 3] = halfTarget;
+          }
+        }
+      } else {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          const dnx: number = normals[o]!;
+          const dny: number = normals[o + 1]!;
+          const dnz: number = normals[o + 2]!;
+          if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+            const v: number = indices[k]!;
+            const slot: number = normCursor[v]!;
+            normCursor[v] = slot + 1;
+            const dst: number = slot * 4;
+            normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+            normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+            normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+            normEntries[dst + 3] = halfTarget;
+          }
         }
       }
     } else {
       const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
-      for (let k: number = 0; k < count; ++k) {
-        const o: number = 3 * k;
-        const dx: number = positions[o]!;
-        const dy: number = positions[o + 1]!;
-        const dz: number = positions[o + 2]!;
-        const dnx: number = normals[o]!;
-        const dny: number = normals[o + 1]!;
-        const dnz: number = normals[o + 2]!;
-        const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
-        const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
-        if (!posNz && !normNz) continue;
-        const v: number = indices === null ? k : indices[k]!;
-        if (posNz) {
-          const slot: number = posCursor[v]!;
-          posCursor[v] = slot + 1;
-          const dst: number = slot * 4;
-          posEntries[dst] = dx;
-          posEntries[dst + 1] = dy;
-          posEntries[dst + 2] = dz;
-          posEntries[dst + 3] = t;
+      if (indices === null) {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          const dx: number = positions[o]!;
+          const dy: number = positions[o + 1]!;
+          const dz: number = positions[o + 2]!;
+          const dnx: number = normals[o]!;
+          const dny: number = normals[o + 1]!;
+          const dnz: number = normals[o + 2]!;
+          if (dx !== 0 || dy !== 0 || dz !== 0) {
+            const slot: number = posCursor[k]!;
+            posCursor[k] = slot + 1;
+            const dst: number = slot * 4;
+            posEntries[dst] = dx;
+            posEntries[dst + 1] = dy;
+            posEntries[dst + 2] = dz;
+            posEntries[dst + 3] = t;
+          }
+          if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+            const slot: number = normCursor[k]!;
+            normCursor[k] = slot + 1;
+            const dst: number = slot * 4;
+            normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+            normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+            normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+            normEntries[dst + 3] = halfTarget;
+          }
         }
-        if (normNz) {
-          const slot: number = normCursor[v]!;
-          normCursor[v] = slot + 1;
-          const dst: number = slot * 4;
-          normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
-          normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
-          normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
-          normEntries[dst + 3] = halfTarget;
+      } else {
+        for (let k: number = 0; k < count; ++k) {
+          const o: number = 3 * k;
+          const dx: number = positions[o]!;
+          const dy: number = positions[o + 1]!;
+          const dz: number = positions[o + 2]!;
+          const dnx: number = normals[o]!;
+          const dny: number = normals[o + 1]!;
+          const dnz: number = normals[o + 2]!;
+          const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
+          const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
+          if (!posNz && !normNz) continue;
+          const v: number = indices[k]!;
+          if (posNz) {
+            const slot: number = posCursor[v]!;
+            posCursor[v] = slot + 1;
+            const dst: number = slot * 4;
+            posEntries[dst] = dx;
+            posEntries[dst + 1] = dy;
+            posEntries[dst + 2] = dz;
+            posEntries[dst + 3] = t;
+          }
+          if (normNz) {
+            const slot: number = normCursor[v]!;
+            normCursor[v] = slot + 1;
+            const dst: number = slot * 4;
+            normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+            normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+            normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+            normEntries[dst + 3] = halfTarget;
+          }
         }
       }
     }

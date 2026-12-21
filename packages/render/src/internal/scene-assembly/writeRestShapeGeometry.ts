@@ -33,7 +33,7 @@ import { readBufferAttribute } from "./readBufferAttribute";
  * @param positions New rest positions in source vertex order.
  * @param normals New rest normals in source vertex order, or null to recompute.
  * @param owned The instance's owned geometries; detached clones join it.
- * @param normalScratch Optional reusable geometry that keeps the part's shading buffers across updates.
+ * @param normalScratch Optional reusable Float32Array that keeps the part's derived normals across updates.
  * @param stats Optional deterministic work and upload-byte accumulator.
  * @param workspace Optional per-instance upload-state workspace enabling safe partial VBO ranges.
  * @returns The rest normals written, for the contact write base.
@@ -43,13 +43,13 @@ export function writeRestShapeGeometry(
   positions: ArrayLike<number>,
   normals: ArrayLike<number> | null,
   owned: THREE.BufferGeometry[],
-  normalScratch?: THREE.BufferGeometry,
+  normalScratch?: Float32Array,
   stats?: IShapeRestWriteStats,
   workspace?: IShapeRestWriteWorkspace,
 ): ArrayLike<number> {
   if (stats !== undefined && normals === null) stats.normalRecomputeParts += 1;
   const resolved: ArrayLike<number> =
-    normals ?? shadeRest(positions, part.indices, part.vertices, normalScratch);
+    normals ?? shadeRest(positions, part.indices, normalScratch);
   let anyPieceChanged: boolean = false;
   for (const piece of part.pieces) {
     const newlyDetached: boolean = piece.mesh.geometry === piece.geometry;
@@ -292,37 +292,12 @@ function ownPieceGeometry(
 function shadeRest(
   positions: ArrayLike<number>,
   indices: ArrayLike<number> | null,
-  count: number,
-  scratch?: THREE.BufferGeometry,
+  out?: Float32Array,
 ): Float32Array {
-  let narrowed: Float32Array;
-  let out: Float32Array | undefined;
-  if (scratch !== undefined) {
-    let position:
-      | THREE.BufferAttribute
-      | THREE.InterleavedBufferAttribute
-      | undefined = scratch.getAttribute("position");
-    if (position === undefined || !isBufferAttribute(position)) {
-      position = new THREE.BufferAttribute(new Float32Array(3 * count), 3);
-      scratch.setAttribute("position", position);
-    }
-    narrowed = position.array as Float32Array;
-    narrowed.set(positions);
-    let normal:
-      | THREE.BufferAttribute
-      | THREE.InterleavedBufferAttribute
-      | undefined = scratch.getAttribute("normal");
-    if (normal === undefined || !isBufferAttribute(normal)) {
-      normal = new THREE.BufferAttribute(new Float32Array(3 * count), 3);
-      scratch.setAttribute("normal", normal);
-    }
-    out = normal.array as Float32Array;
-  } else {
-    narrowed =
-      positions instanceof Float32Array
-        ? positions
-        : Float32Array.from(positions);
-  }
+  const narrowed: Float32Array =
+    positions instanceof Float32Array
+      ? positions
+      : Float32Array.from(positions);
   return AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
     narrowed,
     indices,

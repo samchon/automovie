@@ -15,14 +15,16 @@ export function writeSkinJoint(
   j: number,
   out: Float64Array,
   offset: number,
+  matrix: THREE.Matrix4 = new THREE.Matrix4(),
+  rotation: THREE.Quaternion = new THREE.Quaternion(),
 ): boolean {
   const bone: THREE.Bone | undefined = mesh.skeleton.bones[j];
-  _matrix.multiplyMatrices(
+  matrix.multiplyMatrices(
     bone === undefined ? SKIN_IDENTITY_MATRIX : bone.matrixWorld,
     mesh.skeleton.boneInverses[j] ?? SKIN_IDENTITY_MATRIX,
   );
-  _matrix.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
-  const e: number[] = _matrix.elements;
+  matrix.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
+  const e: number[] = matrix.elements;
   let changed: boolean = false;
   for (let i: number = 0; i < 16; ++i)
     if (out[offset + i] !== e[i]) {
@@ -30,25 +32,21 @@ export function writeSkinJoint(
       changed = true;
     }
   if (mesh.method !== "dual-quaternion") return changed;
-  _rotation.setFromRotationMatrix(_matrix);
+  rotation.setFromRotationMatrix(matrix);
   const tx: number = e[12]!;
   const ty: number = e[13]!;
   const tz: number = e[14]!;
-  out[offset + 16] = _rotation.x;
-  out[offset + 17] = _rotation.y;
-  out[offset + 18] = _rotation.z;
-  out[offset + 19] = _rotation.w;
+  out[offset + 16] = rotation.x;
+  out[offset + 17] = rotation.y;
+  out[offset + 18] = rotation.z;
+  out[offset + 19] = rotation.w;
   out[offset + 20] =
-    0.5 * (tx * _rotation.w + ty * _rotation.z - tz * _rotation.y);
+    0.5 * (tx * rotation.w + ty * rotation.z - tz * rotation.y);
   out[offset + 21] =
-    0.5 * (-tx * _rotation.z + ty * _rotation.w + tz * _rotation.x);
+    0.5 * (-tx * rotation.z + ty * rotation.w + tz * rotation.x);
   out[offset + 22] =
-    0.5 * (tx * _rotation.y - ty * _rotation.x + tz * _rotation.w);
+    0.5 * (tx * rotation.y - ty * rotation.x + tz * rotation.w);
   out[offset + 23] =
-    0.5 * (-tx * _rotation.x - ty * _rotation.y - tz * _rotation.z);
+    0.5 * (-tx * rotation.x - ty * rotation.y - tz * rotation.z);
   return changed;
 }
-
-const _matrix: THREE.Matrix4 = new THREE.Matrix4();
-
-const _rotation: THREE.Quaternion = new THREE.Quaternion();

@@ -53,8 +53,14 @@ export function refreshSkinPosePalette(
     );
     if (reset || bind || inverse || world || rest)
       changed =
-        writeSkinJoint(mesh, slot, pose.palette, slot * SKIN_JOINT_STRIDE) ||
-        changed;
+        writeSkinJoint(
+          mesh,
+          slot,
+          pose.palette,
+          slot * SKIN_JOINT_STRIDE,
+          pose.jointMatrix,
+          pose.jointRotation,
+        ) || changed;
   }
   // A helper's stretch follows its stretch bone's scale, which no matrix
   // above records, so the weighted slots' stretches are compared whole.
@@ -74,6 +80,7 @@ export function refreshSkinPosePalette(
           slot,
           pose.stretch,
           slot * SKIN_STRETCH_STRIDE,
+          pose.jointMatrix,
         ) || changed;
   } else if (pose.stretch !== null) {
     pose.stretch = null;
