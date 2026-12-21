@@ -78,10 +78,12 @@ export function bindFracture(
   }
   const impact = start;
   const intact = whole.pose;
+  const meshes = split.value;
+  const firstPiece = previous.value.value.bodies.length;
   function layout(material: string | null): Moved.IFractureLayout {
     const relative = Rigid.prepareRelative(frame);
-    const pieces = bodies.slice(previous.value.value.bodies.length);
-    const parts = split.value.map((piece): IAutoMovieModelPart => ({
+    const pieces = bodies.slice(firstPiece);
+    const parts = meshes.map((piece): IAutoMovieModelPart => ({
       id: `fracture-${piece.site}`, name: null, material, attachedBone: null, transform: null,
       geometry: { type: "mesh", mesh: piece.mesh },
     }));
