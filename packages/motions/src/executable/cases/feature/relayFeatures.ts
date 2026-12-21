@@ -26,6 +26,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     action: "relayPass",
   });
   const time: number = 3.9;
+  const hold: number = 0.2;
   const incoming = AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "athletics",
@@ -43,6 +44,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
         location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 38, column: 9 },
         ...AutoMovieMotionHumanSport.relayPass({
           role: "incoming",
+          hold,
           partner: "b",
           time,
           hand: "right",
@@ -69,6 +71,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
         location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 62, column: 9 },
         ...AutoMovieMotionHumanSport.relayPass({
           role: "outgoing",
+          hold,
           partner: "a",
           time,
           hand: "left",

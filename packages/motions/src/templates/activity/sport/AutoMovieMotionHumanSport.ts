@@ -1053,8 +1053,8 @@ export namespace AutoMovieMotionHumanSport {
     approach?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
     /** Seconds or steady pace to return the hand after the pass. Omit to match `approach`. */
     back?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
-    /** Seconds at the handover, or the performer's handover.hold when omitted. */
-    hold?: number;
+    /** Seconds both runners allow for the exchange after the pass instant. */
+    hold: number;
     /** Authored live approach reaction delay in seconds when tracking the outgoing partner. */
     delay?: number;
   };
@@ -1134,7 +1134,7 @@ export namespace AutoMovieMotionHumanSport {
           phases: [
             { name: "running", event: false, fixed: true, length: { type: "film", time, before: travel } },
             { name: "reach", length: travel, fixed: true },
-            { name: "pass", length: props.hold ?? { type: "default", key: "handover.hold" }, fixed: true },
+            { name: "pass", length: props.hold, fixed: true },
             { name: "back", length: backTravel, fixed: true },
           ],
         },

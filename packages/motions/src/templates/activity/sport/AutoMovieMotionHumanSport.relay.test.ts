@@ -5,9 +5,11 @@ import { AutoMovieMotionHumanSport as Sport } from "./AutoMovieMotionHumanSport"
 
 test("the relay schedules both reaches backward from the same film second", () => {
   const from = Sport.relayPass({
+    hold: 0.2,
     role: "incoming", partner: "b", hand: "right", partnerHand: "left", time: 3.9,
   });
   const to = Sport.relayPass({
+    hold: 0.2,
     role: "outgoing", partner: "a", hand: "left", palm: { x: 0.2, y: 0.1, z: -0.3 }, time: 3.9,
   });
   for (const play of [from, to]) {
@@ -15,7 +17,7 @@ test("the relay schedules both reaches backward from the same film second", () =
     assert.ok(phases);
     assert.deepEqual(phases[0]?.length, { type: "film", time: 3.9, before: phases[1]?.length });
     assert.deepEqual(phases[1]?.length, phases[3]?.length);
-    assert.deepEqual(phases[2]?.length, { type: "default", key: "handover.hold" });
+    assert.equal(phases[2]?.length, 0.2);
     assert.equal(play.binding?.groups?.pass?.length, 1);
   }
   const incoming = from.binding?.groups?.pass?.[0];
@@ -33,6 +35,7 @@ test("the relay schedules both reaches backward from the same film second", () =
   assert.deepEqual(palm.goal.target.facing, { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: -1, z: 0 } });
 
   const delayed = Sport.relayPass({
+    hold: 0.2,
     role: "incoming", partner: "b", hand: "right", partnerHand: "left", time: 3.9, delay: 0.12,
   });
   const delayedReach = delayed.binding?.groups?.pass?.[0];

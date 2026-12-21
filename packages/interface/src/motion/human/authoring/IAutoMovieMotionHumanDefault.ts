@@ -89,7 +89,6 @@ export namespace IAutoMovieMotionHumanDefault {
     | "clearance.partner"
     | "clearance.armSwing"
     | "handover.overlap"
-    | "handover.hold"
     | "give.frequency"
     | "give.damping"
     | "give.depth"
