@@ -159,6 +159,11 @@ function compactColors(colors: ArrayLike<number>): Float32Array {
   const out: Float32Array = new Float32Array(len);
   for (let i: number = 0; i < len; ++i) {
     const v: number = colors[i]!;
+    if (v === 1) {
+      out[i] = 1;
+      continue;
+    }
+    if (v === 0) continue;
     if (v < 0 || v > 1) return f32(colors);
     out[i] = Math.round(v * 255) / 255;
   }
@@ -211,6 +216,11 @@ function isQuantizedU16Weights(
     for (let k: number = 0; k < stride; ++k) {
       const value: number = weights[base + k]!;
       if (value === 0) continue;
+      if (value === 1) {
+        nonzero = true;
+        sum += 65535;
+        continue;
+      }
       if (value < 0 || value > 1) return false;
       const q: number = Math.round(value * 65535);
       if (Math.fround(q / 65535) !== value) return false;

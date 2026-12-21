@@ -33,7 +33,8 @@ function compactMorphNormals(
   const out: Float32Array = new Float32Array(len);
   for (let i: number = 0; i < len; ++i) {
     const v: number = normals[i]!;
-    if (Math.abs(v) > 2)
+    if (v === 0) continue;
+    if (v < -2 || v > 2)
       return normals instanceof Float32Array
         ? normals
         : new Float32Array(normals);
@@ -49,9 +50,13 @@ function compactMorphNormals(
 
 function compactTargetIndices(field: ArrayLike<number>): Uint32Array {
   if (field instanceof Uint32Array) return field;
-  const copy: Uint32Array = new Uint32Array(field);
-  for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!)
+  const len: number = field.length;
+  const copy: Uint32Array = new Uint32Array(len);
+  for (let i: number = 0; i < len; ++i) {
+    const v: number = field[i]!;
+    if ((v >>> 0) !== v)
       throw new Error("Skin vertex index exceeds the compact range");
+    copy[i] = v;
+  }
   return copy;
 }

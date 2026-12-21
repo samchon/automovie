@@ -287,28 +287,154 @@ export function prepareHumanSkinTargetShape(
     }
 
     let turnedCount: number = 0;
-    for (let i: number = 0; i < moved.length; ++i) {
-      const lv: number = full ? moved[i]! : localOf![moved[i]!]!;
-      const fEnd: number = fanStarts[lv + 1]!;
-      for (let q: number = fanStarts[lv]!; q < fEnd; ++q) {
-        const tBase: number = 3 * fans[q]!;
-        for (let k: number = tBase; k < tBase + 3; ++k) {
-          const u: number = triVerts[k]!;
-          const lu: number = full ? u : localOf![u]!;
-          if (turned[lu] === 1) continue;
-          turned[lu] = 1;
-          turnedBuffer[turnedCount++] = u;
+    if (full) {
+      for (let i: number = 0; i < moved.length; ++i) {
+        const mv: number = moved[i]!;
+        const fEnd: number = fanStarts[mv + 1]!;
+        for (let q: number = fanStarts[mv]!; q < fEnd; ++q) {
+          const tBase: number = 3 * fans[q]!;
+          const u0: number = triVerts[tBase]!;
+          if (turned[u0] === 0) {
+            turned[u0] = 1;
+            turnedBuffer[turnedCount++] = u0;
+          }
+          const u1: number = triVerts[tBase + 1]!;
+          if (turned[u1] === 0) {
+            turned[u1] = 1;
+            turnedBuffer[turnedCount++] = u1;
+          }
+          const u2: number = triVerts[tBase + 2]!;
+          if (turned[u2] === 0) {
+            turned[u2] = 1;
+            turnedBuffer[turnedCount++] = u2;
+          }
+        }
+      }
+    } else {
+      const lMap: Int32Array = localOf!;
+      for (let i: number = 0; i < moved.length; ++i) {
+        const lv: number = lMap[moved[i]!]!;
+        const fEnd: number = fanStarts[lv + 1]!;
+        for (let q: number = fanStarts[lv]!; q < fEnd; ++q) {
+          const tBase: number = 3 * fans[q]!;
+          for (let k: number = tBase; k < tBase + 3; ++k) {
+            const u: number = triVerts[k]!;
+            const lu: number = lMap[u]!;
+            if (turned[lu] === 1) continue;
+            turned[lu] = 1;
+            turnedBuffer[turnedCount++] = u;
+          }
         }
       }
     }
 
     ++stamp;
     if (pose === undefined) {
+      if (full) {
+        for (let i: number = 0; i < turnedCount; ++i) {
+          const u: number = turnedBuffer[i]!;
+          const fEnd: number = fanStarts[u + 1]!;
+          for (let q: number = fanStarts[u]!; q < fEnd; ++q) {
+            const t: number = fans[q]!;
+            if (stamps[t] === stamp) continue;
+            stamps[t] = stamp;
+            const tBase: number = 3 * t;
+            const v0: number = triVerts[tBase]!;
+            const v1: number = triVerts[tBase + 1]!;
+            const v2: number = triVerts[tBase + 2]!;
+            const o0: number = 3 * v0;
+            const o1: number = 3 * v1;
+            const o2: number = 3 * v2;
+            const ax: number = meshPositions[o0]! + shift[o0]!;
+            const ay: number = meshPositions[o0 + 1]! + shift[o0 + 1]!;
+            const az: number = meshPositions[o0 + 2]! + shift[o0 + 2]!;
+            const abx: number = meshPositions[o1]! + shift[o1]! - ax;
+            const aby: number = meshPositions[o1 + 1]! + shift[o1 + 1]! - ay;
+            const abz: number = meshPositions[o1 + 2]! + shift[o1 + 2]! - az;
+            const acx: number = meshPositions[o2]! + shift[o2]! - ax;
+            const acy: number = meshPositions[o2 + 1]! + shift[o2 + 1]! - ay;
+            const acz: number = meshPositions[o2 + 2]! + shift[o2 + 2]! - az;
+            const nx: number = aby * acz - abz * acy;
+            const ny: number = abz * acx - abx * acz;
+            const nz: number = abx * acy - aby * acx;
+            if (turned[v0] === 1) {
+              accumulated[o0] = accumulated[o0]! + nx;
+              accumulated[o0 + 1] = accumulated[o0 + 1]! + ny;
+              accumulated[o0 + 2] = accumulated[o0 + 2]! + nz;
+            }
+            if (turned[v1] === 1) {
+              accumulated[o1] = accumulated[o1]! + nx;
+              accumulated[o1 + 1] = accumulated[o1 + 1]! + ny;
+              accumulated[o1 + 2] = accumulated[o1 + 2]! + nz;
+            }
+            if (turned[v2] === 1) {
+              accumulated[o2] = accumulated[o2]! + nx;
+              accumulated[o2 + 1] = accumulated[o2 + 1]! + ny;
+              accumulated[o2 + 2] = accumulated[o2 + 2]! + nz;
+            }
+          }
+        }
+      } else {
+        const lMap: Int32Array = localOf!;
+        for (let i: number = 0; i < turnedCount; ++i) {
+          const u: number = turnedBuffer[i]!;
+          const lu: number = lMap[u]!;
+          const fEnd: number = fanStarts[lu + 1]!;
+          for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
+            const t: number = fans[q]!;
+            if (stamps[t] === stamp) continue;
+            stamps[t] = stamp;
+            const tBase: number = 3 * t;
+            const v0: number = triVerts[tBase]!;
+            const v1: number = triVerts[tBase + 1]!;
+            const v2: number = triVerts[tBase + 2]!;
+            const o0: number = 3 * v0;
+            const o1: number = 3 * v1;
+            const o2: number = 3 * v2;
+            const ax: number = meshPositions[o0]! + shift[o0]!;
+            const ay: number = meshPositions[o0 + 1]! + shift[o0 + 1]!;
+            const az: number = meshPositions[o0 + 2]! + shift[o0 + 2]!;
+            const abx: number = meshPositions[o1]! + shift[o1]! - ax;
+            const aby: number = meshPositions[o1 + 1]! + shift[o1 + 1]! - ay;
+            const abz: number = meshPositions[o1 + 2]! + shift[o1 + 2]! - az;
+            const acx: number = meshPositions[o2]! + shift[o2]! - ax;
+            const acy: number = meshPositions[o2 + 1]! + shift[o2 + 1]! - ay;
+            const acz: number = meshPositions[o2 + 2]! + shift[o2 + 2]! - az;
+            const nx: number = aby * acz - abz * acy;
+            const ny: number = abz * acx - abx * acz;
+            const nz: number = abx * acy - aby * acx;
+            const l0: number = lMap[v0]!;
+            if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
+              const ao: number = 3 * l0;
+              accumulated[ao] = accumulated[ao]! + nx;
+              accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+              accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+            }
+            const l1: number = lMap[v1]!;
+            if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
+              const ao: number = 3 * l1;
+              accumulated[ao] = accumulated[ao]! + nx;
+              accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+              accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+            }
+            const l2: number = lMap[v2]!;
+            if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
+              const ao: number = 3 * l2;
+              accumulated[ao] = accumulated[ao]! + nx;
+              accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+              accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+            }
+          }
+        }
+      }
+    } else if (full) {
+      const pBuf: Float64Array = posed!;
+      const pStamps: Int32Array = posedStamps!;
+      const poseAt = pose.at;
       for (let i: number = 0; i < turnedCount; ++i) {
         const u: number = turnedBuffer[i]!;
-        const lu: number = full ? u : localOf![u]!;
-        const fEnd: number = fanStarts[lu + 1]!;
-        for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
+        const fEnd: number = fanStarts[u + 1]!;
+        for (let q: number = fanStarts[u]!; q < fEnd; ++q) {
           const t: number = fans[q]!;
           if (stamps[t] === stamp) continue;
           stamps[t] = stamp;
@@ -316,50 +442,93 @@ export function prepareHumanSkinTargetShape(
           const v0: number = triVerts[tBase]!;
           const v1: number = triVerts[tBase + 1]!;
           const v2: number = triVerts[tBase + 2]!;
-          const o0: number = 3 * v0;
-          const o1: number = 3 * v1;
-          const o2: number = 3 * v2;
-          const ax: number = meshPositions[o0]! + shift[o0]!;
-          const ay: number = meshPositions[o0 + 1]! + shift[o0 + 1]!;
-          const az: number = meshPositions[o0 + 2]! + shift[o0 + 2]!;
-          const abx: number = meshPositions[o1]! + shift[o1]! - ax;
-          const aby: number = meshPositions[o1 + 1]! + shift[o1 + 1]! - ay;
-          const abz: number = meshPositions[o1 + 2]! + shift[o1 + 2]! - az;
-          const acx: number = meshPositions[o2]! + shift[o2]! - ax;
-          const acy: number = meshPositions[o2 + 1]! + shift[o2 + 1]! - ay;
-          const acz: number = meshPositions[o2 + 2]! + shift[o2 + 2]! - az;
+          const lo0: number = 3 * v0;
+          let ax: number;
+          let ay: number;
+          let az: number;
+          if (pStamps[v0] !== stamp) {
+            pStamps[v0] = stamp;
+            poseAt(v0, a);
+            ax = a[0]!;
+            ay = a[1]!;
+            az = a[2]!;
+            pBuf[lo0] = ax;
+            pBuf[lo0 + 1] = ay;
+            pBuf[lo0 + 2] = az;
+          } else {
+            ax = pBuf[lo0]!;
+            ay = pBuf[lo0 + 1]!;
+            az = pBuf[lo0 + 2]!;
+          }
+          const lo1: number = 3 * v1;
+          let bx: number;
+          let by: number;
+          let bz: number;
+          if (pStamps[v1] !== stamp) {
+            pStamps[v1] = stamp;
+            poseAt(v1, b);
+            bx = b[0]!;
+            by = b[1]!;
+            bz = b[2]!;
+            pBuf[lo1] = bx;
+            pBuf[lo1 + 1] = by;
+            pBuf[lo1 + 2] = bz;
+          } else {
+            bx = pBuf[lo1]!;
+            by = pBuf[lo1 + 1]!;
+            bz = pBuf[lo1 + 2]!;
+          }
+          const lo2: number = 3 * v2;
+          let cx: number;
+          let cy: number;
+          let cz: number;
+          if (pStamps[v2] !== stamp) {
+            pStamps[v2] = stamp;
+            poseAt(v2, c);
+            cx = c[0]!;
+            cy = c[1]!;
+            cz = c[2]!;
+            pBuf[lo2] = cx;
+            pBuf[lo2 + 1] = cy;
+            pBuf[lo2 + 2] = cz;
+          } else {
+            cx = pBuf[lo2]!;
+            cy = pBuf[lo2 + 1]!;
+            cz = pBuf[lo2 + 2]!;
+          }
+          const abx: number = bx - ax;
+          const aby: number = by - ay;
+          const abz: number = bz - az;
+          const acx: number = cx - ax;
+          const acy: number = cy - ay;
+          const acz: number = cz - az;
           const nx: number = aby * acz - abz * acy;
           const ny: number = abz * acx - abx * acz;
           const nz: number = abx * acy - aby * acx;
-          const l0: number = full ? v0 : localOf![v0]!;
-          if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
-            const ao: number = 3 * l0;
-            accumulated[ao] = accumulated[ao]! + nx;
-            accumulated[ao + 1] = accumulated[ao + 1]! + ny;
-            accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+          if (turned[v0] === 1) {
+            accumulated[lo0] = accumulated[lo0]! + nx;
+            accumulated[lo0 + 1] = accumulated[lo0 + 1]! + ny;
+            accumulated[lo0 + 2] = accumulated[lo0 + 2]! + nz;
           }
-          const l1: number = full ? v1 : localOf![v1]!;
-          if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
-            const ao: number = 3 * l1;
-            accumulated[ao] = accumulated[ao]! + nx;
-            accumulated[ao + 1] = accumulated[ao + 1]! + ny;
-            accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+          if (turned[v1] === 1) {
+            accumulated[lo1] = accumulated[lo1]! + nx;
+            accumulated[lo1 + 1] = accumulated[lo1 + 1]! + ny;
+            accumulated[lo1 + 2] = accumulated[lo1 + 2]! + nz;
           }
-          const l2: number = full ? v2 : localOf![v2]!;
-          if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
-            const ao: number = 3 * l2;
-            accumulated[ao] = accumulated[ao]! + nx;
-            accumulated[ao + 1] = accumulated[ao + 1]! + ny;
-            accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+          if (turned[v2] === 1) {
+            accumulated[lo2] = accumulated[lo2]! + nx;
+            accumulated[lo2 + 1] = accumulated[lo2 + 1]! + ny;
+            accumulated[lo2 + 2] = accumulated[lo2 + 2]! + nz;
           }
         }
       }
     } else {
       const pBuf: Float64Array = posed!;
       const pStamps: Int32Array = posedStamps!;
+      const lMap: Int32Array = localOf!;
       for (let i: number = 0; i < turnedCount; ++i) {
         const u: number = turnedBuffer[i]!;
-        const lu: number = full ? u : localOf![u]!;
+        const lu: number = lMap[u]!;
         const fEnd: number = fanStarts[lu + 1]!;
         for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
           const t: number = fans[q]!;
@@ -369,9 +538,9 @@ export function prepareHumanSkinTargetShape(
           const v0: number = triVerts[tBase]!;
           const v1: number = triVerts[tBase + 1]!;
           const v2: number = triVerts[tBase + 2]!;
-          const l0: number = full ? v0 : localOf![v0]!;
-          const l1: number = full ? v1 : localOf![v1]!;
-          const l2: number = full ? v2 : localOf![v2]!;
+          const l0: number = lMap[v0]!;
+          const l1: number = lMap[v1]!;
+          const l2: number = lMap[v2]!;
           const lo0: number = 3 * l0;
           let ax: number;
           let ay: number;
@@ -458,45 +627,75 @@ export function prepareHumanSkinTargetShape(
     const indices: number[] = new Array<number>(turnedCount);
     const positions: number[] = new Array<number>(3 * turnedCount);
     const normals: number[] = new Array<number>(3 * turnedCount);
-    for (let r: number = 0; r < turnedCount; ++r) {
-      const v: number = turnedBuffer[r]!;
-      indices[r] = v;
-      const lv: number = full ? v : localOf![v]!;
-      const ao: number = 3 * lv;
-      const sx: number = accumulated[ao]!;
-      const sy: number = accumulated[ao + 1]!;
-      const sz: number = accumulated[ao + 2]!;
-      accumulated[ao] = 0;
-      accumulated[ao + 1] = 0;
-      accumulated[ao + 2] = 0;
-      turned[lv] = 0;
-      let x: number = sx;
-      let y: number = sy;
-      let z: number = sz;
-      if (pose !== undefined) {
-        sum[0] = sx;
-        sum[1] = sy;
-        sum[2] = sz;
-        pose.back(v, sum, a);
-        x = a[0]!;
-        y = a[1]!;
-        z = a[2]!;
+    if (pose === undefined && full) {
+      for (let r: number = 0; r < turnedCount; ++r) {
+        const v: number = turnedBuffer[r]!;
+        indices[r] = v;
+        const vOff: number = 3 * v;
+        const x: number = accumulated[vOff]!;
+        const y: number = accumulated[vOff + 1]!;
+        const z: number = accumulated[vOff + 2]!;
+        accumulated[vOff] = 0;
+        accumulated[vOff + 1] = 0;
+        accumulated[vOff + 2] = 0;
+        turned[v] = 0;
+        const length: number = Math.hypot(x, y, z);
+        const rOff: number = 3 * r;
+        positions[rOff] = shift[vOff]!;
+        positions[rOff + 1] = shift[vOff + 1]!;
+        positions[rOff + 2] = shift[vOff + 2]!;
+        if (length > 1e-12) {
+          const inv: number = 1 / length;
+          normals[rOff] = x * inv - meshNormals[vOff]!;
+          normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
+          normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
+        } else {
+          normals[rOff] = 0;
+          normals[rOff + 1] = 0;
+          normals[rOff + 2] = 0;
+        }
       }
-      const length: number = Math.hypot(x, y, z);
-      const rOff: number = 3 * r;
-      const vOff: number = 3 * v;
-      positions[rOff] = shift[vOff]!;
-      positions[rOff + 1] = shift[vOff + 1]!;
-      positions[rOff + 2] = shift[vOff + 2]!;
-      if (length > 1e-12) {
-        const inv: number = 1 / length;
-        normals[rOff] = x * inv - meshNormals[vOff]!;
-        normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
-        normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
-      } else {
-        normals[rOff] = 0;
-        normals[rOff + 1] = 0;
-        normals[rOff + 2] = 0;
+    } else {
+      for (let r: number = 0; r < turnedCount; ++r) {
+        const v: number = turnedBuffer[r]!;
+        indices[r] = v;
+        const lv: number = full ? v : localOf![v]!;
+        const ao: number = 3 * lv;
+        const sx: number = accumulated[ao]!;
+        const sy: number = accumulated[ao + 1]!;
+        const sz: number = accumulated[ao + 2]!;
+        accumulated[ao] = 0;
+        accumulated[ao + 1] = 0;
+        accumulated[ao + 2] = 0;
+        turned[lv] = 0;
+        let x: number = sx;
+        let y: number = sy;
+        let z: number = sz;
+        if (pose !== undefined) {
+          sum[0] = sx;
+          sum[1] = sy;
+          sum[2] = sz;
+          pose.back(v, sum, a);
+          x = a[0]!;
+          y = a[1]!;
+          z = a[2]!;
+        }
+        const length: number = Math.hypot(x, y, z);
+        const rOff: number = 3 * r;
+        const vOff: number = 3 * v;
+        positions[rOff] = shift[vOff]!;
+        positions[rOff + 1] = shift[vOff + 1]!;
+        positions[rOff + 2] = shift[vOff + 2]!;
+        if (length > 1e-12) {
+          const inv: number = 1 / length;
+          normals[rOff] = x * inv - meshNormals[vOff]!;
+          normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
+          normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
+        } else {
+          normals[rOff] = 0;
+          normals[rOff + 1] = 0;
+          normals[rOff + 2] = 0;
+        }
       }
     }
     return { indices, positions, normals };
