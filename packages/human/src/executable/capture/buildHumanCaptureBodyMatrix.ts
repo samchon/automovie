@@ -12,6 +12,7 @@ import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import { listHumanAbductionFrames } from "./listHumanAbductionFrames";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
@@ -28,7 +29,7 @@ import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
  */
 export function buildHumanCaptureBodyMatrix(
   input: Omit<IHumanVisemeScene, "mouth">,
-  kind: "matrix" | "closeups" | {
+  kind: "matrix" | "closeups" | "abduction" | {
     readonly frames: readonly IHumanCaptureBodyFrame[];
     /** Refresh attached geometry once, after all posed transforms are current. */
     readonly onPlaced: () => void;
@@ -37,15 +38,17 @@ export function buildHumanCaptureBodyMatrix(
   size: number,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: typeof input = input;
-  const source: readonly IHumanCaptureBodyFrame[] = typeof kind === "string"
-    ? listHumanCaptureBodyFrames(
-        listHumanCaptureBodyEntries(
-          prepared.skeleton,
-          prepareHumanCapturePalmReach(prepared)("chest"),
-        ),
-        kind,
-      )
-    : kind.frames;
+  const source: readonly IHumanCaptureBodyFrame[] = kind === "abduction"
+    ? listHumanAbductionFrames()
+    : typeof kind === "string"
+      ? listHumanCaptureBodyFrames(
+          listHumanCaptureBodyEntries(
+            prepared.skeleton,
+            prepareHumanCapturePalmReach(prepared)("chest"),
+          ),
+          kind,
+        )
+      : kind.frames;
   const byEntry: Map<number, IHumanCaptureAction> = new Map();
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   const frames: Pick<IHumanCaptureActionFrame, "action" | "view">[] = [];
