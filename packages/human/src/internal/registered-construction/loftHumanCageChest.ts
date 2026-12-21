@@ -1,18 +1,15 @@
+import { AutoMovieGeometrySweep } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanTrunkFeatureProfileBump } from "../trunk/trunk-feature-profile/humanTrunkFeatureProfileBump";
 import type { IHumanCage } from "./IHumanCage";
 import type { IHumanCageSurface } from "./IHumanCageSurface";
-import type { IHumanCageVertex } from "./IHumanCageVertex";
-import { bridgeHumanCage } from "./bridgeHumanCage";
-import { capHumanCage } from "./capHumanCage";
-import { loftHumanCage } from "./loftHumanCage";
 
 /**
  * The footprint describes a relief on the rib cage. Its superior and
  * inferior contacts can extend well beyond the opening in the control
  * lattice. Apply the same dome to the surrounding wall and the inset
- * rings in one chart so the footprint never doubles back through it.
+ * panel in one chart so the footprint never doubles back through it.
  */
 export function loftHumanCageChest(
   cage: IHumanCage,
@@ -59,23 +56,57 @@ export function loftHumanCageChest(
       if (side * vertex.point[2] > 0 && Math.cos(vertex.phase) > 0) raise(vertex.point);
     }
 
-  // Contract in the material chart. The pole reduction in capHumanCage
-  // divides a squared radial distance, so its half rings keep their pitch.
-  function at(station: number, phase: number): IHumanCageVertex {
-    const u = phase * rim.length / (2 * Math.PI);
-    const edge = cage.vertices[rim[Math.round(u) % rim.length]!]!;
-    const r = Math.sqrt((source.end - station) / (source.end - foot));
-    const delta = edge.phase - centre;
-    const point = trunk.at(y + r * (edge.station - y),
-      centre + r * Math.atan2(Math.sin(delta), Math.cos(delta))).point;
-    raise(point);
-    return { point, station, phase, owner: tip.owner };
+  // Follow the same transverse rows as the rib cage. Contracting the
+  // rectangular opening onto a pole pulls several long diagonals across
+  // the superior fold. Refine across the wall instead, retaining every
+  // original edge and the measured bust row through the apex.
+  const read = (i: number) => cage.vertices[rim[i % rim.length]!]!;
+  const width = rim.findIndex((_, i) => read(i).station !== read(0).station) - 1;
+  const rows = rim.length / 2 - width;
+  const level = (i: number) => read(width + i).station;
+  const start = read(0).phase;
+  const turn = read(width).phase - start;
+  const span = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const mid = Math.atan2(Math.sin(centre - start), Math.cos(centre - start)) / span;
+  let bust = 0;
+  for (let i = 1; i <= rows; ++i)
+    if (Math.abs(level(i) - y) < Math.abs(level(bust) - y)) bust = i;
+  if (!(width > 0 && mid > 0 && mid < 1 && bust > 0 && bust < rows))
+    throw new RangeError("Chest apex outside the transverse lattice.");
+  // Two doublings span the four trunk intervals with the same sixteen
+  // intervals as the upper limb. Only the interior knot moves to the
+  // measured apex. Both boundary meridians keep their original phase.
+  const count = (i: number) => width << Math.min(i, rows - i, 2);
+  const knot = Math.max(1, Math.min(count(bust) - 1, Math.round(mid * count(bust)))) / count(bust);
+  const apex = cage.vertices.push(tip) - 1;
+  function point(i: number, s: number, t: number): number {
+    const j = i + t;
+    if (j === 0) return rim[Math.round(s * width)]!;
+    if (j === rows) return rim[2 * width + rows - Math.round(s * width)]!;
+    if (s === 0) return rim[rim.length - j]!;
+    if (s === 1) return rim[width + j]!;
+    if (j === bust && s === knot) return apex;
+    const h = level(i) + t * (level(i + 1) - level(i));
+    const q = Math.min(j / bust, (rows - j) / (rows - bust));
+    const w = Math.min(s / knot, (1 - s) / (1 - knot));
+    const phase = start + span * (s + w * q * (mid - knot));
+    const p = trunk.at(h, phase).point;
+    raise(p);
+    const radius = 1 - Math.min(q, w);
+    const station = source.end - (source.end - foot) * radius * radius;
+    const angle = Math.atan2((p[2] - z) * Math.sign(a), h - y);
+    return cage.vertices.push({ point: p, station, phase: angle, owner: tip.owner }) - 1;
   }
-  const stations = Array.from({ length: 8 }, (_, i) => {
-    const r = (8 - i) / 9;
-    return source.end - (source.end - foot) * r * r;
-  });
-  const rings = loftHumanCage(cage, stations, rim.length, at);
-  bridgeHumanCage(cage, rim, rings[0]!, true);
-  capHumanCage(cage, rings.at(-1)!, tip, at);
+  let lower = new Map<number, number>();
+  for (let i = 0; i < rows; ++i) {
+    const middle = new Map<number, number>();
+    const upper = new Map<number, number>();
+    for (const quad of AutoMovieGeometrySweep.layoutSurfaceTransition(count(i), count(i + 1), 1))
+      cage.faces.push(quad.map(({ s, t }) => {
+        const row = t === 0 ? lower : t === 1 ? upper : middle;
+        if (!row.has(s)) row.set(s, point(i, s, t));
+        return row.get(s)!;
+      }));
+    lower = upper;
+  }
 }

@@ -136,7 +136,11 @@ test("a chest footprint taller than its port continues on the adjacent wall", ()
     assert.ok(x >= 10 && x <= 15);
     assert.ok(Math.abs(y) < 6);
   }
-  assert.deepEqual(cage.vertices.at(-1)!.point, [15, 0, 50]);
+  assert.deepEqual(cage.vertices[start]!.point, [15, 0, 50]);
+  assert.equal(cage.faces.filter((face) => face.includes(start)).length, 4);
+  const transverse = cage.vertices.slice(start).filter(({ point }) => point[1] === 0);
+  assert.equal(transverse.length, 15);
+  assert.equal(transverse.filter(({ point }) => point[2] === 50).length, 1);
 });
 
 test("a rounded cap samples its native support at the reduced pitch", (): void => {

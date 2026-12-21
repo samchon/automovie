@@ -57,9 +57,13 @@ export function buildHumanCage(
     const sign: number = side === "left" ? 1 : -1;
     ports.push({ name: `shoulder.${side}`, row: heights.indexOf(marks.axilla),
       column: sign * 8 - 2, width: 4, height: 4 });
-    if (body.lane.sourceParts.has(`breast.${side}`))
-      ports.push({ name: `breast.${side}`, row: heights.indexOf(marks.fold),
-        column: sign * 3 - 2, width: 4, height: 12 });
+    if (body.lane.sourceParts.has(`breast.${side}`)) {
+      // Retain the transverse pitch through the superior footprint.
+      // The last two rows reduce back to the host at the shoulder.
+      const row = heights.indexOf(marks.fold);
+      ports.push({ name: `breast.${side}`, row,
+        column: sign * 3 - 2, width: 4, height: heights.indexOf(shoulder) - row });
+    }
   }
   const ribs: number[][] = loftHumanCage(cage, heights, 32, trunk.at, ports);
   const seat = heights.indexOf(marks.buttock);
