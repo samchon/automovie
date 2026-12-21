@@ -99,68 +99,77 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   }
   const initializing = spend(initialization);
   if (initializing !== null) return initializing;
-  const weights: number[] = new Array<number>(atoms.length).fill(0);
-  const aggregate: number[] = new Array<number>(width).fill(0);
-  const prices: number[] = new Array<number>(atoms.length).fill(0);
+  const atomCount: number = atoms.length;
+  const weights: Float64Array = new Float64Array(atomCount);
+  const aggregate: Float64Array = new Float64Array(width);
+  const prices: Float64Array = new Float64Array(atomCount);
   weights[0] = 1;
   let iterations: number = 0;
   for (;;) {
     const pricing = spend(passWork);
     if (pricing !== null) return pricing;
-    const mass: number = weights.reduce(
-      (sum: number, value: number): number => sum + value,
-      0,
-    );
+    let mass: number = 0;
+    for (let at: number = 0; at < atomCount; at++) mass += weights[at]!;
     if (mass <= 0)
       throw new Error("simplex-quadratic: nonrepresentable simplex mass");
-    for (let at: number = 0; at < weights.length; at++) weights[at]! /= mass;
+    for (let at: number = 0; at < atomCount; at++) {
+      const w: number = weights[at]!;
+      if (w !== 0) weights[at] = w / mass;
+    }
     aggregate.fill(0);
     let affine: number = 0;
-    for (let at: number = 0; at < atoms.length; at++) {
+    for (let at: number = 0; at < atomCount; at++) {
+      const w: number = weights[at]!;
+      if (w === 0) continue;
       const atom: IAutoMovieSimplexAtom = atoms[at]!;
-      affine += weights[at]! * atom.offset;
-      for (let entry: number = 0; entry < atom.indices.length; entry++)
-        aggregate[atom.indices[entry]!]! +=
-          weights[at]! * atom.values[entry]!;
+      affine += w * atom.offset;
+      const idx: readonly number[] = atom.indices;
+      const val: readonly number[] = atom.values;
+      const len: number = idx.length;
+      for (let entry: number = 0; entry < len; entry++) {
+        const axis: number = idx[entry]!;
+        aggregate[axis] = aggregate[axis]! + w * val[entry]!;
+      }
     }
-    let entering: number = 0,
-      leaving: number = 0;
-    for (let at: number = 0; at < atoms.length; at++) {
+    let entering: number = 0;
+    let leaving: number = 0;
+    for (let at: number = 0; at < atomCount; at++) {
       const atom: IAutoMovieSimplexAtom = atoms[at]!;
-      prices[at] = atom.indices.reduce(
-        (sum: number, axis: number, entry: number): number =>
-          sum + atom.values[entry]! * aggregate[axis]!,
-        atom.offset,
-      );
-      if (prices[at]! < prices[entering]!) entering = at;
+      const idx: readonly number[] = atom.indices;
+      const val: readonly number[] = atom.values;
+      const len: number = idx.length;
+      let price: number = atom.offset;
+      for (let entry: number = 0; entry < len; entry++) {
+        price += val[entry]! * aggregate[idx[entry]!]!;
+      }
+      prices[at] = price;
+      if (price < prices[entering]!) entering = at;
       if (
         weights[at]! > 0 &&
-        (weights[leaving] === 0 || prices[at]! > prices[leaving]!)
+        (weights[leaving] === 0 || price > prices[leaving]!)
       )
         leaving = at;
     }
-    const objective: number =
-      0.5 *
-        aggregate.reduce(
-          (sum: number, value: number): number => sum + value * value,
-          0,
-        ) +
-      affine;
-    const simplexResidual: number = Math.abs(
-      weights.reduce((sum: number, value: number): number => sum + value, 0) -
-        1,
-    );
-    const gapMassAllowance: number =
-      simplexResidual * Math.abs(prices[entering]!);
-    const gap: number = weights.reduce(
-      (sum: number, value: number, at: number): number =>
-        sum + value * (prices[at]! - prices[entering]!),
-      gapMassAllowance,
-    );
+    let aggNorm2: number = 0;
+    for (let axis: number = 0; axis < width; axis++) {
+      const v: number = aggregate[axis]!;
+      aggNorm2 += v * v;
+    }
+    const objective: number = 0.5 * aggNorm2 + affine;
+    let weightSum: number = 0;
+    for (let at: number = 0; at < atomCount; at++) weightSum += weights[at]!;
+    const simplexResidual: number = Math.abs(weightSum - 1);
+    const minPrice: number = prices[entering]!;
+    const gapMassAllowance: number = simplexResidual * Math.abs(minPrice);
+    let gap: number = gapMassAllowance;
+    for (let at: number = 0; at < atomCount; at++) {
+      const w: number = weights[at]!;
+      if (w !== 0) gap += w * (prices[at]! - minPrice);
+    }
 
     let termination: IAutoMovieSimplexMinimum["termination"] | null =
       gap <= tolerance &&
-      simplexResidual <= 64 * Number.EPSILON * atoms.length
+      simplexResidual <= 64 * Number.EPSILON * atomCount
         ? "gap"
         : iterations === budget.maxIterations
           ? "iteration-budget"
@@ -173,10 +182,10 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
       return {
         success: true,
         value: {
-          weights,
-          aggregate,
+          weights: Array.from(weights),
+          aggregate: Array.from(aggregate),
           objective,
-          minimumPrice: prices[entering]!,
+          minimumPrice: minPrice,
           gap,
           gapMassAllowance,
           simplexResidual,
@@ -190,37 +199,63 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
     if (transferring !== null) return transferring;
     const first: IAutoMovieSimplexAtom = atoms[entering]!;
     const second: IAutoMovieSimplexAtom = atoms[leaving]!;
-    let norm: number = 0,
-      a: number = 0,
-      b: number = 0;
-    while (a < first.indices.length || b < second.indices.length) {
-      const ai: number = first.indices[a] ?? Infinity;
-      const bi: number = second.indices[b] ?? Infinity;
+    const firstIdx: readonly number[] = first.indices;
+    const firstVal: readonly number[] = first.values;
+    const secondIdx: readonly number[] = second.indices;
+    const secondVal: readonly number[] = second.values;
+    const firstLen: number = firstIdx.length;
+    const secondLen: number = secondIdx.length;
+    let norm2: number = 0;
+    let overflowed: boolean = false;
+    let a: number = 0;
+    let b: number = 0;
+    while (a < firstLen || b < secondLen) {
+      const ai: number = a < firstLen ? firstIdx[a]! : Infinity;
+      const bi: number = b < secondLen ? secondIdx[b]! : Infinity;
       const difference: number =
         ai === bi
-          ? first.values[a++]! - second.values[b++]!
+          ? firstVal[a++]! - secondVal[b++]!
           : ai < bi
-            ? first.values[a++]!
-            : -second.values[b++]!;
-      norm = Math.hypot(norm, difference);
+            ? firstVal[a++]!
+            : -secondVal[b++]!;
+      const d2: number = difference * difference;
+      norm2 += d2;
+      if (norm2 >= 1e200 || (difference !== 0 && d2 < 1e-200))
+        overflowed = true;
     }
-    const slope: number = prices[leaving]! - prices[entering]!;
+    let norm: number;
+    if (!overflowed) {
+      norm = Math.sqrt(norm2);
+    } else {
+      norm = 0;
+      a = 0;
+      b = 0;
+      while (a < firstLen || b < secondLen) {
+        const ai: number = a < firstLen ? firstIdx[a]! : Infinity;
+        const bi: number = b < secondLen ? secondIdx[b]! : Infinity;
+        const difference: number =
+          ai === bi
+            ? firstVal[a++]! - secondVal[b++]!
+            : ai < bi
+              ? firstVal[a++]!
+              : -secondVal[b++]!;
+        norm = Math.hypot(norm, difference);
+      }
+    }
+    const slope: number = prices[leaving]! - minPrice;
+    const wLeaving: number = weights[leaving]!;
+    const wEntering: number = weights[entering]!;
     const fraction: number =
-      norm === 0
-        ? weights[leaving]!
-        : Math.min(weights[leaving]!, slope / norm / norm);
-    if (
-      fraction <= 0 ||
-      weights[entering]! + fraction === weights[entering]!
-    ) {
+      norm === 0 ? wLeaving : Math.min(wLeaving, slope / norm / norm);
+    if (fraction <= 0 || wEntering + fraction === wEntering) {
       termination = "stalled";
       return {
         success: true,
         value: {
-          weights,
-          aggregate,
+          weights: Array.from(weights),
+          aggregate: Array.from(aggregate),
           objective,
-          minimumPrice: prices[entering]!,
+          minimumPrice: minPrice,
           gap,
           gapMassAllowance,
           simplexResidual,
@@ -231,8 +266,8 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
         },
       };
     }
-    weights[entering]! += fraction;
-    weights[leaving]! -= fraction;
+    weights[entering] = wEntering + fraction;
+    weights[leaving] = wLeaving - fraction;
     iterations++;
   }
 }
