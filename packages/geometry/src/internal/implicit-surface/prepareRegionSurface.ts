@@ -1,4 +1,4 @@
-import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
 /**
@@ -528,7 +528,10 @@ function prepareTriangleSurface(
     const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
     const fwn: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
     const stack: Int32Array = new Int32Array(64);
-    const weights: Float64Array = new Float64Array(3);
+    const distStack: Float64Array = new Float64Array(64);
+    // Reusable leaf scratch (`LEAF_LIMIT = 4`, 12 doubles per triangle:
+    // px, py, pz, nx, ny, nz, ixx, iyy, izz, ixy, iyz, izx).
+    const leafTri: Float64Array = new Float64Array(4 * 12);
 
     const positions: Float64Array = new Float64Array(3 * localCount);
     const moved: Uint8Array = new Uint8Array(localCount);
@@ -598,6 +601,7 @@ function prepareTriangleSurface(
           let nySum: number = 0;
           let nzSum: number = 0;
           const s: number = bvh.start[i]!;
+          let lOff: number = 0;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
             const a: number = localSlots[3 * t]!;
@@ -636,14 +640,49 @@ function prepareTriangleSurface(
               0.5 * ((bz - az) * (cx - ax) - (bx - ax) * (cz - az));
             const nz: number =
               0.5 * ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
-            const area: number = Math.hypot(nx, ny, nz);
+            const n2: number = nx * nx + ny * ny + nz * nz;
+            const area: number =
+              n2 > 1e-200 && n2 < 1e200
+                ? Math.sqrt(n2)
+                : Math.hypot(nx, ny, nz);
+            const px: number = (ax + bx + cx) / 3;
+            const py: number = (ay + by + cy) / 3;
+            const pz: number = (az + bz + cz) / 3;
             areaSum += area;
-            apx += (area * (ax + bx + cx)) / 3;
-            apy += (area * (ay + by + cy)) / 3;
-            apz += (area * (az + bz + cz)) / 3;
+            apx += area * px;
+            apy += area * py;
+            apz += area * pz;
             nxSum += nx;
             nySum += ny;
             nzSum += nz;
+            const dax: number = ax - px;
+            const day: number = ay - py;
+            const daz: number = az - pz;
+            const dbx: number = bx - px;
+            const dby: number = by - py;
+            const dbz: number = bz - pz;
+            const dcx: number = cx - px;
+            const dcy: number = cy - py;
+            const dcz: number = cz - pz;
+            leafTri[lOff] = px;
+            leafTri[lOff + 1] = py;
+            leafTri[lOff + 2] = pz;
+            leafTri[lOff + 3] = nx;
+            leafTri[lOff + 4] = ny;
+            leafTri[lOff + 5] = nz;
+            leafTri[lOff + 6] =
+              TRI_MOMENT_SCALE * (dax * dax + dbx * dbx + dcx * dcx);
+            leafTri[lOff + 7] =
+              TRI_MOMENT_SCALE * (day * day + dby * dby + dcy * dcy);
+            leafTri[lOff + 8] =
+              TRI_MOMENT_SCALE * (daz * daz + dbz * dbz + dcz * dcz);
+            leafTri[lOff + 9] =
+              TRI_MOMENT_SCALE * (dax * day + dbx * dby + dcx * dcy);
+            leafTri[lOff + 10] =
+              TRI_MOMENT_SCALE * (day * daz + dby * dbz + dcy * dcz);
+            leafTri[lOff + 11] =
+              TRI_MOMENT_SCALE * (daz * dax + dbz * dbx + dcz * dcx);
+            lOff += 12;
           }
           nodeBounds[bo] = minX;
           nodeBounds[bo + 1] = minY;
@@ -679,53 +718,13 @@ function prepareTriangleSurface(
           let m2yyx: number = 0;
           let m2zzx: number = 0;
           let m2zzy: number = 0;
-          for (let k: number = s; k < s + c; ++k) {
-            const t: number = bvh.order[k]!;
-            const a: number = localSlots[3 * t]!;
-            const b: number = localSlots[3 * t + 1]!;
-            const ci: number = localSlots[3 * t + 2]!;
-            const ax: number = positions[3 * a]!;
-            const ay: number = positions[3 * a + 1]!;
-            const az: number = positions[3 * a + 2]!;
-            const bx: number = positions[3 * b]!;
-            const by: number = positions[3 * b + 1]!;
-            const bz: number = positions[3 * b + 2]!;
-            const cx: number = positions[3 * ci]!;
-            const cy: number = positions[3 * ci + 1]!;
-            const cz: number = positions[3 * ci + 2]!;
-            const nx: number =
-              0.5 * ((by - ay) * (cz - az) - (bz - az) * (cy - ay));
-            const ny: number =
-              0.5 * ((bz - az) * (cx - ax) - (bx - ax) * (cz - az));
-            const nz: number =
-              0.5 * ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
-            const px: number = (ax + bx + cx) / 3;
-            const py: number = (ay + by + cy) / 3;
-            const pz: number = (az + bz + cz) / 3;
-            const dax: number = ax - px;
-            const day: number = ay - py;
-            const daz: number = az - pz;
-            const dbx: number = bx - px;
-            const dby: number = by - py;
-            const dbz: number = bz - pz;
-            const dcx: number = cx - px;
-            const dcy: number = cy - py;
-            const dcz: number = cz - pz;
-            const ixx: number =
-              TRI_MOMENT_SCALE * (dax * dax + dbx * dbx + dcx * dcx);
-            const iyy: number =
-              TRI_MOMENT_SCALE * (day * day + dby * dby + dcy * dcy);
-            const izz: number =
-              TRI_MOMENT_SCALE * (daz * daz + dbz * dbz + dcz * dcz);
-            const ixy: number =
-              TRI_MOMENT_SCALE * (dax * day + dbx * dby + dcx * dcy);
-            const iyz: number =
-              TRI_MOMENT_SCALE * (day * daz + dby * dbz + dcy * dcz);
-            const izx: number =
-              TRI_MOMENT_SCALE * (daz * dax + dbz * dbx + dcz * dcx);
-            const dx: number = px - avgPx;
-            const dy: number = py - avgPy;
-            const dz: number = pz - avgPz;
+          for (let off: number = 0; off < lOff; off += 12) {
+            const dx: number = leafTri[off]! - avgPx;
+            const dy: number = leafTri[off + 1]! - avgPy;
+            const dz: number = leafTri[off + 2]! - avgPz;
+            const nx: number = leafTri[off + 3]!;
+            const ny: number = leafTri[off + 4]!;
+            const nz: number = leafTri[off + 5]!;
             nxx += nx * dx;
             nyy += ny * dy;
             nzz += nz * dz;
@@ -735,12 +734,12 @@ function prepareTriangleSurface(
             nzy += nz * dy;
             nzx += nz * dx;
             nxz += nx * dz;
-            const sxx: number = ixx + dx * dx;
-            const syy: number = iyy + dy * dy;
-            const szz: number = izz + dz * dz;
-            const sxy: number = ixy + dx * dy;
-            const syz: number = iyz + dy * dz;
-            const szx: number = izx + dz * dx;
+            const sxx: number = leafTri[off + 6]! + dx * dx;
+            const syy: number = leafTri[off + 7]! + dy * dy;
+            const szz: number = leafTri[off + 8]! + dz * dz;
+            const sxy: number = leafTri[off + 9]! + dx * dy;
+            const syz: number = leafTri[off + 10]! + dy * dz;
+            const szx: number = leafTri[off + 11]! + dz * dx;
             nxxx += nx * sxx;
             nyyy += ny * syy;
             nzzz += nz * szz;
@@ -967,11 +966,14 @@ function prepareTriangleSurface(
       const x: number = positions[v]! - px;
       const y: number = positions[v + 1]! - py;
       const z: number = positions[v + 2]! - pz;
-      const length: number = Math.hypot(x, y, z);
+      const d2: number = x * x + y * y + z * z;
+      const length: number =
+        d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : Math.hypot(x, y, z);
       if (length === 0) return -1;
-      directions[offset] = x / length;
-      directions[offset + 1] = y / length;
-      directions[offset + 2] = z / length;
+      const inv: number = 1 / length;
+      directions[offset] = x * inv;
+      directions[offset + 1] = y * inv;
+      directions[offset + 2] = z * inv;
       stamps[slot] = query;
       return offset;
     }
@@ -1085,32 +1087,37 @@ function prepareTriangleSurface(
     ): number {
       let bestDist2: number = Infinity;
       let sp: number = 0;
-      stack[sp++] = 0;
+      const rootD: number = pointBoxDist2(nodeBounds, 0, px, py, pz);
+      if (rootD < bestDist2) {
+        stack[0] = 0;
+        distStack[0] = rootD;
+        sp = 1;
+      }
       while (sp > 0) {
-        const node: number = stack[--sp]!;
-        if (pointBoxDist2(nodeBounds, node, px, py, pz) >= bestDist2) continue;
+        --sp;
+        if (distStack[sp]! >= bestDist2) continue;
+        const node: number = stack[sp]!;
         const c: number = bvh.count[node]!;
         if (c > 0) {
           const s: number = bvh.start[node]!;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
-            const d2: number = closestPointOnTriangle(
+            const a: number = 3 * triVerts[3 * t]!;
+            const b: number = 3 * triVerts[3 * t + 1]!;
+            const ci: number = 3 * triVerts[3 * t + 2]!;
+            const d2: number = pointTriangleDistance2(
               px,
               py,
               pz,
-              positions[3 * a]!,
-              positions[3 * a + 1]!,
-              positions[3 * a + 2]!,
-              positions[3 * b]!,
-              positions[3 * b + 1]!,
-              positions[3 * b + 2]!,
-              positions[3 * ci]!,
-              positions[3 * ci + 1]!,
-              positions[3 * ci + 2]!,
-              weights,
+              positions[a]!,
+              positions[a + 1]!,
+              positions[a + 2]!,
+              positions[b]!,
+              positions[b + 1]!,
+              positions[b + 2]!,
+              positions[ci]!,
+              positions[ci + 1]!,
+              positions[ci + 2]!,
             );
             if (d2 < bestDist2) bestDist2 = d2;
           }
@@ -1120,11 +1127,27 @@ function prepareTriangleSurface(
           const dl: number = pointBoxDist2(nodeBounds, l, px, py, pz);
           const dr: number = pointBoxDist2(nodeBounds, r, px, py, pz);
           if (dl < dr) {
-            if (dr < bestDist2) stack[sp++] = r;
-            if (dl < bestDist2) stack[sp++] = l;
+            if (dr < bestDist2) {
+              stack[sp] = r;
+              distStack[sp] = dr;
+              ++sp;
+            }
+            if (dl < bestDist2) {
+              stack[sp] = l;
+              distStack[sp] = dl;
+              ++sp;
+            }
           } else {
-            if (dl < bestDist2) stack[sp++] = l;
-            if (dr < bestDist2) stack[sp++] = r;
+            if (dl < bestDist2) {
+              stack[sp] = l;
+              distStack[sp] = dl;
+              ++sp;
+            }
+            if (dr < bestDist2) {
+              stack[sp] = r;
+              distStack[sp] = dr;
+              ++sp;
+            }
           }
         }
       }
@@ -1139,6 +1162,103 @@ function prepareTriangleSurface(
 
     return { open, refit, signedDistance };
   };
+}
+
+/**
+ * Squared distance from point `(px, py, pz)` to triangle ABC (Ericson 2005,
+ * section 5.1.5, `ClosestPtPointTriangle`), omitting barycentric weight writes.
+ */
+function pointTriangleDistance2(
+  px: number,
+  py: number,
+  pz: number,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+): number {
+  const abx: number = bx - ax;
+  const aby: number = by - ay;
+  const abz: number = bz - az;
+  const acx: number = cx - ax;
+  const acy: number = cy - ay;
+  const acz: number = cz - az;
+  const apx: number = px - ax;
+  const apy: number = py - ay;
+  const apz: number = pz - az;
+  const d1: number = abx * apx + aby * apy + abz * apz;
+  const d2: number = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return apx * apx + apy * apy + apz * apz;
+  const bpx: number = px - bx;
+  const bpy: number = py - by;
+  const bpz: number = pz - bz;
+  const d3: number = abx * bpx + aby * bpy + abz * bpz;
+  const d4: number = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return bpx * bpx + bpy * bpy + bpz * bpz;
+  const vc: number = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const along: number = d1 / (d1 - d3);
+    const dx: number = apx - along * abx;
+    const dy: number = apy - along * aby;
+    const dz: number = apz - along * abz;
+    return dx * dx + dy * dy + dz * dz;
+  }
+  const cpx: number = px - cx;
+  const cpy: number = py - cy;
+  const cpz: number = pz - cz;
+  const d5: number = abx * cpx + aby * cpy + abz * cpz;
+  const d6: number = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return cpx * cpx + cpy * cpy + cpz * cpz;
+  let v: number;
+  let w: number;
+  const vb: number = d5 * d2 - d1 * d6;
+  const va: number = d3 * d6 - d5 * d4;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    v = 0;
+    w = d2 / (d2 - d6);
+  } else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    v = 1 - w;
+  } else {
+    const total: number = va + vb + vc;
+    if (total > 0) {
+      v = vb / total;
+      w = vc / total;
+    } else {
+      const bcx: number = cx - bx;
+      const bcy: number = cy - by;
+      const bcz: number = cz - bz;
+      const ab: number = segmentShare(d1, abx * abx + aby * aby + abz * abz);
+      const bc: number = segmentShare(
+        bcx * bpx + bcy * bpy + bcz * bpz,
+        bcx * bcx + bcy * bcy + bcz * bcz,
+      );
+      const ac: number = segmentShare(d2, acx * acx + acy * acy + acz * acz);
+      const x1: number = apx - ab * abx;
+      const y1: number = apy - ab * aby;
+      const z1: number = apz - ab * abz;
+      const onAb: number = x1 * x1 + y1 * y1 + z1 * z1;
+      const x2: number = bpx - bc * bcx;
+      const y2: number = bpy - bc * bcy;
+      const z2: number = bpz - bc * bcz;
+      const onBc: number = x2 * x2 + y2 * y2 + z2 * z2;
+      const x3: number = apx - ac * acx;
+      const y3: number = apy - ac * acy;
+      const z3: number = apz - ac * acz;
+      const onAc: number = x3 * x3 + y3 * y3 + z3 * z3;
+      if (onAc < onAb && onAc < onBc) return onAc;
+      return onBc < onAb ? onBc : onAb;
+    }
+  }
+  const x: number = apx - v * abx - w * acx;
+  const y: number = apy - v * aby - w * acy;
+  const z: number = apz - v * abz - w * acz;
+  return x * x + y * y + z * z;
 }
 
 /** Point-cloud fallback when triangle indices are not supplied. */
