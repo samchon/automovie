@@ -464,10 +464,14 @@ export function buildInstancedFormation(
               // So each slot is composed and written once, into the first
               // tier, and the other tiers copy its finished array, as three's
               // `InstancedMesh.copy` copies `instanceMatrix`.
-              const [first, ...others]: THREE.InstancedMesh[] = [
-                ...chunk.tiers.values(),
-              ];
-              chunk.slots.forEach((slot, index): void => {
+              let first: THREE.InstancedMesh | undefined;
+              for (const mesh of chunk.tiers.values()) {
+                first = mesh;
+                break;
+              }
+              const chunkSlots: readonly IFormationChunkSlot[] = chunk.slots;
+              for (let index: number = 0; index < chunkSlots.length; ++index) {
+                const slot: IFormationChunkSlot = chunkSlots[index]!;
                 const position: THREE.Vector3 = offsetBySpacing(
                   slot.positionAt(arrangement),
                   slotPosition,
@@ -475,10 +479,12 @@ export function buildInstancedFormation(
                 instanceMatrix.copy(slot.baseMatrix).setPosition(position);
                 if (reform !== null) chunkBounds.expandByPoint(position);
                 first?.setMatrixAt(index, instanceMatrix);
-              });
+              }
               if (first !== undefined)
-                for (const mesh of others)
-                  mesh.instanceMatrix.array.set(first.instanceMatrix.array);
+                for (const mesh of chunk.tiers.values()) {
+                  if (mesh !== first)
+                    mesh.instanceMatrix.array.set(first.instanceMatrix.array);
+                }
               if (reform === null) {
                 offsetBySpacing(chunk.runtime.centroid, chunk.center);
                 chunk.radius =
@@ -597,7 +603,11 @@ export function buildInstancedFormation(
               heroSources?.get(actor) ?? source,
               sampled,
             );
-            object.position.copy(toThreeVector(transformed.translation));
+            object.position.set(
+              transformed.translation.x,
+              transformed.translation.y,
+              transformed.translation.z,
+            );
             object.quaternion.set(
               transformed.rotation.x,
               transformed.rotation.y,

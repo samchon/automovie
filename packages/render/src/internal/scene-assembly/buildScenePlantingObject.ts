@@ -70,9 +70,14 @@ export function buildScenePlantingObject(
   }
   function show(tier: IAutoMovieCompiledFormationLod["tier"]): void {
     shown = tier;
-    for (const level of levels)
-      for (const mesh of [level.wood, level.leaves])
-        mesh.visible = level.tier === tier && mesh.count > 0 && cornersOf(mesh) > 0;
+    for (let i: number = 0; i < levels.length; ++i) {
+      const level: Level = levels[i]!;
+      const active: boolean = level.tier === tier;
+      level.wood.visible =
+        active && level.wood.count > 0 && cornersOf(level.wood) > 0;
+      level.leaves.visible =
+        active && level.leaves.count > 0 && cornersOf(level.leaves) > 0;
+    }
   }
   /** Put what `drawing` and `matrices` hold into the group's meshes. */
   function mount(): void {
@@ -216,7 +221,8 @@ function measureReach(
   matrices: THREE.InstancedBufferAttribute,
   bed: THREE.Sphere,
 ): number {
-  bed.set(new THREE.Vector3(), 0);
+  bed.center.set(0, 0, 0);
+  bed.radius = 0;
   if (bounds === null || placements.length === 0) return 0;
   const plant: THREE.Box3 = new THREE.Box3(
     new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
@@ -233,7 +239,7 @@ function measureReach(
     scale = Math.max(scale, placement.scale.x, placement.scale.y, placement.scale.z);
   }
   whole.getBoundingSphere(bed);
-  return (scale * plant.getSize(new THREE.Vector3()).length()) / 2;
+  return (scale * plant.getSize(member.min).length()) / 2;
 }
 
 function releases(resources: readonly IOwnedResource[]): (() => void)[] {
