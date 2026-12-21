@@ -7,8 +7,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  */
 export interface IAutoMovieBallisticSolution {
   /**
-   * Initial world velocity in metres/second; its magnitude is the requested
-   * launch speed within solver precision.
+   * Initial world velocity in metres/second; the requested speed constrains
+   * its magnitude or its horizontal projection, as specified by the caller.
    */
   velocity: IAutoMovieVector3;
 

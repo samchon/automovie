@@ -131,3 +131,34 @@ describe("AutoMovieGeometryGravity.down", () => {
     assert.deepEqual(AutoMovieGeometryGravity.down(), { x: 0, y: -AutoMovieGeometryGravity.STANDARD, z: 0 });
   });
 });
+
+describe("drag-free ball flight between marks", () => {
+  const origin = { x: 0, y: 1, z: 0 };
+  const air = AutoMoviePhysicsPhysicalAirOperations;
+  const gravity = AutoMovieGeometryGravity.down();
+
+  it("reaches the target on the rising arc at the requested launch speed", () => {
+    const target = { x: 3, y: 2, z: 4 };
+    const shot = air.solveBallFlight(origin, target, 15, "total");
+    assert.ok(shot);
+    const hit = air.prepareProjectile({ origin, velocity: shot.velocity, gravity })(shot.time);
+    assert.ok(vclose(hit.position, target, ROUNDING) && hit.velocity.y > 0);
+    assert.ok(nclose(AutoMovieGeometryVector3.length(shot.velocity), 15, ROUNDING));
+  });
+
+  it("preserves horizontal speed and falls from rest on the same clock", () => {
+    const target = { x: 3, y: 1, z: 4 };
+    const pass = air.solveBallFlight(origin, target, 5, "horizontal");
+    assert.ok(pass && nclose(pass.time, 1, ROUNDING));
+    assert.ok(vclose(air.prepareProjectile({ origin, velocity: pass.velocity, gravity })(pass.time).position, target, ROUNDING));
+    const fall = air.prepareProjectile({ origin, velocity: { x: 0, y: 0, z: 0 }, gravity });
+    assert.ok(nclose(fall(air.freeFallTime(1)).position.y, 0, ROUNDING));
+  });
+
+  it("refuses unreachable marks, indeterminate times and invalid distances", () => {
+    assert.equal(air.solveBallFlight(origin, { ...origin, y: 10 }, 1, "total"), null);
+    assert.equal(air.solveBallFlight(origin, origin, 1, "horizontal"), null);
+    assert.equal(air.solveBallFlight(origin, { ...origin, x: 1 }, Infinity, "total"), null);
+    assert.throws(() => air.freeFallTime(-1), RangeError);
+  });
+});
