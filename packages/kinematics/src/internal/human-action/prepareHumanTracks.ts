@@ -59,7 +59,7 @@ const zero = { x: 0, y: 0, z: 0 };
 
 type Walk = { track: ITravelTrack; row: Reader.IAction; start: number; stop: number;
   flights: readonly { start: number; end: number }[];
-  offset: number; knots: ReadonlyMap<number, number> };
+  offset: number; knots: ReadonlyMap<number, number>; exit: ITravelPose; ended: boolean };
 type Goal = Pick<IAutoMovieHumanLimbGoal, "point" | "bend" | "rotation" | "reach" | "contact" | "limits">;
 type Hold = { limb: AutoMovieHumanLimb; start: number; end: number; action: string; goal: Goal };
 type Fit = NonNullable<ReturnType<typeof prepareLimbFit>>;
@@ -302,8 +302,23 @@ export function prepareHumanTracks(
         }
         plant("left", row.interval.end);
         plant("right", row.interval.end);
-        walk.push({ row, track: track.value, start, stop, offset: travelOffset, knots, flights });
-        root = stop === film(travel.seconds) ? travel.exit : track.value.at(knots.get(stop) ?? stop - start).root;
+        const final = track.value.at(knots.get(stop) ?? stop - start);
+        root = stop === film(travel.seconds) ? travel.exit : final.root;
+        let exitPose: IAutoMoviePose = { skeleton: rig.skeleton!.id, root: null, joints: [...joints.values()] };
+        let exitBones = rig.resolve!(exitPose);
+        for (const limb of ["leftLeg", "rightLeg"] as const) {
+          const goal = final.limbs[limb];
+          if (!goal) continue;
+          const solved = fits.get(limb)!(root, exitPose, exitBones, goal, row.action);
+          if (!solved.success) return { ...solved, value: null };
+          exitPose = solved.value.pose;
+          exitBones = solved.value.bones;
+        }
+        const legJoints = exitPose.joints.filter((joint) => /Leg|Foot|Toes/.test(joint.bone));
+        const exit: ITravelPose = { root, joints: legJoints, limbs: {}, velocity: zero, angularVelocity: zero };
+        const ended = actions.some((other) => other.row !== row && other.row.overlay === null &&
+          other.row.interval.start >= stop);
+        walk.push({ row, track: track.value, start, stop, offset: travelOffset, knots, flights, exit, ended });
         continue;
       }
       if (part.type === "limb") {
@@ -509,10 +524,14 @@ function bind(
     }
     if (walking && placedAt >= walking.start) walking = undefined;
     const time = walking ? Math.min(second, walking.stop) : second;
-    const current = walking?.track.at(walking.knots.get(time) ?? time - walking.start);
-    const route = !walking && !pose ? supported : walking && current && (second > walking.stop || (second === walking.stop && !left))
+    const afterWalk = !!walking && (second > walking.stop || (second === walking.stop && !left && walking.ended));
+    const current = afterWalk ? undefined : walking?.track.at(walking.knots.get(time) ?? time - walking.start);
+    const route = !walking && !pose ? supported
+      : walking && afterWalk ? walking.exit
+      : walking && current && (second === walking.stop && !left)
       ? { ...current, velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } } : current;
     if (walking && route) for (const joint of route.joints) {
+      if (afterWalk && joints.has(joint.bone)) continue;
       // Gait supplies a sagittal swing. Unspecified lateral travel keeps
       // the measured hanging arm instead of reverting to the skin bind.
       const upper = joint.bone === "leftUpperArm" || joint.bone === "rightUpperArm";

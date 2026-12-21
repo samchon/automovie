@@ -86,10 +86,12 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
   // is the exact solution. Off-axis offsets cannot use this identity.
   const axis = b.axes.twist;
   const wrist = Q.rotateVector(tip.rest.rotation, c.axes.twist);
+  const coaxial = 128 * Number.EPSILON;
   const transfer = arm && b.hinge && b.constraint?.twist && c.constraint?.twist === null &&
     b.axes.twistPlacement === "distal" && b.axes.rotationOrder !== "flexion-abduction-twist" &&
     c.axes.twistPlacement !== "distal" && c.axes.rotationOrder !== "flexion-abduction-twist" &&
-    V.length(V.cross(tip.rest.translation, axis)) === 0 && V.length(V.cross(wrist, axis)) === 0;
+    V.length(V.cross(tip.rest.translation, axis)) <= coaxial * V.length(tip.rest.translation) &&
+    V.length(V.cross(wrist, axis)) <= coaxial;
   const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, AutoMovieHumanoidRestFrame[end]) : null;
   const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
   function prepareArm() {
