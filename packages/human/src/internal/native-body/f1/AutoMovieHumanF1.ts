@@ -20,6 +20,7 @@ import { HUMAN_F1_ARM_MATCH } from "../../arm/f1-arm/HUMAN_F1_ARM_MATCH";
 import { HUMAN_F1_ARM_SKETCHES } from "../../arm/f1-arm/HUMAN_F1_ARM_SKETCHES";
 import { buildHumanArmSketches } from "../../arm/f1-arm/buildHumanArmSketches";
 import { editHumanArmSketches } from "../../arm/f1-arm/editHumanArmSketches";
+import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
 import { editHumanJointSketches } from "../../conic/measured-section/editHumanJointSketches";
 import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
@@ -317,6 +318,13 @@ export namespace AutoMovieHumanF1 {
     }
     const before = prepared.fields;
     const after = bank.fields;
+    // An inherited wall caliper belongs to the edited contour. Scaling it
+    // back to the old bank would cancel the new flank or sagittal contact.
+    if (fields.trunkSections !== undefined)
+      fields = { ...fields, wall: rebaseHumanSketchCalipers(
+        fields.wall, before.wall, after.wall,
+        HUMAN_F1_NATIVE_CALIBRATION_WALL.map(([name]) => name),
+      ) };
     if (fields.legSketches !== undefined)
       fields = { ...fields, leg: rebaseHumanSketchCalipers(
         fields.leg, before.leg, after.leg, ["knee", "calf", "ankle"],
