@@ -131,6 +131,8 @@ export function compileMovement(
     const outcome: IAutoMovieMotionOutput | undefined = outputs[0];
     if (outcome?.type !== "movement")
       throw new Error("The movement program returned no movement output");
+    if (!outcome.value.success && performance !== undefined)
+      admitted(compiler.motion.prepare(performance));
     return admitted(outcome.value);
   } finally {
     compiler.close();
