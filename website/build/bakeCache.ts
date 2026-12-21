@@ -282,7 +282,7 @@ function encodeCanonical(value: unknown): Uint8Array {
     offset += count;
     if (offset > bytes.length) {
       const next: Uint8Array = new Uint8Array(Math.max(offset, bytes.length * 2));
-      next.set(bytes);
+      next.set(bytes.subarray(0, start));
       bytes = next;
       view = new DataView(bytes.buffer);
     }
@@ -290,11 +290,13 @@ function encodeCanonical(value: unknown): Uint8Array {
   }
 
   function tag(kind: number): void {
-    bytes[reserve(1)] = kind;
+    const at: number = reserve(1);
+    bytes[at] = kind;
   }
 
   function writeFloat64(num: number): void {
-    view.setFloat64(reserve(8), num, true);
+    const at: number = reserve(8);
+    view.setFloat64(at, num, true);
   }
 
   function writeString(text: string): void {
