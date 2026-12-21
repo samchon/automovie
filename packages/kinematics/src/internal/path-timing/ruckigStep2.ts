@@ -366,6 +366,7 @@ export function solveRuckigStep2(
         if (Math.abs(derivNewton) > EPSILON && orig === orig && derivNewton === derivNewton) {
           t -= orig / derivNewton;
         }
+        // Negated comparison rejects NaN from own Newton step or negative discriminant sqrt.
         if (!(t <= tf)) return false;
         const h1 = Math.sqrt((a0_a0 + af_af) / (2 * jMax_jMax) + (t * (2 * a0 + jMax * t) - vd) / jMax);
         pt[0] = t;

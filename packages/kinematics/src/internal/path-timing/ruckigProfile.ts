@@ -91,6 +91,7 @@ export function checkProfile(
   setLimits = false,
 ): boolean {
   const { t, tSum, j, a, v, p } = draft;
+  // Negated comparisons reject NaN produced by infeasible candidate sqrt/quotient formulas.
   if (!(t[0] >= 0)) return false;
 
   tSum[0] = t[0];
@@ -108,6 +109,7 @@ export function checkProfile(
   if (limits === "ACC1" || limits === "ACC0_ACC1") {
     if (t[5] < Number.EPSILON) return false;
   }
+  // Also rejects NaN or overflow in summed candidate durations.
   if (!(tSum[6] <= T_MAX)) return false;
 
   if (controlSigns === "UDDU") {

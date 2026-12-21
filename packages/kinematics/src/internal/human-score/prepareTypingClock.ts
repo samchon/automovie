@@ -112,7 +112,8 @@ export function prepareTypingClock(
       const span = Math.exp(location + scale * draw);
       const extra = pause?.key === index ? pause.duration : 0;
       const next = cursor + span + extra;
-      if (next <= cursor || !Number.isFinite(next))
+      // Reject binary64 overflow from Math.exp(location + scale * draw) or cursor addition.
+      if (next <= cursor || next === Infinity)
         return motionFailure("motion.typing", "timing", span, "a forward key stroke",
           "The typing interval is not representable.", ["text", index]);
       cursor = next;
@@ -133,8 +134,9 @@ export function prepareTypingClock(
       : Infinity;
     const lift = Math.max(down, Math.min(down + pressHold, maxLift));
     const rest = lift + descent;
-    if (!(touch >= start && (travel ? touch < down && lift < rest : touch === down && lift === rest) &&
-          down <= lift && Number.isFinite(rest)))
+    // Reject non-increasing stroke instants or binary64 overflow in lift + descent.
+    if (touch < start || (travel ? touch >= down || lift >= rest : touch !== down || lift !== rest) ||
+        down > lift || rest === Infinity)
       return motionFailure("motion.typing", "timing", down, "ordered key depression and release",
         "The typing key stroke cannot fit its depression and return.", ["text", index]);
     contacts.push({ index, side, digit, site, travel, touch, down, lift, rest });
