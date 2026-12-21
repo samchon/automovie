@@ -36,7 +36,7 @@ export function selectLiftGrip(
   context: Pick<ICustodyAction, "row" | "base">, rig: IRig, side: AutoMovieHumanSide,
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
   ball: boolean, diameter?: number, opposed = false,
-  precisionRound = false, extraFrames?: readonly IFrameKey[],
+  precisionRound = false, extraFrames?: readonly IFrameKey[], maxAlong?: number,
 ): SelectLiftGripResult {
   if (!rig.skeleton || !rig.human)
     return { status: "missingEvidence", target: side, reason: "The performer has no human articulated rig." };
@@ -189,6 +189,30 @@ export function selectLiftGrip(
     }
     return (selfPairs(map, map)?.depth ?? 0) <= clearanceLimit;
   };
+  const isCarryInteriorClear = (poseA: IAutoMoviePose, poseB: IAutoMoviePose): boolean => {
+    if (!selfPairs || !rig.resolve) return true;
+    const armSet = new Set<Bone>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+    const mapA = new Map(poseA.joints.map((j) => [j.bone, j]));
+    const mapB = new Map(poseB.joints.map((j) => [j.bone, j]));
+    const baseJoints = poseA.joints.filter((j) => !armSet.has(j.bone));
+    for (const u of [0.25, 0.5, 0.75]) {
+      const joints = [...baseJoints];
+      for (const bone of armSet) {
+        const ja = mapA.get(bone);
+        const jb = mapB.get(bone);
+        const af = ja?.flexion ?? 0, aa = ja?.abduction ?? 0, at = ja?.twist ?? 0;
+        const bf = jb?.flexion ?? 0, ba = jb?.abduction ?? 0, bt = jb?.twist ?? 0;
+        joints.push({
+          bone,
+          flexion: af + (bf - af) * u,
+          abduction: aa + (ba - aa) * u,
+          twist: at + (bt - at) * u,
+        });
+      }
+      if (!isSelfClear(rig.resolve({ ...poseA, joints }))) return false;
+    }
+    return true;
+  };
   const first = keys[0], next = keys[1];
   // Read the same minimum-jerk trajectory as the hold, including the
   // acceleration extrema and peak velocity. Reuse these poses across wraps.
@@ -251,6 +275,7 @@ export function selectLiftGrip(
       if (solvedElbow) elbows.push(Rigid.preparePoint(actor.root)(solvedElbow));
     }
     if (!selfClear || !poses.length || poses.length !== frames.length) continue;
+    if (poses.length >= 3 && !isCarryInteriorClear(poses[poses.length - 2]!, poses[poses.length - 1]!)) continue;
     if (lift && first && next && elbows.length >= 2) {
       const point = (time: number): Frame["position"] | undefined => {
         const { actor, pose } = sample(time);
@@ -353,8 +378,8 @@ export function selectLiftGrip(
         actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
           bend, contact: grip.position },
         context.row.action);
-      if (!extraRes.success || !isSelfClear(extraRes.value.bones)) {
-        if (!extraRes.success) recordMiss(frames.length + extraIdx, time, extraRes);
+      if (!extraRes.success) {
+        recordMiss(frames.length + extraIdx, time, extraRes);
         fitsExtra = false;
         break;
       }
@@ -376,7 +401,7 @@ export function selectLiftGrip(
   } else if (ball) {
     manifold = { kind: "ball", seedRotation: options[1]?.rotation ?? handle.rotation };
   } else if (diameter !== undefined) {
-    manifold = { kind: "round", diameter, includeAxial: false };
+    manifold = { kind: "round", diameter, includeAxial: false, ...(maxAlong && maxAlong > 0 ? { maxAlong } : {}) };
   } else if (precisionRound) {
     manifold = { kind: "precisionRound" };
   } else {
@@ -424,7 +449,6 @@ export function selectLiftGrip(
     manifold,
     keys: coupledKeys,
     liftKeyCount: frames.length,
-    checkSelfCollision: false,
   });
   if (coupled.status === "admitted") {
     return {

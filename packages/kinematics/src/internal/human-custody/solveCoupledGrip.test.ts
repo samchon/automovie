@@ -168,4 +168,38 @@ describe("solveCoupledGrip", () => {
     const q = res.handle.rotation;
     assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) < 1e-9);
   });
+
+  it("decouples carrySocket elbow swivel from pickup lift swivel", () => {
+    const { rig, owner } = makeRig();
+    const hand = owner.bones![Index.rightHand]!;
+    const grip: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+    const liftWorld: Frame = Rigid.prepareCompose(owner.root)(Rigid.bone(hand));
+    const carryPose: IAutoMoviePose = {
+      skeleton: rig.skeleton!.id,
+      root: null,
+      joints: [
+        { bone: "rightUpperArm", flexion: 0, abduction: 25, twist: 0 },
+        { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 0 },
+      ],
+    };
+    const carryBones = rig.resolve!(carryPose);
+    const carryWorld: Frame = Rigid.prepareCompose(owner.root)(Rigid.bone(carryBones[Index.rightHand]!));
+    const res = solveCoupledGrip({
+      rig,
+      side: "right",
+      action: "pickUp",
+      grip,
+      handle: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+      manifold: { kind: "fixed" },
+      keys: [
+        { time: 0.5, actor: owner, place: Rigid.prepareCompose(liftWorld) },
+        { time: 0.9, actor: owner, place: Rigid.prepareCompose(carryWorld), carrySocket: carryWorld },
+      ],
+      liftKeyCount: 2,
+      checkSelfCollision: false,
+    });
+    assert.equal(res.status, "admitted");
+    if (res.status !== "admitted") return;
+    assert.equal(res.poses.length, 2);
+  });
 });

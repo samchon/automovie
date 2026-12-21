@@ -176,7 +176,18 @@ export namespace prepareDrives {
       joints.set(articulation, rows);
     }
     if (!joints.size && !prop.travels) continue;
-    for (const rows of joints.values()) rows.sort((a, b) => a.row.entry - b.row.entry);
+    const driveStart = (input: IDriveInput): number => {
+      const first = input.keys[0]?.time;
+      if (first === undefined) return input.row.interval.start;
+      let found: number | null | undefined;
+      for (const { name, filmSecond } of input.row.instants) {
+        if (name !== first) continue;
+        found = found === undefined ? filmSecond : null;
+      }
+      return typeof found === "number" ? found : input.row.interval.start;
+    };
+    for (const rows of joints.values())
+      rows.sort((a, b) => a.row.entry - b.row.entry || (a.row === b.row ? driveStart(a) - driveStart(b) : 0));
     const result: Result<IDrivenProp, Finding, null> = bindDrivenProp(prop, model.value, joints);
     if (result.success) drives.set(id, result.value);
     else errors.push(...result.errors);

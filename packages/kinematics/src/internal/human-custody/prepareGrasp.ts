@@ -159,9 +159,21 @@ export function prepareGrasp(
         opening: use.value.poses.at(-2)!, closure: use.value.poses.at(-1)! };
   } else if (prepared) {
     // Use the true measured handle diameter even on stationary round holds
-    // so reach checks never become half-diameter optimistic.
+    // so reach checks never become half-diameter optimistic. When no explicit
+    // bar station is requested, allow the coupled solver to slide strictly
+    // inside the declared handle length minus measured hand breadth.
+    const idxBone = owner.bones?.[Index[`${side}IndexProximal`]];
+    const litBone = owner.bones?.[Index[`${side}LittleProximal`]];
+    const measuredBreadth = idxBone && litBone
+      ? V.distance(idxBone.worldPosition, litBone.worldPosition) * 1.25
+      : undefined;
+    const handBreadth = rig.measures?.get("handBreadth") ?? measuredBreadth;
+    const maxAlong = diameter !== undefined && request.along === undefined && target.along === undefined &&
+      site?.length !== undefined && handBreadth !== undefined && handBreadth > 0 && site.length > handBreadth
+      ? (site.length - handBreadth) / 2
+      : undefined;
     const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter, !!opposed,
-      precision && site?.symmetry === "round", extraFrames);
+      precision && site?.symmetry === "round", extraFrames, maxAlong);
     if (choice.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve) {
       return motionFailure("motion.custody", "reference", choice.target,
         "complete articulated bones for grip selection", choice.reason, ["target", "site"],
@@ -508,9 +520,11 @@ export function prepareGrasp(
     ? (_instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) =>
       rotateSwivelPole(actor, side, gripParent(gripWorld).position, solvedSwivelDeg!)
     : undefined;
+  const clearPropShapes = course?.prop === prop ? props.participants?.get(prop)?.shapes : undefined;
   const approach = prepareApproach(context, side, start, time, targetFrame,
     (request.take || bar || stationary) && !live && !drive ? owner : seated, fitted,
-    course?.prop === prop ? course.bend : solvedBend);
+    course?.prop === prop ? course.bend : solvedBend,
+    clearPropShapes?.length ? { frame: entry, shapes: clearPropShapes } : undefined);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.

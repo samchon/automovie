@@ -269,3 +269,25 @@ test("independent writers and unrepresentable rates cannot publish a pose", () =
     new Map([["ropeTurn", [move(0, Number.MIN_VALUE, 360)]]]));
   assert.ok(!overflow.success && overflow.errors[0]!.kind === "range");
 });
+
+test("sequential drives sharing one composite action row compose cleanly while overlapping keys conflict", () => {
+  const row = action(0.5, 7.7, [
+    { name: "draw", filmSecond: 4.0 },
+    { name: "drawn", filmSecond: 5.0 },
+    { name: "release", filmSecond: 5.5 },
+    { name: "follow", filmSecond: 5.8 },
+  ]);
+  const sequential = bindDrivenProp(prop, rope, new Map([["ropeTurn", [
+    { row, path: ["draw"], keys: [{ time: "draw", travel: 0 }, { time: "drawn", travel: 180 }] },
+    { row, path: ["loose"], keys: [{ time: "release", travel: 0 }, { time: "follow", travel: "rest" }] },
+  ]]]));
+  assert.ok(sequential.success);
+  assert.ok(nclose(sequential.value.travels(5.25).ropeTurn!, 180, 1e-6));
+  assert.ok(nclose(sequential.value.travels(6.0).ropeTurn!, 0, 1e-6));
+
+  const overlapping = bindDrivenProp(prop, rope, new Map([["ropeTurn", [
+    { row, path: ["draw"], keys: [{ time: "draw", travel: 0 }, { time: "release", travel: 180 }] },
+    { row, path: ["loose"], keys: [{ time: "drawn", travel: 0 }, { time: "follow", travel: "rest" }] },
+  ]]]));
+  assert.ok(!overlapping.success && overlapping.errors[0]!.kind === "conflict");
+});

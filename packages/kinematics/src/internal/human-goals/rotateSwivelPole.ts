@@ -59,10 +59,11 @@ export function rotateSwivelPole(
   const referenceTangent = Q.rotateVector(owner.root.rotation, { x: 0, y: 1, z: 0 });
   const stereo = Swivel.prepareStereographicSwivel(singularityPole, referenceTangent);
   const forward = stereo.forward(shoulderWorld, basePole, wristPosition);
-  const targetPsi = (forward ? forward.psiRadians : 0) + swivelDegrees * Q.DEG2RAD;
-  const direction = stereo.poleAt(shoulderWorld, wristPosition, targetPsi);
-  if (direction) {
-    return V.addScaled(shoulderWorld, direction, poleRadius);
+  if (forward) {
+    const direction = stereo.poleAt(shoulderWorld, wristPosition, forward.psiRadians + swivelDegrees * Q.DEG2RAD);
+    if (direction) {
+      return V.addScaled(shoulderWorld, direction, poleRadius);
+    }
   }
   const axis = V.scale(chord, 1 / chordLength);
   const offset = V.subtract(basePole, shoulderWorld);

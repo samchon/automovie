@@ -26,7 +26,9 @@ export function prepareDriveTrack(
   const spans: IDriveSpan[] = [];
   const errors: Finding[] = [];
   let exit: number = initial;
-  let until: number = -Infinity;
+  let rowUntil: number = -Infinity;
+  let sameRowUntil: number = -Infinity;
+  let previousRow: IDriveInput["row"] | undefined;
   let min: number = initial;
   let max: number = initial;
   for (const { row, keys, path, minimumJerk } of inputs) {
@@ -34,9 +36,21 @@ export function prepareDriveTrack(
     const times: Map<string, number | null> = new Map();
     for (const { name, filmSecond } of row.instants)
       times.set(name, times.has(name) ? null : filmSecond);
-    if (start < until) errors.push(...motionFailure("motion.drive", "conflict", row.action,
-      "one writer per joint at a time", "Another drive still owns the articulation.", path).errors);
-    until = Math.max(until, end);
+    const firstKeyTime: number | null | undefined = keys.length ? times.get(keys[0]!.time) : undefined;
+    const lastKeyTime: number | null | undefined = keys.length ? times.get(keys.at(-1)!.time) : undefined;
+    const activeStart: number = typeof firstKeyTime === "number" ? firstKeyTime : start;
+    const activeEnd: number = typeof lastKeyTime === "number" ? Math.min(end, lastKeyTime) : end;
+    if (row === previousRow) {
+      if (activeStart < sameRowUntil) errors.push(...motionFailure("motion.drive", "conflict", row.action,
+        "one writer per joint at a time", "Another drive still owns the articulation.", path).errors);
+      sameRowUntil = Math.max(sameRowUntil, activeEnd);
+    } else {
+      if (start < rowUntil) errors.push(...motionFailure("motion.drive", "conflict", row.action,
+        "one writer per joint at a time", "Another drive still owns the articulation.", path).errors);
+      previousRow = row;
+      rowUntil = Math.max(rowUntil, end);
+      sameRowUntil = activeEnd;
+    }
     if (!keys.length) errors.push(...motionFailure("motion.drive", "parameter", row.action,
       "at least one travel key", "The drive has no keys.", [...path, "keys"]).errors);
     const points: Trajectory.ISample[] = [];

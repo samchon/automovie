@@ -147,7 +147,7 @@ function prepareTrackSpan(
     if (!owner?.bones) return { success: true, value: null };
     const pose = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
     const path = track.pickup ?? freeReach?.(instant.filmSecond);
-    const free = path && (instant.filmSecond < track.end || !track.pickup)
+    const free = path && (instant.filmSecond < track.end || !track.pickup || track.keepPickupEnd)
       ? path(instant.filmSecond, pose, owner.root) : undefined;
     const target: ReturnType<IGoalTrack["at"]> = free ? { success: true as const, value: free.goal } : track.at(instant, owner);
     if (!target.success) return target;
@@ -219,7 +219,7 @@ function prepareTrackSpan(
     }
     const basePose = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
     const path = track.pickup ?? freeReach?.(mid);
-    const free = path && (mid < track.end || !track.pickup) ? path(mid, basePose, owner.root) : undefined;
+    const free = path && (mid < track.end || !track.pickup || track.keepPickupEnd) ? path(mid, basePose, owner.root) : undefined;
     const target = free ? { success: true as const, value: free.goal } : track.at(midInstant, owner);
     if (!target.success) return target;
     if (!target.value) {
@@ -416,7 +416,7 @@ export function prepareGoalFits(
                 if (lead.start === lead.end || (left ? lead.start < filmSecond : filmSecond < lead.end)) {
                   const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
                   const leadPath = lead.pickup ?? paths[idx]?.(filmSecond);
-                  const free = leadPath && (filmSecond < lead.end || !lead.pickup)
+                  const free = leadPath && (filmSecond < lead.end || !lead.pickup || lead.keepPickupEnd)
                     ? leadPath(filmSecond, pose, subject.root) : undefined;
                   const target: ReturnType<IGoalTrack["at"]> = free ? { success: true as const, value: free.goal } : lead.at(instant, subject);
                   if (!target.success || !target.value || !subject.bones) break;
@@ -500,9 +500,9 @@ export function prepareGoalFits(
           continue;
         }
         const path = track.pickup ?? paths?.[index]?.(filmSecond);
-        // A free return owns its left limit at closure. A pickup instead
-        // hands its end to the incoming grip, which may carry new limits.
-        const free = path && (filmSecond < track.end || !track.pickup) && subject.bones && !conflict
+        // A free return or carry closure owns its left limit. An approach pickup
+        // instead hands its end to the incoming grip, which may carry new limits.
+        const free = path && (filmSecond < track.end || !track.pickup || track.keepPickupEnd) && subject.bones && !conflict
           ? path(filmSecond, pose, subject.root) : undefined;
         const target: ReturnType<IGoalTrack["at"]> = free ? { success: true as const, value: free.goal } :
           track.at(instant, track.follows || track.bearing ? subject : owner);

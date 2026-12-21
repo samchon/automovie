@@ -56,7 +56,7 @@ export function prepareGripLowering(
     const upright = arm?.props.upright;
     const stages = arm?.props.stages ?? [];
     if (!recourse?.includes("lower") || !back || (!stages.length && !hold)) return;
-    const allowLean = recourse.includes("lean");
+    const allowLean = !!hold || recourse.includes("lean");
     const shoulder = at(`${side}UpperArm`), elbow = at(`${side}LowerArm`), wristBone = at(`${side}Hand`);
     if (!shoulder || !elbow || !wristBone) return;
     const a = V.distance(shoulder, elbow), b = V.distance(elbow, wristBone);
@@ -125,8 +125,8 @@ export function prepareGripLowering(
       const maxHipPitch = Math.max(0, flex - t) / lumbopelvicRhythm.pelvisShare;
       const maxSpinePitch = spineMax > 0 ? spineMax / lumbopelvicRhythm.spinalShare : maxHipPitch;
       // A deep planted squat shifts the hips backward (hipDz < 0) and requires
-      // counterbalancing forward trunk pitch to keep CoM over the support base.
-      const clampedPitch = Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad));
+      // counterbalancing forward trunk pitch when lean or a temporary hold is allowed.
+      const clampedPitch = allowLean ? Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad)) : 0;
       let y = hip!.y - depth, z = hip!.z + hipDz;
       for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
         const cos = Math.cos(clampedPitch * factor), sin = Math.sin(clampedPitch * factor), link = links[i]!;
@@ -176,7 +176,7 @@ export function prepareGripLowering(
     const cells = (angle: number, radius: number) => Math.max(1, Math.ceil(angle /
       (2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)))));
     const uSteps = cells(fullKnee, thigh + calf);
-    const pSteps = cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0));
+    const pSteps = allowLean ? cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0)) : 0;
     if (uSteps + pSteps < Infinity) {
       // Representable discretization step count.
     } else return;
@@ -195,6 +195,10 @@ export function prepareGripLowering(
         const baseU = best.u, baseP = best.pitch * Q.DEG2RAD;
         for (const u of [baseU - du, baseU, baseU + du]) {
           if (u <= 0 || u > 1) continue;
+          if (!allowLean) {
+            if (u !== baseU) consider(u, 0);
+            continue;
+          }
           for (const p of [baseP - dp, baseP, baseP + dp])
             if (u !== baseU || p !== baseP) consider(u, p);
         }

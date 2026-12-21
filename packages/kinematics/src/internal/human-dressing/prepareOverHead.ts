@@ -17,6 +17,7 @@ import type {
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { gripFrame } from "../human-custody/gripFrame";
+import { handleWraps } from "../human-custody/handleWraps";
 import type { IArmTrack } from "../human-custody/IArmTrack";
 import type { IHold } from "../human-custody/IHold";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
@@ -225,17 +226,19 @@ export function prepareOverHead(
   const allGrips = [...activeGrips, ...assistingGrips];
   const dresserRig = rigs.get(performer);
   const freeLift = activeGrips.length === 1;
+  let refinedFrame: Frame | undefined;
+  let activeMove = move;
   const propAt = (instant: Reader.IInstant, actor: Reader.ISubject): Frame | null => {
-    const pose = instant.filmSecond < placed ? move(instant.filmSecond) : seat.at(instant, actor);
+    const pose = instant.filmSecond < placed ? activeMove(instant.filmSecond) : seat.at(instant, actor);
     return pose ?? null;
   };
 
   for (const g of allGrips) {
     const isAssist = assistingGrips.includes(g);
     const entryHand = gripFrame(rigs, owner, g.side);
-    const liftedGrip = Rigid.prepareCompose(liftedPose)(g.local);
-    const assistApproach = isAssist && entryHand
-      ? prepareRigidPath([{ time: start, pose: entryHand }, { time: lifted, pose: liftedGrip }])
+    let gripLocal: Frame = g.local;
+    let assistApproach = isAssist && entryHand
+      ? prepareRigidPath([{ time: start, pose: entryHand }, { time: lifted, pose: Rigid.prepareCompose(liftedPose)(gripLocal) }])
       : undefined;
 
     const gripAt = (instant: Reader.IInstant, actor: Reader.ISubject): Frame | null => {
@@ -243,7 +246,7 @@ export function prepareOverHead(
         return assistApproach(instant.filmSecond);
       }
       const propPose = propAt(instant, actor);
-      return propPose ? Rigid.prepareCompose(propPose)(g.local) : null;
+      return propPose ? Rigid.prepareCompose(propPose)(gripLocal) : null;
     };
 
     const gripSite = dresserRig?.sites.get(g.side === "left" ? "gripLeft" : "gripRight");
@@ -266,6 +269,7 @@ export function prepareOverHead(
         : [start, (start + lifted) / 2, lifted, (lifted + placed) / 2, placed];
       if (!timeEqual(placed, release)) sampleTimes.push(release);
       const swivelKeys: IArmSwivelKey[] = [];
+      const keyPropPoses: Frame[] = [];
       const collarScales = new Map<Reader.ISubject, number>();
       for (let i = 0; i < sampleTimes.length; ++i) {
         const t = sampleTimes[i]!;
@@ -273,10 +277,12 @@ export function prepareOverHead(
         const instant: Reader.IInstant = isReleaseLeft ? { filmSecond: t, side: "left" } : { filmSecond: t };
         const actor = base(performer, instant);
         if (!actor?.bones) continue;
+        const propPose = propAt(instant, actor);
         const gripGoal = gripAt(instant, actor);
-        if (!gripGoal) continue;
+        if (!gripGoal || !propPose) continue;
         const wristGoal = toWrist(gripGoal);
         collarScales.set(actor, collarRamp(t));
+        keyPropPoses.push(propPose);
         swivelKeys.push({
           instant,
           owner: actor,
@@ -314,13 +320,104 @@ export function prepareOverHead(
             },
           }
           : undefined;
-        const solved = solveArmSwivelConstraint({
+        let solved = solveArmSwivelConstraint({
           rig: dresserRig,
           row,
           side: g.side,
           keys: swivelKeys,
           ...(collarExtra ? { extra: collarExtra } : {}),
         });
+        // For initial-custody grips (no prior pickUp) or assisting grips, solve
+        // the attachment angle over the site's declared affordance symmetry
+        // coupled with swivel and shoulder girdle (matching prepareDrawAcross).
+        const canRefine = !solved.success && (isAssist || !carried || carried.paths.length === 0);
+        if (canRefine) {
+          const aff = props.participants?.get(prop)?.affordances?.find((a) => a.id === g.site);
+          const sym = aff?.symmetry;
+          const idHandle: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+          const baseWrap = sym === "none" ? handleWraps(g.side, idHandle)[0]!.rotation : undefined;
+          const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+          const rollX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+          const localAt = (deg: number): Frame => {
+            if (sym === "none" && baseWrap) {
+              return {
+                position: g.local.position,
+                rotation: Q.multiply(g.local.rotation, Q.multiply(spinY(deg), baseWrap)),
+              };
+            }
+            return {
+              position: g.local.position,
+              rotation: Q.multiply(g.local.rotation, rollX(deg)),
+            };
+          };
+          if (sym === "none" || sym === "round" || sym === "half") {
+            const seeds = sym === "half" ? [180] : [0, 90, -90, 180];
+            const hasCollar = collarExtra !== undefined;
+            const alphaIdx = hasCollar ? 2 : 0;
+            for (const alphaSeed of seeds) {
+              const refinedKeys: IArmSwivelKey[] = swivelKeys.map((k, idx) => ({
+                ...k,
+                wrist: (ext?: readonly number[]) => {
+                  const deg = sym === "half" ? alphaSeed : (ext?.[alphaIdx] ?? alphaSeed);
+                  return { success: true, value: toWrist(Rigid.prepareCompose(keyPropPoses[idx]!)(localAt(deg))) };
+                },
+              }));
+              const refinedExtra = sym === "half"
+                ? collarExtra
+                : {
+                  seed: hasCollar ? [0, 0, alphaSeed] : [alphaSeed],
+                  project: (vals: readonly number[]) => {
+                    const deg = Math.max(-360, Math.min(360, vals[alphaIdx]!));
+                    return hasCollar ? [...collarExtra.project(vals.slice(0, 2)), deg] : [deg];
+                  },
+                  applyPose: (actor: Reader.ISubject, vals: readonly number[]) =>
+                    hasCollar
+                      ? collarExtra.applyPose(actor, vals.slice(0, 2))
+                      : {
+                        pose: actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] },
+                        bones: actor.bones!,
+                      },
+                };
+              const trial = solveArmSwivelConstraint({
+                rig: dresserRig,
+                row,
+                side: g.side,
+                keys: refinedKeys,
+                ...(refinedExtra ? { extra: refinedExtra } : {}),
+              });
+              if (trial.success) {
+                const chosenDeg = sym === "half" ? alphaSeed : trial.value.extra[alphaIdx]!;
+                gripLocal = localAt(chosenDeg);
+                if (isAssist && entryHand) {
+                  assistApproach = prepareRigidPath([
+                    { time: start, pose: entryHand },
+                    { time: lifted, pose: Rigid.prepareCompose(liftedPose)(gripLocal) },
+                  ]);
+                } else if (!isAssist && g === primaryGrip && (!carried || carried.paths.length === 0)) {
+                  refinedFrame = Rigid.inverse(gripLocal);
+                  if (carried && carried.grips[0]) {
+                    carried.grips[0] = { ...carried.grips[0], local: gripLocal };
+                  }
+                  const refinedEntry = Rigid.prepareCompose(primaryHand)(refinedFrame);
+                  const nextMove = prepareRigidPath([
+                    { time: start, pose: refinedEntry },
+                    { time: lifted, pose: liftedPose },
+                    { time: placed, pose: seat.landing },
+                  ]);
+                  if (nextMove) activeMove = nextMove;
+                }
+                solved = {
+                  success: true,
+                  value: {
+                    ...trial.value,
+                    extra: hasCollar ? trial.value.extra.slice(0, 2) : [],
+                  },
+                };
+                break;
+              }
+            }
+          }
+        }
         if (solved.success) {
           swivelDeg = solved.value.swivelDegrees;
           if (solved.value.extra.length === 2 &&
@@ -362,7 +459,7 @@ export function prepareOverHead(
     });
 
     if (end > release) {
-      const from = Rigid.prepareCompose(finalPose)(g.local);
+      const from = Rigid.prepareCompose(finalPose)(gripLocal);
       const returnActor = base(performer, { filmSecond: end, side: "left" });
       const restHand = returnActor ? gripFrame(rigs, returnActor, g.side) : undefined;
       if (restHand) {
@@ -408,6 +505,7 @@ export function prepareOverHead(
     success: true,
     value: {
       previous,
+      ...(refinedFrame ? { refinedFrame } : {}),
       arms,
       worn: {
         prop,

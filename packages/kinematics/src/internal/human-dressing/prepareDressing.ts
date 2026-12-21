@@ -214,9 +214,13 @@ export function prepareDressing(
         for (const error of result.errors) errors.push({ ...error, segments: [...path, ...error.segments] });
         continue;
       }
-      const { previous, pickup, worn, grip, bearing } = result.value;
+      const { previous, refinedFrame, pickup, worn, grip, bearing } = result.value;
       const end: number = pickup?.interval.start ?? worn.interval.start;
-      custody[custody.indexOf(previous)] = { ...previous, interval: { start: previous.interval.start, end } };
+      custody[custody.indexOf(previous)] = {
+        ...previous,
+        ...(refinedFrame ? { frame: refinedFrame } : {}),
+        interval: { start: previous.interval.start, end },
+      };
       const prior = bearings.get(previous);
       if (prior !== undefined) contacts[prior] = { ...contacts[prior]!, end };
       if (pickup) custody.push(pickup);
@@ -234,9 +238,13 @@ export function prepareDressing(
         for (const error of result.errors) errors.push({ ...error, segments: [...path, ...error.segments] });
         continue;
       }
-      const { previous, pickup, worn, grip, bearing } = result.value;
+      const { previous, refinedFrame, pickup, worn, grip, bearing } = result.value;
       const end: number = pickup?.interval.start ?? worn.interval.start;
-      custody[custody.indexOf(previous)] = { ...previous, interval: { start: previous.interval.start, end } };
+      custody[custody.indexOf(previous)] = {
+        ...previous,
+        ...(refinedFrame ? { frame: refinedFrame } : {}),
+        interval: { start: previous.interval.start, end },
+      };
       const prior = bearings.get(previous);
       if (prior !== undefined) contacts[prior] = { ...contacts[prior]!, end };
       if (pickup) custody.push(pickup);

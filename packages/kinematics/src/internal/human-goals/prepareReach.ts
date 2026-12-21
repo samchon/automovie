@@ -456,6 +456,34 @@ export function prepareReach(
   const clearedThumb = palmBodyContact && rig ? openPalmThumb(rig, side) : undefined;
   const thumbBones = clearedThumb ? new Set(clearedThumb.map((j) => j.bone)) : undefined;
   const ready = prepared[0]!.start;
+  const answering = repeat?.stroke.type === "between" && partnerEntry === ready &&
+    opening.type === "goal" && opening.touch;
+  // Extend the stated return half-stroke backwards from first contact.
+  // Bending straight to contact can sweep an extended finger through
+  // the target before arrival, even when every joint stays in range.
+  const away = answering ? ready - (release - ready) / (2 * repeat.count) : ready;
+  // The paired pump prescribes both wrists only while the palms meet.
+  // Withdraw in joint space so a straight arm retains its terminal twist.
+  const meetingHold = opening.type === "goal" && opening.touch && target?.type === "meeting" && !repeat &&
+    prepared[0]!.fixed !== undefined;
+  const clasp = repeat?.stroke.type === "meeting" || meetingHold;
+  const surface = clasp && effector?.type === "hand" && rig?.sites.get(handSite(side, effector.surface))?.frame;
+  // Bisect the directions away from the material normal and back to the
+  // wrist so the thumbs separate while the fingertips leave the palm.
+  const retreat = surface && V.addScaled(surface.position,
+    Q.rotateVector(surface.rotation, { x: 0, y: 1, z: 0 }), V.length(surface.position));
+  const roundTrip = opening.type === "stroke" && opening.stroke.type === "between" &&
+    opening.stroke.from.effector.type === "hand" && prepared[0]!.independent !== undefined;
+  const free = stages.length === 1 && !enteredWrist && !held && start < away &&
+    (selfHold ||
+      (!elbow && (answering || clasp || (!repeat && (local || offer || world || freeTip || driven || roundTrip))) && back === end && release < end));
+  const aimedHeld = !!aim && stages.length === 1 && !elbow && !enteredWrist && held !== undefined &&
+    start < away && back === end && release < end;
+  // Outside a single trace stroke the tool leaves and returns to the
+  // measured carry. Its path within the stroke remains fully constrained.
+  const returning = carry && (setup || opening.type === "trace") && !elbow && stages.length === 1 &&
+    (back === end || release === end) && start < prepared[0]!.start && release <= end;
+  const spatialApproach = !(free || aimedHeld || keyed || returning) && start < ready;
   // With no explicit pole, solve one shared 1D swivel offset phi on S^1 about
   // the shoulder-to-wrist chord across all decisive contact/stroke extrema
   // (ozz-animation@744eb9d ik_two_bone_job.cc:231-279 + projected LM).
@@ -492,6 +520,20 @@ export function prepareReach(
       }
 
       const swivelKeys: IArmSwivelKey[] = [];
+      if (spatialApproach) {
+        const startActor = context.base(performer, { filmSecond: start });
+        const startPose = approaches.get(0)?.(start) ?? departures[0];
+        if (startActor?.bones && startPose) {
+          swivelKeys.push({
+            instant: { filmSecond: start },
+            owner: startActor,
+            wrist: () => ({ success: true, value: startPose }),
+            contact: stage0.contact,
+            limits: stage0.limits,
+            counterpart: counterpartAt({ filmSecond: start }),
+          });
+        }
+      }
       const addStageKey = (stage: IHandStage, instant: Reader.IInstant): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> => {
         const stActor = context.base(performer, instant) ?? actor;
         if (!stActor?.bones) return { success: true, value: null };
@@ -551,33 +593,6 @@ export function prepareReach(
       if (solved.success) swivelDegrees = solved.value.swivelDegrees;
     }
   }
-  const answering = repeat?.stroke.type === "between" && partnerEntry === ready &&
-    opening.type === "goal" && opening.touch;
-  // Extend the stated return half-stroke backwards from first contact.
-  // Bending straight to contact can sweep an extended finger through
-  // the target before arrival, even when every joint stays in range.
-  const away = answering ? ready - (release - ready) / (2 * repeat.count) : ready;
-  // The paired pump prescribes both wrists only while the palms meet.
-  // Withdraw in joint space so a straight arm retains its terminal twist.
-  const meetingHold = opening.type === "goal" && opening.touch && target?.type === "meeting" && !repeat &&
-    prepared[0]!.fixed !== undefined;
-  const clasp = repeat?.stroke.type === "meeting" || meetingHold;
-  const surface = clasp && effector?.type === "hand" && rig?.sites.get(handSite(side, effector.surface))?.frame;
-  // Bisect the directions away from the material normal and back to the
-  // wrist so the thumbs separate while the fingertips leave the palm.
-  const retreat = surface && V.addScaled(surface.position,
-    Q.rotateVector(surface.rotation, { x: 0, y: 1, z: 0 }), V.length(surface.position));
-  const roundTrip = opening.type === "stroke" && opening.stroke.type === "between" &&
-    opening.stroke.from.effector.type === "hand" && prepared[0]!.independent !== undefined;
-  const free = stages.length === 1 && !enteredWrist && !held && start < away &&
-    (selfHold ||
-      (!elbow && (answering || clasp || (!repeat && (local || offer || world || freeTip || driven || roundTrip))) && back === end && release < end));
-  const aimedHeld = !!aim && stages.length === 1 && !elbow && !enteredWrist && held !== undefined &&
-    start < away && back === end && release < end;
-  // Outside a single trace stroke the tool leaves and returns to the
-  // measured carry. Its path within the stroke remains fully constrained.
-  const returning = carry && (setup || opening.type === "trace") && !elbow && stages.length === 1 &&
-    (back === end || release === end) && start < prepared[0]!.start && release <= end;
   const passage = prepared[0]!.passage;
   let enter = away, leave = release;
   if (passage) {

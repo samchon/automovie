@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -162,6 +163,24 @@ test("a lifted sphere uses one FK per free transfer seek and retains the rigid l
     assert.ok(result.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
   }
   assert.equal(resolutions - before, 4);
+  // Both the carry closure left limit (t = 2, side: "left") and the post-carry
+  // hold at t = 2 must preserve the solved carrying elbow instead of reverting
+  // to the entered hanging arm pole.
+  const abducted: IAutoMoviePose = { ...rest, joints: [
+    { bone: "rightUpperArm", flexion: 0, abduction: 30, twist: 0 },
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 0 },
+  ] };
+  const abductedBones = body.resolve!(abducted);
+  const abductedHand = Rigid.bone(abductedBones[Index.rightHand]!);
+  const abductedElbow = abductedBones[Index.rightLowerArm]!.worldPosition;
+  const holdGoals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3,
+    carry: { start: 1, end: 2, opening: rest, closure: abducted }, transport: { prop: "sphere", stop: 2 },
+    at: () => abductedHand,
+  }], new Map([["a", { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame }]]) }]]));
+  assert.ok(holdGoals.success);
+  const postTarget = holdGoals.value[2]!.at({ filmSecond: 2 }, subject);
+  assert.ok(postTarget.success && postTarget.value);
+  assert.ok(V.distance(postTarget.value.bend, Rigid.preparePoint(subject.root)(abductedElbow)) < 1e-12);
 });
 
 test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {

@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -9,7 +10,12 @@ import type { IGoalTrack } from "../human-goals/IGoalTrack";
 
 export interface IArmTrack {
   /** The free hand has no prescribed path before it takes a stationary prop. */
-  readonly pickup?: { opening: Reader.ISubject; closure: Reader.ISubject; fitted?: IAutoMoviePose };
+  readonly pickup?: {
+    opening: Reader.ISubject;
+    closure: Reader.ISubject;
+    fitted?: IAutoMoviePose;
+    clearProp?: { readonly frame: Frame; readonly shapes: readonly IAutoMoviePhysicalShape[] };
+  };
   readonly carry?: { start: number; end: number; opening: IAutoMoviePose; closure: IAutoMoviePose; collar?: boolean };
   readonly freeArm?: IGoalTrack["freeArm"];
   readonly base?: IGoalTrack["base"];

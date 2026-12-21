@@ -76,10 +76,22 @@ export function prepareGripGoals(
     const { carry } = track;
     if (carry && rig?.resolve && start <= carry.start && carry.end <= end && carry.start < carry.end) {
       if (start < carry.start) goals.push({ ...goal, end: carry.start });
-      goals.push({ ...goal, start: carry.start, end: carry.end,
+      goals.push({ ...goal, start: carry.start, end: carry.end, keepPickupEnd: true,
         pickup: prepareArmPath(side, rig.resolve, carry.start, carry.end,
           carry.opening, carry.closure, grip.frame.position, false, !!carry.collar) });
-      if (carry.end < end) goals.push({ ...goal, start: carry.end });
+      if (carry.end < end) {
+        const carryBones = rig.resolve(carry.closure);
+        const carryElbow = carryBones[elbow]?.worldPosition;
+        goals.push(carryElbow ? {
+          ...goal,
+          start: carry.end,
+          at(instant, owner) {
+            const res = goal.at(instant, owner);
+            if (!res.success || !res.value) return res;
+            return { success: true, value: { ...res.value, bend: Rigid.preparePoint(owner.root)(carryElbow) } };
+          },
+        } : { ...goal, start: carry.end });
+      }
     } else goals.push(goal);
   }
   return { success: true, value: goals };

@@ -511,6 +511,7 @@ export function solveArmSwivelConstraint(
           const item = evaluated.keys[k]!;
           primary.push(Math.max(0, item.positionMiss - Film.FILM_REFINEMENT * 0.5));
           primary.push(Math.max(0, item.rotationMissRad - Film.FILM_REFINEMENT_ANGLE * 0.5 * Q.DEG2RAD) * lever);
+          primary.push(Math.max(0, item.romExcessDeg - Rom.ROM_TOLERANCE * 0.5) * Q.DEG2RAD * lever);
           for (const axisSlack of item.romSignedAxes) inequalities.push(axisSlack);
           if (selfPairs) inequalities.push(item.selfDepth - clearanceLimit);
           if (counterpartPairs[k]) inequalities.push(item.counterpartDepth - clearanceLimit);

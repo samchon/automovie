@@ -16,6 +16,8 @@ export type CoupledGripManifold =
     readonly kind: "round";
     readonly diameter: number;
     readonly includeAxial: boolean;
+    /** Optional signed half-span in metres along the bar axis (`+X`) when grip position is unpinned. */
+    readonly maxAlong?: number;
   }
   | { readonly kind: "precisionRound" }
   | {

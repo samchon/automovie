@@ -23,12 +23,14 @@ export function prepareArmPath(
   collar = false,
   thumb = false,
   digits?: ReadonlySet<AutoMovieHumanoidBone>,
+  bow?: { readonly abduction?: number; readonly flexion?: number },
 ) {
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
   const { share, rate } = Sampling.prepareMinimumJerk();
   const rates = new Map<AutoMovieHumanoidBone, number>();
   const peak = rate(0.5) * Q.DEG2RAD / (end - start);
+  const bowRateScale = Math.PI / rate(0.5);
   const shoulder = `${side}Shoulder` as const;
   const baseThumb = `${side}ThumbMetacarpal` as const;
   const moving: AutoMovieHumanoidBone[] = [...arm];
@@ -53,18 +55,32 @@ export function prepareArmPath(
         const slope = 3 * left;
         return (u: number) => u === 1 ? from + delta : from + u * (-slope + u * (slope + u * delta));
       }
+      const detour = bone === arm[0] && (name === "abduction" || name === "flexion") ? (bow?.[name] ?? 0) : 0;
+      if (detour !== 0) {
+        travel += Math.abs(delta) + bowRateScale * Math.abs(detour);
+        return (u: number, tau: number) => {
+          const s = Math.sin(Math.PI * tau);
+          return from + u * delta + detour * s * s;
+        };
+      }
       travel += Math.abs(delta);
-      return (u: number) => from + u * delta;
+      return (u: number, _tau: number) => from + u * delta;
     }
     const flexion = axis("flexion"), abduction = axis("abduction"), twist = axis("twist");
     rates.set(bone, travel * peak);
-    return (u: number): IAutoMovieJointPose => ({ bone, flexion: flexion(u), abduction: abduction(u), twist: twist(u) });
+    return (u: number, tau: number): IAutoMovieJointPose => ({
+      bone,
+      flexion: flexion(u, tau),
+      abduction: abduction(u, tau),
+      twist: twist(u, tau),
+    });
   });
   const read: NonNullable<IGoalTrack["pickup"]> = (second, base, root) => {
-    const u = share((second - start) / (end - start));
+    const tau = Math.max(0, Math.min(1, (second - start) / (end - start)));
+    const u = share(tau);
     const joints = base.joints.filter(({ bone }) => bone !== arm[0] && bone !== arm[1] && bone !== arm[2] &&
       (!collar || bone !== shoulder) && (!thumb || bone !== baseThumb) && !digits?.has(bone));
-    for (const curve of curves) joints.push(curve(u));
+    for (const curve of curves) joints.push(curve(u, tau));
     const pose = { ...base, joints };
     const bones = resolve(pose);
     const tip = bones[hand]!;
