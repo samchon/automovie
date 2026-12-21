@@ -30,7 +30,7 @@ import type {
 } from "@automovie/interface";
 
 import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
-import { prepareShoulderCorrectiveConfidence } from "../body-correctives/prepareShoulderCorrectiveConfidence";
+import { prepareJointCorrectiveConfidence } from "../body-correctives/prepareJointCorrectiveConfidence";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
@@ -368,7 +368,9 @@ export function prepareHumanSkin(
       : registered
         ? registeredBodyCorrectives(
             positions, restBones, registration,
-            prepareShoulderCorrectiveConfidence(palette, boneIndices, weights, stride),
+            prepareJointCorrectiveConfidence(
+              palette, boneIndices, weights, stride, normals, registration.normals,
+            ),
           )
         : bindHumanBodyCorrectives(positions, restBones, registration);
   lap("bodyCorrectives");

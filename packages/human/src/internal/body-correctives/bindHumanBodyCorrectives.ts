@@ -47,7 +47,7 @@ export function bindHumanBodyCorrectives(
   positions: ArrayLike<number>,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
-  confidence?: (vertex: number) => number,
+  confidence?: (vertex: number, corners: Int32Array, shares: Float64Array) => number,
 ): IAutoMovieMeshSkinCorrectives {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     restBones.map(
@@ -134,7 +134,7 @@ export function bindHumanBodyCorrectives(
     );
     // Round the total once so the three archive shares cannot overshoot it.
     const total: number = Math.round(
-      65_535 * spacing2 / (spacing2 + distance * distance) * (confidence?.(v) ?? 1),
+      65_535 * spacing2 / (spacing2 + distance * distance) * (confidence?.(v, corner, share) ?? 1),
     );
     if (total === 0) continue;
     moved.push(v);

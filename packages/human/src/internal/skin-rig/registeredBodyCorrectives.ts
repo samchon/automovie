@@ -10,7 +10,7 @@ export function registeredBodyCorrectives(
   positions: ArrayLike<number>,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
-  confidence?: (vertex: number) => number,
+  confidence?: Parameters<typeof bindHumanBodyCorrectives>[3],
 ): IAutoMovieMeshSkinCorrectives {
   const chest: IAutoMovieResolvedBone | undefined = restBones.find(
     (entry: IAutoMovieResolvedBone): boolean => entry.bone === "chest",

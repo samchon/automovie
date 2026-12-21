@@ -13,6 +13,9 @@ export interface IHumanBodyTemplateRegistration {
   /** The template's registered vertices, xyz triples in metres. */
   readonly positions: Float64Array;
 
+  /** Area-weighted donor normals after fitting the template. */
+  readonly normals: Float64Array;
+
   /** The closest point query over the registered surface. */
   readonly surface: IHumanTongueLiningQuery;
 }
