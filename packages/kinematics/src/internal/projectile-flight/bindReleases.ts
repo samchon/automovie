@@ -17,7 +17,7 @@ export function bindReleases(
   reader: Reader,
   fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
   releaseOnly: boolean = false,
-): IAutoMovieResult<Map<string, IRelease>, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<{ releases: Map<string, IRelease>; returns: IRelease[] }, IAutoMovieCompilerFinding, null> {
   function holds(grip: Reader.ICustody, side: AutoMovieHumanSide, time: number): boolean {
     if (grip.site === (side === "left" ? "gripLeft" : "gripRight")) return true;
     return reader.contacts.some(({ performer, part, support, kind, start, end }) =>
@@ -26,6 +26,7 @@ export function bindReleases(
       start < time && end === time);
   }
   const releases: Map<string, IRelease> = new Map();
+  const returns: IRelease[] = [];
   for (const { row, parts } of humans) for (const [index, part] of parts.entries()) {
     if (part.type !== "custodyLaunch" && part.type !== "custodyLoose") continue;
     if (part.type === "custodyLaunch" && part.props.prop === undefined &&
@@ -51,11 +52,10 @@ export function bindReleases(
     const { props } = part;
     const { prop, aim, holding, sides } = props;
     const velocity = props.swing && fitted?.get(part);
-    if (props.from || (props.swing && !velocity) || props.start !== undefined || aim.type === "rebound")
+    if (props.from || (props.swing && !velocity))
       return motionFailure("motion.flight", "service", prop ?? row.performer, "a measured direct hand release",
         props.from ? "The implement's material release has no measured trajectory."
-          : props.swing ? "The requested swing has no measured release fit."
-            : "The returning prop has no post-impact hand registration.", path);
+          : "The requested swing has no measured release fit.", path);
     const grips: Reader.ICustody[] = reader.custody.filter((grip) => grip.carrier === row.performer &&
       (prop === undefined || grip.prop === prop) && grip.interval.start < time && grip.interval.end === time);
     const selected: Reader.ICustody[] = grips.filter((grip) => sides.some((side) => holds(grip, side, time)));
@@ -65,7 +65,14 @@ export function bindReleases(
         "The left limit does not establish the declared hold.", [...path, "sides"]);
     for (const grip of selected) {
       const id: string = grip.prop;
-      if (releases.has(id) || reader.custody.some((other) => other.prop === id && other.interval.end > time))
+      const take = props.start === undefined ? undefined : row.instants.find((mark) => mark.name === props.start)?.filmSecond;
+      const caught = aim.type === "rebound" ? row.instants.find((mark) => mark.name === aim.time)?.filmSecond : undefined;
+      const next = reader.custody.find((other) => other.prop === id && other.interval.end > time);
+      if (aim.type === "rebound" && (!next || next.interval.start !== caught || next.carrier !== grip.carrier ||
+          next.site !== grip.site || !(caught > time)))
+        return motionFailure("motion.flight", "reference", id, "the returning hand registration",
+          "A rebound requires the same socket at its named reception.", path);
+      if ((releases.has(id) ? take !== grip.interval.start : props.start !== undefined) || (next && !caught))
         return motionFailure("motion.flight", "conflict", id, "one release followed by uninterrupted flight",
           "Another grip or launch requires an admitted handover.", path);
       if (aim.type === "inherit") return motionFailure("motion.flight", "service", id,
@@ -73,9 +80,11 @@ export function bindReleases(
       const frame: ReturnType<Reader["prop"]> = reader.prop(id, { filmSecond: time, side: "left" });
       if (!frame.success) return motionFailure("motion.flight", "reference", id, "a measured left limit of the prop",
         frame.errors[0]!.reason, path);
-      releases.set(id, { row, prop: id, time, frame: frame.value,
-        props: velocity ? { ...props, aim: { type: "velocity", velocity } } : props });
+      const release: IRelease = { row, prop: id, time, frame: frame.value,
+        props: velocity ? { ...props, aim: { type: "velocity", velocity } } : props };
+      if (releases.has(id)) returns.push(release);
+      else releases.set(id, release);
     }
   }
-  return { success: true, value: releases };
+  return { success: true, value: { releases, returns } };
 }

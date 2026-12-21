@@ -23,5 +23,6 @@ export function prepareFlights(
   relays?: readonly IPairedRelease[],
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
   const releases = bindReleases(snapshot.timing.humans ?? [], reader, fitted, snapshot.releaseOnly);
-  return releases.success ? preparePaths(snapshot, reader, request, releases.value, relays) : releases;
+  return releases.success ? preparePaths(snapshot, reader, request, releases.value.releases,
+    [...releases.value.returns, ...relays ?? []]) : releases;
 }

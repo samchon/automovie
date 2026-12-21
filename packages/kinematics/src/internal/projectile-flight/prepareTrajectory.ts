@@ -19,6 +19,7 @@ import type { IFlightBody } from "./IFlightBody";
 import type { IFloor } from "./IFloor";
 import type { ITrajectory } from "./ITrajectory";
 import { firstLanding } from "./firstLanding";
+import { planeImpact } from "./planeImpact";
 import { prepareArc } from "./prepareArc";
 import { prepareDragArc } from "./prepareDragArc";
 import { sphereResponse } from "./sphereResponse";
@@ -60,11 +61,19 @@ export function prepareTrajectory(
     if (!arc) return motionFailure("motion.flight", "range", prop, "a finite trajectory",
       "The arc exceeds the available range on the film clock.");
     arcs.push(arc);
-    if (!floor || !sphere) break;
-    const result: ReturnType<typeof firstLanding> = firstLanding(floor, { ...path, radius: sphere.radius }, arc);
-    if (!result.success) return result;
-    if (!result.value) break;
-    const { impact, shape } = result.value;
+    if (!sphere || (!floor && !launch.rebound)) break;
+    const result = floor && firstLanding(floor, { ...path, radius: sphere.radius }, arc);
+    if (result && !result.success) return result;
+    const shape = result?.value?.shape;
+    // A grounded performer may supply a measured support plane even in a
+    // performance without an environment. Never bypass placed geometry.
+    const plane = !floor && launch.rebound;
+    const impact = plane ? planeImpact({ ...path, radius: sphere.radius }, arc, {
+      id: "ground", point: { ...zero, y: plane.floor }, normal: { ...zero, y: 1 }, velocity: zero,
+    }, origin.y - (plane.floor + sphere.radius)) : result?.value?.impact;
+    if (typeof impact === "string") return motionFailure("motion.flight", "range", prop,
+      "an isolated ground contact", impact);
+    if (!impact) break;
     const { time, before, normal, point } = impact;
     const incoming: Vector = before.velocity;
     if (incoming.y > 0 || (incoming.y === 0 && (time !== start || velocity.y !== 0)))
@@ -96,6 +105,8 @@ export function prepareTrajectory(
     if (incoming.x === 0 && incoming.z === 0 && angular.x === 0 && angular.z === 0)
       velocity = { x: 0, y: -restitution * incoming.y, z: 0 };
     else {
+      if (!shape) return motionFailure("motion.flight", "reference", prop, "a registered material pair",
+        "Tangential motion needs a measured ground finish.");
       if (gyration === undefined) {
         if (!body.inertia) return motionFailure("motion.flight", "reference", prop,
           "the sphere's measured inertia ratio", "A tangential contact changes both speed and spin.");
@@ -129,8 +140,8 @@ export function prepareTrajectory(
       return motionFailure("motion.flight", "range", prop, "a resolvable outgoing normal speed",
         "The reflected velocity is too small to separate from the surface.");
     interactions.push({
-      ...release, id: JSON.stringify(["contact", prop, shape.id, time]), kind: "contact",
-      source: "collisionSolver", filmSecond: time, target: shape.entryId, velocity: incoming,
+      ...release, id: JSON.stringify(["contact", prop, impact.id, time]), kind: "contact",
+      source: "collisionSolver", filmSecond: time, target: shape?.entryId ?? null, velocity: incoming,
       point, normal, exit: velocity, outcome: velocity.y === 0 ? "stick" : "bounce",
     });
     if (velocity.y === 0) {
