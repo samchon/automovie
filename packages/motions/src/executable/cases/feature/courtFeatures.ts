@@ -273,7 +273,7 @@ function dribble(): IMotionFeatureCase {
         count: 2,
         period: 0.8,
         contact: 0.3,
-        palm: { x: -0.25, y: 0.1, z: 0.25 },
+        palm: { x: -0.22, y: 0.2, z: 0.22 },
         stroke: STROKE,
       }),
     }),
