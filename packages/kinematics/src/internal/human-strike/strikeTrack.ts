@@ -5,6 +5,7 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
@@ -294,7 +295,7 @@ export function strikeTrack(
           advance = 1;
           const w = back !== undefined && back > holdUntil
             ? Math.min(1, Math.max(0, (back - t) / (back - holdUntil))) : 1;
-          poleWeight = w * w * (3 - 2 * w);
+          poleWeight = Unit.smoothstep(w);
           pose = recovery ? recovery(t) : finish;
         }
         if (brace && delivery <= t && t <= holdUntil) {

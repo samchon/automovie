@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -12,11 +14,13 @@ import {
   AutoMovieHumanoidRestFrame as Rest,
 } from "@automovie/human";
 import type {
+  AutoMovieSolverTermination,
   IAutoMovieCompilerFinding,
   IAutoMoviePose,
   IAutoMovieMotionHumanArmWrestle as Contest,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieSolverWitness,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -39,8 +43,11 @@ export function prepareBracedMeeting(
 ): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
   const { brace, side } = props;
   const target = brace?.goal.target;
-  const fail = (reason: string) => motionFailure("motion.meeting", "reach", row.performer,
-    "two reachable hands over planted elbows", reason, [row.action, "brace"]);
+  const fail = (
+    reason: string,
+    detail?: { readonly termination?: AutoMovieSolverTermination; readonly witness?: IAutoMovieSolverWitness },
+  ) => motionFailure("motion.meeting", "reach", row.performer,
+    "two reachable hands over planted elbows", reason, [row.action, "brace"], detail);
   if (!brace || brace.goal.effector.type !== "elbow" || brace.goal.effector.side !== side ||
       target?.type !== "meeting" || target.contact !== "elbow" || !("elbows" in target.meeting))
     return fail("The brace must identify the reaching arm's own elbow.");
@@ -55,7 +62,7 @@ export function prepareBracedMeeting(
   const release = times.get(brace.end);
   const end = props.back ? times.get(props.back) : row.interval.end;
   if (arrival === undefined || release === undefined || end === undefined ||
-      !(row.entry <= arrival && arrival < release && release <= end))
+      row.entry > arrival || arrival >= release || release > end)
     return fail("The elbow must stay planted throughout the shared turn.");
   const keys: { time: number; degrees: number }[] = [];
   for (const stage of props.stages) {
@@ -77,9 +84,9 @@ export function prepareBracedMeeting(
     const degrees: number = goal.type === "turn" ? goal.degrees : 0;
     const time = times.get(stage.start);
     const stop = stage.end === undefined ? time : times.get(stage.end);
-    if (!Number.isFinite(degrees) || time === undefined || stop === undefined ||
-        !(time >= (keys.at(-1)?.time ?? arrival) && time <= stop && stop <= release))
-      return fail("The braced turn needs ordered stages and finite angles.");
+    if (AutoMovieGeometryMath.overflowsBinary64(degrees) || time === undefined || stop === undefined ||
+        time < (keys.at(-1)?.time ?? arrival) || time > stop || stop > release)
+      return fail("The braced turn needs ordered stages and representable angles.");
     keys.push({ time, degrees });
     if (stop > time) keys.push({ time: stop, degrees });
   }
@@ -103,7 +110,8 @@ export function prepareBracedMeeting(
     const site = context.props.participants?.get(prop)?.affordances?.find((item) => item.id === point);
     if (!placed?.fixed || !local || context.props.drives?.has(prop) || site?.kind !== "surface") return;
     const { width, depth } = site;
-    if (!width || !depth || !(width > 0 && depth > 0 && Number.isFinite(width) && Number.isFinite(depth))) return;
+    if (!width || !depth || width <= 0 || depth <= 0 ||
+        AutoMovieGeometryMath.overflowsBinary64(width) || AutoMovieGeometryMath.overflowsBinary64(depth)) return;
     const frame = Rigid.prepareCompose(placed.frame)(local);
     // The shoulder section is horizontal. A tilted or inverted face
     // cannot carry the elbow at the height used by that section.
@@ -128,7 +136,7 @@ export function prepareBracedMeeting(
     const face = support.prop === meeting.surface.prop && support.point === meeting.surface.point ? table : pad(support);
     const radius = rig?.measures?.get("forearmRadius");
     if (!actor || !rig || !palm || !shoulder || !elbow || !wrist || !face ||
-        radius === undefined || !(radius > 0 && Number.isFinite(radius))) return;
+        radius === undefined || radius <= 0 || AutoMovieGeometryMath.overflowsBinary64(radius)) return;
     const world = Rigid.preparePoint(actor.root);
     const origin = world(shoulder.worldPosition);
     const y: number = face.frame.position.y + radius;
@@ -167,46 +175,30 @@ export function prepareBracedMeeting(
   const b = arm(second.subject, second.side, meeting.elbows.second);
   if (!a || !b) return fail(`The elbow pad, palm or arm measurements for ${a ? second.subject : first.subject} are missing.`);
   const line: Vector = { ...V.subtract(b.origin, a.origin), y: 0 };
-  if (!(V.length(line) > 0)) return fail("The shoulders define no approach direction.");
+  if (V.length(line) <= 0) return fail("The shoulders define no approach direction.");
   const normal: Vector = V.scale(V.normalize(V.cross(up, line)), a.hand === "right" ? 1 : -1);
   const facing = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, normal, up, 0);
   const sweep: number = keys.reduce((max, item) => Math.max(max, Math.abs(item.degrees)), 0);
   const rise: number = Math.sin(Math.min(90, sweep) * Q.DEG2RAD);
-  function section(limb: NonNullable<typeof a>, oppose: boolean) {
+  const tableFloor: number = table.frame.position.y - meeting.over.y;
+
+  function evaluateSection(limb: NonNullable<typeof a>, oppose: boolean, share: number) {
     const rotation = meetingPalm(facing, oppose, limb.hand, limb.rig);
     const wrist = Rigid.prepareParent(limb.palm.frame)({ position: meeting.over, rotation });
-    // Reserve the vertical forearm component for the authored turn and
-    // bracket a reachable posture along the available seated hinge.
     const run: number = limb.lower * Math.sqrt(1 - rise * rise);
-    function admits(candidate: ReturnType<typeof limb.lean>): boolean {
-      const delta = V.subtract(wrist.position, candidate.origin);
-      return Math.abs(Math.hypot(delta.x, delta.z) - candidate.reach) <= run;
-    }
-    let posture = limb.lean(0);
-    if (!admits(posture)) {
-      let lo: number = 0;
-      let hi: number = 1;
-      posture = limb.lean(hi);
-      if (!admits(posture)) return;
-      while ((hi - lo) * limb.travel > Film.FILM_SITE_ATTITUDE) {
-        const mid: number = (lo + hi) / 2;
-        if (mid === lo || mid === hi) break;
-        const trial = limb.lean(mid);
-        if (admits(trial)) {
-          posture = trial;
-          hi = mid;
-        } else lo = mid;
-      }
-    }
+    const posture = limb.lean(share);
     const delta = V.subtract(wrist.position, posture.origin);
     const horizontal: Vector = { ...delta, y: 0 };
     const d: number = V.length(horizontal);
     const r: number = posture.reach;
+    const reachMiss: number = Math.max(0, Math.abs(d - r) - run);
     // A horizontal elbow circle intersects the wrist-centred sphere iff
     // the projected forearm spans between |d-r| and d+r.
-    const low: number = Math.max(limb.lower * rise,
-      Math.sqrt(Math.max(0, limb.lower ** 2 - (d + r) ** 2))) - delta.y;
-    const high: number = Math.sqrt(limb.lower ** 2 - (d - r) ** 2) - delta.y;
+    const low: number = Math.max(
+      limb.lower * rise,
+      Math.sqrt(Math.max(0, limb.lower ** 2 - (d + r) ** 2)),
+    ) - delta.y;
+    const high: number = Math.sqrt(Math.max(0, limb.lower ** 2 - (d - r) ** 2)) - delta.y;
     function plant(lift: number): Vector {
       const projected: number = limb.lower ** 2 - (delta.y + lift) ** 2;
       // At the upper endpoint the circles are tangent. Avoid amplifying
@@ -217,19 +209,120 @@ export function prepareBracedMeeting(
       const cross: number = Math.sqrt(Math.max(0, r * r - along * along));
       return V.addScaled(V.addScaled(posture.origin, toward, along), out, limb.hand === "right" ? cross : -cross);
     }
-    return { wrist, low, high, plant, d, fitted: posture.fitted };
+    return { wrist, low, high, plant, d, reachMiss, fitted: posture.fitted };
   }
-  const left = section(a, false);
-  const right = section(b, true);
-  if (!left || !right) return fail("The entered and flexed shoulders did not bracket a reachable elbow placement.");
-  const lift: number = Math.min(left.high, right.high);
-  if (!(left.d > 0 && right.d > 0 && Number.isFinite(lift) &&
-      lift >= Math.max(left.low, right.low, table.frame.position.y - meeting.over.y)))
-    return fail(`The wrist height intervals [${left.low}, ${left.high}] and [${right.low}, ${right.high}] m do not admit a common lift above the table.`);
+
+  function evaluatePair(shareA: number, shareB: number) {
+    const left = evaluateSection(a!, false, shareA);
+    const right = evaluateSection(b!, true, shareB);
+    const lowerBound: number = Math.max(left.low, right.low, tableFloor);
+    const upperBound: number = Math.min(left.high, right.high);
+    const liftGap: number = Math.max(0, lowerBound - upperBound);
+    const ok: boolean =
+      left.reachMiss === 0 &&
+      right.reachMiss === 0 &&
+      left.d > 0 &&
+      right.d > 0 &&
+      !AutoMovieGeometryMath.overflowsBinary64(upperBound) &&
+      upperBound >= lowerBound;
+    return { left, right, lift: upperBound, lowerBound, liftGap, ok };
+  }
+
+  // Fast path: accept zero lean immediately when the entered seated poses already
+  // admit a common elbow lift above the table (0 LM iterations, 0 Jacobians).
+  let coupled = evaluatePair(0, 0);
+  if (!coupled.ok) {
+    const hasFreedomA: boolean = a.travel > 0;
+    const hasFreedomB: boolean = b.travel > 0;
+    if (!hasFreedomA && !hasFreedomB) {
+      return fail(
+        `The wrist height intervals [${coupled.left.low}, ${coupled.left.high}] and [${coupled.right.low}, ${coupled.right.high}] m do not admit a common lift above the table.`,
+        {
+          termination: "infeasible",
+          witness: {
+            filmSecond: arrival,
+            task: "bracedMeetingCommonLift",
+            measured: coupled.liftGap + coupled.left.reachMiss + coupled.right.reachMiss,
+            bound: 0,
+            unit: "m",
+            signedSlack: -(coupled.liftGap + coupled.left.reachMiss + coupled.right.reachMiss),
+          },
+        },
+      );
+    }
+    const clampUnit = (v: number): number => Math.max(0, Math.min(1, v));
+    const project = (x: readonly number[]): number[] => [
+      hasFreedomA ? clampUnit(x[0]!) : 0,
+      hasFreedomB ? clampUnit(x[1]!) : 0,
+    ];
+    const leverA: number = a.travel * Q.DEG2RAD * a.lower;
+    const leverB: number = b.travel * Q.DEG2RAD * b.lower;
+    const solve = K.prepareDescendDigitTasks(2, project, Film.FILM_SITE);
+    const startSeeds: readonly (readonly [number, number])[] = [
+      [0, 0],
+      [hasFreedomA ? 0.5 : 0, hasFreedomB ? 0.5 : 0],
+      [hasFreedomA ? 1 : 0, hasFreedomB ? 1 : 0],
+    ];
+    let bestSolved: ReturnType<typeof evaluatePair> | undefined;
+    let bestCost: number = Infinity;
+    let lastResult: ReturnType<typeof solve> | undefined;
+    for (const seed of startSeeds) {
+      const res = solve({
+        start: seed,
+        read: (x) => {
+          const ev = evaluatePair(x[0]!, x[1]!);
+          return {
+            primary: [ev.left.reachMiss, ev.right.reachMiss, ev.liftGap],
+            secondary: [x[0]! * leverA, x[1]! * leverB],
+          };
+        },
+        tolerance: () => 0,
+        stopAtTolerance: false,
+        maxIterations: 50,
+        skipFinalJacobian: true,
+      });
+      lastResult = res;
+      const verified = evaluatePair(res.values[0]!, res.values[1]!);
+      if (verified.ok) {
+        const leanCost: number = res.values[0]! * leverA + res.values[1]! * leverB;
+        if (leanCost < bestCost) {
+          bestCost = leanCost;
+          bestSolved = verified;
+        }
+      }
+    }
+    if (!bestSolved) {
+      const finalEv = lastResult ? evaluatePair(lastResult.values[0]!, lastResult.values[1]!) : coupled;
+      const residual: number = Math.hypot(finalEv.left.reachMiss, finalEv.right.reachMiss, finalEv.liftGap);
+      const termination: AutoMovieSolverTermination =
+        lastResult?.termination === "maxIterations" ? "exhausted"
+          : lastResult?.termination === "singular" ? "singular"
+            : lastResult?.termination === "nonfinite" ? "nonfinite"
+              : "stalled";
+      return fail(
+        `The wrist height intervals [${finalEv.left.low}, ${finalEv.left.high}] and [${finalEv.right.low}, ${finalEv.right.high}] m do not admit a common lift above the table.`,
+        {
+          termination,
+          witness: {
+            filmSecond: arrival,
+            task: "bracedMeetingCommonLift",
+            measured: residual,
+            bound: 0,
+            unit: "m",
+            signedSlack: -residual,
+            iterations: lastResult?.metrics.iterations,
+            gainRatio: lastResult?.metrics.finalGainRatio ?? null,
+          },
+        },
+      );
+    }
+    coupled = bestSolved;
+  }
+  const { left, right, lift } = coupled;
   const from = left.plant(lift);
   const to = right.plant(lift);
   const axis: Vector = V.subtract(to, from);
-  if (!(V.length(axis) > 0)) return fail("The planted elbow centres leave no turn axis.");
+  if (V.length(axis) <= 0) return fail("The planted elbow centres leave no turn axis.");
   const direction = V.normalize(axis);
   const rotate = Q.prepareAxisAngle(direction);
   const low = keys.reduce((min, key) => Math.min(min, key.degrees), Infinity) * Q.DEG2RAD;

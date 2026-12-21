@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -272,7 +273,7 @@ export function preparePersonBearing(
         consider({ ...chosen, phased: true, bearerArmPower: 2 });
         // Test each independent freedom against both bodies. A change
         // that clears one pair can introduce a deeper collision elsewhere.
-        while (best.depth > limit && Number.isFinite(best.depth)) {
+        while (best.depth > limit && !AutoMovieGeometryMath.overflowsBinary64(best.depth)) {
           const prior = chosen;
           const depth = best.depth;
           const distance = (depth - limit + Film.FILM_REFINEMENT) / Math.sin(Math.PI * best.s);
