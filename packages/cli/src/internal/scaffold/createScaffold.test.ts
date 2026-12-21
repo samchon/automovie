@@ -136,4 +136,17 @@ describe("createScaffold", (): void => {
       },
     );
   });
+
+  test("normalizes lone carriage returns to LF", (): void => {
+    withPackage(
+      { "scaffold/production/notes.txt": "line1\rline2\r\nline3\r" },
+      (root: string): void => {
+        const files: Record<string, string> = createScaffold(
+          { kind: "production", name: "film" },
+          root,
+        );
+        assert.equal(files["notes.txt"], "line1\nline2\nline3\n");
+      },
+    );
+  });
 });

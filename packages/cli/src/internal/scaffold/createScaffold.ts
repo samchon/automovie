@@ -27,7 +27,7 @@ export function createScaffold(
     if (relative in files)
       throw new Error(`scaffold sources collide at "${relative}"`);
     files[relative] = content
-      .replaceAll("\r\n", "\n")
+      .replace(/\r\n?/gu, "\n")
       .replaceAll(/\{\{(?:name|skills)\}\}/gu, (token: string): string =>
         token === "{{name}}" ? name : skills,
       );
