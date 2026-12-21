@@ -89,7 +89,7 @@ test("diagnose preserves authored clocks and traces blocked joins to the origina
     if (!report.success) assert.fail(JSON.stringify(report.errors));
     assert.deepEqual(report.value.map((row) => [row.ordinal, row.status]), [
       [0, "admitted"], [1, "infeasible"], [2, "blocked"], [3, "blocked"], [4, "admitted"],
-      [5, "blocked"], [6, "unresolved"], [7, "infeasible"], [8, "admitted"],
+      [5, "blocked"], [6, "undecided"], [7, "infeasible"], [8, "admitted"],
     ]);
     for (const ordinal of [2, 3, 5]) {
       const row: IAutoMovieCompilerMotion.IOutcome["outcome"] = report.value[ordinal]!.outcome;
@@ -114,7 +114,7 @@ test("a forward join cannot turn its own implicit back edge into a fresh diagnos
     }, rest("back", 1), { ...rest("outside", 1), at: 4 });
     const report = compiler.motion.diagnose(invalid);
     if (!report.success) assert.fail(JSON.stringify(report.errors));
-    assert.deepEqual(report.value.map((row) => row.status), ["unresolved", "blocked", "admitted"]);
+    assert.deepEqual(report.value.map((row) => row.status), ["undecided", "blocked", "admitted"]);
     const cycle = report.value[0]!.outcome;
     assert.ok(!cycle.success && cycle.errors.length === 1 && cycle.errors[0]!.kind === "cycle");
     const back = report.value[1]!.outcome;

@@ -1,7 +1,9 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
+import type { AutoMovieSolverTermination } from "./AutoMovieSolverTermination";
 import type { IAutoMovieCompilerVerdict } from "./IAutoMovieCompilerVerdict";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
+import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
 
 /** A refusal or warning at the stage that owns the failed condition. */
 export interface IAutoMovieCompilerFinding<Kind extends string = string>
@@ -27,8 +29,11 @@ export interface IAutoMovieCompilerFinding<Kind extends string = string>
   /** Earliest dropped action when it prevented this action from running. */
   readonly firstDroppedAction?: string;
 
-  /** Solver stop, absent when no solver stopped. Exhaustion proves no infeasibility. */
-  readonly termination?: "infeasible" | "unbounded" | "stalled" | "exhausted";
+  /** Solver stop, absent when no solver stopped. Only `infeasible` proves no solution exists. */
+  readonly termination?: AutoMovieSolverTermination;
+
+  /** Measured residual, constraint slack and solver counts at the stop. */
+  readonly witness?: IAutoMovieSolverWitness;
 
   /** Evidence behind a geometric finding, absent for other conditions. */
   readonly verdict?: IAutoMovieCompilerVerdict;

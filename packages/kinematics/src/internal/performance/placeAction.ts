@@ -266,7 +266,8 @@ export function placeAction(
   if (!result.success) {
     const issue = result.errors[0]!;
     const refusal = motionFailure("motion.action", "parameter",
-      typeof issue.value === "number" ? issue.value : action.id, issue.expected, issue.reason, issue.segments);
+      typeof issue.value === "number" ? issue.value : action.id, issue.expected, issue.reason, issue.segments,
+      issue.feasible ? { termination: "infeasible" } : undefined);
     if (!issue.axis) return refusal;
     const finding = { ...refusal.errors[0]!, axis: issue.axis, fix: issue.fix, feasible: issue.feasible ?? undefined };
     return { ...refusal, errors: [finding] };

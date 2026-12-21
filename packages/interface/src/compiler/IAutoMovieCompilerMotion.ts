@@ -380,7 +380,7 @@ export interface IAutoMovieCompilerMotion extends IAutoMovieCompilerHarmonicRele
    * Return the root mean square distance from the arithmetic mean in the
    * input unit. Give every observation equal weight and divide by the full
    * count. A single observation or a constant series has zero dispersion.
-   * Refuse empty, mixed or nonfinite inputs and unrepresentable results.
+   * Refuse empty or mixed inputs and unrepresentable results.
    */
   dispersion(
     request: IAutoMovieCompilerMotion.IDispersion,
@@ -1136,7 +1136,7 @@ export declare namespace IAutoMovieCompilerMotion {
     /** Zero-based index in the authored performer's actions, absent on an already bound reader. */
     readonly ordinal?: number;
     /** Admission here concerns the action clock alone. Only a proof warrants infeasibility. */
-    readonly status: "admitted" | "unresolved" | "infeasible" | "blocked";
+    readonly status: "admitted" | "undecided" | "infeasible" | "blocked";
     /** Native findings preserve the action, occurrence, axis, value and feasible range. */
     readonly findings: readonly IAutoMovieCompilerMotion.IPlacedError[];
     /** A failed row has no played span. Dependent skips identify firstDroppedAction. */

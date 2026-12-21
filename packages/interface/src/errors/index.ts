@@ -1,4 +1,5 @@
 export type * from "./AutoMovieCanonicalJsonErrorCategory";
+export type * from "./AutoMovieSolverTermination";
 export type * from "./IAutoMovieActingRhythmError";
 export type * from "./IAutoMovieAirborneIntegrationContext";
 export type * from "./IAutoMovieArchetypeError";
@@ -58,5 +59,6 @@ export type * from "./IAutoMovieSemanticMaskDuplicateIdentityError";
 export type * from "./IAutoMovieSemanticMaskError";
 export type * from "./IAutoMovieSolidMeshPlanConstructionError";
 export type * from "./IAutoMovieSolidMeshPlanPartitionError";
+export type * from "./IAutoMovieSolverWitness";
 export type * from "./IAutoMovieTrajectoryIntegrationError";
 export type * from "./IAutoMovieVideoEncodingError";

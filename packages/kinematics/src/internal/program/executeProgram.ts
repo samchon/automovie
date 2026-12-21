@@ -62,9 +62,13 @@ export function executeProgram(
           : { type: "seconds", name, value: param.default };
       if (!value || param.type !== value.type) return undefined;
       if ((param.type === "scalar" || param.type === "seconds") &&
-          (value.type === "scalar" || value.type === "seconds") &&
-          !(Number.isFinite(value.value) && value.value >= (param.minimum ?? -Infinity) &&
-            value.value <= (param.maximum ?? Infinity))) {
+          (value.type === "scalar" || value.type === "seconds")) {
+        const min = param.minimum ?? -Infinity;
+        const max = param.maximum ?? Infinity;
+        if (value.value >= min && value.value <= max) {
+          values.set(name, value);
+          return value;
+        }
         // Only reached arguments are checked. A refused value cannot be
         // treated as an omitted override by a composition's own clock.
         const index = prefix.length ? -1 : bindings.findIndex((binding) => binding.name === name);

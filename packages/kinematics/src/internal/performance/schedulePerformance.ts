@@ -305,7 +305,7 @@ export function schedulePerformance(
     for (const pin of action.pins ?? []) {
       targets ??= new Map();
       const target = when(pin.at, call);
-      if (target === null || !Number.isFinite(target))
+      if (target === null)
         return refuse("reference", "The pin cue is unresolved.", "pins");
       if (targets.has(pin.name) && targets.get(pin.name) !== target)
         return refuse("timing", "One instant cannot satisfy conflicting pins.", "pins");
@@ -313,7 +313,7 @@ export function schedulePerformance(
     }
     const start: number | null = action.at === undefined ? targets?.get("start") ?? opening
       : starts.get(call) ?? when(action.at, call);
-    if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
+    if (start === null) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
     starts.set(call, start);
     if (parent?.action.interruptedBy && action.overlay === undefined && start !== opening)
@@ -357,26 +357,30 @@ export function schedulePerformance(
         if (instant === undefined) return refuse("reference", "The pin needs one named instant.", "pins");
         if (instant === target) continue;
         const aligned = target - (alignment.leads.get(name) ?? (instant - start));
-        if (aligned < opening || !Number.isFinite(aligned))
-          return refuse("timing", "The pinned approach would overlap its predecessor.", "pins");
-        pendingTracks.length = 0;
-        pendingEntities.length = 0;
-        pendingHumans.length = 0;
-        starts.set(call, aligned);
-        alignment.bind = true;
-        placed = attempt(aligned);
-        if (placed.success) measured = pinTimes(placed.value, targets);
-        break;
+        // Detect arithmetic overflow in the pin offset subtraction.
+        if (aligned >= opening && Math.abs(aligned) !== Infinity) {
+          pendingTracks.length = 0;
+          pendingEntities.length = 0;
+          pendingHumans.length = 0;
+          starts.set(call, aligned);
+          alignment.bind = true;
+          placed = attempt(aligned);
+          if (placed.success) measured = pinTimes(placed.value, targets);
+          break;
+        }
+        return refuse("timing", "The pinned approach would overlap its predecessor.", "pins");
       }
     }
     if (blocked?.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
     if (!placed.success) {
-      errors.push(...placed.errors.map((e) => ({
-        ...e, segments: [...path, ...e.segments],
-        performer, act: call.program.id, instance: instances.get(call)!, filmTime: starts.get(call),
-        ...(e.kind === "parameter" && typeof e.segments.at(-1) === "string" &&
-          !("axis" in e) && { axis: e.segments.at(-1) }),
-      })));
+      errors.push(...placed.errors.map((e): IScheduleFinding => {
+        const tail = e.segments.at(-1);
+        return {
+          ...e, segments: [...path, ...e.segments],
+          performer, act: call.program.id, instance: instances.get(call)!, filmTime: starts.get(call),
+          ...(e.kind === "parameter" && typeof tail === "string" && !("axis" in e) ? { axis: tail } : {}),
+        };
+      }));
       active.delete(call);
       done.set(call, []);
       return [];

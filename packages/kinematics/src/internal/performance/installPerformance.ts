@@ -249,11 +249,16 @@ export function installPerformance(
           const anchors: Motion.IPlacedError[] = [];
           const instances = new Map<number, number[]>();
           for (const error of result.errors) {
-            const [group, i, field, j, key] = error.segments;
+            const [group, rawActor, field, rawAction, key] = error.segments;
+            const i = Number(rawActor);
+            const j = Number(rawAction);
             if (error.kind !== "duplicate" || group !== "performers" || field !== "actions" ||
-                typeof i !== "number" || typeof j !== "number" || key !== "id" || error.segments.length !== 5)
+                !Number.isInteger(i) || !Number.isInteger(j) || key !== "id" || error.segments.length !== 5)
               continue;
-            const actor = source.performers[i]!;
+            const actor = source.performers[i];
+            if (!actor) continue;
+            const authored = actor.actions[j];
+            if (!authored) continue;
             let ordinals = instances.get(i);
             if (!ordinals) {
               const counts = new Map<string, number>();
@@ -265,7 +270,7 @@ export function installPerformance(
               instances.set(i, ordinals);
             }
             anchors.push({ ...error, domain: "motion", kind: "parameter", performer: actor.id,
-              act: actor.actions[j]!.program.id, instance: ordinals[j]!,
+              act: authored.program.id, instance: ordinals[j]!,
               axis: "anchor", feasible: null, fix: "Give each action a unique anchor.", source: error });
           }
           if (anchors.length) return { ...result, ...warned, errors: [...result.errors, ...anchors] };

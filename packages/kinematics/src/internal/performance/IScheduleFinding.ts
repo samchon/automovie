@@ -4,5 +4,6 @@ export interface IScheduleFinding extends IAutoMovieCompilerRegistry.IRelative<s
   readonly performer?: string;
   readonly act?: string;
   readonly instance?: number;
+  readonly axis?: string;
   readonly filmTime?: number;
 }
