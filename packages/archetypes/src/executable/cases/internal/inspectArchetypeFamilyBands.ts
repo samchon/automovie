@@ -93,7 +93,7 @@ function fixedByModel(
   if (drawErrors.length === 0) return false;
   return drawErrors.every((error) => {
     if (error.reason === "A selected option fixes this measurement.") return true;
-    if (error.segments?.at(-1) === "model") {
+    if (error.segments?.at(-2) === "fixed" && error.segments.at(-1) === dimension) {
       const clauses: string[] = error.reason
         .split(". ")
         .map((part) => part.trim())

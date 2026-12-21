@@ -177,7 +177,7 @@ export function chooseModelOptions(
         supplied = true;
       }
       if (limit && (spec || law || figure !== undefined)) return reject(`conflicting sources for ${key}`);
-      if (fixed !== undefined && (figure !== undefined || (law && !spec))) return reject(`derived ${key}`);
+      if (fixed !== undefined && (figure !== undefined || (law && !spec))) return reject(`derived ${key}`, key);
       if (limit) {
         if (fixed === undefined && limit.required) return reject(`missing ${key} from ${limit.source}`);
         if (fixed === undefined) continue;

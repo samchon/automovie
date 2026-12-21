@@ -162,6 +162,13 @@ test("attribute an impossible selection to a measurement only when it rules out 
   assert.ok(!same.success);
   assert.deepEqual(same.errors.map((error) => error.segments), [["fixed", "width"]]);
   assert.equal(same.errors[0]!.value, 4);
+  const catalogue = { figures: { width: 2 } };
+  const computed = { laws: { width: { operator: "+", left: 1, right: 2 } } } as const;
+  const nested = { choices: { fit: { options: { catalogue, computed } } } };
+  const derived = drawModel({ ...input, choices: { model: { options: { narrow, nested } } } });
+  assert.ok(!derived.success);
+  assert.deepEqual(derived.errors.map((error) => error.segments), [["fixed", "width"]]);
+  assert.equal(derived.errors[0]!.value, 4);
 });
 
 test("constraints on arithmetic results are checked after resolving their inputs", (): void => {
