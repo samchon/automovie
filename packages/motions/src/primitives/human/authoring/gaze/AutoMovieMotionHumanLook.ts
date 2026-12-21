@@ -27,7 +27,10 @@ export namespace AutoMovieMotionHumanLook {
   export function at<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanLook.IAt<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartLookAt<Instant> {
-    return { type: "lookAt", props };
+    return {
+      type: "lookAt",
+      props: props.quiet === undefined ? props : { arrival: "gazeOn", ...props },
+    };
   }
 
   /**

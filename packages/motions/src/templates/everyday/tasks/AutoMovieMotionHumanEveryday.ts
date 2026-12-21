@@ -330,15 +330,24 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   function gaze(name: string, { hold, ...props }: ILook): IPlay {
+    const waiting: IAutoMovieMotionHumanPhases.IPhase<string>[] = props.cue === undefined
+      ? []
+      : [{
+          name: "wait",
+          length: { type: "latency", sense: props.cue === "seen" ? "seen" : "heard" },
+          fixed: true,
+          event: false,
+        }];
     return action(name, {
       phases: [
+        ...waiting,
         { name: "turn", length: props.rise, fixed: true, event: false },
         { name: "dwell", length: hold, fixed: true, still: true },
         { name: "relax", length: props.fall, fixed: true },
       ],
       names: { dwell: "settled" },
     }, AutoMovieMotionHumanBase.entered(), [{
-      type: "lookAt", props: { ...props, start: "start", end: "end" },
+      type: "lookAt", props: { arrival: "gazeOn", ...props, start: "turn", end: "end" },
     }], { family: "look", decisive: "settled" });
   }
 
