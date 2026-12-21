@@ -27,8 +27,8 @@ const location: IAutoMovieCompilerLocation = {
 
 const GRASP: readonly playHumanOperand.IPhase[] = [
   { name: "reach", length: 0.6 },
-  { name: "hold", length: 1 },
-  { name: "open", length: 0.6 },
+  { name: "hold", length: 1, event: true },
+  { name: "open", length: 0.6, event: true },
 ];
 
 const TURN: readonly IAutoMovieMotionHumanPhases.IPhase<string>[] = [
@@ -108,7 +108,7 @@ describe("AutoMovieMotionHumanGrip", () => {
             type: "meet",
             a: { type: "region", region: site },
             b: { type: "region", region: side === "left" ? "handBackLeft" : "handBackRight" },
-            during: { type: "between", from: "grip", to: "release" },
+            during: { type: "between", from: "hold", to: "open" },
             flat: true,
           },
         ],
