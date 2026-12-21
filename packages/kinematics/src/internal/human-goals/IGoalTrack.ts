@@ -50,6 +50,10 @@ export interface IGoalTrack {
   readonly limb: AutoMovieHumanLimb;
   readonly start: number;
   readonly end: number;
+  /** Optional base performer reader enabling preparation-time curve solving (G6 M4/M6/R). */
+  base?(instant: Reader.IInstant): Reader.ISubject | undefined;
+  /** Optional decisive film seconds within [start, end] for preparation-time key solving. */
+  readonly decisive?: readonly number[];
   /** Check material constraints after all simultaneous limb fits. */
   checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
   at(

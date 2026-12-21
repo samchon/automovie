@@ -12,6 +12,7 @@ export interface IArmTrack {
   readonly pickup?: { opening: Reader.ISubject; closure: Reader.ISubject; fitted?: IAutoMoviePose };
   readonly carry?: { start: number; end: number; opening: IAutoMoviePose; closure: IAutoMoviePose };
   readonly freeArm?: IGoalTrack["freeArm"];
+  readonly base?: IGoalTrack["base"];
   readonly resolveFollow?: IGoalTrack["resolveFollow"];
   readonly follows?: AutoMovieHumanSide;
   readonly station?: string;

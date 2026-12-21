@@ -702,3 +702,42 @@ test("a carrier follows the walking hands and stays put at release", () => {
   assert.equal(prepare([push("R", -1)]).success, false);
   assert.equal(prepare([push("R", 10), push("R", 10)]).success, false);
 });
+
+test("IHolder.along allows two carriers on one bar site when separated by hand breadth and refuses overlap or out-of-span", () => {
+  const barRig = { ...rigs.get("a")!, human: true, measures: new Map([["handBreadth" as const, 0.09]]) };
+  const bodies = new Map([["a", barRig], ["b", barRig]]);
+  const barProps: IRetainedProps = {
+    declarations: [{ id: "bar", frame: frame(0, 1, 1), points: {} }],
+    sites: new Map([["bar", new Map([["rail", frame(0, 0, 0)]])]]),
+    participants: new Map([["bar", {
+      subject: "bar", frame: frame(0, 1, 1), points: {},
+      affordances: [{ id: "rail", kind: "handle", symmetry: "none", grip: "power", length: 1.0, extent: null,
+        frame: { translation: { x: 0, y: 0, z: 0 }, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } } }],
+    }]]),
+  };
+  function shareCarry(performer: string, aAlong: number, bAlong: number): IHumanAction {
+    const result = action("carryBar", 0, 8, [{ type: "custodyShare", props: {
+      prop: "bar", frame: { type: "world", transform: origin },
+      holders: [
+        { subject: "a", side: "left", site: "rail", along: aAlong, start: "start" },
+        { subject: "b", side: "right", site: "rail", along: bAlong, start: "start" },
+      ],
+      path: [{ time: "start", pose: frame(0, 1, 1) }, { time: "end", pose: frame(0, 2, 1) }],
+    } }]);
+    return { ...result, row: { ...result.row, performer } };
+  }
+  const ok = prepare([shareCarry("a", -0.3, 0.3), shareCarry("b", -0.3, 0.3)], barProps, bodies);
+  assert.ok(ok.success, ok.success ? "" : JSON.stringify(ok.errors));
+  assert.ok(vclose(hand(ok.value, "left", 4).position, { x: -0.3, y: 1.5, z: 1 }, 1e-12));
+  assert.ok(vclose(hand(ok.value, "right", 4).position, { x: 0.3, y: 1.5, z: 1 }, 1e-12));
+
+  // Overlapping hands (0.04 m < 0.09 m handBreadth) refuse with conflict.
+  const overlap = prepare([shareCarry("a", -0.02, 0.02), shareCarry("b", -0.02, 0.02)], barProps, bodies);
+  assert.equal(overlap.success, false);
+  assert.equal(overlap.errors[0]?.kind, "conflict");
+
+  // Offset outside declared bar length (0.6 > 0.5 m half-length) refuses with range.
+  const outOfSpan = prepare([shareCarry("a", -0.6, 0.3), shareCarry("b", -0.6, 0.3)], barProps, bodies);
+  assert.equal(outOfSpan.success, false);
+  assert.equal(outOfSpan.errors[0]?.kind, "range");
+});

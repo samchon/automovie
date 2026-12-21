@@ -330,6 +330,7 @@ export function prepareGrasp(
     arms.push({
       performer, action, side, start, end: returned,
       station: target.site, follows: lead.side,
+      base: (instant) => base(performer, instant),
       resolveFollow,
       freeArm: start < time && (back === undefined || end < returned) ? {
         arrival: time, release: end, fixed: false,
@@ -365,13 +366,108 @@ export function prepareGrasp(
     if (!from) return motionFailure("motion.custody", "reference", side,
       "a measured opening grip", "The supporting hand has no entry pose.");
     const lead = held.grips[0]!;
-    const offset = Rigid.prepareRelative(lead.local)(handle);
-    const support = { side, site: target.site, local: handle, start: time, end };
+    const candidates: Frame[] = site?.kind === "handle" && site.symmetry === "none"
+      ? handleWraps(side, handle, { includeRaw: true })
+      : site?.kind === "handle" && site.symmetry === "half"
+        ? [handle, { position: handle.position, rotation: Q.multiply(handle.rotation, { x: 1, y: 0, z: 0, w: 0 }) }]
+        : [handle];
+    let offset = Rigid.prepareRelative(lead.local)(candidates[0]!);
+    const support = { side, site: target.site, local: candidates[0]!, start: time, end };
+    const resolveFollow = (candidates.length > 1 || (site?.kind === "handle" && site.symmetry === "round")) &&
+      rig.skeleton && rig.human ? (
+      leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined,
+    ) => {
+      const fit = prepareLimbFit(rig, `${side}Arm`);
+      if (!fit) return;
+      const parent = Rigid.prepareParent(grip.frame);
+      const elbow = Index[`${side}LowerArm`];
+      const shoulderIndex = Index[`${side}UpperArm`];
+      const checkEnd = Math.min(row.interval.end, support.end, held.paths[0]?.start ?? row.interval.end);
+      const checkTimes: Reader.IInstant[] = [{ filmSecond: time }];
+      if (checkEnd > time) {
+        checkTimes.push({ filmSecond: (time + checkEnd) / 2 });
+        checkTimes.push({ filmSecond: checkEnd, side: "left" });
+      }
+      const samples = checkTimes.map((instant) => {
+        const actor = leadAt(instant);
+        const carrying = actor && gripFrame(rigs, actor, lead.side);
+        const middle = actor?.bones?.[elbow];
+        return actor && actor.bones && carrying && middle
+          ? { actor, bones: actor.bones, carrying, bend: Rigid.preparePoint(actor.root)(middle.worldPosition) }
+          : undefined;
+      }).filter((item): item is NonNullable<typeof item> => item !== undefined);
+      if (!samples.length) return;
+      let options = candidates;
+      const first = samples[0]!;
+      const worldHandle = Rigid.prepareCompose(first.carrying)(Rigid.prepareRelative(lead.local)(handle));
+      let baseDeg = 0;
+      if (site?.kind === "handle" && site.symmetry === "none") {
+        options = handleWraps(side, handle, { includeRaw: true, world: worldHandle, elbow: first.bend });
+      } else if (site?.kind === "handle" && site.symmetry === "round") {
+        const shoulder = first.bones[shoulderIndex];
+        const aim = shoulder ? Rigid.prepareRelative(worldHandle)({
+          position: Rigid.preparePoint(first.actor.root)(shoulder.worldPosition), rotation: first.actor.root.rotation,
+        }).position : { x: 0, y: 1, z: 0 };
+        baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
+        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+        options = [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90].map((deg) => ({
+          position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)),
+        }));
+      }
+      const candidateViolation = (candidate: Frame): number => {
+        const localOffset = Rigid.prepareRelative(lead.local)(candidate);
+        let worst = 0;
+        for (const sample of samples) {
+          const wrist = parent(Rigid.prepareCompose(sample.carrying)(localOffset));
+          const pose = sample.actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+          const res = fit(sample.actor.root, pose, sample.bones, {
+            point: wrist.position, rotation: wrist.rotation,
+            bend: sample.bend, reach: "exact", contact: grip.frame.position,
+          }, action);
+          worst = Math.max(worst, limbFitViolation(res));
+        }
+        return worst;
+      };
+      const accept = (chosen: Frame): void => {
+        support.local = chosen;
+        offset = Rigid.prepareRelative(lead.local)(chosen);
+      };
+      for (const candidate of options) {
+        if (candidateViolation(candidate) === 0) {
+          accept(candidate);
+          return;
+        }
+      }
+      if (site?.kind === "handle" && site.symmetry === "round") {
+        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+        const chosen = solveContactSpin(-180, 180, baseDeg, (deg) =>
+          candidateViolation({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) }));
+        if (chosen !== undefined) {
+          accept({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(chosen)) });
+          return;
+        }
+      }
+      if (site?.kind === "handle" && site.symmetry === "none") {
+        const baseWrap = handleWraps(side, { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() })[0]!.rotation;
+        const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+        const chosen = solveContactSpin(-180, 180, 0, (deg) =>
+          candidateViolation({
+            position: handle.position,
+            rotation: Q.multiply(handle.rotation, Q.multiply(spinY(deg), baseWrap)),
+          }));
+        if (chosen !== undefined) {
+          accept({ position: handle.position, rotation: Q.multiply(handle.rotation, Q.multiply(spinY(chosen), baseWrap)) });
+          return;
+        }
+      }
+    } : undefined;
     held.grips.push(support);
     const { share } = Sampling.prepareMinimumJerk();
     arms.push({
       performer, action, side, start, get end() { return Math.min(support.end, held.paths[0]?.start ?? Infinity); },
       station: target.site, follows: lead.side,
+      base: (instant) => base(performer, instant),
+      resolveFollow,
       at(instant, posed) {
         const carrying = gripFrame(rigs, posed, lead.side);
         if (!carrying) return null;

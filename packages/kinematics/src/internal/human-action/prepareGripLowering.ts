@@ -14,6 +14,8 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { armReachRadius } from "./armReachRadius";
+import { legSegmentLengths } from "./legSegmentLengths";
+import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { trunkBalance } from "./trunkBalance";
 
 /** Lower the shoulder on a planted base before a low take or reach, then rise on return. */
@@ -30,10 +32,10 @@ export function prepareGripLowering(
       !rig.human || !rig.skeleton || !rig.resolve) return;
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
   const at = (bone: Bone) => bones[Index[bone]]?.worldPosition;
-  const hip = at("leftUpperLeg"), shin = at("leftLowerLeg"), foot = at("leftFoot");
-  const spine = at("spine"), chest = at("chest");
-  if (!hip || !shin || !foot || !spine || !chest) return;
-  const thigh = hip.y - shin.y, calf = shin.y - foot.y;
+  const hip = at("leftUpperLeg"), spine = at("spine"), chest = at("chest");
+  const leg = legSegmentLengths(bones, "left");
+  if (!hip || !spine || !chest || !leg) return;
+  const { thigh, calf } = leg;
   function maximum(bone: Bone) {
     const item = rig.skeleton!.bones.find((b) => b.bone === bone);
     return (item?.constraint ?? Rom[bone])?.flexion?.max ?? NaN;
@@ -41,7 +43,7 @@ export function prepareGripLowering(
   const ankle = Math.min(maximum("leftFoot"), maximum("rightFoot")) * Q.DEG2RAD;
   const flex = Math.min(maximum("leftUpperLeg"), maximum("rightUpperLeg")) * Q.DEG2RAD;
   const bend = Math.min(90, maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
-  if (thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0) {
+  if (flex > bend && ankle > 0 && bend > 0) {
     // Measured leg segment lengths and joint ranges.
   } else return;
 
@@ -120,11 +122,11 @@ export function prepareGripLowering(
       const t = knee - s;
       const depth = thigh * (1 - Math.cos(t)) + calf * (1 - Math.cos(s));
       const hipDz = calf * Math.sin(s) - thigh * Math.sin(t);
-      const maxHipPitch = Math.max(0, flex - t) / 0.64;
-      const maxSpinePitch = spineMax > 0 ? spineMax / 0.36 : maxHipPitch;
+      const maxHipPitch = Math.max(0, flex - t) / lumbopelvicRhythm.pelvisShare;
+      const maxSpinePitch = spineMax > 0 ? spineMax / lumbopelvicRhythm.spinalShare : maxHipPitch;
       const clampedPitch = allowLean ? Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad)) : 0;
       let y = hip!.y - depth, z = hip!.z + hipDz;
-      for (const [i, factor] of [0.64, 0.92, 1].entries()) {
+      for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
         const cos = Math.cos(clampedPitch * factor), sin = Math.sin(clampedPitch * factor), link = links[i]!;
         y += link.y * cos - link.z * sin;
         z += link.y * sin + link.z * cos;
@@ -258,9 +260,9 @@ export function prepareGripLowering(
     const s = Math.min(ankle, Math.atan2(thigh * Math.sin(knee), calf + thigh * Math.cos(knee)));
     const t = knee - s;
     const depth = thigh * (1 - Math.cos(t)) + calf * (1 - Math.cos(s));
-    const pitch = (u * flex - t) / 0.64;
+    const pitch = (u * flex - t) / lumbopelvicRhythm.pelvisShare;
     let y = hip!.y - depth, z = hip!.z + calf * Math.sin(s) - thigh * Math.sin(t);
-    for (const [i, factor] of [0.64, 0.92, 1].entries()) {
+    for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
       const cos = Math.cos(pitch * factor), sin = Math.sin(pitch * factor), link = links[i]!;
       y += link.y * cos - link.z * sin;
       z += link.y * sin + link.z * cos;

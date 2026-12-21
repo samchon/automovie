@@ -1,0 +1,343 @@
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryPhysics as Physics,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieCompilerFinding,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { prepareGripGoals } from "../human-action/prepareGripGoals";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { gripFrame } from "../human-custody/gripFrame";
+import type { IArmTrack } from "../human-custody/IArmTrack";
+import type { IHold } from "../human-custody/IHold";
+import { prepareRigidPath } from "../human-custody/prepareRigidPath";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { motionFailure } from "../motion/motionFailure";
+import type { IWearTransfer } from "./IWearTransfer";
+import { prepareWearSeat } from "./prepareWearSeat";
+import { wearContactPart } from "./wearContactPart";
+import { wearFrame } from "./wearFrame";
+
+type OverHeadPart = Extract<IHumanAction.Part, { type: "reachOverHead" }>;
+
+function measurePropClearance(
+  context: IGoalContext,
+  prop: string,
+  wearSite: string,
+  landing: Frame,
+  crownPosition: Vector,
+  upAxis: Vector,
+): number {
+  const shapes = context.props.participants?.get(prop)?.shapes;
+  if (shapes?.length) {
+    let lowest = Infinity;
+    for (const shape of shapes) {
+      const span = Physics.preparePhysicalShapeSpan(shape)(landing, upAxis);
+      if (span[0] < lowest) lowest = span[0];
+    }
+    const crownProj = V.dot(crownPosition, upAxis);
+    const needed = crownProj - lowest + Film.FILM_SELF;
+    if (needed > Film.FILM_SELF) return needed;
+  }
+  const wearFrameLocal = context.props.sites.get(prop)?.get(wearSite);
+  const localSpan = wearFrameLocal ? V.length(wearFrameLocal.position) : 0;
+  return Math.max(localSpan, 0.08) + Film.FILM_SELF;
+}
+
+/**
+ * Prepare an overhead shell donning/doffing (`dressHelmet`) or two-hand
+ * neck-loop placement (`placeOverHead` / `medal-over-head`) with crown-clearing
+ * apex, seat alignment, custody transfer, and smooth arm withdrawal.
+ */
+export function prepareOverHead(
+  context: IGoalContext,
+  row: Reader.IAction,
+  part: OverHeadPart,
+  custody: readonly Reader.ICustody[],
+  held?: ReadonlyMap<string, IHold>,
+): IAutoMovieResult<IWearTransfer, IAutoMovieCompilerFinding, null> {
+  const { performer, action } = row;
+  const { rigs, props, base, terminal } = context;
+  const p = part.props;
+  const isNeckLoop = "type" in p && p.type === "neckLoop";
+  const prop = p.prop;
+  const wearSite = "type" in p ? "wear" : p.wear;
+  const direction = "type" in p ? "on" : (p.direction ?? "on");
+  const wearerId = p.partner ?? performer;
+
+  const declaration = context.declarations.get(prop);
+  if (!declaration || declaration.soft || declaration.tracks?.length ||
+      declaration.fixed || declaration.mounted || declaration.mate) {
+    return motionFailure("motion.dressing", "service", prop, "a rigid wearable prop",
+      "An overhead transfer requires a rigid wearable prop.", ["prop"]);
+  }
+
+  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const start = row.entry;
+  const lifted = times.get(p.times.lifted);
+  const placed = times.get(p.times.placed);
+  const release = times.get(p.times.release);
+  const end = row.interval.end;
+  if (
+    lifted === undefined || placed === undefined || release === undefined ||
+    !(row.interval.start <= start && start < lifted && lifted < placed &&
+      placed <= release && release <= end && end <= terminal)
+  ) {
+    return motionFailure("motion.dressing", "timing", prop,
+      "strictly ordered start, lifted, placed and release instants",
+      "The overhead dressing clock is incomplete, collapsed or outside the action.", ["times"]);
+  }
+
+  const matches = custody.filter((item) => item.prop === prop &&
+    item.interval.start <= start && item.interval.end > start);
+  const previous = matches[0];
+  if (!previous || matches.length !== 1 || previous.moving || previous.interval.end !== terminal ||
+      custody.some((item) => item !== previous && item.prop === prop && item.interval.end > start)) {
+    return motionFailure("motion.dressing", "conflict", prop, "one continuing rigid attachment",
+      "The overhead wearable lacks unique custody at entry.", ["prop"]);
+  }
+
+  if (direction !== "on") {
+    return motionFailure("motion.dressing", "service", prop,
+      "an overhead donning transfer",
+      "Overhead shell removal requires an explicit doffing target.", ["prop"]);
+  }
+
+  const owner = base(performer, { filmSecond: start });
+  if (!owner) {
+    return motionFailure("motion.dressing", "reference", performer, "a posed actor at entry",
+      "The dresser has no entry pose.", ["prop"]);
+  }
+
+  // Gather active grip(s) holding the prop at entry.
+  const carried = held?.get(prop);
+  const activeGrips: { readonly side: AutoMovieHumanSide; readonly site: string; readonly local: Frame }[] = [];
+  if (carried && carried.performer === performer && carried.grips.length > 0) {
+    for (const g of carried.grips) {
+      if (g.start <= start && g.end > start) {
+        activeGrips.push({ side: g.side, site: g.site, local: g.local });
+      }
+    }
+  } else if (previous.carrier === performer &&
+      (previous.site === "gripLeft" || previous.site === "gripRight")) {
+    const side: AutoMovieHumanSide = previous.site === "gripLeft" ? "left" : "right";
+    activeGrips.push({ side, site: wearSite, local: Rigid.inverse(previous.frame) });
+  }
+  if (!activeGrips.length) {
+    return motionFailure("motion.dressing", "reference", prop,
+      "one or two hands holding the wearable at entry",
+      "The overhead wearable is not held by the dresser at entry.", ["prop"]);
+  }
+
+  const primaryGrip = activeGrips[0]!;
+  const primaryHand = gripFrame(rigs, owner, primaryGrip.side);
+  if (!primaryHand) {
+    return motionFailure("motion.dressing", "reference", performer, "a measured grip socket at entry",
+      "The holding hand lacks a measured grip frame.", ["prop"]);
+  }
+  const carriedPath = carried?.paths.at(-1);
+  const entryPose: Frame = carriedPath && carriedPath.stop <= start
+    ? carriedPath.at(start, owner)
+    : Rigid.prepareCompose(primaryHand)(Rigid.inverse(primaryGrip.local));
+
+  // Resolve target seat (crown for shell, nape for neckLoop) and crown clearance frame.
+  const targetSite = isNeckLoop ? "nape" : "crown";
+  const bound = prepareWearSeat(
+    context,
+    performer,
+    previous,
+    { type: "wear", on: { type: "site", entity: wearerId, site: targetSite } },
+    wearSite,
+    placed,
+    release,
+  );
+  if (!bound.success) return bound;
+  const seat = bound.value;
+
+  const ownerAtLifted = base(performer, { filmSecond: lifted });
+  if (!ownerAtLifted) {
+    return motionFailure("motion.dressing", "reference", performer, "a posed actor at the lifted apex",
+      "The dresser has no pose at the lifted instant.", ["times", "lifted"]);
+  }
+  const crownAtLifted = wearFrame(
+    context,
+    ownerAtLifted,
+    { filmSecond: lifted },
+    { type: "site", entity: wearerId, site: "crown" },
+    previous,
+  );
+  if (!crownAtLifted.success) return crownAtLifted;
+
+  const upAxis = V.normalize(Q.rotateVector(crownAtLifted.value.rotation, { x: 0, y: 1, z: 0 }));
+  const clearance = measurePropClearance(
+    context,
+    prop,
+    wearSite,
+    seat.landing,
+    crownAtLifted.value.position,
+    upAxis,
+  );
+  const wearLocal = props.sites.get(prop)?.get(wearSite);
+  const liftedGoal: Frame = {
+    position: V.addScaled(crownAtLifted.value.position, upAxis, clearance),
+    rotation: wearLocal
+      ? Rigid.prepareCompose(seat.landing)(wearLocal).rotation
+      : seat.landing.rotation,
+  };
+  const liftedPose: Frame = wearLocal ? Rigid.prepareParent(wearLocal)(liftedGoal) : liftedGoal;
+
+  const move = prepareRigidPath([
+    { time: start, pose: entryPose },
+    { time: lifted, pose: liftedPose },
+    { time: placed, pose: seat.landing },
+  ]);
+  if (!move) {
+    return motionFailure("motion.dressing", "timing", prop,
+      "strictly ordered overhead key poses",
+      "Could not construct the overhead lifting and seating trajectory.", ["times"]);
+  }
+
+  const wearerRig = rigs.get(seat.carrier);
+  const bearingPart = wearerRig ? wearContactPart(wearerRig, seat.bone) : undefined;
+  if (!bearingPart) {
+    return motionFailure("motion.dressing", "conflict", seat.bone,
+      "an independent wearer contact part",
+      "The overhead wear bone has no bearing contact part.", ["prop"]);
+  }
+
+  const exitActor = timeEqual(placed, release)
+    ? base(performer, { filmSecond: placed })
+    : base(performer, { filmSecond: release, side: "left" });
+  const finalPose = timeEqual(placed, release)
+    ? seat.landing
+    : exitActor && seat.at({ filmSecond: release, side: "left" }, exitActor);
+  if (!finalPose) {
+    return motionFailure("motion.dressing", "reference", seat.carrier,
+      "a posed wearer at release",
+      "The seated wearable frame cannot be read at release.", ["times", "release"]);
+  }
+
+  // For a neckLoop entering in one hand, let the free opposite hand assist on
+  // the opposite handle (`holdLeft`/`holdRight`) if declared on the prop.
+  const assistingGrips: { readonly side: AutoMovieHumanSide; readonly site: string; readonly local: Frame }[] = [];
+  if (isNeckLoop && activeGrips.length === 1) {
+    const otherSide: AutoMovieHumanSide = primaryGrip.side === "right" ? "left" : "right";
+    const otherHandleName = otherSide === "left" ? "holdLeft" : "holdRight";
+    const otherLocal = props.sites.get(prop)?.get(otherHandleName);
+    const otherSocket = otherSide === "left" ? "gripLeft" : "gripRight";
+    const otherBusy = custody.some((item) => item.carrier === performer && item.site === otherSocket &&
+      item.interval.start < end && item.interval.end > start);
+    if (otherLocal && !otherBusy && gripFrame(rigs, owner, otherSide)) {
+      assistingGrips.push({ side: otherSide, site: otherHandleName, local: otherLocal });
+    }
+  }
+
+  const tracks: IArmTrack[] = [];
+  const allGrips = [...activeGrips, ...assistingGrips];
+  const propAt = (instant: Reader.IInstant, actor: Reader.ISubject): Frame | null => {
+    const pose = instant.filmSecond < placed ? move(instant.filmSecond) : seat.at(instant, actor);
+    return pose ?? null;
+  };
+
+  for (const g of allGrips) {
+    const isAssist = assistingGrips.includes(g);
+    const entryHand = gripFrame(rigs, owner, g.side);
+    const liftedGrip = Rigid.prepareCompose(liftedPose)(g.local);
+    const assistApproach = isAssist && entryHand
+      ? prepareRigidPath([{ time: start, pose: entryHand }, { time: lifted, pose: liftedGrip }])
+      : undefined;
+
+    tracks.push({
+      performer,
+      action,
+      side: g.side,
+      start,
+      end: release,
+      at(instant, actor) {
+        if (assistApproach && instant.filmSecond < lifted) {
+          return assistApproach(instant.filmSecond);
+        }
+        const propPose = propAt(instant, actor);
+        return propPose ? Rigid.prepareCompose(propPose)(g.local) : null;
+      },
+    });
+
+    if (end > release) {
+      const from = Rigid.prepareCompose(finalPose)(g.local);
+      const returnActor = base(performer, { filmSecond: end, side: "left" });
+      const restHand = returnActor ? gripFrame(rigs, returnActor, g.side) : undefined;
+      if (restHand) {
+        const withdraw = prepareRigidPath([{ time: release, pose: from }, { time: end, pose: restHand }]);
+        if (withdraw) {
+          tracks.push({
+            performer,
+            action,
+            side: g.side,
+            start: release,
+            end,
+            at: (instant) => withdraw(instant.filmSecond),
+          });
+        }
+      }
+    }
+  }
+
+  const goals = prepareGripGoals(tracks, rigs);
+  if (!goals.success) return goals;
+  const arms: IGoalTrack[] = goals.value.map((goal): IGoalTrack => goal.start !== start ? goal : {
+    ...goal,
+    held: prop,
+    at(instant, actor) {
+      const result = goal.at(instant, actor);
+      return result.success && !result.value
+        ? motionFailure("motion.dressing", "reference", seat.carrier,
+          "a posed wearer throughout the overhead placement",
+          "The overhead attachment lost its carrier.")
+        : result;
+    },
+  });
+
+  const region = isNeckLoop ? "nape" as const : "crown" as const;
+  return {
+    success: true,
+    value: {
+      previous,
+      arms,
+      worn: {
+        prop,
+        carrier: seat.carrier,
+        site: seat.bone,
+        bone: seat.bone,
+        moving: false,
+        frame: seat.frame,
+        interval: { start: release, end: terminal },
+      },
+      bearing: {
+        performer: seat.carrier,
+        action,
+        counterpart: prop,
+        part: bearingPart,
+        region,
+        start: placed,
+        end: terminal,
+        kind: "bear",
+        load: 0,
+        support: { kind: "prop", subject: prop, point: wearSite },
+      },
+    },
+  };
+}
+
+function timeEqual(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-12;
+}

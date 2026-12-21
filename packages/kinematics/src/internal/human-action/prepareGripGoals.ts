@@ -34,6 +34,7 @@ export function prepareGripGoals(
     const goal: IGoalTrack = {
       pickup: track.pickup && rig ? preparePickup(track, rig, grip.frame, bind) : undefined,
       freeArm: track.freeArm,
+      base: track.base,
       resolveFollow: track.resolveFollow,
       follows: track.follows && `${track.follows}Arm`,
       performer, action, start, end, transport: track.transport, limb: side === "left" ? "leftArm" : "rightArm",

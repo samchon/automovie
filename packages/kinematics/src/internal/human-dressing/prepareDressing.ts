@@ -25,6 +25,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { rigSite } from "../performance/retainedRigs";
 import type { IDressingPlan } from "./IDressingPlan";
+import { prepareOverHead } from "./prepareOverHead";
 import { prepareWearTransfer } from "./prepareWearTransfer";
 
 function opposed(frame: Frame) {
@@ -208,9 +209,23 @@ export function prepareDressing(
         "a resolved opening trajectory and clearance throughout passage",
         "The garment rim and limb passage have no material clearance certificate.", [...path, "opening"]).errors);
     } else if (part.type === "reachOverHead") {
-      errors.push(...motionFailure("motion.dressing", "service", part.props.prop,
-        "measured grip frames and a clear course around the head",
-        "The opening and swept head clearance cannot be established from rigid sites.", [...path, "prop"]).errors);
+      const result = prepareOverHead(context, row, part, custody, held);
+      if (!result.success) {
+        for (const error of result.errors) errors.push({ ...error, segments: [...path, ...error.segments] });
+        continue;
+      }
+      const { previous, pickup, worn, grip, bearing } = result.value;
+      const end: number = pickup?.interval.start ?? worn.interval.start;
+      custody[custody.indexOf(previous)] = { ...previous, interval: { start: previous.interval.start, end } };
+      const prior = bearings.get(previous);
+      if (prior !== undefined) contacts[prior] = { ...contacts[prior]!, end };
+      if (pickup) custody.push(pickup);
+      if (grip) contacts.push(grip);
+      custody.push(worn);
+      bearings.set(worn, contacts.length);
+      contacts.push(bearing);
+      arms.push(...result.value.arms);
+      consumed.add(part);
     } else if (part.type === "custodyPlace" || part.type === "gripOn") {
       const target = part.type === "custodyPlace" ? part.props.target : part.props.place?.target;
       if (target?.type !== "wear") continue;
