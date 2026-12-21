@@ -776,14 +776,17 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The crawl on a clock that reaches `settled`.
    */
   export function prepareCrabWalk(
-    props: IAutoMovieMotionHumanCrabWalk.IParams,
+    props: IAutoMovieMotionHumanCrabWalk.IParams & {
+      lower: number; cycle: number; count: number; lift: number;
+    },
   ): IAutoMovieMotionHumanTimedOperation<
     "settling" | "settled",
     IAutoMovieMotionHumanPartCrawl<"start" | "settled" | "end">
   > {
+    const { lower, cycle, ...gait } = props;
     const operation: IAutoMovieMotionHumanPartCrawl<"start" | "settled" | "end"> =
       crawl({
-        ...props,
+        ...gait,
         chest: "up",
         start: "start",
         settled: "settled",
@@ -794,12 +797,12 @@ export namespace AutoMovieMotionHumanBase {
         phases: [
           {
             name: "settling",
-            length: { type: "operation", operation, end: "settled" },
+            length: lower,
             event: false,
           },
           {
             name: "settled",
-            length: { type: "operation", operation, start: "settled" },
+            length: cycle * gait.count,
           },
         ],
       },

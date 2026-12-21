@@ -47,20 +47,16 @@ export namespace AutoMovieMotionHumanFloor {
 
   /** Count whole cycles. The compiler times entry and travel on the same crawl. */
   export function crawl(props: ICrawl & { kind: IAutoMovieMotionHumanCrawl.Kind }): IPlay {
-    const { kind, count, manner } = props;
+    const { kind, count, manner, stride, lift, lower, cycle, rise } = props;
     const operation = AutoMovieMotionHumanBase.crawl({
-      chest: "down", kind, count, start: "start", settled: "down", end: "end",
+      chest: "down", kind, count, stride, lift, start: "start", settled: "down",
+      end: kind === "inchworm" ? "rising" : "end",
     });
     return play("crawl", operation, {
       phases: [
-        {
-          name: "lower", event: false,
-          length: { type: "operation", operation: { type: "input", name: "body" }, end: "down" },
-        },
-        {
-          name: "down",
-          length: { type: "operation", operation: { type: "input", name: "body" }, start: "down" },
-        },
+        { name: "lower", event: false, length: lower },
+        { name: "down", length: cycle * count },
+        ...(kind === "inchworm" && rise !== undefined ? [{ name: "rising", length: rise }] : []),
       ],
       ...(manner === undefined ? {} : { manner }),
     }, props.balance);
@@ -69,6 +65,13 @@ export namespace AutoMovieMotionHumanFloor {
   /** Cycle count and optional performance manner. */
   export interface ICrawl {
     count: number;
+    /** Metres per complete cycle and metres above the floor at mid-swing. */
+    stride: number;
+    lift: number;
+    /** Entry, full cycle and optional return to standing, in seconds. */
+    lower: number;
+    cycle: number;
+    rise?: number;
     balance?: IAutoMovieMotionHumanBalance.IKeep;
     manner?: IAutoMovieMotionManner;
   }
@@ -79,12 +82,13 @@ export namespace AutoMovieMotionHumanFloor {
   }
 
   /** Walk the hands out, draw the feet in and stand. */
-  export function inchworm(props: ICrawl): IPlay {
+  export function inchworm(props: ICrawl & { rise: number }): IPlay {
     return crawl({ ...props, kind: "inchworm" });
   }
 
   /** Move chest up on the hands and feet. */
-  export function crabWalk(props: IAutoMovieMotionHumanCrabWalk.IParams): IPlay {
+  export function crabWalk(props: IAutoMovieMotionHumanCrabWalk.IParams &
+    Pick<ICrawl, "lower" | "cycle" | "lift" | "count">): IPlay {
     const { operation, clock } = AutoMovieMotionHumanBase.prepareCrabWalk(props);
     return play("crabWalk", operation, { ...clock, names: { end: "arrived" } });
   }

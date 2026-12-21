@@ -19,6 +19,8 @@ import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
+import { crawlInstants } from "../human-floor/crawlInstants";
+import { crawlExit } from "../human-floor/crawlExit";
 import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
@@ -88,6 +90,7 @@ export function placeAction(
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
     return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
+      part.type === "crawl" || part.type === "crawlDown" ||
       part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
@@ -121,6 +124,7 @@ export function placeAction(
     const { row, step, travel, travelOffset = 0 } = priorRoot;
     if (priorRoot.tumble) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
       ? priorRoot.tumble.exit : undefined;
+    if (priorRoot.parts[0]?.type === "crawl" || priorRoot.parts[0]?.type === "crawlDown") return crawlExit(priorRoot);
     if (priorRoot.standingEntry && row.exitBase === "standing") return standingExit(priorRoot, call);
     if (priorRoot.barEntry && row.exitBase === "hanging") {
       const entry = call.bar?.();
@@ -199,17 +203,25 @@ export function placeAction(
         }
         const restore = prepared.value.parts.some((p) => p.type === "standUp" || p.type === "lieOn" ||
           (p.type === "support" && p.props.stances && p.props.ends === "standing"));
+        const crawl = prepared.value.parts.find((p) => p.type === "crawl");
         const standingEntry = restore
           ? (localRoot ?? lastMatching((item) => item.row.performer === performer &&
               item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry
-          : prepared.value.parts.some((p) => p.type === "lieDown" ||
+          : prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
               (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined;
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
         const { intercept } = prepared.value;
-        append(occurrence, intercept?.clock.secured ?? cursor + part.end, phases.instants,
-          part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive, intercept);
+        const marks = crawl?.type === "crawl" ? crawlInstants(crawl.props, phases.instants) : [];
+        if (!marks) {
+          errors.push(...motionFailure("motion.crawl", "timing", action.id, "whole cycles on a settled interval",
+            "Supply a positive integer count and ordered entry, travel and exit times.").errors);
+          return null;
+        }
+        append(occurrence, intercept?.clock.secured ?? cursor + part.end,
+          marks.length ? [...phases.instants, ...marks].sort((a, b) => a.filmSecond - b.filmSecond) : phases.instants,
+          part.events.map((event) => ({ name: event.name, filmSecond: event.time })).concat(marks), part.decisive, intercept);
         const item: IPlacedHuman = {
           tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
@@ -315,6 +327,18 @@ export function placeAction(
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "crawlDown" || primary?.type === "crawl") {
+      if (row.overlay !== null || (base !== "standing" && base !== "kneeling" && base !== "crouched"))
+        return motionFailure("motion.crawl", "base", row.action, "a standing, kneeling or crouched entry",
+          "A crawl must carry the body on its own track.");
+      const down = primary.type === "crawlDown" ? primary.props.end : primary.props.settled;
+      if (internal.instants.some((a) => a.name === down && a.filmSecond <= row.interval.end)) {
+        exit = primary.type === "crawlDown" || (primary.props.chest !== "up" &&
+          (primary.props.kind ?? "knees") === "knees") ? "kneeling" : "crouched";
+        if (primary.type === "crawl" && primary.props.chest !== "up" && primary.props.kind === "inchworm" &&
+            internal.instants.some((a) => a.name === "end" && a.filmSecond <= row.interval.end)) exit = "standing";
+      }
+    }
     if (primary?.type === "standUp") {
       const standing = internal.instants.find((item) => item.name === primary.props.times.standing);
       if (base !== "seated" || !standing || row.overlay !== null)

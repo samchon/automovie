@@ -18,6 +18,12 @@ export interface IAutoMovieMotionHumanPartCrawl<
 export namespace IAutoMovieMotionHumanPartCrawl {
   /** What both facings share. */
   export interface IWindow<Instant extends string = string> {
+    /** Number of complete gait cycles. */
+    count: number;
+
+    /** Vertical clearance at each swing apex in metres. */
+    lift: number;
+
     /** The body leaves its entry. */
     start: Instant;
 
@@ -32,7 +38,10 @@ export namespace IAutoMovieMotionHumanPartCrawl {
   export interface IFaceDown<Instant extends string = string>
     extends
       IWindow<Instant>,
-      Pick<IAutoMovieMotionHumanCrawl.IParams, "kind" | "count"> {
+      Pick<IAutoMovieMotionHumanCrawl.IParams, "kind"> {
+    /** Forward travel per full cycle in metres. */
+    stride: number;
+
     /** The chest faces the ground. */
     chest?: "down";
   }

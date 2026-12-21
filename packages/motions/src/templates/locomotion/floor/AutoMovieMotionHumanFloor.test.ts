@@ -69,7 +69,7 @@ const transfer = { stage: 1.2, hold: 1 };
 test("fixed palm and knee transfer times lead into three diagonal crawl cycles", () => {
   const reader = perform([
     AutoMovieMotionHumanFloor.crawlDown({ toPalms: 2, settle: 1, hold: 0.5 }),
-    AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3 }),
+    AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
   ]);
   const [lower, crawl] = reader.actions;
   assert.ok(lower && crawl);
@@ -84,13 +84,13 @@ test("fixed palm and knee transfer times lead into three diagonal crawl cycles",
 
 test("the three forms of travel on hands and feet reach their travel phase", () => {
   for (const play of [
-    AutoMovieMotionHumanFloor.bearCrawl({ count: 2 }),
-    AutoMovieMotionHumanFloor.inchworm({ count: 2 }),
+    AutoMovieMotionHumanFloor.bearCrawl({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
+    AutoMovieMotionHumanFloor.inchworm({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
   ]) {
     const action = perform([play]).actions[0]!;
     assert.ok(cue(action, "down") < action.interval.end);
   }
-  const crab = perform([AutoMovieMotionHumanFloor.crabWalk({ to: { x: 0, y: 0, z: -0.35 } })]);
+  const crab = perform([AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: { x: 0, y: 0, z: -0.35 } })]);
   const action = crab.actions[0]!;
   assert.ok(cue(action, "settled") < cue(action, "arrived"));
 });

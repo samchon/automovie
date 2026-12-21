@@ -15,6 +15,7 @@ import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareLieOn } from "../human-floor/prepareLieOn";
+import { prepareCrawl } from "../human-floor/prepareCrawl";
 import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
 import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
 import { prepareFollow } from "../human-follow/prepareFollow";
@@ -177,7 +178,8 @@ export function prepareHumanTracks(
       if (air && flying) continue;
       const foot = part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
-      const ground = part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "answerForce" || reaction;
+      const ground = part.type === "crawlDown" || part.type === "crawl" ||
+        part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "answerForce" || reaction;
       if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || air) &&
           rig?.skeleton && rig.resolve) {
@@ -197,6 +199,7 @@ export function prepareHumanTracks(
             ? prepareLongRoll(action, part, rig, placement, entered)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
+          : part.type === "crawl" || part.type === "crawlDown" ? prepareCrawl(action, part, rig, placement, entered, times)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
           : reaction ? prepareContactLean(action, part, actions, rig, placement, entered, sources)

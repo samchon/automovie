@@ -390,6 +390,7 @@ export function prepareSubject(
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
   const floor = ownActions.some((action) => action.parts.some((part) =>
+    part.type === "crawlDown" || part.type === "crawl" && part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees" ||
     part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn"));
   if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {
     if (physical) {

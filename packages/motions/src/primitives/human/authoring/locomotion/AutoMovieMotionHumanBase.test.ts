@@ -292,7 +292,8 @@ describe("AutoMovieMotionHumanBase", () => {
     assert.equal(logRoll.operation.type, "tumble");
     admit(logRoll.operation, logRoll.clock.phases);
 
-    const crab = Base.prepareCrabWalk({ to: { x: 0, y: 0, z: 1 }, lead: "feet", backbend: false, height: 0.22 });
+    const crab = Base.prepareCrabWalk({ to: { x: 0, y: 0, z: 1 }, lead: "feet", backbend: false,
+      height: 0.22, count: 3, lift: 0.04, lower: 1, cycle: 1.2 });
     assert.equal(crab.operation.type, "crawl");
     admit(crab.operation, crab.clock.phases);
 

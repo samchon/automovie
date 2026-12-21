@@ -106,7 +106,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crawl",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 11 },
-          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3 }),
+          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
       promises: [
@@ -137,7 +137,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "bearCrawl",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 136, column: 11 },
-          ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2 }),
+          ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
       promises: [{ type: "end", base: "crouched" }],
@@ -150,7 +150,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "inchworm",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 149, column: 11 },
-          ...AutoMovieMotionHumanFloor.inchworm({ count: 2 }),
+          ...AutoMovieMotionHumanFloor.inchworm({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
         });
       },
       promises: [{ type: "end", base: "standing" }],
@@ -271,7 +271,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crabWalk",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 270, column: 11 },
-          ...AutoMovieMotionHumanFloor.crabWalk({ to: CRAB }),
+          ...AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: CRAB }),
         });
       },
       promises: [{ type: "order", instants: ["settled", "arrived"] }],

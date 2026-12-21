@@ -20,6 +20,14 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (ref) visit(ref);
   }
   for (const part of action.parts) {
+    if (part.type === "crawlDown" || part.type === "crawl") {
+      for (const side of ["Left", "Right"]) {
+        names.add("palm" + side);
+        if (part.type === "crawlDown" || (part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees"))
+          names.add("knee" + side);
+        else for (const site of ["heel", "ball", "sole", "toe"]) names.add(site + side);
+      }
+    }
     if (part.type === "bearPerson") {
       const { role, key, secondKey } = part.props;
       for (const contact of [key, secondKey]) {
@@ -50,6 +58,7 @@ export function supportSites(action: IHumanAction): readonly string[] {
     } else if (part.type === "footwork") {
       for (const step of part.props.steps) {
         names.add((step.point ?? "ball") + (step.side === "left" ? "Left" : "Right"));
+        if (step.forefoot) names.add(step.side === "left" ? "toeLeft" : "toeRight");
         visit(step.target);
       }
     } else if (part.type === "support") {
