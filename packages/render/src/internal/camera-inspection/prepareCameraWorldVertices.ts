@@ -40,14 +40,31 @@ export function prepareCameraWorldVertices(
       : (vertex: number, target: Vector3): void => {
           skin.read(vertex, target).applyMatrix4(mesh.matrixWorld);
         };
-  const placed: Map<number, Vector3> = shared?.() ?? new Map();
+  if (shared !== undefined) {
+    const placed: Map<number, Vector3> = shared();
+    return (vertex: number, target: Vector3): void => {
+      let point: Vector3 | undefined = placed.get(vertex);
+      if (point === undefined) {
+        point = new Vector3();
+        place(vertex, point);
+        placed.set(vertex, point);
+      }
+      target.copy(point);
+    };
+  }
+  const vertexCount: number = mesh.geometry.attributes.position!.count;
+  const coords: Float64Array = new Float64Array(vertexCount * 3);
+  const seen: Uint8Array = new Uint8Array(vertexCount);
   return (vertex: number, target: Vector3): void => {
-    let point: Vector3 | undefined = placed.get(vertex);
-    if (point === undefined) {
-      point = new Vector3();
-      place(vertex, point);
-      placed.set(vertex, point);
+    const o: number = vertex * 3;
+    if (seen[vertex] === 0) {
+      place(vertex, target);
+      coords[o] = target.x;
+      coords[o + 1] = target.y;
+      coords[o + 2] = target.z;
+      seen[vertex] = 1;
+      return;
     }
-    target.copy(point);
+    target.set(coords[o]!, coords[o + 1]!, coords[o + 2]!);
   };
 }

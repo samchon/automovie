@@ -146,6 +146,11 @@ export function snapshotInspectionSurfaces(
       success: false,
       reason: `Reading the posed surfaces needs more than ${query.triangleBudget} triangles.`,
     };
+  if (
+    props.skipIfAll !== undefined &&
+    chosen.every((entry): boolean => props.skipIfAll!.has(entry.object))
+  )
+    return { success: true, value: { surfaces: [], skipped, triangles } };
 
   // 2. Read each chosen mesh's posed world triangles and index them.
   const surfaces: IInspectionSurface[] = [];

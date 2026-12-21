@@ -27,6 +27,12 @@ export interface ISnapshotInspectionSurfacesProps {
    */
   opaqueOnly: boolean;
 
+  /**
+   * When every budget-admitted mesh belongs to this set, return their triangle
+   * count and skipped paths without materializing posed surfaces or ray trees.
+   */
+  skipIfAll?: ReadonlySet<THREE.Object3D>;
+
   /** Budgeted snapshots never stream triangles outside the admitted count. */
   query:
     | { type: "budget"; triangleBudget: number }

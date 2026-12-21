@@ -140,20 +140,39 @@ export function measureCameraNearClip(
       const opaque: boolean =
         isAutoMovieSkinnedMesh(mesh) ||
         supportsStockDisplayedSurface(range.material);
+      if (!opaque && deepest?.opaque === true) continue;
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
-        for (let k: number = 0; k < 3; ++k) {
-          const vertex: number = index === null ? i + k : index.getX(i + k);
-          readVertex ??= prepareCameraWorldVertices(
-            mesh,
-            index,
-            shareVertices,
-          );
-          readVertex(vertex, corners[k]!);
+        readVertex ??= prepareCameraWorldVertices(
+          mesh,
+          index,
+          shareVertices,
+        );
+        const c0: Vector3 = corners[0]!;
+        const c1: Vector3 = corners[1]!;
+        const c2: Vector3 = corners[2]!;
+        if (index === null) {
+          readVertex(i, c0);
+          readVertex(i + 1, c1);
+          readVertex(i + 2, c2);
+        } else {
+          readVertex(index.getX(i), c0);
+          readVertex(index.getX(i + 1), c1);
+          readVertex(index.getX(i + 2), c2);
         }
+        // Affine plane distance cannot dip below 0 inside a triangle whose
+        // three corners all lie on or behind the near plane.
+        if (
+          near.distanceToPoint(c0) >= 0 &&
+          near.distanceToPoint(c1) >= 0 &&
+          near.distanceToPoint(c2) >= 0
+        )
+          continue;
         let count: number = 3;
         let src: Vector3[] = polygon;
         let dst: Vector3[] = scratch;
-        for (let k: number = 0; k < 3; ++k) src[k]!.copy(corners[k]!);
+        src[0]!.copy(c0);
+        src[1]!.copy(c1);
+        src[2]!.copy(c2);
         for (let s: number = 0; s < sides.length; ++s) {
           count = clipInspectionPolygon(src, count, sides[s]!, dst);
           if (count === 0) break;

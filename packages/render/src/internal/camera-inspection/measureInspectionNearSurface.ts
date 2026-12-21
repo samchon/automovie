@@ -42,32 +42,6 @@ export function measureInspectionNearSurface(
   const view: THREE.Matrix4 = camera.matrixWorldInverse;
   scene.updateMatrixWorld();
   camera.updateMatrixWorld();
-  const snapshot: InspectionSurfacesResult =
-    snapshotInspectionSurfaces({
-      scene,
-      camera,
-      // The camera looks down its local -z, so depth is the negated view z. A
-      // box wholly behind the eye shows nothing, however near.
-      admit: (box: THREE.Box3): boolean => {
-        let nearest: number = Infinity;
-        let farthest: number = -Infinity;
-        for (const x of [box.min.x, box.max.x])
-          for (const y of [box.min.y, box.max.y])
-            for (const z of [box.min.z, box.max.z]) {
-              const depth: number = -corner.set(x, y, z).applyMatrix4(view).z;
-              nearest = Math.min(nearest, depth);
-              farthest = Math.max(farthest, depth);
-            }
-        return nearest < distance && farthest > 0;
-      },
-      opaqueOnly: true,
-      query: { type: "budget", triangleBudget },
-    });
-  if (!snapshot.success)
-    return refuseCameraMeasurement(
-      "near-surface", "over-budget", "$input.triangleBudget", triangleBudget,
-      snapshot.reason, "Increase the triangle budget for the near-surface measurement.",
-    );
 
   // Which snapshotted surfaces a subject root holds.
   const held: Set<THREE.Object3D> = new Set<THREE.Object3D>();
@@ -75,6 +49,44 @@ export function measureInspectionNearSurface(
     root.traverse((object: THREE.Object3D): void => {
       held.add(object);
     });
+
+  const snapshot: InspectionSurfacesResult =
+    snapshotInspectionSurfaces({
+      scene,
+      camera,
+      // The camera looks down its local -z, so depth is the negated view z. A
+      // box wholly behind the eye shows nothing, however near.
+      admit: (box: THREE.Box3): boolean => {
+        const minX: number = box.min.x;
+        const maxX: number = box.max.x;
+        const minY: number = box.min.y;
+        const maxY: number = box.max.y;
+        const minZ: number = box.min.z;
+        const maxZ: number = box.max.z;
+        let nearest: number = Infinity;
+        let farthest: number = -Infinity;
+        for (let mask: number = 0; mask < 8; ++mask) {
+          const depth: number = -corner
+            .set(
+              (mask & 1) === 0 ? minX : maxX,
+              (mask & 2) === 0 ? minY : maxY,
+              (mask & 4) === 0 ? minZ : maxZ,
+            )
+            .applyMatrix4(view).z;
+          if (depth < nearest) nearest = depth;
+          if (depth > farthest) farthest = depth;
+        }
+        return nearest < distance && farthest > 0;
+      },
+      opaqueOnly: true,
+      skipIfAll: held,
+      query: { type: "budget", triangleBudget },
+    });
+  if (!snapshot.success)
+    return refuseCameraMeasurement(
+      "near-surface", "over-budget", "$input.triangleBudget", triangleBudget,
+      snapshot.reason, "Increase the triangle budget for the near-surface measurement.",
+    );
 
   const totalRays: number = NEAR_SURFACE_GRID * NEAR_SURFACE_GRID;
   if (
