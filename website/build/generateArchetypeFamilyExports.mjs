@@ -174,7 +174,12 @@ function recordValidatingFactories(source, owner) {
         throw new Error(`Circular result alias in ${owner.name.text}.${declaration.name.text}`);
       result = aliases.get(result);
     }
-    if (result !== "AutoMovieArchetype.IConstruction" && result !== "AutoMovieArchetype.IAdmission" && result !== "IAutoMovieResult") continue;
+    if (
+      result !== "IAutoMovieModelDeclaration" &&
+      result !== "AutoMovieArchetype.IConstruction" &&
+      result !== "AutoMovieArchetype.IAdmission" &&
+      result !== "IAutoMovieResult"
+    ) continue;
     const methods = validatingFactories.get(owner.name.text) ?? new Set();
     methods.add(declaration.name.text);
     validatingFactories.set(owner.name.text, methods);

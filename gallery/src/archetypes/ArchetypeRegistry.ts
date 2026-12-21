@@ -782,7 +782,7 @@ export namespace ArchetypeRegistry {
     // The generated table names what the sources declared when it was last
     // refreshed; only an owner and method the installed package still exports
     // can be admitted.
-    Object.entries(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
+    Object.entries<readonly string[]>(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
       const namespace: unknown = Reflect.get(archetypes, owner);
       if (!isRecord(namespace)) return [];
       return methods.flatMap((name: string): unknown[] => {
