@@ -109,6 +109,11 @@ describe("AutoMovieMotionHumanMeeting", () => {
           policy: {},
         },
         binding: {
+          partners: [{
+            role: role === "initiator" ? "responder" : "initiator",
+            performer: subject === "a" ? "b" : "a",
+            action: "highFive",
+          }],
           groups: {
             reach: [
               Reach.arm<string>({
@@ -227,6 +232,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
       id: "meeting-cue",
       location,
       performers: [
+        humanPerformer(location, "horse", []),
         humanPerformer(location, "rider", [{
           name: "aid",
           law: {
