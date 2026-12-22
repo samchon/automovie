@@ -13,10 +13,12 @@ import type {
 
 import type { IGaitBody } from "../human-gait/IGaitBody";
 import type { IGaitContact } from "../human-gait/IGaitContact";
+import type { IGaitGuide } from "../human-gait/IGaitGuide";
 import type { IGaitMotion } from "../human-gait/IGaitMotion";
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
 import type { IGaitStance } from "../human-gait/IGaitStance";
 import { outlineSoles } from "../human-gait/outlineSoles";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { motionFailure } from "../motion/motionFailure";
 import type { IForceAnswer } from "./IForceAnswer";
 import { prepareTopple } from "./prepareTopple";
@@ -54,15 +56,12 @@ export function planPull(props: {
   function refuse(reason: string, value: number): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
     return motionFailure("motion.recovery", "outcome", value, "a pull that allows the declared answer", reason);
   }
-  function plan(seconds: number, events: IGaitPlan["events"], way: (second: number) => { shift: number; speed: number }): IGaitPlan {
+  function plan(guide: Extract<IGaitGuide, { seconds: number }>, events: IGaitPlan["events"]): IGaitPlan {
+    const { seconds } = guide;
     const contacts: IGaitContact[] = (["left", "right"] as const).map((side: AutoMovieHumanSide): IGaitContact =>
       ({ effector: `${side}Foot`, start: 0, end: seconds, place: entry.feet[side], turn: "held" }));
-    function guide(second: number): IGaitMotion {
-      const { shift, speed } = way(Math3.clamp(second, 0, seconds));
-      return { position: V.addScaled(entry.root.position, direction, shift), heading: entry.root.heading,
-        velocity: V.scale(direction, second >= 0 && second <= seconds ? speed : 0), turning: 0 };
-    }
-    return { seconds, contacts, guide, end: guide(seconds), events };
+    const { position, heading }: IGaitMotion = prepareGuide(guide)(seconds);
+    return { seconds, contacts, guide, end: { position, heading }, events };
   }
 
   const excess: number = outside(V.addScaled(entry.root.position, direction, -lean));
@@ -81,17 +80,10 @@ export function planPull(props: {
     }
     const seconds: number = agreed ?? end + settling;
     const braced: number = start + settling;
-    function way(second: number): { shift: number; speed: number } {
-      let shift: number = 0, speed: number = 0;
-      for (const [from, sign] of [[start, -1], [end, 1]] as const) if (second > from) {
-        const time: number = second - from;
-        shift += sign * lean * (1 - left(time));
-        speed += sign * lean * rate ** 2 * time * Math.exp(-rate * time);
-      }
-      return { shift, speed };
-    }
-    return { success: true, value: { entry, fall: null,
-      plan: plan(seconds, braced <= Math.min(end, seconds) ? [{ name: "braced", second: braced }] : [], way) } };
+    return { success: true, value: { entry, fall: null, plan: plan({ type: "leaning", root: entry.root, seconds, rate,
+      onsets: ([[start, -lean], [end, lean]] as const).map(([second, metres]) =>
+        ({ second, velocity: { x: 0, y: 0, z: 0 }, lean: V.scale(direction, metres) })) },
+    braced <= Math.min(end, seconds) ? [{ name: "braced", second: braced }] : []) } };
   }
 
   let far: number = body.soleLength;
@@ -103,14 +95,11 @@ export function planPull(props: {
   const breaking: number = Math.log1p(edge / lean) / frequency;
   const missing: number = start + breaking - end;
   if (missing > 0) return refuse("The pull ends " + missing + " seconds before the base breaks.", missing);
-  function drift(second: number): { shift: number; speed: number } {
-    const time: number = Math.max(0, second - start);
-    return { shift: lean * (Math.cosh(frequency * time) - 1), speed: lean * frequency * Math.sinh(frequency * time) };
-  }
   const broken: number = start + breaking;
-  const last = drift(broken);
-  const angle: number = Math.asin(Math.min(1, last.shift / body.centreHeight));
-  const topple = prepareTopple({ height: body.centreHeight, angle, rate: last.speed / (body.centreHeight * Math.cos(angle)) });
-  return { success: true, value: { entry, fall: { direction, topple },
-    plan: plan(broken, [{ name: "kuzushi", second: broken }], drift) } };
+  const drawn: IGaitPlan = plan({ type: "drawn", root: entry.root, start, seconds: broken, frequency, lean: V.scale(direction, lean) },
+    [{ name: "kuzushi", second: broken }]);
+  const { position, velocity }: IGaitMotion = prepareGuide(drawn.guide)(broken);
+  const angle: number = Math.asin(Math.min(1, V.distance(position, entry.root.position) / body.centreHeight));
+  const topple = prepareTopple({ height: body.centreHeight, angle, rate: V.length(velocity) / (body.centreHeight * Math.cos(angle)) });
+  return { success: true, value: { entry, fall: { direction, topple }, plan: drawn } };
 }

@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import type { IClockFacts } from "../performance/IClockFacts";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareForceClock } from "./prepareForceClock";
@@ -78,7 +79,7 @@ test("a push goes away from its source, a world point, a world patch or the root
     assert.equal(push, 0);
     assert.equal(planned!.fall, null);
     assert.deepEqual(events, []);
-    const { position } = planned!.plan.guide(0.1);
+    const { position } = prepareGuide(planned!.plan.guide)(0.1);
     assert.ok(position.x < 0);
     assert.ok(nclose(position.z, 0, 1e-12));
   }
@@ -93,6 +94,8 @@ test("an impulse beyond every step is refused at the impulse, and falls where a 
   const { answer: planned, seconds } = accepted({ impulse: { x: 0, y: 0, z: 1500 }, outcome: "fall" });
   assert.ok(vclose(planned!.fall!.direction, { x: 0, y: 0, z: 1 }, 1e-12));
   assert.ok(nclose(seconds, planned!.plan.seconds + planned!.fall!.topple.seconds, 1e-12));
+  // The compiler keeps a plan by its content, so it holds data alone.
+  assert.deepEqual(structuredClone(planned), planned);
   // Control: the soles hold a capture point 0.1 m ahead.
   assert.equal(accepted({ impulse: { x: 0, y: 0, z: 0.1 * w * MASS } }).answer!.fall, null);
 });

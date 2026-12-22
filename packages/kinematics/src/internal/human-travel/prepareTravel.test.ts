@@ -40,7 +40,8 @@ test("the variation of the steps follows its seed alone", () => {
   function lands(seed?: string): number[] {
     const prepared = prepare({ seed });
     assert.ok(prepared.success);
-    return prepared.value.travel.footfalls.map(({ point }) => point.z);
+    // A gait that states no scatter varies the seconds of its steps, and not their places.
+    return prepared.value.travel.footfalls.map(({ time }) => time);
   }
   assert.deepEqual(lands("one"), lands("one"));
   assert.notDeepEqual(lands("one"), lands("two"));

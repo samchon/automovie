@@ -150,10 +150,10 @@ export function prepareForceClock(props: {
   function blow(velocity: Vector): IForceAnswer {
     const { entry, body: { centreHeight } } = measure!;
     const level: Vector = V.horizontal(velocity);
-    const rest = { ...entry.root, velocity: { x: 0, y: 0, z: 0 }, turning: 0 };
     const contacts: IGaitContact[] = (["left", "right"] as const).map((side): IGaitContact =>
       ({ effector: `${side}Foot`, start: 0, end: second, place: entry.feet[side], turn: "held" }));
-    return { entry, plan: { seconds: second, contacts, guide: () => rest, end: entry.root, events: [] },
+    return { entry, plan: { seconds: second, contacts, end: entry.root,
+      guide: { type: "eased", knots: [{ second: 0, ...entry.root }] }, events: [] },
       fall: { direction: V.normalize(level),
         topple: prepareTopple({ height: centreHeight, angle: 0, rate: V.length(level) / centreHeight }) } };
   }

@@ -2,6 +2,7 @@ import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBlockedRoute } from "./IBlockedRoute";
+import type { IGapTurn } from "./IGapTurn";
 import type { ITravelGap } from "./ITravelGap";
 import type { ITravelRequest } from "./ITravelRequest";
 import { crossGap } from "./crossGap";
@@ -14,9 +15,9 @@ interface IGapWay {
   /** Why the way ends before the gap or behind it. */
   refusal?: IBlockedRoute;
 
-  /** The heading that the gap asks of the trunk, and how much of it a place takes on. */
+  /** The heading that the gap asks of the trunk, and where the body has it. */
   heading: number;
-  weigh: (place: IAutoMovieVector3) => number;
+  turned: IGapTurn;
 }
 
 /**
@@ -46,13 +47,13 @@ export function leadThroughGap({ gap, roots, soles, to, facing, turning, underRo
   const start: IAutoMovieVector3 = soles[0]!;
   const probe: ReturnType<typeof findClearWay> = findClearWay(start, [soles[to]!], request);
   if (!probe) return undefined;
-  const { enters, leaves, heading, weigh } = crossGap(
+  const { enters, leaves, heading, turned } = crossGap(
     { gap, from: roots[to - 1]!, to: roots[to]!, facing, turning, underRoot, room: probe.room });
 
   const before = findClearWay(start, [...soles.slice(1, to), enters], request)!;
   const legs: { to: IAutoMovieVector3; room?: (place: IAutoMovieVector3) => number }[] =
     before.places.map((place: IAutoMovieVector3): IGapWay["legs"][number] => ({ to: place, room: before.room }));
-  if (before.refusal) return { legs, refusal: before.refusal, heading, weigh };
+  if (before.refusal) return { legs, refusal: before.refusal, heading, turned };
   /** The places on a leg between which the turn beside its gate is taken, the nearer one first. */
   function cut(gate: IAutoMovieVector3, far: IAutoMovieVector3): IAutoMovieVector3[] {
     const long: number = V.horizontalDistance(gate, far);
@@ -65,5 +66,5 @@ export function leadThroughGap({ gap, roots, soles, to, facing, turning, underRo
 
   const after = findClearWay(leaves, soles.slice(to), request)!;
   for (const place of [...after.places[0] ? cut(leaves, after.places[0]) : [], ...after.places]) legs.push({ to: place, room: after.room });
-  return { legs, heading, weigh, ...(after.refusal && { refusal: after.refusal }) };
+  return { legs, heading, turned, ...(after.refusal && { refusal: after.refusal }) };
 }

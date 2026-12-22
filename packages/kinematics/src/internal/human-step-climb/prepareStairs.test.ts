@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import type { IStanceReference } from "../human-gait/IStanceReference";
 import { layTreads } from "../human-gait/layTreads";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import type { IStanceMeasure } from "../human-support/IStanceMeasure";
 import { readSolePoints } from "../test/human-gait/readSolePoints";
@@ -72,7 +73,7 @@ for (const direction of ["up", "down"] as const)
     const { travel } = accept({ direction });
     const { entry, feet, body } = stance;
     const reference: IStanceReference = prepareStanceReference({ performer: "a", entry, feet,
-      plans: [{ start: 0, action: "stair", lift: 0, plan: travel.plans[0]!.plan }] });
+      plans: [{ start: 0, action: "stair", lift: 0, plan: travel.plans[0]!.plan, guide: prepareGuide(travel.plans[0]!.plan.guide) }] });
     const treads = layTreads({ entry, body, count: 3, riser: 0.17, tread: 0.28, start: 0.05, direction });
     const crossed = new Set<number>();
     for (const [k, { leave, time, side }] of travel.footfalls.entries()) {

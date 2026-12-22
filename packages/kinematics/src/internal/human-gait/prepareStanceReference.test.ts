@@ -17,6 +17,7 @@ import type { IStanceReference } from "./IStanceReference";
 import { placeLevel } from "./placeLevel";
 import { planFootwork } from "./planFootwork";
 import { planWalk } from "./planWalk";
+import { prepareGuide } from "./prepareGuide";
 import { prepareStanceReference } from "./prepareStanceReference";
 import { soleHeading } from "./soleHeading";
 
@@ -43,14 +44,13 @@ function accept(result: ReturnType<typeof planWalk>): IGaitPlan {
 function walk(entry: typeof still, to: IAutoMovieVector3): IGaitPlan {
   return accept(planWalk({ entry, body: GAIT_BODY, legs: [{ to }], gait: { froude: 0.25, swing: 0.8 } }));
 }
-function follow(plans: readonly Partial<IStancePlan>[], entry: typeof still = still): IStanceReference {
+/** A plan on the clock, led by its own guide unless another one is given. */
+function follow(plans: readonly (Partial<IStancePlan> & { plan: IGaitPlan })[], entry: typeof still = still): IStanceReference {
   return prepareStanceReference({ performer: "a", entry, feet: FEET,
-    plans: plans.map((plan): IStancePlan => ({ start: 0, action: "act", lift: 0.06, plan: hold(1), ...plan })) });
+    plans: plans.map((plan): IStancePlan => ({ start: 0, action: "act", lift: 0.06, guide: prepareGuide(plan.plan.guide), ...plan })) });
 }
-function hold(seconds: number, contacts: IGaitPlan["contacts"] = [], turned: number = 0): IGaitPlan {
-  return { seconds, contacts, events: [], end: still.root,
-    guide: (second) => ({ position: still.root.position, velocity: ORIGIN,
-      heading: turned * second / seconds, turning: turned / seconds }) };
+function hold(seconds: number, contacts: IGaitPlan["contacts"] = []): IGaitPlan {
+  return { seconds, contacts, events: [], end: still.root, guide: { type: "eased", knots: [{ second: 0, ...still.root }] } };
 }
 /** The sole's frame under an ankle. */
 function sole(side: AutoMovieHumanSide, ankle: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
@@ -163,8 +163,9 @@ test("the root keeps its speed across the plans and over a gap between them", ()
 });
 
 test("a foot that turns freely pivots on its ball while the other one goes round with the body", () => {
-  const plan = hold(1, [{ effector: "leftFoot", start: 0, end: 1, place: still.feet.left, turn: "free" }], 180);
-  const reference = follow([{ plan }]);
+  const plan = hold(1, [{ effector: "leftFoot", start: 0, end: 1, place: still.feet.left, turn: "free" }]);
+  const reference = follow([{ plan, guide: (second) =>
+    ({ position: still.root.position, velocity: ORIGIN, heading: 180 * second, turning: 180 }) }]);
   const from = reference.foot("left", 0).ankle;
   const ball: IAutoMovieVector3 = Rigid.preparePoint(sole("left", from))(FEET.left.ball);
   for (const second of [0.2, 0.5, 0.9]) {
@@ -183,15 +184,15 @@ test("a foot that lands somewhere else in a turned body goes round and not throu
   const turned = standGait({ x: 0.2, y: 0, z: 0 }, 180);
   // The body stands over the foot that it turns on.
   const over: IAutoMovieVector3 = { ...still.root.position, x: 0.1 };
-  const plan: IGaitPlan = { ...hold(1, [
+  const plan: IGaitPlan = hold(1, [
     { effector: "leftFoot", start: 0, end: 1, place: still.feet.left, turn: "free" },
     { effector: "rightFoot", start: 0, end: 0.1, place: still.feet.right, turn: "held" },
     { effector: "rightFoot", start: 0.9, end: 1, place: turned.feet.right, turn: "held" },
-  ]), guide: (second) => {
+  ]);
+  const reference = follow([{ plan, guide: (second) => {
     const u: number = Math.min(1, Math.max(0, (second - 0.1) / 0.8));
     return { position: over, velocity: ORIGIN, heading: 180 * u * u * (3 - 2 * u), turning: 0 };
-  } };
-  const reference = follow([{ plan }], { ...still, root: { position: over, heading: 0 } });
+  } }], { ...still, root: { position: over, heading: 0 } });
   for (let second: number = 0.1; second < 0.9; second += 0.02) {
     const [a, b] = SIDES.map((side) => sole(side, reference.foot(side, second).ankle).position);
     const apart: number = Math.hypot(a!.x - b!.x, a!.z - b!.z);

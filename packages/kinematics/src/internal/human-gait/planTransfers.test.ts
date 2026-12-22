@@ -8,6 +8,7 @@ import type { IGaitStance } from "./IGaitStance";
 import { measureTransfer } from "./measureTransfer";
 import { placeLevel } from "./placeLevel";
 import { planTransfers } from "./planTransfers";
+import { prepareGuide } from "./prepareGuide";
 
 type Part = IAutoMovieMotionHumanSupport.Part;
 
@@ -80,7 +81,7 @@ test("hands go down with a bend and come up with a rise", () => {
   // The hands leave when the rise begins.
   assert.deepEqual(windows(contacts, "leftHand"), [[down, down]]);
   assert.ok(contacts.filter((contact) => contact.effector.endsWith("Hand")).every((contact) => contact.place === null));
-  assert.ok(vclose(guide(seconds / 2).position, stance.root.position, 1e-12));
+  assert.ok(vclose(prepareGuide(guide)(seconds / 2).position, stance.root.position, 1e-12));
 });
 
 test("an old bearing holds until every new one bears, at two thirds of the move", () => {
@@ -111,7 +112,7 @@ test("a step leaves, rises for a third and carries the root with both soles", ()
 test("a turn brings the root to its heading", () => {
   const { seconds, guide, end } = answer([{ contacts: FEET, turn: 90 }]);
   assert.ok(nclose(seconds, 18.6 * UNIT, 1e-12));
-  assert.ok(nclose(guide(seconds / 2).heading, 45, 1e-12));
+  assert.ok(nclose(prepareGuide(guide)(seconds / 2).heading, 45, 1e-12));
   assert.ok(nclose(end.heading, 90, 1e-12));
 });
 

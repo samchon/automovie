@@ -103,12 +103,14 @@ test("the arms swing against the legs and rest where the walk does", () => {
 });
 
 test("the arms stay as entered while a narrow gap needs them still", () => {
-  const { at } = track({ ...plan(4), stills: ({ position }) => Number(position.z > 1.5 && position.z < 2.5) }, 0, 1);
+  // The gap lies from 1.8 m to 2.2 m, and the turn for it is whole 0.3 m before and behind.
+  const turned = { centre: { x: 0, y: 0, z: 2 }, way: { x: 0, y: 0, z: 1 }, before: 0.2, after: 0.2, turning: 0.3 };
+  const { at } = track({ ...plan(4), stills: { turned, root: { x: 0, y: 0, z: 0 } } }, 0, 1);
   let still: number = 0, swung: number = 0;
   for (let second: number = 10; second < 13; second += 0.02) {
     const { root: { position: { z } }, joints } = at(second, false);
     const flexion: number = Math.abs(joints.find(({ bone }) => bone === "leftUpperArm")?.flexion ?? 0);
-    if (z > 1.5 && z < 2.5) still = Math.max(still, flexion);
+    if (z > 1.51 && z < 2.49) still = Math.max(still, flexion);
     else swung = Math.max(swung, flexion);
   }
   assert.equal(still, 0);

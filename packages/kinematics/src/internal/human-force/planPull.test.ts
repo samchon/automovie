@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import type { IGaitStance } from "../human-gait/IGaitStance";
 import { placeLevel } from "../human-gait/placeLevel";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { GAIT_BODY } from "../test/human-gait/GAIT_BODY";
 import { planPull } from "./planPull";
 
@@ -32,9 +33,10 @@ test("a held pull hangs the weight back by its force over the stiffness and retu
   const { plan, fall } = result.value;
   assert.equal(fall, null);
   assert.deepEqual(plan.events.map(({ name }) => name), ["braced"]);
-  assert.ok(vclose(plan.guide(0.4).position, entry.root.position, 1e-12));
-  assert.ok(nclose(plan.guide(20.5).position.z, -0.05 - 0.05, 1e-9));
-  assert.ok(nclose(plan.guide(plan.events[0]!.second).position.z, -0.1 + 0.001, 1e-6));
+  const read = prepareGuide(plan.guide);
+  assert.ok(vclose(read(0.4).position, entry.root.position, 1e-12));
+  assert.ok(nclose(read(20.5).position.z, -0.05 - 0.05, 1e-9));
+  assert.ok(nclose(read(plan.events[0]!.second).position.z, -0.1 + 0.001, 1e-6));
   assert.ok(nclose(plan.end.position.z, -0.05, 2e-3));
 });
 
@@ -48,9 +50,9 @@ test("a drawn body goes over where its capture point leaves the toes", () => {
   assert.ok(nclose(plan.seconds, 0.5 + broken, 1e-6));
   assert.ok(vclose(fall!.direction, { x: 0, y: 0, z: 1 }, 1e-12));
   // The weight ends where the point stands behind the toes by its speed.
-  const { position, velocity } = plan.guide(plan.seconds);
+  const { position, velocity } = prepareGuide(plan.guide)(plan.seconds);
   assert.ok(nclose(position.z + velocity.z / w, -0.05 + TOES, 1e-6));
-  assert.ok(nclose(GAIT_BODY.centreHeight * Math.sin(fall!.topple.angle(0)), position.z + 0.05, 1e-9));
+  assert.ok(nclose(GAIT_BODY.centreHeight * Math.sin(fall!.topple.angle), position.z + 0.05, 1e-9));
 });
 
 test("a pull that the soles or the time deny is refused", () => {

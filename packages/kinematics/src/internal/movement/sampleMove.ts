@@ -3,6 +3,7 @@ import type { IAutoMovieMotionProfile } from "@automovie/interface";
 
 import { readJerkMove } from "../path-timing/readJerkMove";
 import type { IEntityClock } from "./IEntityClock";
+import { readLever } from "./readLever";
 
 const jerk = AutoMovieGeometryMotionSampling.prepareMinimumJerk();
 
@@ -24,7 +25,7 @@ export function sampleMove(move: IEntityClock.IMove, time: number): IAutoMovieMo
       return { value: from + delta * (1 - cosine) / 2, rate: delta * omega * Math.sin(omega * dt) / 2,
         acceleration: delta * omega * omega * cosine / 2 };
     }
-    case "lever": return shape.at(dt);
+    case "lever": return readLever(shape, dt);
     case "rate": {
       const rate: number = (1 - u) * shape.initial + u * shape.final;
       return { value: from + dt * (shape.initial / 2 + rate / 2), rate,

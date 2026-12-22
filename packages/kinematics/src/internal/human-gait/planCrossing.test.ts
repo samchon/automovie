@@ -10,6 +10,7 @@ import type { IGaitContact } from "./IGaitContact";
 import type { IGaitPlan } from "./IGaitPlan";
 import { layHandholds } from "./layHandholds";
 import { planCrossing } from "./planCrossing";
+import { prepareGuide } from "./prepareGuide";
 
 type Part = IAutoMovieMotionHumanSupport.Part;
 type Held = ReadonlyMap<Part, IAutoMovieRigidTransform | null>;
@@ -47,7 +48,7 @@ test("swinging hands alternate, each for half a pendulum's period", () => {
   assert.deepEqual(xs(plan.contacts, "rightHand"), [0, 0.8]);
   for (let k = 0; k < 90; ++k) assert.equal(bearing(plan, plan.seconds * (k + 0.5) / 90).length, 1);
   // The body turns back midway between two holds and ends under the last.
-  assert.ok(vclose(plan.guide(half).position, { x: 0.2, y: HIGH - HANG, z: 0 }, 1e-12));
+  assert.ok(vclose(prepareGuide(plan.guide)(half).position, { x: 0.2, y: HIGH - HANG, z: 0 }, 1e-12));
   assert.ok(vclose(plan.end.position, { x: 1.2, y: HIGH - HANG, z: 0 }, 1e-12));
   // Unequal holds take equal times, and a declared window is shared alike.
   const uneven = answer("swing", ONE, [0, 0.3, 0.9].map(hold), { seconds: 4 });

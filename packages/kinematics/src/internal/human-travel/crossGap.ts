@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IGapTurn } from "./IGapTurn";
 import type { ITravelGap } from "./ITravelGap";
 
 /** The least metres between two trials of a clear gate. */
@@ -18,8 +19,8 @@ interface IGapCrossing {
   /** The heading of the trunk between them. */
   heading: number;
 
-  /** How much of that heading a body beside the gap has taken on, evenly along its way. 1 in the gap and a turning before it. */
-  weigh: (place: IAutoMovieVector3) => number;
+  /** Where a body beside the gap has that heading. */
+  turned: IGapTurn;
 }
 
 /**
@@ -70,11 +71,6 @@ export function crossGap({ gap: { middle, axis, turn, along, lead }, from, to, f
   const before: number = gate(-1, from), after: number = gate(1, to);
   return {
     enters: V.addScaled(centre, way, -before), leaves: V.addScaled(centre, way, after), heading,
-    weigh: (place: IAutoMovieVector3): number => {
-      const off: IAutoMovieVector3 = V.horizontal(V.subtract(place, centre));
-      const on: number = V.dot(off, way);
-      const beyond: number = Math.max(0, -before - on, on - after);
-      return Math3.clamp(2 - Math.hypot(beyond, V.length(V.addScaled(off, way, -on))) / turning, 0, 1);
-    },
+    turned: { centre, way, before, after, turning },
   };
 }

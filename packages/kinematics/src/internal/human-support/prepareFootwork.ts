@@ -19,6 +19,7 @@ import type { IGaitContact } from "../human-gait/IGaitContact";
 import type { IGaitMotion } from "../human-gait/IGaitMotion";
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
 import { planFootwork } from "../human-gait/planFootwork";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import { motionFailure } from "../motion/motionFailure";
 import type { IBearingCourse } from "./IBearingCourse";
@@ -99,6 +100,7 @@ export function prepareFootwork(
   const planned: ReturnType<typeof planFootwork> = planFootwork({ entry, body, steps, seconds });
   if (!planned.success) return planned;
   const plan: IGaitPlan = planned.value;
+  const laid: (second: number) => IGaitMotion = prepareGuide(plan.guide);
   const lands: boolean = steps.some(({ slide, place }: Steps): boolean =>
     !slide && plan.contacts.some((contact: IGaitContact): boolean => contact.place === place));
   let lift: number = 0;
@@ -146,7 +148,7 @@ export function prepareFootwork(
     const length: number = Math.hypot(half.x, half.z);
     const part: number = typeof share === "number" ? share : length ? Math.min(distance / length, 1) : 0;
     const wanted: IAutoMovieVector3 = V.add(V.add(centre, offset), V.scale(half, part));
-    shifts.set(second, { ...V.subtract(wanted, plan.guide(second).position), y: 0 });
+    shifts.set(second, { ...V.subtract(wanted, laid(second).position), y: 0 });
     last = film;
   }
 
@@ -170,7 +172,7 @@ export function prepareFootwork(
     for (const film of guide) {
       const origin: IAutoMovieVector3 | undefined = course.anchor(course.at(film));
       if (!origin) return fail("steps", "The upper arm cannot reach the course.", "reach");
-      shifts.set(clock(film), { ...V.subtract(origin, plan.guide(clock(film)).position), y: 0 });
+      shifts.set(clock(film), { ...V.subtract(origin, laid(clock(film)).position), y: 0 });
     }
   }
   function curve(values: ReadonlyMap<number, number>): Curve {
@@ -182,7 +184,7 @@ export function prepareFootwork(
   }
   const sink: Curve = curve(depths), x: Curve = along("x"), z: Curve = along("z");
   function guide(second: number): IGaitMotion {
-    const own: IGaitMotion = plan.guide(second);
+    const own: IGaitMotion = laid(second);
     const dx: IShare = x.at(second, false), dy: IShare = sink.at(second, false), dz: IShare = z.at(second, false);
     const faced: IShare | undefined = yaw?.at(second, false);
     return {
@@ -193,7 +195,7 @@ export function prepareFootwork(
   }
 
   const reference: ReturnType<typeof prepareStanceReference> = prepareStanceReference({ performer, entry, feet, plans: [{
-    start: interval.start, action, lift, plan: { ...plan, guide }, film: (second: number): number | undefined => films.get(second),
+    start: interval.start, action, lift, plan, guide, film: (second: number): number | undefined => films.get(second),
     support: ({ effector, place }: IGaitContact): Reader.IContact["support"] => (place && supports.get(place)) ?? platform?.support ??
       input.entry.find((contact: Reader.IContact): boolean => contact.part === effector)?.support ??
       { kind: "ground", height: root.position.y },

@@ -40,7 +40,7 @@ test("autorotation retains the four keyed states and refuses any rising rate con
   const clock = prepareEntityClock({ type: "entity", course });
   assert.ok(clock);
   assert.deepEqual(clock.instants.map(({ name }) => name), ["entry", "flare", "cushion", "touchdown"]);
-  const body = bindEntity(clock, null)!;
+  const body = bindEntity(structuredClone(clock), null)!;
   for (const key of course.states) {
     const sample = body.rate!(key.time!)!;
     assert.deepEqual(sample.transform.position, key.position);

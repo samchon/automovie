@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
@@ -9,12 +8,11 @@ import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } 
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
-import type { IGaitMotion } from "./IGaitMotion";
+import type { IGaitGuide } from "./IGaitGuide";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
 import type { IGaitStep } from "./IGaitStep";
-import type { IMassState } from "./IMassState";
 import { layPressure } from "./layPressure";
 import { placeLevel } from "./placeLevel";
 import { prepareMassPath } from "./prepareMassPath";
@@ -88,23 +86,15 @@ export function assembleGait(props: {
     : settleRoot({ reference: entry, feet, heading })!;
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // A stance without a step holds the entered root, whatever its length.
-  const path: (second: number) => IMassState = !steps.length
-    ? (): IMassState => ({ position: end.position, velocity: still })
-    : prepareMassPath({
+  const guide: IGaitGuide = !steps.length ? { type: "eased", knots: [{ second: 0, ...entry.root }] } : {
+    type: "steps", delay: 0, heading: entry.root.heading,
+    turns: turns.map((turn: ITurn): ITurn => ({ ...turn, degrees: turn.degrees + spare })),
+    path: prepareMassPath({
       spans: layPressure({ entry, steps, seconds, root: body.root, rest: end.position }),
       frequency: Math.sqrt(Gravity.STANDARD / body.centreHeight),
       first: { position: entry.root.position, velocity: props.velocity ?? still },
       last: { position: end.position, velocity: still },
-    }).read;
-  function guide(second: number): IGaitMotion {
-    let faced: number = entry.root.heading;
-    let turning: number = 0;
-    for (const { leave, land, degrees } of turns) {
-      const share: number = Math3.clamp((second - leave) / (land - leave), 0, 1);
-      faced += (degrees + spare) * Ease.smootherstep(share);
-      turning += (degrees + spare) * Ease.smootherstepRate(share) / (land - leave);
-    }
-    return { ...path(second), heading: faced, turning };
-  }
+    }).path,
+  };
   return { seconds, contacts, guide, end, events, ...(on !== undefined && { on }) };
 }

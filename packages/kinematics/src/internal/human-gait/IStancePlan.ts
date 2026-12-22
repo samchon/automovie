@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGaitContact } from "./IGaitContact";
+import type { IGaitMotion } from "./IGaitMotion";
 import type { IGaitPlan } from "./IGaitPlan";
 
 /** A plan placed on the film's clock and in the world. */
@@ -11,7 +12,10 @@ export interface IStancePlan {
   /** The film second the plan starts at, no earlier than the previous plan's end. */
   start: number;
 
-  plan: IGaitPlan;
+  plan: Pick<IGaitPlan, "seconds" | "contacts" | "events">;
+
+  /** The root's reference path by the seconds of the plan. */
+  guide: (second: number) => IGaitMotion;
 
   /** The action that the contacts belong to. */
   action: string;

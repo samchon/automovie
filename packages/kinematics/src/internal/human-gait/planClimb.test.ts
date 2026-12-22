@@ -11,6 +11,7 @@ import type { IGaitContact } from "./IGaitContact";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitStance } from "./IGaitStance";
 import { planClimb } from "./planClimb";
+import { prepareGuide } from "./prepareGuide";
 
 const entry: IGaitStance = standGait();
 const UP = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
@@ -63,7 +64,7 @@ test("a rope is climbed by the fold of the legs, one limb at a time", () => {
 test("the root stays inside what straight legs, folded legs and straight arms allow", () => {
   const plan = answer({ hands: [rope], feet: [rope], goal: 2.4 });
   for (const { second } of plan.events.filter(({ name }) => name.startsWith("move"))) {
-    const { y } = plan.guide(second).position;
+    const { y } = prepareGuide(plan.guide)(second).position;
     for (const { effector, place } of bearing(plan.contacts, second)) {
       const { y: hold } = place!.position;
       if (effector.endsWith("Hand")) assert.ok(y >= hold - (BODY.reach - BODY.stand) - 1e-9);

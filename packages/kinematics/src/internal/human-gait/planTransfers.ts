@@ -14,7 +14,6 @@ import type { IGaitKnot } from "./IGaitKnot";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
-import { easeKnots } from "./easeKnots";
 import { measureTransfer } from "./measureTransfer";
 import { settleRoot } from "./settleRoot";
 
@@ -151,5 +150,5 @@ export function planTransfers(props: {
   contacts.sort((a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end);
   const { position, heading }: IGaitKnot = knots.at(-1)!;
   return { success: true, value: {
-    seconds: second, contacts, guide: easeKnots(knots), end: { position, heading }, events } };
+    seconds: second, contacts, guide: { type: "eased", knots }, end: { position, heading }, events } };
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieEntity, IAutoMovieMotionCycle } from "@automovie/interfa
 
 import type { prepareWings } from "./prepareWings";
 import { preparePeriodicCycle } from "./preparePeriodicCycle";
+import { readPeriodicCycle } from "./readPeriodicCycle";
 
 export function bindWings(
   plan: NonNullable<ReturnType<typeof prepareWings>>,
@@ -37,7 +38,7 @@ export function bindWings(
   if (frequency && !intermittent && start < end) {
     const cycle = preparePeriodicCycle("wingbeat", start, end, frequency);
     if (!cycle) return null;
-    cycles.push(cycle);
+    cycles.push(readPeriodicCycle(cycle));
   }
   const signed = mode === "hover" ? -extent : extent;
   function drive(t: number, travels: Record<string, number>): void {

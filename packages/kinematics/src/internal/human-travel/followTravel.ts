@@ -14,6 +14,8 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGaitContact } from "../human-gait/IGaitContact";
 import type { IGaitMotion } from "../human-gait/IGaitMotion";
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
+import { prepareGuide } from "../human-gait/prepareGuide";
+import { shiftGuide } from "../human-gait/shiftGuide";
 import { soleHeading } from "../human-gait/soleHeading";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { motionFailure } from "../motion/motionFailure";
@@ -63,8 +65,9 @@ export function followTravel(
   const { travel } = lead;
   const heading: number = soleHeading(travel.entry);
   function turns({ plan }: ITravelPlan["plans"][number]): boolean {
+    const guide: (second: number) => IGaitMotion = prepareGuide(plan.guide);
     return plan.contacts.some((contact: IGaitContact): boolean => [contact.start, contact.end].some((second: number): boolean =>
-      Math.abs(Math3.shortestDegrees(plan.guide(second).heading - heading)) > LEVEL));
+      Math.abs(Math3.shortestDegrees(guide(second).heading - heading)) > LEVEL));
   }
   if (travel.plans.some(turns) || Math.abs(Math3.shortestDegrees(soleHeading(entry) - heading)) > LEVEL ||
       entry.position.y !== travel.entry.position.y)
@@ -75,10 +78,7 @@ export function followTravel(
     return { ...plan, end: { ...plan.end, position: V.add(plan.end.position, apart) },
       contacts: plan.contacts.map((contact: IGaitContact): IGaitContact => !contact.place ? contact
         : { ...contact, place: { ...contact.place, position: V.add(contact.place.position, apart) } }),
-      guide: (second: number): IGaitMotion => {
-        const motion: IGaitMotion = plan.guide(second);
-        return { ...motion, position: V.add(motion.position, apart) };
-      } };
+      guide: shiftGuide(plan.guide, apart) };
   }
   const exit: IAutoMovieRigidTransform = { ...travel.exit, position: V.add(travel.exit.position, apart) };
   return { success: true, value: {

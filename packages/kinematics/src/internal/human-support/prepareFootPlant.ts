@@ -19,6 +19,7 @@ import type { IGaitContact } from "../human-gait/IGaitContact";
 import type { IStanceReference } from "../human-gait/IStanceReference";
 import type { IStanceSole } from "../human-gait/IStanceSole";
 import { planFootwork } from "../human-gait/planFootwork";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import { motionFailure } from "../motion/motionFailure";
 import type { IStanceMeasure } from "./IStanceMeasure";
@@ -100,7 +101,7 @@ export function prepareFootPlant(
     planFootwork({ entry, body: measure.body, steps: [], seconds: input.end - interval.start });
   if (!planned.success) return planned;
   const still: IStanceReference = prepareStanceReference({ performer, entry, feet: measure.feet, plans: [{
-    start: interval.start, plan: planned.value, action, lift: 0, film: (second: number): number | undefined =>
+    start: interval.start, plan: planned.value, guide: prepareGuide(planned.value.guide), action, lift: 0, film: (second: number): number | undefined =>
       second > 0 ? input.end : interval.start,
     support: ({ effector }: IGaitContact): Reader.IContact["support"] => borne(effector as Reader.IContact["part"]) }] });
   const own: Reader.IContact = { performer, action, part: body, start, end, counterpart: null, kind: turns.length ? "pivot" : "plant",

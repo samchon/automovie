@@ -1,4 +1,5 @@
 import type { IOrbitAscentCoastPhase } from "./IOrbitAscentCoastPhase";
-import type { IOrbitAscentPoweredPhase } from "./IOrbitAscentPoweredPhase";
+import type { IOrbitAscentSteeredPhase } from "./IOrbitAscentSteeredPhase";
+import type { IOrbitAscentVerticalPhase } from "./IOrbitAscentVerticalPhase";
 
-export type IOrbitAscentPhase = IOrbitAscentPoweredPhase | IOrbitAscentCoastPhase;
+export type IOrbitAscentPhase = IOrbitAscentVerticalPhase | IOrbitAscentSteeredPhase | IOrbitAscentCoastPhase;

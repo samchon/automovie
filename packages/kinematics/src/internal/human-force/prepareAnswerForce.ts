@@ -9,6 +9,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGaitContact } from "../human-gait/IGaitContact";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { measureStance } from "../human-support/measureStance";
@@ -44,7 +45,7 @@ export function prepareAnswerForce(
   const still: IForceAnswer["plan"] = { seconds: row.interval.end - row.entry, end: entry.root, events: [],
     contacts: (["left", "right"] as const).map((side): IGaitContact =>
       ({ effector: `${side}Foot`, start: 0, end: row.interval.end - row.entry, place: entry.feet[side], turn: "held" })),
-    guide: () => ({ ...entry.root, velocity: { x: 0, y: 0, z: 0 }, turning: 0 }) };
+    guide: { type: "eased", knots: [{ second: 0, ...entry.root }] } };
   // A refused answer that the act may omit leaves the body standing.
   const plan: IForceAnswer["plan"] = !answer || answer.plan.seconds === 0 ? still : { ...answer.plan, contacts: answer.plan.contacts.map((contact) => {
     if (!contact.place || (contact.effector !== "leftFoot" && contact.effector !== "rightFoot")) return contact;
@@ -54,7 +55,7 @@ export function prepareAnswerForce(
       position: V.add(contact.place.position, V.subtract(own.position, answer.entry.feet[side].position)) } };
   }) };
   const reference = prepareStanceReference({ performer: row.performer, entry, feet, plans: [{
-    start: row.entry, action: row.action, plan, support: () => support,
+    start: row.entry, action: row.action, plan, guide: prepareGuide(plan.guide), support: () => support,
     // Perry and Burnfield's gait lift on Winter's segment lengths, as a share of the hip's height.
     lift: 0.063 * body.hipHeight,
   }] });

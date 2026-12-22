@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IStanceReference } from "../human-gait/IStanceReference";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import type { IStanceMeasure } from "../human-support/IStanceMeasure";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
@@ -106,7 +107,7 @@ for (const lead of ["left", "right"] as const)
     const travel: ITravelPlan = plan(lead);
     const { feet } = stance;
     const reference: IStanceReference = prepareStanceReference({ performer: "a", entry: stance.entry, feet,
-      plans: [{ start: 0, action: "cross", lift: 0, plan: travel.plans[0]!.plan }] });
+      plans: [{ start: 0, action: "cross", lift: 0, plan: travel.plans[0]!.plan, guide: prepareGuide(travel.plans[0]!.plan.guide) }] });
     assert.deepEqual(travel.footfalls.map(({ side }) => side), [lead, lead === "left" ? "right" : "left"]);
     for (const { leave, time, side } of travel.footfalls) {
       let over: number = 0;

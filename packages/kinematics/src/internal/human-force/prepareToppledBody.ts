@@ -19,6 +19,7 @@ import { prepareFloorRests } from "../floor-descent/prepareFloorRests";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import type { IRig } from "../performance/retainedRigs";
 import type { IForceAnswer } from "./IForceAnswer";
+import { readTopple } from "./readTopple";
 
 const UP: Vector = { x: 0, y: 1, z: 0 };
 
@@ -62,8 +63,9 @@ export function prepareToppledBody({ rig, root, joints, fall: { direction, toppl
   const start: Vector = Rigid.preparePoint(root)(hips.worldPosition);
   const standing: ReadonlyMap<Bone, IAutoMovieJointPose> = new Map(joints.map((joint) => [joint.bone, joint]));
   const goal = Object.entries(rest.joints) as [Bone, readonly [number, number, number]][];
+  const fallen: (second: number) => number = readTopple(topple);
   return { rest, at(second) {
-    const angle: number = topple.angle(second);
+    const angle: number = fallen(second);
     const share: number = angle / (Math.PI / 2);
     const rotation: IAutoMovieQuaternion = turn(share);
     const posed: IAutoMovieJointPose[] = goal.map(([bone, angles]) => {

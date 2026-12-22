@@ -8,12 +8,14 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { GAIT_BODY } from "../test/human-gait/GAIT_BODY";
 import { standGait } from "../test/human-gait/standGait";
 import { standWalker } from "../test/human-travel/standWalker";
 import type { ITravelPlan } from "./ITravelPlan";
 import type { ITravelRequest } from "./ITravelRequest";
 import { planTravel } from "./planTravel";
+import { weighGapTurn } from "./weighGapTurn";
 
 type Route = ITravelRequest["part"]["props"];
 
@@ -49,6 +51,17 @@ test("explicit steps land on their own clock and close beside the last one", () 
     assert.ok(vclose(at, point(side === "left" ? 0.1 : -0.1, [0.3, 0.6, 0.6][k]!), 1e-12));
   }
   assert.ok(vclose(exit.position, point(0, 0.6), 1e-12));
+});
+
+test("a plan is data that the compiler can keep, and its copy guides the body alike", () => {
+  for (const travel of [plan({}), plan({ target: world(0, 6), pace: { froude: 1.3, duty: 0.35 } }),
+    plan({ target: world(0, 8), between: walls(0.5) }, { lengths: LENGTHS })]) {
+    const copy: ITravelPlan = structuredClone(travel);
+    assert.deepEqual(copy, travel);
+    const second: number = travel.seconds / 3;
+    for (const [k, { plan: { guide } }] of copy.plans.entries())
+      assert.deepEqual(prepareGuide(guide)(second), prepareGuide(travel.plans[k]!.plan.guide)(second));
+  }
 });
 
 test("a route without a pace fills its window, and one too short names the missing seconds", () => {
@@ -175,9 +188,12 @@ function walls(width: number, z: number = 4): NonNullable<Route["between"]> {
 }
 /** The heading of a plan's root where it passes a depth. */
 function headingAt({ plans }: ITravelPlan, z: number): number {
-  for (const { plan: { guide, seconds } } of plans) for (let second: number = 0; second <= seconds; second += 0.01) {
-    const { position, heading } = guide(second);
-    if (position.z >= z) return heading;
+  for (const { plan: { guide, seconds } } of plans) {
+    const read = prepareGuide(guide);
+    for (let second: number = 0; second <= seconds; second += 0.01) {
+      const { position, heading } = read(second);
+      if (position.z >= z) return heading;
+    }
   }
   return NaN;
 }
@@ -197,8 +213,8 @@ test("a narrow gap turns the trunk by the least angle in it, with the arms still
   const turn: number = Math.acos((0.25 / 1.3 - 0.05) / 0.2) / Q.DEG2RAD;
   // The whole body is between the walls within 0.2 m of their middle, and turned all that while.
   for (const z of [3.8, 4, 4.2]) assert.ok(nclose(Math.abs(headingAt(through, z)), turn, 1e-6), `${headingAt(through, z)} at ${z}`);
-  assert.equal(through.stills!({ position: point(0, 4), heading: turn }), 1);
-  assert.equal(through.stills!({ position: point(0, 2), heading: 0 }), 0);
+  assert.equal(weighGapTurn(through.stills!.turned, point(0, 4)), 1);
+  assert.equal(weighGapTurn(through.stills!.turned, point(0, 2)), 0);
   assert.ok(Math.abs(headingAt(through, 7.9)) < 1e-6);
   assert.ok(vclose(Q.rotateVector(through.exit.rotation, { x: 0, y: 0, z: 1 }), point(0, 1), 1e-9));
 

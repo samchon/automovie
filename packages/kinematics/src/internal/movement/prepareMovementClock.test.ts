@@ -44,7 +44,8 @@ test("spring contact exchanges energy with flight and refuses a bottomed leg", (
     distance: 0, count: 2, origin: { x: 0, y: 1, z: 0 } } as const;
   const clock = prepareEntityClock({ type: "entity", course });
   assert.ok(clock);
-  const body = bindEntity(clock, null);
+  // The compiler keeps a clock by its content, so a copy of its data plays alike.
+  const body = bindEntity(structuredClone(clock), null);
   assert.ok(body?.root);
   assert.deepEqual(body.instants.map((i) => i.name),
     ["touchdown1", "takeoff1", "apex1", "touchdown2", "takeoff2", "apex2", "touchdown3"]);
@@ -67,7 +68,7 @@ test("a moving trail keeps its segment offsets and publishes one bounded stride"
   const trail = { type: "trail", links: [{ id: "head", length: 0.125 }, { id: "tail", length: 0.25 }] } as const;
   const clock = prepareEntityClock({ type: "entity", course, travels: [stride, trail] });
   assert.ok(clock);
-  const body = bindEntity(clock, null);
+  const body = bindEntity(structuredClone(clock), null);
   assert.ok(body);
   const cycle = body.cycles[0]!;
   assert.equal(cycle.count(3), 4);

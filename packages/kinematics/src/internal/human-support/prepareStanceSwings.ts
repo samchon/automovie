@@ -67,11 +67,11 @@ export function prepareStanceSwings(props: {
   function lead(second: number): IGaitMotion {
     return guide(films.get(second) ?? start + second);
   }
-  const opening: IGaitMotion = lead(0), closing: IGaitMotion = lead(end - start);
+  const opening: IGaitMotion = lead(0);
   const reference: ReturnType<typeof prepareStanceReference> = prepareStanceReference({
     performer, feet: measure.feet, entry: { root: { position: opening.position, heading: opening.heading }, feet: measure.entry.feet },
     plans: [{ start, action, lift: FOOT_BEARING, film: (second: number): number | undefined => films.get(second),
-      plan: { seconds: end - start, contacts, guide: lead, end: { position: closing.position, heading: closing.heading }, events: [] } }] });
+      guide: lead, plan: { seconds: end - start, contacts, events: [] } }] });
   return { success: true, value: { knots: reference.keys,
     read: (side: AutoMovieHumanSide, live: IStanceLive): IAutoMovieRigidTransform => {
       const { position, rotation }: IAutoMovieRigidTransform = reference.foot(side, live.second, live.left ? "left" : "right").ankle;

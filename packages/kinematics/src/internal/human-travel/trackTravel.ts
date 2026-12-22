@@ -27,6 +27,8 @@ import type { IStancePlan } from "../human-gait/IStancePlan";
 import type { IStanceReference } from "../human-gait/IStanceReference";
 import type { IStanceSole } from "../human-gait/IStanceSole";
 import { assembleGait } from "../human-gait/assembleGait";
+import { placeLevel } from "../human-gait/placeLevel";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { prepareStanceReference } from "../human-gait/prepareStanceReference";
 import type { IStanceMeasure } from "../human-support/IStanceMeasure";
 import type { ISupportInput } from "../human-support/ISupportInput";
@@ -36,6 +38,7 @@ import { trackStance } from "../human-support/trackStance";
 import { motionFailure } from "../motion/motionFailure";
 import type { ITravelPlan } from "./ITravelPlan";
 import type { ITravelPose } from "./ITravelPose";
+import { weighGapTurn } from "./weighGapTurn";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const TIP: (degrees: number) => IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
@@ -99,7 +102,7 @@ export function trackTravel(
     laid.push({ start: arrives, lift: 0, plan: stand({ root: plan.plans.at(-1)!.plan.end, feet: { left: last("left"), right: last("right") } },
       end - arrives) });
   }
-  const plans: IStancePlan[] = laid.map(({ start, plan: own, lift, opened }: ILaid, k: number): IStancePlan => ({ start, plan: own, lift, action,
+  const plans: IStancePlan[] = laid.map(({ start, plan: own, lift, opened }: ILaid, k: number): IStancePlan => ({ start, plan: own, guide: prepareGuide(own.guide), lift, action,
     // A plan ends exactly where the next one starts, though their sums may round apart.
     film: (second: number): number | undefined => second === own.seconds ? laid[k + 1]?.start
       : opened === undefined ? undefined : film(opened + second),
@@ -165,13 +168,18 @@ export function trackTravel(
     const share: number = Ease.smootherstep(1 - Math.abs(2 * (time - swing.leave) / (swing.time - swing.leave) - 1));
     return { ...limbs, [leg]: { ...goal, point: V.addScaled(goal.point, outward, share * (Math.sqrt(across ** 2 + short) - across)) } };
   }
+  /** How far a root with a heading keeps the arms still at its sides. */
+  function stilled(root: IAutoMovieVector3, heading: number): number {
+    if (!plan.stills) return 0;
+    return Ease.smootherstep(weighGapTurn(plan.stills.turned, placeLevel(root, heading, V.scale(plan.stills.root, -1)).position));
+  }
   function at(second: number, left: boolean): ITravelPose {
     const pose: ITravelPose = track.at(second, left);
     const part: number = share(second);
     if (part === 0) return pose;
     const { shoulder, flexion, abduction, elbow, bend, lean, rise, bob, list, stiff } = carriage;
     const { position: over, heading } = reference.root(second, left ? "left" : "right");
-    const swung: number = part * (1 - (plan.stills?.({ position: over, heading }) ?? 0));
+    const swung: number = part * (1 - stilled(over, heading));
     const forward: IAutoMovieVector3 = V.fromHeading(heading);
     const ahead: number = Math3.clamp(
       V.dot(V.subtract(pose.limbs.rightLeg!.point, pose.limbs.leftLeg!.point), forward) / stride, -1, 1);

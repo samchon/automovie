@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 
 import type { IGaitMotion } from "../human-gait/IGaitMotion";
 import { placeLevel } from "../human-gait/placeLevel";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import type { ITravelPlan } from "./ITravelPlan";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -11,6 +12,6 @@ export function readTravelRoot({ entry, exit, seconds, plans }: ITravelPlan, sec
   if (second <= 0) return entry;
   if (second >= seconds) return exit;
   const { start, plan }: ITravelPlan["plans"][number] = plans.filter((one): boolean => one.start <= second).at(-1)!;
-  const { position, heading }: IGaitMotion = plan.guide(second - start);
+  const { position, heading }: IGaitMotion = prepareGuide(plan.guide)(second - start);
   return placeLevel(position, heading, ORIGIN);
 }

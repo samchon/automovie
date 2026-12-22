@@ -6,7 +6,6 @@ import type { IGaitEvent } from "./IGaitEvent";
 import type { IGaitKnot } from "./IGaitKnot";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
-import { easeKnots } from "./easeKnots";
 
 type Part = IAutoMovieMotionHumanSupport.Part;
 
@@ -65,5 +64,5 @@ export function assembleClimb(props: {
     knots.push({ second: end, ...next });
   }
   const { position, heading }: IGaitKnot = knots.at(-1)!;
-  return { seconds, contacts, guide: easeKnots(knots), end: { position, heading }, events };
+  return { seconds, contacts, guide: { type: "eased", knots }, end: { position, heading }, events };
 }

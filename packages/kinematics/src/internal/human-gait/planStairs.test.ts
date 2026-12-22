@@ -8,6 +8,7 @@ import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitTread } from "./IGaitTread";
 import { layTreads } from "./layTreads";
 import { planStairs } from "./planStairs";
+import { prepareGuide } from "./prepareGuide";
 
 type Props = Parameters<typeof planStairs>[0];
 
@@ -78,9 +79,10 @@ test("each step has to clear the edges between the treads that its foot leaves a
 
 test("the root climbs with the treads and never back", () => {
   const walk = plan(flight("up"));
+  const guide = prepareGuide(walk.guide);
   let last: number = -Infinity;
   for (let k = 0; k <= 200; ++k) {
-    const { y } = walk.guide(walk.seconds * k / 200).position;
+    const { y } = guide(walk.seconds * k / 200).position;
     assert.ok(y >= last - 1e-3, `at ${k}: ${last - y}`);
     last = y;
   }

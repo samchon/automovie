@@ -12,6 +12,7 @@ import { meetPath } from "./meetPath";
 import { offsetPath } from "./offsetPath";
 import { planPursuit } from "./planPursuit";
 import { planWalk } from "./planWalk";
+import { prepareGuide } from "./prepareGuide";
 import { resolveStepLength } from "./resolveStepLength";
 import { soleHeading } from "./soleHeading";
 
@@ -76,9 +77,10 @@ test("a follower keeps the leader's path, late by the reaction and behind by the
   const place = offsetPath(leader, { x: 0, y: 0, z: -1.5 }, 0.4);
   const walk = plan(place, 11);
   const step: number = resolveStepLength(1.3, GAIT_BODY.hipHeight, 1);
+  const guide = prepareGuide(walk.guide);
   for (let second = 2; second < 8; second += 0.25) {
     const kept: number = 1.3 * (second - 0.4) + GAIT_BODY.root.z;
-    assert.ok(nclose(walk.guide(second).position.z, kept, step / 4), `${second}: ${walk.guide(second).position.z - kept}`);
+    assert.ok(nclose(guide(second).position.z, kept, step / 4), `${second}: ${guide(second).position.z - kept}`);
   }
   const seconds = walk.events.map((event) => event.second);
   assert.ok(nclose(seconds[8]! - seconds[7]!, step / 1.3, 1e-9));

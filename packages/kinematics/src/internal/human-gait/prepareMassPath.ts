@@ -1,8 +1,9 @@
-import { AutoMovieGeometrySortedSearchOperations as Sorted } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IMassPath } from "./IMassPath";
 import type { IMassState } from "./IMassState";
 import type { IPressureSpan } from "./IPressureSpan";
+import { readMassPath } from "./readMassPath";
 import { solvePendulumAxis } from "./solvePendulumAxis";
 
 type Axis = "x" | "y" | "z";
@@ -22,8 +23,8 @@ type Solution = ReturnType<typeof solvePendulumAxis>;
  * @param props.frequency `sqrt(g / h)` for a mass centre `h` above the support.
  * @param props.first The state at the first span's start.
  * @param props.last The state at the last span's end.
- * @returns The state at a second, the end states outside the spans, and the
- *   pressure shifts of the first and the last support that meet both states.
+ * @returns The solved path with its reader, and the pressure shifts of the first
+ *   and the last support that meet both states.
  */
 export function prepareMassPath(props: {
   spans: readonly IPressureSpan[];
@@ -31,6 +32,7 @@ export function prepareMassPath(props: {
   first: IMassState;
   last: IMassState;
 }): {
+  path: IMassPath;
   read: (second: number) => IMassState;
   shifts: readonly [first: IAutoMovieVector3, last: IAutoMovieVector3];
 } {
@@ -49,43 +51,30 @@ export function prepareMassPath(props: {
     );
   }
   const solutions: Readonly<Record<Axis, Solution>> = { x: solve("x"), y: solve("y"), z: solve("z") };
-  const starts: Float64Array = Float64Array.from([...spans.map((span: IPressureSpan): number => span.start), spans.at(-1)!.end]);
-
-  function read(second: number): IMassState {
-    if (second <= starts[0]!) return first;
-    if (second >= starts[spans.length]!) return last;
-    const k: number = Sorted.locateSpan(starts, second);
-    const span: IPressureSpan = spans[k]!;
-    const seconds: number = span.end - span.start;
-    const time: number = second - span.start;
-    const shrink: number = -Math.expm1(-2 * frequency * seconds);
-    // sinh(w (T - t)) / sinh(w T) and sinh(w t) / sinh(w T), without overflow.
-    const near: number = -Math.exp(-frequency * time) * Math.expm1(-2 * frequency * (seconds - time)) / shrink;
-    const far: number = -Math.exp(-frequency * (seconds - time)) * Math.expm1(-2 * frequency * time) / shrink;
-    const nearRate: number = -frequency * Math.exp(-frequency * time) * (1 + Math.exp(-2 * frequency * (seconds - time))) / shrink;
-    const farRate: number = frequency * Math.exp(-frequency * (seconds - time)) * (1 + Math.exp(-2 * frequency * time)) / shrink;
-    const position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  function lay(span: IPressureSpan, k: number): IMassPath["spans"][number] {
+    const laid = { start: span.start, end: span.end, from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 },
+      near: { x: 0, y: 0, z: 0 }, far: { x: 0, y: 0, z: 0 } };
     for (const axis of ["x", "y", "z"] as const) {
       const { knots, shifts }: Solution = solutions[axis];
       const a: number = knots[k]!, b: number = knots[k + 1]!;
       if (span.flight && axis !== "y") {
-        velocity[axis] = (b - a) / seconds;
-        position[axis] = a + velocity[axis] * time;
+        laid.from[axis] = a;
+        laid.to[axis] = b;
         continue;
       }
       const shift: number = (k === 0 ? shifts[0] : 0) + (k === spans.length - 1 ? shifts[1] : 0);
-      const rate: number = (span.to[axis] - span.from[axis]) / seconds;
-      const from: number = a - span.from[axis] - shift, to: number = b - span.to[axis] - shift;
-      position[axis] = span.from[axis] + shift + rate * time + from * near + to * far;
-      velocity[axis] = rate + from * nearRate + to * farRate;
+      laid.from[axis] = span.from[axis] + shift;
+      laid.to[axis] = span.to[axis] + shift;
+      laid.near[axis] = a - laid.from[axis];
+      laid.far[axis] = b - laid.to[axis];
     }
-    return { position, velocity };
+    return laid;
   }
+  const path: IMassPath = { frequency, first, last, spans: spans.map(lay) };
   function shift(index: 0 | 1): IAutoMovieVector3 {
     return { x: solutions.x.shifts[index], y: solutions.y.shifts[index], z: solutions.z.shifts[index] };
   }
-  return { read, shifts: [shift(0), shift(1)] };
+  return { path, read: readMassPath(path), shifts: [shift(0), shift(1)] };
 }
 
 function halve(span: IPressureSpan): readonly IPressureSpan[] {

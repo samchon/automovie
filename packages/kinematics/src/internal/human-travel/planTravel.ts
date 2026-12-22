@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -16,7 +15,6 @@ import type { IGaitContact } from "../human-gait/IGaitContact";
 import type { IGaitKnot } from "../human-gait/IGaitKnot";
 import type { IGaitLeg } from "../human-gait/IGaitLeg";
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
-import type { IGaitRoot } from "../human-gait/IGaitRoot";
 import type { IGaitStance } from "../human-gait/IGaitStance";
 import { LONGEST_STEP } from "../human-gait/LONGEST_STEP";
 import { offsetPath } from "../human-gait/offsetPath";
@@ -37,6 +35,7 @@ import { measureTravelGap } from "./measureTravelGap";
 import { readTravelFacing } from "./readTravelFacing";
 import { resolveTravelGait } from "./resolveTravelGait";
 import { resolveTravelGoal } from "./resolveTravelGoal";
+import { weighGapTurn } from "./weighGapTurn";
 
 type Failure = IAutoMovieResult.IFailure<null, Registry.IRelative<string>>;
 type Planned = IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null>;
@@ -157,7 +156,11 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     const passage: ReturnType<typeof leadThroughGap> | null = !gap || through === undefined ? null
       : leadThroughGap({ gap: levelGap(gap, roots[through - 1]!, roots[through]!), roots, soles: [start, ...soles], to: through,
         facing: look && look !== "path" ? look.at(gap.middle, opens) : undefined, turning, underRoot, request });
-    if (passage && gap!.turn > 0) stills = ({ position, heading }: IGaitRoot): number => Ease.smootherstep(passage.weigh(underRoot(position, heading)));
+    /** How much of the turn for the gap a place takes on. */
+    function weigh(place: IAutoMovieVector3): number {
+      return passage && gap!.turn > 0 ? weighGapTurn(passage.turned, place) : 0;
+    }
+    if (passage && gap!.turn > 0) stills = { turned: passage.turned, root: body.root };
     const open: ReturnType<typeof findClearWay> = passage === null ? turns ? { places: [] } : findClearWay(start, soles, request)
       : passage && { ...passage, places: passage.legs.map((leg): IAutoMovieVector3 => leg.to) };
     if (!open) return refuse(route.within ? "within" : "avoid", "reference", "a clearance or a measured breadth",
@@ -178,16 +181,16 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
         const at: IAutoMovieVector3 = starts[k]!;
         const own: IGaitLeg["facing"] = look && look !== "path"
           ? (spot: IAutoMovieVector3): number => look.at(spot, clock(marks[k]! + V.horizontalDistance(at, spot))) : undefined;
-        const turned: boolean = !!passage && gap!.turn > 0 && Math.max(passage.weigh(at), passage.weigh(to)) > 0;
+        const turned: boolean = Math.max(weigh(at), weigh(to)) > 0;
         const along: number = V.heading(V.subtract(to, at));
         return { to, room: passage?.legs[k]!.room ?? room, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
           facing: !turned ? own : (spot: IAutoMovieVector3): number => {
             const usual: number = own?.(spot) ?? along;
-            return usual + passage!.weigh(spot) * Math3.shortestDegrees(passage!.heading - usual);
+            return usual + weigh(spot) * Math3.shortestDegrees(passage!.heading - usual);
           } };
       });
       // A body that comes to rest beside the gap takes the rest of its turn off there.
-      const beside: boolean = !!passage && gap!.turn > 0 && passage.weigh(clear.at(-1)!) > 0;
+      const beside: boolean = weigh(clear.at(-1)!) > 0;
       const facing: number | undefined = refusal ? undefined : arrival ?? (beside ? rests : undefined);
       return planWalk({ entry: from, body, legs, gait, ...(route.steps && { steps: route.steps }),
         ...(facing !== undefined && { arrival: facing }), ...(fill !== undefined && { seconds: fill }),

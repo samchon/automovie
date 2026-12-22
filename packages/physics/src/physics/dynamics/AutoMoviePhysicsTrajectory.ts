@@ -1,5 +1,6 @@
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../../internal/motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import type { IMotionTrajectoryFixed } from "../../internal/motion-trajectory/sampling/IMotionTrajectoryFixed";
+import { prepareFixedMotionTrajectoryVector } from "../../internal/motion-trajectory/sampling/prepareFixedMotionTrajectoryVector";
 import { integrateMotionTrajectoryStepImplementation } from "../../internal/motion-trajectory/integrateMotionTrajectoryStepImplementation";
 import { integrateMotionTrajectoryDynamics } from "../../internal/motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 
@@ -11,4 +12,6 @@ export namespace AutoMoviePhysicsTrajectory {
   export const STEP: number = MOTION_TRAJECTORY_INTEGRATION_STEP;
   export const integrate = integrateMotionTrajectoryDynamics;
   export const step = integrateMotionTrajectoryStepImplementation;
+  /** Prepare a reader of one retained interval's state by its seconds, first component and component count. */
+  export const prepareInterval = prepareFixedMotionTrajectoryVector;
 }

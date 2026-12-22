@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import { standWalker } from "../test/human-travel/standWalker";
 import type { ITravelRequest } from "./ITravelRequest";
 import { followTravel } from "./followTravel";
@@ -60,7 +61,7 @@ test("a walk is read as a path from another second, and one that is over has non
   assert.ok(vclose(path.at(-1)!.position, { x: 0, y: 0, z: 3 }, 1e-9));
   for (const [k, knot] of path.entries()) {
     if (k) assert.ok(knot.second > path[k - 1]!.second);
-    assert.ok(vclose(knot.position, leader.travel.plans[0]!.plan.guide(knot.second + 1).position, 1e-9));
+    assert.ok(vclose(knot.position, prepareGuide(leader.travel.plans[0]!.plan.guide)(knot.second + 1).position, 1e-9));
   }
   assert.deepEqual(readTravelPath([leader], leader.row.interval.end), []);
 });

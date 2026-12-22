@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareGuide } from "../human-gait/prepareGuide";
 import type { IStepInput } from "../human-step-over/IStepInput";
 import { planStepOver } from "../human-step-over/planStepOver";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
@@ -291,14 +292,14 @@ test("a following walk starts at the translated stance only after the trailing f
     };
     const humans: IHumanAction[] = [{ row: prior, parts: [part], step: step.value, travel, travelOffset: 0 }];
     const result: ReturnType<typeof placeAction> = placeAction(context(), clock, walk, stop,
-      { actions: [prior], cues: [], interactions: [] }, [], [], humans);
+      { actions: [prior], cues: [], interactions: [] }, [], [], humans, () => assert.fail("No role shares this clock."));
     if (stop < 7) {
       if (result.success) assert.fail("A foot was still in flight.");
       assert.equal(result.errors[0]!.kind, "reference");
     } else {
       if (!result.success) assert.fail(JSON.stringify(result.errors));
       // The mass still comes to rest over the feet after the landing.
-      const { z } = travel.plans[0]!.plan.guide(stop - 3).position;
+      const { z } = prepareGuide(travel.plans[0]!.plan.guide)(stop - 3).position;
       assert.ok(nclose(humans[1]!.travel!.entry.position.z, z, 1e-12));
       if (stop === 8) assert.ok(nclose(z, 0.5, 1e-9));
       assert.equal(humans[1]!.travel!.footfalls.length, 3);

@@ -89,10 +89,10 @@ export function prepareStanceReference(props: {
   const end: number = closing(plans.length - 1);
   const stretches: IStretch[] = [];
   let arrived: IGaitMotion = { ...entry.root, velocity: { x: 0, y: 0, z: 0 }, turning: 0 };
-  for (const [k, { start: from, plan, frame }] of plans.entries()) {
+  for (const [k, { start: from, plan, guide, frame }] of plans.entries()) {
     const turned: number = frame ? soleHeading(frame) : 0;
     function own(second: number): IGaitMotion {
-      const { position, heading, velocity, turning }: IGaitMotion = plan.guide(second - from);
+      const { position, heading, velocity, turning }: IGaitMotion = guide(second - from);
       return frame ? { position: Rigid.preparePoint(frame)(position), heading: heading + turned,
         velocity: placeLevel({ x: 0, y: 0, z: 0 }, turned, velocity).position, turning } : { position, heading, velocity, turning };
     }
