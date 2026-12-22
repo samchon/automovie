@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
+import { WINDOW_HANDLE_RADIUS } from "./WINDOW_HANDLE_RADIUS";
 import { WINDOW_SASH } from "./WINDOW_SASH";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
 import { declareWindow } from "./declareWindow";
@@ -82,6 +83,22 @@ export function createWindowArchetype(
         source: "a pane breaks only under a positive impact energy",
       },
     },
+    // A hung sash carries its handle on its bottom rail instead.
+    constraints:
+      params.kind === "hung"
+        ? []
+        : [
+            {
+              terms: { handleHeight: 1, sillHeight: -1 },
+              minimum: WINDOW_HANDLE_RADIUS,
+              reason: "The handle stands above the sill.",
+            },
+            {
+              terms: { handleHeight: 1, sillHeight: -1, height: -1 },
+              maximum: -WINDOW_HANDLE_RADIUS,
+              reason: "The handle stands below the sash's top.",
+            },
+          ],
     choices: {
       kind: {
         value: params.kind,

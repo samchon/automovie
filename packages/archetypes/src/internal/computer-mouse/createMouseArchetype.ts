@@ -19,10 +19,18 @@ type Dimension = AutoMovieArchetypeComputerMouse.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 
+/** The button plates' two ends, and the shell's height below each. */
+const PLATE = [
+  { z: 0.11, height: 0.75 },
+  { z: 0.49, height: 0.37 },
+] as const;
+
 /**
  * Cross sections of the shell from the heel to the nose, as shares of the
- * length, half width and height. The top rises to the palm, steps down where
- * the buttons begin and falls evenly under them.
+ * length, half width and height.
+ *
+ * The top rises to the palm, steps down where the buttons begin and falls under
+ * them. A section stands at each end of the plates, so they lie on the shell.
  */
 const SHELL = [
   { z: -0.5, side: 0.3, top: 0.14, height: 0.4 },
@@ -30,13 +38,8 @@ const SHELL = [
   { z: -0.15, side: 0.5, top: 0.22, height: 1 },
   { z: 0.08, side: 0.48, top: 0.22, height: 0.92 },
   { z: 0.1, side: 0.47, top: 0.43, height: 0.76 },
+  ...PLATE.map(({ z, height }) => ({ z, side: 0.47, top: 0.43, height })),
   { z: 0.5, side: 0.47, top: 0.43, height: 0.36 },
-] as const;
-
-/** The button plates' two ends, and the shell's height below each. */
-const PLATE = [
-  { z: 0.11, height: 0.75 },
-  { z: 0.49, height: 0.37 },
 ] as const;
 
 /** A mouse whose buttons and wheel point `+Z`, or the flat pad it slides on. */

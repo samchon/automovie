@@ -18,7 +18,7 @@ export function createStageFootwearArchetype(
     params.kind,
     {
       family: "stageFootwear",
-      units: { length: "m", width: "m", height: "m" },
+      units: { length: "m", width: "m", height: "m", mass: "kg" },
       seed,
       fixed: params,
       limits: {
@@ -34,6 +34,7 @@ export function createStageFootwearArchetype(
           "m",
           "Supply footwear wall height above the sole in metres.",
         ),
+        mass: authoredLimit("kg", "Supply the weighed footwear in kilograms."),
       },
       choices: { kind: { value: params.kind, options: { shoe: {}, sock: {} } } },
     },

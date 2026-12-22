@@ -16,9 +16,9 @@ export namespace AutoMovieArchetypeStageFootwear {
    * its +X side, `heelRight` on its -X side), a rectangular foot opening and a
    * heel seat inside the sole.
    *
-   * @param params The form, model identity, and any fixed clearance in metres.
-   * @param seed Selects dimensions left unbound by the author.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The form, the cavity's clear size and the mass.
+   * @param seed The draw's seed; no dimension is left to draw.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeStageFootwear.IParams,
@@ -60,10 +60,10 @@ export namespace AutoMovieArchetypeStageFootwear {
     | "opening"
     | "wear";
 
-  /** Metres of cavity length, width and height. */
-  export type Dimension = "length" | "width" | "height";
+  /** The cavity's length, width and height in metres, and the mass in kilograms. */
+  export type Dimension = "length" | "width" | "height" | "mass";
 
-  /** Source location, footwear form, required cavity dimensions and optional model identity. */
+  /** Where the footwear is declared, its form, its measures and an optional identity. */
   export interface IParams extends Record<Dimension, number> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

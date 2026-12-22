@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import { LOAD_LIMIT } from "./LOAD_LIMIT";
 import { LOAD_UNITS } from "./LOAD_UNITS";
 
-/** Production gross mass limit, kilograms. */
-const GROSS_LIMIT: number = 25;
+/** A crate's grip hole: its width and its depth under the top lip, metres. */
+const HOLE = { width: 0.12, drop: 0.03 } as const;
 
 /** A floor-standing crate or sack with its length along X. */
 export function createLoadArchetype(
@@ -18,7 +19,7 @@ export function createLoadArchetype(
   AutoMovieArchetypeLoad.Affordance,
   AutoMovieArchetypeLoad.Dimension
 > {
-  const { kind, location, id, load = 0, ...fixed } = params;
+  const { kind, location, id } = params;
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -27,29 +28,44 @@ export function createLoadArchetype(
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured load size.",
   } as const;
-  const ceiling: number = crate ? GROSS_LIMIT - params.mass : 0;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeLoad.Dimension> = {
     family: "load",
     units: LOAD_UNITS,
     seed,
-    fixed: { ...fixed, load },
+    fixed: params,
     limits: {
       length: span,
-      height: { ...span, minimum: crate ? 0.03 : 0 },
-      depth: crate ? { required: true, minimum: 0.12, maximum: null, unit: "m", source: "End grip length." } : span,
-      mass: { ...span, maximum: GROSS_LIMIT, unit: "kg", source: "Production load limit." },
-      load: {
-        minimum: 0,
-        maximum: ceiling,
-        unit: "kg",
-        source: crate
-          ? "Crate payload limit for this production."
-          : "A sack already includes its contents.",
+      mass: { ...span, maximum: LOAD_LIMIT, unit: "kg", source: "Production load limit." },
+    },
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          crate: {
+            limits: {
+              height: { ...span, minimum: HOLE.drop, source: "The grip holes lie under the top lip." },
+              depth: { required: true, minimum: HOLE.width, maximum: null, unit: "m", source: "End grip length." },
+              load: {
+                required: true, minimum: 0, maximum: crate ? LOAD_LIMIT - params.mass : null,
+                unit: "kg", source: "Crate payload limit for this production.",
+              },
+            },
+          },
+          sack: {
+            limits: {
+              height: span,
+              depth: span,
+              load: { minimum: 0, maximum: 0, unit: "kg", source: "A sack already includes its contents." },
+            },
+          },
+        },
       },
     },
-    choices: { kind: { value: kind, options: { crate: {}, sack: {} } } },
   };
-  const gross = { operator: "+", left: { dimension: "mass" }, right: { dimension: "load" } } as const;
+  const mass = { dimension: "mass" } as const;
+  const gross = crate
+    ? ({ operator: "+", left: mass, right: { dimension: "load" } } as const)
+    : mass;
   return {
     type: "model", location, id: id ?? "load",
     name: kind,
@@ -83,11 +99,11 @@ export function createLoadArchetype(
           at: {
             part: kind,
             align: { x: end, y: crate ? "max" : "center" },
-            offset: { y: crate ? -0.03 : 0 },
+            offset: { y: crate ? -HOLE.drop : 0 },
             facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
           grip: "two-hand",
-          length: crate ? 0.12 : depth,
+          length: crate ? HOLE.width : depth,
         }),
       ),
       {

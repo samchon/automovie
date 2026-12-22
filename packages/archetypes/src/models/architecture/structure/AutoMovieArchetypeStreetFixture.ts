@@ -90,7 +90,8 @@ export namespace AutoMovieArchetypeStreetFixture {
    *   `pumperReach`, `hoseReach`: its pumper's and hose nozzles' faces from its
    *   axis.
    * - `base`, `baseHeight`: a lamp or cone base across and high.
-   * - `foot`, `tip`: lower and upper cone diameters. A sign uses `headHeight` for plate thickness.
+   * - `blankThickness`: a sign blank's thickness.
+   * - `foot`, `tip`: lower and upper cone diameters.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -105,6 +106,7 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "baseHeight"
     | "head"
     | "headHeight"
+    | "blankThickness"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

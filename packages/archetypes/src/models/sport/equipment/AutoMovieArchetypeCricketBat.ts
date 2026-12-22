@@ -44,9 +44,9 @@ export namespace AutoMovieArchetypeCricketBat {
    */
   export type Affordance = "blade" | "grip";
 
-  /** The identifier and overrides available within this profile. */
+  /** The identifier and overrides; the blade's length follows from the bat's. */
   export type IParams = { location: IAutoMovieCompilerLocation; mass: number; handleDiameter: number; } & Pick<
     AutoMovieArchetypeStick.IMeasurements,
-    "id" | "length" | "head" | "width" | "depth" | "mass"
+    "id" | "length" | "width" | "depth" | "mass"
   >;
 }

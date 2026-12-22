@@ -407,6 +407,9 @@ const GAUGE: number = 56.5 * INCH;
 const BOGIE: number = 26 * FOOT;
 const AXLE: number = 45 * INCH;
 
+/** Authored truck frame: its underside above the rail and its height, metres. */
+const TRUCK = { foot: 0.465, height: 0.23 } as const;
+
 /** The coupler, truck frame and bolster at each end. */
 function running(): IBoxRow[] {
   return ENDS.flatMap((end): IBoxRow[] => {
@@ -421,14 +424,18 @@ function running(): IBoxRow[] {
       },
       {
         id: `truck-${end}`,
-        size: [GAUGE, 0.23, 2.6],
-        on: { part: null, offset: { y: 0.465, z: bogie } },
+        size: [GAUGE, TRUCK.height, 2.6],
+        on: { part: null, offset: { y: TRUCK.foot, z: bogie } },
         by: { y: "min" },
         ...DARK,
       },
       {
         id: `bolster-${end}`,
-        size: [GAUGE, FLOOR - FLOOR_THICKNESS - 0.695, 0.44],
+        size: [
+          GAUGE,
+          FLOOR - FLOOR_THICKNESS - TRUCK.foot - TRUCK.height,
+          0.44,
+        ],
         on: { part: `truck-${end}`, align: { y: "max" } },
         by: { y: "min" },
         ...DARK,

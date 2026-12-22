@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeSandbag {
    */
   export type Affordance = "edge" | "leftEnd" | "rightEnd" | "top";
 
-  /** The dimensions the author may fix inside the producer's bands. */
-  export type Dimension = "height" | "length" | "mass" | "width";
+  /** The dimensions the author states; a laid bag's height and width follow from its stack. */
+  export type Dimension = "length" | "mass";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

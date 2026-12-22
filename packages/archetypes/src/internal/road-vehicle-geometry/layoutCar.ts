@@ -8,6 +8,7 @@ import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
 import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";
 import { CAR_RECIPE_BACK_OFFSET } from "./CAR_RECIPE_BACK_OFFSET";
 import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
+import { CAR_RECIPE_PARTITION_GAP } from "./CAR_RECIPE_PARTITION_GAP";
 import { CAR_RECIPE_DOOR_AXLE } from "./CAR_RECIPE_DOOR_AXLE";
 import { CAR_RECIPE_DOOR_LEAD } from "./CAR_RECIPE_DOOR_LEAD";
 import { CAR_RECIPE_FLOOR } from "./CAR_RECIPE_FLOOR";
@@ -36,8 +37,8 @@ export function layoutCar(
     kind === "pickup"
       ? { operator: "+", left: d.bedFloor, right: d.bedDepth }
       : { operator: "+", left: CAR_RECIPE_ROCKER, right: CAR_RECIPE_BELT };
-  // The partition's load face stands 10 mm of running clearance ahead of it.
-  const partition = CAR_RECIPE_PARTITION + 0.01;
+  // The seat's plane stands a gap ahead of the partition's cab face.
+  const partition = CAR_RECIPE_PARTITION + CAR_RECIPE_PARTITION_GAP;
 
   // The stations stand on the centre line at the cabin floor's height. The
   // rear ones follow the floor's rear face, the front ones the doors' hinge.
@@ -115,8 +116,8 @@ export function layoutCar(
       hinge,
       pillar,
       back,
-      // The short van cab advances the firewall with the partition's face, so
-      // the depressed pedal keeps its clearance.
+      // A van's firewall moves with the partition, so the seat keeps the
+      // distance to it that a car's seat has.
       firewall: shiftCarAnchor(hinge, {
         z:
           kind === "van"

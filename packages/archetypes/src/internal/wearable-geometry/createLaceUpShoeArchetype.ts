@@ -84,7 +84,7 @@ export function createLaceUpShoeArchetype(
     name: "lace-up practice shoe",
     draw: {
       family: "laceUpShoe",
-      units: { width: "m", length: "m" },
+      units: { width: "m", length: "m", mass: "kg" },
       seed,
       fixed: params,
       limits: {
@@ -96,6 +96,7 @@ export function createLaceUpShoeArchetype(
           "m",
           "Supply shoe sole footprint width in metres.",
         ),
+        mass: authoredLimit("kg", "Supply the weighed shoe in kilograms."),
       },
     },
     parts: [
@@ -209,7 +210,7 @@ export function createLaceUpShoeArchetype(
         radius: BORE,
       }),
     ),
-    physics: { mass: 0.24, material: "composite", acoustic: "soft" },
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "soft" },
   };
 }
 

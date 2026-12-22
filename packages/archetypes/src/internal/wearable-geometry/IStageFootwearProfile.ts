@@ -1,19 +1,8 @@
-/**
- * One kind's wall thickness in metres, colour and mass in kilograms.
- */
+/** One footwear kind's build. */
 export interface IStageFootwearProfile {
-  /**
-   * The upper's wall thickness, metres.
-   */
+  /** The upper's wall thickness, metres. */
   thickness: number;
 
-  /**
-   * The drawn colour.
-   */
+  /** The drawn colour. */
   tint: string;
-
-  /**
-   * The mass, kilograms.
-   */
-  mass: number;
 }

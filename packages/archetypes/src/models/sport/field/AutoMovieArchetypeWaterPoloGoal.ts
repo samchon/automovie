@@ -46,7 +46,11 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
 
-    /** The cleared pocket behind the mouth, metres. */
+    /**
+     * The clear pocket behind the mouth, metres.
+     *
+     * @minimum 0.3
+     */
     depth: number;
 
     /** The floating goal's whole mass, kilograms. */
@@ -60,10 +64,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_GOAL_UNITS;
-  /**
-   * The fixed opening and bar section, with a model pocket beyond the required
-   * clearance.
-   */
+  /** The opening and the bar section the rules fix. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     WATER_POLO_GOAL_BANDS;
 }

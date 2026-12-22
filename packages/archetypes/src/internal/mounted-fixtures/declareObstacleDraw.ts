@@ -2,6 +2,7 @@ import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
+import { SANDBAG_STACK } from "../outdoor-structures/SANDBAG_STACK";
 import { TIE_SIZES } from "./TIE_SIZES";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
 
@@ -30,7 +31,14 @@ export function declareObstacleDraw(
         value: params.kind,
         options: {
           jerseyBarrier: { bands: OBSTACLE_BANDS.jerseyBarrier },
-          sandbag: { bands: OBSTACLE_BANDS.sandbag, limits: { mass } },
+          sandbag: {
+            bands: OBSTACLE_BANDS.sandbag,
+            limits: { mass },
+            laws: {
+              height: { operator: "/", left: SANDBAG_STACK.height, right: SANDBAG_STACK.bags },
+              width: { operator: "/", left: SANDBAG_STACK.width, right: SANDBAG_STACK.bags },
+            },
+          },
           crowdBarrier: {
             limits: {
               length, height: length, tube: length, spacing: length, foot: length, mass,

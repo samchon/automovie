@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { BAR_GAP } from "./BAR_GAP";
+import { BAR_POST } from "./BAR_POST";
 
 type Dimension = AutoMovieArchetypeBar.Dimension;
 type Quantity =
@@ -67,7 +68,7 @@ export function declareBar(
           color: "#55595f",
           shape: {
             type: "strut",
-            radius: kind === "grab" ? radius : 0.025,
+            radius: kind === "grab" ? radius : BAR_POST,
             from: { part: "bar", align: { y: end } },
             to:
               kind === "grab"

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { WINDOW_HANDLE_RADIUS } from "./WINDOW_HANDLE_RADIUS";
 import { WINDOW_SASH } from "./WINDOW_SASH";
 
 /**
@@ -109,7 +110,7 @@ export function declareWindow(
         color: "#55595f",
         shape: {
           type: "strut",
-          radius: 0.008,
+          radius: WINDOW_HANDLE_RADIUS,
           from: grasp(-0.05),
           to: grasp(0.05),
         },
@@ -203,7 +204,7 @@ export function declareWindow(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
-        aperture: 0.016,
+        aperture: 2 * WINDOW_HANDLE_RADIUS,
         length: 0.1,
       },
       {

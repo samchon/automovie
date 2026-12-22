@@ -81,7 +81,7 @@ export function declareSword(
             share: shape.hilt[0],
             shape: {
               type: "box",
-              width: params.kind === "rapier" ? shape.guard / 2 : 0.012,
+              width: params.kind === "rapier" ? shape.guard / 2 : SWORD_GUARD,
               height: SWORD_GUARD,
               depth: shape.guard,
             },

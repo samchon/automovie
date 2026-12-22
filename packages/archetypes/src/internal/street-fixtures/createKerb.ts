@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
 import { KERB_BANDS } from "./KERB_BANDS";
+import { KERB_BODY } from "./KERB_BODY";
 import { KERB_UNITS } from "./KERB_UNITS";
 
 /** Declare a road kerb or a free-standing step. */
@@ -46,7 +47,7 @@ export function createKerb(
       {
         id: kind,
         color: kind === "kerb" ? "#9a9a96" : "#b8b2a7",
-        shape: { type: "box", width: length, height: kind === "kerb" ? 0.255 : height, depth },
+        shape: { type: "box", width: length, height: kind === "kerb" ? KERB_BODY : height, depth },
       },
     ],
     connections: [

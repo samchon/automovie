@@ -13,8 +13,8 @@ import type { IAutoMovieModelShapeFoliage } from "@automovie/interface";
  */
 export const TREE_OAK_LEAF = {
   seed: 35729,
-  length: 0.17,
-  width: 0.0925,
+  length: (0.125 + 0.215) / 2,
+  width: (0.07 + 0.115) / 2,
   widest: 0.5,
   twigs: { count: 18, start: 0.16, pitch: 42 },
   vary: 0.7,

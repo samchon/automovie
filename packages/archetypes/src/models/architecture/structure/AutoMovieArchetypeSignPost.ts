@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeSignPost {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "head" | "height" | "mass";
+  export type Dimension = "blankThickness" | "diameter" | "head" | "height" | "mass";
 
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
@@ -72,8 +72,8 @@ export namespace AutoMovieArchetypeSignPost {
   export interface IParams extends Partial<Record<Fixed, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
-    /** Plate thickness in metres. */
-    headHeight: number;
+    /** The sign blank's thickness, in metres. */
+    blankThickness: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 

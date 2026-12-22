@@ -30,6 +30,9 @@ const RIGHT = { x: -1, y: 0, z: 0 };
 /** The boot's floor above the cabin floor, metres. */
 const LOAD = 0.1;
 
+/** Authored thickness of a pickup bed's floor, metres. */
+const BED_FLOOR = 0.06;
+
 /** What the class carries behind its cabin: a boot, a cargo body or a bed. */
 export function declareCarRear(l: ICarLayout): ICarGroup {
   if (l.kind === "van") return van(l);
@@ -372,12 +375,12 @@ function bed(l: ICarLayout): ICarGroup {
   const { half, floor, belt, top, at } = l;
   const { bedWidth, bedFloor, bedDepth, bedLength } = l.d;
   // The bed floor's underside above the cabin floor.
-  const under: Bind<number> = { operator: "-", left: { operator: "-", left: bedFloor, right: 0.06 }, right: floor };
+  const under: Bind<number> = { operator: "-", left: { operator: "-", left: bedFloor, right: BED_FLOOR }, right: floor };
   const cabin: Bind<number> = { operator: "-", left: top, right: floor };
-  const gateFoot: Bind<number> = { operator: "+", left: under, right: 0.06 };
-  const sideHeight: Bind<number> = { operator: "+", left: { operator: "+", left: under, right: { operator: "*", left: 0.5, right: bedDepth } }, right: 0.03 };
+  const gateFoot: Bind<number> = { operator: "+", left: under, right: BED_FLOOR };
+  const sideHeight: Bind<number> = { operator: "+", left: { operator: "+", left: under, right: { operator: "*", left: 0.5, right: bedDepth } }, right: BED_FLOOR / 2 };
   const sideWidth: Bind<number> = { operator: "+", left: half, right: { operator: "*", left: -0.5, right: bedWidth } };
-  const wallHeight: Bind<number> = { operator: "+", left: { operator: "-", left: belt, right: bedFloor }, right: 0.06 };
+  const wallHeight: Bind<number> = { operator: "+", left: { operator: "-", left: belt, right: bedFloor }, right: BED_FLOOR };
   // A side wall's middle lies halfway between the bed's edge and the body's.
   const sideMiddle: Bind<number> = { operator: "+", left: { operator: "*", left: 0.25, right: bedWidth }, right: { operator: "*", left: 0.5, right: half } };
   const { parts, connections } = declareBoxes<CarDimension>([
@@ -390,7 +393,7 @@ function bed(l: ICarLayout): ICarGroup {
     },
     {
       id: "bed-floor",
-      size: [bedWidth, 0.06, bedLength],
+      size: [bedWidth, BED_FLOOR, bedLength],
       on: shiftCarAnchor(at.rear, { y: under, z: CAR_RECIPE_REAR_PANEL }),
       by: { y: "min", z: "min" },
       ...CAR_LOOKS.body,

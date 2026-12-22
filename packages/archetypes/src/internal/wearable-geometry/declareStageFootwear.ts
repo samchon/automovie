@@ -24,11 +24,8 @@ export function declareStageFootwear(
   AutoMovieArchetypeStageFootwear.Affordance,
   Dimension
 > {
-  const {
-    thickness: wall,
-    tint: color,
-    mass,
-  }: IStageFootwearProfile = STAGE_FOOTWEAR_PROFILES[kind];
+  const { thickness: wall, tint: color }: IStageFootwearProfile =
+    STAGE_FOOTWEAR_PROFILES[kind];
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -191,6 +188,10 @@ export function declareStageFootwear(
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }

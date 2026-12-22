@@ -52,8 +52,7 @@ export function declareSignPost(
       {
         id: "sign",
         color: "#c8102e",
-        // The blank's thickness is an estimate.
-        shape: { type: "extrusion", outer: [octagon], depth: { dimension: "headHeight" } },
+        shape: { type: "extrusion", outer: [octagon], depth: { dimension: "blankThickness" } },
       },
     ],
     connections: [

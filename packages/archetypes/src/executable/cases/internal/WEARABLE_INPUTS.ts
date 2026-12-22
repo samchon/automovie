@@ -13,6 +13,6 @@ export const WEARABLE_INPUTS = {
   diveMask: { width: 0.155, height: 0.08, mass: 0.2 },
   scubaSet: { length: 0.65, diameter: 0.18, mass: 17.5 },
   swimFin: { length: 0.375, width: 0.2, mass: 0.8 },
-  laceUpShoe: { length: 0.27, width: 0.115 },
-  stageFootwear: { length: 0.285, width: 0.135, height: 0.06 },
+  laceUpShoe: { length: 0.27, width: 0.115, mass: 0.24 },
+  stageFootwear: { length: 0.285, width: 0.135, height: 0.06, mass: 0.24 },
 } as const;

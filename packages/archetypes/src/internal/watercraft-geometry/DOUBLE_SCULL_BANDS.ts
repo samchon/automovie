@@ -20,8 +20,8 @@ export const DOUBLE_SCULL_BANDS: Readonly<
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
-    32.64,
-    32.64,
+    27 + 4 * 1.41,
+    27 + 4 * 1.41,
     `${DOUBLE_SCULL_WEIGHT_SOURCE}; plus four 1.41 kg sculls (${DOUBLE_SCULL_OARS_SOURCE})`,
   ),
 };

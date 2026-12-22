@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
-import { LOAD_CONTENTS } from "../../internal/furniture-geometry/LOAD_CONTENTS";
+import { LOAD_LIMIT } from "../../internal/furniture-geometry/LOAD_LIMIT";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../../internal/furniture-geometry/createLoadArchetype";
 
@@ -21,8 +21,8 @@ export namespace AutoMovieArchetypeLoad {
    * Crate grip frames lie 0.03 metres below the top at each short end. Sack
    * grip frames use half height. `top` describes the solid upper face.
    *
-   * @param params Kind, optional scene ID, finite dimensions and optional crate
-   *   contents in kilograms. The ID defaults to `load`.
+   * @param params Kind, optional scene ID, measured box, mass and a crate's
+   *   contents.
    * @param seed Optional stream identifier for this declaration.
    * @returns A load declaration with a separate payload.
    */
@@ -47,16 +47,8 @@ export namespace AutoMovieArchetypeLoad {
   /** Load kinds accepted by `create`. */
   export const KINDS: readonly Kind[] = ["crate", "sack"];
 
-  /**
-   * Production limit on gross mass, in kilograms.
-   */
-  export const LIMIT: number = 25;
-
-  /**
-   * Maximum crate contents in kilograms. Adding 22.5 kilograms to the heaviest
-   * 2.5 kilogram crate gives the modeled total limit.
-   */
-  export const CONTENTS: number = LOAD_CONTENTS;
+  /** The greatest gross mass either kind admits, in kilograms. */
+  export const LIMIT: number = LOAD_LIMIT;
 
   /**
    * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
@@ -74,30 +66,45 @@ export namespace AutoMovieArchetypeLoad {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     LOAD_UNITS;
 
-  /** Load kind, optional scene ID, fixed band dimensions and contents mass. */
-  export interface IParams {
+  /** A crate states its contents, and a sack is weighed filled. */
+  export type IParams = ICrateParams | ISackParams;
+
+  /** A crate, its tare and what it holds. */
+  export interface ICrateParams extends ISharedParams {
+    /** Selects the crate. */
+    kind: "crate";
+
+    /**
+     * Mass of the contents in kilograms, zero for an empty crate. The crate and
+     * its contents together weigh at most `LIMIT`.
+     *
+     * @minimum 0
+     */
+    load: number;
+  }
+
+  /** A filled sack, whose `mass` includes its contents. */
+  export interface ISackParams extends ISharedParams {
+    /** Selects the sack. */
+    kind: "sack";
+
+    /** Only zero is admitted: the contents are already in `mass`. */
+    load?: number;
+  }
+
+  /** Where the load is declared, its measured box and its own mass. */
+  interface ISharedParams {
     location: IAutoMovieCompilerLocation;
     length: number;
     height: number;
     depth: number;
     mass: number;
-    /** Chooses crate or sack dimensions and extra contents admission. */
-    kind: Kind;
 
     /** Scene object ID, defaulting to `load`. */
     id?: string;
-
-    /**
-     * Finite extra mass between 0 and 22.5 kilograms for a crate. A sack admits
-     * only zero. Defaults to zero.
-     *
-     * @minimum 0
-     * @maximum 22.5
-     */
-    load?: number;
   }
 
-  /** Contents intervals per load kind. */
+  /** The bands by kind, empty since the author measures every dimension. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LOAD_BANDS;

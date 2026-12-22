@@ -44,7 +44,7 @@ export function drawStreetFixture(
           },
           signPost: {
             bands: STREET_FIXTURE_BANDS.signPost,
-            limits: { mass, headHeight: length },
+            limits: { mass, blankThickness: length },
             choices: { model: { value, options: signPost } },
           },
         },

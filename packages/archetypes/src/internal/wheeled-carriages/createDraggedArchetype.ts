@@ -26,10 +26,10 @@ const SIDES = [
   { side: "right", sign: -1, edge: "min" },
 ] as const;
 
-/** Thickness of a harrow's frame, metres. */
+/** Authored thickness of a harrow's frame, metres. */
 const FRAME: number = 0.06;
 
-/** A sledge's runner section and bed thickness, metres. */
+/** Authored section of a sledge's runners and thickness of its bed, metres. */
 const SLEDGE = { runner: { width: 0.06, height: 0.08 }, bed: 0.05 } as const;
 
 /** A plough, a harrow, a chained log or a sledge on runners. */

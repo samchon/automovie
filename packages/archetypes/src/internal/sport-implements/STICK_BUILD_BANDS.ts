@@ -65,11 +65,6 @@ export const STICK_BUILD_BANDS: Readonly<
       0.9652,
       `${STICK_MCC_SOURCE}; the model takes the limit`,
     ),
-    head: AutoMovieArchetypeBand.metres(
-      0.9652 * 0.48,
-      0.9652 * 0.48,
-      `${STICK_MCC_SOURCE}: the blade the length less the handle's greatest 52%`,
-    ),
     width: AutoMovieArchetypeBand.metres(
       0.108,
       0.108,

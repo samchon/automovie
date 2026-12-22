@@ -70,6 +70,7 @@ export function createCarArchetype(
   AutoMovieArchetypeCar.Affordance,
   AutoMovieArchetypeCar.Dimension
 > {
+  const { drive = "left" } = params;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "car",
     limits: {
@@ -97,10 +98,10 @@ export function createCarArchetype(
           pickup: classOf("pickup", params),
         },
       },
-      drive: { value: params.drive ?? "left", options: { left: {}, right: {} } },
+      drive: { value: drive, options: { left: {}, right: {} } },
     },
   };
-  const layout = layoutCar(params.kind, params.drive === "right" ? -1 : 1, {
+  const layout = layoutCar(params.kind, drive === "right" ? -1 : 1, {
     length: { dimension: "length" },
     width: { dimension: "width" },
     height: { dimension: "height" },

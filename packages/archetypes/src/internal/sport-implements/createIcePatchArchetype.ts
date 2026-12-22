@@ -1,10 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { declareIcePatch } from "./declareIcePatch";
 
-/** Compile a level ice patch of the stock staging footprint or an authored one. */
+/** Declare a level ice patch of an authored size. */
 export function createIcePatchArchetype(
   params: AutoMovieArchetypeIcePatch.IParams,
   seed?: number,
@@ -12,16 +12,18 @@ export function createIcePatchArchetype(
   "surface",
   AutoMovieArchetypeIcePatch.Dimension
 > {
-  const { width = 2.4, length = 4, thickness = 0.025 } = params;
-  const source: string = "Stock ice staging footprint or authored footprint";
-  return declareIcePatch({
+  return declareIcePatch(
+    {
       family: "icePatch",
       units: { width: "m", length: "m", thickness: "m", mass: "kg" },
       seed,
-      bands: {
-        width: AutoMovieArchetypeBand.metres(width, width, source),
-        length: AutoMovieArchetypeBand.metres(length, length, source),
-        thickness: AutoMovieArchetypeBand.metres(thickness, thickness, source),
+      fixed: params,
+      limits: {
+        width: authoredLimit("m", "Authored width of the patch along X"),
+        length: authoredLimit("m", "Authored length of the patch along Z"),
+        thickness: authoredLimit("m", "Authored depth of the ice"),
       },
-    }, params);
+    },
+    params,
+  );
 }

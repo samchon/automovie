@@ -34,7 +34,7 @@ export function drawWearable(
       crownDiameter: { ...free, maximum: "height" },
     },
     spectacles: {
-      width: { ...span, minimum: 0.122, source: "Two 50 mm lenses, a 22 mm bridge and the frame." },
+      width: { ...span, minimum: 2 * 0.05 + 0.022, source: "Two 50 mm lenses, a 22 mm bridge and the frame." },
       thickness: { ...span, maximum: "height", open: "both" }, mass,
     },
     hat: { thickness: span, mass },

@@ -1,6 +1,8 @@
 /**
- * A suitcase wheel's fork, in wheel widths: an arm's inner side from the
- * wheel's middle, and the arm's thickness.
+ * Authored shares of a suitcase wheel's width that lay out its fork.
+ *
+ * `gap` runs from the wheel's middle to an arm's inner side, and `arm` is the
+ * arm's thickness.
  */
 export const BAG_FORK: Readonly<{ gap: number; arm: number }> = {
   gap: 0.6,

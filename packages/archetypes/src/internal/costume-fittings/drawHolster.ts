@@ -135,10 +135,10 @@ export function drawHolster(
               blade: {
                 value: kind === "scabbard" ? params.blade : undefined,
                 options: {
-                  crecy: { bands: scabbard.crecy },
-                  regent: { bands: scabbard.regent },
-                  knight: { bands: scabbard.knight },
-                  poitiers: { bands: scabbard.poitiers },
+                  crecy: { laws: scabbard.crecy },
+                  regent: { laws: scabbard.regent },
+                  knight: { laws: scabbard.knight },
+                  poitiers: { laws: scabbard.poitiers },
                   sabre: {
                     limits: {
                       length: POSITIVE_LENGTH,

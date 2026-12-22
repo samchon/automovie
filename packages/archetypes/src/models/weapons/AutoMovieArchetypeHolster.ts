@@ -277,17 +277,20 @@ export namespace AutoMovieArchetypeHolster {
   export const SHEATH_BLADES: readonly SheathBlade[] = HOLSTER_SHEATH_BLADES;
 
   /**
-   * Cited fitted blade bands where non-provisional primary sword measurements
-   * exist; omitted entries require explicit `length` and `width`.
+   * A carrier's length and width made from its sword's blade.
+   *
+   * A blade that leaves them out needs an authored `length` and `width`.
    */
   export type Fitted = Readonly<
-    Partial<Record<"length" | "width", IAutoMovieModelBand>>
+    Partial<
+      Record<
+        "length" | "width",
+        IAutoMovieModelDeclaration.IArithmetic<Dimension>
+      >
+    >
   >;
 
-  /**
-   * The blades by kind, built with Wulflund's fit on primary maker sword
-   * measurements. Blade profiles without non-provisional sword bands stay empty.
-   */
+  /** The fit of each kind's blades, empty where the sword has no read measurements. */
   export const BLADES: Readonly<IBlades> = HOLSTER_BLADES;
 
   /**
@@ -390,10 +393,10 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The fitted blades of scabbards and sheaths, the shape of `BLADES`. */
   export interface IBlades {
-    /** Each scabbard blade's cited length and width bands, if any. */
+    /** Each scabbard blade's fitted length and width, if any. */
     scabbard: Readonly<Record<ScabbardBlade, Fitted>>;
 
-    /** Each sheath blade's cited length and width bands, if any. */
+    /** Each sheath blade's fitted length and width, if any. */
     sheath: Readonly<Record<SheathBlade, Fitted>>;
   }
 

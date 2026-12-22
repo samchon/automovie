@@ -17,5 +17,6 @@ export const STREET_FIXTURE_UNITS: Readonly<
   baseHeight: "m",
   head: "m",
   headHeight: "m",
+  blankThickness: "m",
   mass: "kg",
 };

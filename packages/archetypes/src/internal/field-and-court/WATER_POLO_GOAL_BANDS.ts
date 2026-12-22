@@ -11,9 +11,4 @@ export const WATER_POLO_GOAL_BANDS: Readonly<
   width: AutoMovieArchetypeBand.metres(3, 3, WATER_POLO_GOAL_RULES_SOURCE),
   height: AutoMovieArchetypeBand.metres(0.9, 0.9, WATER_POLO_GOAL_RULES_SOURCE),
   bar: AutoMovieArchetypeBand.metres(0.075, 0.075, WATER_POLO_GOAL_RULES_SOURCE),
-  depth: AutoMovieArchetypeBand.metres(
-    0.55,
-    0.55,
-    `${WATER_POLO_GOAL_RULES_SOURCE}. Film pocket deeper than the 0.30 m minimum.`,
-  ),
 };

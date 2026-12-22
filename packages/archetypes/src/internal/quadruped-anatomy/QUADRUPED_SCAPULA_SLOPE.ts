@@ -1,5 +1,2 @@
-/**
- * The blade's spine's slope above the horizontal at rest, degrees: the
- * traditional reference shoulder slope, provisional.
- */
+/** Authored slope of the scapula's spine above the horizontal at rest, degrees. */
 export const QUADRUPED_SCAPULA_SLOPE: number = 45;

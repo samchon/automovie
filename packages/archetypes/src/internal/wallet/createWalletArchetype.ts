@@ -15,6 +15,21 @@ import { WALLET_UNITS } from "./WALLET_UNITS";
 
 type Dimension = AutoMovieArchetypeWallet.Dimension;
 
+/** Nominal length and thickness of an ID-1 bank card, metres. */
+const CARD = { length: 0.0856, thickness: 0.00076 } as const;
+
+/** Authored share of the closed thickness that the spine's hide takes. */
+const HIDE: number = 0.12;
+
+/** Authored share of a leaf's width that the card pocket spans. */
+const POCKET: number = 0.84;
+
+/** Authored share of the wallet's width that a pocket's side wall takes. */
+const WALL: number = 0.02;
+
+/** Authored share of the closed thickness that the card pocket opens. */
+const CARD_GAP: number = 0.05;
+
 /** Lays a plate drawn upright level, its outline's `+Y` toward `+Z`. */
 const LEVEL = { x: 90 } as const;
 
@@ -33,12 +48,12 @@ export function createWalletArchetype(
   const foldTravel = quantity<Dimension>("foldTravel");
   const openAngle = params.openAngle ?? 0;
 
-  const hide = scaled(0.12, thickness);
+  const hide = scaled(HIDE, thickness);
   const leafWidth = difference(width, hide);
   const leafX = scaled(0.5, hide);
   const hingeX = difference(hide, scaled(0.5, width));
-  const wall = scaled(0.02, width);
-  const pocketWidth = scaled(0.84, leafWidth);
+  const wall = scaled(WALL, width);
+  const pocketWidth = scaled(POCKET, leafWidth);
   const pocketHeight = scaled(0.6, height);
   const pocketZ = scaled(-0.1, height);
   const leaf = roundedOutline(leafWidth, height, scaled(0.05, height));
@@ -58,13 +73,13 @@ export function createWalletArchetype(
     name: "bi-fold wallet",
     draw: authoredDraw<Dimension>("wallet", WALLET_UNITS, params, seed, [
       {
-        terms: { width: 0.8, thickness: -0.1 },
-        minimum: 0.0856,
+        terms: { width: POCKET - 2 * WALL, thickness: -POCKET * HIDE },
+        minimum: CARD.length,
         reason: "A bank card lies across the card pocket.",
       },
       {
-        terms: { thickness: 0.05 },
-        minimum: 0.00076,
+        terms: { thickness: CARD_GAP },
+        minimum: CARD.thickness,
         reason: "A bank card slides into the card pocket.",
       },
       {
@@ -86,7 +101,7 @@ export function createWalletArchetype(
       extrudedPart(
         "cardHem",
         pocketOutline(pocketWidth, pocketHeight, wall),
-        scaled(0.05, thickness),
+        scaled(CARD_GAP, thickness),
         "#4a2f1b",
       ),
       extrudedPart(

@@ -4,5 +4,5 @@ export const STREET_INPUTS = {
   bollard: {},
   hydrant: { diameter: 0.22, mass: 120 },
   lampPost: { baseHeight: 0.3, mass: 32 },
-  signPost: { headHeight: 0.003, mass: 12 },
+  signPost: { blankThickness: 0.003, mass: 12 },
 } as const;
