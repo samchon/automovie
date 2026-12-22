@@ -13,9 +13,6 @@ import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 /** Depth of the five key rows, metres. */
 const KEY_FIELD = 5 * KEYBOARD_HARDWARE_PITCH;
 
-/** Share of the base thickness a power button travels; authored, not measured. */
-const POWER_BUTTON_TRAVEL = 0.2;
-
 /** Dimensions that author the palm rest strip and its trackpad, metres. */
 type PalmRestDimension = "palmRestDepth" | "trackpadWidth" | "trackpadDepth";
 
@@ -49,10 +46,6 @@ export function createLaptopArchetype(
     draw,
   } as const;
   const laptop = declareLaptop(header, palmRest?.depth ?? 0);
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const margin = { dimension: "margin" } as const;
-  const lidThickness = { dimension: "lidThickness" } as const;
   return {
     ...laptop,
     joints: [
@@ -67,36 +60,10 @@ export function createLaptopArchetype(
         travel: { dimension: "opening" },
         carries: ["lid"],
       },
-      {
-        id: "powerButton",
-        kind: "button",
-        at: {
-          part: "base",
-          align: { x: "max", y: "max", z: "min" },
-          offset: { x: { operator: "*", left: -0.5, right: margin }, z: margin },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        travel: { operator: "*", left: POWER_BUTTON_TRAVEL, right: height },
-        carries: [],
-        rides: null,
-      },
+      ...(laptop.joints ?? []),
     ],
     sites: [
       ...(laptop.sites ?? []),
-      {
-        id: "lidGrip",
-        kind: "handle",
-        symmetry: "none",
-        rides: "hinge",
-        at: {
-          part: "lid",
-          align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        grip: "precision",
-        aperture: lidThickness,
-        length: { operator: "/", left: width, right: 3 },
-      },
       ...(palmRest === undefined ? [] : declarePalmRestSites(palmRest)),
     ],
   };

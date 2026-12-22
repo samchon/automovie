@@ -46,8 +46,17 @@ export namespace AutoMovieArchetypeKeyboard {
    *   kinds; see `AutoMovieArchetypeDesktopKeyboard.Affordance`.
    * - `screen`, `lid`: a laptop's display face and the lid's top edge; see
    *   `AutoMovieArchetypeLaptop.Display`.
+   * - `lidGrip`, `powerButton`: a laptop's pinch on the lid's bezel and its power
+   *   button; see `AutoMovieArchetypeLaptop.Affordance`.
    */
-  export type Affordance = "keys" | "homeRow" | "screen" | "lid" | Key;
+  export type Affordance =
+    | "keys"
+    | "homeRow"
+    | "screen"
+    | "lid"
+    | "lidGrip"
+    | "powerButton"
+    | Key;
 
   /**
    * The key ids, one per character of the US layout and named by it in lower

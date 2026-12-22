@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeLaptop {
    * - `trackpad`: the 2D touch surface centred on the strip in front of the
    *   keys; present only with `palmRest`.
    * - `powerButton`: the deck's top right button near the hinge, pressed down
-   *   along `-Y`; it has a travel and no part of its own.
+   *   along `-Y`; it carries the small power key standing just proud of the deck.
    */
   export type Affordance =
     | "homeRow"
