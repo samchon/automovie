@@ -121,7 +121,7 @@ export namespace checkVehicleScenes {
     impossible.objects![0]!.trajectory!.at = 0.1;
     const refused = PlaygroundPerformance.prepare(impossible);
     assert(!refused.success);
-    assert(refused.errors.some(({ reason }) => reason.includes("move during the stopped transfer")));
+    assert(refused.errors.some(({ reason }) => reason.includes("A moving carrier cannot support the stopped transfer")));
   }
 }
 
