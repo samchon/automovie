@@ -186,10 +186,11 @@ export function care(cases: HumanCases): void {
   }
   stage(cases, faint(2), () => []);
   stage(cases, act("regainConsciousness", {
-    wakeSeconds: 1.5, riseSeconds: 2.5, lead: "right", face: Medical.LOOKS.comingRound.face,
+    wakeSeconds: 1.5, lead: "right", face: Medical.LOOKS.comingRound.face,
     route: [
-      { stage: "sit", time: "seated", posture: { both: { hip: 90, knee: 90 } } },
-      { stage: "squat", time: "rise", posture: { both: { hip: 110, knee: 115 } } },
+      { stage: "sit", seconds: 1.4, posture: { both: { hip: 90, knee: 90 } } },
+      { stage: "squat", seconds: 1, posture: { both: { hip: 110, knee: 115 } } },
+      { stage: "stood", seconds: 1.1, posture: { both: { hip: 0, knee: 0 } } },
     ],
   }), () => [], [faint(0.5)]);
   stage(cases, act("chairSlump", {

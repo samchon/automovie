@@ -67,12 +67,13 @@ export function medicalFeatures(): readonly IMotionFeatureCase[] {
       })],
     }),
     one("medical-regain-consciousness", () => Medical.regainConsciousness({
-      wakeSeconds: 1.5, riseSeconds: 2.5, lead: "right", face: Medical.LOOKS.comingRound.face,
+      wakeSeconds: 1.5, lead: "right", face: Medical.LOOKS.comingRound.face,
       route: [
-        { stage: "sit", time: "seated", posture: { both: { hip: 90, knee: 90 } } },
-        { stage: "squat", time: "rise", posture: { both: { hip: 110, knee: 115 } } },
+        { stage: "sit", seconds: 1.4, posture: { both: { hip: 90, knee: 90 } } },
+        { stage: "squat", seconds: 1, posture: { both: { hip: 110, knee: 115 } } },
+        { stage: "stood", seconds: 1.1, posture: { both: { hip: 0, knee: 0 } } },
       ],
-    }), ["wake", "rise"], { before: () => [faint(0.5)] }),
+    }), ["wake", "rise", "sit", "squat"], { before: () => [faint(0.5)] }),
     // The casualty stands with the back to the rescuer, who walks backward.
     socialActCase({
       name: "medical-rescue-drag", performers: withPartner(0, 0.35, 0), order: ["drag", "release"],

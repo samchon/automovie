@@ -58,8 +58,9 @@ export namespace besides {
     readonly angles?: IAutoMovieMotionHumanPose.Angles;
 
     /**
-     * Degrees the trunk leans from the hips: ahead when a number, else along an
-     * azimuth in degrees from the facing, positive to the performer's left.
+     * Degrees the trunk leans from the hips, above 0: ahead when a number, else along an
+     * azimuth in degrees from the facing, positive to the performer's left. A lean back has
+     * the azimuth 180.
      */
     readonly lean?: number | { readonly degrees: number; readonly azimuth: number };
 

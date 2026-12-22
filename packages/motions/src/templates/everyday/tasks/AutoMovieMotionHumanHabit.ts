@@ -1809,7 +1809,7 @@ export namespace AutoMovieMotionHumanHabit {
   /** A bad smell. The numbers are authored choices. */
   export const STENCH = {
     sideMetres: 0.012, waft: { count: 3, cycle: 0.45 }, hold: 0.4,
-    body: { angles: { head: [-8, 0, 0] }, lean: -4, face: GESTURE_FACES.disgusted },
+    body: { angles: { head: [-8, 0, 0] }, lean: { degrees: 4, azimuth: 180 }, face: GESTURE_FACES.disgusted },
   } as const satisfies Omit<IPinchNose, "side">;
 
   /**
@@ -1848,15 +1848,15 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Why a mouth is covered. The numbers are authored choices. */
   export const GASPS = {
-    shock: { both: true, approach: 0.35, hold: 1.4, retract: 0.7, body: { lean: -5, face: GESTURE_FACES.shocked } },
+    shock: { both: true, approach: 0.35, hold: 1.4, retract: 0.7, body: { lean: { degrees: 5, azimuth: 180 }, face: GESTURE_FACES.shocked } },
     horror: {
-      approach: 0.3, hold: 1.8, retract: 0.8, body: { lean: -8, angles: { head: [8, 0, 0] }, face: GESTURE_FACES.shocked },
+      approach: 0.3, hold: 1.8, retract: 0.8, body: { lean: { degrees: 8, azimuth: 180 }, angles: { head: [8, 0, 0] }, face: GESTURE_FACES.shocked },
     },
     giggle: {
       approach: 0.35, hold: 1.2, retract: 0.5, shake: { count: 5, degrees: 3 }, body: { angles: { head: [8, 0, 0] }, face: GESTURE_FACES.grin },
     },
     disgust: {
-      approach: 0.35, hold: 1, retract: 0.6, body: { lean: -5, angles: { head: [0, 0, 20] }, face: GESTURE_FACES.disgusted },
+      approach: 0.35, hold: 1, retract: 0.6, body: { lean: { degrees: 5, azimuth: 180 }, angles: { head: [0, 0, 20] }, face: GESTURE_FACES.disgusted },
     },
   } as const satisfies Record<string, Omit<ICoverMouth, "side">>;
 

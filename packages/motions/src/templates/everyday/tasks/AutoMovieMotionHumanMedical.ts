@@ -17,6 +17,7 @@ import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { visits } from "../../../internal/play/visits";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
 type Operand = contactPlay.Operand;
 
@@ -296,24 +297,31 @@ export namespace AutoMovieMotionHumanMedical {
     ], "out");
   }
 
-  /** Come round and rise along the authored route from the floor. */
+  /**
+   * Come round and rise along the authored route from the floor.
+   *
+   * The rise sets out at `rise` and passes every posture but the last at the name of its
+   * stage, so that no stage is named twice.
+   */
   export function regainConsciousness(props: {
     /** Seconds lying with the eyes opening before the rise. */
     wakeSeconds: number;
-    riseSeconds: number;
     lead: AutoMovieHumanSide;
-    route: Parameters<typeof AutoMovieMotionHumanBase.getUp<string>>[0]["route"];
+    /** The postures passed, each with the seconds to it, up to standing. */
+    route: Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0]["route"];
     /** The face while the eyes open. */
     face: ILook["face"];
   }): IAutoMovieMotionHumanPlay {
+    const { wakeSeconds, lead, route } = props;
     return supportedPlay({
       name: "regainConsciousness", decisive: "rise",
       base: AutoMovieMotionHumanBase.getUp<string>({
-        start: "rise", lead: props.lead, route: props.route,
+        start: "rise", lead,
+        route: route.map(({ stage, posture }) => ({ stage, posture, time: stage === "stood" ? "end" : stage })),
       }),
       phases: [
-        { name: "wake", length: props.wakeSeconds, fixed: true },
-        { name: "rise", length: props.riseSeconds, fixed: true },
+        { name: "wake", length: wakeSeconds, fixed: true },
+        ...route.map(({ seconds }, i) => ({ name: i === 0 ? "rise" : route[i - 1]!.stage, length: seconds, fixed: true as const })),
       ],
       work: [faceShown("comingRound", props.face, {
         onset: "wake", hold: "rise", offset: "end", end: "end",
