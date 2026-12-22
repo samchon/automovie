@@ -90,6 +90,7 @@ describe("digestHumanSkinSpec", (): void => {
           opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
         },
       },
+      { ...SPEC, drawn: true },
       { ...SPEC, contact: false },
       { ...SPEC, includeCoordinates: false },
     ];

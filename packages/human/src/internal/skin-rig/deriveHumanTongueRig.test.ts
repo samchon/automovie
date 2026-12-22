@@ -153,27 +153,40 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  test("a tie across every slot preserves common tongue motion", (): void => {
-    const helpers: AutoMovieSkinJoint[] = [
-      "jaw", "tongueRoot", "tongueBody", "tongueBlade", "tongueTip",
-    ];
-    const flat: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW, {
-      ...HUMAN_TONGUE_LAW,
-      weights: helpers.map((joint: AutoMovieSkinJoint) => ({
-        joint,
-        left: false,
-        mean: 0.2,
-        station: Array<number>(10).fill(0.2),
-        phase: Array<number>(8).fill(0.2),
-      })),
-    });
-    const binding = truncateAndNormalizeWeights(
-      flat.weigh([0.04, 0.021, 0]), "jaw", swapSkinJointSide,
-    );
-    assert.ok(binding.joints.every((joint) => helpers.includes(joint)));
-    // Equal quarters are exact in binary. Allow one rounding step in packing.
-    for (const weight of binding.weights)
-      assert.ok(nclose(weight, 0.25, Number.EPSILON));
+  test("a section follows one turn, shared between the chain and the margins of its side", (): void => {
+    const chain: readonly AutoMovieSkinJoint[] = ["jaw", "tongueRoot", "tongueBody", "tongueBlade", "tongueTip"];
+    const parent: ReadonlyMap<AutoMovieSkinJoint, AutoMovieSkinJoint> =
+      new Map(rig.helpers.map(({ bone, parent }) => [bone, parent]));
+    const sections: ReturnType<typeof humanTongueSections> = humanTongueSections(rest());
+    for (let i = 0; i <= 200; ++i) {
+      const share: number = i / 200;
+      const x: number = (rest().back + share * (rest().tip - rest().back)) / 1000;
+      const { centre, half } = readHumanTongueSection(sections, share);
+      // The chain's share with the margins counted to the joint they ride on.
+      const shares = [-1, -0.6, 0, 0.3, 1].map((across): number[] => {
+        const weights = rig.weigh([x, centre / 1000, across * half / 1000]);
+        assert.ok(weights.size <= 4, `${weights.size} joints at ${share}`);
+        const sum: Map<AutoMovieSkinJoint, number> = new Map(chain.map((joint) => [joint, 0]));
+        for (const [joint, weight] of weights) {
+          if (joint.startsWith(across < 0 ? "right" : "left")) assert.fail(`${joint} at ${across}`);
+          const own: AutoMovieSkinJoint = chain.includes(joint) ? joint : parent.get(joint)!;
+          sum.set(own, sum.get(own)! + weight);
+        }
+        return [...sum.values()];
+      });
+      for (const row of shares) {
+        assert.ok(nclose(row.reduce((a, b) => a + b, 0), 1, 1e-12));
+        row.forEach((weight, k) => assert.ok(nclose(weight, shares[0]![k]!, 1e-12)));
+      }
+    }
+    // The root end stays on the floor of the mouth, and the front end is the tip's.
+    assert.deepEqual([...rig.weigh([rest().back / 1000, 0.01, 0])], [["jaw", 1]]);
+    assert.deepEqual([...rig.weigh([rest().tip / 1000, 0.008, 0])], [["tongueTip", 1]]);
+  });
+
+  test("turning aside lifts neither side of the chain", (): void => {
+    for (const { field, helper, values } of HUMAN_TONGUE_LAW.motions)
+      if (field === "lateral" && !helper.startsWith("left")) assert.equal(Math.abs(values[0]), 0);
   });
 
   test("a symmetric slide has no crease at the dorsal midline", (): void => {
@@ -181,7 +194,7 @@ describe("deriveHumanTongueRig", (): void => {
       const binding = truncateAndNormalizeWeights(
         rig.weigh([0.04, 0.021, z]), "jaw", swapSkinJointSide,
       );
-      return binding.weights[binding.joints.indexOf("tongueBlade")]!;
+      return binding.weights[binding.joints.indexOf("tongueBody")]!;
     };
     const centre: number = dorsal(0);
     const near: number = Math.abs(dorsal(0.00005) - centre);

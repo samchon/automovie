@@ -1,8 +1,13 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type { IAutoMovieHumanParameters, IAutoMovieMesh } from "@automovie/interface";
 
+import { AutoMovieHumanBodyAnatomy } from "../generation/anatomy/AutoMovieHumanBodyAnatomy";
+import { humanCanonicalBindOf } from "../internal/canonical-body/canonical-bind/humanCanonicalBindOf";
+import { humanCalibrationRig } from "../internal/model/humanCalibrationRig";
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
+import { HUMAN_LOFT_PRESET } from "../internal/profile-loft/HUMAN_LOFT_PRESET";
+import { standHumanDrawing } from "../internal/profile-loft/standHumanDrawing";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
@@ -25,7 +30,7 @@ import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
  */
 export function prepareHumanSkinArchive(input: unknown): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
-  const { revision, skeletonId, parameters, piecesChord, jaw, contact, includeCoordinates } = spec;
+  const { revision, skeletonId, parameters, drawn, piecesChord, jaw, contact, includeCoordinates } = spec;
   const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
@@ -49,7 +54,14 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
       throw new Error(JSON.stringify(preparation.errors), { cause: preparation.errors });
     const resolved: number = performance.now();
     if (profiled) report("bind.shape", { elapsed: resolved - start });
-    const surface = prepareHumanSkinSurface({ ...preparation.value, ...(jaw && { jaw }) });
+    const stand = drawn ? standDrawing(preparation.value.parameters) : undefined;
+    if (stand && !stand.success)
+      throw new Error(JSON.stringify(stand.errors), { cause: stand.errors });
+    const surface = prepareHumanSkinSurface({
+      ...preparation.value,
+      ...(stand && { skeleton: stand.value.skeleton, bind: stand.value.bind }),
+      ...(jaw && { jaw }),
+    });
     if (!surface.success)
       throw new Error(JSON.stringify(surface.errors), { cause: surface.errors });
     const constructed: number = performance.now();
@@ -86,6 +98,14 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
   } finally {
     compiler.close();
   }
+}
+
+/** The skeleton and bind of the drawn body. The person places the joints that it leaves out. */
+function standDrawing(parameters: IAutoMovieHumanParameters): ReturnType<typeof humanCalibrationRig> {
+  const { bones } = humanCanonicalBindOf({
+    ...parameters, body: { ...parameters.body, anatomy: AutoMovieHumanBodyAnatomy.resolve(parameters) },
+  });
+  return humanCalibrationRig(standHumanDrawing(HUMAN_LOFT_PRESET, bones), "human.skinPreparation");
 }
 
 /** Write one profile to standard error, which the cache host forwards. */

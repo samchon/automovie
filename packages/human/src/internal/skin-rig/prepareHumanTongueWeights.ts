@@ -4,129 +4,83 @@ import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongu
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
-import { projectHumanSkinWeights } from "./projectHumanSkinWeights";
 import { smoothstep5 } from "./smoothstep5";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 
 /**
- * Interpolate the tongue's joint scores on a periodic grid with two poles.
+ * Weigh the tongue by its chain of joints and the margins that ride on them.
  *
- * A closing ring has one point. Its only measured score independent of
- * phase is the station mean. Extend the angular component from zero at the
- * pole to its full value at the nearest interior station centre. The same
- * quintic interpolation between phases keeps both derivatives zero on the
- * midline even when mirrored joints exchange rank at the four-slot cutoff.
+ * One section follows one turn, so the chain shares a section by its station
+ * alone. From joint to joint the skin passes over between the middles of the
+ * spans on either side. The root end stays on the floor of the mouth, and the
+ * skin before it stretches up to the body's joint when the root slides out.
+ *
+ * A margin takes its parent's share, from none on the midline to all of it on
+ * the edge of the section. A point follows at most two joints of the chain and
+ * two margins of its own side.
  *
  * @param back Root position in millimetres.
  * @param length Root-to-tip length in millimetres.
  * @param sections Rest sections ordered from the root to the tip.
- * @param law Joint means on the law's station and phase grid.
- * @returns Projected scores at a rest point in metres.
- * @reference SciPy 1.15.3, FITPACK `spgrid.f` L3-33, conditions 1, 3 and 5:
- *   the poles and the periodic seam.
- * @reference GLM 1.0.1, `detail::fade`: the quintic.
+ * @param joints The law's joints. The midline ones are the chain, in order.
+ * @returns Weights at a rest point in metres. They add up to one.
  */
 export function prepareHumanTongueWeights(
   back: number,
   length: number,
   sections: readonly IHumanTongueSection[],
-  law: IHumanTongueLaw,
-):IHumanTongueRig["weigh"] {
-  const stations: number = law.weights[0]!.station.length;
-  const phases: number = law.weights[0]!.phase.length;
-  const radiansToBins: number = phases / (2 * Math.PI);
-  const opposite: number[] = Array.from(
-    { length: phases },
-    (_: unknown, k: number): number => (phases + phases / 2 - k) % phases,
-  );
-  interface IRow {
-    joint: AutoMovieSkinJoint;
-    mirror: AutoMovieSkinJoint | null;
-    station: readonly number[];
-    deviation: number[];
-  }
-  const rows: IRow[] = law.weights.map(
-    (row: IHumanTongueLaw.IWeight): IRow => ({
-      joint: row.joint,
-      mirror: row.left ? swapSkinJointSide(row.joint) : null,
-      station: row.station,
-      deviation: row.phase.map((value: number): number => value / row.mean - 1),
-    }),
-  );
-  // As in SciPy 1.15.3 NI_ZoomShift, share one axial interpolation
-  // across every sample at the same coordinate. The parallel loft gives
-  // each ring one exact X. The solver also asks for off-grid landmarks.
-  interface IRing {
-    section: IHumanTongueSection;
-    height: number;
-    angular: number;
-    along: number[];
-  }
-  const rings: Map<number, IRing> = new Map();
-  function prepare(x: number): IRing {
-    const share: number = (x * 1000 - back) / length;
-    const section: IHumanTongueSection = readHumanTongueSection(
-      sections,
-      share,
-    );
-    const distance: number = (1 - share) * stations;
-    const s: number = Math.max(0, Math.min(stations - 1, distance - 0.5));
-    const i: number = Math.min(stations - 2, Math.floor(s));
-    const fraction: number = s - i;
-    const ring: IRing = {
-      section,
-      height: section.up + section.down,
-      angular: smoothstep5(2 * Math.min(distance, share * stations)),
-      along: rows.map((row: IRow): number => {
-        const low: number = row.station[i]!;
-        return low + fraction * (row.station[i + 1]! - low);
-      }),
+  joints: readonly IHumanTongueLaw.IJoint[],
+): IHumanTongueRig["weigh"] {
+  const chain: IHumanTongueLaw.IJoint[] = joints.filter(({ lateral }) => lateral === 0);
+  const links: ILink[] = chain.map(({ helper, station }, i): ILink => {
+    const before: number | undefined = chain[i - 1]?.station;
+    const after: number | undefined = chain[i + 1]?.station;
+    const margin: AutoMovieSkinJoint | undefined =
+      joints.find(({ lateral, parent }) => lateral !== 0 && parent === helper)?.helper;
+    return {
+      helper,
+      margins: margin === undefined ? undefined : [margin, swapSkinJointSide(margin)],
+      from: before === undefined ? 1 : (before + station) / 2,
+      to: after === undefined ? 0 : before === undefined ? after : (station + after) / 2,
     };
-    rings.set(x, ring);
-    return ring;
-  }
-  const largest: Float64Array = new Float64Array(5);
+  });
   return (point: readonly number[]): Map<AutoMovieSkinJoint, number> => {
-    const x: number = point[0]!;
-    const ring: IRing = rings.get(x) ?? prepare(x);
-    const { section, angular } = ring;
-    // atan2 of vertical and lateral shares with both denominators cleared.
-    const rise: number =
-      (2 * (1000 * point[1]! -
-        section.centre) + section.down -
-        section.up) *
-        section.half;
-    const across: number = 1000 * point[2]! * ring.height;
-    const angle: number = (Math.atan2(rise, across) * radiansToBins +
-      phases) %
-      phases;
-    const a: number = Math.floor(angle);
-    const b: number = (a + 1) % phases;
-    const u: number = smoothstep5(angle - a);
-    const first: number = angular * (1 - u);
-    const second: number = angular * u;
+    const share: number = (1000 * point[0]! - back) / length;
+    const { half }: IHumanTongueSection = readHumanTongueSection(sections, share);
+    const across: number = 1000 * point[2]!;
+    const edge: number = half === 0 ? 0 : smoothstep5(Math.abs(across) / half);
     const weights: Map<AutoMovieSkinJoint, number> = new Map();
-    for (let k: number = 0; k < rows.length; ++k) {
-      const along: number = ring.along[k]!;
-      if (along === 0) continue;
-      const row: IRow = rows[k]!;
-      const offset: number[] = row.deviation;
-      const score: number = along *
-        (1 +
-        first * offset[a]! +
-        second * offset[b]!);
-      if (score > 0)
-        weights.set(row.joint, (weights.get(row.joint) ?? 0) + score);
-      if (row.mirror === null) continue;
-      const reflected: number =
-        along *
-          (1 +
-          first * offset[opposite[a]!]! +
-          second * offset[opposite[b]!]!);
-      if (reflected > 0)
-        weights.set(row.mirror, (weights.get(row.mirror) ?? 0) + reflected);
+    const add = (joint: AutoMovieSkinJoint, weight: number): void => {
+      if (weight > 0) weights.set(joint, weight);
+    };
+    let held: number = 1;
+    let holder: ILink | undefined = undefined;
+    const settle = (next: number): void => {
+      const own: number = held - next;
+      const margin: AutoMovieSkinJoint | undefined = holder?.margins?.[across < 0 ? 0 : 1];
+      add(holder?.helper ?? "jaw", margin === undefined ? own : own * (1 - edge));
+      if (margin !== undefined) add(margin, own * edge);
+      held = next;
+    };
+    for (const link of links) {
+      settle(smoothstep5((link.from - (1 - share)) / (link.from - link.to)));
+      holder = link;
     }
-    projectHumanSkinWeights(weights, largest);
+    settle(0);
     return weights;
   };
+}
+
+/** One joint of the chain, by distances back from the tip as shares of the length. */
+interface ILink {
+  helper: AutoMovieSkinJoint;
+
+  /** The person's left and right margin that ride on it. */
+  margins: readonly [left: AutoMovieSkinJoint, right: AutoMovieSkinJoint] | undefined;
+
+  /** Where the skin begins to follow it, coming from the root. */
+  from: number;
+
+  /** Where the skin follows it or the joints after it alone. */
+  to: number;
 }

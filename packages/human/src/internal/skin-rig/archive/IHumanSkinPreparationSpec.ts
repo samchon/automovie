@@ -24,6 +24,13 @@ export interface IHumanSkinPreparationSpec {
   /** The person's measurements and authored appearance. */
   parameters: IAutoMovieHumanParameters;
 
+  /**
+   * Stand on the joints that the package's body is drawn on, so the skin is the
+   * drawing itself. The parameters then place only the joints that the drawing
+   * leaves out (`standHumanDrawing`).
+   */
+  drawn?: boolean;
+
   /** The eye and mouth piece tessellation chord in metres. */
   piecesChord: number;
 

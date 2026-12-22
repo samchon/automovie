@@ -19,7 +19,7 @@ import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 export function createHumanCommissionedSubject(
   name: string,
   pose: (typeof HUMAN_CAPTURE_POSES)[number],
-  { shape, parameters }: IHumanCapturePerson,
+  { shape, parameters, drawn }: IHumanCapturePerson,
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
@@ -27,6 +27,7 @@ export function createHumanCommissionedSubject(
       const prepared = await loadHumanCaptureSkin({
         revision: shape,
         parameters: bareHumanParameters(parameters),
+        drawn,
         ...HUMAN_REFERENCE_SAMPLING,
         contact: pose !== "contact-matrix-before",
       }, { entry: "src/executable/prepareHumanSkinArchive.ts" });

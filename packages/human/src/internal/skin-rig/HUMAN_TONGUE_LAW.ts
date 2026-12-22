@@ -20,11 +20,29 @@ const WIDTH: number = 0.1;
 const PRESS: readonly [root: number, body: number, blade: number] = [-15, 5, 10];
 
 /**
- * The tongue's rig: the measured joints, weights and pose units with the fields
- * that no unit answers.
+ * The way of a joint that the two sideways units do not share. Both lift the
+ * blade and the tip by 32 degrees alike, which `tipElevation` and `curl` state
+ * on their own.
+ */
+const aside = (row: IHumanTongueLaw.IMotion): IHumanTongueLaw.IMotion => {
+  if (row.field !== "lateral") return row;
+  const other: IHumanTongueLaw.IMotion = HUMAN_TONGUE_HM08.motions.find(
+    ({ field, helper, direction }) => field === row.field && helper === row.helper && direction !== row.direction,
+  )!;
+  const [flexion, abduction, twist, x, y, z] = row.values;
+  const [f, a, t, i, j, k] = other.values;
+  return {
+    ...row,
+    values: [(flexion - f) / 2, (abduction - a) / 2, (twist - t) / 2, (x - i) / 2, (y - j) / 2, (z - k) / 2],
+  };
+};
+
+/**
+ * The tongue's rig: the measured joints and pose units with the fields that no
+ * unit answers.
  *
- * Measured: `protrusion` 1, `height`, `lateral` and `curl`. `tongueOut` is the
- * measured unit of the same name.
+ * Measured: `protrusion` 1, `height`, `lateral` (`aside`) and `curl`.
+ * `tongueOut` is the measured unit of the same name.
  *
  * ESTIMATE, each angle or slide at full weight:
  * - `tipElevation` turns the blade and the tip by `TIP_ELEVATION` each, half the
@@ -46,7 +64,7 @@ const PRESS: readonly [root: number, body: number, blade: number] = [-15, 5, 10]
 export const HUMAN_TONGUE_LAW: IHumanTongueLaw = {
   ...HUMAN_TONGUE_HM08,
   motions: [
-    ...HUMAN_TONGUE_HM08.motions,
+    ...HUMAN_TONGUE_HM08.motions.map(aside),
     ...(["tongueRoot", "tongueBody", "tongueBlade"] as const).map(
       (helper): IHumanTongueLaw.IMotion => ({
         field: "protrusion",

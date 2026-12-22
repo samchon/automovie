@@ -43,13 +43,13 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
  * the sum over the fields of each field's farthest reach either way, so the
  * clamp keeps every field's full motion and only stops a sum past them all.
  *
- * The binding uses the station and phase means at each section, with
- * a common limit across the closing sections (`prepareHumanTongueWeights`).
+ * Each section follows one share of the chain, and the margins part from it
+ * towards the edges (`prepareHumanTongueWeights`).
  *
  * @param tongue The tongue at rest, millimetres.
  * @param headTurn The head's turn about +Z from the law's, degrees.
  * @param jaw The jaw bone's rest world place, metres, and turn.
- * @param law The tongue's joints, weights and motions.
+ * @param law The tongue's joints and motions.
  * @returns The helpers under `jaw`, their motions and the tongue's weights.
  */
 export function deriveHumanTongueRig(
@@ -240,7 +240,7 @@ export function deriveHumanTongueRig(
   );
 
   const weigh: IHumanTongueRig["weigh"] =
-    prepareHumanTongueWeights(tongue.back, length, sections, law);
+    prepareHumanTongueWeights(tongue.back, length, sections, law.joints);
   const floor: IAutoMovieHelperFloor = deriveHumanTongueFloor({
     tongue, sections, weigh, jaw,
     chain: placed.flatMap(({ helper, position, clearance }): IAutoMovieHelperFloor.IJoint[] =>
