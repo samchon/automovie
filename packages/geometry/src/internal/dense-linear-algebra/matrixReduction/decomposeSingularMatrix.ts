@@ -104,12 +104,25 @@ export function decomposeSingularMatrix(
         const difference: number = bb - aa;
         // The small root of t^2 + ((bb-aa)/ab)t - 1 = 0 avoids
         // a subtraction of nearby values and never needs a squared ratio.
+        const twoAb: number = 2 * ab;
+        const ad: number = difference < 0 ? -difference : difference;
+        const a2: number = twoAb < 0 ? -twoAb : twoAb;
+        const maxD: number = ad > a2 ? ad : a2;
+        const hypD: number =
+          maxD === 0
+            ? 0
+            : maxD > 1e-150 && maxD < 1e150
+              ? Math.sqrt(difference * difference + twoAb * twoAb)
+              : Math.hypot(difference, twoAb);
         const denominator: number =
-          difference +
-          (difference < 0 ? -1 : 1) * Math.hypot(difference, 2 * ab);
+          difference + (difference < 0 ? -1 : 1) * hypD;
         const tangent: number =
-          denominator === 0 ? 1 : (2 * ab) / denominator;
-        const cosine: number = 1 / Math.hypot(1, tangent);
+          denominator === 0 ? 1 : twoAb / denominator;
+        const absT: number = tangent < 0 ? -tangent : tangent;
+        const cosine: number =
+          absT < 1e150
+            ? 1 / Math.sqrt(1 + tangent * tangent)
+            : 1 / Math.hypot(1, tangent);
         const sine: number = cosine * tangent;
         for (let r: number = 0; r < height; r++) {
           const x: number = colData[aOff + r]!;
@@ -136,9 +149,19 @@ export function decomposeSingularMatrix(
   const order: number[] = new Array<number>(width);
   for (let c: number = 0; c < width; c++) {
     const colOff: number = c * height;
-    let value: number = 0;
-    for (let r: number = 0; r < height; r++)
-      value = Math.hypot(value, colData[colOff + r]!);
+    let sumSq: number = 0;
+    for (let r: number = 0; r < height; r++) {
+      const v: number = colData[colOff + r]!;
+      sumSq += v * v;
+    }
+    let value: number;
+    if (sumSq > 1e-280 && sumSq < 1e280) {
+      value = Math.sqrt(sumSq);
+    } else {
+      value = 0;
+      for (let r: number = 0; r < height; r++)
+        value = Math.hypot(value, colData[colOff + r]!);
+    }
     lengths[c] = value;
     order[c] = c;
   }

@@ -52,12 +52,15 @@ export function reduceQrDesign(
       if (b === 0) continue;
       const rowOff: number = column * stride;
       const a: number = upper[rowOff + column]!;
-      const norm: number = Math.hypot(a, b);
+      const norm: number = fastHypot2(a, b);
       if (norm <= 0 || overflowsBinary64(norm))
         throw new Error("qr-design: unrepresentable orthogonal rotation");
       const cosine: number = a / norm;
       const sine: number = b / norm;
-      for (let entry: number = column; entry <= width; entry++) {
+      upper[rowOff + column] = norm;
+      incoming[column] = 0;
+      transformedCells++;
+      for (let entry: number = column + 1; entry <= width; entry++) {
         const idx: number = rowOff + entry;
         const first: number = upper[idx]!;
         const second: number = incoming[entry]!;
@@ -74,9 +77,8 @@ export function reduceQrDesign(
         incoming[entry] = remaining;
         transformedCells++;
       }
-      incoming[column] = 0;
     }
-    orthogonalResidualNorm = Math.hypot(
+    orthogonalResidualNorm = fastHypot2(
       orthogonalResidualNorm,
       incoming[width]!,
     );
@@ -99,4 +101,13 @@ export function reduceQrDesign(
     orthogonalResidualNorm,
     transformedCells,
   };
+}
+
+function fastHypot2(a: number, b: number): number {
+  const aa: number = a < 0 ? -a : a;
+  const ab: number = b < 0 ? -b : b;
+  const max: number = aa > ab ? aa : ab;
+  if (max === 0) return 0;
+  if (max > 1e-150 && max < 1e150) return Math.sqrt(a * a + b * b);
+  return Math.hypot(a, b);
 }
