@@ -12,6 +12,7 @@ import type { IPhaseRequest } from "../performance/IPhaseRequest";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { agreePhases } from "./agreePhases";
+import { awaitedRole } from "./awaitedRole";
 import type { IAgreementRole } from "./IAgreementRole";
 import { resolveRoles } from "./resolveRoles";
 
@@ -104,8 +105,13 @@ export function prepareAgreement(
         const start: number | null = again ? request.start : startOf(role.call);
         if (start === null || !(start >= 0 && start < Infinity) ||
             (role.call === call && start !== request.start)) {
-          const failure: ReturnType<typeof motionFailure> = motionFailure("motion.phase", "reference", role.call.action.id,
-            "a resolved occurrence start", "The role has no matching entry time.", ["roles", role.name]);
+          const awaited: IAgreementRole | undefined = start === null ? awaitedRole(role, roles) : undefined;
+          const failure: ReturnType<typeof motionFailure> = awaited
+            ? motionFailure("motion.phase", "cycle", role.call.action.id, "a start that does not wait for the shared clock",
+              `The role "${role.name}" starts on an instant of "${awaited.name}", but the clock that both share opens only when both have started.`,
+              ["roles", role.name])
+            : motionFailure("motion.phase", "reference", role.call.action.id,
+              "a resolved occurrence start", "The role has no matching entry time.", ["roles", role.name]);
           for (const member of roles) retain(member.call, { command: member.command, result: failure });
           return failure;
         }
