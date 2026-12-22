@@ -1,1 +1,2 @@
-export {};
+export * from "./AutoMovieArchetypeEarbuds";
+export * from "./AutoMovieArchetypeHeadphones";
