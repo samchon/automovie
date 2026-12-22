@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMark,
+  IAutoMovieModel,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawScene,
@@ -12,6 +13,8 @@ import * as THREE from "three";
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "./M_AVERAGE_PARAMETERS";
+import { buildAuthoredPoseMatrix } from "./buildAuthoredPoseMatrix";
+import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
 import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
@@ -58,6 +61,11 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
  * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
  *
+ * `author` in the props dresses `f1@dressed` in an authored `appearance` and
+ * `pigmentation`, with the images a delivered figure carries. `model` adds a
+ * `model` subject that draws an explicit mesh in the figure frame on the same
+ * stage, for a comparison under one fixed view.
+ *
  * With explicit human parameters, `human@registered` draws the neutral
  * construction. `human@registered-cage` draws its subdivision surface
  * with the same bind. `human@registered-inputs` also reads its actual section
@@ -101,6 +109,10 @@ export function subjects(props?: unknown): Readonly<
       },
     };
   }
+  const { author, model } = (props ?? {}) as {
+    author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">;
+    model?: IAutoMovieModel;
+  };
   const native = (person: string) => nativeCapture(person, (reference) => {
     const { forearmMm: forearm, sections } = (props ?? {}) as { forearmMm?: unknown; sections?: unknown };
     const fields = sections === undefined ? reference : editNativeSections(reference, sections);
@@ -141,10 +153,13 @@ export function subjects(props?: unknown): Readonly<
       AutoMovieHumanCaptureSubjects.list().map(
         (name: string): [string, IAutoMovieRenderDrawSubject] => [
           name,
-          { create: (): Promise<IAutoMovieRenderDrawScene> => build(name) },
+          { create: (): Promise<IAutoMovieRenderDrawScene> => build(name, author) },
         ],
       ),
     ),
+    ...(model === undefined
+      ? {}
+      : { model: { create: async () => buildExplicitModelScene(model) } }),
     ...commission("f-average", F_AVERAGE_PARAMETERS),
     ...commission("m-average", M_AVERAGE_PARAMETERS),
     "f-average@hand-sources": {
@@ -193,6 +208,7 @@ function loadMatrixInputs(
 async function buildPoseMatrix(
   person: string,
   pose: string,
+  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
 ): Promise<IAutoMovieRenderDrawScene> {
   const start: number = performance.now();
   function phase(name: string): void {
@@ -205,10 +221,15 @@ async function buildPoseMatrix(
     person,
     pose,
   );
-  return buildPreparedPoseMatrix(person, pose, prepared, phase);
+  return author === undefined
+    ? buildPreparedPoseMatrix(person, pose, prepared, phase)
+    : buildAuthoredPoseMatrix(person, pose, prepared, phase, author);
 }
 
-async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
+async function build(
+  name: string,
+  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+): Promise<IAutoMovieRenderDrawScene> {
   const resolved: ReturnType<typeof AutoMovieHumanCaptureSubject.resolve> =
     AutoMovieHumanCaptureSubject.resolve({ name });
   if (
@@ -216,7 +237,7 @@ async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
     resolved.pose !== "conic-inputs" &&
     resolved.pose !== "loft-grid"
   )
-    return buildPoseMatrix(resolved.person, resolved.pose);
+    return buildPoseMatrix(resolved.person, resolved.pose, author);
 
   const built: ReturnType<typeof AutoMovieHumanCaptureFigure.build> =
     AutoMovieHumanCaptureFigure.build({ name });
