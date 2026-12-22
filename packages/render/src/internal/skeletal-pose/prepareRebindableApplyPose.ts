@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMotionKeys, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -37,7 +37,6 @@ import { listMotionPoses } from "./listMotionPoses";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareRenderRig } from "./prepareRenderRig";
 import { readRenderRig } from "./readRenderRig";
-import { selectMotionKeys } from "./selectMotionKeys";
 import { writeExpressionWeights } from "./writeExpressionWeights";
 import { readHelperSkinBone } from "./readHelperSkinBone";
 
@@ -202,7 +201,7 @@ export function prepareRebindableApplyPose(
       readonly second: number;
       readonly value: ISkinSurface;
     }[][] = contacts.map((contact: IContactPoser) =>
-      selectMotionKeys(
+      AutoMovieGeometryMotionKeys.select(
         poses,
         (pose: number): ISkinSurface => {
           const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose] ?? sampleOf(pose);
