@@ -110,35 +110,44 @@ export function buildRayHierarchy(
     const x0: number = corner[base]!;
     const x1: number = corner[base + 3]!;
     const x2: number = corner[base + 6]!;
-    triBounds[bBase] = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
-    triBounds[bBase + 3] = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
-    const sx: number = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2));
-    centroids[cBase] =
-      sx <= THIRD_MAX_VALUE
-        ? (x0 + x1 + x2) / 3
-        : ((x0 / sx + x1 / sx + x2 / sx) / 3) * sx;
+    const minX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
+    const maxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
+    triBounds[bBase] = minX;
+    triBounds[bBase + 3] = maxX;
+    if (minX >= -THIRD_MAX_VALUE && maxX <= THIRD_MAX_VALUE) {
+      centroids[cBase] = (x0 + x1 + x2) / 3;
+    } else {
+      const sx: number = Math.max(-minX, maxX);
+      centroids[cBase] = ((x0 / sx + x1 / sx + x2 / sx) / 3) * sx;
+    }
 
     const y0: number = corner[base + 1]!;
     const y1: number = corner[base + 4]!;
     const y2: number = corner[base + 7]!;
-    triBounds[bBase + 1] = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
-    triBounds[bBase + 4] = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
-    const sy: number = Math.max(Math.abs(y0), Math.abs(y1), Math.abs(y2));
-    centroids[cBase + 1] =
-      sy <= THIRD_MAX_VALUE
-        ? (y0 + y1 + y2) / 3
-        : ((y0 / sy + y1 / sy + y2 / sy) / 3) * sy;
+    const minY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
+    const maxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
+    triBounds[bBase + 1] = minY;
+    triBounds[bBase + 4] = maxY;
+    if (minY >= -THIRD_MAX_VALUE && maxY <= THIRD_MAX_VALUE) {
+      centroids[cBase + 1] = (y0 + y1 + y2) / 3;
+    } else {
+      const sy: number = Math.max(-minY, maxY);
+      centroids[cBase + 1] = ((y0 / sy + y1 / sy + y2 / sy) / 3) * sy;
+    }
 
     const z0: number = corner[base + 2]!;
     const z1: number = corner[base + 5]!;
     const z2: number = corner[base + 8]!;
-    triBounds[bBase + 2] = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
-    triBounds[bBase + 5] = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
-    const sz: number = Math.max(Math.abs(z0), Math.abs(z1), Math.abs(z2));
-    centroids[cBase + 2] =
-      sz <= THIRD_MAX_VALUE
-        ? (z0 + z1 + z2) / 3
-        : ((z0 / sz + z1 / sz + z2 / sz) / 3) * sz;
+    const minZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
+    const maxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
+    triBounds[bBase + 2] = minZ;
+    triBounds[bBase + 5] = maxZ;
+    if (minZ >= -THIRD_MAX_VALUE && maxZ <= THIRD_MAX_VALUE) {
+      centroids[cBase + 2] = (z0 + z1 + z2) / 3;
+    } else {
+      const sz: number = Math.max(-minZ, maxZ);
+      centroids[cBase + 2] = ((z0 / sz + z1 / sz + z2 / sz) / 3) * sz;
+    }
   }
 
   // Call-local reusable binning scratch (zero module-level mutable state).
@@ -148,6 +157,7 @@ export function buildRayHierarchy(
   const splitCost: Float64Array = new Float64Array(SAH_SPLITS);
   const splitLeftCount: Int32Array = new Int32Array(SAH_SPLITS);
   const scratchOrder: Int32Array = new Int32Array(count);
+  const bucketIds: Uint8Array = new Uint8Array(count);
 
   const maxNodes: number = Math.max(1, 2 * count);
   const boxBuf: Float64Array = new Float64Array(6 * maxNodes);
@@ -302,6 +312,7 @@ export function buildRayHierarchy(
       for (let i: number = from; i < to; ++i) {
         const t: number = order[i]!;
         const b: number = bucketOf(centroids[3 * t + axis]!, axisLow, axisSpan);
+        bucketIds[i] = b;
         bucketCount[b] = bucketCount[b]! + 1;
         const bBase: number = 6 * t;
         const slot: number = 3 * b;
@@ -405,15 +416,10 @@ export function buildRayHierarchy(
       let leftCursor: number = from;
       let rightCursor: number = from + bestLeftCount;
       for (let i: number = from; i < to; ++i) {
-        const t: number = order[i]!;
-        if (
-          bucketOf(centroids[3 * t + chosenAxis]!, widestLow, widestSpan) <=
-          bestBucket
-        )
-          scratchOrder[leftCursor++] = t;
-        else scratchOrder[rightCursor++] = t;
+        if (bucketIds[i]! <= bestBucket) scratchOrder[leftCursor++] = order[i]!;
+        else scratchOrder[rightCursor++] = order[i]!;
       }
-      for (let i: number = from; i < to; ++i) order[i] = scratchOrder[i]!;
+      order.set(scratchOrder.subarray(from, to), from);
       middle = from + bestLeftCount;
     } else {
       middle = from + Math.floor(primCount / 2);
