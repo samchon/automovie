@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
@@ -17,7 +18,8 @@ export function createNecktie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, ...fixed } = params;
+  const limp = sheetOf(sheet, "y", ["knot"]);
   const length = quantity("length");
   const knotSize = quantity("knotSize");
   const collarRadius = quantity("collarRadius");
@@ -69,6 +71,7 @@ export function createNecktie(
         },
         color: "#3a2247",
         surface: "fabric",
+        ...limp,
       },
       {
         id: "tail",
@@ -84,6 +87,7 @@ export function createNecktie(
         },
         color: "#32203d",
         surface: "fabric",
+        ...limp,
       },
       {
         id: "knot",

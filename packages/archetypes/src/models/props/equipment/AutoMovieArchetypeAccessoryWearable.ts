@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
@@ -93,6 +94,13 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** How far the buckle's pin turns up from the frame, degrees. */
     pinTravel: number;
+
+    /**
+     * What was measured of the strap's leather, the warp values along its
+     * length. Without it the strap is rigid. With it the strap hangs limp from
+     * the buckle.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** The fastened belt's parameters. */

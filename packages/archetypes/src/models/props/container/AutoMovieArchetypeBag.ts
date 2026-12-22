@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
@@ -224,6 +225,13 @@ export namespace AutoMovieArchetypeBag {
 
     /** Adds a pocket on the front wall, its zip along the upper edge. */
     zip?: IZip;
+
+    /**
+     * What was measured of the walls' cloth, its warp running upward. Without it
+     * the walls are rigid. With it they are limp, held by the handle and strap
+     * above and the rigid bottom below; the pocket stays rigid.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** Never present: only a suitcase has a cabin-limit model. */
     model?: never;

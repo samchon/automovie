@@ -1,0 +1,18 @@
+import type { IAutoMovieModelYieldSheet } from "@automovie/interface";
+
+/**
+ * The limp sheet of a part from its measured cloth, or nothing for a rigid part.
+ *
+ * @param cloth What the author measured of the cloth; absent, the part is rigid.
+ * @param along The axis of the part's own frame that the warp runs along.
+ * @param held Ids of the sites where the part is fast to the rigid rest.
+ */
+export function sheetOf(
+  cloth: Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> | undefined,
+  along: IAutoMovieModelYieldSheet["along"],
+  held: readonly string[],
+): { readonly yields?: IAutoMovieModelYieldSheet } {
+  if (cloth === undefined) return {};
+  const { fabric, source } = cloth;
+  return { yields: { type: "sheet", fabric, along, held, source } };
+}

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { NECKTIE_UNITS } from "../../../internal/necktie/NECKTIE_UNITS";
@@ -90,6 +91,12 @@ export namespace AutoMovieArchetypeNecktie {
       Record<NecktieDimension, number> {
     /** Selects the necktie. */
     kind: "necktie";
+
+    /**
+     * What was measured of the blades' cloth with its lining, along the blades.
+     * Without it the blades are rigid. With it both hang limp from the knot.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** The bow tie's parameters. */

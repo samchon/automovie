@@ -1,0 +1,112 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { publishedParts } from "./internal/publishedParts";
+
+const FILE = "src/executable/cases/limpProps.test.ts";
+
+/** Authored values: no cloth was measured. */
+const SHEET = {
+  fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
+  source: "Authored for this test.",
+} as const;
+
+type Sheet = typeof SHEET | undefined;
+
+interface ILimpProp {
+  create: (sheet: Sheet) => IAutoMovieModelDeclaration;
+  parts: readonly string[];
+  along: "x" | "y";
+  held: readonly string[];
+}
+
+const PROPS: Readonly<Record<string, ILimpProp>> = {
+  tote: {
+    create: (sheet) =>
+      AutoMovieArchetypeBag.create({
+        location: { file: FILE, line: 34, column: 7 },
+        ...CONTAINER_INPUTS.bag.tote,
+        sheet,
+      }),
+    parts: ["wall-back", "wall-front", "wall-left", "wall-right"],
+    along: "y",
+    held: ["handle", "strap", "inside"],
+  },
+  necktie: {
+    create: (sheet) =>
+      AutoMovieArchetypeNecktie.create({
+        location: { file: FILE, line: 45, column: 7 },
+        kind: "necktie",
+        ...AutoMovieArchetypeNecktie.REFERENCE.necktie,
+        sheet,
+      }),
+    parts: ["tail", "wideBlade"],
+    along: "y",
+    held: ["knot"],
+  },
+  belt: {
+    create: (sheet) =>
+      AutoMovieArchetypeAccessoryWearable.create({
+        location: { file: FILE, line: 57, column: 7 },
+        kind: "belt",
+        ...AutoMovieArchetypeAccessoryWearable.REFERENCE.belt,
+        sheet,
+      }),
+    parts: ["strap"],
+    along: "x",
+    held: ["buckle"],
+  },
+  ...Object.fromEntries(
+    (["pleatedSurgical", "cloth", "respirator"] as const).map(
+      (kind): [string, ILimpProp] => [
+        kind,
+        {
+          create: (sheet) =>
+            AutoMovieArchetypeFaceMask.create({
+              location: { file: FILE, line: 73, column: 13 },
+              kind,
+              ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
+              sheet,
+            }),
+          parts: ["shell"],
+          along: "x",
+          held: ["earLoopLeft", "earLoopRight", "noseBridge"],
+        },
+      ],
+    ),
+  ),
+};
+
+for (const [name, { create, parts, along, held }] of Object.entries(PROPS))
+  test(`${name} hangs limp from its rigid parts only when its cloth is measured`, (): void => {
+    const read = (sheet: Sheet) => {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(create(sheet)),
+      );
+      return {
+        publication,
+        yields: requireArchetypeFixture(
+          compiler.model.product(publication, { type: "yields" }),
+        ),
+      };
+    };
+    assert.deepEqual(read(undefined).yields, {});
+    const { publication, yields } = read(SHEET);
+    const law = { type: "sheet", ...SHEET, along, held };
+    assert.deepEqual(
+      yields,
+      Object.fromEntries(
+        parts
+          .flatMap((part) => publishedParts({ compiler, publication }, part))
+          .map((id) => [id, law]),
+      ),
+    );
+  });

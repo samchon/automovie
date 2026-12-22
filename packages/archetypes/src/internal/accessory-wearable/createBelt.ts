@@ -8,6 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { beltBuckle } from "./beltBuckle";
@@ -86,6 +87,7 @@ export function createBelt(
           ],
         },
         ...LEATHER,
+        ...sheetOf(params.sheet, "x", ["buckle"]),
       },
       beltBuckle(),
       {

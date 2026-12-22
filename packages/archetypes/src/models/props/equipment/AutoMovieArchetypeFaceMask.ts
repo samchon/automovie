@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
@@ -68,6 +69,13 @@ export namespace AutoMovieArchetypeFaceMask {
 
     /** Scene object ID, defaulting to `faceMask`. */
     id?: string;
+
+    /**
+     * What was measured of the shell's layers together, the warp running from
+     * cheek to cheek. Without it the shell is rigid. With it the shell is limp,
+     * held by its ear loops and nose wire.
+     */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Every measurement's unit. */

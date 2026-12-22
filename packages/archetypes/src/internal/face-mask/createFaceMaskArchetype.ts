@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
@@ -33,7 +34,8 @@ export function createFaceMaskArchetype(
   params: AutoMovieArchetypeFaceMask.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, ...fixed } = params;
+  const { kind, location, id, sheet, ...fixed } = params;
+  const limp = sheetOf(sheet, "x", ["earLoopLeft", "earLoopRight", "noseBridge"]);
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");
@@ -103,6 +105,7 @@ export function createFaceMaskArchetype(
           },
           color: CUP,
           surface: "fabric",
+          ...limp,
         },
       ]
     : [
@@ -115,6 +118,7 @@ export function createFaceMaskArchetype(
           },
           color: kind === "cloth" ? CLOTH : BLUE,
           surface: "fabric",
+          ...limp,
         },
         ...(kind === "pleatedSurgical"
           ? [

@@ -16,6 +16,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";
 import { BAG_PULLS } from "./BAG_PULLS";
@@ -58,7 +59,7 @@ export function createBagArchetype(
   const { kind } = params;
   const { zip } = params;
   const fittings: IBagFittings = join(
-    declareFittings(kind),
+    declareFittings(params),
     ...(params.kind === "suitcase" && params.hoist === true
       ? [declareBagHoist()]
       : []),
@@ -272,7 +273,7 @@ function constrainBag(
   return constraints;
 }
 
-function declareFittings(kind: AutoMovieArchetypeBag.Kind): IBagFittings {
+function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
   const bar: Quantity = scaled(0.5, dim("handleDiameter"));
   const grip: IBagFittings = declareCarry(
     "handle",
@@ -280,10 +281,10 @@ function declareFittings(kind: AutoMovieArchetypeBag.Kind): IBagFittings {
     BAG_HANDLE.length,
     bar,
   );
-  switch (kind) {
+  switch (params.kind) {
     case "tote":
       return join(
-        declareToteWalls(),
+        declareToteWalls(params.sheet),
         declareCarry("handle", dim("handleDrop"), scaled(0.4, dim("width")), bar),
         declareCarry("strap", dim("strapDrop"), scaled(0.3, dim("width")), bar),
       );
@@ -522,8 +523,15 @@ function declareCarry(
   };
 }
 
-/** An open tote's four walls on its bottom, its opening and its inside. */
-function declareToteWalls(): IBagFittings {
+/**
+ * An open tote's four walls on its bottom, its opening and its inside.
+ *
+ * Walls of a measured cloth are limp between the bottom they are sewn to and
+ * the webbing they hang from.
+ */
+function declareToteWalls(
+  sheet: AutoMovieArchetypeBag.IToteParams["sheet"],
+): IBagFittings {
   const walls = [
     { id: "wall-front", edge: { z: "max" } },
     { id: "wall-back", edge: { z: "min" } },
@@ -549,6 +557,7 @@ function declareToteWalls(): IBagFittings {
           depth: "z" in wall.edge ? BAG_WALL : reach,
         },
         color: COLORS.tote,
+        ...sheetOf(sheet, "y", ["handle", "strap", "inside"]),
       }),
     ),
     connections: walls.map(
