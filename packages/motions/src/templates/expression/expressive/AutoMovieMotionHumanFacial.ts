@@ -219,6 +219,16 @@ export namespace AutoMovieMotionHumanFacial {
     return beat("nostrilFlare", props);
   }
 
+  /** A sulk with the lips pushed out and the inner brows raised. */
+  export function pout(props: IShaped): IAutoMovieMotionHumanPlay {
+    return beat("pout", props);
+  }
+
+  /** The tongue shown, playfully. */
+  export function tongueOut(props: IShaped): IAutoMovieMotionHumanPlay {
+    return beat("tongueOut", props);
+  }
+
   /** The parameters of {@link relief}. */
   export interface IRelief extends IBeat {
     /** Seconds the breath goes out with the eyes closed. */
@@ -906,6 +916,22 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** Seconds and degrees of an eye roll. Authored choices. */
   export const EYE_ROLL = { intensity: 1, step: 0.18, counterTilt: 6 } as const;
+
+  /** Playful beats. Authored choices. */
+  export const PLAYFUL_BEATS = {
+    /** A sulk with the lips out. */
+    pout: {
+      intensity: 1, rise: 0.3, hold: 1.2, leave: 0.3,
+      channels: { mouthPucker: 0.55, mouthShrugLower: 0.5, browInnerUp: 0.3 },
+      head: { pitch: 6 },
+    },
+    /** A cheeky tongue. */
+    tongueOut: {
+      intensity: 1, rise: 0.25, hold: 0.8, leave: 0.25,
+      channels: { tongueOut: 0.7, jawOpen: 0.25, mouthSmileLeft: 0.3, mouthSmileRight: 0.3, eyeSquintLeft: 0.2, eyeSquintRight: 0.2 },
+      head: { pitch: 3 },
+    },
+  } as const satisfies Record<string, IShaped>;
 
   /** Short reaction beats. Authored choices. */
   export const REACTIONS = {

@@ -178,6 +178,14 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-squint", Facial.squint(Facial.REACTIONS.squint), [
       actingShows("eyeSquintLeft", "peak", 0.7),
     ]),
+    actingCase("facial-pout", Facial.pout(Facial.PLAYFUL_BEATS.pout), [
+      actingShows("mouthPucker", "peak", 0.4),
+      actingRests("mouthPucker", "end"),
+    ]),
+    actingCase("facial-tongue-out", Facial.tongueOut(Facial.PLAYFUL_BEATS.tongueOut), [
+      actingShows("tongueOut", "peak", 0.5),
+      actingRests("tongueOut", "end"),
+    ]),
     actingCase("facial-wide-eyed", Facial.wideEyed(Facial.REACTIONS.wideEyed), [
       actingShows("eyeWideLeft", "peak", 0.8),
     ]),

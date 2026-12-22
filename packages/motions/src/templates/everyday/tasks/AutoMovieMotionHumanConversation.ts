@@ -145,7 +145,7 @@ export namespace AutoMovieMotionHumanConversation {
     return attitude("boredListen", props);
   }
 
-  /** The parameters of {@link ponder}. */
+  /** The parameters of {@link ponderingThink}. */
   export interface IPonder extends IAutoMovieMotionHumanTemplateParams {
     /** Seconds the thought lasts before it resolves. */
     readonly duration: number;
@@ -167,12 +167,12 @@ export namespace AutoMovieMotionHumanConversation {
   }
 
   /** Think it over with the eyes up and aside, then lift the chin with the answer. */
-  export function ponder(props: IPonder): IAutoMovieMotionHumanPlay {
+  export function ponderingThink(props: IPonder): IAutoMovieMotionHumanPlay {
     const { duration, ease, side, hand, lift, manner } = props;
     const gaze = side === "left"
       ? { eyeLookOutLeft: 0.55, eyeLookInRight: 0.55 }
       : { eyeLookOutRight: 0.55, eyeLookInLeft: 0.55 };
-    return stagedPlay("ponder", [
+    return stagedPlay("ponderingThink", [
       { name: "seek", length: ease },
       { name: "think", length: duration },
       { name: "aha", length: ease },

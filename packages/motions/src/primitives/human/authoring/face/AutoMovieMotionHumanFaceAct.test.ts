@@ -124,9 +124,9 @@ describe("AutoMovieMotionHumanFaceAct", () => {
       face: { speechMouthAuthority: 1, emotionCarryThrough: 1, blendMode: "additive" },
     };
     const read = prepare(performer);
-    assert.ok(Math.abs(weight(read(2.5), "mouthSmileLeft")! - 0.4) < 1e-9);
-    assert.ok(Math.abs(weight(read(4.5), "mouthSmileLeft")! - 0.58) < 1e-9);
-    assert.ok(Math.abs(weight(read(6.5), "mouthSmileLeft")! - 0.4) < 1e-9);
+    assert.ok(Math.abs(weight(read(1.5), "mouthSmileLeft")! - 0.4) < 1e-9);
+    assert.ok(Math.abs(weight(read(3.5), "mouthSmileLeft")! - 0.58) < 1e-9);
+    assert.ok(Math.abs(weight(read(5.5), "mouthSmileLeft")! - 0.4) < 1e-9);
   });
 
   test("a masked microExpress shows the mask after the trace on its own instants", () => {

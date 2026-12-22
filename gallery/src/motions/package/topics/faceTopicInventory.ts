@@ -40,6 +40,8 @@ export const faceTopicInventory = {
       wideEyed: "wideEyed",
       nostrilFlare: "nostrilFlare",
       gulp: "faceGulp",
+      pout: "pout",
+      tongueOut: "tongueOut",
     },
     AutoMovieMotionHumanExpression: {
       sigh: "sigh",
@@ -63,7 +65,7 @@ export const faceTopicInventory = {
       skepticalListen: "skepticalListen",
       empatheticListen: "empatheticListen",
       boredListen: "boredListen",
-      ponder: "ponder",
+      ponderingThink: "ponderingThink",
     },
   },
   presets: [
@@ -101,6 +103,8 @@ export const faceTopicInventory = {
     bindMotionTemplate("face", "boredomFace", Facial.boredom, "AutoMovieMotionHumanFacial.boredom", Facial.BOREDOM),
     bindMotionTemplate("face", "tearfulTrembling", Facial.tearfulTremble, "AutoMovieMotionHumanFacial.tearfulTremble", Facial.TEARFUL_TREMBLE),
     bindMotionTemplate("face", "eyeRolling", Facial.eyeRoll, "AutoMovieMotionHumanFacial.eyeRoll", Facial.EYE_ROLL),
+    bindMotionTemplate("face", "poutSulking", Facial.pout, "AutoMovieMotionHumanFacial.pout", Facial.PLAYFUL_BEATS.pout),
+    bindMotionTemplate("face", "tongueOutCheeky", Facial.tongueOut, "AutoMovieMotionHumanFacial.tongueOut", Facial.PLAYFUL_BEATS.tongueOut),
     bindMotionTemplate("face", "squintSuspicious", Facial.squint, "AutoMovieMotionHumanFacial.squint", Facial.REACTIONS.squint),
     bindMotionTemplate("face", "wideEyedShock", Facial.wideEyed, "AutoMovieMotionHumanFacial.wideEyed", Facial.REACTIONS.wideEyed),
     bindMotionTemplate("face", "nostrilFlaring", Facial.nostrilFlare, "AutoMovieMotionHumanFacial.nostrilFlare", Facial.REACTIONS.nostrilFlare),

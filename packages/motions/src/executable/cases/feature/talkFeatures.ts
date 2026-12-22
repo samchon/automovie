@@ -54,13 +54,13 @@ export function talkFeatures(): readonly IMotionFeatureCase[] {
     actingCase("talk-listen-bored-propped", Talk.boredListen({ ...listen.boredPropped, ...talking }), [
       actingShows("eyeDroopLeft", "talk", 0.4),
     ]),
-    actingCase("talk-ponder-chin", Talk.ponder({
+    actingCase("talk-ponder-chin", Talk.ponderingThink({
       duration: 2.5, ease: 0.4, side: "left", lift: 8, hand: { side: "right", region: "chin" },
     }), [
       actingShows("eyeLookUpLeft", "think", 0.5),
       actingShows("browOuterUpLeft", "rest", 0.4),
     ]),
-    actingCase("talk-ponder-temple", Talk.ponder({
+    actingCase("talk-ponder-temple", Talk.ponderingThink({
       duration: 2.5, ease: 0.4, side: "right", lift: 8, hand: { side: "right", region: "templeRight" },
     }), [
       actingShows("eyeLookOutRight", "think", 0.5),
