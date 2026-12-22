@@ -8,7 +8,7 @@ import { type IMovementModel, movementModel, playMovementRig } from "../../../in
 
 /** A rowed boat follows its course and names each catch of its stroke. */
 test("a rowboat is pulled along its course and names each catch", (): void => {
-  const boat: IMovementModel = movementModel(AutoMovieArchetypeRowboat.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRowing.test.ts", line: 11, column: 46 } }));
+  const boat: IMovementModel = movementModel(AutoMovieArchetypeRowboat.create({ model: "thamesSkiff", location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRowing.test.ts", line: 11, column: 46 } }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRowing.pull({
       model: boat.reference,

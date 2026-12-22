@@ -35,7 +35,7 @@ function findings(
     name, location, performers: [{ subject: "a", body }], phases: clock,
     props: [AutoMovieMotionHumanObject.prop({
       id: "chair", location,
-      subject: AutoMovieArchetypeSeat.create({ location, kind: "armchair", mass: 22 }, 1),
+      subject: AutoMovieArchetypeSeat.create({ location, kind: "armchair", mass: 22, seatWidth: 0.48 }, 1),
       frame: { position: { x: 0, y: 0, z: -0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fixed: true,
     })],
