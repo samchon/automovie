@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeFieldGoal {
     /** The whole goal's mass, kilograms. */
     mass: number;
 
-    /** The sport profile. Omission selects the football goal. */
-    kind?: Kind;
+    /** The sport profile. */
+    kind: Kind;
   }
 }

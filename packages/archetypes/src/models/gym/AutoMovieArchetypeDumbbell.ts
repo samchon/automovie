@@ -66,8 +66,8 @@ export namespace AutoMovieArchetypeDumbbell {
   /** The parameters: the measured handle, mass and head proportions. */
   export interface IParams extends Record<Dimension, number> {
     readonly location: IAutoMovieCompilerLocation;
-    /** Which dumbbell; `fixed` when absent. */
-    kind?: Kind;
+    /** Which dumbbell. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `dumbbell` when absent. */
     id?: string;

@@ -4,7 +4,7 @@ import { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/Au
 import { declareSphericalBall } from "./declareSphericalBall";
 import { drawBall } from "./drawBall";
 
-/** Declare a spherical ball, a football by default. */
+/** Declare a spherical ball. */
 export function createSphericalBallArchetype(
   params: AutoMovieArchetypeSphericalBall.IParams,
   seed?: number,
@@ -12,6 +12,5 @@ export function createSphericalBallArchetype(
   AutoMovieArchetypeSphericalBall.Affordance,
   AutoMovieArchetypeSphericalBall.Dimension | "length"
 > {
-  const kind: AutoMovieArchetypeSphericalBall.Kind = params.kind ?? "football";
-  return declareSphericalBall(drawBall(kind, params, seed), params, kind);
+  return declareSphericalBall(drawBall(params.kind, params, seed), params, params.kind);
 }

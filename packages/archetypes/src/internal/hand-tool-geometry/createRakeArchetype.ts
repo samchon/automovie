@@ -19,7 +19,7 @@ export function createRakeArchetype(
   params: AutoMovieArchetypeRake.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRake.Affordance, Dimension> {
-  const kind: AutoMovieArchetypeRake.Kind = params.kind ?? "rake";
+  const kind: AutoMovieArchetypeRake.Kind = params.kind;
   const hoe: boolean = kind === "hoe";
   // A hoe's 10 cm blade tops out with the head.
   const blade: number = hoe ? 0.1 : 0.01;

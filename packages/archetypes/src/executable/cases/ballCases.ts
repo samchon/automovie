@@ -245,7 +245,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-spherical": {
-    create: () => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 248, column: 60 }, grip: "two-hand" }, 2),
+    create: () => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 248, column: 60 }, kind: "football", grip: "two-hand" }, 2),
     promises: [
       {
         name: "the ball rests on the ground",

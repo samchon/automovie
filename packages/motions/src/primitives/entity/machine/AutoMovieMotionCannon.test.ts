@@ -35,6 +35,7 @@ const gun: IMovementModel = movementModel(
 const ball: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
     location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 36, column: 3 },
+    kind: "football",
     grip: "power",
   }, 1),
 );

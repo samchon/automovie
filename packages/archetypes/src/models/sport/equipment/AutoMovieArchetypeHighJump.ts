@@ -72,8 +72,8 @@ export namespace AutoMovieArchetypeHighJump {
     mass: number;
     uprightDiameter: number;
     plateThickness: number;
-    /** Which apparatus; `highJump` when absent. */
-    kind?: Kind;
+    /** Which apparatus. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `highJump` when absent. */
     id?: string;

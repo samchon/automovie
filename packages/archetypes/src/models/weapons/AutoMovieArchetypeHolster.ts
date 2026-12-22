@@ -303,10 +303,10 @@ export namespace AutoMovieArchetypeHolster {
     | IQuiverParams
     | IPouchParams;
 
-  /** A holster, the default carrier, with its ride. */
+  /** A holster with its ride. */
   export interface IHolsterParams extends ISharedParams {
-    /** Which carrier; `holster` when absent. */
-    kind?: "holster";
+    /** Which carrier. */
+    kind: "holster";
 
     /** A holster's ride; picked from the seed when absent. */
     model?: Ride;

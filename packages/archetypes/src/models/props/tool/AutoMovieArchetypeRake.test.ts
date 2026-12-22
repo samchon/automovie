@@ -53,7 +53,7 @@ describe("AutoMovieArchetypeRake", (): void => {
       [1.52, 0.36, 1.25],
       [1.65, 0.42, 1.6],
     ] as const) {
-      const { model: rake, reader } = build({ length, width, mass });
+      const { model: rake, reader } = build({ kind: "rake", length, width, mass });
       assert.ok(Math.abs(archetypeExtent(reader, "y").high - length) <= 1e-12);
       assert.ok(
         Math.abs(archetypeExtent(reader, "x", ["head"]).size - width) <= 1e-12,
@@ -67,7 +67,7 @@ describe("AutoMovieArchetypeRake", (): void => {
       [{ ...SPEC, kind: "hoe" as const, length: 0.1 }, "length"],
     ] as const) {
       const refused = compiler.model.compile(
-        AutoMovieArchetypeRake.create({ location, ...bad }),
+        AutoMovieArchetypeRake.create({ location, kind: "rake", ...bad }),
       );
       assert.ok(!refused.success, `${field} admitted`);
       assert.ok(
@@ -78,7 +78,7 @@ describe("AutoMovieArchetypeRake", (): void => {
   });
 
   test("works the ground with the tines' far line along +Z across the head's width", (): void => {
-    const { model: rake, reader } = build(SPEC);
+    const { model: rake, reader } = build({ kind: "rake", ...SPEC });
     const face = rake.affordances.find(({ id }) => id === "face")!;
     assert.ok(
       Math.abs(

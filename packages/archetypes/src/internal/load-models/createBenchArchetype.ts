@@ -37,7 +37,7 @@ export function createBenchArchetype(
     ],
     choices: {
       kind: {
-        value: params.kind ?? "flat",
+        value: params.kind,
         options: { flat: { bands: BENCH_BANDS.flat } },
       },
     },

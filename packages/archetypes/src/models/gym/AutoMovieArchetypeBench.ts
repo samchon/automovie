@@ -76,8 +76,8 @@ export namespace AutoMovieArchetypeBench {
     pad: number;
     inset: number;
     seat: number;
-    /** Which bench; `flat` when absent. */
-    kind?: Kind;
+    /** Which bench. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `bench` when absent. */
     id?: string;

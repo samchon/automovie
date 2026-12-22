@@ -56,8 +56,8 @@ export namespace AutoMovieArchetypePlyoBox {
   /** Where the box is declared, its sizes and its mass. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
-    /** Which box; `wood` when absent. */
-    kind?: Kind;
+    /** Which box. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `plyoBox` when absent. */
     id?: string;

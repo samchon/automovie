@@ -16,6 +16,7 @@ import {
 const stone: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
     location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProjectile.test.ts", line: 17, column: 3 },
+    kind: "football",
     grip: "power",
   }, 1),
 );

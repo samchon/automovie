@@ -186,6 +186,7 @@ function ball(id: string): IMovementModel {
   return movementModel(
     AutoMovieArchetypeSphericalBall.create({
       location: { file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts", line: 187, column: 5 },
+      kind: "football",
       id,
       grip: "power",
     }, 1),

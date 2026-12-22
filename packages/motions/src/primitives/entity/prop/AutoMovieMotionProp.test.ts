@@ -97,6 +97,7 @@ const FRAME = TRANSFORM;
 const BALL: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
     location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 94, column: 3 },
+    kind: "football",
     id: "ball",
     grip: "power",
   }, 1),

@@ -12,6 +12,7 @@ const chair = (): ReturnType<IArchetypeCase["create"]> =>
   AutoMovieArchetypeWheelchair.create(
     {
       location: { file: FILE, line: 12, column: 3 },
+      kind: "selfPropelled",
       model: "ergo3-410-7",
       wheelLocks: true,
       swingAwayFootplates: true,

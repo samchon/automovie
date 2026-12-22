@@ -72,6 +72,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
           line: 69,
           column: 7,
         },
+        kind: "rake",
         length: 1.52,
         width: 0.36,
         mass: 1.25,

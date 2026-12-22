@@ -40,8 +40,8 @@ export namespace AutoMovieArchetypeOvalBall {
     location: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */
     grip: "power" | "two-hand";
-    /** The sport profile. Omission selects rugby. */
-    kind?: Kind;
+    /** The sport profile. */
+    kind: Kind;
   }
 
   /**

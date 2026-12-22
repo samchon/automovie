@@ -39,6 +39,9 @@ export namespace AutoMovieArchetypeRake {
    */
   export type Kind = "rake" | "hoe";
 
+  /** Both kinds in gallery order. */
+  export const KINDS: readonly Kind[] = ["rake", "hoe"];
+
   /**
    * The affordance ids. The tool stands on its tines or blade with the handle
    * up `+Y` and the tines toward `+Z`:
@@ -64,8 +67,8 @@ export namespace AutoMovieArchetypeRake {
     /** Scene subject id. */
     id?: string;
 
-    /** The kind; a rake when absent. */
-    kind?: Kind;
+    /** A rake or a hoe. */
+    kind: Kind;
   }
 
   /** Units of each dimension. */

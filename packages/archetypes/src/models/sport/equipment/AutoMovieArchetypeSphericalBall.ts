@@ -46,8 +46,8 @@ export namespace AutoMovieArchetypeSphericalBall {
     location: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */
     grip: "power" | "two-hand";
-    /** The sport profile. Omission selects football. */
-    kind?: Kind;
+    /** The sport profile. */
+    kind: Kind;
 
     /**
      * The authored normal restitution for the staged contact pair, 0 to 1.

@@ -32,7 +32,7 @@ import {
 
 function ballModel(id: string) {
   return AutoMovieArchetypeSphericalBall.create(
-    { location: profileEntityLocation, id, grip: "power" },
+    { location: profileEntityLocation, kind: "football", id, grip: "power" },
     1,
   );
 }

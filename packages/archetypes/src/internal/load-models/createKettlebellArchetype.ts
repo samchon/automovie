@@ -30,7 +30,7 @@ export function createKettlebellArchetype(
     ],
     choices: {
       kind: {
-        value: params.kind ?? "competition",
+        value: params.kind,
         options: { competition: { bands: KETTLEBELL_BANDS.competition } },
       },
     },

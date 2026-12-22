@@ -90,9 +90,9 @@ export const buildingTopicCaptures: Readonly<
     }),
   "wheelchair-transfer": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 87, column: 13 }, model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
+      rest: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 87, column: 13 }, kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
       transfer: {
-        declaration: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 89, column: 22 }, model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
+        declaration: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 89, column: 22 }, kind: "selfPropelled", model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
         state: (contacts) => Object.fromEntries(
           ["leftWheelLock", "rightWheelLock", "footplateHingeLeft", "footplateHingeRight", "leftArmRelease", "rightArmRelease"].map(
             (joint) => [joint, [contacts.find(({ id }) => id === joint)!.travel!]],

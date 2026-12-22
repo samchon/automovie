@@ -122,7 +122,7 @@ function standing(who: string): AutoMovieMotionHumanChainCore {
 
 function pile(id: string, x: number): IAutoMovieMotionPerformance.IProp {
   return fixture(id, AutoMovieArchetypePlyoBox.create({
-    location: LOCATION, height: PILE, width: 0.6, depth: 0.5, mass: 25,
+    location: LOCATION, kind: "wood", height: PILE, width: 0.6, depth: 0.5, mass: 25,
   }), at(x, 0, 0.5));
 }
 

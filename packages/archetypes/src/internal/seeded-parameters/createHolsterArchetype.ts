@@ -20,7 +20,7 @@ export function createHolsterArchetype(
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
-  const kind: AutoMovieArchetypeHolster.Kind = params.kind ?? "holster";
+  const kind: AutoMovieArchetypeHolster.Kind = params.kind;
   if (kind === "pouch") return declareCartridgeBox(params, seed);
   const draw = drawHolster(kind, params, seed);
   if (kind === "scabbard" || kind === "sheath")

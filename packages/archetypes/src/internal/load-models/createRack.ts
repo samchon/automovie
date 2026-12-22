@@ -20,7 +20,7 @@ export function createRack(
   return declareRack({
     family: "rack", units: RACK_UNITS, seed,
     fixed: params,
-    choices: { kind: { value: params.kind ?? "squat", options: { squat: { bands: RACK_BANDS.squat } } } },
+    choices: { kind: { value: params.kind, options: { squat: { bands: RACK_BANDS.squat } } } },
     limits: {
       height: { ...length, minimum: RACK_RESTS.highest, open: undefined, source: "The posts carry the highest pin." },
       width: { ...length, minimum: "post" }, post: length,

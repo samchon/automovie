@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeNecklace {
    * front-to-back axis to retain both measurements.
    *
    * @param params Source location, chain or ribbon, optional scene ID and
-   *   measurements admitted by that kind. Omission selects `chain`.
+   *   measurements admitted by that kind.
    * @param seed Numeric seed for omitted measurements.
    * @returns The necklace declaration. The default ID is `necklace` for chain
    *   and `neckMedal` for ribbon.
@@ -77,15 +77,15 @@ export namespace AutoMovieArchetypeNecklace {
   > = NECKLACE_UNITS;
 
   /**
-   * Source location, optional chain or ribbon kind, scene ID and applicable
+   * Source location, chain or ribbon kind, scene ID and applicable
    * finite band measurements.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
-    /** Selects the chain or ribbon bands. Omission uses `chain`. */
-    kind?: Kind;
+    /** Selects the chain or ribbon bands. */
+    kind: Kind;
 
     /**
      * Scene object ID, defaulting to `necklace` for chain or `neckMedal` for

@@ -68,8 +68,8 @@ export namespace AutoMovieArchetypeKettlebell {
     /** Measured body diameter and clear span between horns in metres. */
     diameter: number;
     window: number;
-    /** Which kettlebell; `competition` when absent. */
-    kind?: Kind;
+    /** Which kettlebell. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `kettlebell` when absent. */
     id?: string;

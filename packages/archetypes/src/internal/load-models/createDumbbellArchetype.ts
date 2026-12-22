@@ -28,7 +28,7 @@ export function createDumbbellArchetype(
     },
     choices: {
       kind: {
-        value: params.kind ?? "fixed",
+        value: params.kind,
         options: { fixed: {} },
       },
     },

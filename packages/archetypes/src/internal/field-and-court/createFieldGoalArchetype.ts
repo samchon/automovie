@@ -13,6 +13,5 @@ export function createFieldGoalArchetype(
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const kind: AutoMovieArchetypeFieldGoal.Kind = params.kind ?? "footballGoal";
-  return declareFieldGoal(drawGoal(kind, params, seed), params, kind);
+  return declareFieldGoal(drawGoal(params.kind, params, seed), params, params.kind);
 }

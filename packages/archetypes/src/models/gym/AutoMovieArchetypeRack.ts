@@ -77,8 +77,8 @@ export namespace AutoMovieArchetypeRack {
     barDiameter: number;
     /** Pin index from the lowest bar position. */
     pin?: number;
-    /** Which rack; `squat` when absent. */
-    kind?: Kind;
+    /** Which rack. */
+    kind: Kind;
 
     /** The model's id, unique in a scene; `rack` when absent. */
     id?: string;

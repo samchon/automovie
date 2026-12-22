@@ -157,10 +157,10 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export type IParams = ISelfPropelledParams | ITransportParams;
 
-  /** A self-propelled chair, the default kind, with one of its read models. */
+  /** A self-propelled chair with one of its read models. */
   export interface ISelfPropelledParams extends ISharedParams {
-    /** Which kind; self-propelled when absent. */
-    kind?: "selfPropelled";
+    /** Which kind. */
+    kind: "selfPropelled";
 
     /** Which read model of the kind (`MODELS`); drawn from the seed when absent. */
     model?: IKindModels["selfPropelled"];

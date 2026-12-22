@@ -45,7 +45,7 @@ export function createNecklaceArchetype(
   params: AutoMovieArchetypeNecklace.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeNecklace.Affordance> {
-  const kind: AutoMovieArchetypeNecklace.Kind = params.kind ?? "chain";
+  const kind: AutoMovieArchetypeNecklace.Kind = params.kind;
   const draw: IAutoMovieModelDraw<
     NecklaceDimension,
     { kind: AutoMovieArchetypeNecklace.Kind }

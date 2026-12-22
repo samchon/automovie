@@ -26,7 +26,7 @@ export function createPlyoBoxArchetype(
     }),
     choices: {
       kind: {
-        value: params.kind ?? "wood",
+        value: params.kind,
         options: { wood: {} },
       },
     },

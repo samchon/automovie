@@ -45,7 +45,7 @@ export function createWheelchairArchetype(
     fixed: params,
     choices: {
       kind: {
-        value: params.kind ?? "selfPropelled",
+        value: params.kind,
         options: {
           selfPropelled: modelsOf("selfPropelled", params.model),
           transport: modelsOf("transport", params.model),

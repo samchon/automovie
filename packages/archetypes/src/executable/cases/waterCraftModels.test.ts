@@ -143,7 +143,7 @@ describe("a scenic ship", (): void => {
 
 describe("a wheelchair", (): void => {
   const chair = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 }, model: "ergo3-410-7" }, 1)),
+    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 }, kind: "selfPropelled", model: "ergo3-410-7" }, 1)),
   ).model;
 
   test("builds its read row whole, feet on the footplates and arms at the seat's sides", (): void => {

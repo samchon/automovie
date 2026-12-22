@@ -134,13 +134,13 @@ describe("AutoMovieArchetypeNecklace", (): void => {
 
   test("facets the loop into straight pieces that shorten its perimeter by under 0.4 percent", (): void => {
     const necklaces: IAutoMovieModelPublication[] = [
-      compileNecklace({}, 1),
-      compileNecklace({}, 31),
+      compileNecklace({ kind: "chain" }, 1),
+      compileNecklace({ kind: "chain" }, 31),
       compileNecklace({ kind: "ribbon" }, 1),
     ];
     for (const length of [0.6604, 0.762])
       for (const breadth of [0.2, 0.22])
-        necklaces.push(compileNecklace({ length, breadth }, 1));
+        necklaces.push(compileNecklace({ kind: "chain", length, breadth }, 1));
     for (const necklace of necklaces) {
       const pieces = necklace.model.parts.filter(({ name }): boolean =>
         name === "loop",

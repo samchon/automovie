@@ -178,6 +178,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeNecklace.create(
         {
+          kind: "chain",
           location: {
             file: "src/executable/cases/personalCases.ts",
             line: 171,

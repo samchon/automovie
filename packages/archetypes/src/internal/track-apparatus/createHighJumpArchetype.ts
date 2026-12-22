@@ -21,7 +21,7 @@ export function createHighJumpArchetype(
     fixed: params,
     choices: {
       kind: {
-        value: params.kind ?? "highJump",
+        value: params.kind,
         options: {
           highJump: { bands: AutoMovieArchetypeHighJump.BANDS.highJump },
           poleVault: { bands: AutoMovieArchetypeHighJump.BANDS.poleVault },
