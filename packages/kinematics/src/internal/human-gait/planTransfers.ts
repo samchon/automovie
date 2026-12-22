@@ -1,9 +1,4 @@
-import {
-  AutoMovieGeometryMath as Math3,
-  AutoMovieGeometrySortedSearchOperations as Sorted,
-  AutoMovieGeometryUnitStepOperations as Ease,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanSupport,
@@ -19,6 +14,7 @@ import type { IGaitKnot } from "./IGaitKnot";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
+import { easeKnots } from "./easeKnots";
 import { measureTransfer } from "./measureTransfer";
 import { settleRoot } from "./settleRoot";
 
@@ -152,18 +148,7 @@ export function planTransfers(props: {
   }
   for (const contact of held.values()) contact.end = second;
 
-  const times: Float64Array = Float64Array.from(knots, (knot: IGaitKnot): number => knot.second);
-  function guide(at: number): IGaitRoot {
-    if (at <= 0) return stance.root;
-    if (at >= second) return end;
-    const k: number = Sorted.locateSpan(times, at);
-    const from: IGaitKnot = knots[k]!, to: IGaitKnot = knots[k + 1]!;
-    const share: number = Ease.smootherstep(Math3.clamp((at - from.second) / (to.second - from.second), 0, 1));
-    return { position: V.prepareLerp(from.position, to.position)(share),
-      heading: from.heading + (to.heading - from.heading) * share };
-  }
-  const { position, heading }: IGaitKnot = knots.at(-1)!;
-  const end: IGaitRoot = { position, heading };
+  const guide: (second: number) => IGaitRoot = easeKnots(knots);
   contacts.sort((a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end);
-  return { success: true, value: { seconds: second, contacts, guide, end, events } };
+  return { success: true, value: { seconds: second, contacts, guide, end: guide(second), events } };
 }
