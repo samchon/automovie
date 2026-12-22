@@ -69,6 +69,14 @@ export const gestureTopicInventory = {
       pinchBridge: "pinchBridge",
       headInHands: "headInHands",
     },
+    AutoMovieMotionHumanEmote: {
+      victoryCelebrate: "victoryCelebrate",
+      jumpForJoy: "jumpForJoy",
+      angryTantrum: "angryTantrum",
+      welcomeOpenArms: "welcomeOpenArms",
+      bashfulShy: "bashfulShy",
+      embarrassedCover: "embarrassedCover",
+    },
     AutoMovieMotionHumanGestureTouch: {
       shush: "shush",
       earCup: "earCup",

@@ -585,6 +585,11 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanRest: {
       rest: "rest",
+      crossedArms: "crossedArms",
+      handsOnHips: "handsOnHips",
+      boastAkimbo: "boastAkimbo",
+      handsBehindBack: "handsBehindBack",
+      claspedHandsFront: "claspedHandsFront",
     },
     AutoMovieMotionHumanRitual: {
       signOfCross: "signOfCross",

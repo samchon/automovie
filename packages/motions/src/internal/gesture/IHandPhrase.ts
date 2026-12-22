@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanTrace,
@@ -38,12 +39,18 @@ export interface IHandPhrase {
    */
   readonly stays?: true;
 
+  /** How each arm lies while its hand is away from rest: where the elbow points and what the arm rests on; left to the compiler when absent. */
+  readonly arms?: Readonly<Partial<Record<AutoMovieHumanSide, IHandPhrase.IArm>>>;
+
   /** The quality of the whole phrase; none when absent. */
   readonly manner?: IAutoMovieMotionManner;
 }
 
 /** The parts of an {@link IHandPhrase}. */
 export namespace IHandPhrase {
+  /** The attitude of an arm that the place of its hand leaves open. */
+  export type IArm = Pick<IAutoMovieMotionHumanPartReachArm<string>["props"], "elbow" | "rests">;
+
   /**
    * One beat. The hands arrive at the instant of its `name`, which a cue of
    * speech or music can pin.

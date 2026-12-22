@@ -31,7 +31,7 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * only their order and what each beat is made of.
  */
 export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
-  const { beats, retract, stays, manner } = props;
+  const { beats, retract, stays, arms: attitudes = {}, manner } = props;
   const back: string | undefined = stays === undefined ? props.back ?? "end" : undefined;
   const marks: readonly IMarks[] = beats.map(({ name, repeat, hold }, i) => {
     const end: string = repeat === undefined ? name : `${name}End`;
@@ -63,7 +63,9 @@ export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
     ...travelled(retract ?? beats[0]!.approach, [...last.values()].map((hand) => way(undefined, hand))),
   });
 
-  const arms = SIDES.filter((side) => last.has(side)).map((side) => arm(side, beats, marks, back));
+  const arms = SIDES.filter((side) => last.has(side)).map((side) => ({
+    ...attitudes[side], ...arm(side, beats, marks, back),
+  }));
   const [left, right] = arms;
   const operations: IAutoMovieMotionHumanOperand<string>[] = [
     ...(left === undefined ? [] : [right === undefined
