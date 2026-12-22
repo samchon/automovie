@@ -116,7 +116,8 @@ export namespace AutoMovieArchetypeBag {
    *   handle and a second bar on the left (`+X`) face.
    * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
    * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
-   *   `+X`, the track it runs on and the pinched pull tab.
+   *   `+X`, the track it runs on and the pinched pull tab, across the top of a
+   *   closed bag or over the front pocket of a tote.
    * - `wearBack`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
    */
@@ -191,7 +192,7 @@ export namespace AutoMovieArchetypeBag {
     /** Adds a second hoisting bar on the left face, and names the top one. */
     hoist?: boolean;
 
-    /** Adds two wheels behind the back face. */
+    /** Adds two wheels behind the back face, each in its own fork. */
     wheels?: IWheels;
 
     /** Adds a zip track across the top with a sliding pull. */
@@ -216,13 +217,13 @@ export namespace AutoMovieArchetypeBag {
     pull?: never;
   }
 
-  /** A tote, open at the top, which takes no zip. */
+  /** A tote, open at the top, whose zip closes a pocket on its front. */
   export interface IToteParams extends ISharedParams {
     /** Selects the tote. */
     kind: "tote";
 
-    /** Never present: a tote is open at the top. */
-    zip?: never;
+    /** Adds a pocket on the front wall, its zip along the upper edge. */
+    zip?: IZip;
 
     /** Never present: only a suitcase has a cabin-limit model. */
     model?: never;
