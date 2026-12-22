@@ -1,0 +1,13 @@
+# src/models/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+A straight round handle ends in a fixed box cartridge whose upper side is the shaving face. The cartridge does not pivot and single blades are not drawn.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+A named razor brings its recorded figures together. The handle is the total length less the head, and head and handle widths remain separate dimensions.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The family's test builds each recorded razor whole and finds its head wider than long. The care item's test compares the razor with its own family's from one seed.

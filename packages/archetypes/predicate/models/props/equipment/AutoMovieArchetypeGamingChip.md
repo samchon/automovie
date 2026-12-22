@@ -1,0 +1,13 @@
+# src/models/props/equipment/AutoMovieArchetypeGamingChip.ts#AutoMovieArchetypeGamingChip.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+One plain plastic disc with a socket under and over it: a stack is chips the scene puts face to face, and the compiler rests them.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Diameter, thickness and mass are the specimen's own and none has a default. Only the radius is written as half the diameter.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The test lays a 10 g chip its stated thickness over the floor, pinches it across its diameter and stacks the next on it.
