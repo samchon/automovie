@@ -191,12 +191,12 @@ describe("garmentNewton", () => {
     const size: number = 3 * flat.length;
     const curvature = (x: Float64Array, direction: Float64Array): [number, number] => {
       let projected: number = 0;
-      assert.ok(potential.tangent(x, (row, column, values): void => {
+      potential.tangent(x, (row, column, values): void => {
         assert.ok(row >= column);
         for (let p: number = 0; p < 3; ++p)
           for (let q: number = 0; q < 3; ++q)
             projected += (row === column ? 1 : 2) * values[3 * p + q]! * direction[3 * row + p]! * direction[3 * column + q]!;
-      }));
+      });
       const h: number = 1e-6;
       const slope = (t: number): number => {
         const gradient: Float64Array = new Float64Array(size);
@@ -233,20 +233,34 @@ describe("garmentNewton", () => {
         assert.ok(held.contacts.positions[i + 1]! > -0.02 + 0.002);
   });
 
-  it("tightens an overstretched rest without changing the original material", () => {
+  it("holds an overstretched sheet harder until it slackens again", () => {
     const { topology } = sheet();
     const pattern = { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] };
     const fitted = prepareGarmentFabric(topology, pattern, fabric, { stretch: 0.5, activation: 0.001 });
-    assert.ok(fitted.success && fitted.value.tighten);
+    assert.ok(fitted.success);
     const potential = fitted.value.potential();
-    const pose = Float64Array.from(topology.flat.flatMap(({ x, y }) => [1.6 * x, y, 0]));
-    const before = potential.energy(pose);
-    assert.ok(before.success);
-    assert.equal(fitted.value.tighten(0.5), false);
-    assert.deepEqual(potential.energy(pose), before);
-    assert.equal(fitted.value.tighten(0.6), true);
-    const after = potential.energy(pose);
-    assert.ok(after.success && after.value.membrane > before.value.membrane);
+    const pull = (stretch: number): Float64Array =>
+      Float64Array.from(topology.flat.flatMap(({ x, y }) => [stretch * x, y, 0]));
+    const read = (): number => {
+      const energy = potential.energy(pull(1.6));
+      assert.ok(energy.success);
+      return energy.value.membrane;
+    };
+    assert.ok(potential.tension(pull(1.6)).every((strain) => nclose(strain, 0.6, 1e-12)));
+    assert.ok(nclose(potential.stretch, 0.5, 1e-12));
+    const before = read();
+    // Within the limit and close to it nothing changes.
+    potential.hold(pull(1.499));
+    assert.equal(read(), before);
+    potential.hold(pull(1.6));
+    const once = read();
+    assert.ok(once > before);
+    potential.hold(pull(1.499));
+    assert.equal(read(), once);
+    potential.hold(pull(1.6));
+    assert.ok(read() > once);
+    potential.hold(pull(1));
+    assert.equal(read(), before);
     assert.deepEqual(fitted.value.fabric, fabric);
   });
 

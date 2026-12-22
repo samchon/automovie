@@ -114,7 +114,7 @@ export function prepareGarmentDescent(props: {
   const { clear, add, solve, reuseSolve } = system;
   const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add });
   const travel = prepareGarmentRelaxation({
-    increment, system, contacts, masses, still, activation, interval, steps, tolerance: TOLERANCE, untaken: UNTAKEN,
+    increment, system, contacts, potential, still, activation, interval,
   });
   const { free } = increment;
   const before: Float64Array = new Float64Array(size);
@@ -170,7 +170,12 @@ export function prepareGarmentDescent(props: {
     },
     descend: ({ terms, rest, gate, relaxing = false, travelling = false }): boolean | null => {
       if (travelling) {
-        const result = travel(terms);
+        // Within contact range of its goal the barrier sees the same pairs.
+        const result = travel.solve(terms, (from, to) => {
+          let sum: number = 0;
+          for (let i: number = 0; i < size; ++i) sum += (to[i]! - from[i]!) ** 2;
+          return sum <= (count - held.size) * activation * activation;
+        }, steps);
         progress.iterations += result.iterations;
         progress.speed = result.speed;
         progress.share = result.share;
@@ -191,7 +196,8 @@ export function prepareGarmentDescent(props: {
       /** Write the Newton step over the gradient, or return null without a positive definite tangent. */
       function newton(): number | null {
         clear();
-        return increment.stiffen(terms, relaxing) && barrier.differentiate(pairs, positions, null, addBarrierBlock, count) ? solve(direction) : null;
+        increment.stiffen(terms, relaxing);
+        return barrier.differentiate(pairs, positions, null, addBarrierBlock, count) ? solve(direction) : null;
       }
 
       let energy: number = NaN;

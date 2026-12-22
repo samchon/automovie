@@ -28,11 +28,8 @@ export function prepareGarmentIncrement(props: {
   energy: (terms: readonly IGarmentTerm[]) => number | null;
   /** Write the gradient, zero at each held particle, or return false once a face collapses. */
   force: (terms: readonly IGarmentTerm[], gradient: Float64Array) => boolean;
-  /**
-   * Add the tangent. A relaxing step may use the fabric's cheaper one. Return false
-   * when the fabric's is not positive semidefinite.
-   */
-  stiffen: (terms: readonly IGarmentTerm[], relaxing: boolean) => boolean;
+  /** Add the tangent. A relaxing step may use the fabric's cheaper one. */
+  stiffen: (terms: readonly IGarmentTerm[], relaxing: boolean) => void;
 } {
   const { potential, cloth, masses, still, interval, add } = props;
   const count: number = masses.length;
@@ -70,7 +67,7 @@ export function prepareGarmentIncrement(props: {
       for (let p: number = 0; p < count; ++p) if (still[p]) gradient.fill(0, 3 * p, 3 * p + 3);
       return true;
     },
-    stiffen: (terms, relaxing): boolean => {
+    stiffen: (terms, relaxing): void => {
       block.fill(0);
       for (let i: number = 0; i < count; ++i) {
         const m: number = masses[i]!;
@@ -80,7 +77,7 @@ export function prepareGarmentIncrement(props: {
         add(i, i, block);
       }
       for (const term of terms) term.stiffen(add);
-      return (relaxing && potential.preconditioner ? potential.preconditioner : potential.tangent)(cloth, addElastic);
+      (relaxing && potential.preconditioner ? potential.preconditioner : potential.tangent)(cloth, addElastic);
     },
   };
 }

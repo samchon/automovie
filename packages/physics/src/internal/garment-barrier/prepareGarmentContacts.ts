@@ -12,6 +12,7 @@ import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { prepareFrozenGarmentTree } from "./prepareFrozenGarmentTree";
+import { prepareGarmentMovingPairs } from "./prepareGarmentMovingPairs";
 import { prepareGarmentNearPairs } from "./prepareGarmentNearPairs";
 import { prepareStationaryObstacleIndex } from "./prepareStationaryObstacleIndex";
 import { readGarmentPair } from "./readGarmentPair";
@@ -185,8 +186,17 @@ export function prepareGarmentContacts(props: {
         activation,
         enumerate: (accept, margin): void => {
           stationaryIndex.visit(false, accept, undefined, undefined, margin);
-          visitSelfGrid(false, accept, undefined, margin);
+          visitSelfGrid(positions, positions, accept, undefined, margin);
         },
+      })
+    : undefined;
+  const travelling = moving
+    ? prepareGarmentMovingPairs({
+        positions,
+        steps,
+        activation,
+        enumerate: (accept, low, high): void =>
+          search({ position: low, predicted: high, inverseMass }, accept, noopShorten),
       })
     : undefined;
 
@@ -194,9 +204,9 @@ export function prepareGarmentContacts(props: {
   let skinEdges: readonly IndexedClothFeature[] = [];
   let skinPoints: readonly IndexedClothFeature[] = [];
   let skinLengths: readonly number[] = [];
-  let skinFaceTree: ((mode: "still" | "swept") => IndexedClothSweptQuery) | undefined;
-  let skinEdgeTree: ((mode: "still" | "swept") => IndexedClothSweptQuery) | undefined;
-  let skinPointTree: ((mode: "still" | "swept") => IndexedClothSweptQuery) | undefined;
+  let skinFaceTree: RefitIndexedClothSweptTree | undefined;
+  let skinEdgeTree: RefitIndexedClothSweptTree | undefined;
+  let skinPointTree: RefitIndexedClothSweptTree | undefined;
 
   if (!useStationaryShell) {
     const collectedFaces: IndexedClothFeature[] = [];
@@ -215,13 +225,9 @@ export function prepareGarmentContacts(props: {
       (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
       (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
     // Only a moving obstacle needs another refit.
-    const skinTree = (
-      features: readonly IndexedClothFeature[],
-    ): ((mode: "still" | "swept") => IndexedClothSweptQuery) => {
-      if (!moving) return prepareFrozenGarmentTree(features, outer, positions, ends);
-      const refit: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(features, outer)();
-      return (mode) => refit(moments[mode]);
-    };
+    const skinTree = (features: readonly IndexedClothFeature[]): RefitIndexedClothSweptTree => moving
+      ? prepareIndexedClothSweptTree(features, outer)()
+      : prepareFrozenGarmentTree(features, outer, positions);
     skinFaceTree = skinTree(collectedFaces);
     skinEdgeTree = skinTree(collectedEdges);
     skinPointTree = skinTree(collectedPoints);
@@ -271,7 +277,9 @@ export function prepareGarmentContacts(props: {
   };
 
   function visitSelfGrid(
-    sweep: boolean,
+    /** Both ends of each vertex's way. */
+    from: Float64Array,
+    to: Float64Array,
     accept: GarmentPairVisitor,
     onChunk?: () => number,
     /** Metres that every feature grows by. */
@@ -290,131 +298,15 @@ export function prepareGarmentContacts(props: {
     let maxY: number = -Infinity;
     let maxZ: number = -Infinity;
 
-    for (let i: number = 0; i < clothFaces.length; ++i) {
-      const f3: number = 3 * i;
-      const a: number = 3 * clothFaceVerts[f3]!;
-      const b: number = 3 * clothFaceVerts[f3 + 1]!;
-      const c: number = 3 * clothFaceVerts[f3 + 2]!;
-      let x0: number = positions[a]!;
-      let x1: number = x0;
-      let y0: number = positions[a + 1]!;
-      let y1: number = y0;
-      let z0: number = positions[a + 2]!;
-      let z1: number = z0;
-      const bx: number = positions[b]!;
-      const by: number = positions[b + 1]!;
-      const bz: number = positions[b + 2]!;
-      if (bx < x0) x0 = bx;
-      if (bx > x1) x1 = bx;
-      if (by < y0) y0 = by;
-      if (by > y1) y1 = by;
-      if (bz < z0) z0 = bz;
-      if (bz > z1) z1 = bz;
-      const cx: number = positions[c]!;
-      const cy: number = positions[c + 1]!;
-      const cz: number = positions[c + 2]!;
-      if (cx < x0) x0 = cx;
-      if (cx > x1) x1 = cx;
-      if (cy < y0) y0 = cy;
-      if (cy > y1) y1 = cy;
-      if (cz < z0) z0 = cz;
-      if (cz > z1) z1 = cz;
-      if (sweep) {
-        const eax: number = ends[a]!;
-        const eay: number = ends[a + 1]!;
-        const eaz: number = ends[a + 2]!;
-        if (eax < x0) x0 = eax;
-        if (eax > x1) x1 = eax;
-        if (eay < y0) y0 = eay;
-        if (eay > y1) y1 = eay;
-        if (eaz < z0) z0 = eaz;
-        if (eaz > z1) z1 = eaz;
-        const ebx: number = ends[b]!;
-        const eby: number = ends[b + 1]!;
-        const ebz: number = ends[b + 2]!;
-        if (ebx < x0) x0 = ebx;
-        if (ebx > x1) x1 = ebx;
-        if (eby < y0) y0 = eby;
-        if (eby > y1) y1 = eby;
-        if (ebz < z0) z0 = ebz;
-        if (ebz > z1) z1 = ebz;
-        const ecx: number = ends[c]!;
-        const ecy: number = ends[c + 1]!;
-        const ecz: number = ends[c + 2]!;
-        if (ecx < x0) x0 = ecx;
-        if (ecx > x1) x1 = ecx;
-        if (ecy < y0) y0 = ecy;
-        if (ecy > y1) y1 = ecy;
-        if (ecz < z0) z0 = ecz;
-        if (ecz > z1) z1 = ecz;
-      }
-      x0 -= inner;
-      y0 -= inner;
-      z0 -= inner;
-      x1 += inner;
-      y1 += inner;
-      z1 += inner;
-      const b6: number = 6 * i;
-      fBounds[b6] = x0;
-      fBounds[b6 + 1] = y0;
-      fBounds[b6 + 2] = z0;
-      fBounds[b6 + 3] = x1;
-      fBounds[b6 + 4] = y1;
-      fBounds[b6 + 5] = z1;
-      if (x0 < minX) minX = x0;
-      if (y0 < minY) minY = y0;
-      if (z0 < minZ) minZ = z0;
-      if (x1 > maxX) maxX = x1;
-      if (y1 > maxY) maxY = y1;
-      if (z1 > maxZ) maxZ = z1;
-    }
-
-    for (let i: number = 0; i < clothEdges.length; ++i) {
-      const e2: number = 2 * i;
-      const a: number = 3 * clothEdgeVerts[e2]!;
-      const b: number = 3 * clothEdgeVerts[e2 + 1]!;
-      let x0: number = positions[a]!;
-      let x1: number = x0;
-      let y0: number = positions[a + 1]!;
-      let y1: number = y0;
-      let z0: number = positions[a + 2]!;
-      let z1: number = z0;
-      const bx: number = positions[b]!;
-      const by: number = positions[b + 1]!;
-      const bz: number = positions[b + 2]!;
-      if (bx < x0) x0 = bx;
-      if (bx > x1) x1 = bx;
-      if (by < y0) y0 = by;
-      if (by > y1) y1 = by;
-      if (bz < z0) z0 = bz;
-      if (bz > z1) z1 = bz;
-      if (sweep) {
-        const eax: number = ends[a]!;
-        const eay: number = ends[a + 1]!;
-        const eaz: number = ends[a + 2]!;
-        if (eax < x0) x0 = eax;
-        if (eax > x1) x1 = eax;
-        if (eay < y0) y0 = eay;
-        if (eay > y1) y1 = eay;
-        if (eaz < z0) z0 = eaz;
-        if (eaz > z1) z1 = eaz;
-        const ebx: number = ends[b]!;
-        const eby: number = ends[b + 1]!;
-        const ebz: number = ends[b + 2]!;
-        if (ebx < x0) x0 = ebx;
-        if (ebx > x1) x1 = ebx;
-        if (eby < y0) y0 = eby;
-        if (eby > y1) y1 = eby;
-        if (ebz < z0) z0 = ebz;
-        if (ebz > z1) z1 = ebz;
-      }
-      const b6: number = 6 * i;
-      eBounds[b6] = x0 - inner;
-      eBounds[b6 + 1] = y0 - inner;
-      eBounds[b6 + 2] = z0 - inner;
-      eBounds[b6 + 3] = x1 + inner;
-      eBounds[b6 + 4] = y1 + inner;
-      eBounds[b6 + 5] = z1 + inner;
+    boundSelfGrid(fg, clothFaceVerts, from, to, inner);
+    boundSelfGrid(eg, clothEdgeVerts, from, to, inner);
+    for (let b6: number = 0; b6 < fBounds.length; b6 += 6) {
+      if (fBounds[b6]! < minX) minX = fBounds[b6]!;
+      if (fBounds[b6 + 1]! < minY) minY = fBounds[b6 + 1]!;
+      if (fBounds[b6 + 2]! < minZ) minZ = fBounds[b6 + 2]!;
+      if (fBounds[b6 + 3]! > maxX) maxX = fBounds[b6 + 3]!;
+      if (fBounds[b6 + 4]! > maxY) maxY = fBounds[b6 + 4]!;
+      if (fBounds[b6 + 5]! > maxZ) maxZ = fBounds[b6 + 5]!;
     }
 
     const invX: number = maxX > minX ? SELF_VOX_X / (maxX - minX) : 0;
@@ -433,23 +325,21 @@ export function prepareGarmentContacts(props: {
       const p: number = clothPointIds[idx]!;
       const pHeld: boolean = isHeld[p] === 1;
       const p3: number = 3 * p;
-      let x0: number = positions[p3]!;
+      let x0: number = from[p3]!;
       let x1: number = x0;
-      let y0: number = positions[p3 + 1]!;
+      let y0: number = from[p3 + 1]!;
       let y1: number = y0;
-      let z0: number = positions[p3 + 2]!;
+      let z0: number = from[p3 + 2]!;
       let z1: number = z0;
-      if (sweep) {
-        const ex: number = ends[p3]!;
-        const ey: number = ends[p3 + 1]!;
-        const ez: number = ends[p3 + 2]!;
-        if (ex < x0) x0 = ex;
-        if (ex > x1) x1 = ex;
-        if (ey < y0) y0 = ey;
-        if (ey > y1) y1 = ey;
-        if (ez < z0) z0 = ez;
-        if (ez > z1) z1 = ez;
-      }
+      const ex: number = to[p3]!;
+      const ey: number = to[p3 + 1]!;
+      const ez: number = to[p3 + 2]!;
+      if (ex < x0) x0 = ex;
+      if (ex > x1) x1 = ex;
+      if (ey < y0) y0 = ey;
+      if (ey > y1) y1 = ey;
+      if (ez < z0) z0 = ez;
+      if (ez > z1) z1 = ez;
       const ix0: number = clampSelfVoxel(Math.floor((x0 - minX) * invX), SELF_VOX_X);
       const ix1: number = clampSelfVoxel(Math.floor((x1 - minX) * invX), SELF_VOX_X);
       const iy0: number = clampSelfVoxel(Math.floor((y0 - minY) * invY), SELF_VOX_Y);
@@ -640,6 +530,10 @@ export function prepareGarmentContacts(props: {
     onSkinChunk?: () => number,
     initialLimit: number = 1,
   ): void {
+    if (travelling !== undefined) {
+      travelling.visit(accept);
+      return;
+    }
     if (near !== undefined) {
       const covered: number = near.visit(sweep, accept, initialLimit, onSkinChunk !== undefined);
       if (covered >= (sweep ? initialLimit : 0)) return;
@@ -650,8 +544,6 @@ export function prepareGarmentContacts(props: {
         for (let i: number = 0; i < 3 * count; ++i) ends[i] = positions[i]! + initialLimit * steps[i]!;
       }
     }
-    curAccept = accept;
-    const mode = sweep ? "swept" : "still";
     if (stationaryIndex !== undefined) {
       stationaryIndex.visit(sweep, accept, onSkinChunk, initialLimit);
       if (sweep && onSkinChunk !== undefined) {
@@ -661,10 +553,22 @@ export function prepareGarmentContacts(props: {
         for (let i: number = 0; i < endCount; ++i)
           ends[i] = positions[i]! + nextLimit * steps[i]!;
       }
-    } else {
-      const nearFaces: IndexedClothSweptQuery = skinFaceTree!(mode);
-      const nearEdges: IndexedClothSweptQuery = skinEdgeTree!(mode);
-      const nearPoints: IndexedClothSweptQuery = skinPointTree!(mode);
+    }
+    search(moments[sweep ? "swept" : "still"], accept, shorten, sweep ? onSkinChunk : undefined);
+  }
+
+  /** Visit every pair whose features' boxes meet, each around both ends of its vertices' ways. */
+  function search(
+    moment: Parameters<RefitIndexedClothSweptTree>[0],
+    accept: GarmentPairVisitor,
+    shorten: (feature: IndexedClothFeature) => void,
+    onChunk?: () => number,
+  ): void {
+    curAccept = accept;
+    if (stationaryIndex === undefined) {
+      const nearFaces: IndexedClothSweptQuery = skinFaceTree!(moment);
+      const nearEdges: IndexedClothSweptQuery = skinEdgeTree!(moment);
+      const nearPoints: IndexedClothSweptQuery = skinPointTree!(moment);
       for (let idx: number = 0; idx < freePoints.length; ++idx) {
         const point: IndexedClothFeature = freePoints[idx]!;
         curP = point[0]!;
@@ -690,11 +594,11 @@ export function prepareGarmentContacts(props: {
       }
     }
     if (useSelfGrid) {
-      visitSelfGrid(sweep, accept, sweep ? onSkinChunk : undefined);
+      visitSelfGrid(moment.position, moment.predicted, accept, onChunk);
       return;
     }
-    const faces: IndexedClothSweptQuery = refitFaces!(moments[mode]);
-    const edges: IndexedClothSweptQuery = refitEdges!(moments[mode]);
+    const faces: IndexedClothSweptQuery = refitFaces!(moment);
+    const edges: IndexedClothSweptQuery = refitEdges!(moment);
     for (let idx: number = 0; idx < clothPoints.length; ++idx) {
       const point: IndexedClothFeature = clothPoints[idx]!;
       shorten(point);
@@ -900,6 +804,34 @@ function createSelfGrid(count: number): ISelfGrid {
     queryMark: new Uint32Array(count),
     queryGen: 0,
   };
+}
+
+/** Write the box of each feature around both ends of its vertices' ways, grown by the radius. */
+function boundSelfGrid(
+  grid: ISelfGrid,
+  vertices: Int32Array,
+  from: Float64Array,
+  to: Float64Array,
+  radius: number,
+): void {
+  const { count, bounds } = grid;
+  const width: number = vertices.length / count;
+  for (let i: number = 0; i < count; ++i)
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let low: number = Infinity;
+      let high: number = -Infinity;
+      for (let k: number = 0; k < width; ++k) {
+        const at: number = 3 * vertices[width * i + k]! + axis;
+        const first: number = from[at]!;
+        const last: number = to[at]!;
+        if (first < low) low = first;
+        if (first > high) high = first;
+        if (last < low) low = last;
+        if (last > high) high = last;
+      }
+      bounds[6 * i + axis] = low - radius;
+      bounds[6 * i + 3 + axis] = high + radius;
+    }
 }
 
 function binSelfGrid(

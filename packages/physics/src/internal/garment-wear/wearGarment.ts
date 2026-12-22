@@ -110,7 +110,6 @@ export function wearGarment(
   let rested: string = "";
   let final: ReturnType<typeof measureGarmentExtension> | undefined;
   let previous = Infinity;
-  const tighten = prepared.value.tighten;
   const drawn = rest(
     open.topology,
     pieces.value.potential(),
@@ -196,9 +195,10 @@ export function wearGarment(
       steps: STEPS,
       levels,
       stitches,
-      refine: stitches || !tighten ? undefined : (positions): boolean => {
+      refine: stitches ? undefined : (positions): boolean => {
         final = measureGarmentExtension(cloth, pattern, positions);
-        if (final.extension < previous && tighten(final.extension)) {
+        if (final.extension > stretch && final.extension < previous) {
+          potential.hold(positions);
           previous = final.extension;
           final = undefined;
           return true;
