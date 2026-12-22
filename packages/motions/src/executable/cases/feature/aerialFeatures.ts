@@ -135,7 +135,7 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
         AutoMovieMotionHumanChain.subject("a").play({
           id: "canopyDescent",
           location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 137, column: 11 },
-          ...AutoMovieMotionHumanAerial.canopyDescent({ canopy: { height: 100, drag: 25, inflation: 2 } }),
+          ...AutoMovieMotionHumanAerial.canopyDescent({ drag: 0.7, canopy: { height: 300, drag: 88, inflation: 2 } }),
         }),
       ),
       promises: [

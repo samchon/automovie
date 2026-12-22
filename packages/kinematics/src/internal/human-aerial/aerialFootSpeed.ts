@@ -28,9 +28,7 @@ export function aerialFootSpeed(
   start: number,
   stop: number,
 ): NonNullable<ISupportTrack["footSpeed"]> {
-  // Under gravity the velocity is affine. With vertical quadratic drag it
-  // approaches terminal speed monotonically on either side of the apex.
-  const transport: number = Math.max(V.length(clock.launch), V.length(clock.impact));
+  const transport: number = clock.fastest;
   function limits(side: "left" | "right") {
     const ankle = bones[Index[`${side}Foot`]];
     const toes = bones[Index[`${side}Toes`]];

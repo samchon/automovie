@@ -199,34 +199,26 @@ test("vertical drag changes sign at the apex and never depends on seek order", (
     velocity: { x: 0, y: 3, z: 0 } } }];
   const clock = prepareAerialClock({ entry: { ...entry, position: { ...entry.position, y: 5 } },
     parts, measure: () => 60 });
-  assert.ok(clock.success && clock.value.drag);
+  assert.ok(clock.success);
   const end = clock.value.seconds;
   const track = prepareAerialTrack(clock.value, athlete(), action(parts, { start: 0, end }), []);
   assert.ok(track.success);
   const { at } = track.value;
-  const top = clock.value.drag.ascent;
   assert.ok(at(end, true).velocity!.y < 0);
-  assert.ok(at(top, false).root.position.y > 5);
-  assert.ok(at(top, false).root.position.y < 5 + 9 / (2 * Gravity.STANDARD));
-  assert.ok(nclose(at(top, true).velocity!.y, 0, tolerance));
-  assert.ok(at(top / 2, false).velocity!.y > 0);
+  // Drag turns the body sooner and lower than the vacuum apex.
+  const vacuum = 3 / Gravity.STANDARD;
+  const early = at(0.9 * vacuum, false);
+  assert.ok(early.root.position.y > 5);
+  assert.ok(early.root.position.y < 5 + 9 / (2 * Gravity.STANDARD));
+  assert.ok(at(vacuum, true).velocity!.y < 0);
+  assert.ok(early.velocity!.y > 0);
   assert.ok(nclose(at(end, true).root.position.y, 0, tolerance));
 });
 
-test("a body-landing sagittal quarter-turn dive times exterior contact and decelerates under ground friction", () => {
-  const velocity = { x: 1.2, y: 1.36, z: 0 };
-  const parts: IHumanAction.Part[] = [
-    { type: "flightTakeoff", props: { start: "start", time: "flight", feet: "both", launch: velocity, stroke: { preferred: 70, maximum: 130 }, arms: false } },
-    { type: "flight", props: { start: "flight", end: "touchdown", launch: velocity, landing: "body",
-      turns: { axis: "sagittal", somersaults: -0.25 }, shape: { trunk: { pitch: 0 } } } },
-    { type: "glide", props: { on: { type: "body", part: "rightSide", approach: "flight",
-      start: "touchdown", end: "end", friction: 0.55 } } },
-  ];
-  assert.ok(!prepareAerialClock({ entry, parts, pushSeconds: 0.15 }).success);
-  let reads = 0;
-  const base = athlete(() => ++reads);
-  const rig: IRig = {
-    ...base,
+/** The jumper with a 0.2 m ball of a trunk and its mass. */
+function keeper(observe?: () => void): IRig {
+  return {
+    ...athlete(observe),
     geometry: {
       joints: [],
       segments: [{
@@ -248,6 +240,57 @@ test("a body-landing sagittal quarter-turn dive times exterior contact and decel
       joints: [],
     },
   };
+}
+
+test("a mat takes a body that lands on its back, carries it on a little and holds it at its static depth", () => {
+  const surface = 0.6;
+  const mat = { type: "site", entity: "mat", site: "surface" } as const;
+  const frame: Frame = { position: { x: 1, y: surface, z: 0 }, rotation: Q.identity() };
+  function jump(travel: number): IHumanAction.Part[] {
+    return [
+      { type: "flight", props: { start: "start", end: "touchdown", launch: { x: 0, y: 4, z: -2 }, land: mat, landing: "body",
+        landingPlacement: "height", turns: { axis: "transverse", somersaults: -0.25 }, shape: { trunk: { pitch: 0 } } } },
+      { type: "flightLand", props: { time: "touchdown", end: "end", feet: "back",
+        on: { kind: "prop", subject: "mat", point: "surface", carries: false },
+        give: { type: "cushion", frequency: 2, travel } } },
+    ];
+  }
+  const input = { entry, rig: keeper(), center: { x: 0, y: 1, z: 0 }, station: () => frame };
+  assert.ok(!prepareAerialClock({ ...input, parts: jump(0.01) }).success);
+  const clock = prepareAerialClock({ ...input, parts: jump(0.5) });
+  assert.ok(clock.success, clock.success ? undefined : JSON.stringify(clock.errors));
+  const touchdown: number = clock.value.seconds;
+  const times = { start: 0, touchdown, end: touchdown + 1.5 };
+  const track = prepareAerialTrack(clock.value, keeper(), action(jump(0.5), times), [], () => frame);
+  assert.ok(track.success, track.success ? undefined : JSON.stringify(track.errors));
+  const { at, contacts } = track.value;
+  assert.deepEqual(contacts.map(({ part, kind, start }) => [part, kind, start]), [["back", "lie", touchdown]]);
+  // The hips lie one trunk radius over the mat as it takes them.
+  assert.ok(nclose(at(touchdown, false).root.position.y, surface + 0.2, 1e-6));
+  assert.ok(vclose(at(touchdown, false).root.position, at(touchdown, true).root.position, 1e-6));
+  assert.ok(vclose(at(touchdown, false).velocity!, clock.value.impact, tolerance));
+  const depths = Array.from({ length: 151 }, (_, i) => surface + 0.2 - at(touchdown + i / 100, false).root.position.y);
+  assert.ok(Math.max(...depths) > 0.05 && Math.max(...depths) < 0.5);
+  const still = at(times.end, true);
+  assert.ok(vclose(still.root.position, clock.value.exit.position, 1e-3));
+  assert.ok(vclose(still.velocity!, { x: 0, y: 0, z: 0 }, 1e-2));
+  // A window that ends while the body still sinks is not a landing.
+  const cut = prepareAerialTrack(clock.value, keeper(), action(jump(0.5), { ...times, end: touchdown + 0.1 }), [], () => frame);
+  assert.ok(!cut.success);
+});
+
+test("a body-landing sagittal quarter-turn dive times exterior contact and decelerates under ground friction", () => {
+  const velocity = { x: 1.2, y: 1.36, z: 0 };
+  const parts: IHumanAction.Part[] = [
+    { type: "flightTakeoff", props: { start: "start", time: "flight", feet: "both", launch: velocity, stroke: { preferred: 70, maximum: 130 }, arms: false } },
+    { type: "flight", props: { start: "flight", end: "touchdown", launch: velocity, landing: "body",
+      turns: { axis: "sagittal", somersaults: -0.25 }, shape: { trunk: { pitch: 0 } } } },
+    { type: "glide", props: { on: { type: "body", part: "rightSide", approach: "flight",
+      start: "touchdown", end: "end", friction: 0.55 } } },
+  ];
+  assert.ok(!prepareAerialClock({ entry, parts, pushSeconds: 0.15 }).success);
+  let reads = 0;
+  const rig: IRig = keeper(() => ++reads);
   const clock = prepareAerialClock({
     entry, parts, pushSeconds: 0.15, settleSeconds: 0.62, rig, center: { x: 0, y: 1, z: 0 },
   });

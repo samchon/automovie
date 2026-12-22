@@ -7,6 +7,7 @@ import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareAerialClock } from "./prepareAerialClock";
+import { prepareAerialCourse } from "./prepareAerialCourse";
 
 const entry: Frame = { position: { x: 1, y: 2, z: 3 }, rotation: Q.identity() };
 const g: number = Gravity.STANDARD;
@@ -65,14 +66,43 @@ test("the landing plane selects the descending root and checks a full frame sepa
   assert.ok(nclose(height.value.velocity.y, -g / 2, tolerance));
 });
 
-test("air resistance needs measured mass and missing canopy dynamics never become free fall", () => {
+test("a canopy times its opening, its filling and the touchdown, and refuses to land unfilled", () => {
+  const height: number = 600;
+  const above: Frame = { ...entry, position: { x: 0, y: height, z: 0 } };
+  const props = { start: "start", open: "deploy", end: "end", drag: 0.7 };
+  function descend(canopy: { height: number; drag: number; inflation: number }, velocity?: { x: number; y: number; z: number }) {
+    return prepareAerialClock({ entry: above, measure: () => 75,
+      parts: [{ type: "flightFall", props: { ...props, canopy, velocity } }] });
+  }
+  const canopy = { height: 250, drag: 25, inflation: 2 };
+  const plan = descend(canopy, { x: 30, y: 0, z: 0 });
+  assert.ok(plan.success);
+  const { anchors, seconds, exit, impact, fastest } = plan.value;
+  const at = prepareAerialCourse(plan.value)!;
+  assert.ok(nclose(at(anchors.deploy!).position.y, canopy.height, 1e-5));
+  assert.ok(nclose(anchors.full! - anchors.deploy!, canopy.inflation, tolerance));
+  assert.equal(anchors.touchdown, seconds);
+  assert.ok(nclose(exit.position.y, 0, 1e-5) && exit.position.x > 30);
+  // The full canopy has let the body down to its terminal speed.
+  assert.ok(nclose(-impact.y, Math.sqrt(2 * 75 * g / (Air.AIR_DENSITY * 25.7)), 1e-3));
+  for (let i: number = 0; i <= 100; ++i) {
+    const { velocity } = at((seconds * i) / 100);
+    assert.ok(Math.hypot(velocity.x, velocity.y, velocity.z) <= fastest);
+  }
+  const low = descend({ ...canopy, height: 40 });
+  assert.ok(!low.success && low.errors[0]!.kind === "reach");
+  const high = descend({ ...canopy, height });
+  assert.ok(!high.success && high.errors[0]!.kind === "range");
+  const unopened = prepareAerialClock({ entry: above, measure: () => 75,
+    parts: [{ type: "flightFall", props: { start: "start", end: "end", canopy } }] });
+  assert.ok(!unopened.success && unopened.errors[0]!.kind === "parameter");
+});
+
+test("air resistance needs measured mass and lengthens the fall", () => {
   const props = { start: "drop", end: "end", drag: 1 };
   const part = { type: "flightFall", props } as const;
   const missing = prepareAerialClock({ entry, parts: [part] });
   assert.ok(!missing.success && missing.errors[0]!.kind === "reference");
-  const canopy = prepareAerialClock({ entry, parts: [{ ...part, props: { ...props, open: "deploy",
-    canopy: { height: 1, drag: 4, inflation: 0.1 } } }] });
-  assert.ok(!canopy.success && canopy.errors[0]!.kind === "service");
   const fall = prepareAerialClock({ entry, parts: [part], measure: () => 60 });
   assert.ok(fall.success);
   assert.ok(fall.value.seconds > 2 / Math.sqrt(g));

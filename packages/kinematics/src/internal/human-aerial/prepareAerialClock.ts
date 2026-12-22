@@ -13,20 +13,22 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionFrameTarget as Target,
+  IAutoMovieProjectileState,
   IAutoMovieQuaternion as Rotation,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 import { resolveFrame } from "../human-action/resolveFrame";
 import { motionFailure } from "../motion/motionFailure";
-import { prepareArc } from "../projectile-flight/prepareArc";
 import type { IAerialClock } from "./IAerialClock";
 import type { IAerialInput } from "./IAerialInput";
+import type { IAerialRest } from "./IAerialRest";
 import { courseLaunch } from "./courseLaunch";
-import { readVerticalFall } from "./readVerticalFall";
-import { verticalFall } from "./verticalFall";
+import { prepareAerialCourse } from "./prepareAerialCourse";
+import { prepareAerialRest } from "./prepareAerialRest";
 
 export function prepareAerialClock(
   input: IAerialInput,
@@ -47,11 +49,13 @@ export function prepareAerialClock(
   if (!flight) {
     if (push || !land || !input.velocity)
       return fail("velocity", "A landing needs the incoming flight velocity.", "reference");
-    if (!(input.velocity.y <= 0 && V.length(input.velocity) <= Number.MAX_VALUE))
+    const incoming: Vector = input.velocity;
+    if (!(incoming.y <= 0 && V.length(incoming) <= Number.MAX_VALUE))
       return fail("velocity", "The landing velocity must be descending or level.", "range");
     return { success: true, value: {
       seconds: 0, anchors: {}, entry, exit: entry, velocity: zero,
-      origin: entry.position, launch: input.velocity, gravity: 0, impact: input.velocity,
+      origin: entry.position, launch: incoming, gravity: 0, impact: incoming,
+      fastest: V.length(incoming),
     } };
   }
   if (push && (flight.type !== "flight" || push.props.time !== flight.props.start))
@@ -69,8 +73,8 @@ export function prepareAerialClock(
   const fall = flight.type === "flightFall" ? flight.props : undefined;
   const air = flight.type === "flight" ? flight.props : undefined;
   if (fall?.line) return fail("line", "Line tension needs a separate support law.");
-  if (fall?.canopy) return fail("canopy", "Inflation duration and final drag area do not determine drag during opening.");
-  if (fall?.open !== undefined) return fail("open", "Opening requires a canopy.", "parameter");
+  if ((fall?.open === undefined) !== (fall?.canopy === undefined))
+    return fail("open", "A canopy and the instant it opens require each other.", "parameter");
   const bodyLanding = air?.landing === "body";
   if (air?.landing === "hands" || air?.arrival ||
       (bodyLanding && (!input.rig?.geometry || !input.rig.resolve || !input.rig.skeleton || !input.center)))
@@ -138,7 +142,8 @@ export function prepareAerialClock(
   const anchors: Record<string, number> = {};
   let seconds: number;
   let velocity: Vector;
-  let drag: IAerialClock["drag"];
+  let resistance: IAerialClock["air"];
+  let fallen: IAutoMovieProjectileState | undefined;
   let origin: Vector = entry.position;
   let destination: Vector | undefined;
   let pushSeconds: number | undefined;
@@ -184,14 +189,24 @@ export function prepareAerialClock(
     if (fall && !(height > 0)) return fail("land", "Free fall must start above its support.", "range");
     const area: number = fall?.drag ?? 0;
     if (!(area >= 0 && area <= Number.MAX_VALUE)) return fail("drag", "Invalid drag area.", "range");
-    if (area > 0) {
-      if (velocity.x || velocity.z) return fail("drag", "Oblique drag needs a coupled trajectory.");
+    const canopy = fall?.canopy;
+    if (area > 0 || canopy) {
       const mass: number | undefined = input.measure?.("mass");
       if (!(mass && mass > 0)) return fail("mass", "Air resistance needs the performer's measured mass.", "reference");
-      const solved = verticalFall(height, velocity.y, area, mass);
-      if (!solved) return fail("drag", "The drag trajectory exceeds the available range.", "range");
-      seconds = solved.seconds;
-      drag = solved.drag;
+      if (canopy && canopy.height >= height)
+        return fail("canopy", "The canopy must open below the exit.", "range");
+      resistance = { drop: height, mass, area, ...(canopy && { canopy }) };
+      const descent = Air.prepareAirDescent({ ...resistance, velocity });
+      if (!descent.success) return fail("drag", "The descent through air could not be integrated.", "range");
+      const { open, full } = descent.value;
+      seconds = descent.value.seconds;
+      fallen = descent.value.at(seconds);
+      if (canopy) {
+        if (full === undefined) return fail("canopy",
+          `The body reaches the ground ${(seconds - open!).toFixed(2)} s after it opens the canopy, which fills in ${canopy.inflation} s.`, "reach");
+        anchors.deploy = open!;
+        anchors.full = full;
+      }
     } else {
       // Jolt 7f019b73 Jolt/Math/FindRoot.h:12-46, UnitTests/Math/MathTests.cpp:86-132.
       // Select the descending crossing, including a return to the launch level.
@@ -207,30 +222,36 @@ export function prepareAerialClock(
   }
   if (!(seconds > 0 && seconds <= Number.MAX_VALUE))
     return fail("end", "The flight must take a positive representable time.", "timing");
-  const final = drag ? readVerticalFall({ origin, launch: velocity }, drag, seconds)
-    : prepareArc({ origin, velocity, gravity: { ...zero, y: -gravity }, scope: { start: 0, end: seconds } })?.at(seconds);
+  const final = fallen ? { position: V.add(origin, fallen.position), velocity: fallen.velocity }
+    : prepareAerialCourse({ origin, launch: velocity, gravity, seconds })?.(seconds);
   if (!final || !(V.length(final.position) + V.length(final.velocity) <= Number.MAX_VALUE))
     return fail("launch", "The free trajectory exceeds the available range.", "range");
-  let slide: IAerialClock["slide"];
+  let rest: IAerialRest | undefined;
   let exit: Frame = { position: V.add(final.position, arrivalOffset), rotation: arrivalRotation };
   if (bodyLanding && bodyGlide) {
     const friction = bodyGlide.friction;
     if (!(friction > 0 && Number.isFinite(friction)))
       return fail("friction", "Ground slide friction must be positive and finite.", "range");
-    const horiz = { x: final.velocity.x, y: 0, z: final.velocity.z };
-    const speed = V.length(horiz);
-    const direction = speed > 0 ? V.scale(horiz, 1 / speed) : zero;
-    const decel = friction * gravity;
-    const stopSeconds = decel > 0 ? speed / decel : 0;
-    const touchdownRoot = V.add(final.position, arrivalOffset);
-    const settle = input.settleSeconds ?? stopSeconds;
-    const u = Math.min(settle, stopSeconds);
-    const dist = speed * u - 0.5 * decel * u * u;
-    exit = { position: V.addScaled(touchdownRoot, direction, dist), rotation: arrivalRotation };
-    slide = {
-      part: bodyGlide.part, friction, stopSeconds, direction, speed,
-      touchdownRoot, arrivalRotation, groundY: planeY,
+    rest = {
+      part: "back", support: { kind: "ground", height: planeY },
+      touch: { position: exit.position, velocity: final.velocity },
+      law: { type: "slide", deceleration: friction * gravity },
     };
+    const slid = prepareAerialRest(rest);
+    exit = { position: slid.at(input.settleSeconds ?? slid.stop!).position, rotation: arrivalRotation };
+  } else if (bodyLanding && land?.props.give?.type === "cushion") {
+    const { feet, on, give } = land.props;
+    if (feet !== "back" && feet !== "chest") return fail("feet", "A body that lands on its trunk bears on its back or chest.", "parameter");
+    const mat: Frame | undefined = on && station?.(on.subject, on.point);
+    if (!on || !mat) return fail("on", "The landing needs the mat's surface.", "reference");
+    if (!(Math.abs(mat.position.y - planeY) <= Tolerance.FILM_SITE))
+      return fail("on", "The flight must arrive on the mat's surface.", "support");
+    const touch = { position: exit.position, velocity: final.velocity };
+    rest = { part: feet, support: on, touch, law: { type: "cushion", frequency: give.frequency, gravity } };
+    const { deepest, depth } = prepareAerialRest(rest);
+    if (deepest > give.travel) return fail("give",
+      `The mat gives ${give.travel} m and the body sinks ${deepest.toFixed(3)} m into it.`, "range");
+    exit = { position: { ...touch.position, y: touch.position.y - depth }, rotation: arrivalRotation };
   }
   if (destination && !(V.distance(final.position, destination) <= Tolerance.FILM_REFINEMENT))
     return fail("launch", "The flight misses its course endpoint.", "reach");
@@ -250,9 +271,14 @@ export function prepareAerialClock(
   if (air?.land) anchors.land = seconds;
   if (land && !(final.velocity.y <= 0))
     return fail("time", "The body is still ascending at touchdown.", "timing");
+  // Under gravity alone, and under drag straight down, the speed is greatest at
+  // an end. Any other descent keeps within the energy that its drop gives.
+  const fastest: number = resistance?.canopy || (resistance && (velocity.x || velocity.z))
+    ? Math.hypot(V.length(velocity), Math.sqrt(2 * gravity * height))
+    : Math.max(V.length(velocity), V.length(final.velocity));
   return { success: true, value: {
-    entry, exit, seconds, anchors, origin, launch: velocity, gravity, drag, pushSeconds, driveSeconds,
-    ...(slide && { slide }),
-    impact: final.velocity, velocity: land || slide ? zero : final.velocity,
+    entry, exit, seconds, anchors, origin, launch: velocity, gravity, pushSeconds, driveSeconds,
+    air: resistance, fastest, rest, ...(bodyGlide && rest && { slide: { groundY: planeY } }),
+    impact: final.velocity, velocity: land || rest ? zero : final.velocity,
   } };
 }

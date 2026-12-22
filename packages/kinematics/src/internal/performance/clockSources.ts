@@ -265,6 +265,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     }
     if (part.type === "flightFall") {
       drops.add(actor);
+      if (part.props.drag || part.props.canopy) need("mass");
       station(part.props.land);
       const land = part.props.land;
       if (land && (land.type === "site" || land.type === "root") && land.entity)
