@@ -260,7 +260,7 @@ export function prepareCustodyJuggle(
     });
     const turned = Q.prepareSlerp(entered.rotation, attitude);
     const socket = (second: number): Frame => {
-      const leg = legs.filter(({ from }) => from <= second).at(-1) ?? legs[0]!;
+      const leg = legs[Math.max(0, legs.filter(({ from }) => from <= second).length - 1)]!;
       let position: Vector = place;
       for (const [axis, along] of leg.axes) position = V.addScaled(position, axis, along(second - leg.from));
       return { position, rotation: second >= start ? attitude : turned(share((second - entry) / (start - entry))) };

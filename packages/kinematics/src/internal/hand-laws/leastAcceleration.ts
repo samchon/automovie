@@ -58,8 +58,8 @@ export function leastAcceleration(
       const s: number = seconds - t;
       return (6 * before - 2 * t * inward) * s * s - (6 * after - 2 * s * outward) * t * t;
     };
-    touch = part = M.bracketedRoot(uneven, Math.max(0, seconds - leaving), Math.min(seconds, arriving),
-      seconds * 1e-12);
+    touch = M.bracketedRoot(uneven, Math.max(0, seconds - leaving), Math.min(seconds, arriving), seconds * 1e-12);
+    part = touch;
   }
   const down = cubic(from, rest, touch);
   const up = cubic(rest, to, seconds - part);

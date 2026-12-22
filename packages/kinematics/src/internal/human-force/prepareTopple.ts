@@ -53,7 +53,7 @@ function prepareAmplitude(complement: number): (u: number) => number {
     [a, b, c] = [(a + b) / 2, Math.sqrt(a * b), (a - b) / 2];
     ratios.push(c / a);
   }
-  const scale: number = a * 2 ** ratios.length;
+  const scale: number = a * Math3.pow(2, ratios.length);
   return (u: number): number => ratios.reduceRight(
     (phase: number, ratio: number): number => (phase + Math.asin(ratio * Math.sin(phase))) / 2, scale * u);
 }
