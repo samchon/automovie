@@ -92,9 +92,10 @@ export function schedulePerformance(
       return last;
     }
 
-    const actions: readonly Reader.IAction[] = at.type === "instant"
+    const opened = at.type === "instant" ? openedAt(at) : undefined;
+    const actions: readonly Reader.IAction[] = at.type === "instant" && opened === undefined
       ? lookup({ performer: at.performer, action: at.anchor }, call) : [];
-    const time = resolveInstant({ actions, cues, interactions: [] }, at);
+    const time = opened ?? resolveInstant({ actions, cues, interactions: [] }, at);
     if (time === null || at.latency === undefined) return time;
     const actor = selection?.performers[call.index];
     if (at.latency !== "reaction" && at.latency.spread === 0) return time + responseDelay(at.latency, undefined);
@@ -115,6 +116,19 @@ export function schedulePerformance(
     return time + responseDelay(at.latency, seed, profile?.attributes?.morale, anticipation);
   }
   const starts = new Map<IPerformanceCall, number>();
+  const departing = new Set<IPerformanceCall>();
+  /** The start of an action depends on its departure alone, so reading it must
+   * not place the action. A departure that pins align can still move and stays
+   * a dependency on the placed action. */
+  function openedAt(at: Extract<Performance.ICue, { type: "instant" }>): number | undefined {
+    if (at.name !== "start" || at.calls.length || at.iterations.length) return undefined;
+    const target = index.get(at.performer)?.get(at.anchor);
+    if (!target || done.has(target) || (target.action.at === undefined && target.action.pins?.length))
+      return undefined;
+    const { commands } = target.program;
+    const entry = commands.length === 1 && commands[0]!.type === "compose" ? startOf(target) : null;
+    return entry === null ? undefined : entry + (at.offset ?? 0);
+  }
   // A diagnostic may remove an ordering edge. An overlay, interruption or
   // read of entered state still requires the actual predecessor.
   function predecessor(call: IPerformanceCall) {
@@ -136,7 +150,14 @@ export function schedulePerformance(
   function startOf(call: IPerformanceCall): number | null {
     const known = starts.get(call);
     if (known !== undefined) return known;
-    if (active.has(call) || done.has(call)) return null;
+    if (active.has(call) || done.has(call) || departing.has(call)) return null;
+    departing.add(call);
+    const time = departure(call);
+    departing.delete(call);
+    if (time !== null) starts.set(call, time);
+    return time;
+  }
+  function departure(call: IPerformanceCall): number | null {
     const { action } = call;
     const { parent, chain } = predecessor(call);
     if (!parent && action.overlay !== undefined) return null;
@@ -144,9 +165,7 @@ export function schedulePerformance(
     const opening = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
     const time = action.at === undefined ? opening : when(action.at, call);
-    if (time === null || Math3.overflowsBinary64(time) || time < opening) return null;
-    starts.set(call, time);
-    return time;
+    return time === null || Math3.overflowsBinary64(time) || time < opening ? null : time;
   }
   // Resolve a peer's wait only when its selected phase is evaluated. A
   // duration-only phase has no dependency on unrelated prior action rows.
@@ -271,10 +290,30 @@ export function schedulePerformance(
     },
     beforeHands(actor: string, start: number): void {
       // An earlier grip can belong to a performer declared later in the cast.
+      // Base actions never overlap, so none after the first one to reach the
+      // requested instant can begin before it. Their starts may depend on
+      // the action being placed and must not be resolved here.
+      let reached = false;
+      const later = new Set<string>();
       for (const other of index.get(actor)?.values() ?? []) {
-        if (done.has(other) || active.has(other)) continue;
-        const opening = startOf(other);
-        if (opening !== null && opening < start) place(other);
+        const { id, overlay } = other.action;
+        if (overlay === undefined ? reached : later.has(overlay)) {
+          later.add(id);
+          continue;
+        }
+        if (!done.has(other)) {
+          const pending = active.has(other);
+          const opening = pending ? starts.get(other) : startOf(other);
+          if (typeof opening === "number" && opening >= start) {
+            later.add(id);
+            if (overlay === undefined) reached = true;
+            continue;
+          }
+          if (pending || typeof opening !== "number") continue;
+          place(other);
+        }
+        const rows = done.get(other);
+        if (overlay === undefined && rows?.length && rows[rows.length - 1]!.interval.end >= start) reached = true;
       }
     },
   };

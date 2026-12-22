@@ -511,6 +511,48 @@ test("holder selection sees a later-listed performer's closure at the entry seam
   }
 });
 
+test("a reply pinned to the start of the answer places in either cast order while a wait for its end is a cycle", () => {
+  function step(performer: string, id: string, ordinal: number, binding: Binding<string, string>,
+    pin?: { name: string; anchor: string; event: string }): IPerformanceCall {
+    const base = call(performer, binding, 0);
+    return { ...base, ordinal, action: { ...base.action, id, at: undefined, ...(pin && { pins: [{ name: pin.name, at: {
+      type: "instant", performer: "a", anchor: pin.anchor, calls: [], iterations: [], name: pin.event,
+    } }] }) } };
+  }
+  const wait = (length: number): Binding<string, string> =>
+    ({ timing: { phases: [{ name: "wait", length }] }, groups: { parts: [] } });
+  const swing: Binding<string, string> = { timing: { phases: [
+    { name: "wind", length: 0.25 }, { name: "ready", length: 0.5 },
+  ] }, groups: { parts: [] } };
+  // The answer reads the hand of "b" at its own start, which places every
+  // earlier action of "b" and must leave the later ones alone.
+  const answer: Binding<string, string> = { sided: {
+    by: { type: "holder", prop: "load", of: "b" },
+    left: { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } },
+    right: { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } },
+  } };
+  function run(event: string, flip: boolean) {
+    const a = [step("a", "open", 0, wait(1)), step("a", "answer", 1, answer), step("a", "close", 2, wait(1))];
+    const b = [step("b", "rest", 0, wait(0.25)), step("b", "reply", 1, swing, { name: "ready", anchor: "answer", event }),
+      step("b", "last", 2, swing, { name: "ready", anchor: "close", event: "start" })];
+    return schedulePerformance(context, clock, ["a", "b"], flip ? [...b, ...a] : [...a, ...b], [], {
+      performers: [{ id: "a" }, { id: "b" }],
+      props: [{ id: "load", held: { subject: "b", side: "left", site: "handle" } }],
+    });
+  }
+  for (const flip of [false, true]) {
+    const placed = run("start", flip);
+    assert.ok(placed.success, JSON.stringify(placed));
+    assert.deepEqual(new Map(placed.value.actions.map((row) => [row.action, row.interval])), new Map([
+      ["open", { start: 0, end: 1 }], ["answer", { start: 1, end: 2 }], ["close", { start: 2, end: 3 }],
+      ["rest", { start: 0, end: 0.25 }], ["reply", { start: 0.75, end: 1.5 }], ["last", { start: 1.75, end: 2.5 }],
+    ]));
+    const cyclic = run("end", flip);
+    assert.ok(!cyclic.success);
+    assert.ok(cyclic.errors.some((error) => error.kind === "cycle"));
+  }
+});
+
 test("a loaded hand omits its free gesture while retaining its custody branch", () => {
   const cue = { type: "cue", props: { entity: "a", name: "signal", time: "hold" } } as const;
   const a = call("a", { timing: { phases: [{ name: "hold", length: 1 }] }, groups: { parts: [
