@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 /** One bearing of a foot in the world, on the film's clock. */
 export interface IFootBearing {
@@ -12,8 +12,11 @@ export interface IFootBearing {
   free: boolean;
   about?: "heel" | "ball";
 
-  /** Whether the whole sole comes down and leaves at once. */
-  flat?: boolean;
+  /** Whether the whole sole comes down and leaves at once, or only comes down so. */
+  flat?: boolean | "lands";
+
+  /** A point of each edge that the swing to here crosses, as high as the sole has to stay over it. */
+  over?: readonly IAutoMovieVector3[];
 
   /** Seconds in which it slides here from the bearing it follows at once. */
   slide: number;

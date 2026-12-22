@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionCompose,
   IAutoMovieMotionHumanInput,
@@ -95,6 +96,19 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (!initial.has(entity)) initial.set(entity, new Set());
     initial.get(entity)!.add(site);
   }
+  /** What a clock that finds a prop must read of the acts that move it. */
+  const moved = new Map<string, (() => void)[]>();
+  function moves(prop: string, read: () => void): void {
+    const reads = moved.get(prop);
+    if (reads) reads.push(read);
+    else moved.set(prop, [read]);
+  }
+  function holds(prop: string, who: string, side: AutoMovieHumanSide, site: string | undefined): void {
+    moves(prop, () => {
+      needSocket(who, side === "left" ? "gripLeft" : "gripRight");
+      if (site !== undefined) project({ entity: prop, site });
+    });
+  }
   function select(id: string, site?: string): void {
     const sites = stations.get(id) ?? new Set<string>();
     if (site !== undefined) sites.add(site);
@@ -182,6 +196,21 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       visit(actor, part.operation);
       if (part.type === "holdsProp" && part.otherwise) visit(actor, part.otherwise);
       return;
+    }
+    if (part.type === "gripOn" && part.props.take !== false && part.props.target.entity !== undefined)
+      holds(part.props.target.entity, actor, part.props.side, part.props.target.type === "site" ? part.props.target.site : undefined);
+    if (part.type === "custodyReceive" && part.props.prop !== undefined)
+      holds(part.props.prop, actor, part.props.side, part.props.site);
+    if (part.type === "custodyShare") for (const { subject, side, site } of part.props.holders)
+      holds(part.props.prop, subject ?? actor, side, site);
+    if (part.type === "custodyPlace") {
+      const { prop, via, target } = part.props;
+      const { on } = target.type === "rest" ? target : { on: undefined };
+      moves(prop, () => {
+        project({ entity: prop, site: via });
+        if (on && (on.type === "site" || on.type === "root") && on.entity !== undefined)
+          project({ entity: on.entity, site: on.type === "site" ? on.site : undefined });
+      });
     }
     const need = dimensionsOf(actor);
     if (part.type === "swim") need("stature");
@@ -272,8 +301,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     if (part.type === "stepClimb") {
-      need("heel");
-      need("footLength");
+      needStance(actor);
+      if (part.props.on !== undefined) select(part.props.on);
     }
     if (part.type === "climb" && part.props.route.type === "ladder") {
       allSites.add(part.props.route.ladder);
@@ -296,7 +325,9 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type === "stepOver") {
       select(part.props.obstacle, "edge");
       select(part.props.obstacle, "top");
-      for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
+      if (part.props.onto) select(part.props.onto.prop, part.props.onto.point);
+      needStance(actor);
+      for (const name of ["heel", "footLength", "hipHeight"] as const) need(name);
     }
     if (part.type === "flight" && (part.props.landing === "body" || part.props.landing === "hands")) {
       tumblers.add(actor);
@@ -398,9 +429,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const target of targets) station(target, actor);
     if (!names.has(actor)) names.set(actor, new Set());
   }
-  // A carrier joins the map while its attachment is read, so the walk covers
-  // the whole mount chain.
+  // A carrier, or a prop on which another is set down, joins the map while it is
+  // read, so the walk covers the whole chain.
   for (const id of initial.keys()) {
+    for (const read of moved.get(id) ?? []) read();
     const prop = root.child("props")?.named(id);
     const held = prop?.child("held")?.value;
     if (held) needSocket(held.subject, held.side === "left" ? "gripLeft" : "gripRight");
@@ -434,7 +466,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
     if (prop) {
-      if (prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
+      if (prop.tracks?.length || prop.soft || prop.softSpan) return [];
       const targets = initial.get(id);
       if (!prop.fixed && !targets) return [];
       const sites = new Set(stations.get(id));
@@ -443,7 +475,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       for (const site of targets ?? []) if (site !== undefined) sites.add(site);
       const loadAll = allSites.has(id);
       return [{ id, frame: prop.frame, sites: [...sites], allSites: loadAll, fixed: !!prop.fixed, targets: [...targets ?? []],
-        hold: { held: prop.held, worn: prop.worn, mounted: prop.mounted, mate: prop.mate }, sheath: sheaths.get(id),
+        travels: prop.travels, hold: { held: prop.held, worn: prop.worn, mounted: prop.mounted, mate: prop.mate },
+        sheath: sheaths.get(id),
         model: (sites.size || loadAll) && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
     }
     const targets = initial.get(id);
@@ -454,7 +487,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const site of targets) if (site !== undefined) sites.add(site);
     const subject = model(source.subject, { type: "performer", id });
     return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets],
-      hold: { held: undefined, worn: undefined, mounted: undefined, mate: undefined }, sheath: undefined,
+      travels: undefined, hold: { held: undefined, worn: undefined, mounted: undefined, mate: undefined }, sheath: undefined,
       model: sites.size && (subject.target === "model" || subject.target === "supplied-model") ? subject : undefined }];
   });
   const catches = list.calls.flatMap((call) => {

@@ -54,7 +54,7 @@ export function placeAction(
   agree?: ReturnType<typeof prepareAgreement>,
   previous: readonly IHumanAction[] = humans,
   successor?: IPerformanceCall,
-  selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
+  selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "handled" | "siteBone">,
   alignment?: { readonly targets: ReadonlyMap<string, number>; readonly leads: Map<string, number>; readonly bind: boolean },
   readPredecessor?: () => void,
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
@@ -115,7 +115,7 @@ export function placeAction(
   const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
-    return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.ladder || !!item.aerial || item.parts.some((part) =>
+    return !!item.tumble || !!item.travel || !!item.ladder || !!item.aerial || item.parts.some((part) =>
       part.type === "brace" || part.type === "crawl" || part.type === "crawlDown" ||
       part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
@@ -210,7 +210,8 @@ export function placeAction(
           performer, action: action.id, occurrence, start: cursor,
           performers: selection.performers, draw: selection.draw,
           get props() { return selection.props; },
-          against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
+          against: selection.against, beforeHands: selection.beforeHands, handled: selection.handled,
+          siteBone: selection.siteBone,
           spawn: (id) => id === performer ? call.entry?.() : call.performerEntry?.(id),
           body: call.bar,
           entry: (id) => id === performer ? travelEntry() : rootOf(id, cursor),
@@ -300,7 +301,7 @@ export function placeAction(
           tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
-          climb: prepared.value.climb, ladder: prepared.value.ladder, score: prepared.value.score, stanceDefaults: prepared.value.stanceDefaults,
+          ladder: prepared.value.ladder, score: prepared.value.score, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
         };
         placed.set(occurrence, item);
@@ -379,7 +380,7 @@ export function placeAction(
   for (const [index, row] of rows.entries()) {
     const human = placed.get(row.occurrence);
     if (!human) continue;
-    const { parts, travel, travelOffset, step, aerial, climb, ladder } = human;
+    const { parts, travel, travelOffset, step, aerial, ladder } = human;
     // At spawn the named seat and both footrests on one carrier define
     // the entered support. The ride still admits the measured contacts.
     const ride = parts[0];
@@ -387,12 +388,11 @@ export function placeAction(
         (ride.props.posture === "seat" || ride.props.posture === "astride") && ride.props.site.type === "site" &&
         ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
         ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
-    if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || ladder || aerial))
+    if (human.tumble && (base !== "standing" || row.overlay !== null || travel || ladder || aerial))
       return motionFailure("motion.tumble", "base", row.action, "a standing root movement",
         "A transverse roll must start from standing and control the root.");
-    if ((travel || step || climb || ladder) && ((base !== "standing" && !(travel && base === "leaning")) ||
-        row.overlay !== null || (travel && step)))
-      return motionFailure(ladder ? "motion.climb" : climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
+    if ((travel || ladder) && ((base !== "standing" && !(travel && base === "leaning")) || row.overlay !== null))
+      return motionFailure(ladder ? "motion.climb" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
     let intercept = human.intercept;
     if (!intercept) {
@@ -545,7 +545,7 @@ export function placeAction(
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults, variations };
     humans.push({ family: human.family, eventSides: human.eventSides, opening: human.opening, mood: human.mood,
       tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
-      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb, ladder });
+      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, ladder });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

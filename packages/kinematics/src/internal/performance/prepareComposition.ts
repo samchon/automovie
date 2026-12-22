@@ -27,8 +27,7 @@ import { expandCycle } from "../human-cycles/expandCycle";
 import type { ITravelPlan } from "../human-travel/ITravelPlan";
 import { followTravel } from "../human-travel/followTravel";
 import { prepareTravel } from "../human-travel/prepareTravel";
-import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
-import type { IClimbClock } from "../human-step-climb/IClimbClock";
+import { prepareStairs } from "../human-step-climb/prepareStairs";
 import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
 import { prepareLadderClimbClock } from "../human-climb/prepareLadderClimbClock";
 import type { IStanceClock } from "../human-stance/IStanceClock";
@@ -38,7 +37,9 @@ import { mergeOperationClock } from "./mergeOperationClock";
 import { mergeShuffleClock } from "./mergeShuffleClock";
 import { prepareScootClock } from "../human-support/prepareScootClock";
 import { prepareSwimClock } from "../human-swim/prepareSwimClock";
+import { planStepOver } from "../human-step-over/planStepOver";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
+import type { IStanceMeasure } from "../human-support/IStanceMeasure";
 import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
@@ -81,7 +82,6 @@ export function prepareComposition(
   readonly aerial?: IAerialClock;
   readonly force?: IHumanAction["force"];
   readonly intercept?: IHumanAction["intercept"];
-  readonly climb?: IClimbClock;
   readonly ladder?: ILadderClimbClock;
   readonly score?: IHumanAction["score"];
   readonly stanceDefaults?: IStanceClock["defaults"];
@@ -347,15 +347,23 @@ export function prepareComposition(
       item.type === "swim" || item.type === "answerForce" || item.type === "stanceSupport").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
       "The composition requests more than one independent root motion.");
-  let climb: IClimbClock | undefined;
+  // The steps of stairs or of a crossing begin with the action.
+  let crossing: ITravelPlan | undefined;
+  let climb: Extract<ReturnType<typeof prepareStairs>, { success: true }>["value"]["clock"] | undefined;
   let stance: IStanceClock | undefined;
-  if (stairs) {
+  /** The standing body whose feet take the steps of a part. */
+  const standing = (part: "stepClimb" | "stepOver"): IAutoMovieResult<IStanceMeasure, Registry.IRelative<string>, null> => {
     const frame = entry?.();
-    if (!frame) return motionFailure("motion.stepClimb", "reference", input.performer,
-      "a standing entry placement", "The stairs have no measured origin.");
-    const planned = prepareClimbClock({ part: stairs, entry: frame, measure });
+    const measured = frame && shared?.call.stance?.(input.performer, frame);
+    return measured ? { success: true, value: measured } : motionFailure("motion." + part, "reference", input.performer,
+      "a placed body with two measured legs and soles", "The steps have no measured origin.");
+  };
+  if (stairs) {
+    const body = standing("stepClimb");
+    if (!body.success) return body;
+    const planned = prepareStairs(stairs, body.value);
     if (!planned.success) return planned;
-    climb = planned.value;
+    ({ travel: crossing, clock: climb } = planned.value);
   }
   if (transition) {
     if (!selection) return motionFailure("motion.stanceSupport", "reference", input.performer,
@@ -388,16 +396,14 @@ export function prepareComposition(
   let aerial: IAerialClock | undefined;
   if (stepOver) {
     const frame = entry?.();
-    const { obstacle } = stepOver.props;
+    const { obstacle, onto } = stepOver.props;
     const edge = station(obstacle, "edge"), top = station(obstacle, "top");
     const hipHeight = measure("hipHeight"), heel = measure("heel"), footLength = measure("footLength");
-    const thigh = measure("thigh"), shank = measure("shank");
-    if (!frame || !edge || !top || hipHeight === undefined || heel === undefined || footLength === undefined ||
-        thigh === undefined || shank === undefined)
+    if (!frame || !edge || !top || hipHeight === undefined || heel === undefined || footLength === undefined)
       return motionFailure("motion.stepOver", "reference", obstacle, "a standing actor and a fixed ledge",
-        "The crossing needs measured legs, feet and both obstacle frames.");
+        "The crossing needs measured feet, the hip height and both obstacle frames.");
     const planned = prepareStepClock({ part: stepOver, entry: frame, edge, top,
-      measure: { hipHeight, heel, footLength, thigh, shank }, needsTiming });
+      onto: onto && station(onto.prop, onto.point), measure: { hipHeight, heel, footLength }, needsTiming });
     if (!planned.success) return planned;
     step = planned.value;
   }
@@ -550,6 +556,17 @@ export function prepareComposition(
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
+  // The phases add up their own lengths, so their sum may round apart from the climb's.
+  if (climb && Math.abs(climb.seconds - phases.value.seconds) <= 1e-12)
+    operation = { ...climb, seconds: phases.value.seconds };
+  if (step && stepOver) {
+    const body = standing("stepOver");
+    if (!body.success) return body;
+    const { instants, seconds } = phases.value;
+    const planned = planStepOver({ clock: step, stance: body.value, instants, seconds, onto: stepOver.props.onto?.prop });
+    if (!planned.success) return planned;
+    crossing = planned.value;
+  }
   if (water) {
     if (operation || phases.value.spans.length !== water.value.cycles || phases.value.spans.some((span) => span <= 0))
       return motionFailure("motion.swim", "timing", input.performer, "one positive phase per cycle",
@@ -815,7 +832,8 @@ export function prepareComposition(
   const closed = binding?.loop ? closeLoop(resolved, phases.value.instants, binding.loop) : undefined;
   if (closed && !closed.success) return closed;
   return { success: true, value: { parts: bindToolAxis(closed?.value.parts ?? resolved), opening: closed?.value.opening, eventSides: eventSides.length ? eventSides : undefined,
-    score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, mood, travel, travelOffset, clock: phases.value, output: {
+    score, step, aerial, ladder, force, intercept, stanceDefaults: stance?.defaults, mood,
+    travel: travel ?? crossing, travelOffset: crossing ? 0 : travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

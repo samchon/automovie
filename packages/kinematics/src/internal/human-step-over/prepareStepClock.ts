@@ -15,7 +15,7 @@ import type { IStepClock } from "./IStepClock";
 import type { IStepInput } from "./IStepInput";
 
 export function prepareStepClock({
-  part, entry, edge, top, measure, needsTiming = true,
+  part, entry, edge, top, onto: surface, measure, needsTiming = true,
 }: IStepInput): IAutoMovieResult<IStepClock, Registry.IRelative<string>, null> {
   const { times, timing, advance, onto, obstacle, lead = "right" } = part.props;
   const owner: string = "motion.stepOver";
@@ -28,10 +28,13 @@ export function prepareStepClock({
         "a distinct swing boundary", "A crossing needs four unambiguous instants.", "Name each instant once."));
     names.add(name);
   }
-  if (onto)
-    errors.push(motionFinding(owner, "service", ["props", "onto"], onto.prop,
-      "a measured landing surface", "The crossing has no placed support beyond the obstacle.",
-      "Supply a crossing that lands on the entered floor."));
+  const relative: ReturnType<typeof Rigid.prepareRelative> = Rigid.prepareRelative(entry);
+  const rise: number = surface ? relative(surface).position.y : 0;
+  if (onto && (!surface || Q.rotateVector(surface.rotation, { x: 0, y: 1, z: 0 }).y <
+      Math.cos(Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD)))
+    errors.push(motionFinding(owner, "reference", ["props", "onto"], onto.prop,
+      "a fixed level landing surface", "The crossing has no level support beyond the obstacle.",
+      "Name a level surface of a fixed prop."));
   if (!(advance > 0 && advance <= Number.MAX_VALUE))
     errors.push(motionFinding(owner, "range", ["props", "advance"], advance,
       "a positive translation in metres", "The landing distance is invalid.", "Specify the forward advance."));
@@ -47,7 +50,6 @@ export function prepareStepClock({
 
   // The ledge is the near edge. Reflect it about the top centre to recover
   // the far edge in the actor's frame, independent of the prop's root.
-  const relative: ReturnType<typeof Rigid.prepareRelative> = Rigid.prepareRelative(entry);
   const front: Frame = relative(edge);
   const centre: Frame = relative(top);
   const near: number = front.position.z;
@@ -70,12 +72,11 @@ export function prepareStepClock({
 
   // jrl-walkgen ec75f4e83862 StepOverPlanner.cpp:352-397,427-451,
   // tests/TestFootPrintPGInterface.cpp:846-862. Bound the double stance
-  // by the entered toe and landed heel. The rig then checks each sole.
-  if (!(near > measure.footLength - measure.heel && advance - measure.heel > far &&
-      advance / 2 < measure.thigh + measure.shank && height <= 0.55 * measure.hipHeight))
+  // by the entered toe and landed heel. The solve judges what the legs reach.
+  if (!(near > measure.footLength - measure.heel && advance - measure.heel > far && height <= 0.55 * measure.hipHeight))
     return motionFailure(owner, "reach", obstacle, "a low obstacle between the two footprints",
       "The entered stance and landing cannot span this obstacle.", ["props", "obstacle"]);
-  const exit: Frame = { position: Rigid.preparePoint(entry)({ x: 0, y: 0, z: advance }),
+  const exit: Frame = { position: Rigid.preparePoint(entry)({ x: 0, y: rise, z: advance }),
     rotation: Q.copy(entry.rotation) };
   if (!(Math.abs(exit.position.x) <= Number.MAX_VALUE && Math.abs(exit.position.z) <= Number.MAX_VALUE &&
       (exit.position.x !== entry.position.x || exit.position.z !== entry.position.z)))

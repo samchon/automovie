@@ -14,7 +14,9 @@ import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IStepInput } from "../human-step-over/IStepInput";
+import { planStepOver } from "../human-step-over/planStepOver";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
+import type { ITravelPlan } from "../human-travel/ITravelPlan";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { placeAction } from "../performance/placeAction";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
@@ -225,9 +227,13 @@ test("a following walk starts at the translated stance only after the trailing f
   } };
   const step: ReturnType<typeof prepareStepClock> = prepareStepClock({
     part, entry, needsTiming: false, edge: ledge, top: { ...ledge, position: { ...ledge.position, z: 0.3 } },
-    measure: { footLength: 0.25, heel: 0.06, thigh: 0.45, shank: 0.45, hipHeight: 0.9 },
+    measure: { footLength: 0.25, heel: 0.06, hipHeight: 0.9 },
   });
   if (!step.success) assert.fail(JSON.stringify(step.errors));
+  const crossed: ReturnType<typeof planStepOver> = planStepOver({ clock: step.value, stance: standWalker(entry), seconds: 5,
+    instants: ["start", "off", "down", "lift", "land", "end"].map((name, filmSecond) => ({ name, filmSecond })) });
+  if (!crossed.success) assert.fail(JSON.stringify(crossed.errors));
+  const travel: ITravelPlan = crossed.value;
   const next: IPerformanceCall = play("next", "walk", {}, { operands: {
     route: { type: "travel", props: {
       start: "start", end: "end", gait: {}, arrivalFacing: "path",
@@ -252,7 +258,7 @@ test("a following walk starts at the translated stance only after the trailing f
       decisive: stop < 7 ? null : 7, events: [], instants: ["start", "off", "down", "lift", "land", "end"]
         .map((name, i) => ({ name, filmSecond: 3 + i })),
     };
-    const humans: IHumanAction[] = [{ row: prior, parts: [part], step: step.value }];
+    const humans: IHumanAction[] = [{ row: prior, parts: [part], step: step.value, travel, travelOffset: 0 }];
     const result: ReturnType<typeof placeAction> = placeAction(context(), clock, walk, stop,
       { actions: [prior], cues: [], interactions: [] }, [], [], humans);
     if (stop < 7) {
@@ -260,7 +266,10 @@ test("a following walk starts at the translated stance only after the trailing f
       assert.equal(result.errors[0]!.kind, "reference");
     } else {
       if (!result.success) assert.fail(JSON.stringify(result.errors));
-      assert.ok(nclose(humans[1]!.travel!.entry.position.z, 0.5, 0));
+      // The mass still comes to rest over the feet after the landing.
+      const { z } = travel.plans[0]!.plan.guide(stop - 3).position;
+      assert.ok(nclose(humans[1]!.travel!.entry.position.z, z, 1e-12));
+      if (stop === 8) assert.ok(nclose(z, 0.5, 1e-9));
       assert.equal(humans[1]!.travel!.footfalls.length, 3);
     }
   }

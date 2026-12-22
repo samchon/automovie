@@ -133,7 +133,7 @@ export function prepareSubject(
   const shaped = demand.shapes?.includes(id) || groups.length > 0;
   const animated = row.shown || snapshot.gazes?.some((gaze) => gaze.subject === id) ||
     snapshot.timing.humans?.some((part) => part.row.performer === id &&
-    (!!part.travel || !!part.step || !!part.climb || !!part.ladder || !!part.aerial || !!part.intercept || !!part.score ||
+    (!!part.travel || !!part.ladder || !!part.aerial || !!part.intercept || !!part.score ||
     part.parts.some((p) => p.type !== "cue" && p.type !== "entered" && p.type !== "claim" && p.type !== "contact")));
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
@@ -146,8 +146,6 @@ export function prepareSubject(
     readsMass(part) || part.type === "bearPerson" || (part.type === "support" && !!part.props.keys?.length &&
       !!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand"))));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
-  if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
-    names.add(site);
   const ladder = ownActions.some((item) => item.ladder);
   if (ladder)
     for (const site of ["gripLeft", "gripRight", "palmLeft", "palmRight", "soleLeft", "soleRight",

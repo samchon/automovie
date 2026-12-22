@@ -17,7 +17,7 @@ function flight(direction: "up" | "down", count: number = 6, tread: number = 0.2
   return layTreads({ entry: standGait(), body: GAIT_BODY, count, riser: 0.17, tread, start: 0.05, direction });
 }
 function climb(treads: readonly IGaitTread[], extra: Partial<Props> = {}): ReturnType<typeof planStairs> {
-  return planStairs({ entry: standGait(), body: GAIT_BODY, treads, pattern: "stepOverStep", lead: "right", ...extra });
+  return planStairs({ entry: standGait(), body: GAIT_BODY, treads, pattern: "stepOverStep", lead: "right", clearance: 0.02, ...extra });
 }
 function plan(treads: readonly IGaitTread[], extra: Partial<Props> = {}): IGaitPlan {
   const result = climb(treads, extra);
@@ -62,6 +62,18 @@ test("one foot meets each tread and the last one joins it", () => {
   assert.equal(landings(paired).length, 8);
   assert.ok(paired.contacts.filter((contact) => contact.start > 0).every((contact, k: number) =>
     contact.effector === (k % 2 ? "rightFoot" : "leftFoot")));
+});
+
+test("each step has to clear the edges between the treads that its foot leaves and meets", () => {
+  for (const [direction, heights] of [["up", [0.17, 0.34, 0.51]], ["down", [0, -0.17, -0.34]]] as const) {
+    const treads = flight(direction, 3);
+    const landed = plan(treads).contacts.filter((contact) => contact.start > 0);
+    assert.deepEqual(landed.map((contact) => contact.over!.map(({ z }) => treads.findIndex(({ place, depth }) =>
+      nclose(place.position.z - depth / 2, z, 1e-12)))), [[0], [0, 1], [1, 2], [2]]);
+    for (const contact of landed) for (const { y, z } of contact.over!)
+      assert.ok(heights.some((height: number, k: number): boolean => nclose(y, height + 0.02, 1e-12) &&
+        nclose(z, treads[k]!.place.position.z - treads[k]!.depth / 2, 1e-12)));
+  }
 });
 
 test("the root climbs with the treads and never back", () => {

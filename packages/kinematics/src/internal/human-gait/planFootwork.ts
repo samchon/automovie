@@ -34,6 +34,9 @@ interface IFootfall {
 
   /** The sole stays on the floor on its way, so both feet may move at once. */
   slide?: boolean;
+
+  /** What the contact that it lands in takes over. */
+  landing?: IGaitStep["landing"];
 }
 
 /**
@@ -64,7 +67,7 @@ export function planFootwork(props: {
   };
   const timed: IGaitStep[] = [];
   let last: number = 0;
-  for (const [index, { side, land, place: declared, stay, slide, leave = last }] of steps.entries()) {
+  for (const [index, { side, land, place: declared, stay, slide, landing, leave = last }] of steps.entries()) {
     function late(value: number, missing: number, expected: string): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
       return motionFailure("motion.footwork", "timing", value, expected,
         "The other foot does not bear for " + missing + " seconds of this step.", ["props", "steps", index]);
@@ -77,7 +80,7 @@ export function planFootwork(props: {
     const place: IAutoMovieRigidTransform = declared ?? Rigid.prepareCompose(other)(relations[side]);
     if (stay !== undefined && V.distance(feet[side].position, place.position) <= stay) continue;
     feet[side] = place;
-    timed.push({ side, leave, land, place, ...(slide && { slide }) });
+    timed.push({ side, leave, land, place, ...(slide && { slide }), ...(landing && { landing }) });
   }
   return { success: true, value: assembleGait({
     entry, body, steps: timed, seconds, events: nameFootfalls(timed), ...(on !== undefined && { on }),

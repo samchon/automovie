@@ -25,6 +25,7 @@ import type { IBlockedRoute } from "./IBlockedRoute";
 import type { ITravelPlan } from "./ITravelPlan";
 import type { ITravelRequest } from "./ITravelRequest";
 import { findClearWay } from "./findClearWay";
+import { listFootfalls } from "./listFootfalls";
 import { readTravelFacing } from "./readTravelFacing";
 import { resolveTravelGait } from "./resolveTravelGait";
 import { resolveTravelGoal } from "./resolveTravelGoal";
@@ -245,15 +246,4 @@ function leaveStance({ contacts, end }: IGaitPlan, entry: IGaitStance): IGaitSta
     return contacts.filter((contact: IGaitContact): boolean => contact.effector === `${side}Foot`).at(-1)?.place ?? entry.feet[side];
   }
   return { root: end, feet: { left: sole("left"), right: sole("right") } };
-}
-
-/** Every step of one plan. */
-function listFootfalls({ start, plan }: { start: number; plan: IGaitPlan }): ITravelPlan["footfalls"][number][] {
-  const lifted: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-  return plan.contacts.flatMap(({ effector, place, start: time, end }: IGaitContact): ITravelPlan["footfalls"][number][] => {
-    const side: AutoMovieHumanSide = effector === "leftFoot" ? "left" : "right";
-    const leave: number = lifted[side];
-    lifted[side] = end;
-    return time > 0 && place ? [{ leave: start + leave, time: start + time, side, point: place.position }] : [];
-  });
 }

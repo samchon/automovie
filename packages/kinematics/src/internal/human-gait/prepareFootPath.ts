@@ -18,6 +18,7 @@ import { LEG_MOTION } from "./LEG_MOTION";
 import { TIME_UNIT } from "./TIME_UNIT";
 import { pivotSole } from "./pivotSole";
 import { placeLevel } from "./placeLevel";
+import { prepareEdgeSwing } from "./prepareEdgeSwing";
 import { whenEased } from "./whenEased";
 
 const LEG_SECONDS: number = LEG_MOTION * TIME_UNIT;
@@ -74,7 +75,8 @@ interface ITilted {
  * air it goes from its place beside the body at the start to the one it lands in,
  * so it goes round with a body that turns. Where the other foot stands in its way,
  * it moves aside by a foot's breadth before both overlap and back after. It moves
- * level only while it is clear of the floor.
+ * level only while it is clear of the floor. Where it crosses edges, it rises by
+ * them and not by its lift.
  *
  * @param props.bearings Ordered by their start and never overlapping.
  * @param props.other The bearings of the other foot, which is `beyond`.
@@ -145,7 +147,7 @@ export function prepareFootPath(props: {
     if (bearings[first]!.flat) stance.flat = stance.start;
     else if (lands) stance.landed = lean(place(first, stance.start), stance.start)
       * Math.min(1, (stance.flat - stance.start) / LEG_SECONDS);
-    if (bearings[last]!.flat) stance.rise = stance.end;
+    if (bearings[last]!.flat === true) stance.rise = stance.end;
     else if (leaves) stance.left = lean(place(last, stance.end), stance.end)
       * Math.min(1, (stance.end - stance.rise) / LEG_SECONDS);
   }
@@ -178,6 +180,9 @@ export function prepareFootPath(props: {
     /** The height that it leaves and how much higher it lands. */
     floor: number;
     rise: number;
+
+    /** Its way over the edges that it crosses, in place of the lift. */
+    over?: ReturnType<typeof prepareEdgeSwing>;
   }
   /** Give way where the straight way leads less than a foot's breadth past the bearing foot. */
   function passBy(way: ISwing["way"], from: number, to: number): IPass {
@@ -229,15 +234,16 @@ export function prepareFootPath(props: {
       return Rigid.prepareCompose(placeLevel(path(share), root(from + (to - from) * share).heading, ORIGIN))(
         between(relative, lands, share));
     }
+    const edges: readonly IAutoMovieVector3[] | undefined = after && bearings[after.first]!.over;
     swings.push({
-      start: from, end: to, lift: bearings[(before ? before.last : after?.first) ?? -1]?.lift ?? 0,
+      over: edges && prepareEdgeSwing({ foot, from: left, to: landed, edges }), start: from, end: to, lift: bearings[(before ? before.last : after?.first) ?? -1]?.lift ?? 0,
       ...(before && { before }), ...(after && { after }), floor: left.position.y, rise: landed.position.y - left.position.y,
       ...(after ? { way: goTo, pass: passBy(goTo, from, to) } : { way: goAlong, pass: STRAIGHT }),
     });
   }
 
   function fly(swing: ISwing, second: number): ITilted {
-    const { before, after, way, lift, pass, floor, rise } = swing;
+    const { before, after, way, lift, pass, floor, rise, over } = swing;
     function level(share: number, height: number, aside: number = 0): IAutoMovieRigidTransform {
       const { position, rotation }: IAutoMovieRigidTransform = way(share);
       return { rotation, position: { ...V.addScaled(position, pass.aside, aside), y: height } };
@@ -248,18 +254,23 @@ export function prepareFootPath(props: {
     const wait: number = lift > FOOT_BEARING ? 1 - Math.sqrt(1 - Math.sqrt(1 - Math.sqrt(1 - FOOT_BEARING / lift))) : 0;
     if (after) {
       const share: number = (second - swing.start) / span;
+      // The sole is level while it changes the point that it tilts about, so
+      // no part of it dips under that level.
+      const tilt: number = share < 0.5 ? left * (1 - Ease.smootherstep(2 * share)) : landed * Ease.smootherstep(2 * share - 1);
+      const tilted: Pick<ITilted, "tilt" | "point" | "toes"> = { tilt, point: pivot(share < 0.5 ? left : landed), toes: Math.max(0, tilt) };
+      function goAside(clear: number): number {
+        return Ease.smootherstep(Math.min(1, clear / pass.out)) * Ease.smootherstep(Math.min(1, (1 - clear) / pass.back));
+      }
+      if (over) {
+        const { move, height, opened, closed }: ReturnType<typeof over.read> = over.read(share);
+        return { ...tilted, level: level(move, height, goAside(
+          pass.wait * opened + pass.span * whenEased(move) + (1 - pass.wait - pass.span) * closed)) };
+      }
       const clear: number = Math3.clamp((share - wait / 2) / (1 - wait), 0, 1);
       const move: number = Ease.smoothstep(Math3.clamp((clear - pass.wait) / pass.span, 0, 1));
-      const aside: number = Ease.smootherstep(Math.min(1, clear / pass.out)) * Ease.smootherstep(Math.min(1, (1 - clear) / pass.back));
-      const roll: number = Ease.smootherstep(share);
       // It climbs before it goes forward and goes down after.
       const climb: number = Ease.smootherstep(Math3.clamp(rise > 0 ? 2 * share : 2 * share - 1, 0, 1));
-      return {
-        level: level(move, floor + rise * climb + lift * arch(4 * share * (1 - share)), aside),
-        tilt: left + (landed - left) * roll,
-        point: V.prepareLerp(pivot(left), pivot(landed))(roll),
-        toes: Math.max(0, left) * (1 - roll) + Math.max(0, landed) * roll,
-      };
+      return { ...tilted, level: level(move, floor + rise * climb + lift * arch(4 * share * (1 - share)), goAside(clear)) };
     }
     // A foot that does not land goes along with the root.
     if (!before) return { level: level((second - swing.start) / span, floor), tilt: 0, point: foot.ball, toes: 0 };
@@ -310,7 +321,7 @@ export function prepareFootPath(props: {
 
   const phases: IFootPhase[] = [];
   const keys: Set<number> = new Set(swings.flatMap((swing: ISwing): number[] =>
-    [swing.start, (swing.start + swing.end) / 2, swing.end]));
+    [0, ...swing.over?.keys ?? [0.5], 1].map((share: number): number => share === 1 ? swing.end : swing.start + (swing.end - swing.start) * share)));
   for (const stance of stances) for (let k: number = stance.first; k <= stance.last; ++k) {
     const bearing: IFootBearing = bearings[k]!;
     // An entered foot that slides at once bears where it stood for no time.

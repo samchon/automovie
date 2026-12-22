@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { readTravelRoot } from "../human-travel/readTravelRoot";
 import type { IHumanSelection } from "./IHumanSelection";
 
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
@@ -144,12 +145,11 @@ export function enteredStance(
     if (completed) {
       const exit: Frame | undefined =
         action.tumble && instantOf(action, "end", Infinity) === row.interval.end ? action.tumble.exit
-          : action.climb && row.entry + action.climb.arrival <= row.interval.end ? action.climb.exit
           : action.aerial && instantOf(action, "end", Infinity) === row.interval.end ? action.aerial.exit
-          : action.step && instantOf(action, action.step.times.trailContact, Infinity) <= row.interval.end ? action.step.exit
+          // Both feet stand again once the last one has landed.
           : action.travel && !action.travel.refusal &&
-              row.entry + (action.travelOffset ?? 0) + action.travel.seconds <= row.interval.end
-            ? action.travel.exit
+              row.entry + ((action.travelOffset ?? 0) + (action.travel.footfalls.at(-1)?.time ?? 0)) <= row.interval.end
+            ? readTravelRoot(action.travel, row.interval.end - (row.entry + (action.travelOffset ?? 0)))
             : undefined;
       if (exit) {
         root = exit;

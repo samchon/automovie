@@ -13,5 +13,5 @@ export function readsStance(action: IHumanAction, part: IHumanAction.Part): bool
       (target !== undefined && "type" in target && target.type === "seat" && target.contacts?.some(({ type }): boolean => type !== "handhold") === true));
   }
   return part.type === "standUp" || part.type === "scoot" || part.type === "footwork" || part.type === "footSlide" ||
-    part.type === "travel" || part.type === "stepShuffle" || part.type === "stepLunge" || part.type === "answerForce";
+    part.type === "travel" || part.type === "stepClimb" || part.type === "stepOver" ||part.type === "stepShuffle" || part.type === "stepLunge" || part.type === "answerForce";
 }

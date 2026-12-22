@@ -29,6 +29,7 @@ import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { indexBeatCues } from "./indexBeatCues";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { deliverCues } from "./deliverCues";
+import { namedEntities } from "./namedEntities";
 import { placeAction } from "./placeAction";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
@@ -335,6 +336,8 @@ export function schedulePerformance(
       ...(contacts && { contacts }), prior: [...prior], cues: selected,
     } });
   };
+  /** The calls that name each entity, read once for the whole film. */
+  let naming: Map<string, IPerformanceCall[]> | undefined;
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),
     performers: selection?.performers ?? performers.map((id) => ({ id })),
@@ -371,6 +374,32 @@ export function schedulePerformance(
         const rows = done.get(other);
         if (overlay === undefined && rows?.length && rows[rows.length - 1]!.interval.end >= start) reached = true;
       }
+    },
+    handled(prop: string, second: number): boolean {
+      if (!naming) {
+        naming = new Map();
+        const known: ReadonlySet<string> = new Set([...performers, ...(selection?.props ?? []).map(({ id }) => id)]);
+        for (const call of calls)
+          for (const id of namedEntities([call.action.bindings, call.program.commands], known).add(call.performer)) {
+            const named = naming.get(id);
+            if (named) named.push(call);
+            else naming.set(id, [call]);
+          }
+      }
+      const actors = new Set<string>();
+      for (const other of naming.get(prop) ?? []) {
+        if (other === measuring) continue;
+        const acts = other.program.commands.every(({ type }) => type === "compose");
+        // An act that is being placed right now is known by its start alone.
+        if (acts && !active.has(other)) {
+          actors.add(other.performer);
+          continue;
+        }
+        const opening = active.has(other) ? starts.get(other) : done.get(other)?.[0]?.entry ?? startOf(other);
+        if (typeof opening !== "number" || opening < second) return false;
+      }
+      for (const actor of actors) state.beforeHands(actor, second);
+      return true;
     },
   };
   const agree = prepareAgreement(context, measure, calls, startOf);

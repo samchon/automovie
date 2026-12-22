@@ -40,9 +40,7 @@ import { contactHands } from "../human-hand/contactHands";
 import { digitChains } from "../human-hand/digitChains";
 import { handPreset } from "../human-hand/handPreset";
 import { prepareHandKeys } from "../human-hand/prepareHandKeys";
-import { prepareClimbTrack } from "../human-step-climb/prepareClimbTrack";
 import { prepareLadderClimbTrack } from "../human-climb/prepareLadderClimbTrack";
-import { prepareStepTrack } from "../human-step-over/prepareStepTrack";
 import { prepareAerialTrack } from "../human-aerial/prepareAerialTrack";
 import { prepareSupport } from "../human-support/prepareSupport";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
@@ -252,20 +250,17 @@ export function prepareHumanTracks(
       const ground = part.type === "brace" || part.type === "crawlDown" || part.type === "crawl" ||
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
         part.type === "answerForce" || reaction;
-      const travels = part.type === "travel" && !!travel;
+      const travels = (part.type === "travel" || part.type === "stepClimb" || part.type === "stepOver") && !!travel;
       if ((travels || part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || part.type === "immersed" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || air) &&
           rig?.skeleton && rig.resolve) {
-        if ((part.type === "stepOver" || part.type === "stepClimb") && (subject.clinical || subject.motion?.pose.root ||
-            entered.some(({ bone }) => /Leg|Foot|Toes/.test(bone) || bone === "hips")))
-          return motionFailure("motion." + part.type, "base", row.action, "a measured standing pose",
-            "The crossing must start in the standing stance.");
         const hanging = isHanging(part);
         const drop = air && row.entryBase === "hanging" && parts.some((p) => p.type === "flightFall");
         // Steps laid on a prop stand where it stood, so it has to keep still under them.
         if (travels && travel.on !== undefined && !fixed?.(travel.on))
-          return motionFailure("motion.travel", "service", travel.on, "a prop that stands still under the route",
-            "The steps are laid on the prop as it stands when the route opens.", ["props", "on"]);
+          return motionFailure("motion." + part.type, "service", travel.on, "a prop that stands still under the steps",
+            "The steps are laid on the prop as it stands when the action opens.",
+            ["props", "on"]);
         const result = travels
           ? trackTravel(travel, { row, rig, root: placement, joints: entered, end: times.get("end") ?? row.interval.end,
             bones: rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: entered }) }, travelOffset,
@@ -293,9 +288,7 @@ export function prepareHumanTracks(
           ? prepareSupport(action, part, rig, placement, entered,
             previousTouches ? [...contacts, ...previousTouches] : contacts,
             part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed, props)
-          : part.type === "stepClimb" && action.climb ? prepareClimbTrack(action.climb, rig, action)
           : part.type === "climb" && action.ladder ? prepareLadderClimbTrack(action.ladder, rig, action, entered)
-          : part.type === "stepOver" && action.step ? prepareStepTrack(action.step, rig, action)
           : air && action.aerial ? prepareAerialTrack(action.aerial, rig, action, entered, fixed)
           : motionFailure("motion.action", "reference", part.type, "a placed operation clock",
             "The action did not retain its measured clock.");
@@ -304,7 +297,7 @@ export function prepareHumanTracks(
           performer: subject.id, act: row.program, instance, ...error,
           location: { subject: subject.id, act: row.program, filmTime: row.entry, ...error.location },
         })) };
-        if ((travels || part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || ground || foot || air) &&
+        if ((travels || part.type === "climb" || ground || foot || air) &&
             (!bindFit("leftLeg") || !bindFit("rightLeg")))
           return motionFailure("motion.fit", "reference", row.action, "both articulated legs",
             "A moving stance needs two complete leg chains.");
@@ -382,6 +375,17 @@ export function prepareHumanTracks(
               "A moving base needs a live palm solve.");
           if (!bindFit(`${part.props.side}Arm`)) return motionFailure("motion.palm", "reference", part.props.side,
             "a complete arm chain", "The reaching hand cannot be posed.");
+        }
+        // What the bodies carry has no place before they are settled.
+        if (pending && part.type === "lookAt" && part.props.target.type === "site" && !part.props.target.along &&
+            part.props.target.entity !== undefined && part.props.target.entity !== subject.id) {
+          const { entity, site } = part.props.target;
+          const opened = times.get(part.props.start) ?? row.entry;
+          if (!observe?.(entity, site) &&
+              !(part.props.track === "frozen" && frozen ? frozen(entity, site, opened) : fixed?.(entity, site))) {
+            pending.add(part);
+            continue;
+          }
         }
         if (leans && part.type === "trunkLean" && part !== leans.first) continue;
         if (adds && part.type === "add" && part !== adds.first) continue;

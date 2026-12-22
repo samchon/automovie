@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
+import { prepareStairs } from "../human-step-climb/prepareStairs";
 import { prepareSupport } from "../human-support/prepareSupport";
 import { supportExit } from "../human-support/supportExit";
 import { supportSites } from "../human-support/supportSites";
@@ -208,14 +208,10 @@ test("an uphill swing clears the higher endpoint and the ordinary swing retains 
 
 test("a cut on the stairs reads the planted side and the arrival restores both feet", () => {
   const move = placed({ stances: [{ duration: 3, contacts: feet }] });
-  const result = prepareClimbClock({
-    part: { type: "stepClimb", props: { count: 1, end: "arrive", lead: "right",
-      steps: { period: 1, swing: 0.5, settle: 1, clearance: 0.125, edge: 0 } } },
-    entry: origin, measure: (name) => name === "heel" ? 0.0625 : name === "footLength" ? 0.25 : undefined,
-  });
+  const result = prepareStairs({ type: "stepClimb", props: { count: 1, end: "arrive", lead: "right",
+    steps: { period: 1, swing: 0.5, settle: 1, clearance: 0.125, edge: 0 } } }, standWalker());
   assert.ok(result.success);
-  const climb = result.value;
-  const cut = (end: number) => stanceEntry([{ ...move, climb, row: { ...move.row, interval: { start: 2, end } } }],
+  const cut = (end: number) => stanceEntry([{ ...move, travel: result.value.travel, row: { ...move.row, interval: { start: 2, end } } }],
     "a", end);
   assert.deepEqual([...cut(2.75)!.keys()], ["leftFoot"]);
   assert.deepEqual([...cut(4)!.keys()], ["leftFoot", "rightFoot"]);

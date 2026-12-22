@@ -144,7 +144,8 @@ export function prepareStanceReference(props: {
       own.push({ start: from, end: to, place: sole, free: contact.turn === "free",
         slide: stays ? Math.min(contact.slide ?? (moved ? LEG_MOTION * TIME_UNIT : 0), to - from) : 0,
         opened: owner.start, lift: contact.lift ?? owner.lift, owner, contact,
-        ...(contact.about && { about: contact.about }), ...(contact.flat && { flat: true }) });
+        ...(contact.about && { about: contact.about }), ...(contact.flat && { flat: contact.flat }),
+        ...(contact.over && { over: owner.frame ? contact.over.map(Rigid.preparePoint(owner.frame)) : contact.over }) });
       rest = sole;
     }
     return own.sort((a: IOwnedBearing, b: IOwnedBearing): number => a.start - b.start);

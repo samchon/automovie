@@ -387,7 +387,7 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * Metres the root advances along its entered heading. Translate both
      * entered foot placements by this distance on the landing surface.
-     * Refuse a stance that cannot be reached or does not clear the obstacle.
+     * Refuse an advance that sets a foot on the obstacle.
      * @exclusiveMinimum 0
      */
     advance: number;

@@ -14,7 +14,6 @@ import type { IForceClock } from "../human-force/IForceClock";
 import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
-import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelPlan } from "../human-travel/ITravelPlan";
 import type { ITumbleClock } from "../floor-descent/ITumbleClock";
@@ -38,10 +37,11 @@ export interface IHumanAction {
   readonly barEntry?: IAutoMovieRigidTransform;
   readonly standingEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
-  readonly climb?: IClimbClock;
   readonly ladder?: ILadderClimbClock;
+  /** What a stride over an obstacle measured of it. Its steps are in `travel`. */
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
+  /** The steps of a route, a flight of stairs or a stride over an obstacle. */
   readonly travel?: ITravelPlan;
   readonly tumble?: ITumbleClock;
   readonly travelOffset?: number;

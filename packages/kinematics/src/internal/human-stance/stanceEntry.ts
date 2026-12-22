@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { stepWindows } from "../human-step-over/stepWindows";
 import type { IStanceClock } from "./IStanceClock";
 
 type Contact = Base.ISupportContact<string>;
@@ -38,30 +37,15 @@ export function stanceEntry(
 ): IStanceClock.Entry | undefined {
   for (let i: number = previous.length - 1; i >= 0; --i) {
     const action: IHumanAction = previous[i]!;
-    const { row, parts, travel, travelOffset = 0, step, climb } = action;
+    const { row, parts, travel, travelOffset = 0 } = action;
     const stop: number = row.interval.end;
     if (row.performer !== performer || row.overlay !== null || stop > start || stop <= row.entry) continue;
     const feet: Map<Support.Part, Contact> = standing();
-    if (climb) {
-      if (stop < row.entry + climb.arrival)
-        for (const swing of climb.steps)
-          if (row.entry + swing.leave < stop && stop <= row.entry + swing.touch)
-            feet.delete(`${swing.side}Foot`);
-      return feet;
-    }
     if (travel) {
       const at = (t: number): number => row.entry + (travelOffset + t);
       if (stop < at(travel.seconds))
         for (const fall of travel.footfalls)
           if (at(fall.leave) < stop && stop <= at(fall.time)) feet.delete(`${fall.side}Foot`);
-      return feet;
-    }
-    if (step) {
-      const swings: ReturnType<typeof stepWindows> = stepWindows(step, row);
-      if (!swings) return undefined;
-      if (stop < swings.trail.touch)
-        for (const { side, leave, touch } of [swings.lead, swings.trail])
-          if (leave < stop && stop <= touch) feet.delete(`${side}Foot`);
       return feet;
     }
     const times: Map<string, number> = new Map(row.instants.map((item) => [item.name, item.filmSecond]));

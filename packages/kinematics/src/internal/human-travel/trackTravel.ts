@@ -99,7 +99,8 @@ export function trackTravel(
     // A plan ends exactly where the next one starts, though their sums may round apart.
     film: (second: number): number | undefined => second === own.seconds ? laid[k + 1]?.start
       : opened === undefined ? undefined : film(opened + second),
-    ...(platform && { support: (): Reader.IContact["support"] => platform }) }));
+    support: ({ on, place }: IGaitContact): Reader.IContact["support"] => on !== undefined ? { kind: "prop", subject: on }
+      : platform ?? (place ? { kind: "ground", frame: place } : { kind: "ground" }) }));
   const bare: IStanceReference = prepareStanceReference({ performer, entry, feet, plans });
 
   /** How much of the carriage the body has taken on: all of it from the first landing to the last step. */

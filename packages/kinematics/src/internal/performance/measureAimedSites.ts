@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
@@ -7,10 +7,9 @@ import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
-import { attachmentAtEntry } from "./attachmentAtEntry";
+import { bodyAtEntry } from "./bodyAtEntry";
 import { paceTransport } from "./paceTransport";
-import { rigSite } from "./retainedRigs";
-import { stationaryTake } from "./stationaryTake";
+import { propAtEntry } from "./propAtEntry";
 
 type Length = IPhaseRequest["sequence"]["phases"][number]["length"];
 
@@ -24,45 +23,27 @@ export function measureAimedSites(
   const sequence = paceTransport(authored, () => call.transport);
   const { facts } = call;
   const base = call.action.overlay === undefined;
-  const taken = base && call.ordinal === 1 && selection ? stationaryTake(selection) : undefined;
-  const entered = base && (call.ordinal === 0 || !!taken);
-  const initial = entered && (start === 0 || !!taken);
-  function find({ entity, site }: Extract<IAimedPoint, { type: "prop" }>): { frame: Frame; aperture?: number } | undefined {
-    const attachment = facts?.attachments?.find((item) => item.id === entity);
-    if (!attachment)
-      return facts?.targets?.find((item) => item.id === entity && item.site === site && (initial || item.fixed));
-    const frame = base && selection ? attachmentAtEntry(attachment, call, selection) : undefined;
-    if (!frame || site === undefined) return frame && { frame };
-    const local = attachment.sites.find((item) => item.id === site);
-    return local && { frame: Rigid.prepareCompose(frame)(local.frame), aperture: local.aperture };
+  // Without the earlier actions only the opening of the film is known.
+  const entered = base && (!!selection || call.ordinal === 0);
+  function find(point: Extract<IAimedPoint, { type: "prop" }>): { frame: Frame; aperture?: number } | undefined {
+    if (base && selection) return propAtEntry(point, call, selection);
+    return facts?.targets?.find((item) => item.id === point.entity && item.site === point.site &&
+      ((entered && start === 0) || item.fixed));
   }
   const stations = new Map<string, Vector | undefined>();
-  let body: ((site: string) => Vector | undefined) | null | undefined;
-  /** A site of the performer's own body in its entered pose. */
+  let body: ReturnType<typeof bodyAtEntry> | null = null;
+  /** A site of the performer's own body as the action opens. */
   function own(site: string): Vector | undefined {
+    if (!entered) return undefined;
     if (stations.has(site)) return stations.get(site);
-    if (body === undefined) {
-      const root = call.entry?.();
-      const bar = root && call.bar?.();
-      if (root && bar?.rig.resolve && bar.rig.skeleton) {
-        const { rig } = bar;
-        const bones = bar.bones ?? rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [...bar.joints] });
-        const place = Rigid.preparePoint(root);
-        body = (name) => {
-          const local = rigSite(rig, bones, name);
-          return local && place(local.position);
-        };
-      } else body = null;
-    }
-    const point = body?.(site);
+    if (body === null) body = bodyAtEntry(call.performer, call, selection);
+    const point = body?.(site)?.position;
     stations.set(site, point);
     return point;
   }
   function position(point: IAimedPoint): Vector | undefined {
     if (point.type === "world") return point.frame.position;
-    if (point.type === "prop") return find(point)?.frame.position;
-    // A closing hand has moved its own arm since the entered pose.
-    return entered && !taken ? own(point.site) : undefined;
+    return point.type === "prop" ? find(point)?.frame.position : own(point.site);
   }
   /** Two sites of one rigid link keep their distance wherever the prop is. */
   function rigid(from: IAimedPoint, to: IAimedPoint): number | undefined {
@@ -106,7 +87,7 @@ export function measureAimedSites(
       return { ...length, reach: pair.reach };
     }
     const aim = aimedSite(length);
-    if (!entered || !aim || taken === aim.side) return length;
+    if (!entered || !aim) return length;
     if (!previous || previous.socket !== aim.socket || !same(previous.point, aim.point)) {
       const target = aim.point.type === "prop" ? find(aim.point) : undefined;
       const to = target ? target.frame.position : position(aim.point);

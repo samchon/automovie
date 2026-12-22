@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** One interval in which a part of the body bears on one place. */
@@ -32,6 +33,15 @@ export interface IGaitContact {
   /** Metres that the swing after it rises over the higher place. The plan's own when absent. */
   lift?: number;
 
-  /** Whether a foot comes down and leaves with its whole sole at once. */
-  flat?: boolean;
+  /** Whether a foot comes down and leaves with its whole sole at once, or only comes down so. */
+  flat?: boolean | "lands";
+
+  /**
+   * A point of each edge that the swing to here crosses, as high as the sole has
+   * to stay over it. The swing then rises by these and not by a lift.
+   */
+  over?: readonly IAutoMovieVector3[];
+
+  /** The prop that it bears on, where that is not the plan's own. */
+  on?: string;
 }

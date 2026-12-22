@@ -48,15 +48,14 @@ export function actionRootExit(
         error.expected, error.reason, error.segments).errors[0]!);
     return undefined;
   }
-  if (item.climb) return row.entry + item.climb.arrival <= row.interval.end
-    ? item.climb.exit : undefined;
   if (item.ladder) return row.instants.find((a) => a.name === item.ladder!.endName)?.filmSecond === row.interval.end
     ? item.ladder.exit : undefined;
   if (item.aerial) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
     ? item.aerial.exit : undefined;
   if (step) {
+    // Until the second foot lands, the body stands across the obstacle.
     const landing = row.instants.find((a) => a.name === step.times.trailContact);
-    return landing && landing.filmSecond <= row.interval.end ? step.exit : undefined;
+    if (!landing || landing.filmSecond > row.interval.end) return undefined;
   }
   const pushed: Frame | undefined = forceExit(item);
   if (pushed) return pushed;

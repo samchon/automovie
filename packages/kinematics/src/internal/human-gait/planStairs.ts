@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -45,6 +46,7 @@ const STANCE: number = 0.6165;
  * @param props.pattern One foot on each tread, or both.
  * @param props.steps The declared clock and setback. The measured cadence, and
  *   no setback, when absent.
+ * @param props.clearance Metres that a swinging sole keeps over each edge it crosses.
  * @param props.seconds The duration to fill, in place of the measured cadence.
  * @param props.on The prop whose frame the entry and the treads are given in.
  * @returns The plan, with `toeOff<n>` and `treadContact<n>`. A timing refusal
@@ -57,14 +59,23 @@ export function planStairs(props: {
   pattern: "stepOverStep" | "stepByStep";
   lead: AutoMovieHumanSide;
   steps?: Omit<IAutoMovieMotionHumanClimbStairs.ISteps, "clearance">;
+  clearance: number;
   manner?: Pick<IAutoMovieMotionManner, "pace" | "effort">;
   seconds?: number;
   on?: string;
 }): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-  const { entry, body, treads, pattern, lead, steps: declared, manner, seconds: agreed, on } = props;
+  const { entry, body, treads, pattern, lead, steps: declared, clearance, manner, seconds: agreed, on } = props;
   const floor: number = V.mean([entry.feet.left.position, entry.feet.right.position]).y;
   const up: boolean = treads[0]!.place.position.y > floor;
   const prints: IGaitFootprint[] = [];
+  // The near edge of each tread, as high as a sole has to pass over it.
+  const edges: IAutoMovieVector3[] = treads.map(({ place, depth }: IGaitTread, level: number): IAutoMovieVector3 => ({
+    ...Rigid.preparePoint(place)({ x: 0, y: 0, z: -depth / 2 }),
+    y: Math.max(place.position.y, treads[level - 1]?.place.position.y ?? floor) + clearance,
+  }));
+  const crossed: (readonly IAutoMovieVector3[])[] = [];
+  // The tread that each foot stands on, the floor before them.
+  const stands: Record<AutoMovieHumanSide, number> = { left: -1, right: -1 };
   let side: AutoMovieHumanSide = lead;
   for (const [level, tread] of treads.entries()) {
     const last: boolean = level === treads.length - 1;
@@ -79,6 +90,8 @@ export function planStairs(props: {
         position: placeLevel(place.position, heading, { x: sign * body.spacing / 2, y: 0, z: 0 }).position,
         rotation: placeLevel(place.position, heading + sign * body.toeOut, place.position).rotation,
       } });
+      crossed.push(edges.slice(stands[side] + 1, level + 1));
+      stands[side] = level;
       side = side === "left" ? "right" : "left";
     }
   }
@@ -96,7 +109,10 @@ export function planStairs(props: {
       { name: "toeOff" + (k + 1), second: step.leave }, { name: "treadContact" + (k + 1), second: step.land },
     ]);
     return { success: true, value: assembleGait({
-      entry, body, steps, seconds, events, arrival: { heading, root: body.root }, ...(on !== undefined && { on }),
+      // A tread is met with the forefoot or the whole sole and not with the heel
+      // (McFadyen and Winter 1988, J Biomech 21:733).
+      entry, body, steps: steps.map((step: IGaitStep, k: number): IGaitStep => ({ ...step, landing: { over: crossed[k]!, flat: "lands" } })),
+      seconds, events, arrival: { heading, root: body.root }, ...(on !== undefined && { on }),
     }) };
   }
   function late(missing: number): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {

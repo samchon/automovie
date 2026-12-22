@@ -54,14 +54,14 @@ export function assembleGait(props: {
   const contacts: IGaitContact[] = [];
   const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = { left: entry.feet.left, right: entry.feet.right };
   const starts: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-  const slides: Partial<Record<AutoMovieHumanSide, number>> = {};
+  const landed: Partial<Record<AutoMovieHumanSide, IGaitStep>> = {};
   function bear(side: AutoMovieHumanSide, end: number, leaves: boolean): void {
-    const slide: number | undefined = slides[side];
+    const step: IGaitStep | undefined = landed[side];
     // Only a foot that leaves on entry has not borne. One that leaves as it lands
     // touches there, and one that lands at the end bears there for the next action.
     if (end > 0 || !leaves)
       contacts.push({ effector: `${side}Foot`, start: starts[side], end, place: feet[side], turn: "held",
-        ...(slide !== undefined && { slide }) });
+        ...step?.landing, ...(step?.slide && { slide: step.land - step.leave }) });
   }
   const turns: ITurn[] = [];
   let turned: number = entry.root.heading;
@@ -73,7 +73,7 @@ export function assembleGait(props: {
     turned += degrees;
     feet[step.side] = step.place;
     starts[step.side] = step.slide ? step.leave : step.land;
-    slides[step.side] = step.slide ? step.land - step.leave : undefined;
+    landed[step.side] = step;
   }
   bear("left", seconds, false);
   bear("right", seconds, false);

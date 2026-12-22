@@ -1,9 +1,12 @@
 import {
-  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieAffordance, IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieModelProducts, IAutoMovieResult } from "@automovie/interface";
 
+import { prepareDriveModel } from "../human-drive/prepareDriveModel";
 import { hingeArm } from "../human-hand/hingeArm";
 import { humanSocket } from "./humanSocket";
 import { carrierGeometry } from "./carrierGeometry";
@@ -83,7 +86,7 @@ export function prepareClockFacts(
   const hinges: NonNullable<IClockFacts["hinges"]>[number][] = [];
   const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
   const attachments: IClockAttachment[] = [];
-  for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed, hold, sheath } of sources.props) {
+  for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed, travels, hold, sheath } of sources.props) {
     // `frame` places only a prop that nothing carries.
     const carried = !fixed && !!(hold.held || hold.worn || hold.mounted || hold.mate);
     if (fixed) stations.push({ id, frame });
@@ -96,6 +99,17 @@ export function prepareClockFacts(
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;
     let affordances: readonly IAutoMovieAffordance[] = sites.value;
+    if (travels && Object.keys(travels).length) {
+      // The lid of a staged laptop is where its entered angle puts it, as in playback.
+      const driven = prepareDriveModel(request.model, model);
+      if (!driven.success) return driven;
+      const state = Object.fromEntries(Object.entries(travels).flatMap(([joint, travel]) =>
+        travel === undefined ? [] : [[joint, [travel]]]));
+      affordances = affordances.flatMap((site) => {
+        const posed = driven.value.site(site.id, state, { position: V.create(), rotation: Q.identity() });
+        return posed ? [{ ...site, frame: Transform.of(posed.position, posed.rotation) }] : [];
+      });
+    }
     if (sheath) {
       const blade = request.model.product(sheath.blade, { type: "affordances" });
       if (!blade.success) return blade;
