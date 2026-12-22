@@ -1,11 +1,13 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import type { AutoMovieRenderInspectionMarks } from "@automovie/render";
-import { useState, type ChangeEvent, type JSX } from "react";
+import type { ChangeEvent, JSX } from "react";
 
 import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
+import type { IInspectorDiagnosticFeed } from "../../inspection/IInspectorDiagnosticFeed";
+import { describeInspectorTime } from "../../inspection/describeInspectorTime";
+import { InspectorCoveragePanel } from "./InspectorCoveragePanel";
 
 /**
  * Diagnostics: the confirmed errors this mount has reported, newest first, each with buttons that show its evidence.
@@ -15,8 +17,6 @@ import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMov
 export function InspectorDiagnosticsPanel(
   props: IInspectorDiagnosticsPanelProps,
 ): JSX.Element {
-  const [expanded, setExpanded] = useState<boolean>(false);
-  const maximum = expanded ? undefined : 12;
   function show(
     observation: IAutoMovieInspectionDiagnostics.IObservation,
   ): void {
@@ -39,73 +39,7 @@ export function InspectorDiagnosticsPanel(
         />{" "}
         show witnesses
       </label>
-      <label>
-        Coverage path{" "}
-        <input
-          type="text"
-          value={props.coveragePath}
-          onChange={(event): void => props.onCoveragePath(event.target.value)}
-        />
-      </label>
-      {props.coveragePath.trim() === "" ? null : props.selectedCoverage ===
-        null ? (
-        <p>No diagnostic sample recorded.</p>
-      ) : (
-        <div>
-          <p>
-            {props.selectedCoverage.coverage.length} of{" "}
-            {props.selectedCoverage.totalCoverage} coverage ranges,{" "}
-            {props.selectedCoverage.episodes.length} of{" "}
-            {props.selectedCoverage.totalEpisodes} finding episodes
-          </p>
-          {props.selectedCoverage.coverage.length === 0 ? (
-            <p>No coverage recorded for this path.</p>
-          ) : (
-            <ul>
-              {props.selectedCoverage.coverage
-                .slice(0, maximum)
-                .map(({ range, status }, index) => (
-                  <li key={index}>
-                    <code>{range.coverage.check}</code>{" "}
-                    {range.coverage.paths?.join(" / ")}{" "}
-                    {range.coverage.basis === undefined
-                      ? ""
-                      : range.coverage.basis + " "}
-                    {status.replaceAll("-", " ")}
-                    {" at "}
-                    {clock(range.first)}
-                    {range.samples === 1 ? "" : " to " + clock(range.last)}
-                    {range.coverage.success
-                      ? ""
-                      : " (" + range.coverage.reason + ")"}
-                  </li>
-                ))}
-            </ul>
-          )}
-          {props.selectedCoverage.episodes
-            .slice(0, maximum)
-            .map((episode, index) => (
-              <p key={index}>
-                <code>{episode.worst.finding.code}</code>{" "}
-                {episode.worst.finding.paths.join(" / ")}{" "}
-                <button type="button" onClick={(): void => show(episode.first)}>
-                  first
-                </button>{" "}
-                <button type="button" onClick={(): void => show(episode.worst)}>
-                  worst
-                </button>
-              </p>
-            ))}
-          {Math.max(
-            props.selectedCoverage.coverage.length,
-            props.selectedCoverage.episodes.length,
-          ) > 12 ? (
-            <button type="button" onClick={(): void => setExpanded(!expanded)}>
-              {expanded ? "Show fewer records" : "Show all selected records"}
-            </button>
-          ) : null}
-        </div>
-      )}
+      <InspectorCoveragePanel feed={props.feed} onShow={show} />
       {props.incidents.length === 0 ? (
         <p style={{ margin: 0, color: "#666" }}>
           No confirmed error reported yet.
@@ -132,8 +66,8 @@ export function InspectorDiagnosticsPanel(
                   </div>
                   <div style={{ color: "#666" }}>
                     {incident.kind === "first"
-                      ? `first seen at ${clock(witness.time)}`
-                      : `${incident.episode.samples} ${incident.basis === "frames" ? "consecutive frames" : "painted samples in playback"} from ${clock(incident.firstSample)} to ${clock(incident.episode.last)}`}
+                      ? `first seen at ${describeInspectorTime(witness.time)}`
+                      : `${incident.episode.samples} ${incident.basis === "frames" ? "consecutive frames" : "painted samples in playback"} from ${describeInspectorTime(incident.firstSample)} to ${describeInspectorTime(incident.episode.last)}`}
                   </div>
                   {incident.kind === "first" ? (
                     <button type="button" onClick={(): void => show(witness)}>
@@ -162,26 +96,16 @@ export function InspectorDiagnosticsPanel(
   );
 }
 
-/**
- * A clock as seconds to the millisecond and, when it has one, its exact output frame; navigation still uses the exact seconds.
- */
-function clock(time: IAutoMovieInspectionDiagnostics.ITime): string {
-  const seconds: string = `${Number(time.filmTime.toFixed(3))} s`;
-  return time.outputFrame === undefined
-    ? seconds
-    : `${seconds} (frame ${time.outputFrame})`;
-}
-
 interface IInspectorDiagnosticsPanelProps {
   /**
    * Reported incidents, newest first.
    */
   incidents: readonly IAutoMovieViewerInspectorScene.IIncident[];
 
-  /** Current path text and original records matched by it. */
-  coveragePath: string;
-  selectedCoverage: AutoMovieRenderInspectionMarks.ISelectedDiagnostics | null;
-  onCoveragePath: (path: string) => void;
+  /**
+   * The mounted scene's newest packet, read for a typed coverage path.
+   */
+  feed: IInspectorDiagnosticFeed;
 
   /**
    * The identity paths the scene draws.

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
@@ -7,11 +6,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderDraw,
-  AutoMovieRenderInspectionMarks,
   type IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
 import {
-  useCallback,
   useEffect,
   useReducer,
   useRef,
@@ -30,12 +27,17 @@ import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewe
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
+import type { IInspectorDiagnosticFeed } from "../inspection/IInspectorDiagnosticFeed";
 import type { IInspectorPickEntry } from "../inspection/IInspectorPickEntry";
+import { createInspectorDiagnosticFeed } from "../inspection/createInspectorDiagnosticFeed";
 import { createInspectorState } from "../inspection/createInspectorState";
+import { describeInspectorFinding } from "../inspection/describeInspectorFinding";
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
+import { describeInspectorTime } from "../inspection/describeInspectorTime";
 import { formatInspectorAddress } from "../inspection/formatInspectorAddress";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
+import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
 import { handleInspectorKey } from "./handleInspectorKey";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
@@ -72,29 +74,10 @@ export function InspectorPage(
   } | null>(null);
   const [picks, setPicks] = useState<readonly IAutoMovieInspectionPick[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
-  const [diagnosticMessage, setDiagnosticMessage] = useState<string | null>(
-    null,
+  // Each painted sample publishes a packet, so only its readers follow it.
+  const [diagnostics] = useState<IInspectorDiagnosticFeed>(
+    createInspectorDiagnosticFeed,
   );
-  const latestDiagnostics = useRef<IAutoMovieInspectionDiagnostics | null>(
-    null,
-  );
-  const selectedPath = useRef<string>("");
-  const [coveragePath, setCoveragePath] = useState<string>("");
-  const [selectedCoverage, setSelectedCoverage] =
-    useState<AutoMovieRenderInspectionMarks.ISelectedDiagnostics | null>(null);
-  const showCoverage = useCallback((path: string): void => {
-    const packet = latestDiagnostics.current;
-    setSelectedCoverage(
-      path === "" || packet === null
-        ? null
-        : AutoMovieRenderInspectionMarks.selectDiagnostics({
-            observations: AutoMovieRenderInspectionMarks.reduceEpisodes([
-              packet,
-            ]),
-            paths: [path],
-          }),
-    );
-  }, []);
   const [incidents, setIncidents] = useState<
     IAutoMovieViewerInspectorScene.IIncident[]
   >([]);
@@ -140,11 +123,7 @@ export function InspectorPage(
             setMotionTrails(trails.length === 0 ? null : { trails, seconds }),
           picks: setPicks,
           error: setFailure,
-          diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
-            latestDiagnostics.current = packet;
-            setDiagnosticMessage(describeDiagnostics(packet));
-            if (selectedPath.current !== "") showCoverage(selectedPath.current);
-          },
+          diagnostics: diagnostics.publish,
           diagnosticIncident: (
             entry: IAutoMovieViewerInspectorScene.IIncident,
           ): void => {
@@ -156,12 +135,12 @@ export function InspectorPage(
             );
             if (entry.kind === "first")
               console.error(
-                `AutoMovie ${describeFinding(entry.observation)}`,
+                `AutoMovie ${describeInspectorFinding(entry.observation)}`,
                 entry.observation,
               );
             else
               console.error(
-                `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeTime(entry.firstSample)} to ${describeTime(entry.episode.last)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeFinding(entry.episode.worst)}`,
+                `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeInspectorTime(entry.firstSample)} to ${describeInspectorTime(entry.episode.last)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeInspectorFinding(entry.episode.worst)}`,
                 entry.episode,
               );
           },
@@ -175,17 +154,18 @@ export function InspectorPage(
     scene.current = mounted;
     return (): void => {
       scene.current = null;
+      mounted.dispose();
+      // Nothing the ended mount reported describes the next subject.
       setFacts(null);
+      setLegend([]);
       setLabels(UNLABELLED);
       setMotionTrails(null);
       setPicks([]);
-      latestDiagnostics.current = null;
-      setSelectedCoverage(null);
-      setDiagnosticMessage(null);
+      setFailure(null);
+      diagnostics.publish(null);
       setIncidents([]);
-      mounted.dispose();
     };
-  }, [subject, name, playhead, showCoverage]);
+  }, [subject, name, playhead, diagnostics]);
 
   // Witness visibility is a display choice the mount reads on its next frame.
   useEffect((): void => {
@@ -345,11 +325,7 @@ export function InspectorPage(
             </ul>
           </details>
         )}
-        {witnesses && diagnosticMessage !== null && (
-          <p role="status" style={{ margin: "4px 0" }}>
-            {diagnosticMessage}
-          </p>
-        )}
+        {witnesses ? <InspectorDiagnosticStatus feed={diagnostics} /> : null}
         <InspectorTimePanel
           playhead={playhead}
           fps={facts?.fps ?? null}
@@ -470,13 +446,7 @@ export function InspectorPage(
         >
           <InspectorDiagnosticsPanel
             incidents={incidents}
-            coveragePath={coveragePath}
-            selectedCoverage={selectedCoverage}
-            onCoveragePath={(value): void => {
-              selectedPath.current = value.trim();
-              setCoveragePath(value);
-              showCoverage(selectedPath.current);
-            }}
+            feed={diagnostics}
             paths={facts?.paths ?? []}
             witnesses={witnesses}
             onWitnesses={setWitnesses}
@@ -559,70 +529,6 @@ function Section(props: ISectionProps): JSX.Element {
       <div style={{ paddingTop: 6 }}>{props.children}</div>
     </details>
   );
-}
-
-/**
- * Describe a sample's clock to the millisecond without inventing an output
- * frame; the logged object keeps the exact seconds.
- */
-function describeTime(time: IAutoMovieInspectionDiagnostics.ITime): string {
-  const seconds: string = `${Number(time.filmTime.toFixed(3))} s`;
-  return time.outputFrame === undefined
-    ? seconds
-    : `${seconds} (frame ${time.outputFrame})`;
-}
-
-/**
- * Display the named parts and the checker-owned measurements of one finding.
- */
-function describeFinding(
-  observation: IAutoMovieInspectionDiagnostics.IObservation,
-): string {
-  const { finding, time } = observation;
-  const paths: string = finding.paths.join(" / ");
-  const measures: string[] = (finding.witness.measurements ?? []).map(
-    (entry: IAutoMovieInspectionDiagnostics.IMeasurement): string =>
-      `${entry.name} ${entry.value} ${entry.unit}`,
-  );
-  return [
-    `${describeTime(time)} · ${finding.message}`,
-    ...(paths === "" ? [] : [paths]),
-    ...measures,
-  ].join(" · ");
-}
-
-/**
- * Show the strongest current finding and any limits on what this sample could
- * check.
- */
-function describeDiagnostics(
-  packet: IAutoMovieInspectionDiagnostics,
-): string | null {
-  const strongest: IAutoMovieInspectionDiagnostics.IFinding | undefined =
-    packet.findings.find(
-      (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
-        finding.confidence === "confirmed" && finding.category === "error",
-    ) ?? packet.findings[0];
-  const unavailable: string[] = [];
-  for (const row of packet.coverage)
-    if (
-      !row.success &&
-      (row.type === "deferred" || (row.type === "unsupported" && row.required))
-    )
-      if (!unavailable.includes(row.reason)) unavailable.push(row.reason);
-  const messages: string[] = [];
-  if (strongest !== undefined) {
-    const status: string =
-      strongest.confidence === "candidate" ? "Possible" : "Confirmed";
-    messages.push(
-      `${status} — ${describeFinding({ finding: strongest, time: strongest.witness.time ?? packet.time })}`,
-    );
-  }
-  if (unavailable.length !== 0)
-    messages.push(
-      `At ${describeTime(packet.time)}. Inspection incomplete · ${unavailable.join(" · ")}`,
-    );
-  return messages.length === 0 ? null : messages.join(" · ");
 }
 
 interface ISectionProps {
