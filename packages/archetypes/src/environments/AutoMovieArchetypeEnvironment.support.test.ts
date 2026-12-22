@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
   const level = (): IAutoMovieEnvironmentContent =>
 
       AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
-        { size: { width: 20, depth: 20 } },
+        { size: { width: 20, depth: 20 }, meshTolerance: 0.01 },
 
       );
   const status = (
@@ -49,6 +49,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
               AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 15 },
                 {
                   size: { width: 40, depth: 20 },
+                  meshTolerance: 0.01,
                   pads: {
                     plaza: {
                       outline: [
@@ -58,6 +59,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                         { x: 2, z: 18 },
                       ],
                       height: 0.5,
+                      shoulder: 1,
+                      slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
                   amenities: { cafe: { x: 10, z: 10 } },
@@ -206,6 +209,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
               AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 220, column: 15 },
                 {
                   size: { width: 30, depth: 20 },
+                  meshTolerance: 0.01,
                   paths: {
                     trail: {
                       points: [
@@ -213,6 +217,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                         { x: 28, z: 10 },
                       ],
                       width: 2,
+                      slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
                   woods: {
@@ -224,6 +229,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                         { x: 4, z: 17 },
                       ],
                       spacing: 5,
+                      species: { whiteOak: 1 },
                     },
                   },
                   amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },

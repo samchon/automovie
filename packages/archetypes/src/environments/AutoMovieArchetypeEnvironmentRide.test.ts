@@ -36,6 +36,8 @@ function input(
     boarding: "boarding",
     rest: 2,
     stops: { platform: 5 },
+    rail: { gauge: 1.2, width: 0.1, height: 0.12 },
+    platform: { length: 3, width: 1.5, thickness: 0.18 },
     ...changes,
   };
 }
@@ -150,16 +152,15 @@ describe("a tracked ride with the coaster car", (): void => {
     );
   });
 
-  test("spaces the two rails by the stated gauge, the default 1.2 m otherwise", (): void => {
-    const across = (gauge?: number): number => {
-      const place = compile(declare(gauge === undefined ? {} : { gauge }));
+  test("spaces the two rails by the stated gauge", (): void => {
+    const across = (gauge: number): number => {
+      const place = compile(declare({ rail: { gauge, width: 0.1, height: 0.12 } }));
       const track = place.placements.find(({ id }) => id === "park/ride/track");
       assert.ok(track?.bounds);
       return track.bounds.max.x - track.bounds.min.x;
     };
     // On a straight +Z path the rails' outer span is the gauge plus one rail
     // width, so two gauges differ in span by their own difference.
-    assert.ok(nclose(across(), across(1.2), 1e-9), `${across()} against ${across(1.2)}`);
     assert.ok(nclose(across(1.6) - across(1.2), 0.4, 1e-9), `${across(1.6)}`);
     assert.ok(across(1.2) > 1.2, "each rail stands on its gauge line");
   });

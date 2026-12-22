@@ -147,11 +147,8 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     readonly elevation?: number;
 
-    /**
-     * Clear height up from the floor, in metres; defaults to 2.8 m for coarse
-     * staging.
-     */
-    readonly height?: number;
+    /** Clear height up from the floor, in metres. */
+    readonly height: number;
 
     /** Named regions, with at least one room. */
     readonly rooms: Readonly<
@@ -221,10 +218,10 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly height?: never;
     /** Levels in bottom-to-top order with nonoverlapping vertical interiors. */
     readonly levels: readonly IBuildingLevel[];
-    /** Wall thickness in metres; defaults to 0.15 m, centred on each plan edge. */
-    readonly wallThickness?: number;
-    /** Floor and top-slab thickness in metres; defaults to 0.18 m. */
-    readonly slabThickness?: number;
+    /** Wall thickness in metres, centred on each plan edge. */
+    readonly wallThickness: number;
+    /** Floor and top-slab thickness in metres. */
+    readonly slabThickness: number;
     /** Interior stair runs; their footprints are cut into the adjoining slabs. */
     readonly stairs?: readonly IBuildingStair[];
   }
@@ -354,8 +351,6 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly width: number;
     /** Required headroom in metres at a fitted opening, when stated. */
     readonly clearHeight?: number;
-    /** Vertical thickness of suspended spans, in metres. Defaults to 0.18 m. */
-    readonly thickness?: number;
     /** SRGB finish swatch, with neutral stone by default. */
     readonly color?: string;
   }
@@ -364,12 +359,16 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IPassageBridgeProps extends IPassagePropsBase {
     /** Selects a level bridge span. */
     readonly kind: "bridge";
+    /** Vertical thickness of the deck, in metres. */
+    readonly thickness: number;
   }
 
   /** A ramp span with an optional maximum slope. */
   export interface IPassageRampProps extends IPassagePropsBase {
     /** Selects a ramp span. */
     readonly kind: "ramp";
+    /** Vertical thickness of the deck, in metres. */
+    readonly thickness: number;
     /** Optional maximum absolute rise divided by horizontal run. */
     readonly maximumSlope?: number;
   }
@@ -387,6 +386,15 @@ export namespace AutoMovieArchetypeEnvironment {
     | IPassageBridgeProps
     | IPassageRampProps
     | IPassageStairsProps;
+
+  /**
+   * Rise for each metre of the ground beside a graded area at the steepest cut
+   * (J106.1) and fill (J107.6), "one unit vertical in two units horizontal",
+   * that the International Building Code 2024, Appendix J, takes without a
+   * geotechnical report
+   * (https://up.codes/viewer/utah/ibc-2024/chapter/J/grading).
+   */
+  export const GRADED_SLOPE: number = 0.5;
 
   /** Declare one place, retaining forward references and source order. */
   export function create(

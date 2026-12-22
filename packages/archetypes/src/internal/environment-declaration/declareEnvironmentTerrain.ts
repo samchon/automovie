@@ -10,7 +10,6 @@ import type {
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
-import { TERRAIN_SLOPE } from "./TERRAIN_SLOPE";
 import { declareTerrainPlantings } from "./declareTerrainPlantings";
 
 /** Bare, dry ground. */
@@ -19,20 +18,9 @@ const EARTH: string = "#85846a";
 /** Still inland water. */
 const WATER: string = "#618ca2";
 
-/** The vertical error of the drawn ground, metres. */
-const TOLERANCE: number = 0.01;
-
-/** The shoulder of a pad or a shore, metres. */
-const SHOULDER: number = 1;
-
 /**
- * A terrain recipe as a declaration for the environment compiler, with the defaults
- * of `terrainEnvironmentArchetype` of automovie `aae68a6b2c`
- * (`terrain-grading/terrainEnvironmentArchetype.ts`).
- *
- * That one blended the ground back over the outer half of a shoulder, whatever the
- * difference in height. The compiler lets it return at a stated slope, so
- * {@link TERRAIN_SLOPE} stands where the author states none.
+ * A terrain recipe as a declaration for the environment compiler, which draws the
+ * relief, returns the ground from each graded area and places the trees.
  *
  * @param recipe The parcel.
  * @param seed Draws the trees; the compiler draws the relief and their places from
@@ -49,7 +37,7 @@ export function declareEnvironmentTerrain(
     depth: recipe.size.depth,
     relief: declareRelief(recipe.relief ?? { kind: "level" }),
     finish: { color: recipe.color ?? EARTH },
-    tolerance: recipe.meshTolerance ?? TOLERANCE,
+    tolerance: recipe.meshTolerance,
     pads: Object.entries(recipe.pads ?? {}).map(
       ([id, pad]): IAutoMovieEnvironmentPad => ({
         id,
@@ -61,7 +49,7 @@ export function declareEnvironmentTerrain(
         ...(pad.height === undefined
           ? {}
           : { height: declareHeight(pad.height) }),
-        grade: grade(pad, SHOULDER),
+        grade: grade(pad),
         ...(pad.cut === true ? { open: true } : {}),
       }),
     ),
@@ -85,7 +73,7 @@ export function declareEnvironmentTerrain(
       id,
       outline: { type: "polygon", vertices: water.outline },
       height: water.height,
-      grade: grade(water, SHOULDER),
+      grade: grade(water),
       finish: { color: water.color ?? WATER },
     })),
     regions: Object.entries(recipe.regions ?? {}).map(([id, region]) => ({
@@ -122,9 +110,8 @@ function declareRelief(
         amplitude: relief.amplitude,
         wavelength: relief.wavelength,
         // One octave has no ratio to the next, and the noise still states one.
-        octaves: relief.kind === "rolling" ? 1 : (relief.octaves ?? 4),
-        roughness:
-          relief.kind === "rolling" ? 0.5 : (relief.roughness ?? 0.5),
+        octaves: relief.kind === "rolling" ? 1 : relief.octaves,
+        roughness: relief.kind === "rolling" ? 0.5 : relief.roughness,
       };
   }
 }
@@ -143,14 +130,11 @@ function declareHeight(
  * compiler, which makes it half the path's width.
  */
 function grade(
-  { shoulder, slope }: { shoulder?: number; slope?: number },
-  standard?: number,
+  { shoulder, slope }: { shoulder?: number; slope: number },
 ): IAutoMovieEnvironmentGrade {
-  const rate: number = slope ?? TERRAIN_SLOPE;
-  const width: number | undefined = shoulder ?? standard;
   return {
-    ...(width === undefined ? {} : { shoulder: width }),
-    cut: rate,
-    fill: rate,
+    ...(shoulder === undefined ? {} : { shoulder }),
+    cut: slope,
+    fill: slope,
   };
 }

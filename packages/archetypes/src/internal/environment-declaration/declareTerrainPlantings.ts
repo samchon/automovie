@@ -48,7 +48,6 @@ export function declareTerrainPlantings(
     ...Object.entries(woods ?? {}).map(
       ([id, wood]): IAutoMovieEnvironmentPlanting => {
         const planting: string = `woods/${id}`;
-        const weights = wood.species ?? { whiteOak: 1 };
         return {
           id: planting,
           area: { type: "polygon", vertices: wood.outline },
@@ -59,7 +58,7 @@ export function declareTerrainPlantings(
             : { variation: wood.variation }),
           ...(wood.lean === undefined ? {} : { lean: wood.lean }),
           species: TREE_KINDS.flatMap((kind): IAutoMovieEnvironmentSpecies[] => {
-            const weight: number | undefined = weights[kind];
+            const weight: number | undefined = wood.species[kind];
             return weight === undefined
               ? []
               : [

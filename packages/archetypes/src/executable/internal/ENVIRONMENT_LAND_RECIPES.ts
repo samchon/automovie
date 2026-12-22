@@ -26,10 +26,13 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
           AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 28, column: 11 },
             {
               size: { width: 40, depth: 40 },
+              meshTolerance: 0.01,
               relief: { kind: "plane", slope: { risePerX: 0, risePerZ: 0.1 } },
               pads: {
                 yard: {
                   height: 2.6,
+                  shoulder: 1,
+                  slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   outline: [
                     { x: 6, z: 22 },
                     { x: 6, z: 30 },
@@ -48,11 +51,14 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                   ],
                   width: 3,
                   maxSlope: 0.12,
+                  slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
               },
               water: {
                 pond: {
                   height: 1.2,
+                  shoulder: 1,
+                  slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   outline: [
                     { x: 10, z: 11 },
                     { x: 10, z: 16 },
@@ -114,6 +120,8 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
             boarding: "boarding",
             rest: 10,
             stops: { entry: 3, exit: 8 },
+            rail: { gauge: 1.2, width: 0.1, height: 0.12 },
+            platform: { length: 3, width: 1.5, thickness: 0.18 },
           }),
       },
     ],

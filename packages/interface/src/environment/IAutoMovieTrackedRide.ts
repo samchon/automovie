@@ -28,10 +28,55 @@ export interface IAutoMovieTrackedRide {
    * platform.
    */
   stops: Readonly<Record<string, number>>;
-  /**
-   * Rail-center spacing in metres, wider than the 0.1 m rail. Default 1.2.
-   *
-   * @exclusiveMinimum 0.1
-   */
-  gauge?: number;
+  /** The two rails under the car. */
+  rail: IAutoMovieTrackedRide.IRail;
+  /** The platform beside the car at every station. */
+  platform: IAutoMovieTrackedRide.IPlatform;
+}
+
+/** The rails and platforms of a tracked ride. */
+export namespace IAutoMovieTrackedRide {
+  /** The section of the two rails and the distance between them, metres. */
+  export interface IRail {
+    /**
+     * Distance between the rails' centre lines, wider than one rail.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly gauge: number;
+    /**
+     * Width of one rail.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+    /**
+     * Height of one rail.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+  }
+
+  /** The body of a platform, metres. */
+  export interface IPlatform {
+    /**
+     * Least length along the track. Stations that share a platform lengthen it.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
+    /**
+     * Usable width beside the car.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly width: number;
+    /**
+     * Thickness of the deck.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly thickness: number;
+  }
 }

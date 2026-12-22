@@ -13,13 +13,11 @@ import type {
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
-import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
 import { declareBuildingDoor } from "./declareBuildingDoor";
 
 /**
  * A building of levels or an exterior mass, as a declaration for the environment
- * compiler, with the defaults of `buildingPlans` of automovie `aae68a6b2c`
- * (`building-construction/buildingPlans.ts`).
+ * compiler.
  *
  * @param props Floor plans or an exterior shell.
  * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
@@ -51,7 +49,7 @@ export function declareEnvironmentBuilding(
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ id, elevation, height, rooms, openings }): IAutoMovieEnvironmentLevel => ({
       id,
-      height: height ?? STOREY,
+      height,
       ...(elevation === undefined ? {} : { elevation }),
       rooms: Object.entries(rooms).map(
         ([room, footprint]): IAutoMovieEnvironmentRoom => ({
@@ -78,8 +76,8 @@ export function declareEnvironmentBuilding(
   return {
     type: "building",
     levels,
-    wallThickness: props.wallThickness ?? WALL,
-    slabThickness: props.slabThickness ?? SPAN_THICKNESS,
+    wallThickness: props.wallThickness,
+    slabThickness: props.slabThickness,
     finish,
     floor: { color: FLOOR, roughness: 1 },
     stairs: (props.stairs ?? []).map(
@@ -120,9 +118,3 @@ const MASONRY: string = "#c1b7a5";
 
 /** The floors, darker than the walls so that a picture tells them apart. */
 const FLOOR: string = "#918575";
-
-/** The clear height of a storey for coarse staging, metres. */
-const STOREY: number = 2.8;
-
-/** The thickness of a wall, metres. */
-const WALL: number = 0.15;

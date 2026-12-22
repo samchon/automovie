@@ -29,10 +29,11 @@ export interface IAutoMovieTerrainRecipe {
   holes?: readonly (readonly IAutoMovieTerrainRecipe.IXzPoint[])[];
 
   /**
-   * Maximum ground-to-triangle vertical error in metres for sampled ground. The
-   * default is 0.01.
+   * Maximum ground-to-triangle vertical error in metres for sampled ground.
+   *
+   * @exclusiveMinimum 0
    */
-  meshTolerance?: number;
+  meshTolerance: number;
 
   /** Named leveled areas, keyed by stable identifiers. */
   pads?: Readonly<Record<string, IAutoMovieTerrainRecipe.IPad>>;
@@ -141,16 +142,18 @@ export namespace IAutoMovieTerrainRecipe {
     height?: Height;
     /**
      * Grading shoulder width in metres. Its inner half stays level and the
-     * ground returns beyond it. Defaults to one metre.
+     * ground returns beyond it.
+     *
+     * @minimum 0
      */
-    shoulder?: number;
+    shoulder: number;
     /**
      * Rise or fall per horizontal metre of the ground that returns beyond the
-     * shoulder. The default is 0.5, one in two.
+     * shoulder, such as 0.5 for one in two.
      *
      * @exclusiveMinimum 0
      */
-    slope?: number;
+    slope: number;
     /**
      * Cut the level footprint out of the terrain when a structure supplies the
      * floor there.
@@ -181,11 +184,11 @@ export namespace IAutoMovieTerrainRecipe {
     shoulder?: number;
     /**
      * Rise or fall per horizontal metre of the ground that returns beyond the
-     * shoulder. The default is 0.5, one in two. A path climbs less steeply.
+     * shoulder, such as 0.5 for one in two. A path climbs less steeply.
      *
      * @exclusiveMinimum 0
      */
-    slope?: number;
+    slope: number;
     /**
      * Maximum absolute rise per horizontal metre along the centerline. Omission
      * leaves only the limit of `slope`.
@@ -215,17 +218,19 @@ export namespace IAutoMovieTerrainRecipe {
     /** Water sRGB swatch. Omit for the recipe's muted blue. */
     color?: IAutoMovieEnvironmentFinish["color"];
     /**
-     * Grading shoulder in metres, defaulting to one metre. Its inner half stays
-     * level and the ground returns beyond it.
+     * Grading shoulder in metres. Its inner half stays level and the ground
+     * returns beyond it.
+     *
+     * @minimum 0
      */
-    shoulder?: number;
+    shoulder: number;
     /**
      * Rise or fall per horizontal metre of the ground that returns beyond the
-     * shoulder. The default is 0.5, one in two.
+     * shoulder, such as 0.5 for one in two.
      *
      * @exclusiveMinimum 0
      */
-    slope?: number;
+    slope: number;
   }
 
   /**
@@ -293,10 +298,10 @@ export namespace IAutoMovieTerrainRecipe {
     count?: number;
 
     /**
-     * Positive selection weights by species. The default is `{ whiteOak: 1 }`.
-     * Each tree keeps its own trunk clear.
+     * Positive selection weights by species. Each tree keeps its own trunk
+     * clear.
      */
-    species?: Readonly<Partial<Record<"whiteOak" | "douglasFir", number>>>;
+    species: Readonly<Partial<Record<"whiteOak" | "douglasFir", number>>>;
 
     /**
      * Positive scale for every tree silhouette. The default is one. It multiplies
