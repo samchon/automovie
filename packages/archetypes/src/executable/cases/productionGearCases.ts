@@ -4,6 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
@@ -21,7 +22,7 @@ type Changes = Partial<
 
 const gear = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeProductionGear.create({
-    location: { file: "src/executable/cases/productionGearCases.ts", line: 23, column: 3 },
+    location: { file: "src/executable/cases/productionGearCases.ts", line: 24, column: 3 },
     kind,
     ...AutoMovieArchetypeProductionGear.REFERENCE[kind],
     ...changes,
@@ -97,11 +98,7 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("slate", "x", "max", C.width / 2),
       partReaches("clapStick", "y", "max", C.height + 2 * C.stickHeight),
       ...clapped(0),
-      {
-        name: "the shut sticks touch",
-        read: { type: "gap", from: ["lowerStick"], to: ["clapStick"] },
-        most: 1e-6,
-      },
+      liesOn("clapStick", "lowerStick"),
     ],
   },
   "productionGear-clapperboard-open": {
