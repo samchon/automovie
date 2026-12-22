@@ -19,12 +19,14 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IAerialClock } from "../human-aerial/IAerialClock";
 import { playLoop } from "../human-cycles/playLoop";
 import { selectLoop } from "../human-cycles/selectLoop";
 import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
+import { swingExit } from "../human-swing/swingExit";
 import { braceVariations } from "../human-bracing/braceVariations";
 import { crawlGait } from "../floor-descent/crawlGait";
 import { crawlInstants } from "../floor-descent/crawlInstants";
@@ -115,7 +117,7 @@ export function placeAction(
   const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
-    return !!item.tumble || !!item.travel || !!item.ladder || !!item.aerial || item.parts.some((part) =>
+    return !!item.tumble || !!item.travel || !!item.ladder || !!item.aerial || !!item.swing || item.parts.some((part) =>
       part.type === "brace" || part.type === "crawl" || part.type === "crawlDown" ||
       part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
@@ -146,9 +148,12 @@ export function placeAction(
     const priorRoot: IHumanAction | undefined = localRoot && precedes(localRoot) ? localRoot : lastMatching(precedes);
     return priorRoot ? exitOf(priorRoot) : id === performer ? call.entry?.() : call.performerEntry?.(id);
   }
-  function completedAerial(item: IHumanAction): IHumanAction["aerial"] {
+  /** The velocity and the spin that a flight or a swing hands on to what follows it. */
+  function motionAtExit(item: IHumanAction): Pick<IAerialClock, "velocity" | "spin"> | undefined {
+    const swung = swingExit(item);
+    if (swung) return { velocity: swung.centre, spin: swung.spin };
     return item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end
-      ? item.aerial : undefined;
+      ? { velocity: item.aerial.velocity } : undefined;
   }
   function lastMatching(matches: (item: IHumanAction) => boolean): IHumanAction | undefined {
     for (let i = previous.length - 1; i >= 0; --i) {
@@ -157,14 +162,14 @@ export function placeAction(
     }
     return undefined;
   }
-  function incomingAerial(): IHumanAction["aerial"] {
+  function incomingMotion(): ReturnType<typeof motionAtExit> {
     if (action.overlay !== undefined) return undefined;
     if (!rows.length) readPredecessor?.();
     const last: Reader.IAction | undefined = rows.at(-1);
     const before: IHumanAction | undefined = last ? placed.get(last.occurrence) :
       lastMatching(({ row }) => row.performer === performer && row.overlay === null &&
         row.action === prior.actions[0]?.action);
-    return before && before.row.interval.end === cursor ? completedAerial(before) : undefined;
+    return before && before.row.interval.end === cursor ? motionAtExit(before) : undefined;
   }
   function travelEntry(): IAutoMovieRigidTransform | undefined {
     if (!localRoot) readPredecessor?.();
@@ -249,7 +254,7 @@ export function placeAction(
       const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
         context, clock, command, human, occurrence,
         { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
-        agree && { call, agree, get previousAerial() { return incomingAerial(); } }, state);
+        agree && { call, agree, get incoming() { return incomingMotion(); } }, state);
       if (!prepared.success) {
         errors.push(...prepared.errors);
         return null;
@@ -302,7 +307,7 @@ export function placeAction(
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           ladder: prepared.value.ladder, score: prepared.value.score, stanceDefaults: prepared.value.stanceDefaults,
-          step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
+          step: prepared.value.step, aerial: prepared.value.aerial, swing: prepared.value.swing, force: prepared.value.force,
         };
         placed.set(occurrence, item);
         if (movesRoot(item)) localRoot = item;
@@ -431,6 +436,14 @@ export function placeAction(
           "Enter the water before starting an independent surface stroke.");
       exit = "immersed";
     }
+    if (human.swing) {
+      if (row.overlay !== null || base !== "hanging")
+        return motionFailure("motion.swing", "base", row.action, "a hanging entry",
+          "Take the bar or the rope with both hands before the swing.");
+      const swing = parts.find((part) => part.type === "swing")!;
+      exit = swing.props.release && internal.instants.some((a) => a.name === swing.props.end &&
+        a.filmSecond <= row.interval.end) ? "airborne" : "hanging";
+    }
     let variations: Reader.IAction["variations"] = row.variations;
     if (primary?.type === "brace") {
       if (row.overlay !== null || base !== "standing")
@@ -545,7 +558,7 @@ export function placeAction(
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults, variations };
     humans.push({ family: human.family, eventSides: human.eventSides, opening: human.opening, mood: human.mood,
       tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
-      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, ladder });
+      row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, swing: human.swing, ladder });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

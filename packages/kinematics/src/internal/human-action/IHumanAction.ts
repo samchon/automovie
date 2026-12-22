@@ -15,6 +15,7 @@ import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
+import type { ISwingClock } from "../human-swing/ISwingClock";
 import type { ITravelPlan } from "../human-travel/ITravelPlan";
 import type { ITumbleClock } from "../floor-descent/ITumbleClock";
 
@@ -41,6 +42,8 @@ export interface IHumanAction {
   /** What a stride over an obstacle measured of it. Its steps are in `travel`. */
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
+  /** The free swing of a hanging body. A flight in the same action opens where the hands let go. */
+  readonly swing?: ISwingClock;
   /** The steps of a route, a flight of stairs or a stride over an obstacle. */
   readonly travel?: ITravelPlan;
   readonly tumble?: ITumbleClock;

@@ -8,6 +8,7 @@ import { barExit } from "../human-bar/barExit";
 import { bearingExit } from "../human-bearing/bearingExit";
 import { crawlExit } from "../floor-descent/crawlExit";
 import { forceExit } from "../human-force/forceExit";
+import { swingExit } from "../human-swing/swingExit";
 import { readTravelRoot } from "../human-travel/readTravelRoot";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "./IPerformanceCall";
@@ -37,6 +38,8 @@ export function actionRootExit(
   };
   if (item.standingEntry && (row.exitBase === "standing" || row.exitBase === "leaning"))
     return standingExit(item, ownerCall);
+  const swung = swingExit(item);
+  if (swung) return swung.root;
   if (item.barEntry && row.exitBase === "hanging") {
     const entry = ownerCall.bar?.();
     if (!entry) return undefined;

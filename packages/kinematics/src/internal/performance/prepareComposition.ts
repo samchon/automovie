@@ -37,6 +37,12 @@ import { mergeOperationClock } from "./mergeOperationClock";
 import { mergeShuffleClock } from "./mergeShuffleClock";
 import { prepareScootClock } from "../human-support/prepareScootClock";
 import { prepareSwimClock } from "../human-swim/prepareSwimClock";
+import type { ISwingClock } from "../human-swing/ISwingClock";
+import { hangingJoints } from "../human-swing/hangingJoints";
+import { prepareSwingClock } from "../human-swing/prepareSwingClock";
+import { prepareSwingPath } from "../human-swing/prepareSwingPath";
+import { swingBottom } from "../human-swing/swingBottom";
+import { swingWindow } from "../human-swing/swingWindow";
 import { planStepOver } from "../human-step-over/planStepOver";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
 import type { IStanceMeasure } from "../human-support/IStanceMeasure";
@@ -74,12 +80,13 @@ export function prepareComposition(
   request: Omit<IPhaseRequest, "sequence">,
   placed: boolean = false,
   entry?: () => IAutoMovieRigidTransform | undefined,
-  shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
+  shared?: { incoming?: Pick<IAerialClock, "velocity" | "spin">; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
   selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
   readonly opening?: IClosedLoop["opening"];
   readonly eventSides?: IHumanAction["eventSides"];
   readonly aerial?: IAerialClock;
+  readonly swing?: ISwingClock;
   readonly force?: IHumanAction["force"];
   readonly intercept?: IHumanAction["intercept"];
   readonly ladder?: ILadderClimbClock;
@@ -339,10 +346,11 @@ export function prepareComposition(
   const push = parts.find((item) => item.type === "flightTakeoff");
   const flight = parts.find((item) => item.type === "flight" || item.type === "flightFall");
   const airborne = push || flight || parts.some((item) => item.type === "flightLand");
+  const swing = parts.find((item) => item.type === "swing");
   if (answer && intercept)
     return motionFailure("motion.phase", "conflict", input.performer, "one response clock",
       "The catch and force response both set the recovery instants.");
-  if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepLocomote" || item.type === "stepOver" ||
+  if (Number(!!airborne || !!swing) + parts.filter((item) => item.type === "travel" || item.type === "stepLocomote" || item.type === "stepOver" ||
       item.type === "stepClimb" || item.type === "climb" || item.type === "stepShuffle" || item.type === "stepLunge" ||
       item.type === "swim" || item.type === "answerForce" || item.type === "stanceSupport").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
@@ -407,6 +415,40 @@ export function prepareComposition(
     if (!planned.success) return planned;
     step = planned.value;
   }
+  let swinging: ISwingClock | undefined;
+  if (swing) {
+    const frame = entry?.(), body = shared?.call.bar?.();
+    const joints = body && selection && hangingJoints(
+      selection.previous.filter(({ row }) => row.performer === input.performer && row.interval.end <= request.start),
+      body.rig, body.joints, station);
+    if (!frame || !body || !joints) return motionFailure("motion.swing", "reference", input.performer, "a measured hanging body",
+      "The hang that the swing continues has no closed posture.");
+    const planned = prepareSwingClock({ part: swing, performer: input.performer, entry: frame, joints, rig: body.rig,
+      station, spin: shared?.incoming?.spin });
+    if (!planned.success) return planned;
+    swinging = planned.value;
+  }
+  /** The measured seconds of a swing, between two of its bottoms where they are named. */
+  function swungSeconds(clock: ISwingClock, { start: from, end: until }: { readonly start?: string; readonly end?: string }): number | undefined {
+    const opens = from === undefined ? 0 : swingBottom(clock, from);
+    const closes = until === undefined ? clock.seconds : swingBottom(clock, until);
+    return opens === undefined || closes === undefined ? undefined : closes - opens;
+  }
+  /** The seconds from entry to an instant, where every phase before it states its own. */
+  function secondsTo(instant: string): number | undefined {
+    if (instant === "start") return 0;
+    let span = 0;
+    for (const phase of sequence!.phases) {
+      const names = sequence!.names?.[phase.name];
+      if (phase.name === instant || (typeof names === "string" ? names === instant : names?.includes(instant))) return span;
+      const length = lengths && Object.hasOwn(lengths, phase.name) ? lengths[phase.name] : phase.length;
+      const seconds = typeof length === "number" ? length
+        : length?.type === "operation" && swing && swinging && owners.get(length) === swing ? swungSeconds(swinging, length) : undefined;
+      if (seconds === undefined) return undefined;
+      span += seconds;
+    }
+    return undefined;
+  }
   if (airborne) {
     const frame = entry?.();
     if (!frame) return motionFailure("motion.aerial", "reference", input.performer, "a resolved takeoff",
@@ -415,19 +457,19 @@ export function prepareComposition(
       context.digest(push.props.launch) !== context.digest(flight.props.launch)))
       return motionFailure("motion.aerial", "conflict", input.performer, "the same launch at takeoff and in flight",
         "The two stages specify different launch conditions.");
-    let pushSeconds: number | undefined;
-    if (push) {
-      let span = 0;
-      for (const phase of sequence.phases) {
-        const names = sequence.names?.[phase.name];
-        if (phase.name === push.props.time || (typeof names === "string" ? names === push.props.time : names?.includes(push.props.time))) {
-          pushSeconds = span;
-          break;
-        }
-        const length = lengths && Object.hasOwn(lengths, phase.name) ? lengths[phase.name] : phase.length;
-        if (typeof length !== "number") break;
-        span += length;
-      }
+    const pushSeconds: number | undefined = push && secondsTo(push.props.time);
+    // The hands let go of a swinging body, which the flight takes over as it moves then.
+    let thrown: ReturnType<ReturnType<typeof prepareSwingPath>> | undefined;
+    if (swing && swinging) {
+      const frees = secondsTo(swing.props.start), ends = secondsTo(swing.props.end);
+      if (push || flight?.type !== "flight" || !swing.props.release || flight.props.start !== swing.props.end ||
+          !flight.props.launch || !("type" in flight.props.launch) || flight.props.launch.type !== "carried")
+        return motionFailure("motion.swing", "conflict", input.performer, "a carried flight from where the hands let go",
+          "The body keeps the velocity of its swing, so its flight opens at the release with a carried launch.");
+      if (frees === undefined || ends === undefined)
+        return motionFailure("motion.swing", "timing", swing.props.end, "a release at a stated time",
+          "The flight needs the state of the swing at its release, before the phases are placed.");
+      thrown = prepareSwingPath(swinging, 0, frees)(ends, true);
     }
     const settle = parts.find((p) => p.type === "immersed" || (p.type === "glide" && p.props.on.type === "body"));
     const startName = settle?.type === "immersed" ? settle.props.start
@@ -445,11 +487,11 @@ export function prepareComposition(
     }
     const aerialStation = (id: string, site?: string) =>
       station(id, site) ?? facts?.targets?.find((item) => item.id === id && item.site === site)?.frame;
-    const planned = prepareAerialClock({ parts, entry: frame, performer: input.performer,
+    const planned = prepareAerialClock({ parts, entry: thrown?.root ?? frame, performer: input.performer,
       station: aerialStation, measure, pushSeconds, settleSeconds,
-      rig: shared?.call.bar?.()?.rig, joints: shared?.call.bar?.()?.joints,
+      rig: shared?.call.bar?.()?.rig, joints: swinging?.joints ?? shared?.call.bar?.()?.joints,
       center: facts?.balances?.find((b) => b.actor === input.performer)?.center,
-      velocity: shared?.previousAerial?.velocity });
+      velocity: thrown?.centre ?? shared?.incoming?.velocity, spin: thrown?.spin ?? shared?.incoming?.spin });
     if (!planned.success) return planned;
     aerial = planned.value;
   }
@@ -481,6 +523,7 @@ export function prepareComposition(
     if (length.type !== "operation") return length;
     const owner = owners.get(length);
     if (!owner) return length;
+    if (owner === swing && swinging) return swungSeconds(swinging, length) ?? length;
     const measured = owner === route || owner === timedLocomote ? travel && { seconds: travel.seconds, anchors: travelAnchors }
       : owner === shift ? scoot
       : owner === swim ? water?.value : owner === stepOver ? step : owner === flight ? aerial : owner === passage ? score
@@ -493,7 +536,7 @@ export function prepareComposition(
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
   const performerProficiency = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
-  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score && !water && !scoot ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !swinging && !operation && !score && !water && !scoot ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
@@ -729,6 +772,23 @@ export function prepareComposition(
     if (!phases.success) return phases;
   }
   let closure = false;
+  if (swing && swinging) {
+    const window = swingWindow(swing, swinging, phases.value.instants);
+    if (!window.success) return window;
+    const { frees, ends } = window.value;
+    const anchors: Record<string, number> = {};
+    for (let pass = 1; ; ++pass) {
+      const second = frees + swingBottom(swinging, `bottom${pass}`)!;
+      if (second >= ends) break;
+      anchors[`bottom${pass}`] = second;
+    }
+    phases = mergeOperationClock(phases.value, {
+      seconds: phases.value.seconds, anchors,
+      events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),
+    }, !operation && !shuffle && !!binding?.omitPhaseEvents);
+    if (!phases.success) return phases;
+    closure = true;
+  }
   for (const part of resolved) {
     const strokes = strokeAnchors(part, phases.value.instants);
     if (!strokes.success) return strokes;
@@ -832,7 +892,7 @@ export function prepareComposition(
   const closed = binding?.loop ? closeLoop(resolved, phases.value.instants, binding.loop) : undefined;
   if (closed && !closed.success) return closed;
   return { success: true, value: { parts: bindToolAxis(closed?.value.parts ?? resolved), opening: closed?.value.opening, eventSides: eventSides.length ? eventSides : undefined,
-    score, step, aerial, ladder, force, intercept, stanceDefaults: stance?.defaults, mood,
+    score, step, aerial, swing: swinging, ladder, force, intercept, stanceDefaults: stance?.defaults, mood,
     travel: travel ?? crossing, travelOffset: crossing ? 0 : travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };

@@ -110,7 +110,7 @@ test("the attitudes between the records lie on the curve drawn through them", ()
   assert(records !== null && finer !== null);
   for (const { time, q } of records) {
     const same = finer.find((record) => Math.abs(record.time - time) < 1e-9);
-    if (same) assert.isBelow(Q.angle(q, same.q), degrees * Q.DEG2RAD);
+    if (same) assert.isBelow(Q.angle(q, same.q), degrees * Q.DEG2RAD, `${time} s, ${records.length} and ${finer.length} records`);
   }
 });
 

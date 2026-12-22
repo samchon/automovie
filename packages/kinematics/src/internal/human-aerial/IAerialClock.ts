@@ -30,6 +30,11 @@ export interface IAerialClock {
   readonly slide?: { readonly groundY: number };
   /** How the landed or immersed body comes to rest. */
   readonly rest?: IAerialRest;
+  /**
+   * World angular velocity at release that the support left the body with. The
+   * course is then that of an upright body with the same mass centre.
+   */
+  readonly spin?: Vector;
   /** The turns made on the way, with the pitch of an arrival shape in them. */
   readonly turns?: {
     readonly somersaults: number;

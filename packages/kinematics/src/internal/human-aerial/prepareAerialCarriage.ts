@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
@@ -18,6 +19,7 @@ import type { IAerialClock } from "./IAerialClock";
 import { aerialMassHistory } from "./aerialMassHistory";
 import type { aerialPosture } from "./aerialPosture";
 import { prepareAerialTurn } from "./prepareAerialTurn";
+import { readAerialTurn } from "./readAerialTurn";
 
 interface IProps {
   readonly clock: IAerialClock;
@@ -49,8 +51,9 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  * and the root hangs from it, so limbs that move leave the parabola alone. The
  * body has one angular momentum. Without a turn that is the one with which it
  * comes back to the attitude it left in: limbs that swing turn the trunk
- * against them and give the turn back. A body that keeps one shape and does not
- * turn is rigid, so its root flies the course itself.
+ * against them and give the turn back. A body that its support left turning
+ * keeps the momentum of that turn. A body that keeps one shape and does not turn
+ * is rigid, so its root flies the course itself.
  */
 export function prepareAerialCarriage({
   clock, course, rig, action, entered, posture, authored, release, touch,
@@ -61,10 +64,10 @@ export function prepareAerialCarriage({
   /** The mass centre from the root, in the root's axes; the root itself for a rigid body. */
   centre(time: number): Vector;
 }, Finding, null> {
-  const { entry: { rotation: entry }, seconds, turns } = clock;
+  const { entry: { rotation: entry }, seconds, turns, spin } = clock;
   const elapsed = (time: number): number => time <= release ? 0 : time >= touch ? seconds : time - release;
   const turning: boolean = !!turns && (turns.somersaults !== 0 || turns.twists !== 0);
-  if (!posture && !turning)
+  if (!posture && !turning && !spin)
     return { success: true, value: { times: [], centre: () => ZERO, at(time) {
       const { position, velocity } = course(elapsed(time));
       return { root: { position, rotation: entry }, velocity, angularVelocity: ZERO };
@@ -95,6 +98,27 @@ export function prepareAerialCarriage({
           V.add(V.cross(spin, arm), Q.rotateVector(rotation, body.velocity))),
         angularVelocity: spin,
       };
+    } } };
+  }
+
+  if (spin) {
+    // The course is that of an upright body, whose root hangs from the same mass centre.
+    const upright: Vector = Q.rotateVector(clock.exit.rotation, centre(release));
+    const records = Momentum.prepareFreeFlightSpin({ knots: posture?.times ?? [release, touch], shape: history,
+      spin: Q.rotateVector(Q.inverse(entry), spin) });
+    if (!records)
+      return motionFailure("motion.aerial", "infeasible", action, "a turn that carries the momentum of the release",
+        "The attitude in the air could not be integrated from the turning speed at release.", ["props", "launch"]);
+    const from: Vector = Q.rotateVector(entry, records[0]!.centre);
+    const last = records[records.length - 1]!;
+    // The centre flies the course itself, so nothing is spread over the flight.
+    const free = readAerialTurn(records, entry, V.subtract(from, Q.rotateVector(Q.multiply(entry, last.q), last.centre)));
+    const shift: Vector = V.subtract(upright, from);
+    return { success: true, value: { times: free.times, centre, at(time) {
+      const { position, velocity } = course(elapsed(time));
+      const { rotation, offset, velocity: moving, angularVelocity } = free.at(time);
+      return { root: { position: V.add(position, V.add(shift, offset)), rotation },
+        velocity: V.add(velocity, moving), angularVelocity };
     } } };
   }
 

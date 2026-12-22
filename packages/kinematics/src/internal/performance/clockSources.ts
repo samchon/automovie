@@ -335,6 +335,14 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       travelers.add(actor);
       if (!names.has(actor)) names.set(actor, new Set());
     }
+    if (part.type === "swing") {
+      // The entered hang is closed on its own bar before its swing is timed.
+      drops.add(actor);
+      responses.add(actor);
+      needSocket(actor, "gripLeft");
+      needSocket(actor, "gripRight");
+      station(part.props.pivot, actor);
+    }
     if (part.type === "flightFall") {
       drops.add(actor);
       if (part.props.drag || part.props.canopy) need("mass");

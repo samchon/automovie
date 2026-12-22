@@ -75,7 +75,7 @@ export function prepareClockFacts(
       if (!geometry) return motionFailure("motion.tumble", "reference", actor,
         "solids bound to the rolling skeleton", "The floor envelope has an unknown carrier.");
       bars.push({ actor, skeleton, sites, geometry, ...(body && { segments: body }) });
-    } else bars.push({ actor, skeleton, sites });
+    } else bars.push({ actor, skeleton, sites, ...(body && { segments: body }) });
   }
   const stations: IClockFacts["stations"][number][] = [];
   for (const { actor, id, scope, dimensions } of sources.people) for (const name of dimensions) {

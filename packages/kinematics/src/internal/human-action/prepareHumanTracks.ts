@@ -28,6 +28,7 @@ import { prepareLongRoll } from "../floor-descent/prepareLongRoll";
 import { prepareTumbleTrack } from "../floor-descent/prepareTumbleTrack";
 import { prepareImmersedTrack } from "../human-swim/prepareImmersedTrack";
 import { prepareSwimTrack } from "../human-swim/prepareSwimTrack";
+import { prepareSwingTrack } from "../human-swing/prepareSwingTrack";
 import { prepareFollow } from "../human-follow/prepareFollow";
 import { prepareAnswerForce } from "../human-force/prepareAnswerForce";
 import { prepareHanging } from "../human-hanging/prepareHanging";
@@ -125,7 +126,8 @@ export function prepareHumanTracks(
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end, row.interval.start));
     const firstContact = contacts.length;
     let touchdowns: Reader.IContact[] | undefined;
-    let flying = false;
+    // A swing carries the flight that opens where its hands let go.
+    let flying = !!action.swing;
     const leans = rig && parts.length > 1 && parts.some((part) => part.type === "trunkLean")
       ? prepareLeanSequence(parts, times, placement, entered, rig) : undefined;
     if (leans && !leans.success) return leans;
@@ -251,7 +253,7 @@ export function prepareHumanTracks(
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
         part.type === "answerForce" || reaction;
       const travels = (part.type === "travel" || part.type === "stepClimb" || part.type === "stepOver") && !!travel;
-      if ((travels || part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || part.type === "immersed" || foot || ground ||
+      if ((travels || part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || part.type === "immersed" || part.type === "swing" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || air) &&
           rig?.skeleton && rig.resolve) {
         const hanging = isHanging(part);
@@ -269,6 +271,8 @@ export function prepareHumanTracks(
           ? prepareHanging(action, part, rig, placement, entered, contacts, fixed)
           : part.type === "support" && isBar(action, part)
             ? prepareBar(action, part, rig, placement, entered, contacts, fixed)
+          : part.type === "swing" && action.swing
+            ? prepareSwingTrack(action.swing, part, rig, action, placement, entered, contacts, fixed)
           : drop ? prepareHangingRelease(action, rig, placement, entered, contacts, fixed)
           : (part.type === "lieDown" && row.entryBase === "lying") ||
             (part.type === "tumble" && part.props.axis === "long")

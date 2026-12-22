@@ -27,13 +27,15 @@ import { aerialMassHistory } from "./aerialMassHistory";
 import { aerialReach } from "./aerialReach";
 import { arrivalPose } from "./arrivalPose";
 import { courseLaunch } from "./courseLaunch";
+import { levelHeading } from "./levelHeading";
 import { prepareAerialCourse } from "./prepareAerialCourse";
 import { prepareAerialRest } from "./prepareAerialRest";
 
 export function prepareAerialClock(
   input: IAerialInput,
 ): IAutoMovieResult<IAerialClock, Registry.IRelative<string>, null> {
-  const { parts, entry, performer, station } = input;
+  const { parts, performer, station } = input;
+  let { entry } = input;
   const push = parts.find((p) => p.type === "flightTakeoff");
   const flight = parts.find((p) => p.type === "flight" || p.type === "flightFall");
   const land = parts.find((p) => p.type === "flightLand");
@@ -95,6 +97,18 @@ export function prepareAerialClock(
       return fail("arrival", "A pitched arrival cannot end a turn about the sagittal axis.", "conflict");
     // The feet take a part of a turn too: the landing rights the body over them.
     turns = { somersaults: somersaults + (arrival?.pitch ?? 0) / 360, twists, axis };
+  }
+  const taken = air?.launch && "type" in air.launch && air.launch.type === "carried" ? input.spin : undefined;
+  if (taken) {
+    if (lead) return fail("landing", "A body that its support left turning meets the surface when its turn does, which needs time and attitude solved together.");
+    if (turns) return fail("turns", "The turning speed the body leaves its support with already decides its turn.", "conflict");
+    if (!land) return fail("land", "A body that its support left turning needs the landing that rights it.");
+    const centre: Vector | undefined = input.rig && aerialMassHistory(input.rig, input.joints ?? [], null, 0)?.(0).centre;
+    if (!centre) return fail("launch", "A turning release needs the measured segments of the body.", "reference");
+    // The landing rights the body about its mass centre, so an upright body with the same centre times it.
+    const rotation: Rotation = levelHeading(entry.rotation);
+    entry = { rotation, position: V.add(entry.position,
+      V.subtract(Q.rotateVector(entry.rotation, centre), Q.rotateVector(rotation, centre))) };
   }
   const gravity: number = air?.gravity ?? Gravity.STANDARD;
   if (!(gravity >= 0 && gravity <= Number.MAX_VALUE))
@@ -297,7 +311,7 @@ export function prepareAerialClock(
     ? Math.hypot(V.length(velocity), Math.sqrt(2 * gravity * height))
     : Math.max(V.length(velocity), V.length(final.velocity));
   return { success: true, value: {
-    entry, exit, seconds, anchors, origin, launch: velocity, gravity, pushSeconds, driveSeconds,
+    entry: input.entry, spin: taken, exit, seconds, anchors, origin, launch: velocity, gravity, pushSeconds, driveSeconds,
     air: resistance, fastest, rest, turns, land: level ? undefined : plane, ...(bodyGlide && rest && { slide: { groundY: planeY } }),
     impact: final.velocity, velocity: land || rest ? zero : final.velocity,
   } };

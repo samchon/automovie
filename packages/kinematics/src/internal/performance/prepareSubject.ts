@@ -142,7 +142,7 @@ export function prepareSubject(
       names.add(target.region);
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
-  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial || action.parts.some((part) =>
+  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial || !!action.swing || action.parts.some((part) =>
     readsMass(part) || part.type === "bearPerson" || (part.type === "support" && !!part.props.keys?.length &&
       !!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand"))));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
@@ -156,7 +156,7 @@ export function prepareSubject(
     if (receiver?.type === "palms" || receiver?.type === "surface") names.add("palmLeft").add("palmRight");
     if (receiver?.type === "grip" && receiver.side) names.add(receiver.side === "left" ? "gripLeft" : "gripRight");
     const hanging = action.parts.some(isHanging);
-    if (hanging || (action.aerial && action.row.entryBase === "hanging"))
+    if (hanging || action.swing || (action.aerial && action.row.entryBase === "hanging"))
       names.add("gripLeft").add("gripRight");
     const supports = { ...action, parts: action.parts.filter((p) =>
       p.type !== "support" || (!isHanging(p) && !isBar(action, p))) };

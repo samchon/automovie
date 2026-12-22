@@ -63,7 +63,7 @@ export function enteredSupports(
   }
   if (row.overlay !== null || !(interval.start < interval.end)) return { success: true, value: [] };
   if (parts.some((p) => (p.type === "bearPerson" && p.props.role === "borne") ||
-      p.type === "support" || p.type === "ride" || p.type === "footwork" ||
+      p.type === "support" || p.type === "swing" || p.type === "ride" || p.type === "footwork" ||
       p.type === "footSlide" || p.type === "footPlant" ||
       p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" || p.type === "stepLunge" ||
       p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))

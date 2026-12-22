@@ -12,21 +12,17 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { FREE_FLIGHT_FINEST } from "./FREE_FLIGHT_FINEST";
 import type { IFreeFlightInertiaSample } from "./IFreeFlightInertiaSample";
 import type { IFreeFlightRotationRecord } from "./IFreeFlightRotationRecord";
+import type { IFreeFlightRow } from "./IFreeFlightRow";
 import type { IFreeFlightTurnProps } from "./IFreeFlightTurnProps";
+import { agreeFreeFlightRecords } from "./agreeFreeFlightRecords";
 import { integrateFreeFlightRotation } from "./integrateFreeFlightRotation";
-
-interface IRow {
-  readonly time: number;
-  readonly shape: IFreeFlightInertiaSample;
-}
+import { tabulateFreeFlight } from "./tabulateFreeFlight";
 
 const ZERO: Vector = { x: 0, y: 0, z: 0 };
 const TURN: number = 2 * Math.PI;
-
-/** Below this share of a span the rounding of a fourth-order step exceeds its truncation. */
-const FINEST: number = Math.sqrt(Math.sqrt(Number.EPSILON));
 
 /**
  * Turn a body in free flight by the one angular momentum that takes it through
@@ -80,25 +76,8 @@ export function prepareFreeFlightTurn({
         )
       : Rotations.rotationVectorLog(turn.rotation);
 
-  /** Lay `2 count` samples on every knot span, half of them known already. */
-  function tabulate(count: number, coarse?: readonly IRow[]): IRow[] {
-    const steps: number = 2 * count;
-    const table: IRow[] = [];
-    for (let i: number = 1; i < knots.length; ++i) {
-      const from: number = knots[i - 1]!;
-      const to: number = knots[i]!;
-      for (let j: number = i === 1 ? 0 : 1; j <= steps; ++j) {
-        const known: IRow | undefined =
-          j % 2 === 0 ? coarse?.[(i - 1) * count + j / 2] : undefined;
-        const time: number = j === steps ? to : from + (to - from) * (j / steps);
-        table.push(known ?? { time, shape: shape(time) });
-      }
-    }
-    return table;
-  }
-
   /** The momentum of a body that hardly turns, by Simpson's rule over `I^-1` and `I^-1 h`. */
-  function linearized(table: readonly IRow[]): Triple | null {
+  function linearized(table: readonly IFreeFlightRow[]): Triple | null {
     const sums: Vector[] = [ZERO, ZERO, ZERO, ZERO];
     for (let i: number = 0; i + 2 < table.length; i += 2) {
       const sixth: number = (table[i + 2]!.time - table[i]!.time) / 6;
@@ -120,7 +99,7 @@ export function prepareFreeFlightTurn({
     );
   }
 
-  function fly(table: readonly IRow[], momentum: readonly number[]) {
+  function fly(table: readonly IFreeFlightRow[], momentum: readonly number[]) {
     const result = integrateFreeFlightRotation(
       table,
       axes,
@@ -162,7 +141,7 @@ export function prepareFreeFlightTurn({
 
   const tolerance: number = Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD;
   const descend = K.prepareDescendDigitTasks(3, (momentum) => [...momentum]);
-  function solve(table: readonly IRow[], start: readonly number[]) {
+  function solve(table: readonly IFreeFlightRow[], start: readonly number[]) {
     let last = fly(table, start);
     let at: readonly number[] = start;
     function read(momentum: readonly number[]): ReturnType<typeof fly> {
@@ -183,7 +162,7 @@ export function prepareFreeFlightTurn({
       minDiagonal: 1e-12,
       maxIterations: 50,
       skipFinalJacobian: true,
-      admitted: (_, { primary }) => Math.hypot(...primary) <= tolerance * FINEST,
+      admitted: (_, { primary }) => Math.hypot(...primary) <= tolerance * FREE_FLIGHT_FINEST,
     });
     const { records, residual } = read(values);
     return { momentum: [...values], records, miss: Math.hypot(...residual) };
@@ -191,47 +170,32 @@ export function prepareFreeFlightTurn({
 
   // The angles unwrap uniquely while one step turns less than half round.
   let count: number = Math.max(1, Math.ceil(V.length(goal) / (Math.PI / 2)));
-  let table: IRow[] = tabulate(count);
+  let table: IFreeFlightRow[] = tabulateFreeFlight(knots, shape, count);
   const start: Triple | null = linearized(table);
   if (start === null) return null;
+  // Several momenta can give one turn. Until the first flight is resolved, the
+  // step decides which of them the descent finds.
+  for (let last = fly(table, start).records; ; ) {
+    if (1 / count < FREE_FLIGHT_FINEST) return null;
+    count *= 2;
+    table = tabulateFreeFlight(knots, shape, count, table);
+    const next = fly(table, start).records;
+    if (agreeFreeFlightRecords(last, next, tolerance)) break;
+    last = next;
+  }
   let coarse: ReturnType<typeof solve> = solve(table, start);
   for (;;) {
-    if (1 / count < FINEST) return null;
+    if (1 / count < FREE_FLIGHT_FINEST) return null;
     count *= 2;
-    table = tabulate(count, table);
+    table = tabulateFreeFlight(knots, shape, count, table);
     const fine: ReturnType<typeof solve> = solve(table, coarse.momentum);
-    if (agrees(coarse.records, fine.records, tolerance)) {
+    if (agreeFreeFlightRecords(coarse.records, fine.records, tolerance)) {
       if (fine.miss <= tolerance) return settle(fine.records, arrival);
       // The same turn is missed by the same amount at both steps.
       if (Math.abs(fine.miss - coarse.miss) <= tolerance) return null;
     }
     coarse = fine;
   }
-}
-
-/** Whether the curve drawn through the coarse records passes the finer ones. */
-function agrees(
-  coarse: readonly IFreeFlightRotationRecord[],
-  fine: readonly IFreeFlightRotationRecord[],
-  tolerance: number,
-): boolean {
-  for (let i: number = 0; i < fine.length; ++i) {
-    const from: IFreeFlightRotationRecord = coarse[Math.floor(i / 2)]!;
-    const drawn: Rotation =
-      i % 2 === 0 ? from.q : middle(from, coarse[(i + 1) / 2]!);
-    if (Q.angle(drawn, fine[i]!.q) > tolerance) return false;
-  }
-  return true;
-}
-
-/** The middle of the cubic Hermite curve between two attitudes and their spins. */
-function middle(a: IFreeFlightRotationRecord, b: IFreeFlightRotationRecord): Rotation {
-  const from: Rotation = Q.multiply({ ...a.spin, w: 0 }, a.q);
-  const to: Rotation = Q.multiply({ ...b.spin, w: 0 }, b.q);
-  const eighth: number = (b.time - a.time) / 16;
-  const value = (key: keyof Rotation): number =>
-    (a.q[key] + b.q[key]) / 2 + eighth * (from[key] - to[key]);
-  return Q.normalize({ x: value("x"), y: value("y"), z: value("z"), w: value("w") });
 }
 
 /** Spread what an accepted descent leaves over the flight. */
