@@ -1,13 +1,10 @@
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
-import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
 import { declareEquineSaddleTree } from "./declareEquineSaddleTree";
 import { declareEquineStirrup } from "./declareEquineStirrup";
-import { placeEquineBack } from "./placeEquineBack";
-import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The riding saddle with its two stirrups and the reins.
@@ -22,24 +19,12 @@ export function declareEquineSaddle(
   const tread: number = deck - d.stirrupDrop;
   return [
     declareEquineSaddleTree(d, bar),
-    ...EQUINE_HARNESS_SIDES.map(([side, sign]) =>
+    ...EQUINE_HARNESS_SIDES.map(([side]) =>
       declareEquineStirrup({
         side,
-        bar: (ahead) =>
-          placeEquineBack(d.saddleBehind, {
-            x: sign * EQUINE_SADDLE_TREE_WIDTHS.twist / 2,
-            y: cheek,
-            z: ahead,
-          }),
-        tread: (ahead) =>
-          placeEquineBeside(
-            placeEquineBack(d.saddleBehind, {
-              y: tread,
-              z: ahead,
-            }),
-            sign,
-            0.03,
-          ),
+        saddleBehind: d.saddleBehind,
+        barHeight: cheek,
+        treadHeight: tread,
         ahead: bar,
         width: d.stirrupWidth,
         drop: d.stirrupDrop,

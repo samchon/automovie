@@ -172,7 +172,12 @@ export function createMoldedCrateArchetype(
       ),
       ...(params.handHolds === true
         ? declareLiftSites<AutoMovieArchetypeMoldedCrate.Dimension>({
-            part: (side) => (side === "max" ? "rim-z-1" : "rim-z--1"),
+            parts: {
+              frontLeftLift: "rim-z-1",
+              frontRightLift: "rim-z--1",
+              rearLeftLift: "rim-z-1",
+              rearRightLift: "rim-z--1",
+            },
             along: "z",
             x: { operator: "*", left: 0.5, right: wall },
             z: GRIP,

@@ -53,21 +53,20 @@ export function declareArmMounts(): IWheelchairFittings {
       { side: "right", sign: -1 },
     ] as const
   ).flatMap(({ side, sign }) =>
-    STATIONS.map(({ name, share }) => ({
-      id: `${side}-${name}`,
-      at: (y: Value) => ({
-        part: null,
-        offset: {
-          x: scaled(
-            sign,
-            sum(scaled(0.5, quantity<Dimension>("seatWidth")), OUTSIDE),
-          ),
-          y,
-          z: scaled(share, quantity<Dimension>("seatDepth")),
-        },
-      }),
-    })),
+    STATIONS.map(({ name, share }) => ({ id: `${side}-${name}`, sign, share })),
   );
+  // A place on a mount's upright, so high above the ground.
+  const at = ({ sign, share }: (typeof mounts)[number], y: Value) => ({
+    part: null,
+    offset: {
+      x: scaled(
+        sign,
+        sum(scaled(0.5, quantity<Dimension>("seatWidth")), OUTSIDE),
+      ),
+      y,
+      z: scaled(share, quantity<Dimension>("seatDepth")),
+    },
+  });
   return {
     parts: [
       ...mounts.map(({ id }) => ({
@@ -85,27 +84,27 @@ export function declareArmMounts(): IWheelchairFittings {
         },
       })),
       ...declareBars<Dimension>(
-        mounts.flatMap(({ id, at }) => [
+        mounts.flatMap((mount) => [
           {
-            id: `arm-post-${id}`,
+            id: `arm-post-${mount.id}`,
             color: "#c9ced3",
             radius: POST,
-            from: at(sum(seatHeight, MOUTH - ENGAGED)),
-            to: at(arm),
+            from: at(mount, sum(seatHeight, MOUTH - ENGAGED)),
+            to: at(mount, arm),
           },
           {
-            id: `arm-collar-${id}`,
+            id: `arm-collar-${mount.id}`,
             color: "#55595f",
             radius: SOCKET,
-            from: at(mouth),
-            to: at(sum(mouth, 0.008)),
+            from: at(mount, mouth),
+            to: at(mount, sum(mouth, 0.008)),
           },
         ]),
       ),
     ],
-    connections: mounts.map(({ id, at }) => ({
-      parent: at(sum(seatHeight, -FOOT)),
-      child: { part: `arm-socket-${id}`, align: { y: "min" as const } },
+    connections: mounts.map((mount) => ({
+      parent: at(mount, sum(seatHeight, -FOOT)),
+      child: { part: `arm-socket-${mount.id}`, align: { y: "min" as const } },
     })),
     joints: (
       [

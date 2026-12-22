@@ -68,57 +68,52 @@ export function declareBoatOars(): BoatOars {
       axes: "model",
       offset: { x: sign > 0 ? 0 : across, y: BOAT_RECIPE_LOCK },
     };
-    return {
-      side,
-      sign,
-      lock,
-      // A place along the oar, metres outboard of the lock. The oar is lowered
-      // until the blade's upper root corner meets the water.
-      along: (distance: Expr): Anchor => ({
-        ...lock,
-        until: {
-          about: { x: 0, y: 0, z: -sign },
-          point: {
-            x: scaled(sign, root),
-            y: rootHeight,
-            z: 0,
-          },
-          plane: { part: null },
-        },
-        reach: { x: scaled(sign, distance) },
-      }),
-    };
+    return { side, sign, lock };
+  });
+  // A place along the oar, metres outboard of the lock. The oar is lowered
+  // until the blade's upper root corner meets the water.
+  const along = (
+    { lock, sign }: (typeof sides)[number],
+    distance: Expr,
+  ): Anchor => ({
+    ...lock,
+    until: {
+      about: { x: 0, y: 0, z: -sign },
+      point: {
+        x: scaled(sign, root),
+        y: rootHeight,
+        z: 0,
+      },
+      plane: { part: null },
+    },
+    reach: { x: scaled(sign, distance) },
   });
   return {
     parts: sides.flatMap(
-      ({
-        side,
-        sign,
-        along,
-      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
+      (oar): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
         {
-          id: `oar-${side}`,
+          id: `oar-${oar.side}`,
           shape: {
             type: "strut",
             radius: BOAT_OARS_LOOM / 2,
-            from: along(gripEnd),
+            from: along(oar, gripEnd),
             // To the blade's inner face.
-            to: { part: `blade-${side}`, align: { x: sign > 0 ? "min" : "max" } },
+            to: { part: `blade-${oar.side}`, align: { x: oar.sign > 0 ? "min" : "max" } },
           },
           ...wood,
         },
         {
-          id: `grip-${side}`,
+          id: `grip-${oar.side}`,
           shape: {
             type: "strut",
             radius: BOAT_OARS_HANDLE / 2,
-            from: along(gripStart),
-            to: along(gripEnd),
+            from: along(oar, gripStart),
+            to: along(oar, gripEnd),
           },
           ...wood,
         },
         {
-          id: `blade-${side}`,
+          id: `blade-${oar.side}`,
           shape: {
             type: "box",
             width: { dimension: "bladeLength" },
@@ -130,18 +125,14 @@ export function declareBoatOars(): BoatOars {
       ],
     ),
     connections: sides.map(
-      ({
-        side,
-        sign,
-        along,
-      }): IAutoMovieModelDeclaration.INode<
+      (oar): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelConnection,
         Dimension
       > => ({
-        parent: along(outboard),
+        parent: along(oar, outboard),
         child: {
-          part: `blade-${side}`,
-          align: { x: sign > 0 ? "max" : "min" },
+          part: `blade-${oar.side}`,
+          align: { x: oar.sign > 0 ? "max" : "min" },
         },
       }),
     ),

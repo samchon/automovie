@@ -56,16 +56,15 @@ export function declareSculler(
       part: null,
       offset: { x: sign * 0.795, y: top + work, z: at - 0.035 },
     };
-    return {
-      name,
-      sign,
-      lock,
-      // A place along the loom, metres outboard of the lock.
-      along: (distance: number): IAutoMovieModelAnchor => ({
-        ...lock,
-        reach: { x: sign * distance },
-      }),
-    };
+    return { name, sign, lock };
+  });
+  // A place along the loom, metres outboard of the lock.
+  const along = (
+    { lock, sign }: (typeof sculls)[number],
+    distance: number,
+  ): IAutoMovieModelAnchor => ({
+    ...lock,
+    reach: { x: sign * distance },
   });
   const boxes = declareBoxes([
     ...[-1, 1].map(
@@ -83,22 +82,22 @@ export function declareSculler(
       by: { y: "max" },
       ...carbon,
     },
-    ...sculls.flatMap(({ name, sign, along }): IBoxRow[] => [
+    ...sculls.flatMap((scull): IBoxRow[] => [
       {
-        id: `${name}-footplate`,
+        id: `${scull.name}-footplate`,
         size: [DOUBLE_SCULL_PLATE.width, 0.024, DOUBLE_SCULL_PLATE.depth],
         on: {
           part: null,
-          offset: { x: sign * 0.067, y: -0.015, z: at - 0.47 },
+          offset: { x: scull.sign * 0.067, y: -0.015, z: at - 0.47 },
           turn: { x: DOUBLE_SCULL_PLATE.tilt },
         },
         ...carbon,
       },
       {
-        id: `${name}-blade`,
+        id: `${scull.name}-blade`,
         size: [DOUBLE_SCULL_BLADE_LENGTH, blade.width, blade.thickness],
-        on: along(outboard),
-        by: { x: sign > 0 ? "max" : "min" },
+        on: along(scull, outboard),
+        by: { x: scull.sign > 0 ? "max" : "min" },
         color: DOUBLE_SCULL_DECK,
       },
     ]),
@@ -107,38 +106,38 @@ export function declareSculler(
     parts: [
       ...boxes.parts,
       ...sculls.flatMap(
-        ({ name, sign, lock, along }): IAutoMovieModelElement[] => [
+        (scull): IAutoMovieModelElement[] => [
           {
-            id: `${name}-rigger`,
+            id: `${scull.name}-rigger`,
             shape: {
               type: "strut",
               radius: 0.016,
               from: {
                 part: null,
-                offset: { x: sign * 0.17, y: DOUBLE_SCULL_RIM, z: at + 0.205 },
+                offset: { x: scull.sign * 0.17, y: DOUBLE_SCULL_RIM, z: at + 0.205 },
               },
-              to: lock,
+              to: scull.lock,
             },
             ...carbon,
           },
           {
-            id: `${name}-grip`,
+            id: `${scull.name}-grip`,
             shape: {
               type: "strut",
               radius: grip.radius,
-              from: along(-inboard),
-              to: along(grip.length - inboard),
+              from: along(scull, -inboard),
+              to: along(scull, grip.length - inboard),
             },
             ...carbon,
           },
           {
-            id: `${name}-shaft`,
+            id: `${scull.name}-shaft`,
             shape: {
               type: "strut",
               radius: 0.019,
-              from: along(grip.length - inboard),
+              from: along(scull, grip.length - inboard),
               // To the blade's inner face.
-            to: { part: `${name}-blade`, align: { x: sign > 0 ? "min" : "max" } },
+              to: { part: `${scull.name}-blade`, align: { x: scull.sign > 0 ? "min" : "max" } },
             },
             ...carbon,
           },

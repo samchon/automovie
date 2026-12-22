@@ -83,23 +83,16 @@ export function declareBoat(
   }
 
   // The seats' common top; the oarlocks set a rower's.
-  const height: Expr = {
-    canoe: (): Expr => ({
-      operator: "+",
-      left: keel,
-      right: { dimension: "seatHeight" },
-    }),
-    launch: (): Expr => ({
-      operator: "-",
-      left: gunwale,
-      right: BOAT_RECIPE_LAUNCH.below,
-    }),
-    rowboat: (): Expr => ({
+  const heights: Readonly<Record<AutoMovieArchetypeBoat.Kind, Expr>> = {
+    canoe: { operator: "+", left: keel, right: { dimension: "seatHeight" } },
+    launch: { operator: "-", left: gunwale, right: BOAT_RECIPE_LAUNCH.below },
+    rowboat: {
       operator: "-",
       left: { operator: "+", left: gunwale, right: BOAT_RECIPE_LOCK },
       right: scaled(BOAT_OARS_HEIGHT, beam),
-    }),
-  }[kind]();
+    },
+  };
+  const height: Expr = heights[kind];
   const breadth: Expr = kind === "canoe" ? 0 : scaled(BOAT_RECIPE_TRANSOM, beam);
   const port: Expr = scaled(0.5, beam);
   const bow: Expr = scaled(0.5, length);

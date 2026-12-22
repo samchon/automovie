@@ -1,5 +1,4 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import { BALL_BUILD_KINDS } from "../../../internal/ball-equipment/BALL_BUILD_KINDS";
 import { createSphericalBallArchetype } from "../../../internal/ball-equipment/createSphericalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
@@ -23,15 +22,30 @@ export namespace AutoMovieArchetypeSphericalBall {
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
-  export const KINDS: readonly Kind[] = BALL_BUILD_KINDS.filter(
-    (kind): kind is Kind =>
-      kind !== "rugby" && kind !== "americanFootball" && kind !== "puck",
-  );
+  export const KINDS: readonly Kind[] = [
+    "football",
+    "futsal",
+    "basketball",
+    "volleyball",
+    "handball",
+    "tennis",
+    "tableTennis",
+    "padel",
+    "squash",
+    "baseball",
+    "softball",
+    "golf",
+    "cricket",
+    "bowling",
+    "pool",
+    "fieldHockey",
+    "lacrosse",
+  ];
 
   /**
    * The sport profile, which sets the size, mass and finish: every ball kind of
    * `AutoMovieArchetypeBall.Kind` but the oval `rugby` and `americanFootball`
-   * and the `puck`. Omission selects `football`.
+   * and the `puck`.
    */
   export type Kind = Exclude<
     AutoMovieArchetypeBall.Kind,

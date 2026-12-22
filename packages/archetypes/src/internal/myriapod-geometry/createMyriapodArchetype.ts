@@ -46,7 +46,7 @@ export function createMyriapodArchetype(
           [1.35, 0, -(back + 0.8)],
         ] as const;
       }),
-      (index) => `segment${index + 2}`,
+      Array.from({ length: SEGMENTS - 1 }, (_, index) => `segment${index + 2}`),
     ),
     step,
     share(0.07),

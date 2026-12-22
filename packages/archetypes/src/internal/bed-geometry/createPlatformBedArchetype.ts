@@ -107,7 +107,12 @@ export function createPlatformBedArchetype(
       ...declareBedSites("mattress", width, length),
       ...(raised
         ? declareLiftSites<Dimension>({
-            part: (side) => `side-board-${side === "max" ? "left" : "right"}`,
+            parts: {
+              frontLeftLift: "side-board-left",
+              frontRightLift: "side-board-right",
+              rearLeftLift: "side-board-left",
+              rearRightLift: "side-board-right",
+            },
             along: "z",
             x: FURNITURE_BOARD / 2,
             z: GRIP,

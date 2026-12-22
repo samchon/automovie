@@ -5,6 +5,7 @@ import type {
 
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import { EQUINE_STIRRUP_FILLIS } from "./EQUINE_STIRRUP_FILLIS";
 import { EQUINE_STIRRUP_LEATHER_RADIUS } from "./EQUINE_STIRRUP_LEATHER_RADIUS";
 import { EQUINE_STIRRUP_STEEL_RADIUS } from "./EQUINE_STIRRUP_STEEL_RADIUS";
@@ -12,6 +13,8 @@ import { EQUINE_STIRRUP_TREAD } from "./EQUINE_STIRRUP_TREAD";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 import type { IDeclareEquineStirrupProps } from "./IDeclareEquineStirrupProps";
 import type { IEquineTackForm } from "./IEquineTackForm";
+import { placeEquineBack } from "./placeEquineBack";
+import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The tread, arch, eye and leather of one conventional stirrup.
@@ -31,8 +34,9 @@ import type { IEquineTackForm } from "./IEquineTackForm";
  */
 export function declareEquineStirrup({
   side,
-  bar,
-  tread,
+  saddleBehind,
+  barHeight,
+  treadHeight,
   ahead,
   width,
   drop,
@@ -51,6 +55,16 @@ export function declareEquineStirrup({
   const arch: number = lower - steel;
   const eyeCentre: number = eye - steel / 2;
   const half: number = width / 2 + steel;
+  /** The bar, over the edge of the saddle's twist. */
+  const bar = (z: number): IAutoMovieModelAnchor =>
+    placeEquineBack(saddleBehind, {
+      x: (sign * EQUINE_SADDLE_TREE_WIDTHS.twist) / 2,
+      y: barHeight,
+      z,
+    });
+  /** The middle of the tread's top, clear of the barrel. */
+  const tread = (z: number): IAutoMovieModelAnchor =>
+    placeEquineBeside(placeEquineBack(saddleBehind, { y: treadHeight, z }), sign, 0.03);
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = segments - 1;

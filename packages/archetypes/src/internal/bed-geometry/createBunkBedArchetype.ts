@@ -168,7 +168,12 @@ export function createBunkBedArchetype(
       },
       ...declareBedSites("mattress-lower", width, length),
       ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
-        part: () => "base-lower",
+        parts: {
+          frontLeftLift: "base-lower",
+          frontRightLift: "base-lower",
+          rearLeftLift: "base-lower",
+          rearRightLift: "base-lower",
+        },
         along: "z",
         x: LIFT.side,
         z: LIFT.end,

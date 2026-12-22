@@ -50,7 +50,12 @@ export function addTableContacts(
       },
       ...(legged
         ? declareLiftSites<AutoMovieArchetypeTable.Dimension>({
-            part: () => "top",
+            parts: {
+              frontLeftLift: "top",
+              frontRightLift: "top",
+              rearLeftLift: "top",
+              rearRightLift: "top",
+            },
             along: "z",
             x: SIDE,
             z: sum<AutoMovieArchetypeTable.Dimension>(TABLE_LEG_INSET, PAST_LEG),

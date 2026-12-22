@@ -37,7 +37,12 @@ export function addSeatLifts(
       case "bench":
       case "backlessBench":
         return declareLiftSites<Dimension>({
-          part: () => "seat",
+          parts: {
+            frontLeftLift: "seat",
+            frontRightLift: "seat",
+            rearLeftLift: "seat",
+            rearRightLift: "seat",
+          },
           along: "z",
           x: EDGE,
           z: CORNER,
@@ -45,7 +50,12 @@ export function addSeatLifts(
         });
       case "armchair":
         return declareLiftSites<Dimension>({
-          part: () => "seat",
+          parts: {
+            frontLeftLift: "seat",
+            frontRightLift: "seat",
+            rearLeftLift: "seat",
+            rearRightLift: "seat",
+          },
           along: "x",
           x: CORNER,
           z: EDGE,
@@ -55,7 +65,12 @@ export function addSeatLifts(
         return params.footHeight === undefined
           ? []
           : declareLiftSites<Dimension>({
-              part: (_, end) => (end === "max" ? "board-front" : "board-rear"),
+              parts: {
+                frontLeftLift: "board-front",
+                frontRightLift: "board-front",
+                rearLeftLift: "board-rear",
+                rearRightLift: "board-rear",
+              },
               along: "x",
               x: CORNER,
               z: FURNITURE_BOARD / 2,
