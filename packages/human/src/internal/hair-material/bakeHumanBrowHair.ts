@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_BROW_STRIP } from "../brow-appearance/HUMAN_BROW_STRIP";
 import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
+import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { HUMAN_BROW_ATLAS } from "./HUMAN_BROW_ATLAS";
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import { HUMAN_HAIR_SWATCHES } from "./HUMAN_HAIR_SWATCHES";
@@ -28,7 +29,7 @@ import { sweepHumanBrowHair } from "./sweepHumanBrowHair";
  * The source measures depth, scatter and density from a photo. No photo exists
  * here, so depth and scatter take the one complete profile the source states,
  * in tests/unit/test_brow_atlas.py, and the authored density holds along the
- * whole brow. Its stray grey hairs come from the photo's scatter too. Here only
+ * brow past its head. Its stray grey hairs come from the photo's scatter too. Here only
  * gray hair has them, in the white share drawn for its person.
  *
  * Unlike the source, the empty rows between bands also hold the pigment, so
@@ -75,7 +76,9 @@ export function bakeHumanBrowHair(
     for (let i: number = 0; i < CANDIDATES; ++i) {
       // Every candidate takes its draws, so density keeps the same hairs.
       const u: number = (i + draws.uniform(-0.7, 1.7)) / CANDIDATES;
-      const kept: boolean = draws.uniform(0, 1) < retain && u > 0.004 && u < 0.97;
+      const head: number = smoothHumanRelief(0, HEAD, u);
+      const kept: boolean = draws.uniform(0, 1) < retain * (0.45 + 0.55 * head) &&
+        u > 0.004 && u < 0.97;
       const path: ReturnType<typeof sweepHumanBrowHair> = sweepHumanBrowHair(
         u, level, variation, draws,
       );
@@ -83,7 +86,7 @@ export function bakeHumanBrowHair(
       const tone: number = Math.exp(draws.normal(-0.085, 0.12 + 0.052 * variation));
       const unpigmented: boolean = draws.uniform(0, 1) < share;
       const opacity: number = draws.uniform(0.84, 1) *
-        Math.min(1, 0.78 + 0.46 * density) * Math.min(1, Math.max(0.15, u / 0.052));
+        Math.min(1, 0.78 + 0.46 * density) * (0.3 + 0.7 * head);
       if (!kept) continue;
       hairs.push({
         points: path.map(([x, y]: readonly [number, number]): [number, number] =>
@@ -143,6 +146,12 @@ type Rgb = [number, number, number];
 
 /** Candidate hairs of one strip. */
 const CANDIDATES: number = 352;
+
+/**
+ * ESTIMATE: medial share of the brow over which its hairs reach full density and
+ * opacity. The source's 5 percent leaves the brow a cut end.
+ */
+const HEAD: number = 0.18;
 
 /** `depth` of the source's example profile. */
 const DEPTH: number = 0.5;

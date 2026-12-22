@@ -60,6 +60,16 @@ test("a brow image holds its strips apart over its own pigment", (): void => {
   assert.notDeepEqual(bakeHumanBrowHair("right", "red", 0.85).pixels, image.pixels);
 });
 
+test("a brow starts thinner at its head than it runs over its body", (): void => {
+  for (const side of ["left", "right"] as const) {
+    const image: IAutoMovieEncodePng.IProps = bakeHumanBrowHair(side, "black", 0.85);
+    const tenth: number = Math.floor(image.width / 10);
+    const body: number = coverage(image, 4 * tenth, 5 * tenth);
+    const head: number = coverage(image, 0, tenth);
+    assert.ok(head > 0 && head < 0.7 * body, `${side}: ${head} of ${body}`);
+  }
+});
+
 test("density grows the same brow fuller, and only gray hair depends on the person", (): void => {
   const shares: number[] = [0.01, 0.5, 1].map((density: number): number =>
     coverage(bakeHumanBrowHair("left", "black", density)));
