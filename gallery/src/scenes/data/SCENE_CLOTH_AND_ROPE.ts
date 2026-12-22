@@ -101,7 +101,7 @@ const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH
   { length: 3, diameter: ROPE_DIAMETER, linearMass: 0.25 }, grid(1, 31, BAR, 1 / 180, 0.7));
 const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
-const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.44, 0, BAR, { length: 0.27, width: 0.115 });
+const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.44, 0, BAR, { length: 0.27, width: 0.115, mass: 0.24 });
 const LACE_DIAMETER = 0.0048;
 
 const BANNER_X = -6;

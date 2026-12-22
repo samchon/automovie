@@ -441,6 +441,28 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     listed.length,
     "every displayed producer has exactly one catalogue entry",
   );
+  // The authored figures of the gallery's parked sedan, in SI units and degrees.
+  const sedanParams = {
+    model: "corolla",
+    height: 1.445,
+    mass: 1360,
+    wheelDiameter: 0.632,
+    frontOverhang: 0.9,
+    steeringRatio: 16,
+    lockTurns: 2.4,
+    bootSwing: 90,
+    steeringDiameter: 0.37,
+    steeringAngle: 22,
+    pedalTravel: 0.05,
+    bonnetSwing: 52,
+    recline: 28,
+    bumpTravel: 0.075,
+    droopTravel: 0.08,
+    seatHeight: 0.28,
+    pedalPlane: 60,
+    seatAft: 0.85,
+    hipAboveSeat: 0.0975,
+  } as const;
   const savedCar: IPlaygroundComposition = {
     version: 3,
     seed: "saved-car",
@@ -451,6 +473,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
         subject: "car",
         producer: "createCar",
         kind: "sedan",
+        params: sedanParams,
         seed: 3,
         x: 0,
         z: 0,
@@ -460,7 +483,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   };
   assert.deepEqual(SceneStatus.lacks(savedCar), []);
   const stockSedan = compileDeclaration(
-    AutoMovieArchetypeCar.create({ location: CHECK_LOCATION, id: "car", kind: "sedan" }, 3),
+    AutoMovieArchetypeCar.create({ location: CHECK_LOCATION, id: "car", kind: "sedan", ...sedanParams }, 3),
     compiler,
   );
   assert.deepEqual(
@@ -492,6 +515,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     pedalWidth: 0.09,
     pedalDepth: 0.08,
     lean: 35,
+    gears: [{ chainring: 34, sprocket: 17 }],
   } as const;
   const motorcycleParams = {
     seatWidth: 0.3,

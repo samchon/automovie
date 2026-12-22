@@ -334,7 +334,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
           draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
-          lineGripHeight: 1.55, lineGripAhead: 0.35,
+          lineGripHeight: 1.55, lineGripAhead: 0.35, singleTreeAhead: 0.9,
         }),
       ],
       entityMotion: {
@@ -375,7 +375,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
           draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
-          lineGripHeight: 1.55, lineGripAhead: 0.35,
+          lineGripHeight: 1.55, lineGripAhead: 0.35, singleTreeAhead: 0.9,
         }),
       ],
       entityMotion: {

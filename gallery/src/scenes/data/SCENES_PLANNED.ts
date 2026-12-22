@@ -310,6 +310,7 @@ const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, w
 /**
  * The starting platform the diver dives from: its top level and 0.7 m over
  * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
+ * Its backstroke grip hangs inside the rule's 0.3 to 0.6 m over the water.
  */
 const DIVE_EDGE = { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 };
 const DIVE_BLOCK: Readonly<Record<string, number>> = {
@@ -317,6 +318,7 @@ const DIVE_BLOCK: Readonly<Record<string, number>> = {
   width: DIVE_POOL.lane,
   freeboard: DIVE_POOL.freeboard,
   platformHeight: 0.7,
+  gripHeight: 0.355,
   slope: 0,
 };
 
@@ -529,7 +531,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
       parting("gil", "m2", 0.8, -4.6, 0, { entry: to(2.4, -0.4), exit: to(2.4, 5.4) }, to(0.8, 8.6)),
     ],
     [
-      { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
+      {
+        ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, {
+          mass: 500, poleLength: 2.8, floorHeight: 0.55, seatHeight: 0.95, boxHeight: 1.6,
+          doorWidth: 0.6, doorHeight: 1.2,
+          lineGripHeight: 1.84, lineGripAhead: 0.525, lineGripSpacing: 0.2,
+        }),
+        trajectory: CARRIAGE_ROUTE,
+      },
       { ...SceneBuild.harnessedHorse("near-horse", 0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
       { ...SceneBuild.harnessedHorse("off-horse", -0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
@@ -863,7 +872,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
           draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
-          lineGripHeight: 1.55, lineGripAhead: 0.35,
+          lineGripHeight: 1.55, lineGripAhead: 0.35, singleTreeAhead: 0.9,
         }),
         tow: { leader: "ox", site: "hitch" },
       },

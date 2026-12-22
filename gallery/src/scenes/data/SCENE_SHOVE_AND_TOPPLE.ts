@@ -76,7 +76,7 @@ export const SCENE_SHOVE_AND_TOPPLE: IScene = scene(
     passenger("near", "f1", 1),
     passenger("far", "m2", -1),
   ],
-  [BUS, object("ice", "createIcePatch", undefined, -1, 0, 0, 0, { width: 2.4, length: 4 })],
+  [BUS, object("ice", "createIcePatch", undefined, -1, 0, 0, 0, { width: 2.4, length: 4, thickness: 0.025 })],
   [],
   PUSHES.map(([time, z]) => ({ kind: "impulse", subject: "walker", time,
     at: { type: "region", region: "sternum" }, impulse: { x: 0, y: 0, z } })),

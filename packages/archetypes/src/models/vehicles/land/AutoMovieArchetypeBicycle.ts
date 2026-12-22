@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeBicycle {
    * `saddleHeight` dimension, and holds the two grips.
    *
    * The running gear reads both axles. The rigid fork has a measured caster
-   * and no steering joint. Supply a gear list to replace the 34/17 drive.
+   * and no steering joint. The author states the drive's gears.
    *
    * @param params Frame and rider contact dimensions.
    * @param seed Draw a stock stem when the author supplies no stem length.
@@ -132,6 +132,6 @@ export namespace AutoMovieArchetypeBicycle {
     /** Stem length in metres. Omit for the Syncros stock sizes. */
     readonly stem?: number;
     /** Chainring and sprocket tooth counts in shift order. */
-    readonly gears?: readonly IAutoMovieVehicle.IGear[];
+    readonly gears: readonly IAutoMovieVehicle.IGear[];
   }
 }

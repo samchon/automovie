@@ -435,6 +435,7 @@ export const SCENES_VEHICLES: readonly IScene[] = [
       crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
       reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
       chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
+      gears: [{ chainring: 34, sprocket: 17 }],
     },
     id: "a-bicycle-ride",
     title: "A bicycle ride",

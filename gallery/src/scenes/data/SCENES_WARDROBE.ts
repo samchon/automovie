@@ -178,6 +178,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         width: 0.123,
         length: 0.34,
         height: 0.045,
+        mass: 0.24,
       }),
     ],
   ),

@@ -5,6 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { AXLE } from "./AXLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
@@ -19,30 +22,38 @@ export function createBicycleArchetype(
   AutoMovieArchetypeBicycle.Dimension
 > {
   const { location, id, gears, ...fixed } = params;
-  const d = params;
   type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeBicycle.Dimension>;
   type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBicycle.Dimension>;
-  const radius: number = 0.5 * d.wheelDiameter;
-  // The stem's rise above the horizontal, degrees.
-  const rise: number = (90 + BICYCLE_STEM_RISE - d.headAngle);
+  const radius = scaled(0.5, { dimension: "wheelDiameter" } as const);
+  const headAngle = { dimension: "headAngle" } as const;
+  const crank = { dimension: "crank" } as const;
+  const bottomBracket = { dimension: "bottomBracket" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const saddleWidth = { dimension: "saddleWidth" } as const;
+  const saddleLength = { dimension: "saddleLength" } as const;
+  const pedalWidth = { dimension: "pedalWidth" } as const;
+  const pedalDepth = { dimension: "pedalDepth" } as const;
+  // The turn that lays the stem back below the horizontal, degrees: its rise is
+  // `90 + BICYCLE_STEM_RISE - headAngle` above it.
+  const stemTurn = difference(headAngle, 90 + BICYCLE_STEM_RISE);
   // The seat tube's lean from upright, degrees.
-  const lean: number = (d.seatAngle - 90);
+  const lean = difference({ dimension: "seatAngle" } as const, 90);
   // The handlebar's half-width and the crank arms' place across the frame.
-  const halfbar: number = 0.5 * d.handlebarWidth;
-  const halfstance: number = 0.5 * d.stance;
+  const handlebar = { dimension: "handlebarWidth" } as const;
+  const stance = { dimension: "stance" } as const;
 
   const bracket: Anchor = {
     part: null,
-    offset: { y: d.bottomBracket },
+    offset: { y: bottomBracket },
   };
   const bars: Anchor = {
     part: "saddle",
     align: { y: "max", z: "max" },
-    offset: { z: d.reach },
+    offset: { z: { dimension: "reach" } },
   };
   const steerer: Anchor = {
     ...bars,
-    turn: { x: -rise },
+    turn: { x: stemTurn },
     reach: { z: { operator: "*", left: -1, right: { dimension: "stem" } } },
   };
   const cluster: Anchor = {
@@ -67,7 +78,7 @@ export function createBicycleArchetype(
         cast: {
           from: { part: null, offset: { y: radius } },
           toward: { x: 0, y: 0, z: -1 },
-          stop: { distance: d.chainstay, from: bracket },
+          stop: { distance: { dimension: "chainstay" }, from: bracket },
         },
       },
     ],
@@ -83,8 +94,8 @@ export function createBicycleArchetype(
             part: "stem",
             align: { y: "min" },
             axes: "model",
-            turn: { x: (d.headAngle + 90) },
-            reach: { z: -d.forkOffset },
+            turn: { x: sum(headAngle, 90) },
+            reach: { z: scaled(-1, { dimension: "forkOffset" } as const) },
           },
           stop: { plane: { part: null, offset: { y: radius } } },
         },
@@ -120,9 +131,9 @@ export function createBicycleArchetype(
           minimum: 0, maximum: null, open: "minimum", required: true,
           unit: "kg", source: "A complete bicycle has positive mass.",
         },
-        ...(d.stem === undefined ? {} : { stem: LENGTH }),
+        ...(params.stem === undefined ? {} : { stem: LENGTH }),
       },
-      choices: d.stem === undefined ? {
+      choices: params.stem === undefined ? {
         // Syncros RR 2.0 model 288123, -6 degrees, eight stock lengths.
         // https://www.syncros.com/in/en/product/syncros-rr-2-0-stem
         stemSize: {
@@ -143,8 +154,8 @@ export function createBicycleArchetype(
       type: "two-wheel",
       wheelbase: { along: "z", from: "rearSpin", to: "frontSpin" },
       rear: { along: "z", from: "rearSpin" },
-      caster: 90 - d.headAngle,
-      lean: d.lean,
+      caster: difference(90, headAngle),
+      lean: { dimension: "lean" },
       wheels: [
         { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
         { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
@@ -152,7 +163,7 @@ export function createBicycleArchetype(
       chain: {
         crank: "crank",
         driven: "rearSpin",
-        gears: gears ?? [{ chainring: 34, sprocket: 17 }],
+        gears,
       },
     },
     parts: [
@@ -176,6 +187,7 @@ export function createBicycleArchetype(
             },
           },
           color: "#22262b",
+          // A spoked wheel fills an authored fifth of the disc that stands for it.
           density: 0.2,
           surface: "rubber",
         },
@@ -184,7 +196,7 @@ export function createBicycleArchetype(
           shape: {
             type: "box",
             width: 0.028,
-            height: 0.76 * radius,
+            height: scaled(0.76, radius),
             depth: 0.008,
           },
           color: "#8a8d91",
@@ -201,9 +213,9 @@ export function createBicycleArchetype(
         id: "saddle",
         shape: {
           type: "box",
-          width: d.saddleWidth,
+          width: saddleWidth,
           height: 0.03,
-          depth: d.saddleLength,
+          depth: saddleLength,
         },
         color: "#22262b",
       },
@@ -211,18 +223,18 @@ export function createBicycleArchetype(
         id: "handlebar",
         shape: {
           type: "strut",
-          radius: 0.5 * d.gripDiameter,
+          radius: scaled(0.5, gripDiameter),
           from: {
             part: "stem",
             align: { y: "max" },
             axes: "model",
-            offset: { x: -halfbar },
+            offset: { x: scaled(-0.5, handlebar) },
           },
           to: {
             part: "stem",
             align: { y: "max" },
             axes: "model",
-            offset: { x: halfbar },
+            offset: { x: scaled(0.5, handlebar) },
           },
         },
         color: "#55595f",
@@ -237,15 +249,15 @@ export function createBicycleArchetype(
               part: "seat-tube",
               align: { y: "min" },
               axes: "model",
-              offset: { x: sign * halfstance },
+              offset: { x: scaled(sign / 2, stance) },
             },
             to: {
               part: "seat-tube",
               align: { y: "min" },
               axes: "model",
               offset: {
-                x: sign * halfstance,
-                y: sign * d.crank,
+                x: scaled(sign / 2, stance),
+                y: scaled(sign, crank),
               },
             },
           },
@@ -255,9 +267,9 @@ export function createBicycleArchetype(
           id: `pedal-${side}`,
           shape: {
             type: "box",
-            width: d.pedalWidth,
+            width: pedalWidth,
             height: 0.02,
-            depth: d.pedalDepth,
+            depth: pedalDepth,
           },
           color: "#22262b",
         },
@@ -268,7 +280,7 @@ export function createBicycleArchetype(
         parent: {
           ...bracket,
           turn: { x: lean },
-          reach: { y: d.saddleHeight },
+          reach: { y: { dimension: "saddleHeight" } as const },
         },
         child: {
           part: "saddle",
@@ -280,7 +292,7 @@ export function createBicycleArchetype(
         parent: {
           part: wheel.stay,
           align: { y: "max" as const },
-          offset: { y: 0.45 * radius },
+          offset: { y: scaled(0.45, radius) },
           ...UPRIGHT,
         },
         child: { part: `${wheel.id}-marker` },
@@ -310,10 +322,10 @@ export function createBicycleArchetype(
         kind: "crank",
         at: {
           part: null,
-          offset: { x: halfstance, y: d.bottomBracket },
+          offset: { x: scaled(0.5, stance), y: bottomBracket },
           ...AXLE,
         },
-        radius: d.crank,
+        radius: crank,
         carries: ["crank-left", "crank-right"],
       },
       ...cranks.map(({ side }) => ({
@@ -328,8 +340,8 @@ export function createBicycleArchetype(
         id: pedal,
         kind: "pedal" as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const } },
-        width: d.pedalWidth,
-        depth: d.pedalDepth,
+        width: pedalWidth,
+        depth: pedalDepth,
         carries: [`pedal-${side}`],
         rides: `${side}Spindle` as const,
       })),
@@ -339,8 +351,8 @@ export function createBicycleArchetype(
         id: "saddle",
         kind: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
-        depth: d.saddleLength,
-        width: d.saddleWidth,
+        depth: saddleLength,
+        width: saddleWidth,
         astride: true,
         // The rider's feet rest on the two pedals the crank carries.
         footrests: { left: "leftPedal", right: "rightPedal" },
@@ -361,12 +373,12 @@ export function createBicycleArchetype(
           ...UPRIGHT,
         },
         grip: "power" as const,
-        aperture: d.gripDiameter,
+        aperture: gripDiameter,
         length: 0.12,
       })),
     ],
     physics: {
-      mass: d.mass,
+      mass: { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
       rests: "rubber",

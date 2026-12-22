@@ -449,13 +449,31 @@ export namespace AutoMovieArchetypeCar {
     length: number;
   }
 
+  /** The equipment no car specification gives, which every car must state. */
+  export type Installed =
+    | "steeringDiameter"
+    | "steeringAngle"
+    | "pedalPlane"
+    | "seatAft"
+    | "hipAboveSeat"
+    | "pedalTravel"
+    | "bonnetSwing"
+    | "recline"
+    | "bumpTravel"
+    | "droopTravel";
+
   /**
    * The parameters every car class shares: its class, model, tyre, driving side
-   * and id, and an override for any of its dimensions, in that dimension's
-   * unit. An override out of its band is refused, and each dimension left out
-   * comes from the chosen model or is drawn from the seed.
+   * and id, its installed equipment, and a figure for any other dimension, in
+   * that dimension's unit.
+   *
+   * A figure out of its band is refused. A dimension left out comes from the
+   * chosen model or is drawn from the seed, and is refused where neither has
+   * it, unless `measurements` gives it.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends Record<Installed, number>,
+      Partial<Record<Exclude<Dimension, Installed>, number>> {
     /** Author measurements specific to one offered model. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
     readonly location: IAutoMovieCompilerLocation;

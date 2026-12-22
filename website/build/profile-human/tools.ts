@@ -127,6 +127,8 @@ export function tools(cases: HumanCases): void {
     length: 1.9,
     width: 0.28,
     shaftDiameter: 0.024,
+    upperGripHeight: 1.4086,
+    lowerGripHeight: 1.0446,
     mass: 0.65,
   })], [
     act("pickUp", { prop: "broom", hand: "left", handle: "upperGrip", lift: 0, reach: 0.45 }),

@@ -10,6 +10,8 @@ const controls = {
   seatHeight: 0.28,
   pedalPlane: 60,
   seatAft: 0.85,
+  // The cushion height every take with a gallery car was staged on.
+  hipAboveSeat: 0.0975,
   lockTurns: 2.4,
 } as const;
 

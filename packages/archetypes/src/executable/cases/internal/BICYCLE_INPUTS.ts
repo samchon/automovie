@@ -18,4 +18,5 @@ export const BICYCLE_INPUTS = {
   pedalWidth: 0.09,
   pedalDepth: 0.08,
   lean: 35,
+  gears: [{ chainring: 34, sprocket: 17 }],
 } as const;

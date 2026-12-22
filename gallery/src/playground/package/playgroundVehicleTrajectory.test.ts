@@ -56,7 +56,11 @@ describe("playgroundVehicleTrajectory", (): void => {
     const aliasedCarriage: IPlaygroundComposition.IObject = {
       subject: "carriage-alias",
       producer: "createCart.carriage",
-      params: { mass: 500 },
+      params: {
+        mass: 500, poleLength: 2.8, floorHeight: 0.55, seatHeight: 0.95, boxHeight: 1.6,
+        doorWidth: 0.6, doorHeight: 1.2,
+        lineGripHeight: 1.84, lineGripAhead: 0.525, lineGripSpacing: 0.2,
+      },
       x: 0, z: 0, yaw: 0,
       trajectory: straight,
     };

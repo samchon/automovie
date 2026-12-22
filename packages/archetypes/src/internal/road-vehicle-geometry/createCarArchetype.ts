@@ -34,6 +34,11 @@ const ANGLE = {
   ...LENGTH, unit: "degrees", minimum: 0, maximum: 180,
   source: "Measure the opening or inclination in degrees.",
 } as const;
+/** A back that does not recline has an angle of 0. */
+const RECLINE = {
+  minimum: 0, maximum: 180, required: true, unit: "degrees",
+  source: "Measure how far the seat back reclines in degrees.",
+} as const;
 const RATIO = {
   ...LENGTH, unit: "", source: "Use the steering gear specification.",
 } as const;
@@ -81,7 +86,7 @@ export function createCarArchetype(
       hipAboveSeat: { ...LENGTH, maximum: "seatHeight", open: "both" },
       pedalTravel: LENGTH,
       bonnetSwing: ANGLE,
-      recline: ANGLE,
+      recline: RECLINE,
       bumpTravel: LENGTH,
       droopTravel: LENGTH,
     },
@@ -139,7 +144,7 @@ export function createCarArchetype(
     declareCarRear(layout),
     declareCarWheels(layout),
     declareCarDoors(layout, params.cockpit !== undefined),
-    declareCarSeats(layout, params.recline === undefined || params.recline > 0),
+    declareCarSeats(layout, params.recline > 0),
     declareCarControls(layout, params.cockpit),
     ...(params.cockpit === undefined
       ? []

@@ -629,6 +629,7 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
     const boat = AutoMovieArchetypeRowboat.create({
       location: profileEntityLocation,
       id: "rowboat",
+      model: "thamesSkiff",
     });
     return posed(
       AutoMovieMotionRowing.pull({

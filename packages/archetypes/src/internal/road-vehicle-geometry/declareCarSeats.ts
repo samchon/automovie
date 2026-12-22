@@ -23,7 +23,7 @@ const DEPTH = 0.48;
  */
 export function declareCarSeats(
   l: ICarLayout,
-  reclines: boolean = true,
+  reclines: boolean,
 ): ICarGroup {
   const row = shiftCarAnchor;
   const seats = [

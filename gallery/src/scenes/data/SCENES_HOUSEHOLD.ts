@@ -325,6 +325,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         mass: 0.9,
         width: 0.35,
         shaftDiameter: 0.025,
+        upperGripHeight: 1.0301,
+        lowerGripHeight: 0.7561,
       }),
     ],
   ),
