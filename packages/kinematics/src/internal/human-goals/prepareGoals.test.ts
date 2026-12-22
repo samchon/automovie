@@ -738,8 +738,9 @@ test("a lead palm follows the named partner during the declared bearing interval
     actor(id, { position: { ...zero, x: instant.filmSecond }, rotation }));
   assert.ok(result.success);
   const track = result.value.arms[0]!;
-  assert.equal(track.start, 1);
-  assert.equal(track.end, 2);
+  // The way there takes the phase before the touch, and the way back the one after it.
+  assert.equal(track.start, 0);
+  assert.equal(track.end, 3);
   for (const t of [1.5, 1, 1.25]) {
     const goal = read(track, t);
     assert.ok(vclose(goal.point, { x: t, y: 0.04, z: 1 }, precision));

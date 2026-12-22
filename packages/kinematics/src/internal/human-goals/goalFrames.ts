@@ -194,14 +194,16 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         }
       }
       if (part.type === "meetingLink") {
-        for (const { effector, on } of part.props.holds) {
-          if (row.performer === id && effector.type === "hand")
-            sites.add(handSite(effector.side, effector.surface));
-          if (row.performer === id && effector.type === "forearm") {
-            sites.add(effector.side === "left" ? "forearmLeft" : "forearmRight");
-            sites.add(effector.side === "left" ? "wristLeft" : "wristRight");
+        for (const { effector, on, kind, at } of part.props.holds) {
+          if (row.performer === id) {
+            const site: string | undefined = effector.type === "hand" && kind === "grip"
+              ? handSite(effector.side) : effectorSite(effector);
+            if (site) sites.add(site);
+            // The thumb of an opened hand is measured against its palm.
+            if (effector.type === "hand") sites.add(handSite(effector.side));
           }
           visit(on, part.props.partner);
+          if (at) visit(at, row.performer);
         }
       }
     }
