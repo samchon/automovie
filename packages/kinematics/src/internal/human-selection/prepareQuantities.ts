@@ -28,7 +28,11 @@ export function prepareQuantities(
   proficiency: Context.IData<IAutoMovieProficiency> | undefined,
 ): prepareQuantities.IPrepared {
   const actor = performers.find(({ id }) => id === performer);
-  const seed: string | undefined = actor?.seed === undefined ? undefined : String(actor.seed);
+  /** The performer's seed, read only where a number is drawn. */
+  function seeded(): string | undefined {
+    const seed: string | number | undefined = actor?.seed;
+    return seed === undefined ? undefined : String(seed);
+  }
   const uses = new Map<string, Variation.IUse>();
   function stream(chain: string, ...ids: string[]): string {
     return Random.deriveSeed(chain, performer, action, occurrence.root, ...occurrence.path,
@@ -42,7 +46,9 @@ export function prepareQuantities(
   function ranged(quantity: Pick<Context.IData<Ranged>, "range" | "skill" | "share" | "repeat">, trial?: string): number | undefined {
     const { range, skill, repeat = 0 } = quantity;
     const mean: number | undefined = settleRange(quantity, proficiency);
-    if (mean === undefined || seed === undefined || !range.scatter) return mean;
+    if (mean === undefined || !range.scatter) return mean;
+    const seed: string | undefined = seeded();
+    if (seed === undefined) return mean;
     const [novice, elite] = range.scatter;
     const variation: number = settleRange({ range: { ...range, novice, elite }, skill }, proficiency)!;
     const own: number = range.style ?? 0.5;
@@ -63,11 +69,17 @@ export function prepareQuantities(
     }
     switch (quantity.type) {
       case "range": return used(ranged(quantity), quantity.range);
-      case "between": return seed === undefined ? undefined
-        : used(quantity.minimum + (quantity.maximum - quantity.minimum) * even(seed, "between", quantity.key), quantity);
-      case "choice": return seed === undefined ? undefined : used(chosen(quantity, seed), quantity);
+      case "between": {
+        const seed: string | undefined = seeded();
+        return seed === undefined ? undefined : used(quantity.minimum + (quantity.maximum - quantity.minimum) * even(seed, "between", quantity.key), quantity);
+      }
+      case "choice": {
+        const seed: string | undefined = seeded();
+        return seed === undefined ? undefined : used(chosen(quantity, seed), quantity);
+      }
       case "scattered": {
         const { key, value, deviation, bound } = quantity;
+        const seed: string | undefined = seeded();
         // Without a seed or a skill the performance hits the number aimed at.
         const spread: number | undefined = typeof deviation === "number" ? deviation : settleRange(deviation, proficiency);
         const miss: number = seed === undefined || spread === undefined ? 0
@@ -85,6 +97,7 @@ export function prepareQuantities(
         const named: string = stimulus === undefined ? "null" : `s:${stimulus}`;
         const range = discipline?.mechanisms?.reaction?.[sense];
         if (range) return used(ranged({ range, skill, repeat }, `${range.key}:${named}`), range);
+        const seed: string | undefined = seeded();
         return seed === undefined ? undefined : used(responseDelay("reaction",
           stream(seed, "latency", sense, named, String(repeat)), actor!.profile?.attributes?.morale, 0, sense), {
           key: `variation.reaction.${sense}`,
@@ -98,6 +111,7 @@ export function prepareQuantities(
         const { weight, chance } = fault;
         if (chance) {
           const share: number | undefined = settleRange({ range: chance, skill }, proficiency);
+          const seed: string | undefined = seeded();
           if (share === undefined || (seed === undefined && share > 0 && share < 1)) return undefined;
           if (share <= 0 || (share < 1 && even(seed!, "fault", key) >= share)) return used(0, weight);
         }
