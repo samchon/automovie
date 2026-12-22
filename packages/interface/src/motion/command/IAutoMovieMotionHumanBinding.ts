@@ -146,7 +146,7 @@ export namespace IAutoMovieMotionHumanBinding {
     readonly when: IAutoMovieMotionHumanAgainst;
 
     /** The inputs when the fact holds. */
-    readonly then: IAutoMovieMotionHumanBinding<Phase, Alias>;
+    readonly match: IAutoMovieMotionHumanBinding<Phase, Alias>;
 
     /** The inputs when it does not. */
     readonly otherwise: IAutoMovieMotionHumanBinding<Phase, Alias>;

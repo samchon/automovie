@@ -32,9 +32,27 @@ export function paceTransport(
       case "split": return { ...length, of: bind(length.of), lead: bind(length.lead) };
       case "reaction": return { ...length, movement: bind(length.movement) };
       case "sided": return { ...length, left: bind(length.left), right: bind(length.right) };
-      case "oneFooted": return { ...length, then: bind(length.then), otherwise: bind(length.otherwise) };
+      case "oneFooted": return { ...length, match: bind(length.match), otherwise: bind(length.otherwise) };
       case "entered": return { ...length, otherwise: bind(length.otherwise) };
-      default: return length;
+      case "action-tempo":
+      case "aimed":
+      case "anticipation":
+      case "at":
+      case "beat":
+      case "between":
+      case "choice":
+      case "cycle":
+      case "default":
+      case "fault":
+      case "film":
+      case "latency":
+      case "operation":
+      case "paced":
+      case "parameter":
+      case "range":
+      case "scaled":
+      case "scattered":
+      case "until": return length;
     }
   }
   return { ...sequence, phases: sequence.phases.map((phase) => ({ ...phase, length: bind(phase.length) })) };

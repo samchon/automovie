@@ -155,7 +155,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       visitBinding(binding.sided.right, actor);
     }
     if (binding.against) {
-      visitBinding(binding.against.then, actor);
+      visitBinding(binding.against.match, actor);
       visitBinding(binding.against.otherwise, actor);
     }
     if (binding.instead) visitBinding(binding.instead.play, actor);

@@ -210,7 +210,7 @@ export function prepareComposition(
     let selected: Context.IData<Phases.Length>;
     if (length.type === "oneFooted") {
       if (!selection.oneFooted) return undefined;
-      selected = selection.oneFooted(input.performer) ? length.then : length.otherwise;
+      selected = selection.oneFooted(input.performer) ? length.match : length.otherwise;
     } else {
       const side = selectHumanSide(length.by, selection, ["timing", "phases", "length", "by"]);
       if (!side.success) {

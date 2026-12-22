@@ -60,7 +60,7 @@ export function visitPhaseSizes(
         visit(length.left);
         visit(length.right);
         break;
-      case "oneFooted": visit(length.then); visit(length.otherwise); break;
+      case "oneFooted": visit(length.match); visit(length.otherwise); break;
       case "reaction": reference?.(length.against); visit(length.movement); break;
       case "film": visit(length.before); break;
       case "until": reference?.(length.against); visit(length.before); visit(length.after); break;

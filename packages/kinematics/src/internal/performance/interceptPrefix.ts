@@ -35,7 +35,7 @@ function callDependencies(call: IPerformanceCall, emit: (performer: string, acti
     if (input.timing) visitPhaseSizes(input.timing, input.lengths, { reference: key });
     if (input.against) {
       key(input.against.when.against);
-      binding(input.against.then);
+      binding(input.against.match);
       binding(input.against.otherwise);
     }
     if (input.sided) {

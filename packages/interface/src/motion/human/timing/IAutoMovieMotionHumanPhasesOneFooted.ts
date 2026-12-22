@@ -11,7 +11,7 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  *   // Recover for 0.32 s after a step that left a foot up.
  *   const recover: IAutoMovieMotionHumanPhasesOneFooted = {
  *     type: "oneFooted",
- *     then: 0.32,
+ *     match: 0.32,
  *     otherwise: 0,
  *   };
  */
@@ -20,7 +20,7 @@ export interface IAutoMovieMotionHumanPhasesOneFooted {
   type: "oneFooted";
 
   /** The length when exactly one foot bears. */
-  then: IAutoMovieMotionHumanPhases.Length;
+  match: IAutoMovieMotionHumanPhases.Length;
 
   /** The length otherwise. */
   otherwise: IAutoMovieMotionHumanPhases.Length;
