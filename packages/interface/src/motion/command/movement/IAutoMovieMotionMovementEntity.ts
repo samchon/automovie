@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 import type { IAutoMovieMotionLoad } from "./IAutoMovieMotionLoad";
+import type { IAutoMovieMotionReshape } from "./IAutoMovieMotionReshape";
 import type { IAutoMovieMotionTravel } from "./IAutoMovieMotionTravel";
 
 /** An entity whose root follows a course while its joints travel. */
@@ -16,6 +17,12 @@ export interface IAutoMovieMotionMovementEntity {
 
   /** The driven joints. The others stay at rest or follow their coupling. */
   readonly travels?: readonly IAutoMovieMotionTravel[];
+
+  /**
+   * The shapes `model` is worked into, in film order without overlap. It keeps
+   * the shape it is declared with when absent.
+   */
+  readonly reshapes?: readonly IAutoMovieMotionReshape[];
 
   /** Separate entities it takes and lets go; none when absent. */
   readonly loads?: readonly IAutoMovieMotionLoad[];

@@ -76,6 +76,7 @@ export type * from "./IAutoMovieMotionMovementRecurring";
 export type * from "./IAutoMovieMotionMovementRigid";
 export type * from "./IAutoMovieMotionMovementSurface";
 export type * from "./IAutoMovieMotionMovementVehicle";
+export type * from "./IAutoMovieMotionReshape";
 export type * from "./IAutoMovieMotionRigidAperture";
 export type * from "./IAutoMovieMotionRigidBody";
 export type * from "./IAutoMovieMotionRigidBreak";
