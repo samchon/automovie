@@ -161,7 +161,7 @@ export function locomotionFeatures(cane?: {
             prop: "cane",
             stations: [
               { plantAt, stepAt, trailAt, x: 0, z: AIDED_STEP, duration: 4 },
-              { plantAt, stepAt, trailAt, x: 0, z: 2 * AIDED_STEP, duration: 4 },
+              ...[2, 3, 4, 5].map((step) => ({ plantAt, stepAt, trailAt, x: 0, z: step * AIDED_STEP, duration: 4 })),
             ],
           }),
         });
