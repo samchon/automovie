@@ -621,19 +621,20 @@ export namespace AutoMovieMotionEquine {
     props: IAutoMovieMotionEquine.ITie & { pass: number },
   ): IAutoMovieMotionMovementHitch {
     const { start, pass, locked, ...rope } = props;
-    const passes: IAutoMovieMotionMovementHitch.IPaced["passes"] = [
-      { carry: "end", past: "anchor", way: "through" },
-      { carry: "end", past: "strands", way: "across" },
-      { carry: "end", past: "strands", way: "behind" },
-      { carry: "bight", past: "loop", way: "through" },
-      ...(locked ? [{ carry: "end", past: "bight", way: "through" } as const] : []),
-    ];
     return {
       type: "hitch",
       ...rope,
-      passes: passes.map((crossing, index) => ({
-        ...crossing, start: start + index * pass, end: start + (index + 1) * pass,
-      })),
+      passes: {
+        start,
+        pass,
+        crossings: [
+          { carry: "end", past: "anchor", way: "through" },
+          { carry: "end", past: "strands", way: "across" },
+          { carry: "end", past: "strands", way: "behind" },
+          { carry: "bight", past: "loop", way: "through" },
+          ...(locked ? [{ carry: "end", past: "bight", way: "through" } as const] : []),
+        ],
+      },
     };
   }
 }

@@ -211,8 +211,10 @@ test("equine act tie declares a locked halter hitch with the authored passes", (
     pass: 1,
   });
   assert.equal(movement.type, "hitch");
-  assert.equal(movement.passes.length, 5);
-  assert.deepEqual(movement.passes.map(({ end }) => end), [1, 2, 3, 4, 5]);
+  assert.ok("crossings" in movement.passes);
+  assert.deepEqual(movement.passes.crossings.map(({ past, way }) => `${way} ${past}`),
+    ["through anchor", "across strands", "behind strands", "through loop", "through bight"]);
+  assert.deepEqual([movement.passes.start, movement.passes.pass], [0, 1]);
   const moved = playMovement(movement);
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
 });

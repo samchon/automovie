@@ -41,12 +41,8 @@ export interface IAutoMovieMotionMovementHitch {
    */
   readonly between: number;
 
-  /**
-   * The passes in order.
-   *
-   * @minItems 1
-   */
-  readonly passes: readonly IAutoMovieMotionMovementHitch.IPass[];
+  /** The passes in order, each at its own seconds or all at one pace. */
+  readonly passes: readonly IAutoMovieMotionMovementHitch.IPass[] | IAutoMovieMotionMovementHitch.IPaced;
 
   /** How it is undone; it stays tied when absent. */
   readonly release?: IAutoMovieMotionMovementHitch.IRelease;
@@ -82,15 +78,24 @@ export namespace IAutoMovieMotionMovementHitch {
     readonly way: "through" | "across" | "behind";
   }
 
-  /** A hitch whose passes follow one another from `start`, each `pass` seconds. */
-  export interface IPaced extends Omit<IAutoMovieMotionMovementHitch, "type" | "passes"> {
+  /** Passes that follow one another without a pause, each as long as the others. */
+  export interface IPaced {
+    /** The film second the first part is taken. */
     readonly start: number;
 
-    /** @exclusiveMinimum 0 */
+    /**
+     * The seconds of each pass.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly pass: number;
 
-    /** @minItems 1 */
-    readonly passes: readonly Omit<IPass, "start" | "end">[];
+    /**
+     * The passes in order.
+     *
+     * @minItems 1
+     */
+    readonly crossings: readonly Omit<IPass, "start" | "end">[];
   }
 
   /**

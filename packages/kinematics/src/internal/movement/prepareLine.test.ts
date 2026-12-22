@@ -29,15 +29,16 @@ test("the tail spends only the length left by all directed runs", () => {
   assert.equal(prepareLine({ ...line, length: 1.5 })!.points(0)!.length, 3);
 });
 
+const passes: readonly IAutoMovieMotionMovementHitch.IPass[] = [
+  { carry: "end", past: "anchor", way: "through", start: 1, end: 2 },
+  { carry: "end", past: "strands", way: "across", start: 2, end: 3 },
+  { carry: "end", past: "strands", way: "behind", start: 3, end: 4 },
+  { carry: "bight", past: "loop", way: "through", start: 4, end: 5 },
+  { carry: "end", past: "bight", way: "through", start: 5, end: 6 },
+];
 const tie: IAutoMovieMotionMovementHitch = {
   type: "hitch", id: "lead", from: world(0), to: world(0), radius: 0.008, length: 4, between: 0.7,
-  passes: [
-    { carry: "end", past: "anchor", way: "through", start: 1, end: 2 },
-    { carry: "end", past: "strands", way: "across", start: 2, end: 3 },
-    { carry: "end", past: "strands", way: "behind", start: 3, end: 4 },
-    { carry: "bight", past: "loop", way: "through", start: 4, end: 5 },
-    { carry: "end", past: "bight", way: "through", start: 5, end: 6 },
-  ],
+  passes,
   release: { start: 7, end: 9 },
 };
 
@@ -62,5 +63,16 @@ test("lock, draw out and release conserve the lead through every pass", () => {
   }
   assert.equal(prepareLine({ ...tie, to: world(1) }), null);
   assert.equal(prepareLine({ ...tie, release: { start: 4, end: 8 } }), null);
-  assert.equal(prepareLine({ ...tie, passes: tie.passes.slice(1) }), null);
+  assert.equal(prepareLine({ ...tie, passes: passes.slice(1) }), null);
+});
+
+test("passes at one pace tie the lead at the seconds they add up to", () => {
+  const crossings = passes.map(({ carry, past, way }) => ({ carry, past, way }));
+  const timed = prepareLine(tie);
+  const paced = prepareLine({ ...tie, passes: { start: 1, pass: 1, crossings } });
+  assert.ok(timed && paced);
+  for (const time of [0, 1.5, 3, 4.25, 6, 8, 9]) assert.deepEqual(paced.points(time), timed.points(time));
+  assert.equal(prepareLine({ ...tie, passes: { start: 1, pass: 0, crossings } }), null);
+  // Five passes of 1.5 s end at 8.5 s, after the release begins.
+  assert.equal(prepareLine({ ...tie, passes: { start: 1, pass: 1.5, crossings } }), null);
 });
