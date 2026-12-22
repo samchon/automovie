@@ -56,8 +56,8 @@ const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "
 const REGIONS: Readonly<Record<string, readonly string[]>> = {
   shape: Object.keys(HUMAN_LOFT_PRESET.parts),
   "shape.head": HEAD,
-  "shape.torso": ["trunk", "head", "arm", "leg"],
-  "shape.hand": ["arm", ...DIGITS.flatMap((name) => [name, `${name}Nail`])],
+  "shape.torso": ["trunk", "head", "arm", "armpit", "leg"],
+  "shape.hand": ["arm", ...DIGITS.flatMap((name) => [name, `${name}Nail`, `${name}Web`])],
   "shape.foot": ["leg", ...TOES.flatMap((name) => [name, `${name}Nail`])],
 };
 
