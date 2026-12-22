@@ -1,13 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { GarmentPoint, IGarmentTube } from "./IGarmentTube";
+import { GARMENT_LANES } from "./GARMENT_LANES";
+import type { GarmentPoint } from "./GarmentPoint";
+import type { IGarmentTube } from "./IGarmentTube";
 import { sliceGarmentWearer } from "./sliceGarmentWearer";
 
 /** Metres between two sections, the source's `step`. */
 const STEP: number = 0.018;
-/** Directions around a section, twice the source's `lanes`. */
-export const GARMENT_LANES: number = 80;
 
 const hull2D = AutoMovieGeometryMath.prepareConvexHull2D();
 

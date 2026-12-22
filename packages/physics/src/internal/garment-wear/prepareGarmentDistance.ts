@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 
 /** The nearest place of a surface to a point. */
-export interface IGarmentNearest {
+interface IGarmentNearest {
   /** Metres to it, negative from inside. */
   readonly gap: number;
   readonly at: GarmentPoint;

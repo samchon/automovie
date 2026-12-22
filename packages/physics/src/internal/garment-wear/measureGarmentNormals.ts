@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 
 /**
  * Unit outer normal of the wrapped cloth at each draw vertex, and at an edge the

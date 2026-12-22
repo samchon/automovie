@@ -1,4 +1,4 @@
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentWrap } from "./IGarmentWrap";
 import { measureGarmentNormals } from "./measureGarmentNormals";
 import { standGarment } from "./standGarment";

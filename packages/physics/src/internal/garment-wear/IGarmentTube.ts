@@ -1,5 +1,4 @@
-/** A vector in the garment's frame: toward the wearer's left, up and forward, metres. */
-export type GarmentPoint = readonly [left: number, up: number, front: number];
+import type { GarmentPoint } from "./GarmentPoint";
 
 /** A part of the body as sections along its axis, in the garment's frame. */
 export interface IGarmentTube {

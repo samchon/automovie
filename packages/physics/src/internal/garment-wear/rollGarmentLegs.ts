@@ -1,13 +1,13 @@
-import type { GarmentPoint, IGarmentTube } from "./IGarmentTube";
+import { GARMENT_LANES } from "./GARMENT_LANES";
+import type { GarmentPoint } from "./GarmentPoint";
+import type { IGarmentOutline } from "./IGarmentOutline";
+import type { IGarmentTube } from "./IGarmentTube";
 import type { IGarmentWrap } from "./IGarmentWrap";
-import {
-  type IGarmentOutline,
-  laneGarmentOutline,
-  outlineGarmentSection,
-  runGarmentOutline,
-  spotGarmentOutline,
-} from "./outlineGarmentSection";
-import { GARMENT_LANES, prepareGarmentTube } from "./prepareGarmentTube";
+import { laneGarmentOutline } from "./laneGarmentOutline";
+import { outlineGarmentSection } from "./outlineGarmentSection";
+import { prepareGarmentTube } from "./prepareGarmentTube";
+import { runGarmentOutline } from "./runGarmentOutline";
+import { spotGarmentOutline } from "./spotGarmentOutline";
 import { standGarment } from "./standGarment";
 
 /** Metres between the body and the cloth that starts on it. */

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { GarmentPoint } from "./IGarmentTube";
 import { clearGarmentStart } from "./clearGarmentStart";
+import type { GarmentPoint } from "./GarmentPoint";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { sliceGarmentWearer } from "./sliceGarmentWearer";
 import { untangleGarmentStart } from "./untangleGarmentStart";

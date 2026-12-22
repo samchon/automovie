@@ -1,4 +1,4 @@
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 
 /** Metres from which a point is drawn to a surface, and the most moves of one point. */

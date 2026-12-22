@@ -1,15 +1,16 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { GarmentPoint, IGarmentTube } from "./IGarmentTube";
+import { GARMENT_LANES } from "./GARMENT_LANES";
+import type { GarmentPoint } from "./GarmentPoint";
+import type { GarmentTubeSpot } from "./GarmentTubeSpot";
+import type { IGarmentOutline } from "./IGarmentOutline";
+import type { IGarmentTube } from "./IGarmentTube";
 import type { IGarmentWrap } from "./IGarmentWrap";
-import {
-  type IGarmentOutline,
-  laneGarmentOutline as laneOf,
-  outlineGarmentSection as outline,
-  runGarmentOutline as run,
-  spotGarmentOutline,
-} from "./outlineGarmentSection";
-import { GARMENT_LANES, prepareGarmentTube } from "./prepareGarmentTube";
+import { laneGarmentOutline as laneOf } from "./laneGarmentOutline";
+import { outlineGarmentSection as outline } from "./outlineGarmentSection";
+import { prepareGarmentTube } from "./prepareGarmentTube";
+import { runGarmentOutline as run } from "./runGarmentOutline";
+import { spotGarmentOutline } from "./spotGarmentOutline";
 import { standGarment } from "./standGarment";
 
 /** Metres between the body and the cloth that starts on it, the source's `fit.offset` and its 2 mm. */
@@ -33,8 +34,6 @@ interface ISector {
   readonly way: 1 | -1;
   readonly sweep: number;
 }
-/** A place on a tube by its level and lane, in the garment's frame. */
-export type GarmentTubeSpot = (level: number, lane: number) => GarmentPoint;
 
 /**
  * Roll the pieces of the trunk or an arm around its sections.

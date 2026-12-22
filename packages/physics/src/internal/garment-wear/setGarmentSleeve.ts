@@ -1,7 +1,8 @@
-import type { GarmentPoint, IGarmentTube } from "./IGarmentTube";
+import { GARMENT_LANES } from "./GARMENT_LANES";
+import type { GarmentPoint } from "./GarmentPoint";
+import type { GarmentTubeSpot } from "./GarmentTubeSpot";
+import type { IGarmentTube } from "./IGarmentTube";
 import type { IGarmentWrap } from "./IGarmentWrap";
-import { GARMENT_LANES } from "./prepareGarmentTube";
-import type { GarmentTubeSpot } from "./rollGarmentPieces";
 
 /** Share of a sleeve's length over which it leaves the armhole's shape for the arm's. */
 const HEAD: number = 0.27;

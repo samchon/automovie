@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
-import type { GarmentPoint } from "./IGarmentTube";
-import type { IGarmentWrap } from "./IGarmentWrap";
 import { clearGarmentStart } from "./clearGarmentStart";
 import { closeGarmentSeams } from "./closeGarmentSeams";
+import type { GarmentPoint } from "./GarmentPoint";
+import type { IGarmentWrap } from "./IGarmentWrap";
 import { lapGarmentFront } from "./lapGarmentFront";
 import { layGarmentPatch } from "./layGarmentPatch";
 import { measureGarmentEdges } from "./measureGarmentEdges";

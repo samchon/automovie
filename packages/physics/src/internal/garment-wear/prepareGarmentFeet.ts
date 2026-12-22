@@ -1,16 +1,10 @@
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
-import type { GarmentPoint } from "./IGarmentTube";
-
-/** A place on the neckline, with the trunk's outer normal and the way into its cloth. */
-export interface IGarmentFoot {
-  readonly foot: GarmentPoint;
-  readonly normal: GarmentPoint;
-  readonly inward: GarmentPoint;
-}
+import type { IGarmentFoot } from "./IGarmentFoot";
+import { mixGarmentPoint } from "./mixGarmentPoint";
 
 /** The places that pieces are sewn to, along the chart's `x` of each. */
-export interface IGarmentFeet {
+interface IGarmentFeet {
   readonly panels: ReadonlyMap<string, readonly { readonly x: number; readonly value: IGarmentFoot }[]>;
   readonly add: (draw: number, value: IGarmentFoot) => void;
 
@@ -43,14 +37,4 @@ export function prepareGarmentFeet({ flat, panels }: Pick<IAutoMovieGarmentTopol
       };
     },
   };
-}
-
-/** The point at a share of the way between two. */
-export function mixGarmentPoint(a: GarmentPoint, b: GarmentPoint, t: number): GarmentPoint {
-  return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
-}
-
-/** The point at a distance along a direction. */
-export function moveGarmentPoint(a: GarmentPoint, way: GarmentPoint, by: number): GarmentPoint {
-  return [a[0] + by * way[0], a[1] + by * way[1], a[2] + by * way[2]];
 }

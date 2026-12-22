@@ -1,14 +1,12 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentWrap } from "./IGarmentWrap";
 import { measureGarmentNormals } from "./measureGarmentNormals";
+import { mixGarmentPoint as mix } from "./mixGarmentPoint";
+import { moveGarmentPoint as move } from "./moveGarmentPoint";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
-import {
-  mixGarmentPoint as mix,
-  moveGarmentPoint as move,
-  prepareGarmentFeet,
-} from "./prepareGarmentFeet";
+import { prepareGarmentFeet } from "./prepareGarmentFeet";
 
 /** Metres between two cloths that start on each other, the source's 2.5 mm per `layer`. */
 const LAYER: number = 0.0025;

@@ -1,15 +1,15 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import type { GarmentPoint, IGarmentTube } from "./IGarmentTube";
+import { GARMENT_LANES } from "./GARMENT_LANES";
+import type { GarmentPoint } from "./GarmentPoint";
+import type { IGarmentFoot } from "./IGarmentFoot";
+import type { IGarmentTube } from "./IGarmentTube";
 import type { IGarmentWrap } from "./IGarmentWrap";
 import { measureGarmentNormals } from "./measureGarmentNormals";
-import {
-  type IGarmentFoot,
-  mixGarmentPoint as mix,
-  moveGarmentPoint as move,
-  prepareGarmentFeet,
-} from "./prepareGarmentFeet";
-import { GARMENT_LANES, prepareGarmentTube } from "./prepareGarmentTube";
+import { mixGarmentPoint as mix } from "./mixGarmentPoint";
+import { moveGarmentPoint as move } from "./moveGarmentPoint";
+import { prepareGarmentFeet } from "./prepareGarmentFeet";
+import { prepareGarmentTube } from "./prepareGarmentTube";
 import { standGarment } from "./standGarment";
 
 /** Metres between a turned leaf and what it lies over, the 10 mm of the source's `turns`. */

@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentCut } from "@automovie/interface";
 
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 
 /**
  * Where a point of a flat piece stands, in the garment's frame.

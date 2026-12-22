@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
 
-import type { GarmentPoint } from "./IGarmentTube";
+import type { GarmentPoint } from "./GarmentPoint";
 import type { prepareGarmentTube } from "./prepareGarmentTube";
 
 /** A garment while its pieces are wrapped, in the garment's frame. */
