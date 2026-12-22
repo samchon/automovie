@@ -50,7 +50,7 @@ export function completePostures(
 ): IPostureKey[] {
   const { rig, entry, end } = input;
   const start: number = entered.second;
-  const { bearings } = windows;
+  const { bearings, flights } = windows;
   const keys: IPostureKey[] = authored.map((key: IPostureKey): IPostureKey => ({ ...key, joints: { ...key.joints } }));
   if (keys[0]?.second !== start) keys.unshift(entered);
   if (keys.at(-1)!.second !== end) keys.push({ ...keys.at(-1)!, second: end, stop: true, joints: { ...keys.at(-1)!.joints } });
@@ -59,7 +59,11 @@ export function completePostures(
     if (!TRUNK.has(part)) continue;
     for (const second of [lands, leaves]) {
       const k: number = keys.findIndex((key: IPostureKey): boolean => key.second >= second);
-      if (keys[k]!.second === second) continue;
+      if (keys[k]!.second === second) {
+        // The root goes over from one law to another there, so it rests, unless it flies.
+        if (!flights.some((flight): boolean => flight.start === second || flight.end === second)) keys[k]!.stop = true;
+        continue;
+      }
       const like: IPostureKey = keys[second === lands ? k : k - 1]!;
       const passed: IPostureKey = { ...like, second, stop: true, joints: { ...like.joints } };
       own.add(passed);

@@ -18,6 +18,6 @@ export interface IPostureKey {
   /** Clinical degrees. A bone left out keeps what it has on entry. */
   joints: Joints.Angles;
 
-  /** Whether the body may tip off its supports there. */
+  /** Whether the body may tip off its supports there. The script decides it when absent. */
   free?: boolean;
 }

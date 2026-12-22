@@ -36,7 +36,7 @@ interface ILeg {
 }
 
 /**
- * Measure a body and the stance it enters an action with.
+ * Measure a body and the stance that it enters an action with.
  *
  * @returns `undefined` where the rig lacks a leg, a point of the sole or the
  *   foot's breadth.

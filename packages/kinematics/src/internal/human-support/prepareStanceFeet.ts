@@ -42,7 +42,8 @@ interface ITilt {
  * postures state it. A foot borne on entry counts from how it stood.
  *
  * @param props.kept The bearings that keep the entered place from the start.
- * @param props.levels The level frame of each sole where it lands.
+ * @param props.bearings The bearings of the feet, ordered by their start.
+ * @param props.levels The level frame of each sole where it lands, read when asked.
  * @param props.stated The bones that the postures move.
  */
 export function prepareStanceFeet(props: {
@@ -54,6 +55,7 @@ export function prepareStanceFeet(props: {
   start: number;
   pose: (second: number, left: boolean) => Posed;
 }): {
+  level: (item: IBearing, posed: Pick<Posed, "posture">) => IAutoMovieRigidTransform;
   ankle: (item: IBearing, posed: Posed) => IAutoMovieRigidTransform;
   area: (item: IBearing, posed: Posed) => IAutoMovieVector3[];
   raise: (side: AutoMovieHumanSide, ankle: IAutoMovieRigidTransform, live: IStanceLive) => IAutoMovieRigidTransform;
@@ -77,21 +79,25 @@ export function prepareStanceFeet(props: {
     const tilt: number = Math.max(0, pitch);
     return { point, tilt, bend: Math.min(tilt, toes) };
   }
+  const opening: Posed = pose(start, false);
+  const entered: ReadonlyMap<IBearing, ITilt> = new Map(bearings.filter((item: IBearing): boolean => kept.has(item))
+    .map((item: IBearing): [IBearing, ITilt] => [item, stands(item, opening)]));
+  const landed: ReadonlyMap<IBearing, number> = new Map(bearings.filter(({ pivot }: IBearing): boolean => pivot === true)
+    .map((item: IBearing): [IBearing, number] => [item, pose(item.start, true).posture.heading]));
   function tiltOf(item: IBearing, posed: Posed): ITilt {
     const { point, tilt, bend }: ITilt = stands(item, posed);
-    if (!kept.has(item)) return { point, tilt, bend };
-    const entered: ITilt = stands(item, pose(start, false));
-    return { point, tilt: tilt - entered.tilt, bend: bend - entered.bend };
+    const before: ITilt | undefined = entered.get(item);
+    return before ? { point, tilt: tilt - before.tilt, bend: bend - before.bend } : { point, tilt, bend };
   }
   function lean(side: AutoMovieHumanSide, level: IAutoMovieRigidTransform, { point, tilt, bend }: ITilt): IAutoMovieRigidTransform {
     const foot: IStanceFoot = measure.feet[side];
     return tilt === 0 || point === "sole" ? level : raiseSole({ foot, level, point, tilt, bend });
   }
-  function levelOf(item: IBearing, { posture }: Posed): IAutoMovieRigidTransform {
+  function levelOf(item: IBearing, { posture }: Pick<Posed, "posture">): IAutoMovieRigidTransform {
     const level: IAutoMovieRigidTransform = levels.get(item)!;
     if (!item.pivot) return level;
     const about: IAutoMovieVector3 = measure.feet[sideOf(item)][footPoint(item) === "heel" ? "heel" : "ball"];
-    return turnAbout(level, about, posture.heading - pose(item.start, true).posture.heading, about);
+    return turnAbout(level, about, posture.heading - landed.get(item)!, about);
   }
 
   function ankle(item: IBearing, posed: Posed): IAutoMovieRigidTransform {
@@ -141,5 +147,5 @@ export function prepareStanceFeet(props: {
     }
     return Rigid.prepareCompose(sole)(measure.feet[side].ankle);
   }
-  return { ankle, area, raise };
+  return { level: levelOf, ankle, area, raise };
 }
