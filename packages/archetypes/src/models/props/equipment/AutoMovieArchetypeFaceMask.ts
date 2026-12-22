@@ -1,0 +1,94 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
+import { createFaceMaskArchetype } from "../../../internal/face-mask/createFaceMaskArchetype";
+
+/** Declares a surgical, cloth or respirator face mask with ear loops. */
+export namespace AutoMovieArchetypeFaceMask {
+  /**
+   * Declare a mask whose inner face is the plane Z zero, chin edge at Y zero and
+   * front toward `+Z`; the ear loops reach back toward `-Z`.
+   *
+   * @param params The required kind, source location, optional scene ID and
+   *   the authored dimensions.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeFaceMask.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeFaceMask.Affordance,
+    AutoMovieArchetypeFaceMask.Dimension
+  > {
+    return createFaceMaskArchetype(params, seed);
+  }
+
+  /** The pleated surgical mask, the sewn cloth mask and the cupped respirator. */
+  export type Kind = "pleatedSurgical" | "cloth" | "respirator";
+
+  /**
+   * Places of the mask:
+   *
+   * - `wear`: the middle of the inner face, seated over nose and mouth.
+   * - `chinRestWear`: the top edge, where a mask pulled down lies under a chin.
+   * - `earLoopLeft`, `earLoopRight`: the back of each loop, toward `+X`, `-X`.
+   * - `noseBridge`: the wire a finger pinches at the top.
+   * - `chinEdge`: the bottom edge a hand pulls.
+   */
+  export type Affordance =
+    | "wear"
+    | "chinRestWear"
+    | "earLoopLeft"
+    | "earLoopRight"
+    | "noseBridge"
+    | "chinEdge";
+
+  /** Width, height, depth, thickness and loop reach in metres, mass in kg. */
+  export type Dimension =
+    | "width"
+    | "height"
+    | "depth"
+    | "thickness"
+    | "loopReach"
+    | "mass";
+
+  /** Kind, source location, optional scene ID and the authored dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Selects the form of the mask. */
+    kind: Kind;
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `faceMask`. */
+    id?: string;
+  }
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    FACE_MASK_UNITS;
+
+  /** No kind has a measured range; every value is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { pleatedSurgical: {}, cloth: {}, respirator: {} };
+
+  /**
+   * One authored layout for display and for callers without a measured mask.
+   * No product was measured for it.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    width: 0.175,
+    height: 0.095,
+    depth: 0.04,
+    thickness: 0.002,
+    loopReach: 0.06,
+    mass: 0.004,
+  };
+}
