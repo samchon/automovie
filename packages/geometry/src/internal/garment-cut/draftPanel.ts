@@ -111,6 +111,8 @@ export function draftPanel(
     pivot: reflect(point(place.pivot ?? { x: 0, y: 0 })),
     translation: { x: read(place.translation.x), y: read(place.translation.y), z: read(place.translation.z) },
     turn: { ...(place.turn?.x === undefined ? {} : { x: read(place.turn.x) }), y: read(place.turn?.y ?? 0), z: read(place.turn?.z ?? 0) },
+    ...(place.around === undefined ? {} : { around: place.around }),
+    ...(place.layer === undefined ? {} : { layer: place.layer }),
   };
   if (!piece.id || Math.hypot(piece.grain.x, piece.grain.y) <= 0)
     throw new RangeError("Each piece needs a name and a nonzero grain");

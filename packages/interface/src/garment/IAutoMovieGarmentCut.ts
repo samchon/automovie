@@ -65,6 +65,12 @@ export namespace IAutoMovieGarmentCut {
 
     /** Degrees about the garment's `Y` axis, then about its `X` axis (absent: none), then about its `Z` axis. */
     readonly turn: { readonly x?: number; readonly y: number; readonly z: number };
+
+    /** The part of the body the piece is wrapped around. Absent: it stands flat. */
+    readonly around?: IAutoMovieGarmentDeclaration.Around;
+
+    /** Cloths between the wrapped piece and the body. Absent: none. */
+    readonly layer?: number;
   }
 
   /** Runs sewn onto the face of another panel. */

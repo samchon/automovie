@@ -11,10 +11,12 @@ import type {
 
 import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
 import { planarCross } from "../planar-intersection/planarCross";
+import { CUT_MEET } from "./CUT_MEET";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
 import { cutLay } from "./cutLay";
 import { cutMarks } from "./cutMarks";
+import { cutNearest } from "./cutNearest";
 import { cutOpening } from "./cutOpening";
 import { cutRims } from "./cutRims";
 import { cutRing } from "./cutRing";
@@ -33,7 +35,7 @@ export function sewPanels(
   spacing?: number,
 ): { panels: IAutoMovieGarmentPanel[]; topology: IAutoMovieGarmentTopology | null } {
   const runs: Map<string, Map<string, ICutRun>> = new Map();
-  /** Lines drawn on each piece: a fold, or a stretch of an overlay with its stations. */
+  /** Lines drawn on each piece: a fold, a stretch of an overlay with its stations, or a button inside the piece. */
   const lines: Map<string, {
     points: IAutoMovieVector2[];
     fold?: IAutoMovieGarmentCut.IFold;
@@ -63,6 +65,11 @@ export function sewPanels(
     laid.set(overlay!.id, pairs);
     lines.get(overlay!.panel)!.push(...drawn);
   }
+  for (const { left, right } of closures)
+    for (const { panel, point } of [left, right]) {
+      const piece = pieces.find(({ id }) => id === panel);
+      if (piece && cutNearest(piece, point).gap > CUT_MEET) lines.get(panel)!.push({ points: [point] });
+    }
   const pairs: ICutStitch[] = seams.map(
     (seam: IAutoMovieGarmentSeam): ICutStitch => cutStitch(seam, runs, spacing),
   );

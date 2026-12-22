@@ -7,7 +7,8 @@ import { cutCross } from "./cutCross";
 /**
  * Lay drawn lines out as edges of the cloth inside a cut ring. Lines share a
  * vertex wherever they meet each other or the ring. The stretch that a line
- * spends inside a sewn-out dart has no cloth and gets no edge.
+ * spends inside a sewn-out dart has no cloth and gets no edge. A line of one point
+ * is a vertex by itself.
  *
  * @returns The ring's vertices followed by the new ones, the edges of each line
  *   as pairs of them, those that are the ring's own apart in `borders`, and the
@@ -28,6 +29,7 @@ export function cutInnerEdges(
   const borders: [number, number][][] = lines.map(() => []);
   const edges: [number, number][][] = lines.map((line, row): [number, number][] => {
     const pairs: [number, number][] = [];
+    if (line.length === 1 && pointInPlanarRing(line[0]!, ring)) vertex(line[0]!);
     for (let i: number = 1; i < line.length; ++i) {
       const a: IAutoMovieVector2 = line[i - 1]!;
       const b: IAutoMovieVector2 = line[i]!;

@@ -71,6 +71,22 @@ test("a closure is published at the draw vertices of its two sites", (): void =>
   })), closures);
 });
 
+test("a button inside a piece stands on a vertex of the cloth, and one beside it is refused", (): void => {
+  const cut = (x: number, spacing?: number) => cutGarment({ sections: {}, garment: {
+    ...base, ...(spacing && { spacing }), pieces: [rectangle("a"), rectangle("b")],
+    closures: [{ id: "button", left: { panel: "a", point: { x, y: 0.5 } }, right: { panel: "b", point: { x: 2, y: 1 } } }],
+  } });
+  for (const spacing of [undefined, 0.3]) {
+    const result = cut(0.4, spacing);
+    assert.ok(result.success, JSON.stringify(result));
+    const { flat, panels, closures, indices } = result.value.topology!;
+    const { left } = closures![0]!;
+    assert.deepEqual([panels[left], flat[left]], ["a", { x: 0.4, y: 0.5 }]);
+    assert.ok(indices.includes(left));
+  }
+  assert.ok(!cut(3).success);
+});
+
 test("a run bent by its middle passes through it and leaves square to its chord", (): void => {
   const piece = rectangle("front");
   const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...piece, runs: piece.runs.map((run) =>
