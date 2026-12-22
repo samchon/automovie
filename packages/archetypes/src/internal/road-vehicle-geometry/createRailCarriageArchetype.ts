@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -86,6 +87,19 @@ export function createRailCarriageArchetype(
     ...seats(),
   ]);
   const runs = bays().map(declareBays);
+  const standing =
+    params.standingFittings === true
+      ? declareStandingRail<RailDimension>({
+          x: AISLE,
+          start: -4.5,
+          end: 4.5,
+          height: FLOOR + 1.9,
+          ceiling: CEILING,
+          first: -3.75,
+          pitch: 1.5,
+          radius: 0.5 * POLE,
+        })
+      : undefined;
   return {
     type: "model",
     location: params.location,
@@ -107,10 +121,11 @@ export function createRailCarriageArchetype(
       ...parts,
       ...runs.flatMap((run) => run.parts),
       ...declareBars(bars()),
+      ...(standing?.parts ?? []),
     ],
     connections: [...connections, ...runs.flatMap((run) => run.connections)],
     repeats: runs.map((run) => run.repeat),
-    joints: SIDES.flatMap(({ doors }) =>
+    joints: [...(standing?.joints ?? []), ...SIDES.flatMap(({ doors }) =>
       doors.flatMap(
         ([leader, follower]: RailCarriageDoorPair): IAutoMovieModelJoint<AutoMovieArchetypeRailCarriage.Affordance>[] =>
           (
@@ -134,8 +149,9 @@ export function createRailCarriageArchetype(
               : { follows: { type: "ratio", id: leader, ratio: 1 } }),
           })),
       ),
-    ),
+    )],
     sites: [
+      ...(standing?.sites ?? []),
       {
         // The aisle seat of the far side's first row behind the middle doors.
         id: "seat",
