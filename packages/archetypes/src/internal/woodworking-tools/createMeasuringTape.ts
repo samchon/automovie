@@ -1,85 +1,153 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { WOODWORKING_TOOLS_BANDS } from "./WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
-import { add, chamferedXZ, mul, sub } from "../hobby-geometry/hobbyGeometry";
 
+type Affordance = AutoMovieArchetypeWoodworkingTool.Affordance;
 type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+
+const CASE: string = "#d7b52c";
+
+/** Each blade leaf's length as a share of the case's. */
+const LEAF: number = 0.8;
+
+/** Where the lock button's middle stands along the case, as a share. */
+const LOCK: number = 0.72;
+
+/** The case's front corner, as shares of its length and height. */
+const CORNER_ALONG: number = 0.94;
+const CORNER_UP: number = 0.12;
+
+/** The slot round the lock button, as a share of the button's length. */
+const SLOT: number = 1.04;
+
+/** The hook plate's thickness in blade thicknesses. */
+const HOOK: number = 4;
+
+/** The relative density of the steel blade to the plastic case. */
+const STEEL_DENSITY: number = 7;
 
 /**
- * A retractable measuring tape standing on its narrow side along `+Z`.
+ * A retractable measuring tape standing on its narrow side, its mouth at the
+ * bottom of its `+Z` front.
  *
- * The case has a rounded back and the mouth at the bottom of its front, with
- * the curved blade rigid: a longer draw is another `extension`. The
- * `bladeExtension` slide draws the blade out further by `travel`, and the top
- * `bladeLock` button presses along `-Y`. The palm lies on the case's `+X`
- * side for `caseGrip`. A blade that unrolls during a shot is not declared.
+ * The blade is drawn as `leaves` lying one on another inside the case, each
+ * sliding out by its own share of the draw, so it runs on from the mouth to the
+ * hook at every length. The lock button sinks in its slot on top.
  */
 export function createMeasuringTape(
   params: AutoMovieArchetypeWoodworkingTool.IMeasuringTapeParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeWoodworkingTool.Affordance,
-  Dimension
-> {
-  const { kind: _kind, location, id, ...fixed } = params;
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { kind: _kind, location, id, leaves, ...fixed } = params;
   const caseLength = { dimension: "caseLength" } as const;
   const caseWidth = { dimension: "caseWidth" } as const;
   const caseHeight = { dimension: "caseHeight" } as const;
-  const extension = { dimension: "extension" } as const;
+  const wall = { dimension: "caseWall" } as const;
   const travel = { dimension: "travel" } as const;
   const bladeWidth = { dimension: "bladeWidth" } as const;
   const bladeThickness = { dimension: "bladeThickness" } as const;
   const bladeCurve = { dimension: "bladeCurve" } as const;
   const hookDrop = { dimension: "hookDrop" } as const;
-  const lockWidth = { dimension: "lockWidth" } as const;
   const lockLength = { dimension: "lockLength" } as const;
   const buttonRise = { dimension: "buttonRise" } as const;
   const lockTravel = { dimension: "lockTravel" } as const;
   const mass = { dimension: "mass" } as const;
 
-  const half = (right: Value): Value => mul(0.5, right);
-  const halfWidth = half(caseWidth);
-  const halfBladeWidth = half(bladeWidth);
-  const lockCenterZ = mul(0.8, caseLength);
-  const bladeDepth = add(extension, travel);
-  const bladeCenterOffset = half(sub(extension, travel));
-  const curveQuarter = mul(0.25, bladeCurve);
-  const curveBack = sub(bladeCurve, bladeThickness);
-  const curveQuarterBack = sub(curveQuarter, bladeThickness);
-  const lowered = mul(-1, bladeThickness);
-  const bladeOutline: readonly { readonly x: Value; readonly y: Value }[] = [
-    { x: mul(-1, halfBladeWidth), y: bladeCurve },
-    { x: mul(-1, half(halfBladeWidth)), y: curveQuarter },
-    { x: 0, y: 0 },
-    { x: half(halfBladeWidth), y: curveQuarter },
-    { x: halfBladeWidth, y: bladeCurve },
-    { x: halfBladeWidth, y: curveBack },
-    { x: half(halfBladeWidth), y: curveQuarterBack },
-    { x: 0, y: lowered },
-    { x: mul(-1, half(halfBladeWidth)), y: curveQuarterBack },
-    { x: mul(-1, halfBladeWidth), y: curveBack },
+  const halfWidth = scaled(0.5, caseWidth);
+  const halfBlade = scaled(0.5, bladeWidth);
+  const innerWidth = difference(caseWidth, scaled(2, wall));
+  const innerFront = difference(caseLength, wall);
+  const innerTop = difference(caseHeight, wall);
+  const frontCorner = scaled(CORNER_ALONG, caseLength);
+  const cornerLow = scaled(CORNER_UP, caseHeight);
+  const cornerHigh = scaled(1 - CORNER_UP, caseHeight);
+  const mouthLow = difference(hookDrop, bladeThickness);
+  const mouthHigh = sum(
+    sum(hookDrop, bladeCurve),
+    scaled(leaves + 1, bladeThickness),
+  );
+  const lockCenter = scaled(LOCK, caseLength);
+  const slotBack = difference(lockCenter, scaled(0.5 * SLOT, lockLength));
+  const slotFront = sum(lockCenter, scaled(0.5 * SLOT, lockLength));
+  const buttonHalf = scaled(0.48, innerWidth);
+  const corner = (along: number, up: number): Corner => ({
+    x: scaled(along, caseLength),
+    y: scaled(up, caseHeight),
+  });
+  /** The case's side view, Z forward along X, from its back round its top. */
+  const side: readonly Corner[] = [
+    corner(0.2, 0),
+    corner(0.05, 0.14),
+    corner(0, 0.5),
+    corner(0.05, 0.86),
+    corner(0.2, 1),
+    { x: frontCorner, y: caseHeight },
+    { x: caseLength, y: cornerHigh },
+    { x: caseLength, y: cornerLow },
+    { x: frontCorner, y: 0 },
   ];
-  const caseYHigh = mul(0.88, caseHeight);
-  const caseYLow = mul(0.12, caseHeight);
-  const backRound = mul(0.2, caseLength);
-  const backDeep = mul(0.05, caseLength);
-  const frontCorner = mul(0.94, caseLength);
-  const caseSection = (x: Value): readonly Point[] => [
-    { x, y: 0, z: backRound },
-    { x, y: mul(0.14, caseHeight), z: backDeep },
-    { x, y: mul(0.5, caseHeight), z: 0 },
-    { x, y: mul(0.86, caseHeight), z: backDeep },
-    { x, y: caseHeight, z: backRound },
-    { x, y: caseHeight, z: frontCorner },
-    { x, y: caseYHigh, z: caseLength },
-    { x, y: caseYLow, z: caseLength },
-    { x, y: 0, z: frontCorner },
+  const inward = (along: number, up: number): Corner => ({
+    x: sum(scaled(along, caseLength), wall),
+    y: scaled(up, caseHeight),
+  });
+  const bladeRow = (rise: Value): readonly Corner[] => [
+    { x: scaled(-1, halfBlade), y: sum(bladeCurve, rise) },
+    { x: scaled(-0.5, halfBlade), y: sum(scaled(0.25, bladeCurve), rise) },
+    { x: 0, y: rise },
+    { x: scaled(0.5, halfBlade), y: sum(scaled(0.25, bladeCurve), rise) },
+    { x: halfBlade, y: sum(bladeCurve, rise) },
   ];
+  const bladeOutline: readonly Corner[] = [
+    ...bladeRow(0),
+    ...[...bladeRow(bladeThickness)].reverse(),
+  ];
+  const sideView = {
+    out: { x: 0, y: 1, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  } as const;
+
+  const shell = (
+    name: string,
+    outer: readonly Corner[],
+    depth: Value,
+  ): Node<IAutoMovieModelElement> => ({
+    id: name,
+    shape: { type: "extrusion", outer, depth },
+    color: CASE,
+  });
+  const hang = (
+    name: string,
+    x: Value,
+    align: "min" | "center" | "max",
+  ): Node<IAutoMovieModelConnection> => ({
+    parent: { part: null, offset: { x }, facing: sideView },
+    child: { part: name, align: { z: align } },
+  });
+  const order: readonly number[] = Array.from({ length: leaves }, (_, i) => i);
+  // The hook's leaf lies lowest, and each leaf before it one thickness higher.
+  const draw = {
+    kind: "slider",
+    at: {
+      part: null,
+      offset: { y: hookDrop, z: caseLength },
+      facing: sideView,
+    },
+  } as const;
 
   return {
     type: "model",
@@ -97,9 +165,9 @@ export function createMeasuringTape(
       },
       constraints: [
         {
-          terms: { caseLength: 1, travel: -1 },
+          terms: { caseLength: LEAF * leaves, travel: -1 },
           minimum: 0,
-          reason: "The retracting blade tail fits inside the case behind the mouth.",
+          reason: "The drawn blade's leaves still overlap.",
         },
         {
           terms: { buttonRise: 1, lockTravel: -1 },
@@ -107,72 +175,123 @@ export function createMeasuringTape(
           reason: "The pressed lock button does not sink below the case top.",
         },
         {
-          terms: { caseWidth: 1, bladeWidth: -1 },
+          terms: { caseWidth: 1, caseWall: -2, bladeWidth: -1 },
           minimum: 0,
-          reason: "The blade fits inside the case width.",
+          reason: "The blade lies between the case's sides.",
         },
         {
-          terms: { caseWidth: 1, lockWidth: -1 },
+          terms: { caseLength: CORNER_ALONG - LOCK, lockLength: -0.5 * SLOT },
           minimum: 0,
-          reason: "The lock button fits on the case width.",
+          reason: "The lock button ends before the case's front corner.",
         },
         {
-          terms: { caseLength: 1, lockLength: -1 },
+          terms: { hookDrop: 1, bladeThickness: -1, caseHeight: -CORNER_UP },
           minimum: 0,
-          reason: "The lock button fits on the case length.",
+          reason: "The mouth opens above the case's lower corner.",
         },
         {
-          terms: { lockLength: 1, lockWidth: -0.28 },
+          terms: {
+            caseHeight: 1 - CORNER_UP,
+            hookDrop: -1,
+            bladeCurve: -1,
+            bladeThickness: -leaves - 1,
+          },
           minimum: 0,
-          reason: "The lock button is long enough for its cut corners.",
+          reason: "The mouth opens below the case's upper corner.",
         },
       ],
     },
     parts: [
-      {
-        id: "case",
-        shape: {
-          type: "loft",
-          outer: [
-            caseSection(mul(-1, halfWidth)),
-            caseSection(halfWidth),
-          ],
-        },
-        color: "#d7b52c",
-      },
-      {
-        id: "blade",
-        shape: {
-          type: "extrusion",
-          outer: bladeOutline,
-          depth: bladeDepth,
-        },
-        color: "#d8dce0",
-      },
+      shell("caseLeft", side, wall),
+      shell("caseRight", side, wall),
+      shell(
+        "caseFront",
+        [
+          { x: caseLength, y: mouthHigh },
+          { x: caseLength, y: cornerHigh },
+          { x: frontCorner, y: caseHeight },
+          { x: slotFront, y: caseHeight },
+          { x: slotFront, y: innerTop },
+          { x: difference(frontCorner, scaled(0.3, wall)), y: innerTop },
+          { x: innerFront, y: difference(cornerHigh, scaled(0.3, wall)) },
+          { x: innerFront, y: mouthHigh },
+        ],
+        innerWidth,
+      ),
+      shell(
+        "caseBack",
+        [
+          { x: slotBack, y: caseHeight },
+          corner(0.2, 1),
+          corner(0.05, 0.86),
+          corner(0, 0.5),
+          corner(0.05, 0.14),
+          corner(0.2, 0),
+          { x: frontCorner, y: 0 },
+          { x: caseLength, y: cornerLow },
+          { x: caseLength, y: mouthLow },
+          { x: innerFront, y: mouthLow },
+          { x: innerFront, y: sum(cornerLow, scaled(0.3, wall)) },
+          { x: difference(frontCorner, scaled(0.3, wall)), y: wall },
+          { x: sum(scaled(0.2, caseLength), scaled(0.5, wall)), y: wall },
+          inward(0.05, 0.16),
+          inward(0, 0.5),
+          inward(0.05, 0.84),
+          { x: sum(scaled(0.2, caseLength), scaled(0.5, wall)), y: innerTop },
+          { x: slotBack, y: innerTop },
+        ],
+        innerWidth,
+      ),
+      ...order.map(
+        (i): Node<IAutoMovieModelElement> => ({
+          id: `leaf${i}`,
+          shape: {
+            type: "extrusion",
+            outer: bladeOutline,
+            depth: scaled(LEAF, caseLength),
+          },
+          color: "#e8c93a",
+          density: STEEL_DENSITY,
+          surface: "steel",
+        }),
+      ),
       {
         id: "hook",
         shape: {
-          type: "extrusion",
-          outer: [
-            { x: mul(-1, halfBladeWidth), y: 0 },
-            { x: halfBladeWidth, y: 0 },
-            { x: halfBladeWidth, y: mul(-1, hookDrop) },
-            { x: mul(-1, halfBladeWidth), y: mul(-1, hookDrop) },
-          ],
-          depth: bladeThickness,
+          type: "box",
+          width: bladeWidth,
+          height: sum(sum(hookDrop, bladeCurve), bladeThickness),
+          depth: scaled(HOOK, bladeThickness),
         },
         color: "#b9bec4",
+        density: STEEL_DENSITY,
+        surface: "steel",
       },
       {
         id: "lockButton",
         shape: {
           type: "loft",
           outer: [
-            chamferedXZ(lockWidth, lockLength, 0),
-            chamferedXZ(
-              mul(0.86, lockWidth),
-              mul(0.86, lockLength),
-              buttonRise,
+            chamferedSection(
+              "xz",
+              0,
+              buttonHalf,
+              scaled(0.5, lockLength),
+              scaled(0.1, lockLength),
+            ),
+            chamferedSection(
+              "xz",
+              wall,
+              buttonHalf,
+              scaled(0.5, lockLength),
+              scaled(0.1, lockLength),
+            ),
+            chamferedSection(
+              "xz",
+              sum(wall, buttonRise),
+              scaled(0.8, buttonHalf),
+              scaled(0.42, lockLength),
+              scaled(0.1, lockLength),
             ),
           ],
         },
@@ -180,50 +299,58 @@ export function createMeasuringTape(
       },
     ],
     connections: [
+      // The side view's own Z runs along -X, so its least end is the left face.
+      hang("caseLeft", halfWidth, "min"),
+      hang("caseRight", scaled(-1, halfWidth), "max"),
+      hang("caseFront", 0, "center"),
+      hang("caseBack", 0, "center"),
+      ...order.map(
+        (i): Node<IAutoMovieModelConnection> => ({
+          parent: {
+            part: null,
+            offset: {
+              y: sum(hookDrop, scaled(leaves - 1 - i, bladeThickness)),
+              z: caseLength,
+            },
+          },
+          child: { part: `leaf${i}`, align: { y: "min", z: "max" } },
+        }),
+      ),
       {
-        parent: {
-          part: "case",
-          align: { y: "min", z: "max" },
-          offset: { y: hookDrop, z: bladeCenterOffset },
-        },
-        child: { part: "blade", align: { y: "min", z: "center" } },
+        parent: { part: null, offset: { z: caseLength } },
+        child: { part: "hook", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: "blade", align: { y: "min", z: "max" } },
-        child: { part: "hook", align: { y: "max", z: "min" } },
-      },
-      {
-        parent: {
-          part: "case",
-          align: { y: "max", z: "min" },
-          offset: { z: lockCenterZ },
-        },
-        child: { part: "lockButton", align: { y: "min", z: "center" } },
+        parent: { part: null, offset: { y: innerTop, z: lockCenter } },
+        child: { part: "lockButton", align: { y: "min" } },
       },
     ],
     joints: [
       {
+        ...draw,
         id: "bladeExtension",
-        kind: "slider",
-        at: {
-          part: "case",
-          align: { y: "min", z: "max" },
-          offset: { y: hookDrop },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
         travel,
-        carries: ["blade", "hook"],
+        carries: [`leaf${leaves - 1}`, "hook"],
       },
+      ...order.slice(0, -1).map(
+        (i): Node<IAutoMovieModelJoint<Affordance>> => ({
+          ...draw,
+          id: `leaf${i}`,
+          follows: {
+            type: "ratio",
+            id: "bladeExtension",
+            ratio: (i + 1) / leaves,
+          },
+          carries: [`leaf${i}`],
+        }),
+      ),
       {
         id: "bladeLock",
         kind: "button",
-        at: {
-          part: "case",
-          align: { y: "max", z: "min" },
-          offset: { z: lockCenterZ },
-        },
+        at: { part: "lockButton", align: { y: "max" } },
         travel: lockTravel,
         carries: ["lockButton"],
+        rides: null,
       },
     ],
     sites: [
@@ -232,8 +359,8 @@ export function createMeasuringTape(
         kind: "handle",
         symmetry: "half",
         at: {
-          part: "case",
-          align: { x: "max", y: "center", z: "center" },
+          part: "caseLeft",
+          align: { x: "center", y: "center", z: "min" },
           axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
@@ -247,15 +374,10 @@ export function createMeasuringTape(
         at: {
           part: "hook",
           align: { y: "min", z: "min" },
-          axes: "model",
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
-        rides: "bladeExtension",
       },
     ],
-    physics: {
-      mass,
-      material: "plastic",
-    },
+    physics: { mass, material: "plastic" },
   };
 }

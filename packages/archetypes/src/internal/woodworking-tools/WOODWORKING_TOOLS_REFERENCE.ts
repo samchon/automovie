@@ -7,7 +7,8 @@ export const WOODWORKING_TOOLS_REFERENCE: Readonly<{
   >;
   measuringTape: Readonly<
     Record<AutoMovieArchetypeWoodworkingTool.MeasuringTapeDimension, number>
-  >;
+  > &
+    Readonly<{ leaves: number }>;
   chisel: Readonly<
     Record<AutoMovieArchetypeWoodworkingTool.ChiselDimension, number>
   >;
@@ -20,16 +21,16 @@ export const WOODWORKING_TOOLS_REFERENCE: Readonly<{
     mass: 0.16,
   },
   measuringTape: {
+    leaves: 10,
     caseLength: 0.075,
-    caseWidth: 0.04,
+    caseWidth: 0.036,
     caseHeight: 0.07,
-    extension: 0.18,
-    travel: 0.06,
+    caseWall: 0.003,
+    travel: 0.5,
     bladeWidth: 0.025,
-    bladeThickness: 0.0005,
+    bladeThickness: 0.0002,
     bladeCurve: 0.002,
     hookDrop: 0.012,
-    lockWidth: 0.018,
     lockLength: 0.022,
     buttonRise: 0.006,
     lockTravel: 0.003,
@@ -40,7 +41,7 @@ export const WOODWORKING_TOOLS_REFERENCE: Readonly<{
     handleDiameter: 0.032,
     ferruleLength: 0.018,
     ferruleDiameter: 0.034,
-    neckLength: 0.025,
+    neckLength: 0.035,
     bladeLength: 0.1,
     bevelLength: 0.012,
     bladeWidth: 0.022,

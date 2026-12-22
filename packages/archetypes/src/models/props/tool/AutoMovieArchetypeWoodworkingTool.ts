@@ -19,10 +19,11 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    * Declare one woodworking tool chosen by `kind`.
    *
    * A sanding block rests on its separate abrasive sheet with its grit face
-   * down. A measuring tape lies along `+Z` with a curved rigid blade drawn out
-   * by `extension`, which the slide's `travel` draws out further; a blade that
-   * unrolls during a shot is not declared. A chisel stands along `+Y` from its
-   * strike butt: handle, ferrule, neck and a flat blade with a one-sided bevel.
+   * down. A measuring tape stands on its narrow side with its mouth toward
+   * `+Z`; its curved blade is wound in at rest and is drawn as `leaves` that
+   * slide out of the case together, so it is whole at every length up to
+   * `travel`. A chisel stands along `+Y` from its strike butt: handle, ferrule,
+   * neck and a flat blade with a one-sided bevel.
    *
    * @param params Source location, the required kind, optional scene ID and
    *   that kind's measurements.
@@ -47,9 +48,12 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    *
    * - `grip`: the sanding block's top, held in a power grip.
    * - `gritFace`: the abrasive sheet's bottom face, facing `-Y`.
-   * - `caseGrip`: the measuring tape case's underside, held in a power grip.
-   * - `bladeExtension`: the measuring tape blade's prismatic extension along
+   * - `caseGrip`: the measuring tape case's `+X` side, where the palm of a power
+   *   grip lies.
+   * - `bladeExtension`: draws the hook and the measuring tape's blade out along
    *   `+Z`.
+   * - `leaf0` and on: the blade's leaves, counted from the case, which follow
+   *   `bladeExtension`; the last one is carried by it.
    * - `bladeLock`: the button on the case top, pressed along `-Y`.
    * - `hookTip`: the measuring tape hook's inner face at its tip, facing `-Z`.
    * - `handle`: the chisel's turned handle, a power grip across its diameter.
@@ -61,6 +65,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     | "gritFace"
     | "caseGrip"
     | "bladeExtension"
+    | `leaf${number}`
     | "bladeLock"
     | "hookTip"
     | "handle"
@@ -80,13 +85,12 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     | "caseLength"
     | "caseWidth"
     | "caseHeight"
-    | "extension"
+    | "caseWall"
     | "travel"
     | "bladeWidth"
     | "bladeThickness"
     | "bladeCurve"
     | "hookDrop"
-    | "lockWidth"
     | "lockLength"
     | "buttonRise"
     | "lockTravel"
@@ -133,6 +137,9 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     /** Which woodworking tool. */
     kind: "measuringTape";
 
+    /** How many leaves the blade is drawn as. */
+    leaves: number;
+
     /** Scene object ID, defaulting to `measuringTape`. */
     id?: string;
   }
@@ -170,7 +177,8 @@ export namespace AutoMovieArchetypeWoodworkingTool {
    */
   export const REFERENCE: Readonly<{
     sandingBlock: Readonly<Record<SandingBlockDimension, number>>;
-    measuringTape: Readonly<Record<MeasuringTapeDimension, number>>;
+    measuringTape: Readonly<Record<MeasuringTapeDimension, number>> &
+      Readonly<{ leaves: number }>;
     chisel: Readonly<Record<ChiselDimension, number>>;
   }> = WOODWORKING_TOOLS_REFERENCE;
 }

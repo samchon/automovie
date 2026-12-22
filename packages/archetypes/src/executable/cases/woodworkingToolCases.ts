@@ -1,104 +1,190 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
+import { liesOn } from "./internal/liesOn";
 import { spanPromise } from "./internal/spanPromise";
+import { travelEndPromise } from "./internal/travelEndPromise";
 
-const REF = AutoMovieArchetypeWoodworkingTool.REFERENCE;
+const { sandingBlock, measuringTape, chisel } =
+  AutoMovieArchetypeWoodworkingTool.REFERENCE;
 const FILE = "src/executable/cases/woodworkingToolCases.ts";
+const CASE: readonly string[] = [
+  "caseLeft",
+  "caseRight",
+  "caseFront",
+  "caseBack",
+];
+const LEAVES: readonly string[] = Array.from(
+  { length: measuringTape.leaves },
+  (_, i) => `leaf${i}`,
+);
+
+type Changes = Partial<
+  Record<AutoMovieArchetypeWoodworkingTool.Dimension, number>
+>;
+
+const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 30, column: 3 },
+    kind: "sandingBlock",
+    ...sandingBlock,
+    ...changes,
+  });
+
+const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 38, column: 3 },
+    kind: "measuringTape",
+    ...measuringTape,
+    ...changes,
+  });
+
+const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 46, column: 3 },
+    kind: "chisel",
+    ...chisel,
+    ...changes,
+  });
+
+const refuse = (create: () => IAutoMovieModelDeclaration): IArchetypeCase => ({
+  create,
+  refused: true,
+});
 
 /** What a woodworker needs of the sanding block, measuring tape and chisel. */
 export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "woodworking-tools-sanding-block-rest": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 12, column: 19 }, kind: "sandingBlock", ...REF.sandingBlock }),
+    create: () => block(),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "blockWidth", ["block"]),
       spanPromise("z", "blockLength", ["sheet"]),
+      facingPromise("gritFace", "y", 180),
+      facingPromise("grip", "y", 0),
       {
-        name: "the grit face points down",
-        read: { type: "angle", from: { site: "gritFace", axis: "y" }, to: "y" },
-        equals: 180,
-        within: 1e-6,
+        name: "the hand holds the wood above the abrasive sheet",
+        read: {
+          type: "distance",
+          from: { site: "gritFace" },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "blockHeight" },
+          plus: { read: { type: "dimension", id: "sheetThickness" } },
+        },
       },
       {
-        name: "the grip faces up",
-        read: { type: "angle", from: { site: "grip", axis: "y" }, to: "y" },
+        name: "the sheet clasps the block",
+        read: { type: "gap", from: ["sheet"], to: ["block"] },
         equals: 0,
         within: 1e-6,
       },
     ],
   },
-  "woodworking-tools-sanding-block-flat": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 32, column: 19 }, kind: "sandingBlock", ...REF.sandingBlock, blockHeight: 0 }),
-    refused: true,
-  },
-  "woodworking-tools-sanding-block-short": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 36, column: 19 }, kind: "sandingBlock", ...REF.sandingBlock, blockLength: 0.01 }),
-    refused: true,
-  },
+  "woodworking-tools-sanding-block-foreign-dimension": refuse(() =>
+    block({ travel: measuringTape.travel }),
+  ),
+  "woodworking-tools-sanding-block-flat": refuse(() =>
+    block({ blockHeight: 0 }),
+  ),
+  "woodworking-tools-sanding-block-short": refuse(() =>
+    block({ blockLength: 0.01 }),
+  ),
   "woodworking-tools-measuring-tape-rest": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 40, column: 19 }, kind: "measuringTape", ...REF.measuringTape }),
+    create: () => tape(),
     promises: [
       RESTING_PROMISE,
-      spanPromise("z", "caseLength", ["case"]),
-      spanPromise("x", "caseWidth", ["case"]),
+      spanPromise("z", "caseLength", CASE),
+      spanPromise("x", "caseWidth", CASE),
+      spanPromise("y", "caseHeight", CASE),
       {
-        name: "the drawn blade extends from the case mouth to the hook",
+        name: "the hook of the wound blade rests on the mouth",
         read: {
           type: "distance",
-          from: { parts: ["case"], align: { z: "max" } },
+          from: { parts: CASE, align: { z: "max" } },
           to: { site: "hookTip" },
           along: "z",
         },
-        equals: { read: { type: "dimension", id: "extension" } },
-      },
-      {
-        name: "the hook tip faces back toward the case",
-        read: { type: "angle", from: { site: "hookTip", axis: "y" }, to: "z" },
-        equals: 180,
-        within: 1e-6,
-      },
-      {
-        name: "the palm side of the case grip faces out to the left",
-        read: { type: "angle", from: { site: "caseGrip", axis: "y" }, to: "x" },
         equals: 0,
-        within: 1e-6,
+      },
+      facingPromise("hookTip", "z", 180),
+      facingPromise("caseGrip", "x", 0),
+      {
+        name: "the hook catches below the blade",
+        read: {
+          type: "distance",
+          from: { site: "hookTip" },
+          to: { parts: LEAVES, align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "hookDrop" } },
+      },
+      {
+        name: "the wound blade lies clear of its case",
+        read: { type: "gap", from: LEAVES, to: CASE },
+        least: 1e-4,
       },
     ],
   },
   "woodworking-tools-measuring-tape-extended": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 70, column: 19 }, kind: "measuringTape", ...REF.measuringTape }),
-    state: { bladeExtension: REF.measuringTape.travel },
+    create: () => tape(),
+    state: { bladeExtension: measuringTape.travel },
     promises: [
+      travelEndPromise("bladeExtension"),
       {
-        name: "the hook advances by the slider travel",
+        name: "the hook advances by the draw",
         read: {
           type: "distance",
-          from: { parts: ["case"], align: { z: "max" } },
+          from: { parts: CASE, align: { z: "max" } },
           to: { site: "hookTip" },
           along: "z",
         },
-        equals: {
-          read: { type: "dimension", id: "extension" },
-          plus: { read: { type: "dimension", id: "travel" } },
-        },
+        equals: { read: { type: "dimension", id: "travel" } },
       },
       {
-        name: "the blade reaches the end of its draw travel",
-        read: { type: "travel", joint: "bladeExtension" },
-        equals: { read: { type: "dimension", id: "travel" } },
+        name: "the first leaf still starts inside the case",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf0"], align: { z: "min" } },
+          to: { parts: CASE, align: { z: "max" } },
+          along: "z",
+        },
+        least: 0.005,
+      },
+      {
+        name: "the leaves run on as one blade",
+        read: { type: "gap", from: ["leaf0"], to: ["leaf1"] },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "woodworking-tools-measuring-tape-half-drawn": {
+    create: () => tape(),
+    state: { bladeExtension: 0.5 * measuringTape.travel },
+    promises: [
+      {
+        name: "the first leaf moves by its own share of the draw",
+        read: { type: "travel", joint: "leaf0" },
+        equals: (0.5 * measuringTape.travel) / measuringTape.leaves,
       },
     ],
   },
   "woodworking-tools-measuring-tape-locked": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 94, column: 19 }, kind: "measuringTape", ...REF.measuringTape }),
-    state: { bladeLock: REF.measuringTape.lockTravel },
+    create: () => tape(),
+    state: { bladeLock: measuringTape.lockTravel },
     promises: [
+      travelEndPromise("bladeLock"),
       {
         name: "the pressed lock button sinks by its travel",
         read: {
           type: "distance",
-          from: { parts: ["case"], align: { y: "max" } },
+          from: { parts: CASE, align: { y: "max" } },
           to: { parts: ["lockButton"], align: { y: "max" } },
           along: "y",
         },
@@ -108,29 +194,42 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       },
       {
-        name: "the lock button reaches the end of its press",
-        read: { type: "travel", joint: "bladeLock" },
-        equals: { read: { type: "dimension", id: "lockTravel" } },
+        name: "the pressed button stays clear of the wound blade",
+        read: { type: "gap", from: ["lockButton"], to: LEAVES },
+        least: 0.005,
       },
     ],
   },
-  "woodworking-tools-measuring-tape-long-tail": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 118, column: 19 }, kind: "measuringTape", ...REF.measuringTape, travel: 0.09 }),
-    refused: true,
-  },
-  "woodworking-tools-measuring-tape-deep-press": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 122, column: 19 }, kind: "measuringTape", ...REF.measuringTape, lockTravel: 0.008 }),
-    refused: true,
-  },
-  "woodworking-tools-measuring-tape-wide-blade": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 126, column: 19 }, kind: "measuringTape", ...REF.measuringTape, bladeWidth: 0.05 }),
-    refused: true,
-  },
+  "woodworking-tools-measuring-tape-foreign-dimension": refuse(() =>
+    tape({ blockHeight: sandingBlock.blockHeight }),
+  ),
+  "woodworking-tools-measuring-tape-overdrawn": refuse(() =>
+    tape({ travel: 0.7 }),
+  ),
+  "woodworking-tools-measuring-tape-deep-press": refuse(() =>
+    tape({ lockTravel: 0.008 }),
+  ),
+  "woodworking-tools-measuring-tape-wide-blade": refuse(() =>
+    tape({ bladeWidth: 0.034 }),
+  ),
+  "woodworking-tools-measuring-tape-long-lock": refuse(() =>
+    tape({ lockLength: 0.04 }),
+  ),
+  "woodworking-tools-measuring-tape-low-mouth": refuse(() =>
+    tape({ hookDrop: 0.005 }),
+  ),
+  "woodworking-tools-measuring-tape-high-mouth": refuse(() =>
+    tape({ hookDrop: 0.06 }),
+  ),
   "woodworking-tools-chisel-rest": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 130, column: 19 }, kind: "chisel", ...REF.chisel }),
+    create: () => cutter(),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "handleDiameter", ["handle"]),
+      spanPromise("x", "bladeWidth", ["blade"]),
+      liesOn("neck", "handle"),
+      liesOn("shoulder", "neck"),
+      liesOn("blade", "shoulder"),
       {
         name: "the chisel runs from the strike butt to the blade edge",
         read: {
@@ -158,36 +257,24 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
-      {
-        name: "the blade edge faces up the axis",
-        read: { type: "angle", from: { site: "bladeEdge", axis: "y" }, to: "y" },
-        equals: 0,
-        within: 1e-6,
-      },
-      {
-        name: "the strike butt faces down",
-        read: { type: "angle", from: { site: "strikeButt", axis: "y" }, to: "y" },
-        equals: 180,
-        within: 1e-6,
-      },
-      {
-        name: "the palm side of the handle faces back",
-        read: { type: "angle", from: { site: "handle", axis: "y" }, to: "z" },
-        equals: 180,
-        within: 1e-6,
-      },
+      facingPromise("bladeEdge", "y", 0),
+      facingPromise("strikeButt", "y", 180),
+      facingPromise("handle", "z", 180),
     ],
   },
-  "woodworking-tools-chisel-narrow-ferrule": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 182, column: 19 }, kind: "chisel", ...REF.chisel, ferruleDiameter: 0.02 }),
-    refused: true,
-  },
-  "woodworking-tools-chisel-long-ferrule": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 186, column: 19 }, kind: "chisel", ...REF.chisel, ferruleLength: 0.2 }),
-    refused: true,
-  },
-  "woodworking-tools-chisel-long-bevel": {
-    create: () => AutoMovieArchetypeWoodworkingTool.create({ location: { file: FILE, line: 190, column: 19 }, kind: "chisel", ...REF.chisel, bevelLength: 0.2 }),
-    refused: true,
-  },
+  "woodworking-tools-chisel-foreign-dimension": refuse(() =>
+    cutter({ caseWall: measuringTape.caseWall }),
+  ),
+  "woodworking-tools-chisel-narrow-ferrule": refuse(() =>
+    cutter({ ferruleDiameter: 0.02 }),
+  ),
+  "woodworking-tools-chisel-long-ferrule": refuse(() =>
+    cutter({ ferruleLength: 0.2 }),
+  ),
+  "woodworking-tools-chisel-long-bevel": refuse(() =>
+    cutter({ bevelLength: 0.2 }),
+  ),
+  "woodworking-tools-chisel-thick-blade": refuse(() =>
+    cutter({ bladeThickness: 0.04 }),
+  ),
 };

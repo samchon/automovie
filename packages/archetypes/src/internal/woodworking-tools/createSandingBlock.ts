@@ -1,13 +1,22 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { WOODWORKING_TOOLS_BANDS } from "./WOODWORKING_TOOLS_BANDS";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
-import { add, chamferedXZ, mul, sub } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** The block's cut corners as a share of its width. */
+const CUT: number = 0.14;
+
+/** The top's size as a share of the block's. */
+const TOP: number = 0.82;
 
 /**
  * A hand sanding block whose wood grip sits in one thin abrasive sheet.
@@ -28,22 +37,22 @@ export function createSandingBlock(
   const blockHeight = { dimension: "blockHeight" } as const;
   const sheetThickness = { dimension: "sheetThickness" } as const;
   const mass = { dimension: "mass" } as const;
-  const shoulder = add(sheetThickness, mul(0.45, blockHeight));
-  const top = add(sheetThickness, blockHeight);
-  const halfLength = mul(0.5, blockLength);
-  const innerHalfLength = sub(halfLength, sheetThickness);
-  const innerLength = sub(blockLength, mul(2, sheetThickness));
-  const topLength = mul(0.82, innerLength);
-  const topWidth = mul(0.82, blockWidth);
+  const shoulder = sum(sheetThickness, scaled(0.45, blockHeight));
+  const top = sum(sheetThickness, blockHeight);
+  const halfWidth = scaled(0.5, blockWidth);
+  const halfLength = scaled(0.5, blockLength);
+  const innerHalf = difference(halfLength, sheetThickness);
+  const cut = scaled(CUT, blockWidth);
+  const topHalf = scaled(TOP, innerHalf);
   const sheetOutline: readonly { readonly x: Value; readonly y: Value }[] = [
-    { x: 0, y: mul(-1, halfLength) },
+    { x: 0, y: scaled(-1, halfLength) },
     { x: 0, y: halfLength },
     { x: shoulder, y: halfLength },
-    { x: shoulder, y: innerHalfLength },
-    { x: sheetThickness, y: innerHalfLength },
-    { x: sheetThickness, y: mul(-1, innerHalfLength) },
-    { x: shoulder, y: mul(-1, innerHalfLength) },
-    { x: shoulder, y: mul(-1, halfLength) },
+    { x: shoulder, y: innerHalf },
+    { x: sheetThickness, y: innerHalf },
+    { x: sheetThickness, y: scaled(-1, innerHalf) },
+    { x: shoulder, y: scaled(-1, innerHalf) },
+    { x: shoulder, y: scaled(-1, halfLength) },
   ];
 
   return {
@@ -62,7 +71,7 @@ export function createSandingBlock(
       },
       constraints: [
         {
-          terms: { blockLength: 1, sheetThickness: -2, blockWidth: -0.28 },
+          terms: { blockLength: 1, sheetThickness: -2, blockWidth: -2 * CUT },
           minimum: 0,
           reason: "The block between the sheet's ends outruns its cut corners.",
         },
@@ -71,11 +80,7 @@ export function createSandingBlock(
     parts: [
       {
         id: "sheet",
-        shape: {
-          type: "extrusion",
-          outer: sheetOutline,
-          depth: blockWidth,
-        },
+        shape: { type: "extrusion", outer: sheetOutline, depth: blockWidth },
         color: "#3b2f2a",
       },
       {
@@ -83,9 +88,15 @@ export function createSandingBlock(
         shape: {
           type: "loft",
           outer: [
-            chamferedXZ(blockWidth, innerLength, sheetThickness),
-            chamferedXZ(blockWidth, innerLength, shoulder),
-            chamferedXZ(topWidth, topLength, top),
+            chamferedSection("xz", sheetThickness, halfWidth, innerHalf, cut),
+            chamferedSection("xz", shoulder, halfWidth, innerHalf, cut),
+            chamferedSection(
+              "xz",
+              top,
+              scaled(TOP, halfWidth),
+              topHalf,
+              scaled(TOP, cut),
+            ),
           ],
         },
         color: "#b58b5a",
@@ -108,12 +119,11 @@ export function createSandingBlock(
         at: {
           part: "block",
           align: { y: "max" },
-          axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
         aperture: blockWidth,
-        length: topLength,
+        length: scaled(2, topHalf),
       },
       {
         id: "gritFace",
@@ -130,9 +140,6 @@ export function createSandingBlock(
         depth: blockLength,
       },
     ],
-    physics: {
-      mass,
-      material: "wood",
-    },
+    physics: { mass, material: "wood" },
   };
 }

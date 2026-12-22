@@ -1,65 +1,65 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
 
+const { sandingBlock, measuringTape, chisel } =
+  AutoMovieArchetypeWoodworkingTool.REFERENCE;
 const FILE = "src/models/props/tool/AutoMovieArchetypeWoodworkingTool.test.ts";
+
+type Changes = Partial<
+  Record<AutoMovieArchetypeWoodworkingTool.Dimension, number>
+>;
+
+const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 17, column: 3 },
+    kind: "sandingBlock",
+    ...sandingBlock,
+    ...changes,
+  });
+
+const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 25, column: 3 },
+    kind: "measuringTape",
+    ...measuringTape,
+    ...changes,
+  });
+
+const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeWoodworkingTool.create({
+    location: { file: FILE, line: 33, column: 3 },
+    kind: "chisel",
+    ...chisel,
+    ...changes,
+  });
+
+const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
+  compiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeWoodworkingTool", (): void => {
   test("builds each kind from its reference layout", (): void => {
-    assert.ok(
-      compiler.model.compile(
-        AutoMovieArchetypeWoodworkingTool.create({
-          location: { file: FILE, line: 13, column: 9 },
-          kind: "sandingBlock",
-          ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock,
-        }),
-      ).success,
-    );
-    assert.ok(
-      compiler.model.compile(
-        AutoMovieArchetypeWoodworkingTool.create({
-          location: { file: FILE, line: 22, column: 9 },
-          kind: "measuringTape",
-          ...AutoMovieArchetypeWoodworkingTool.REFERENCE.measuringTape,
-        }),
-      ).success,
-    );
-    assert.ok(
-      compiler.model.compile(
-        AutoMovieArchetypeWoodworkingTool.create({
-          location: { file: FILE, line: 31, column: 9 },
-          kind: "chisel",
-          ...AutoMovieArchetypeWoodworkingTool.REFERENCE.chisel,
-        }),
-      ).success,
-    );
+    assert.ok(compiles(block()));
+    assert.ok(compiles(tape()));
+    assert.ok(compiles(cutter()));
   });
 
   test("refuses a dimension of another kind", (): void => {
-    const foreign = {
-      ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock,
-      extension: AutoMovieArchetypeWoodworkingTool.REFERENCE.measuringTape.extension,
-    };
-    const built = compiler.model.compile(
-      AutoMovieArchetypeWoodworkingTool.create({
-        location: { file: FILE, line: 47, column: 9 },
-        kind: "sandingBlock",
-        ...foreign,
-      }),
-    );
-    assert.ok(!built.success);
+    assert.ok(!compiles(block({ travel: measuringTape.travel })));
+    assert.ok(!compiles(tape({ blockHeight: sandingBlock.blockHeight })));
+    assert.ok(!compiles(cutter({ caseWall: measuringTape.caseWall })));
   });
 
-  test("refuses a ferrule narrower than its handle", (): void => {    const built = compiler.model.compile(
-      AutoMovieArchetypeWoodworkingTool.create({
-        location: { file: FILE, line: 57, column: 9 },
-        kind: "chisel",
-        ...AutoMovieArchetypeWoodworkingTool.REFERENCE.chisel,
-        ferruleDiameter: AutoMovieArchetypeWoodworkingTool.REFERENCE.chisel.handleDiameter * 0.5,
-      }),
+  test("refuses a ferrule narrower than its handle", (): void => {
+    assert.ok(
+      !compiles(cutter({ ferruleDiameter: chisel.handleDiameter * 0.5 })),
     );
-    assert.ok(!built.success);
+  });
+
+  test("refuses a blade drawn out further than its leaves reach", (): void => {
+    assert.ok(!compiles(tape({ travel: measuringTape.travel * 2 })));
   });
 });
