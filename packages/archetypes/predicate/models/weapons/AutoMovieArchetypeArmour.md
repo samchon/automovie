@@ -20,8 +20,8 @@ This names the body segment a kind of armour covers. It returns only the segment
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The answer is a lookup by kind and side, and a limb piece without a side goes to the left limb, as its documentation says. No measure enters it.
+The answer is a lookup by kind and side, and the types let no limb piece be named without its side. No measure enters it.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A table test compares the segment for every armour kind, with limb pieces read on a stated side and with the side omitted.
+A table test compares the segment for every armour kind, with limb pieces read on either side.

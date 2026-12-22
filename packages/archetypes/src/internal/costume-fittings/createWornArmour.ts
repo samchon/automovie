@@ -98,7 +98,10 @@ export function createWornArmour(
         wearer,
         target: "joint" as const,
         // The parameter types require the side of a worn limb piece.
-        id: boneArmourArchetype(kind, side!),
+        id:
+          kind === "gauntlet" || kind === "vambrace" || kind === "greave"
+            ? boneArmourArchetype(kind, side!)
+            : boneArmourArchetype(kind),
         frame: frame ?? {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },

@@ -345,17 +345,17 @@ export namespace AutoMovieArchetypeArmour {
   /**
    * Names the bone a kind covers.
    *
-   * `create` never assumes a side: a worn limb piece must state its own.
+   * A limb piece states its side, here as in `create`. The other kinds have none.
    *
    * @param kind The piece.
-   * @param side The limb of a gauntlet, vambrace or greave, `left` when absent;
-   *   other kinds ignore it.
+   * @param side The limb a gauntlet, vambrace or greave is worn on.
    * @returns The covered bone.
    */
   export function bone(
-    kind: Kind,
-    side: "left" | "right" = "left",
+    ...piece:
+      | [kind: LimbKind, side: "left" | "right"]
+      | [kind: Exclude<Kind, LimbKind>]
   ): AutoMovieHumanoidBone {
-    return boneArmourArchetype(kind, side);
+    return boneArmourArchetype(...piece);
   }
 }

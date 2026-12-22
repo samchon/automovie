@@ -39,7 +39,10 @@ export function fittedBone(
       `The fitted piece ${object.subject} is split over several bones, which one placed object cannot ride.`,
       "Place the fitting as separate bone pieces.",
     );
-  const bone: AutoMovieHumanoidBone = AutoMovieArchetypeArmour.bone(kind, worn.side);
+  const bone: AutoMovieHumanoidBone =
+    kind === "vambrace" || kind === "greave"
+      ? AutoMovieArchetypeArmour.bone(kind, worn.side ?? "left")
+      : AutoMovieArchetypeArmour.bone(kind);
   if (taken.has(bone))
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "worn", bone,
