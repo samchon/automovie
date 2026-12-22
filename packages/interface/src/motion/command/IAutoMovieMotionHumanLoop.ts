@@ -17,9 +17,9 @@ export interface IAutoMovieMotionHumanLoop {
   /**
    * How the end of a pass meets the start of the next. `spread` distributes what
    * is left between the two poses over the whole pass, so angle and rate meet at
-   * the seam while planted feet stay where they are. It is refused where a joint
-   * would leave its range or a foot would enter the floor. `none` leaves the
-   * poses as authored.
+   * the seam while planted feet stay where they are. The body then keeps its
+   * joint ranges and stays out of the floor by the laws of any other motion.
+   * `none` leaves the poses as authored.
    */
   readonly closure: "spread" | "none";
 
