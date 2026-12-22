@@ -198,6 +198,7 @@ export function prepareOfferBlocks(
 
   for (const { row, parts } of humans) {
     if (!context.actors.has(row.performer)) continue;
+    context.visit?.(row);
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     for (const part of parts) {
       if (part.type !== "offerLimb") continue;

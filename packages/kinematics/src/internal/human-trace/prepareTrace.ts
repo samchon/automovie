@@ -23,6 +23,7 @@ export function prepareTrace(
   const consumed: Set<IHumanAction.Part> = new Set();
   for (const { row, parts } of snapshot.timing.humans ?? []) {
     if (!context.actors.has(row.performer)) continue;
+    context.visit?.(row);
     for (const part of parts) {
       if (part.type !== "traceAlong") continue;
       consumed.add(part);

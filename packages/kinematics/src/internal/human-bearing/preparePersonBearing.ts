@@ -68,6 +68,7 @@ export function preparePersonBearing(
   for (const item of roles) {
     const { part, row } = item;
     if (part.props.role !== "borne") continue;
+    context.visit?.(row);
     const { from, start, end, to } = clock(item);
     const { partners, key, secondKey, extra, down } = part.props;
     const fail = (kind: string, reason: string) => motionFailure("motion.bearPerson", kind, row.action,
@@ -314,9 +315,11 @@ export function preparePersonBearing(
     }
     paired.add(part).add(peer.part);
   }
-  for (const role of roles) if (!paired.has(role.part))
+  for (const role of roles) if (!paired.has(role.part)) {
+    context.visit?.(role.row);
     return motionFailure("motion.bearPerson", "reference", role.row.action, "a matching borne participant",
       "No carried body shares this bearing interval.");
+  }
   for (const part of paired) consumed.add(part);
   for (const contact of prepared) contacts.push(contact);
   return { success: true, value: result };

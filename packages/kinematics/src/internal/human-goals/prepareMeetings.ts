@@ -23,6 +23,7 @@ import { placeMeeting } from "./placeMeeting";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
+import { sameStructure } from "./sameStructure";
 
 function tagString(value: string): string {
   return `${value.length}:${value}`;
@@ -47,29 +48,6 @@ function tagValue(value: unknown): string {
   return `o:${keys.length}:{${keys.map((k) => `${tagString(k)}=${tagValue(record[k])}`).join(",")}}`;
 }
 
-function sameStructure(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; ++i)
-      if (!sameStructure(a[i], b[i])) return false;
-    return true;
-  }
-  const ra = a as Record<string, unknown>;
-  const rb = b as Record<string, unknown>;
-  let countA = 0;
-  for (const k of Object.keys(ra)) {
-    if (ra[k] === undefined) continue;
-    ++countA;
-    if (!Object.hasOwn(rb, k) || rb[k] === undefined || !sameStructure(ra[k], rb[k])) return false;
-  }
-  let countB = 0;
-  for (const k of Object.keys(rb))
-    if (rb[k] !== undefined) ++countB;
-  return countA === countB;
-}
-
 export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
@@ -80,6 +58,7 @@ export function prepareMeetings(
   const turns = new Map<string, Frame["rotation"]>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type !== "reachArm") continue;
+    context.visit?.(row);
     for (const [i, stage] of part.props.stages.entries()) {
       if (stage.type !== "goal" || stage.goal.target.type !== "meeting") continue;
       const target = stage.goal.target;

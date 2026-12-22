@@ -48,6 +48,7 @@ export function prepareGoals(
   carriedDrives?: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[],
   refineInitialGrip?: IGoalContext["refineInitialGrip"],
   solvedSpins?: IGoalContext["solvedSpins"],
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
@@ -60,12 +61,16 @@ export function prepareGoals(
     choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
   }
   for (const [group, ids] of choices)
-    if (ids.length !== 1) return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
+    if (ids.length !== 1) {
+      visit?.(actions.find(({ parts }) => parts.some((part) =>
+        part.type === "limb" && part.props.alternatives?.group === group))?.row);
+      return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
       "one common alternative across the complete hold", ids.length
         ? "Multiple alternatives require a coupled feasibility solve."
         : "The limbs have no shared alternative.", ["alternatives", group]);
+    }
   const context: IGoalContext = {
-    actors, props, rigs, base, driven, custody, solvedSpins, refineInitialGrip, locators, traceEntry, terminal: snapshot.timing.interval.end,
+    actors, props, rigs, base, driven, custody, solvedSpins, refineInitialGrip, locators, traceEntry, visit, terminal: snapshot.timing.interval.end,
     declarations: new Map(props.declarations.map((prop) => [prop.id, prop])),
   };
   const meetings = prepareMeetings(context, actions);
@@ -208,6 +213,7 @@ export function prepareGoals(
     return { success: true, value: null };
   }
   for (const { row, parts, score } of actions) for (const part of parts) {
+    visit?.(row);
     if (score && (part.type === "voice" || part.type === "typing" ||
         (part.type === "pressSites" && part.props.arms !== "kept"))) {
       const passage = prepareScore(context, row, score);
@@ -370,8 +376,13 @@ export function prepareGoals(
     } else continue;
     consumed.add(part);
   }
-  if (braced.size) return motionFailure("motion.meeting", "timing", null,
+  const [unanswered] = braced.values();
+  if (unanswered) {
+    const [arm] = unanswered.values();
+    visit?.(arm && actions.find(({ row }) => row.performer === arm.performer && row.action === arm.action)?.row);
+    return motionFailure("motion.meeting", "timing", null,
     "two matching elbow braces and turns", "The other arm has no matching brace window or turn sequence.");
+  }
   if (deferred.length) {
     const passOne = [...arms];
     const fits = new Map<string, ReturnType<typeof prepareLimbFit>>();
@@ -425,6 +436,7 @@ export function prepareGoals(
     };
     for (const item of deferred) {
       const beforeCount = arms.length;
+      visit?.(item.row);
       const bound = bindReachArm(settledContext, item.row, item.parts, item.part);
       if (!bound.success) return bound;
       const followLimb = item.part.props.side === "left" ? "rightArm" as const : "leftArm" as const;

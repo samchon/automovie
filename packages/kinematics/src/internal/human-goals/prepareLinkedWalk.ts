@@ -68,6 +68,7 @@ export function prepareLinkedWalk(
   for (const { row, parts, travel } of actions) for (const part of parts) {
     if (part.type !== "meetingLink" || part.props.role !== "lead" ||
         !part.props.holds.some((hold) => hold.effector.type === "forearm")) continue;
+    context.visit?.(row);
     const { performer, action } = row;
     const { partner, holds, start, end } = part.props;
     const first = holds[0]!;

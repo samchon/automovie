@@ -219,7 +219,8 @@ export function installPerformance(
         if (waiting.length >= missing) {
           return {
             success: true,
-            value: motionFailure("motion.intercept", "timing", waiting[0]!.action, "an independent launch",
+            value: solved.value.errors.length ? { success: false, value: null, errors: solved.value.errors }
+              : motionFailure("motion.intercept", "timing", waiting[0]!.action, "an independent launch",
               "No further launch can be established before the remaining catches.", ["against"]),
           };
         }

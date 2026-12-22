@@ -100,6 +100,7 @@ export function prepareHandContacts(
     const sides = contactHands(actions, performer);
     if (!sides.size) continue;
     const rig = context.rigs.get(performer);
+    context.visit?.(undefined);
     if (!rig?.resolve || !rig.skeleton)
       return motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
         "The finger sequence cannot read its entered hand.", [performer]);
@@ -110,6 +111,7 @@ export function prepareHandContacts(
     const poses: { start: number; end: number; bone: Bone }[] = [];
     for (const { row, parts } of actions) {
       if (row.performer !== performer) continue;
+      context.visit?.(row);
       const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
       for (const source of parts) {
         let part = source;
@@ -168,6 +170,7 @@ export function prepareHandContacts(
     const previous = new Map<Bone, ISequence>();
     for (const { start, row, part, times, pinch } of pending.sort((a, b) => a.start - b.start)) {
       const { action } = row;
+      context.visit?.(row);
       const { side } = part.props;
       if (!side) return motionFailure("motion.hand", "reference", action, "a pressing hand",
         "The digit track has no selected wrist.", [action, "side"]);

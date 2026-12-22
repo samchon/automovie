@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
@@ -23,6 +24,7 @@ export function prepareImpacts(
   reader: Reader,
   request: Pick<IAutoMovieCompilerRequest, "model" | "environment"> | undefined,
   locators: readonly IStrikeLocator[],
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<IPreparedFlights & { readonly contacts: readonly Reader.IContact[] }, IAutoMovieCompilerFinding, null> {
   type Strike = Extract<IHumanAction.Part, { type: "custodyStrike" }>["props"];
   type Release = Parameters<typeof prepareLaunch>[0];
@@ -108,7 +110,10 @@ export function prepareImpacts(
   }
 
   for (const { row, parts } of humans) for (const [index, part] of parts.entries()) {
+    // The errors of a later action may only follow from those of this one.
+    if (errors.length && !index) break;
     if (part.type !== "custodyStrike") continue;
+    visit?.(row);
     const result: ReturnType<typeof bind> = bind(row, part.props);
     if (!result.success) for (const error of result.errors) errors.push({
       ...error, segments: ["performers", row.performer, "actions", row.action, ...row.occurrence.path,
@@ -116,6 +121,7 @@ export function prepareImpacts(
     });
   }
   if (errors.length) return { success: false, errors, value: null };
+  visit?.(undefined);
   const paths: ReturnType<typeof preparePaths> = preparePaths(snapshot, reader, request, releases);
   if (!paths.success) return paths;
   return { success: true, value: { ...paths.value, contacts: contacts.sort((a, b) => a.start - b.start) } };

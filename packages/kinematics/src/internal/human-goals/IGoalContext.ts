@@ -19,5 +19,7 @@ export interface IGoalContext {
   readonly locators?: readonly IStrikeLocator[];
   readonly terminal: number;
   readonly traceEntry?: TraceEntry;
+  /** Told which action a law binds next, so that a failure can be laid to it. */
+  visit?(row: Reader.IAction | undefined): void;
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
 }

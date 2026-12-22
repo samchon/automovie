@@ -30,6 +30,7 @@ import { prepareCradle } from "../human-cradle/prepareCradle";
 import { prepareDressing } from "../human-dressing/prepareDressing";
 import { measureOverHeadClearance } from "../human-dressing/measureOverHeadClearance";
 import { drivenLimbs } from "../human-goals/drivenLimbs";
+import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
@@ -60,6 +61,7 @@ export function prepareCustody(
   supports: readonly Reader.IContact[] = [],
   verifyTakenAfterFit = false,
   station?: Parameters<typeof admitStationary>[2],
+  visit?: IGoalContext["visit"],
 ): IAutoMovieResult<ICustodyPlan, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const terminal: number = timing.interval.end;
@@ -594,6 +596,9 @@ export function prepareCustody(
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const [actionIndex, action] of actions.entries()) {
     const { row, parts } = action;
+    // The errors of a later action may only follow from those of this one.
+    if (errors.length) break;
+    visit?.(row);
     const stationary = contacts.length && parts.some((part) => (part.type === "entered" ||
       part.type === "enteredStanding" || part.type === "standingEntry") && part.props.require?.stationary)
       ? admitStationary(row, contacts, station) : null;
@@ -913,20 +918,28 @@ export function prepareCustody(
           "parts", index, "props", ...error.segments] });
     }
   }
-  for (const hold of history) {
-    if (hold.requiredUntil > custody[hold.index]!.interval.end)
+  if (!errors.length) for (const hold of history) {
+    if (hold.requiredUntil > custody[hold.index]!.interval.end) {
+      const claim = hold.paths.at(-1)?.action;
+      visit?.(actions.find(({ row }) => row.performer === hold.performer && row.action === claim)?.row);
       errors.push(...motionFailure("motion.custody", "conflict", hold.prop,
         "a grip through the claimed interval", "Release cuts short a carry or handle claim.").errors);
+      break;
+    }
   }
   if (errors.length) return { success: false, value: null, errors };
+  visit?.(undefined);
   for (const hold of history) publishHold(hold, actions, arms, contacts);
   arms.sort((a, b) => a.start - b.start);
   const ends = new Map<string, number>();
   for (const arm of arms) {
     const key: string = `${arm.performer.length}:${arm.performer}:${arm.side}`;
     const end = ends.get(key);
-    if (end !== undefined && end > arm.start) return motionFailure("motion.custody", "conflict", arm.action,
+    if (end !== undefined && end > arm.start) {
+      visit?.(actions.find(({ row }) => row.performer === arm.performer && row.action === arm.action)?.row);
+      return motionFailure("motion.custody", "conflict", arm.action,
       "a single target per hand", "Two trajectories drive the same grip at once.");
+    }
     ends.set(key, arm.end);
   }
   // automovie 2765abcd, motion-compiler/grip/prepareCustodyTransfer. A transfer

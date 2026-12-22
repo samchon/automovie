@@ -56,6 +56,7 @@ export function prepareTraceRun(
   let entry = entered;
   for (const [index, part] of parts.entries()) {
     const { row } = actions[index]!;
+    context.visit?.(row);
     const path = prepareTracePath(row, part.props);
     if (!path.success) return path;
     const track = prepareTraceTrack(context, row, part.props, path.value, entry);

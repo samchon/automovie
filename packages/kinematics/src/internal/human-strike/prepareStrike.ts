@@ -32,6 +32,7 @@ export function prepareStrike(
   const consumed = new Set<IHumanAction.Part>(offers.value.consumed);
   for (const { row, parts } of snapshot.timing.humans ?? []) {
     if (!context.actors.has(row.performer)) continue;
+    context.visit?.(row);
     let tool: Custody.ITool | undefined;
     for (const part of parts) {
       if (part.type !== "custodyTool") continue;

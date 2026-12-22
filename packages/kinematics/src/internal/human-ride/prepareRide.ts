@@ -54,6 +54,7 @@ export function prepareRide(
   for (const list of pending.values()) list.sort((a, b) => b.start - a.start);
   for (const action of rides) {
     const { row, parts } = action;
+    context.visit?.(row);
     const { performer, interval: { start, end } } = row;
     const list: ISpan[] = spans.get(performer) ?? [];
     const previous: ISpan | undefined = list.at(-1);

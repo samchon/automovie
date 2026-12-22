@@ -64,6 +64,7 @@ export function prepareMount(
   }
   for (const action of actions) {
     const { row, parts } = action;
+    context.visit?.(row);
     const { performer, interval: { start, end } } = row;
     const fail = (kind: string, reason: string) => motionFailure("motion.mount", kind, row.action,
       "one entered pelvis on an independently carried seat", reason, [performer, row.action, "seat"]);
