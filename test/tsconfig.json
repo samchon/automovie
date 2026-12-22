@@ -23,6 +23,7 @@
     "../config/check-predicate.ts",
     "../config/find-unused-files.ts",
     "../config/run-cases.ts",
+    "../config/run-source.ts",
     "../config/vitest.config.ts",
     "../config/src/vitest/CaseRunner.ts",
     "../config/src/vitest/createCasesConfig.ts",

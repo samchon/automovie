@@ -2,7 +2,7 @@ import * as path from "node:path";
 
 import type { EsbuildPlugin } from "./EsbuildPlugin";
 import type { EsbuildPluginBuild } from "./EsbuildPluginBuild";
-import { sourceLocation } from "./sourceLocation";
+import { sourceLocation } from "./sourceLocation.ts";
 
 /**
  * Load the few sources a bundle cannot take as they are.

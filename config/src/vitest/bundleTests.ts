@@ -2,11 +2,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { Esbuild } from "./Esbuild";
-import { LOCATION_MARKERS } from "./LOCATION_MARKERS";
-import { installedPackages } from "./installedPackages";
-import { loadEsbuild } from "./loadEsbuild";
-import { locatedSources } from "./locatedSources";
-import { rewrittenSources } from "./rewrittenSources";
+import { LOCATION_MARKERS } from "./LOCATION_MARKERS.ts";
+import { installedPackages } from "./installedPackages.ts";
+import { loadEsbuild } from "./loadEsbuild.ts";
+import { locatedSources } from "./locatedSources.ts";
+import { rewrittenSources } from "./rewrittenSources.ts";
 
 /**
  * Bundle the selected test files and the workspace sources they reach.
