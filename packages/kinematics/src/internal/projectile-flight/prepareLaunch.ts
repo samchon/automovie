@@ -17,6 +17,7 @@ import type {
 import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
+import { touchTolerance } from "../projectile-impact/touchTolerance";
 import type { IFlightBody } from "./IFlightBody";
 import type { IRelease } from "./IRelease";
 import type { IThrower } from "./IThrower";
@@ -71,27 +72,14 @@ export function prepareLaunch(
     let radius: number = 0;
     if (aim.type === "speed") planned = structuredClone(aim);
     else {
-      let tolerance: number | undefined = aim.tolerance;
-      if (tolerance === undefined) for (const { key, source, unit, value } of row.defaults) {
-        if (key !== "contact.touch") continue;
-        if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
-          return motionFailure("motion.flight", "service", key, "a sourced contact tolerance",
-            "The default has no applicable measurement or derivation.", [...path, key]);
-        if (unit !== "m" || typeof value !== "number" || value < 0)
-          return motionFailure("motion.flight", "range", key, "a finite nonnegative distance in metres",
-            "The default cannot describe the target radius.", [...path, key]);
-        if (tolerance !== undefined && tolerance !== value)
-          return motionFailure("motion.flight", "conflict", key, "a unique contact tolerance",
-            "The occurrence has incompatible target radii.", [...path, key]);
-        tolerance = value;
-      }
-      if (tolerance === undefined)
-        return motionFailure("motion.flight", "reference", prop, "an authored tolerance or a sourced contact.touch",
-          "The target has no admitted contact radius.", [...path, "tolerance"]);
-      if (tolerance < 0)
+      if (aim.tolerance === undefined) {
+        const touch: ReturnType<typeof touchTolerance> = touchTolerance(row, "motion.flight", path);
+        if (!touch.success) return touch;
+        radius = touch.value;
+      } else if (aim.tolerance < 0)
         return motionFailure("motion.flight", "range", prop, "a finite nonnegative tolerance in metres",
           "The target radius is outside its domain.", [...path, "tolerance"]);
-      radius = tolerance;
+      else radius = aim.tolerance;
       const arrival: number = aim.type === "target" ? time + aim.duration : time;
       if (aim.type === "target" && (arrival <= time || Math3.overflowsBinary64(arrival)))
         return motionFailure("motion.flight", "range", prop, "a later arrival on the film clock",

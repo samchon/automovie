@@ -1,5 +1,6 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -198,7 +199,7 @@ test("a missing handoff, an unobserved carry and an unmeasured target decline be
   }
 });
 
-test("only a sourced metre tolerance can authorize a deterministic pass without an authored radius", () => {
+test("a pass without an authored radius takes a sourced one and otherwise the film's own contact distance", () => {
   const pass: IRelease["props"] = { ...direct,
     aim: { type: "target", duration: 1, target: { type: "world", transform: frame } } };
   const use: Reader.IAction["defaults"][number] = {
@@ -219,6 +220,11 @@ test("only a sourced metre tolerance can authorize a deterministic pass without 
     assert.ok(result.success);
     assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
   }
+  const seeded = place(pass, 3, [], false, undefined, undefined,
+    { seed: "a", profile: { proficiency: { type: "level", level: "novice" } } }).result;
+  assert.ok(seeded.success);
+  const miss = V.length(V.subtract(seeded.value.read({ filmSecond: 4 })[0]!.state.position, frame.position));
+  assert.ok(miss > 0 && miss <= Film.FILM_SITE * (1 + 1e-9));
 });
 
 test("a seeded thrower misses inside the target by the same way every time", () => {

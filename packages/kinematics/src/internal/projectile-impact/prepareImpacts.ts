@@ -131,7 +131,7 @@ export function prepareImpacts(
         const touch: IAutoMovieResult<IStrikingSurface, IAutoMovieCompilerFinding, null> = point
           ? sphereTouch(actor, point, centre) : bodyTouch(actor, rigsOf(reader)?.get(row.performer), effector, centre);
         if (!touch.success) return touch;
-        const tolerance: ReturnType<typeof touchTolerance> = touchTolerance(row);
+        const tolerance: ReturnType<typeof touchTolerance> = touchTolerance(row, "motion.impact", []);
         if (!tolerance.success) return tolerance;
         const gap: number = touch.value.distance - sphere.radius;
         if (Math.abs(gap) > tolerance.value)
