@@ -65,6 +65,51 @@ describe("AutoMovieArchetypeHoodie", (): void => {
     assert.equal(closures(ZIP_UP, [...SITES, "zip"]), ZIP_UP.stations.length + 1);
   });
 
+  it("sews the pocket onto every piece it lies on and leaves both mouths open", (): void => {
+    const { level, height, width, top } = TORSO.pocket;
+    const area: number = (width + top) / 2 * height;
+    for (const [params, below] of [
+      [PULLOVER, ["left.front", "left.placket", "right.front", "right.placket"]],
+      [ZIP_UP, ["left.front", "right.front"]],
+    ] as const) {
+      const result = cut(params);
+      assert.ok(result.success, JSON.stringify(result));
+      const { overlays, outlines, topology } = result.value;
+      assert.deepEqual([...new Set(overlays.map(({ panel }) => panel))].sort(), below);
+      assert.ok(overlays.every(({ side, points }) => side === "outer" &&
+        points.every(({ y }) => y > level - 1e-12 && y < level + height + 1e-12)));
+      const sewn: number = outlines.reduce((sum, { panel, grossArea }) => panel.endsWith("pocket") ? sum + grossArea : sum, 0);
+      const facing: number = params.kind === "zipUp" ? 2 * TORSO.placket * height : 0;
+      assert.ok(Math.abs(sewn - area + facing) < 1e-12, `${sewn}`);
+      for (const mouth of ["left.pocket", "right.pocket"])
+        assert.equal(topology!.rims.filter(({ names }) => names.includes(mouth)).length, 1, mouth);
+    }
+  });
+
+  it("hangs a drawstring from each end of the rim", (): void => {
+    const strings: AutoMovieArchetypeHoodie.IStrings = { length: 0.2, width: 0.01 };
+    for (const params of [{ ...PULLOVER, strings }, { ...ZIP_UP, strings }]) {
+      closures(params, params.kind === "zipUp" ? [...SITES, "zip"] : SITES);
+      const result = cut(params);
+      assert.ok(result.success);
+      const { sites, topology, folds } = result.value;
+      assert.deepEqual(sites.flatMap(({ id, side, place }) => id.startsWith("drawstring") && place.type === "line"
+        ? [[side, place.panel]] : []), [["inner", "left.string"], ["inner", "right.string"]]);
+      assert.deepEqual(folds.map(({ panel, degrees }) => [panel, degrees]), [["left.string", 180], ["right.string", 180]]);
+      // The string and the hood share the particles of the seam at which it folds.
+      const { particles, panels } = topology!;
+      for (const [i, side] of ["left", "right"].entries()) {
+        const hood = new Set(particles.filter((_, v) => panels[v] === `${side}.hood`));
+        assert.ok(topology!.folds![i]!.edges.flat().every((v) => hood.has(particles[v]!)), side);
+      }
+    }
+    for (const field of ["length", "width"] as const) {
+      const refused = cut({ ...PULLOVER, strings: { ...strings, [field]: 0 } });
+      assert.ok(!refused.success);
+      assert.ok(refused.errors.some(({ path }) => path === `$.strings.${field}`), JSON.stringify(refused.errors));
+    }
+  });
+
   it("cuts the same hood whether it is put on up or down", (): void => {
     const down = cut(PULLOVER);
     const up = cut({ ...PULLOVER, hoodUp: true });

@@ -26,6 +26,13 @@ export namespace AutoMovieArchetypeHoodie {
     readonly top: number;
   }
 
+  /** The two ends of the cord in the hood's rim, as flat strips. */
+  export interface IStrings {
+    /** Rim to the free end. */
+    readonly length: number;
+    readonly width: number;
+  }
+
   /** Dimensions both kinds have. */
   export interface IBase
     extends Omit<
@@ -35,6 +42,8 @@ export namespace AutoMovieArchetypeHoodie {
     /** Girth of the wearer's head above the ears, from which the hood is cut. */
     readonly head: number;
     readonly pocket: IPocket;
+    /** Absent: the hood has no drawstrings. */
+    readonly strings?: IStrings;
     /**
      * Put the hoodie on with the hood around the head. The cut is the same.
      * Otherwise the hood starts behind the back and hangs from the neck.
@@ -66,7 +75,8 @@ export namespace AutoMovieArchetypeHoodie {
    *
    * - `wear`, the hoodie from below;
    * - `hoodCrown` and `hoodRimFront`, and `drawstringLeft` and
-   *   `drawstringRight` where the strings leave the rim;
+   *   `drawstringRight` at the strings' free ends, or without strings at the
+   *   lower ends of the rim;
    * - `kangarooPocketLeft`, `kangarooPocketRight`, `leftCuffEdge` and
    *   `rightCuffEdge`;
    * - on a `zipUp` `zip`.
@@ -80,7 +90,7 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, head: _head, pocket: _pocket, hoodUp: _up, ...shirt } = params;
+    const { kind: _kind, head: _head, pocket: _pocket, strings: _strings, hoodUp: _up, ...shirt } = params;
     return declareShirt(
       location,
       { stations: [], ...shirt },

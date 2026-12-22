@@ -21,12 +21,15 @@ export namespace AutoMovieArchetypeCoat {
   export interface IShawl {
     /** Depth of the collar, and of each lapel at the shoulder. */
     readonly width: number;
+    /**
+     * Height behind the neck and at the shoulders up to which the collar stands
+     * before it turns down. Each lapel turns over from there to the centre front.
+     */
+    readonly standHeight: number;
   }
 
   /** A collar sewn to the lapels up to the notch between them. */
-  export interface ILapel {
-    /** Depth of the collar. */
-    readonly width: number;
+  export interface ILapel extends IShawl {
     /** Depth of each lapel at its point. */
     readonly lapel: number;
     /** Length of the collar's end that stays open beside the lapel. */
@@ -45,6 +48,15 @@ export namespace AutoMovieArchetypeCoat {
     readonly depth: number;
   }
 
+  /** A belt that a loop holds on each side of the back. */
+  export interface IBelt {
+    /** Height of its lower edge above the hem. */
+    readonly level: number;
+    readonly width: number;
+    /** Length around the coat between both ends, which meet at the centre front. */
+    readonly girth: number;
+  }
+
   /**
    * Dimensions every kind has. The torso's length decides between a coat to the
    * hip, the thigh and the knee, and `stations` are its buttons or teeth.
@@ -58,6 +70,8 @@ export namespace AutoMovieArchetypeCoat {
      * @default false
      */
     readonly zip?: boolean;
+    /** Absent: the coat has no belt. Its dressing fastens it as the closure `belt`. */
+    readonly belt?: IBelt;
   }
 
   /** A coat with notched lapels. */
@@ -93,7 +107,8 @@ export namespace AutoMovieArchetypeCoat {
    * - `frontEdgeLeft`, `frontEdgeRight`, `hemLeft`, `hemRight` and
    *   `hemCenterBack`;
    * - `leftCuffEdge`, `rightCuffEdge`, `pocketLeft` and `pocketRight`;
-   * - with a zipper `zipPull`.
+   * - with a zipper `zipPull`, and with a belt `beltLeft` and `beltRight` at its
+   *   ends.
    *
    * A support places the coat by the point midway between its shoulder tips.
    *
@@ -104,7 +119,7 @@ export namespace AutoMovieArchetypeCoat {
     location: IAutoMovieCompilerLocation,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, ...shirt } = params;
+    const { kind: _kind, collar: _collar, pocket: _pocket, zip: _zip, belt: _belt, ...shirt } = params;
     return declareShirt(location, shirt, coatStyle(params));
   }
 }

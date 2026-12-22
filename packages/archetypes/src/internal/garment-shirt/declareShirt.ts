@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFold,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
@@ -8,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
@@ -49,6 +51,7 @@ export function declareShirt(
   style: IShirtStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {
   const { name, neck, closed } = style;
+  const parts: readonly IGarmentPart[] = [...(neck ? [neck] : []), ...(style.parts ?? [])];
   return {
     type: "garment",
     location,
@@ -56,10 +59,10 @@ export function declareShirt(
     name,
     density: params.density,
     spacing: params.spacing,
-    figures: [...figures(params), ...(neck?.figures ?? [])],
+    figures: [...figures(params), ...parts.flatMap((part) => part.figures ?? [])],
     pieces: [
       ...SIDES.flatMap((side) => pieces(params, side, style)),
-      ...(neck?.pieces ?? []),
+      ...parts.flatMap((part) => part.pieces),
     ],
     unknowns: [
       // The height of each cap, which starts at the block's share of the girth
@@ -69,7 +72,7 @@ export function declareShirt(
         from: `${side}.capStart`,
         below: `${side}.sleeveLength`,
       })),
-      ...(neck?.unknowns ?? []),
+      ...parts.flatMap((part) => part.unknowns ?? []),
     ],
     solve: [
       // The cap grows until it is as long as its armhole, `brian/src/sleevecap.mjs`
@@ -89,13 +92,13 @@ export function declareShirt(
           },
         ],
       })),
-      ...(neck?.solve ?? []),
+      ...parts.flatMap((part) => part.solve ?? []),
     ],
     seams: [
       ...(closed
         ? [sewRuns("front", "left.placket", "right.placket", ["front"])]
         : []),
-      ...(neck?.seams ?? []),
+      ...parts.flatMap((part) => part.seams ?? []),
       sewRuns("back", "left.back", "right.back", ["centre"]),
       ...SIDES.flatMap((side) => [
         sewRuns(
@@ -123,22 +126,27 @@ export function declareShirt(
         ),
       ]),
     ],
+    overlays: parts.flatMap((part) => part.overlays ?? []),
+    folds: [
+      ...SIDES.flatMap((side) => rolled(params, side)),
+      ...parts.flatMap((part) => part.folds ?? []),
+    ],
     closures: [
       ...params.stations.map((y, i) => ({
         id: `placket.${i}`,
         left: { panel: "left.placket", point: { x: 0, y } },
         right: { panel: "right.placket", point: { x: 0, y } },
       })),
-      ...(neck?.closures ?? []),
+      ...parts.flatMap((part) => part.closures ?? []),
     ],
-    sites: [...style.sites, ...(neck?.sites ?? [])],
+    sites: [...style.sites, ...parts.flatMap((part) => part.sites ?? [])],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: (params[side] ?? params.left).passage,
     })),
     limits: [
       ...limits(params),
-      ...(neck?.limits ?? []),
+      ...parts.flatMap((part) => part.limits ?? []),
       ...(style.limits ?? []),
       // The side seam is drawn through the narrowest level alone.
       ...SIDES.flatMap((side) =>
@@ -236,6 +244,28 @@ function figures(
   ];
 }
 
+/**
+ * The fold of a sleeve turned up over itself, across both of its halves: on the
+ * cuff up to its seam, and on the sleeve beyond it.
+ */
+function rolled(params: Shirt.IParams, side: Side): IAutoMovieGarmentFold[] {
+  const length: number | undefined = (params[side] ?? params.left).rolled;
+  if (length === undefined) return [];
+  return FACES.map((face) => ({
+    id: `${side}.${face}.roll`,
+    degrees: 180,
+    ...(length > params.band
+      ? { piece: `${side}.${face}.sleeve`, points: ["rollOuter", "rollInner"] }
+      : {
+          piece: `${side}.${face}.cuff`,
+          points: [
+            { x: 0, y: length },
+            { x: figure(`${side}.cuffHalf`), y: length },
+          ],
+        }),
+  }));
+}
+
 /** The face whose chart is not mirrored walks the side up. */
 function sewSide(params: Shirt.IParams, side: Side): IAutoMovieGarmentSeam {
   const [a, b]: readonly Face[] = side === "left" ? FACES : [...FACES].reverse();
@@ -310,11 +340,13 @@ function pieces(
   );
   // A level of the sleeve's chart, the cuff's share of the length below the
   // crown.
-  const wrist: IAutoMovieGarmentDeclaration.Coordinate = {
-    at: 0,
+  const above = (rise: number): IAutoMovieGarmentDeclaration.Coordinate => ({
+    at: rise,
     plus: { [`${side}.sleeveLength`]: -1 },
     of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
-  };
+  });
+  const wrist: IAutoMovieGarmentDeclaration.Coordinate = above(0);
+  const roll: number = (s.rolled ?? 0) - band;
   // A height on the side seam, shares of the narrowest level's and the
   // underarm's.
   const height = (
@@ -375,7 +407,7 @@ function pieces(
             ...collar.points,
             ...shirtArmhole({ side, face, depth }),
             ...(params.breastPocket && id === "left.front"
-              ? shirtPocket()
+              ? shirtPocket(depth)
               : []),
           ],
           runs: [
@@ -461,6 +493,18 @@ function pieces(
             // `brian/src/sleeve.mjs` 33-49. The cuff takes the rest of the length.
             { type: "point", id: "wrist", x: 0, y: wrist },
             { type: "point", id: "wristInner", x: half, y: wrist },
+            // Where a sleeve that is rolled past its cuff folds.
+            ...(roll > 0
+              ? ([
+                  { type: "point", id: "rollOuter", x: 0, y: above(roll) },
+                  {
+                    type: "meet",
+                    id: "rollInner",
+                    a: ["wristInner", `${face}.underarm`],
+                    b: ["rollOuter", { x: half, y: above(roll) }],
+                  },
+                ] as const)
+              : []),
           ],
           runs: [
             { id: "band", from: "wrist", segments, allowance: seam },
@@ -603,6 +647,22 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
           above: params.band,
           reason: "the sleeve is longer than its cuff",
         },
+        ...(s.rolled === undefined
+          ? []
+          : [
+              {
+                path: `${side}.rolled`,
+                value: s.rolled,
+                above: 0,
+                reason: "a sleeve is rolled up by a length",
+              },
+              {
+                path: `${side}.rolled`,
+                value: { at: s.rolled - params.band, plus: { [`${side}.cap`]: 1 } },
+                below: `${side}.sleeveLength`,
+                reason: "a rolled sleeve folds below the underarm",
+              },
+            ]),
         {
           path: `${side}.shoulder`,
           value: figure(`${side}.pitch`),

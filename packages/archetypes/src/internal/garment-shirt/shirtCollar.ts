@@ -20,8 +20,8 @@ const SIDES = ["left", "right"] as const;
  * `collar.mjs` 34-43. They are cut straight, as GarmentCode's band is, and not
  * curved as `simon` cuts its own.
  *
- * The leaf is cut as it stands above the band. Turned down it shows its inner
- * side, so its sites are stated there.
+ * The leaf starts standing above the band and folds down over it. It then shows
+ * its inner side, so its sites are stated there.
  */
 export function shirtCollar(
   params: Pick<
@@ -99,6 +99,27 @@ export function shirtCollar(
           [`top.${side}`],
         ),
       ]),
+    ],
+    // The leaf turns down over the stand along the seam between them.
+    folds: [
+      ...SIDES.map((side) => ({
+        id: `${side}.fold`,
+        piece: `${side}.leaf`,
+        points: [
+          { x: 0, y: 0 },
+          { x: { at: 0, plus: { [`${side}.neckFront`]: 1 } }, y: 0 },
+        ],
+        degrees: 180,
+      })),
+      {
+        id: "fold",
+        piece: "leaf",
+        points: [
+          { x: { at: 0, plus: { "left.neckBack": -1 } }, y: 0 },
+          { x: { at: 0, plus: { "right.neckBack": 1 } }, y: 0 },
+        ],
+        degrees: 180,
+      },
     ],
     closures: [
       {

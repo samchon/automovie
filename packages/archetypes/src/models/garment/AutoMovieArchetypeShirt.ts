@@ -61,6 +61,11 @@ export namespace AutoMovieArchetypeShirt {
      * the default, is a level arm.
      */
     readonly lowered?: number;
+    /**
+     * Length of the sleeve's end that is turned up over it, from the cuff's rim
+     * to the fold. Absent: the sleeve hangs at its full length.
+     */
+    readonly rolled?: number;
   }
 
   /** A collar of a standing band and the leaf that turns down over it. */
@@ -78,7 +83,7 @@ export namespace AutoMovieArchetypeShirt {
     /** Absent: the neckline stays open, without a collar. */
     readonly collar?: ICollar;
     /**
-     * Give the left chest a pocket.
+     * Sew a patch pocket to the left chest, half as deep as the armhole.
      *
      * @default false
      */

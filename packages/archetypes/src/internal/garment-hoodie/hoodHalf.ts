@@ -25,10 +25,15 @@ export function hoodHalf(props: {
   up: boolean;
   /** Both closures are sewn together. */
   closed: boolean;
+  /**
+   * Width of a drawstring, sewn to the run `eyelet` that the rim then has below
+   * `face`. The rim is level there.
+   */
+  string?: number;
   allowance: number;
   segments: number;
 }): IAutoMovieGarmentDeclaration.IPiece {
-  const { side, up, closed, allowance, segments } = props;
+  const { side, up, closed, string, allowance, segments } = props;
   const out: number = side === "left" ? 1 : -1;
   const base: string = `${side}.hoodBase`;
   const origin: IAutoMovieGarmentDeclaration.Point = { x: 0, y: 0 };
@@ -66,6 +71,23 @@ export function hoodHalf(props: {
         degrees: 90 + HUEY_HOOD.angle,
         length: head(HUEY_HOOD.closure),
       },
+      ...(string === undefined
+        ? []
+        : ([
+            { type: "shift", id: "eyelet", from: "chin", degrees: 0, length: string },
+            // Halfway to the handle of the brow. A handle on the eyelet itself would bend
+            // the rim's end without limit, and no allowance follows such a bend.
+            {
+              type: "point",
+              id: "eyeletHandle",
+              x: {
+                at: string / 2,
+                plus: { head: HUEY_HOOD.cutback / 2 },
+                of: [{ measure: "x", from: origin, to: "chin", times: 1 / 2 }],
+              },
+              y: { at: 0, of: [{ measure: "y", from: origin, to: "chin", times: 1 }] },
+            },
+          ] as const)),
       {
         type: "point",
         id: "brow",
@@ -125,11 +147,12 @@ export function hoodHalf(props: {
       {
         id: "face",
         from: "brow",
-        bend: ["browHandle", "chin"],
+        bend: ["browHandle", string === undefined ? "chin" : "eyeletHandle"],
         segments,
         allowance,
         opening: "hood",
       },
+      ...(string === undefined ? [] : [{ id: "eyelet", from: "eyelet", allowance }]),
       {
         id: "closure",
         from: "chin",

@@ -109,6 +109,50 @@ describe("AutoMovieArchetypeShirt", (): void => {
     );
   });
 
+  /** Cut a shirt that has to be cut. */
+  function cutShirt(change: Partial<AutoMovieArchetypeShirt.IParams>) {
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 115, column: 28 }, params(change)));
+    assert.ok(cut.success, JSON.stringify(cut));
+    return cut.value;
+  }
+
+  it("turns the collar's leaf down along its whole stand", (): void => {
+    const { topology } = cutShirt({ collar: { standHeight: 0.03, leafWidth: 0.05 } });
+    const { folds, particles } = topology!;
+    assert.ok(folds!.length > 0 && folds!.every(({ degrees }) => degrees === 180));
+    const uses: Map<number, number> = new Map();
+    for (const corner of folds!.flatMap(({ edges }) => edges.flat()).map((v) => particles[v]!))
+      uses.set(corner, (uses.get(corner) ?? 0) + 1);
+    assert.deepEqual([...uses.values()].filter((count) => count !== 2), [1, 1]);
+  });
+
+  it("sews the chest pocket on by three sides", (): void => {
+    const { overlays, topology } = cutShirt({ breastPocket: true });
+    assert.deepEqual(overlays.map(({ panel, side, runs }) => [panel, side, runs.length]), [["left.front", "outer", 3]]);
+    assert.equal(topology!.rims.filter(({ names }) => names.includes("breastPocket")).length, 1);
+  });
+
+  it("folds a sleeve that is rolled up on the cuff, on its seam or on the sleeve, all the way round", (): void => {
+    const { left, band } = params();
+    for (const [rolled, part] of [[band / 2, "cuff"], [band, "cuff"], [3 * band, "sleeve"]] as const) {
+      const { folds, sites, topology } = cutShirt({ left: { ...left, rolled } });
+      assert.equal(folds.length, 4);
+      assert.ok(folds.every(({ panel, degrees }) => panel.endsWith(`.${part}`) && degrees === 180), `${rolled}`);
+      assert.ok(sites.filter(({ id }) => id.includes("Cuff")).every(({ side }) => side === "inner"));
+      // Both halves of a sleeve share one closed fold.
+      const { particles } = topology!;
+      const uses: Map<number, number> = new Map();
+      for (const corner of topology!.folds!.flatMap(({ edges }) => edges.flat()).map((v) => particles[v]!))
+        uses.set(corner, (uses.get(corner) ?? 0) + 1);
+      assert.ok([...uses.values()].every((count) => count === 2), `${rolled}`);
+    }
+    for (const rolled of [0, left.length]) {
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 157, column: 30 }, params({ left: { ...left, rolled } })));
+      assert.ok(!cut.success);
+      assert.ok(cut.errors.some(({ path }) => path === "$.left.rolled"), JSON.stringify(cut.errors));
+    }
+  });
+
   it("refuses measures that cannot be a shirt", (): void => {
     const refused: [string, Partial<AutoMovieArchetypeShirt.IParams>][] = [
       ["a negative torso", { torso: -0.7 }],

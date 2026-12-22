@@ -15,7 +15,10 @@ export const GARMENT_STAND = {
   /** A band round the neck before and behind it (`collars.py`, `Turtle`). */
   collar: { front: 0.1, back: -0.1 },
 
-  /** A lapel before the front it is sewn to (`collars.py`, `SimpleLapel`). */
+  /**
+   * A lapel before the front it is sewn to (`collars.py`, `SimpleLapel`), and
+   * whatever else lies on a front.
+   */
   lapel: 0.35,
 
   /** A hood above the shoulders (`collars.py`, `Hood2Panels`). */

@@ -10,12 +10,15 @@ export interface IShirtStyle {
   /** What is sewn to the whole neck. Absent: the neck stays open. */
   readonly neck?: IGarmentPart;
 
+  /** What lies on the torso, such as a patch pocket or a belt. */
+  readonly parts?: readonly IGarmentPart[];
+
   /** Both facings are sewn together, so that the front does not open. */
   readonly closed?: true;
 
-  /** Places that hands touch besides those of `neck`. */
+  /** Places that hands touch besides those of `neck` and `parts`. */
   readonly sites: readonly IAutoMovieGarmentSite[];
 
-  /** Admitted ranges of its own dimensions, besides those of `neck`. */
+  /** Admitted ranges of its own dimensions, besides those of `neck` and `parts`. */
   readonly limits?: readonly IAutoMovieGarmentLimit[];
 }

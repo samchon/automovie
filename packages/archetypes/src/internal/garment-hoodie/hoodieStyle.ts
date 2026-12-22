@@ -8,6 +8,7 @@ import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
 import { zipSite } from "../garment-shirt/zipSite";
 import { hoodieHood } from "./hoodieHood";
+import { hoodiePocket } from "./hoodiePocket";
 
 const SIDES = [
   ["left", "Left"],
@@ -21,10 +22,11 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
   return {
     name: "hoodie",
     neck: hoodieHood(params),
+    parts: [hoodiePocket(params)],
     ...(params.kind === "pullover" ? { closed: true } : {}),
     sites: [
       wearSite(params.torso),
-      ...cuffSites(false),
+      ...cuffSites(params, false),
       // Each mouth leans in from the bottom to the top. Both hands meet in the
       // middle of the pocket.
       ...SIDES.map(

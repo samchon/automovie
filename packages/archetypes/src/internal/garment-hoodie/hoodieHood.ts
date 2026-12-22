@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/Au
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { hoodHalf } from "./hoodHalf";
+import { hoodString } from "./hoodString";
 
 const SIDES = ["left", "right"] as const;
 
@@ -13,6 +14,7 @@ const SIDES = ["left", "right"] as const;
 export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
   const closed: boolean = params.kind === "pullover";
   const neck: readonly string[] = ["placket", "front", "back"];
+  const strings = params.strings && hoodString(params.strings);
   return {
     figures: [
       { id: "head", value: params.head },
@@ -48,16 +50,22 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
         },
       ],
     })),
-    pieces: SIDES.map((side) =>
-      hoodHalf({
-        side,
-        up: params.hoodUp ?? false,
-        closed,
-        allowance: params.allowance.neck,
-        segments: params.segments,
-      }),
-    ),
+    pieces: [
+      ...SIDES.map((side) =>
+        hoodHalf({
+          side,
+          up: params.hoodUp ?? false,
+          closed,
+          string: params.strings?.width,
+          allowance: params.allowance.neck,
+          segments: params.segments,
+        }),
+      ),
+      ...(strings?.pieces ?? []),
+    ],
+    folds: strings?.folds,
     seams: [
+      ...(strings?.seams ?? []),
       // A base walks against the neckline: on the left from the centre front to
       // the nape, on the right the other way.
       ...SIDES.map((side) => ({
@@ -96,18 +104,22 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
         id: "hoodRimFront",
         at: { type: "run", piece: "left.hood", run: "face", to: 1 / 4 },
       },
-      {
-        type: "ledge",
-        id: "drawstringLeft",
-        at: { type: "run", piece: "left.hood", run: "face", from: 3 / 4 },
-      },
-      {
-        type: "ledge",
-        id: "drawstringRight",
-        at: { type: "run", piece: "right.hood", run: "face", from: 3 / 4 },
-      },
+      ...(strings?.sites ??
+        ([
+          {
+            type: "ledge",
+            id: "drawstringLeft",
+            at: { type: "run", piece: "left.hood", run: "face", from: 3 / 4 },
+          },
+          {
+            type: "ledge",
+            id: "drawstringRight",
+            at: { type: "run", piece: "right.hood", run: "face", from: 3 / 4 },
+          },
+        ] as const)),
     ],
     limits: [
+      ...(strings?.limits ?? []),
       {
         path: "head",
         value: params.head,

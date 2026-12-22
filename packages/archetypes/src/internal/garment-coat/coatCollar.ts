@@ -18,12 +18,13 @@ const SIDES = ["left", "right"] as const;
  * `assets/garment_programs/collars.py` of maria-korosteleva/GarmentCode
  * `d449629979` (MIT, Maria Korosteleva) joins them.
  *
- * All of it is cut as it stands above the neck. Turned over it shows its inner
- * side, so the sites are stated there.
+ * All of it starts standing above the neck and folds along one roll line, from the
+ * centre front up to the stand's height at the shoulder and round behind the neck.
+ * It then shows its inner side, so the sites are stated there.
  */
 export function coatCollar(params: Coat.IParams): IGarmentPart {
   if (params.kind === "casualJacket") return shirtCollar(params, params.collar);
-  const { width } = params.collar;
+  const { width, standHeight } = params.collar;
   const notched = params.kind === "cardigan" ? undefined : params.collar;
   const gorge: number = width - (notched?.notch ?? 0);
   const allowance: number = params.allowance.neck;
@@ -56,6 +57,26 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
       sewRuns("left.gorge", "left.lapel", "collar", ["gorge"], ["left"]),
       sewRuns("right.gorge", "collar", "right.lapel", ["right"], ["gorge"]),
     ],
+    folds: [
+      ...SIDES.map((side) => ({
+        id: `${side}.roll`,
+        piece: `${side}.lapel`,
+        points: [
+          { x: 0, y: 0 },
+          { x: { at: 0, plus: { [`${side}.neckFront`]: 1 } }, y: standHeight },
+        ],
+        degrees: 180,
+      })),
+      {
+        id: "roll",
+        piece: "collar",
+        points: [
+          { x: { at: 0, plus: { "left.neckBack": -1 } }, y: standHeight },
+          { x: { at: 0, plus: { "right.neckBack": 1 } }, y: standHeight },
+        ],
+        degrees: 180,
+      },
+    ],
     sites: [
       ...(
         [
@@ -80,6 +101,13 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
         above: 0,
         reason: "a collar stands up and turns down",
       }),
+      {
+        path: "collar.standHeight",
+        value: standHeight,
+        above: 0,
+        below: gorge,
+        reason: "the roll line crosses the seam of the collar and the lapel",
+      },
       ...(notched === undefined
         ? []
         : [

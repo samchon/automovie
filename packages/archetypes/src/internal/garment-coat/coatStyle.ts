@@ -7,6 +7,7 @@ import { cuffSites } from "../garment-shirt/cuffSites";
 import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
 import { zipSite } from "../garment-shirt/zipSite";
+import { coatBelt } from "./coatBelt";
 import { coatCollar } from "./coatCollar";
 
 const SIDES = [
@@ -22,9 +23,10 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   return {
     name: "coat",
     neck: coatCollar(params),
+    ...(params.belt ? { parts: [coatBelt(params.belt, params.allowance.seam)] } : {}),
     sites: [
       wearSite(params.torso),
-      ...cuffSites(false),
+      ...cuffSites(params, false),
       ...SIDES.flatMap(([side, word]): IAutoMovieGarmentSite[] => [
         {
           type: "socket",

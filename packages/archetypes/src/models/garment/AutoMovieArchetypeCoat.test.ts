@@ -33,10 +33,13 @@ const TORSO: AutoMovieArchetypeCoat.IBase = {
 };
 
 const COLLARS = {
-  tailored: { width: 0.08, lapel: 0.09, notch: 0.03 },
-  shawl: { width: 0.07 },
+  tailored: { width: 0.08, standHeight: 0.03, lapel: 0.09, notch: 0.03 },
+  shawl: { width: 0.07, standHeight: 0.03 },
   shirt: { standHeight: 0.03, leafWidth: 0.05 },
 } as const;
+
+/** As long as the hem above, so its ends meet in front. */
+const BELT: AutoMovieArchetypeCoat.IBelt = { level: 0.45, width: 0.04, girth: 1.08 };
 
 const KINDS: readonly AutoMovieArchetypeCoat.IParams[] = [
   { ...TORSO, kind: "blazer", collar: COLLARS.tailored },
@@ -76,11 +79,53 @@ describe("AutoMovieArchetypeCoat", (): void => {
     assert.equal(sites({ ...KINDS[3]!, zip: true }).filter((id) => id === "zipPull").length, 1);
   });
 
-  it("refuses a measure its own collar, pocket or zipper cannot have", (): void => {
+  it("turns every collar down along one line from front to front", (): void => {
+    for (const params of KINDS) {
+      const result = cut(params);
+      assert.ok(result.success, JSON.stringify(result));
+      const { particles, folds } = result.value.topology!;
+      assert.ok(folds!.every(({ degrees, edges }) => degrees === 180 && edges.length > 0));
+      const uses: Map<number, number> = new Map();
+      for (const corner of folds!.flatMap(({ edges }) => edges.flat()).map((v) => particles[v]!))
+        uses.set(corner, (uses.get(corner) ?? 0) + 1);
+      // Every particle joins two edges of the line but the two at its ends.
+      assert.deepEqual([...uses.values()].filter((count) => count !== 2), [1, 1], params.kind);
+    }
+  });
+
+  it("holds a belt at a loop on each back and closes it in front", (): void => {
+    const params: AutoMovieArchetypeCoat.IParams = { ...KINDS[2]!, belt: BELT };
+    assert.deepEqual(sites(params), [...SITES, "lapelLeft", "lapelRight", "beltLeft", "beltRight"].sort());
+    const result = cut(params);
+    assert.ok(result.success);
+    const { closures, overlays, topology, pattern: { panels } } = result.value;
+    assert.equal(closures.filter(({ id }) => id === "belt").length, 1);
+    assert.deepEqual(overlays.map(({ id, panel, side }) => [id, panel, side]),
+      [["left.loop", "left.back", "outer"], ["right.loop", "right.back", "outer"]]);
+    for (const { points } of overlays) {
+      assert.ok(points.every(({ y }) => Math.abs(y - BELT.level) < 1e-12));
+      assert.ok(Math.abs(Math.abs(points[0]!.x - points[1]!.x) - BELT.width) < 1e-12);
+    }
+    // The strips are as long together as the belt goes round.
+    const strips = panels.filter(({ id }) => id === "belt" || id.endsWith(".belt")).map(({ id }) => id);
+    const { flat, panels: owners } = topology!;
+    const length: number = strips.reduce((sum, id) => {
+      const xs: number[] = flat.flatMap(({ x }, i) => owners[i] === id ? [x] : []);
+      return sum + Math.max(...xs) - Math.min(...xs);
+    }, 0);
+    assert.ok(Math.abs(length - BELT.girth) < 1e-9, `${length}`);
+  });
+
+  it("refuses a measure its own collar, pocket, belt or zipper cannot have", (): void => {
     const refused: readonly (readonly [string, AutoMovieArchetypeCoat.IParams])[] = [
       ["$.collar.notch", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, notch: 0.08 } }],
       ["$.collar.lapel", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, lapel: 0.04 } }],
-      ["$.collar.width", { ...TORSO, kind: "cardigan", collar: { width: 0 } }],
+      ["$.collar.width", { ...TORSO, kind: "cardigan", collar: { ...COLLARS.shawl, width: 0 } }],
+      ["$.collar.standHeight", { ...TORSO, kind: "cardigan", collar: { ...COLLARS.shawl, standHeight: 0 } }],
+      ["$.collar.standHeight", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, standHeight: 0.05 } }],
+      ["$.belt.level", { ...KINDS[0]!, belt: { ...BELT, level: 0.6 } }],
+      ["$.belt.width", { ...KINDS[0]!, belt: { ...BELT, width: 0 } }],
+      ["$.belt.girth", { ...KINDS[0]!, belt: { ...BELT, girth: 0.3 } }],
       ["$.pocket.level", { ...KINDS[0]!, pocket: { ...TORSO.pocket, level: 0.1 } }],
       ["$.pocket.centre", { ...KINDS[0]!, pocket: { ...TORSO.pocket, centre: 0.05 } }],
       ["$.pocket.depth", { ...KINDS[0]!, pocket: { ...TORSO.pocket, depth: 0 } }],
