@@ -5,10 +5,12 @@ import type {
 import type { ICutRun } from "./ICutRun";
 import { cutLength } from "./cutLength";
 
+/** @param marks Shares of the run at which drawn lines meet it. */
 export function cutRun(
   panel: IAutoMovieGarmentPanel,
   edge: IAutoMovieGarmentEdge,
   spacing?: number,
+  marks: readonly number[] = [],
 ): ICutRun {
   const length: number = cutLength(edge.points);
   const darts: IAutoMovieGarmentDart[] = (panel.darts ?? [])
@@ -34,6 +36,9 @@ export function cutRun(
     stations.set(dart.to, { index: -1 });
     previous = dart.to;
   }
+  for (const mark of marks)
+    if (![...stations.keys()].some((t: number): boolean => Math.abs(t - mark) * length <= 2e-12))
+      stations.set(mark, { index: -1 });
   if (spacing && edge.opening) {
     let start: number = 0;
     for (const end of [...stations.keys()].sort((a: number, b: number): number => a - b)) {

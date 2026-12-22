@@ -233,6 +233,39 @@ describe("garmentNewton", () => {
         assert.ok(held.contacts.positions[i + 1]! > -0.02 + 0.002);
   });
 
+  it("rests a folded sheet at its fold's angle, with the outer faces together", () => {
+    const { topology: { flat, ...topology } } = sheet();
+    const column: number = COLUMNS / 2;
+    const middle: number = LENGTH * column / COLUMNS;
+    const edges: [number, number][] = Array.from({ length: ROWS }, (_, j) =>
+      [HELD * column + j, HELD * column + j + 1]);
+    /** Bending energy and reaction of the sheet with its far half turned about the fold. */
+    const bend = (rest: number, turned: number): { bending: number; pull: number } => {
+      const prepared = prepareGarmentFabric(
+        { ...topology, flat, folds: [{ id: "roll", degrees: rest, edges }] },
+        { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric,
+      );
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const angle: number = turned * Math.PI / 180;
+      // Counterclockwise faces face +Z, so a wing that rises turns toward its outer side.
+      const xyz: Float64Array = Float64Array.from(flat.flatMap(({ x, y }) => x <= middle ? [x, y, 0]
+        : [middle + Math.cos(angle) * (x - middle), y, Math.sin(angle) * (x - middle)]));
+      const gradient: Float64Array = new Float64Array(xyz.length);
+      const energy = prepared.value.potential().evaluate(xyz, gradient);
+      assert.ok(energy.success, JSON.stringify(energy));
+      return { bending: energy.value.bending, pull: Math.max(...gradient.map(Math.abs)) };
+    };
+    const flatness: number = bend(0, 60).bending;
+    assert.ok(flatness > 0);
+    for (const angle of [60, -60]) {
+      const resting = bend(angle, angle);
+      assert.ok(resting.bending < 1e-20 * flatness && resting.pull < 1e-9, JSON.stringify(resting));
+      // The energy is quadratic in the angle away from rest.
+      assert.ok(nclose(bend(angle, 0).bending, flatness, 1e-9 * flatness));
+      assert.ok(nclose(bend(angle, -angle).bending, 4 * flatness, 1e-9 * flatness));
+    }
+  });
+
   it("holds an overstretched sheet harder until it slackens again", () => {
     const { topology } = sheet();
     const pattern = { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] };

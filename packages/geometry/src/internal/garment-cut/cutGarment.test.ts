@@ -215,9 +215,41 @@ test("a patch pocket keeps the cloth below whole, and a fold keeps its sign on a
   assert.deepEqual(overlays[0]!.points,
     [{ x: -1, y: 0.6 }, { x: -1, y: 0.1 }, { x: -1.5, y: 0.1 }, { x: -1.5, y: 0.6 }]);
   assert.equal(overlays[0]!.side, "outer");
-  // Two loose rectangles: no particle is shared and both keep their mass.
-  assert.equal(new Set(topology!.particles).size, 8);
+  // Two loose rectangles and the fold's two ends: no particle is shared and both keep their mass.
+  assert.equal(new Set(topology!.particles).size, 10);
+  const [crease] = topology!.folds!;
+  assert.equal(crease!.degrees, 180);
+  assert.deepEqual(crease!.edges.map((edge) => edge.map((v) => topology!.flat[v]!.x + 0)), [[0, -2]]);
   assert.equal(topology!.masses.reduce((x: number, y: number): number => x + y, 0), 3 * (2 + 0.25));
+});
+
+test("a fold across a dart lies on whole edges of the cloth and gives the sewn run its station", (): void => {
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map((id) => {
+    const p: IAutoMovieGarmentDeclaration.IPiece = rectangle(id);
+    return { ...p, ...(id === "a" && { darts: [{ run: "top", at: 0.5, intake: 0.5, depth: 0.5 }] }),
+      runs: p.runs.map((run) => run.id === (id === "a" ? "right" : "left")
+        ? { id: run.id, from: run.from, allowance: 0.1 } : run) };
+  });
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces, spacing: 0.2,
+    folds: [{ id: "roll", piece: "a", points: [{ x: 0, y: 0.77 }, { x: 2, y: 0.77 }], degrees: -90 }],
+    seams: [{ id: "join", a: [{ panel: "a", edge: "right", from: 0, to: 1 }],
+      b: [{ panel: "b", edge: "left", from: 1, to: 0 }] }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const topology = result.value.topology!;
+  const { flat, indices } = topology;
+  const sides: Set<string> = new Set(indices.map((v, i) => `${v}:${indices[i % 3 === 2 ? i - 2 : i + 1]}`));
+  let length: number = 0;
+  for (const [u, v] of topology.folds![0]!.edges) {
+    // Both faces of the hinge exist, and both ends lie on the drawn line.
+    assert.ok(sides.has(`${u}:${v}`) && sides.has(`${v}:${u}`));
+    for (const w of [u, v]) assert.ok(Math.abs(flat[w]!.y - 0.77) < 1e-11);
+    length += Math.abs(flat[u]!.x - flat[v]!.x);
+  }
+  // The dart is 0.5 wide at y = 1 and closes at y = 0.5.
+  assert.ok(Math.abs(length - (2 - 0.5 * 0.54)) < 1e-9);
+  assert.ok(topology.seams.find(({ id }) => id === "join")!.b.some((v) => Math.abs(flat[v]!.y - 0.77) < 1e-11));
 });
 
 test("a fold without an angle, a piece on itself and an unsewn pocket side are refused at their field", (): void => {

@@ -206,7 +206,9 @@ export function prepareFabricPotential(
     let bending: number = 0;
     // Zero Poisson coupling, as for the membrane. Integrate the squared
     // Frobenius norm, then differentiate the same quadratic form. Each
-    // hinge receives the contributions of both incident triangles.
+    // hinge receives the contributions of both incident triangles. A fold
+    // bends from its rest angle, theta - theta_bar in libuipc 60ff5bae
+    // (Apache-2.0), finite_element/constitutions/discrete_shell_bending_function.h.
     for (let j: number = 0; j < bends.length; ++j)
       angles[j] = bends[j]!.angle(xyz);
     if (gradient) moments.fill(0);
@@ -219,7 +221,7 @@ export function prepareFabricPotential(
       let c: number = 0;
       for (let w: number = 0; w < weights.length; ++w) {
         const weight: IFabricCurvature = weights[w]!;
-        const angle: number = angles[weight.bend]!;
+        const angle: number = angles[weight.bend]! - bends[weight.bend]!.rest;
         a += weight.xx * angle;
         b += weight.xy * angle;
         c += weight.yy * angle;

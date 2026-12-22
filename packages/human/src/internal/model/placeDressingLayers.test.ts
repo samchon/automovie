@@ -53,17 +53,32 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
 
-test("a fold and a sewn-on piece are refused by name until the cloth law plays them", (): void => {
+test("a folded piece goes to the shell solver and a sewn-on piece is refused by name", (): void => {
   const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
-  const result = placeDressingLayers(surface, [layer], [{
+  const folded: IAutoMovieGarmentCut = {
     ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }],
-    overlays: [{ id: "pocket", panel: "panel", points: line, side: "outer",
+  };
+  let worn: IAutoMovieGarmentCut | undefined;
+  const result = placeDressingLayers(surface, [layer], [folded], {}, undefined, {
+    ...AutoMoviePhysicsGarment,
+    wear(given) {
+      worn = given;
+      return { success: false, value: null, errors: [{
+        domain: "archetype", kind: "parameter", severity: "error", archetype: "patch", axis: "solve",
+        path: "solve", value: null, feasible: null, expected: "a call", reason: "seen", fix: "none",
+      }] };
+    },
+  });
+  assert.equal(worn, folded);
+  assert.ok(!result.success);
+  assert.match(result.errors[0]!.reason, /seen/);
+  const sewn = placeDressingLayers(surface, [layer], [{
+    ...cut, overlays: [{ id: "pocket", panel: "panel", points: line, side: "outer",
       runs: [{ panel: "bag", edge: "side", from: 0, to: 1 }] }],
   }], {});
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map(({ kind }) => kind), ["unsupported", "unsupported"]);
-  assert.match(result.errors[0]!.reason, /roll/);
-  assert.match(result.errors[1]!.reason, /pocket/);
+  assert.ok(!sewn.success);
+  assert.deepEqual(sewn.errors.map(({ kind }) => kind), ["unsupported"]);
+  assert.match(sewn.errors[0]!.reason, /pocket/);
 });
 
 test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {

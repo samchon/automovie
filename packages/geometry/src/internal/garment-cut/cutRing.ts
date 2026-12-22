@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentDart, IAutoMovieVector2 } from "@automovie/interf
 
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
+import { cutCross } from "./cutCross";
 import { cutPoint } from "./cutPoint";
 import { cutStation } from "./cutStation";
 
@@ -12,6 +13,7 @@ export function cutRing(
   stitches: ICutStitch[],
   open: [number, number, string][],
   spacing?: number,
+  lines: readonly (readonly IAutoMovieVector2[])[] = [],
 ): number[] {
   const ring: number[] = [];
   const start: number = flat.length;
@@ -41,15 +43,29 @@ export function cutRing(
       if (dart) {
         skip = dart.to;
         const q: IAutoMovieVector2 = skip === 1 ? edge.points[edge.points.length - 1]! : cutStation(edge.points, skip * length);
-        const count: number = spacing ? Math.ceil(Math.hypot(dart.apex.x - p.x, dart.apex.y - p.y) / spacing) : 1;
-        if (count >= 0xffffffff || count < 1) throw new RangeError("Invalid dart leg");
+        const leg: number = Math.hypot(dart.apex.x - p.x, dart.apex.y - p.y);
+        // A line drawn across the dart crosses both legs. Each crossing is a
+        // station of both, so the sewn legs still meet vertex to vertex.
+        const crossings: number[] = [...cutCross(p, dart.apex, lines), ...cutCross(q, dart.apex, lines), 1]
+          .sort((s: number, t: number): number => s - t);
+        const shares: number[] = [];
+        let from: number = 0;
+        for (const to of crossings) {
+          if ((to - from) * leg <= 2e-12) continue;
+          const count: number = spacing ? Math.ceil((to - from) * leg / spacing) : 1;
+          if (count >= 0xffffffff) throw new RangeError("Invalid dart leg");
+          for (let j: number = 1; j < count; ++j) shares.push(from + (to - from) * (j / count));
+          shares.push(to);
+          from = to;
+        }
+        if (shares.pop() !== 1) throw new RangeError("Invalid dart leg");
         const a: { index: number }[] = [station];
         const b: { index: number }[] = [stations.get(skip)!];
-        for (let j: number = 1; j < count; ++j)
-          a.push({ index: append(cutPoint([p, dart.apex], j / count), run.panel) });
+        for (const share of shares)
+          a.push({ index: append(cutPoint([p, dart.apex], share), run.panel) });
         const tip: number = append(dart.apex, run.panel);
-        for (let j: number = count - 1; j > 0; --j)
-          b[j] = { index: append(cutPoint([q, dart.apex], j / count), run.panel) };
+        for (let j: number = shares.length; j > 0; --j)
+          b[j] = { index: append(cutPoint([q, dart.apex], shares[j - 1]!), run.panel) };
         a.push({ index: tip });
         b.push({ index: tip });
         stitches.push({ id: `${run.panel}.${edge.id}.dart.${darts.indexOf(dart)}`, a, b,

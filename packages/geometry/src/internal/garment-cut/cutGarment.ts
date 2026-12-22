@@ -164,7 +164,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     );
     const closures = garment.closures ?? [];
     const sewn: ReturnType<typeof sewPanels> = sewPanels(
-      panels, seams, [...overlays.values()], closures, garment.density, garment.spacing,
+      panels, seams, [...overlays.values()], [...folds.values()], closures, garment.density, garment.spacing,
     );
     return { success: true, value: {
       name: garment.name, pattern: { panels: sewn.panels }, outlines, solution: Object.fromEntries(values),

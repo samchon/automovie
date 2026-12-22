@@ -65,9 +65,7 @@ export function placeDressingLayers(
       refuse("unsupported", "The cut requires a verified closure placement.");
       continue;
     }
-    if (cut.folds.length || cut.overlays.length) {
-      for (const fold of cut.folds)
-        refuse("unsupported", `No cloth law rests a piece folded at ${fold.id}.`);
+    if (cut.overlays.length) {
       for (const overlay of cut.overlays)
         refuse("unsupported", `No cloth law lays a piece on another at ${overlay.id}.`);
       continue;
@@ -118,7 +116,7 @@ export function placeDressingLayers(
       return { x: left.x * value.x - left.z * value.z, y: value.y, z: left.z * value.x + left.x * value.z };
     }
     const drape: boolean = cut.holds.length > 0 || topology.panels.some((panel) => panel !== topology.panels[0]) ||
-      topology.seams.length > 0;
+      topology.seams.length > 0 || cut.folds.length > 0;
     if (drape) {
       if (!solver) {
         refuse("unsupported", "The dressing service requires a sewn shell solver.");

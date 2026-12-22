@@ -25,17 +25,21 @@ const SHAPE: number = 0.125;
  *   of them has belongs to the outline.
  * @param size Length no edge should exceed. Faces at the outline can keep a
  *   longer one.
+ * @param held Edges inside the outline that stay whole. The faces on either
+ *   side are refined as if each lay at an outline of its own.
  * @returns The refined triples.
  */
 export function refinePlanarMesh(
   points: AutoMovieVector2Tuple[],
   triangles: readonly (readonly [number, number, number])[],
   size: number,
+  held: readonly (readonly [number, number])[] = [],
 ): [number, number, number][] {
   if (size <= 0)
     throw new RangeError("Expected a positive edge length.");
+  const kept: Set<string> = new Set(held.flatMap(([a, b]) => [`${a}:${b}`, `${b}:${a}`]));
   const faces: [number, number, number][] = triangles.map((t) => [...t]);
-  /** The face across each side from corner `k` to the next, or -1. */
+  /** The face across each side from corner `k` to the next, or -1 at the outline and at a held edge. */
   const across: [number, number, number][] = faces.map(() => [-1, -1, -1]);
   const sides: Map<string, [number, number]> = new Map();
   for (const [f, face] of faces.entries())
@@ -44,7 +48,7 @@ export function refinePlanarMesh(
       const b: number = face[(k + 1) % 3]!;
       sides.set(`${a}:${b}`, [f, k]);
       const twin: [number, number] | undefined = sides.get(`${b}:${a}`);
-      if (!twin) continue;
+      if (!twin || kept.has(`${a}:${b}`)) continue;
       across[f]![k] = twin[0];
       across[twin[0]]![twin[1]] = f;
     }

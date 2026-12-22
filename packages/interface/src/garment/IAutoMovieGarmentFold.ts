@@ -6,8 +6,9 @@ import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaratio
  * hood.
  *
  * State the line on the flat cut. The cloth rests at the angle along the line
- * instead of flat, and the cloth law lays the garment from there. A dressing
- * refuses a cut with a fold until that law exists.
+ * instead of flat, and the cloth law lays the garment from there. The cloth's own
+ * thickness keeps a fold of 180 degrees slightly open. The line can cross a dart
+ * but not end in a dart's mouth.
  *
  * @example
  *   A collar's leaf that is turned down over its stand.

@@ -13,6 +13,7 @@ import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
 import { planarCross } from "../planar-intersection/planarCross";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
+import { cutMarks } from "./cutMarks";
 import { cutRims } from "./cutRims";
 import { cutRing } from "./cutRing";
 import { cutRun } from "./cutRun";
@@ -25,14 +26,20 @@ export function sewPanels(
   pieces: readonly IAutoMovieGarmentPanel[],
   seams: readonly IAutoMovieGarmentSeam[],
   overlays: readonly Pick<IAutoMovieGarmentCut.IOverlay, "runs">[],
+  folds: readonly IAutoMovieGarmentCut.IFold[],
   closures: readonly IAutoMovieGarmentClosure[],
   density: number | null,
   spacing?: number,
 ): { panels: IAutoMovieGarmentPanel[]; topology: IAutoMovieGarmentTopology | null } {
   const runs: Map<string, Map<string, ICutRun>> = new Map();
+  const lines: Map<string, { fold: IAutoMovieGarmentCut.IFold; points: IAutoMovieVector2[] }[]> = new Map();
   for (const piece of pieces) {
     const edges: Map<string, ICutRun> = new Map();
-    for (const edge of piece.edges) edges.set(edge.id, cutRun(piece, edge, spacing));
+    const drawn = folds.filter((fold) => fold.panel === piece.id)
+      .map((fold) => ({ fold, ...cutMarks(`Fold ${fold.id}`, fold.points, piece) }));
+    lines.set(piece.id, drawn);
+    for (const edge of piece.edges)
+      edges.set(edge.id, cutRun(piece, edge, spacing, drawn.flatMap(({ marks }) => marks.get(edge.id) ?? [])));
     runs.set(piece.id, edges);
   }
   const pairs: ICutStitch[] = seams.map(
@@ -53,9 +60,16 @@ export function sewPanels(
   const panels: string[] = [];
   const indices: number[] = [];
   const open: [number, number, string][] = [];
-  for (const piece of runs.values()) {
-    const ring: number[] = cutRing(piece, flat, panels, pairs, open, spacing);
-    cutTriangles(ring, flat, panels, indices, spacing);
+  const creases: Map<string, [number, number][]> = new Map();
+  for (const [id, piece] of runs) {
+    const drawn = lines.get(id)!;
+    const points = drawn.map((line) => line.points);
+    const ring: number[] = cutRing(piece, flat, panels, pairs, open, spacing, points);
+    for (const [i, edges] of cutTriangles(ring, flat, panels, indices, spacing, points).entries()) {
+      const { fold } = drawn[i]!;
+      if (!edges.length) throw new RangeError(`Fold ${fold.id} has no cloth on both sides`);
+      creases.set(fold.id, edges);
+    }
   }
   for (const closure of closures)
     for (const site of [closure.left, closure.right])
@@ -82,7 +96,7 @@ export function sewPanels(
     if (!ids.has(label)) ids.set(label, ids.size);
     return ids.get(label)!;
   });
-  splitSharedChords({ flat, panels, indices }, particles);
+  splitSharedChords({ flat, panels, indices }, particles, [...creases.values()]);
   let count: number = ids.size;
   while (particles.length < flat.length) particles.push(count++);
   const masses: number[] = new Array<number>(count).fill(0);
@@ -100,5 +114,6 @@ export function sewPanels(
   }
   return { panels: marked, topology: {
     flat, panels, particles, indices, masses, seams: stitches, rims: cutRims(open, particles),
+    ...(folds.length && { folds: folds.map(({ id, degrees }) => ({ id, degrees, edges: creases.get(id)! })) }),
   } };
 }
