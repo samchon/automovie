@@ -9,8 +9,10 @@ import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2"
 import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
+import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
+import type { IAutoMovieGarmentOverlay } from "./IAutoMovieGarmentOverlay";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
 
@@ -49,6 +51,12 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /** Seams between runs, named by piece and run. */
   readonly seams: readonly IAutoMovieGarmentSeam[];
+
+  /** Pieces sewn onto the face of another, such as patch pockets and belt loops. */
+  readonly overlays?: readonly IAutoMovieGarmentOverlay[];
+
+  /** Lines at which the cloth rests folded. Absent: every piece rests flat. */
+  readonly folds?: readonly IAutoMovieGarmentFold[];
 
   /** Buttons and zipper teeth that join after sewing. */
   readonly closures?: readonly IAutoMovieGarmentClosure[];
@@ -494,6 +502,26 @@ export namespace IAutoMovieGarmentDeclaration {
      * @exclusiveMinimum 0
      */
     readonly girth: number;
+
+    /**
+     * How far the opening's finished edge opens when it is pulled on. Absent:
+     * the section must pass the opening as it was cut.
+     */
+    readonly stretch?: IStretch;
+  }
+
+  /** Measured extension of a finished edge, such as ribbed knit or elastic. */
+  export interface IStretch {
+    /**
+     * Added length as a share of the relaxed length, from which the edge
+     * recovers.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly share: number;
+
+    /** The publication or test, with the force that it applied. */
+    readonly source: string;
   }
 
   /** An opening held at its level on the support. */

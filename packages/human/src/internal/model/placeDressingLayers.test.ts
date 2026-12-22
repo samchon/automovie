@@ -25,7 +25,7 @@ const layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
 };
 const cut: IAutoMovieGarmentCut = {
   name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
-  density: 1, holds: [], sites: [],
+  density: 1, holds: [], sites: [], folds: [], overlays: [],
   placements: { panel: {
     pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 },
   } },
@@ -51,6 +51,19 @@ test("flat charts keep their material points and cannot overlap another layer", 
   );
   assert.ok(!overlap.success);
   assert.equal(overlap.errors[0]!.kind, "uncertain");
+});
+
+test("a fold and a sewn-on piece are refused by name until the cloth law plays them", (): void => {
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const result = placeDressingLayers(surface, [layer], [{
+    ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }],
+    overlays: [{ id: "pocket", panel: "panel", points: line, side: "outer",
+      runs: [{ panel: "bag", edge: "side", from: 0, to: 1 }] }],
+  }], {});
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind }) => kind), ["unsupported", "unsupported"]);
+  assert.match(result.errors[0]!.reason, /roll/);
+  assert.match(result.errors[1]!.reason, /pocket/);
 });
 
 test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {

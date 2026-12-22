@@ -1,5 +1,6 @@
 import type {
   IAutoMovieGarmentClosure,
+  IAutoMovieGarmentCut,
   IAutoMovieGarmentEdge,
   IAutoMovieGarmentPanel,
   IAutoMovieGarmentSeam,
@@ -15,6 +16,7 @@ import type { ICutStitch } from "./ICutStitch";
 import { cutRims } from "./cutRims";
 import { cutRing } from "./cutRing";
 import { cutRun } from "./cutRun";
+import { cutSide } from "./cutSide";
 import { cutStitch } from "./cutStitch";
 import { splitSharedChords } from "./splitSharedChords";
 import { cutTriangles } from "./cutTriangles";
@@ -22,6 +24,7 @@ import { cutTriangles } from "./cutTriangles";
 export function sewPanels(
   pieces: readonly IAutoMovieGarmentPanel[],
   seams: readonly IAutoMovieGarmentSeam[],
+  overlays: readonly Pick<IAutoMovieGarmentCut.IOverlay, "runs">[],
   closures: readonly IAutoMovieGarmentClosure[],
   density: number | null,
   spacing?: number,
@@ -35,6 +38,8 @@ export function sewPanels(
   const pairs: ICutStitch[] = seams.map(
     (seam: IAutoMovieGarmentSeam): ICutStitch => cutStitch(seam, runs, spacing),
   );
+  // Stitches onto another panel's face hold a run as a seam does, and weld no edge.
+  for (const { runs: sewn } of overlays) cutSide(sewn, runs);
   const marked: IAutoMovieGarmentPanel[] = pieces.map(
     (p: IAutoMovieGarmentPanel): IAutoMovieGarmentPanel => ({
       ...p, edges: p.edges.map((edge: IAutoMovieGarmentEdge): IAutoMovieGarmentEdge => {

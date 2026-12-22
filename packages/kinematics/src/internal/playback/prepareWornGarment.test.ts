@@ -46,7 +46,7 @@ test("the solids walk from the fitted stance to the entry pose on arcs finer tha
       id: "sheet", density: 1, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
     } },
     cut: { name: "cut", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [], density: 1,
-      holds: [], sites: [], placements: {},
+      holds: [], sites: [], folds: [], overlays: [], placements: {},
       topology: { flat: [], panels: [], particles: [], indices: [], masses: [], seams: [], rims: [] } },
     surface: { domain: "panel", step: 0, bounds: null,
       mesh: { positions: [], indices: [], normals: null, skin: null, uvs: null } },

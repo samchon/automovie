@@ -169,6 +169,77 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
   ]);
 });
 
+test("a pocket's depth follows a figure and a distance on its piece", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, figures: [{ id: "rise", value: 0.8 }],
+    pieces: [{ ...rectangle("front"), points: [{ type: "point", id: "mouth", x: 0.25, y: 0.5 }] }],
+    sites: [{ type: "socket", id: "pocket", at: { type: "line", piece: "front", points: ["mouth", { x: 0.75, y: 0.5 }] },
+      depth: { at: 0, plus: { rise: 0.5 }, of: [{ measure: "x", from: { x: 0, y: 0 }, to: "mouth", times: 1 }] } }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.value.sites[0]!.depth, 0.65);
+});
+
+test("an opening passes a section wider than its cut only by its measured stretch", (): void => {
+  const segments = (share?: number) => {
+    const result = cutGarment({ sections: {}, garment: { ...base, passages: [{ opening: "hem", girth: 2.5,
+      ...(share !== undefined && { stretch: { share, source: "test" } }) }] } });
+    return result.success ? [] : result.errors.map((error) => error.segments);
+  };
+  assert.deepEqual(segments(), [["passages", 0]]);
+  assert.deepEqual(segments(0.125), [["passages", 0]]);
+  assert.deepEqual(segments(0.25), []);
+  assert.deepEqual(segments(0), [["passages", 0, "stretch", "share"]]);
+});
+
+const pocket: IAutoMovieGarmentDeclaration.IPiece = {
+  id: "pocket", grain: { x: 0, y: 1 },
+  runs: [
+    { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
+    { id: "right", from: { x: 0.5, y: 0 }, allowance: 0 },
+    { id: "top", from: { x: 0.5, y: 0.5 }, allowance: 0, opening: "mouth" },
+    { id: "left", from: { x: 0, y: 0.5 }, allowance: 0 },
+  ],
+};
+
+test("a patch pocket keeps the cloth below whole, and a fold keeps its sign on a mirrored piece", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces: [{ ...rectangle("front"), mirror: true }, pocket],
+    folds: [{ id: "roll", piece: "front", points: [{ x: 0, y: 0.75 }, { x: 2, y: 0.75 }], degrees: 180 }],
+    overlays: [{ id: "patch", runs: ["left", "base", "right"].map((edge) => ({ panel: "pocket", edge, from: 0, to: 1 })),
+      onto: { piece: "front", points: [{ x: 1, y: 0.6 }, { x: 1, y: 0.1 }, { x: 1.5, y: 0.1 }, { x: 1.5, y: 0.6 }] } }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { folds, overlays, topology } = result.value;
+  assert.deepEqual(folds, [{ id: "roll", panel: "front", points: [{ x: -0, y: 0.75 }, { x: -2, y: 0.75 }], degrees: 180 }]);
+  assert.deepEqual(overlays[0]!.points,
+    [{ x: -1, y: 0.6 }, { x: -1, y: 0.1 }, { x: -1.5, y: 0.1 }, { x: -1.5, y: 0.6 }]);
+  assert.equal(overlays[0]!.side, "outer");
+  // Two loose rectangles: no particle is shared and both keep their mass.
+  assert.equal(new Set(topology!.particles).size, 8);
+  assert.equal(topology!.masses.reduce((x: number, y: number): number => x + y, 0), 3 * (2 + 0.25));
+});
+
+test("a fold without an angle, a piece on itself and an unsewn pocket side are refused at their field", (): void => {
+  const line = [{ x: 0.5, y: 0.5 }, { x: 1, y: 0.5 }];
+  const side = (edge: string) => ({ panel: "pocket", edge, from: 0, to: 1 });
+  const rows: readonly (readonly [Partial<ICutInput["garment"]>, readonly (string | number)[], RegExp])[] = [
+    [{ folds: [{ id: "f", piece: "front", points: line, degrees: 0 }] }, ["folds", 0], /other than zero/],
+    [{ folds: [{ id: "f", piece: "front", points: [line[0]!, { x: 3, y: 0.5 }], degrees: 90 }] }, ["folds", 0], /outside piece front/],
+    [{ overlays: [{ id: "o", runs: [side("left")], onto: { piece: "pocket", points: line } }] }, ["overlays", 0], /onto itself/],
+    [{ pieces: [rectangle("front"), pocket], overlays: [{ id: "o", runs: [side("left"), side("base")],
+      onto: { piece: "front", points: line } }] }, ["seams"], /Unsewn edge pocket\.right/],
+  ];
+  for (const [change, segments, reason] of rows) {
+    const result: ReturnType<typeof cutGarment> = cutGarment({
+      sections: {}, garment: { ...base, pieces: [rectangle("front"), pocket], ...change },
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error) => error.segments), [segments]);
+    assert.match(result.errors[0]!.reason, reason);
+  }
+});
+
 test.each([
   [{ type: "ledge", id: "s", at: { type: "run", piece: "front", run: "none" } }, /unknown run front\.none/],
   [{ type: "ledge", id: "s", at: { type: "run", piece: "front", run: "top", from: 0.5, to: 0.5 } }, /increasing stretch/],

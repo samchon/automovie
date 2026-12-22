@@ -5,6 +5,7 @@ import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaratio
 import type { IAutoMovieGarmentPattern } from "./IAutoMovieGarmentPattern";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
+import type { IAutoMovieGarmentSpan } from "./IAutoMovieGarmentSpan";
 import type { IAutoMovieGarmentTopology } from "./IAutoMovieGarmentTopology";
 
 /** A garment cut from its declaration, independent of any wearer, in metres. */
@@ -24,6 +25,12 @@ export interface IAutoMovieGarmentCut {
   readonly seams: readonly IAutoMovieGarmentSeam[];
 
   readonly closures: readonly IAutoMovieGarmentClosure[];
+
+  /** The declared overlays this cut sews, in declared order. */
+  readonly overlays: readonly IAutoMovieGarmentCut.IOverlay[];
+
+  /** The declared folds this cut has, in declared order. */
+  readonly folds: readonly IAutoMovieGarmentCut.IFold[];
 
   /** Areal density in kg/m², or `null` for pieces that are never sewn. */
   readonly density: number | null;
@@ -51,6 +58,35 @@ export namespace IAutoMovieGarmentCut {
 
     /** Degrees about the garment's `Y` axis, then about its `Z` axis. */
     readonly turn: { readonly y: number; readonly z: number };
+  }
+
+  /** Runs sewn onto the face of another panel. */
+  export interface IOverlay {
+    readonly id: string;
+
+    /** The runs on top that this cut sews, in sewing order. */
+    readonly runs: readonly IAutoMovieGarmentSpan[];
+
+    /** The panel below. */
+    readonly panel: string;
+
+    /** The line in the final chart of the panel below, in sewing order. */
+    readonly points: readonly IAutoMovieVector2[];
+
+    /** The face of the panel below that the overlay lies on. */
+    readonly side: "outer" | "inner";
+  }
+
+  /** A line at which a panel rests folded. */
+  export interface IFold {
+    readonly id: string;
+    readonly panel: string;
+
+    /** The line in the panel's final chart. */
+    readonly points: readonly IAutoMovieVector2[];
+
+    /** Rest angle out of the panel's plane. Positive turns the outer faces together. */
+    readonly degrees: number;
   }
 
   /** A site drawn on the flat cloth, before the garment is worn. */

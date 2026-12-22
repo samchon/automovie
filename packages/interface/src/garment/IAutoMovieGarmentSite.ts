@@ -75,11 +75,11 @@ export namespace IAutoMovieGarmentSite {
     readonly at: IRun | ILine | IOpening;
 
     /**
-     * How far something can go in, against `+Y`, in metres.
-     *
-     * @exclusiveMinimum 0
+     * How far something can go in, against `+Y`, in metres and above zero. It
+     * may read the figures and the unknowns, and on a mouth stated by a run or a
+     * line also the points of that piece.
      */
-    readonly depth: number;
+    readonly depth: IAutoMovieGarmentDeclaration.Coordinate;
   }
 
   /** A stretch of a run. Its cloth lies on one side of it. */
