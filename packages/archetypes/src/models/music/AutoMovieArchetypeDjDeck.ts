@@ -29,6 +29,7 @@ export namespace AutoMovieArchetypeDjDeck {
    * - `crossfader`, `channelFaderLeft`, `channelFaderRight`: sliders.
    * - `eqHighLeft` and the five like it: equaliser knobs.
    * - `cueLeft`, `cueRight`: cue buttons.
+   * - `eqKnobs`, `cueButtons`: the areas over all six knobs and both buttons.
    */
   export type Affordance =
     | "leftPlatter"
@@ -43,9 +44,14 @@ export namespace AutoMovieArchetypeDjDeck {
     | "eqMidRight"
     | "eqLowRight"
     | "cueLeft"
-    | "cueRight";
+    | "cueRight"
+    | "eqKnobs"
+    | "cueButtons";
 
-  /** Sizes and travels in metres and the mass in kilograms. */
+  /**
+   * Sizes and travels in metres, `knobTravel` in degrees either way and the mass
+   * in kilograms. `height` is the deck's top.
+   */
   export type Dimension =
     | "width"
     | "depth"
@@ -54,6 +60,7 @@ export namespace AutoMovieArchetypeDjDeck {
     | "platterHeight"
     | "faderTravel"
     | "knobDiameter"
+    | "knobTravel"
     | "buttonSize"
     | "buttonTravel"
     | "mass";
@@ -73,8 +80,8 @@ export namespace AutoMovieArchetypeDjDeck {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored console in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  /** One authored console in metres, degrees and kilograms; not measured. */
+  export const REFERENCE = {
     width: 0.66,
     depth: 0.33,
     height: 0.055,
@@ -82,8 +89,9 @@ export namespace AutoMovieArchetypeDjDeck {
     platterHeight: 0.018,
     faderTravel: 0.06,
     knobDiameter: 0.02,
+    knobTravel: 135,
     buttonSize: 0.022,
     buttonTravel: 0.002,
     mass: 5,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
 }
