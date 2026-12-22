@@ -3,10 +3,11 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IGaitManner } from "./IGaitManner";
 
-// The coefficient of variation of a young adult's stride time, 1.3 percent
-// (Hausdorff, Zemany, Peng and Goldberger 1999, Journal of Applied Physiology
-// 86:1040).
-const VARIATION: number = 0.013;
+// The stride-to-stride variability of a grown walk: 1.9 percent at 11 years, where
+// it nears an adult's (Hausdorff, Zemany, Peng and Goldberger 1999, Journal of
+// Applied Physiology 86:1040). Healthy young adults stay below 3 percent
+// (Beauchet et al. 2009, Journal of NeuroEngineering and Rehabilitation 6:32).
+const VARIATION: number = 0.019;
 
 // The most a step's time may stretch, by the walk's contract.
 const STRETCH: number = 0.2;

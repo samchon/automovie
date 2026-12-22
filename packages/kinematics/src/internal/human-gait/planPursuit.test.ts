@@ -87,10 +87,12 @@ test("a follower keeps the leader's path, late by the reaction and behind by the
 test("a pause of the leader leaves no foot in the air", () => {
   const place = [knot(1, 0, 0), knot(3, 0, 2.5), knot(9, 0, 2.5), knot(12, 0, 6)];
   const walk = plan(place, 14);
+  // No swing outlasts the one of the usual speed, at which the pause is caught.
+  const longest: number = 0.8 * resolveStepLength(natural, GAIT_BODY.hipHeight, 1) / natural;
   for (const contact of walk.contacts.filter((one) => one.start > 0)) {
     const own = walk.contacts.filter((one) => one.effector === contact.effector && one.end <= contact.start);
     const swing: number = contact.start - Math.max(...own.map((one) => one.end));
-    assert.ok(swing > 0 && swing <= 0.8 * 0.51, `${contact.effector} ${contact.start}: ${swing}`);
+    assert.ok(swing > 0 && swing <= longest + 1e-9, `${contact.effector} ${contact.start}: ${swing}`);
   }
   assert.ok(walk.contacts.filter((one) => one.start <= 6 && 6 <= one.end).length === 2);
 });

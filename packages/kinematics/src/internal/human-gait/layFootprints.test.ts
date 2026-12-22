@@ -53,7 +53,7 @@ test("the foot that stands behind goes first", () => {
   const staggered = { ...entry, feet: { ...entry.feet, left: { ...entry.feet.left, position: point(0.1, -0.4) } } };
   const prints = layFootprints({ entry: staggered, body: GAIT_BODY, legs: [{ to: point(0, 1.4) }],
     step: 0.7, shortest: false, width: 0.1, turn: 1 });
-  // The middle between the soles has 1.6 m to go: three steps within 0.754 m.
+  // The middle between the soles has 1.6 m to go: three steps within 0.783 m.
   assert.equal(sides(prints), "lrlr");
 });
 
