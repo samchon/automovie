@@ -19,14 +19,11 @@ test("every part takes one owner per side and an unknown or one-sided part is re
   );
   assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.slit", "mouth.sac"]);
   assert.deepEqual(
-    humanSurfaceOwners(["head", "ear", "ear.right", "earTop", "earTop.right", "earScalp", "earScalp.right"]),
-    [
-      "head.mass", "auricle.left", "auricle.right", "auricle.left.rim", "auricle.right.rim",
-      "head.scalp.left", "head.scalp.right",
-    ],
+    humanSurfaceOwners(["head", "ear", "ear.right", "earTop", "earTop.right"]),
+    ["head.mass", "auricle.left", "auricle.right", "auricle.left.rim", "auricle.right.rim"],
   );
   assert.throws(() => humanSurfaceOwners(["tail"]), /tail/u);
-  assert.throws(() => humanSurfaceOwners(["earScalp"]), /earScalp/u);
+  assert.throws(() => humanSurfaceOwners(["earTop"]), /earTop/u);
   assert.throws(() => humanSurfaceOwners(["arm"]), /arm/u);
   assert.throws(() => humanSurfaceOwners(["trunk", "trunk.right"]), /trunk/u);
 });
@@ -36,7 +33,7 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
-    "ear", "earTop", "earScalp", "lids", "globe", "nostril", "arm", "leg",
+    "ear", "earTop", "lids", "globe", "nostril", "arm", "leg",
     ...digits, ...digits.map((digit) => `${digit}Nail`),
   ];
   const parts: string[] = [
@@ -50,7 +47,7 @@ test("every part of a whole body has an owner", (): void => {
   // The hair and the skin read the whole head and both whole ears.
   assert.deepEqual(
     [...resolveHumanHeadCharts(owners)].map((i) => parts[i]).sort(),
-    ["earScalp", "earScalp.right", "head", "trunk"],
+    ["head", "trunk"],
   );
   assert.deepEqual(
     parts.filter((_, i) => HUMAN_EAR_OWNERS.has(owners[i]!)).sort(),
