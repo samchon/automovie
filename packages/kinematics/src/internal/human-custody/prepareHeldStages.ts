@@ -65,7 +65,7 @@ export function prepareHeldStages(
       pose = goal.offset ? Rigid.prepareCompose(socket.value)(goal.offset) : socket.value;
       carrySocket = pose;
     } else {
-      const moving = context.moving(target);
+      const moving = context.moving(target, { start: time, end });
       if (moving && end > time && goal.track !== "frozen")
         return motionFailure("motion.custody", "service", prop,
           "a frozen target", "Holding this target requires tracking a moving carrier.");

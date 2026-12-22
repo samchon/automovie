@@ -11,8 +11,8 @@ import type { IGripWindow } from "./IGripWindow";
 export function gripFreedom(
   performer: string,
   prop: string,
-  { side, start, free }: Pick<IGripWindow, "side" | "start" | "free">,
+  { side, start, since = start, free }: Pick<IGripWindow, "side" | "start" | "since" | "free">,
   share: number,
 ): IBodyFreedom[] {
-  return free?.length && share > 0 ? [{ id: `grip/${performer}/${side}/${prop}/${start}`, share, motions: free }] : [];
+  return free?.length && share > 0 ? [{ id: `grip/${performer}/${side}/${prop}/${since}`, share, motions: free }] : [];
 }

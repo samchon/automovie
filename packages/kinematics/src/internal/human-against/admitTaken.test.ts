@@ -100,18 +100,19 @@ function duel({
     return { success: true, value: { filmSecond: 1, performers: [fitted(attack, 0, null), fitted(block, gap, bound)],
       shapes: [], flights: [], inHand: [], effects: [], groupContacts: [] } };
   }, undefined, props);
-  const result = admitTaken(snapshot, reader, locators);
-  return { result, reads };
+  const { refusals } = admitTaken(snapshot, reader, locators);
+  return { refused: refusals.map(({ action: name }) => name), reads };
 }
 
 test("one incoming pose witnesses the meeting away from both tips without transferring either grip", () => {
-  const { result, reads } = duel({});
-  assert.ok(result.success);
+  const { refused, reads } = duel({});
+  assert.deepEqual(refused, []);
   assert.equal(reads, 1);
-  assert.ok(duel({ takenBy: null }).result.success);
-  assert.ok(duel({ gap: 1 / 128, bound: 1 / 128 }).result.success);
-  assert.ok(!duel({ gap: 1 / 128, bound: 1 / 256 }).result.success);
-  assert.ok(!duel({ gap: Number.EPSILON }).result.success);
+  assert.deepEqual(duel({ takenBy: null }).refused, []);
+  assert.deepEqual(duel({ gap: 1 / 128, bound: 1 / 128 }).refused, []);
+  // Without its witness the attack goes, and so does the action that enters with the grip it left.
+  assert.deepEqual(duel({ gap: 1 / 128, bound: 1 / 256 }).refused, ["attack", "follow"]);
+  assert.deepEqual(duel({ gap: Number.EPSILON }).refused, ["attack", "follow"]);
 });
 
 test("a take needs a permitted landing and one matching active parry even without a following action", () => {
@@ -120,16 +121,16 @@ test("a take needs a permitted landing and one matching active parry even withou
     { locators: [{ ...strike, taken: undefined }, parry] },
     { locators: [strike, { ...parry, tool: { ...parry.tool!, tip: "other" } }] },
     { takenBy: { ...block, action: "other" } },
-  ]) assert.ok(!duel(options).result.success);
+  ]) assert.notEqual(duel(options).refused.length, 0);
 });
 
 test("entry cannot anticipate the stop, skip an intervening action, regrip or change hands", () => {
-  assert.ok(!duel({ entry: 0.5 }).result.success);
-  assert.ok(!duel({ entry: 1.5, intervening: true }).result.success);
-  assert.ok(!duel({ takenBy: null, custody: [{ ...grip, interval: { start: 0, end: 1 } }, foil] }).result.success);
+  assert.deepEqual(duel({ entry: 0.5 }).refused, ["follow"]);
+  assert.deepEqual(duel({ entry: 1.5, intervening: true }).refused, ["follow"]);
+  assert.deepEqual(duel({ takenBy: null, custody: [{ ...grip, interval: { start: 0, end: 1 } }, foil] }).refused, ["attack"]);
   for (const carrier of ["a", "b"]) {
     const before: Reader.ICustody = { ...grip, interval: { start: 0, end: 1.25 } };
     const after: Reader.ICustody = { ...grip, carrier, interval: { start: 1.25, end: 2 } };
-    assert.ok(!duel({ entry: 1.5, custody: [before, after, foil] }).result.success);
+    assert.notEqual(duel({ entry: 1.5, custody: [before, after, foil] }).refused.length, 0);
   }
 });

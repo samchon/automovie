@@ -93,7 +93,7 @@ function fixture(props: IRelease["props"] = pass, drag = false) {
   const initial = initialCustody(retained, rigs, interval);
   assert.ok(initial.success);
   const hold = prepareCustody(snapshot, retained, rigs, initial.value);
-  assert.ok(hold.success);
+  assert.deepEqual(hold.refusals, []);
   const { custody, contacts } = hold.value;
   const bones = rig.resolve!({ skeleton: skeleton.id, root: null, joints: [] });
   function base(_id: string, instant: Reader.IInstant): Reader.ISubject {

@@ -358,13 +358,12 @@ test("the placement releases the first grip before the next action checks the fr
     }, props, rigs, entered, actor);
   }
   const dressed = dress("b");
-  assert.ok(dressed.success);
+  assert.deepEqual(dressed.refusals, []);
   assert.deepEqual(dressed.value.custody.map((item) => [item.carrier, item.interval.start, item.interval.end]),
     [["a", 0, 3], ["b", 3, 6]]);
   assert.equal(dressed.value.goals?.[0]?.held, "hat");
-  assert.equal(dress("a").success, false);
-  assert.equal(dress(undefined).success, false);
-  assert.equal(dress("missing").success, false);
+  for (const partner of ["a", undefined, "missing"])
+    assert.deepEqual(dress(partner).refusals.map(({ action }) => action), ["open"]);
 });
 
 test("a directional wearable without declared round symmetry is never spun 180 degrees", () => {

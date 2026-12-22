@@ -50,86 +50,110 @@ function targetOwner(target: Target): string | undefined {
 export function prepareCovers(
   humans: readonly IHumanAction[],
   context: IGoalContext,
-): IAutoMovieResult<prepareCovers.IPrepared, IAutoMovieCompilerFinding, null> {
-  const pins: IBodyPin[] = [];
-  const covers = new Map<IHumanAction.Part, IStrikeCover>();
-  const consumed = new Set<IHumanAction.Part>();
-  for (const { row, parts } of humans) {
-    if (!context.actors.has(row.performer)) continue;
-    const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
-    for (const part of parts) {
+): ReadonlyMap<IHumanAction, prepareCovers.IOffer> {
+  const offers = new Map<IHumanAction, prepareCovers.IOffer>();
+  for (const human of humans) {
+    if (!context.actors.has(human.row.performer)) continue;
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const guards: prepareCovers.IGuard[] = [];
+    for (const part of human.parts) {
       if (part.type !== "offerLimb") continue;
-      const { limb } = part.props;
-      const start = times.get(part.props.start);
-      const end = times.get(part.props.end);
-      if (start === undefined || end === undefined || start >= end)
-        return motionFailure("motion.strike", "timing", part.props.end,
-          "an offer window closing after it opens", "The offered limb has an invalid window.",
-          [row.action, "offerLimb"]);
-      consumed.add(part);
-      if (!limb.endsWith("Arm")) continue;
-      const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
-      if (parts.some((other) => (other.type === "reachArm" && other.props.side === side) ||
-          ((other.type === "strike" || other.type === "reachStrike") && other.props.limb === limb))) continue;
-      const blow = incoming(humans, row.performer, start, end);
-      if (!blow) continue;
-      const { contact } = blow;
-      const instant: Reader.IInstant = { filmSecond: contact, side: "left" };
-      const actor = context.base(row.performer, instant);
-      const attacker = context.base(blow.row.performer, instant);
-      const rig = context.rigs.get(row.performer);
-      const pad = rig?.sites.get(side === "left" ? "forearmLeft" : "forearmRight");
-      if (!actor || !attacker || !rig || !pad)
-        return motionFailure("motion.strike", "reference", limb, "a measured forearm and two placed performers",
-          "The offered forearm has no surface to meet the blow.", [row.action, limb]);
-      const struck = goalFrame(context, blow.part.props.target, instant, actor);
-      if (!struck.success) return struck;
-      const thickness = partSpan(rig, pad.bone, Q.rotateVector(pad.frame.rotation, UP));
-      if (thickness === null)
-        return motionFailure("motion.strike", "reference", pad.bone, "the solids of the forearm",
-          "The offered forearm has no measured thickness.", [row.action, limb]);
-      const shoulder = attacker.bones?.[Index[
-        blow.part.props.limb?.startsWith("left") ? "leftUpperArm" : "rightUpperArm"]];
-      const source: Vector = shoulder
-        ? Rigid.preparePoint(attacker.root)(shoulder.worldPosition) : attacker.root.position;
-      const line: Vector = V.normalize(V.subtract(source, struck.value.position));
-      const lower = actor.bones?.[Index[pad.bone]];
-      const beneath: Frame["rotation"] = Q.multiply(actor.root.rotation,
-        lower ? Q.multiply(lower.worldRotation, pad.frame.rotation) : pad.frame.rotation);
-      // The least turn that faces the pad to the blow. The solve may still turn
-      // the forearm about that line.
-      const guard: Frame = {
-        position: V.addScaled(struck.value.position, line, thickness),
-        rotation: Q.multiply(Rotation.shortestArcBetween(Q.rotateVector(beneath, UP), line), beneath),
-      };
-      covers.set(blow.part, { frame: guard, mount: { performer: row.performer, bone: pad.bone } });
-      pins.push(guardPin(context, row, rig, side, start, end, contact, guard));
+      const guard = prepareGuard(humans, context, human, part);
+      if (!guard.success) errors.push(...guard.errors);
+      else if (guard.value) guards.push(guard.value);
     }
+    if (errors.length || guards.length) offers.set(human, { guards, errors });
   }
-  return { success: true, value: { pins, covers, consumed } };
+  return offers;
 }
 
 export namespace prepareCovers {
-  export interface IPrepared {
-    readonly pins: readonly IBodyPin[];
-    readonly covers: ReadonlyMap<IHumanAction.Part, IStrikeCover>;
-    readonly consumed: ReadonlySet<IHumanAction.Part>;
+  /** What one action offers, and why it cannot. */
+  export interface IOffer {
+    readonly guards: readonly IGuard[];
+    readonly errors: readonly IAutoMovieCompilerFinding[];
   }
+  /** A forearm that is held against one blow. */
+  export interface IGuard {
+    readonly pin: IBodyPin;
+    /** The action whose blow the forearm meets, and that blow. */
+    readonly striker: IHumanAction;
+    readonly blow: IHumanAction.Part;
+    readonly cover: IStrikeCover;
+  }
+}
+
+/** Place one offered forearm, or nothing where no blow comes at it. */
+function prepareGuard(
+  humans: readonly IHumanAction[],
+  context: IGoalContext,
+  { row, parts }: IHumanAction,
+  part: Extract<IHumanAction.Part, { type: "offerLimb" }>,
+): IAutoMovieResult<prepareCovers.IGuard | null, IAutoMovieCompilerFinding, null> {
+  const { limb } = part.props;
+  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const start = times.get(part.props.start);
+  const end = times.get(part.props.end);
+  if (start === undefined || end === undefined || start >= end)
+    return motionFailure("motion.strike", "timing", part.props.end,
+      "an offer window closing after it opens", "The offered limb has an invalid window.",
+      [row.action, "offerLimb"]);
+  if (!limb.endsWith("Arm")) return { success: true, value: null };
+  const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
+  if (parts.some((other) => (other.type === "reachArm" && other.props.side === side) ||
+      ((other.type === "strike" || other.type === "reachStrike") && other.props.limb === limb)))
+    return { success: true, value: null };
+  const blow = incoming(humans, row.performer, start, end);
+  if (!blow) return { success: true, value: null };
+  const { contact } = blow;
+  const instant: Reader.IInstant = { filmSecond: contact, side: "left" };
+  const actor = context.base(row.performer, instant);
+  const attacker = context.base(blow.striker.row.performer, instant);
+  const rig = context.rigs.get(row.performer);
+  const pad = rig?.sites.get(side === "left" ? "forearmLeft" : "forearmRight");
+  if (!actor || !attacker || !rig || !pad)
+    return motionFailure("motion.strike", "reference", limb, "a measured forearm and two placed performers",
+      "The offered forearm has no surface to meet the blow.", [row.action, limb]);
+  const struck = goalFrame(context, blow.part.props.target, instant, actor);
+  if (!struck.success) return struck;
+  const thickness = partSpan(rig, pad.bone, Q.rotateVector(pad.frame.rotation, UP));
+  if (thickness === null)
+    return motionFailure("motion.strike", "reference", pad.bone, "the solids of the forearm",
+      "The offered forearm has no measured thickness.", [row.action, limb]);
+  const shoulder = attacker.bones?.[Index[
+    blow.part.props.limb?.startsWith("left") ? "leftUpperArm" : "rightUpperArm"]];
+  const source: Vector = shoulder
+    ? Rigid.preparePoint(attacker.root)(shoulder.worldPosition) : attacker.root.position;
+  const line: Vector = V.normalize(V.subtract(source, struck.value.position));
+  const lower = actor.bones?.[Index[pad.bone]];
+  const beneath: Frame["rotation"] = Q.multiply(actor.root.rotation,
+    lower ? Q.multiply(lower.worldRotation, pad.frame.rotation) : pad.frame.rotation);
+  // The least turn that faces the pad to the blow. The solve may still turn
+  // the forearm about that line.
+  const guard: Frame = {
+    position: V.addScaled(struck.value.position, line, thickness),
+    rotation: Q.multiply(Rotation.shortestArcBetween(Q.rotateVector(beneath, UP), line), beneath),
+  };
+  return { success: true, value: {
+    pin: guardPin(context, row, rig, side, start, end, contact, guard), striker: blow.striker, blow: blow.part,
+    cover: { frame: guard, mount: { performer: row.performer, bone: pad.bone } },
+  } };
 }
 
 /** The blow that comes at a performer in a window, the first to land. */
 function incoming(
   humans: readonly IHumanAction[], performer: string, start: number, end: number,
-): { row: Reader.IAction; part: Strike; contact: number } | undefined {
-  let first: { row: Reader.IAction; part: Strike; contact: number } | undefined;
-  for (const { row, parts } of humans) {
+): { striker: IHumanAction; part: Strike; contact: number } | undefined {
+  let first: { striker: IHumanAction; part: Strike; contact: number } | undefined;
+  for (const striker of humans) {
+    const { row, parts } = striker;
     if (row.performer === performer) continue;
     for (const part of parts) {
       if (part.type !== "strike" || (part.props.outcome.type !== "stop" && part.props.outcome.type !== "land") ||
           targetOwner(part.props.target) !== performer) continue;
       const contact = row.instants.find(({ name }) => name === part.props.time)?.filmSecond;
       if (contact !== undefined && start <= contact && contact <= end && (!first || contact < first.contact))
-        first = { row, part, contact };
+        first = { striker, part, contact };
     }
   }
   return first;

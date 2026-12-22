@@ -20,6 +20,8 @@ import type { MeetingFrames } from "../human-goals/MeetingFrames";
 import { prepareHandStage } from "../human-goals/prepareHandStage";
 import { targetMount } from "../human-goals/targetMount";
 import { motionFailure } from "../motion/motionFailure";
+import type { IStage } from "../performance/IStage";
+import { refuseAction } from "../performance/refuseAction";
 import { prepareFreeMechanism } from "./prepareFreeMechanism";
 import { prepareHandVisit } from "./prepareHandVisit";
 import { selectDriveGrip } from "./selectDriveGrip";
@@ -34,8 +36,20 @@ interface IGripDrive {
  *
  * The mechanism moves by itself, on its own drive. The hand is where its working
  * part is, from when it takes hold until it lets go.
+ *
+ * @returns The way of the hand, null where the action is refused.
  */
 export function prepareGripDrive(
+  context: IGoalContext,
+  meetings: MeetingFrames,
+  row: Reader.IAction,
+  props: Extract<IHumanAction.Part, { type: "gripDrive" }>["props"],
+): IStage<IGripDrive | null> {
+  const drive = bindDrive(context, meetings, row, props);
+  return drive.success ? { value: drive.value, refusals: [] } : { value: null, refusals: [refuseAction(row, drive.errors)] };
+}
+
+function bindDrive(
   context: IGoalContext,
   meetings: MeetingFrames,
   row: Reader.IAction,

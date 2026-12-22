@@ -22,7 +22,8 @@ export interface ICustodyAction {
   readonly times: ReadonlyMap<string, number>;
   readonly arms: IArmTrack[];
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
-  moving(target: IAutoMovieMotionFrameTarget): boolean;
+  /** Whether something may carry a target along, during a window where one is given. */
+  moving(target: IAutoMovieMotionFrameTarget, window?: { readonly start: number; readonly end: number }): boolean;
   mountRests?(carrier: string, site: string, start: number, end: number): boolean;
   /** The bone that carries a target at a film second, null for a place that no body carries. */
   mount?(target: IAutoMovieMotionFrameTarget, second: number): IBodyMount | null;

@@ -66,7 +66,7 @@ function fixture(actors: readonly string[] = ["a", "b"]) {
 test("a borne body rides its region on the walking bearer and stands down clear of it", () => {
   const f = fixture();
   const prepared = f.prepare(action("borne"), action("bearer"));
-  assert.ok(prepared.success);
+  assert.deepEqual(prepared.refusals, []);
   const root = prepared.value.roots.get("b")!;
   for (const t of [1, 2, 1.25, 1.75, 1]) {
     const read = root({ filmSecond: t });
@@ -96,7 +96,7 @@ test("the clock leaves the borne body where the reference sets it down", () => {
 
 test("the resting region belongs on the bearer's bone, and the bearer states the weight", () => {
   const prepared = fixture().prepare(action("borne", { extra: 5 }), action("bearer", { extra: 5 }));
-  assert.ok(prepared.success);
+  assert.deepEqual(prepared.refusals, []);
   const { contacts, terms, loads, unbalanced } = prepared.value;
   const [rest] = contacts;
   assert.deepEqual([rest?.kind, rest?.start, rest?.end], ["bear", 1, 2]);
@@ -109,7 +109,7 @@ test("the resting region belongs on the bearer's bone, and the bearer states the
 test("two bearers carry the body midway and take equal parts there", () => {
   const props = { partners: { bearer: "a", borne: "b", second: "c" }, secondKey: key };
   const prepared = fixture(["a", "b", "c"]).prepare(action("borne", props), action("bearer", props), action("second", props));
-  assert.ok(prepared.success);
+  assert.deepEqual(prepared.refusals, []);
   const read = prepared.value.roots.get("b")!({ filmSecond: 1 });
   assert.ok(read.success && read.value);
   assert.ok(Math.abs(read.value.root.position.x - 0.5) <= tolerance);
@@ -127,11 +127,20 @@ test("missing, duplicate and contradictory roles refuse before a body is sampled
   const f = fixture();
   for (const actions of [[action("borne")], [action("bearer")], [action("bearer"), action("borne", { key: { ...key, turn: 90 } })],
     [action("borne"), action("bearer"), action("bearer")]])
-    assert.ok(!f.prepare(...actions).success);
+    assert.equal(f.prepare(...actions).refusals.length, actions.length);
   assert.equal(f.reads(), 0);
+});
+
+test("a coupling that cannot be read refuses both of its bodies and leaves the other coupling", () => {
+  const f = fixture(["a", "b", "c", "d"]);
+  const other = { partners: { bearer: "c", borne: "d" } };
+  const prepared = f.prepare(action("borne", { start: "absent" }), action("bearer"), action("borne", other), action("bearer", other));
+  assert.deepEqual(prepared.refusals.map(({ performer, errors }) => [performer, errors[0]?.kind]), [["b", "timing"], ["a", "timing"]]);
+  assert.deepEqual([...prepared.value.roots.keys()], ["d"]);
+  assert.equal(prepared.value.consumed.size, 2);
 });
 
 test("a hold on a region that the body does not have refuses", () => {
   const hold: Bearing.ICoupleKey = { ...key, clings: ["shoulderLeft", null] };
-  assert.ok(!fixture().prepare(action("borne", { key: hold }), action("bearer", { key: hold })).success);
+  assert.equal(fixture().prepare(action("borne", { key: hold }), action("bearer", { key: hold })).refusals.length, 2);
 });

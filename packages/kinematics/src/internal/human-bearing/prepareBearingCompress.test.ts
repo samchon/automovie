@@ -127,9 +127,9 @@ test("tracks live pressing contact along the chest anteroposterior axis and clam
   const { rig, root, actor, part, action, context, worldSternum } = fixture();
   const consumed = new Set<IHumanAction.Part>();
   const bound = prepareBearingCompress([action], context, new Map(), consumed);
-  assert.equal(bound.success, true);
+  assert.deepEqual(bound.refusals, []);
   assert.equal(consumed.has(part), true);
-  const apply = bound.value!.get("patient")!;
+  const apply = bound.value.get("patient")!;
   const world = Rigid.prepareCompose(root);
   for (const second of [2, 2.5, 3, 3.25]) {
     const sample = apply({ filmSecond: second }, actor);
@@ -143,19 +143,15 @@ test("tracks live pressing contact along the chest anteroposterior axis and clam
   assert.equal(Index.chest, 2);
 });
 
-test("refuses nonpositive depth and depth beyond chest yield limit", () => {
+test("a nonpositive depth and a depth beyond the yield of the chest are both refused beside a sound press", () => {
   const { action, part, context } = fixture();
-  const zeroDepth = prepareBearingCompress([{
-    ...action,
-    parts: [{ ...part, props: { ...part.props, depth: 0 } }],
-  }], context, new Map(), new Set());
-  assert.equal(zeroDepth.success, false);
-  assert.ok(zeroDepth.errors.some((e) => e.kind === "parameter" && e.segments.includes("depth")));
-
-  const tooDeep = prepareBearingCompress([{
-    ...action,
-    parts: [{ ...part, props: { ...part.props, depth: 0.1 } }],
-  }], context, new Map(), new Set());
-  assert.equal(tooDeep.success, false);
-  assert.ok(tooDeep.errors.some((e) => e.kind === "reach" && e.segments.includes("depth")));
+  const press = (name: string, depth: number): IHumanAction => ({
+    row: { ...action.row, action: name }, parts: [{ ...part, props: { ...part.props, depth } }] });
+  const consumed = new Set<IHumanAction.Part>();
+  const sound = press("sound", 0.025);
+  const bound = prepareBearingCompress([press("shallow", 0), sound, press("deep", 0.1)], context, new Map(), consumed);
+  assert.deepEqual(bound.refusals.map(({ action: name, errors }) => [name, errors[0]?.kind, errors[0]?.segments]),
+    [["shallow", "parameter", ["depth"]], ["deep", "reach", ["depth"]]]);
+  assert.deepEqual([...consumed], sound.parts);
+  assert.ok(bound.value.has("patient"));
 });

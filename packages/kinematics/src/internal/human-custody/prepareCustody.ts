@@ -47,11 +47,25 @@ import type { IPushPath } from "./IPushPath";
 import { preparePush } from "./preparePush";
 import { preparePlacement } from "./preparePlacement";
 import { prepareSharedCarry } from "./prepareSharedCarry";
+import { custodyProps } from "./custodyProps";
 import { gripFreedom } from "./gripFreedom";
+import { matchSharedCarry } from "./matchSharedCarry";
 import { publishHold } from "./publishHold";
 import { regripEntered } from "./regripEntered";
 import { prepareHandlebars } from "../human-ride/prepareHandlebars";
+import type { IRefusal } from "../performance/IRefusal";
+import type { IStage } from "../performance/IStage";
 
+/**
+ * Bind what the hands do with the props.
+ *
+ * What one action does to a prop decides what the next one finds, so an action
+ * that is refused is left out and the others are bound without it. Both sides of
+ * a handover, and all who carry one load, are refused together.
+ *
+ * @param missing The refused actions by each prop that they work with. What is
+ *   refused here is added, so that whoever binds again names it.
+ */
 export function prepareCustody(
   snapshot: IPerformanceSnapshot,
   props: IRetainedProps,
@@ -61,10 +75,63 @@ export function prepareCustody(
   supports: readonly Reader.IContact[] = [],
   verifyTakenAfterFit = false,
   station?: Parameters<typeof admitStationary>[2],
-): IAutoMovieResult<ICustodyPlan, IAutoMovieCompilerFinding, null> {
+  missing: Map<string, IRefusal> = new Map(),
+): IStage<ICustodyPlan> {
+  const refusals: IRefusal[] = [];
+  let actions: IHumanAction[] = [...(snapshot.timing.humans ?? [])].sort((a, b) => a.row.entry - b.row.entry);
+  let entered: readonly Reader.ICustody[] = initial;
+  for (;;) {
+    const pass = bindCustody(snapshot, props, rigs, entered, actions, base, supports, verifyTakenAfterFit, station);
+    if (pass.success) return { value: pass.value, refusals };
+    const { rows, errors } = pass;
+    if (typeof rows === "string") {
+      refusals.push({ performer: rows, action: null, entry: null, errors });
+      actions = actions.filter(({ row }) => row.performer !== rows);
+      entered = entered.filter((row) => row.carrier !== rows);
+      continue;
+    }
+    const refused = actions.filter(({ row }) => rows.has(row));
+    const found = refused.map(({ row, parts }): IRefusal => {
+      const absent = custodyProps(parts).flatMap((prop) => {
+        const earlier = missing.get(prop);
+        return earlier ? motionFailure("motion.custody", "conflict", prop,
+          `the refused action ${earlier.action} of ${earlier.performer}`,
+          "This action works with a prop of an action that is not played.",
+          ["performers", row.performer, "actions", row.action]).errors : [];
+      });
+      return { performer: row.performer, action: row.action, entry: row.entry, errors: [...errors, ...absent] };
+    });
+    refusals.push(...found);
+    for (const [i, { parts }] of refused.entries())
+      for (const prop of custodyProps(parts)) if (!missing.has(prop)) missing.set(prop, found[i]!);
+    actions = actions.filter((action) => !refused.includes(action));
+  }
+}
+
+/** The actions, or the whole performer, that one pass could not bind, and why. */
+interface IFault {
+  readonly success: false;
+  readonly rows: ReadonlySet<Reader.IAction> | string;
+  readonly errors: readonly IAutoMovieCompilerFinding[];
+}
+
+/** Bind the listed actions, up to the first one that is at fault. */
+function bindCustody(
+  snapshot: IPerformanceSnapshot,
+  props: IRetainedProps,
+  rigs: Rigs,
+  initial: readonly Reader.ICustody[],
+  actions: readonly IHumanAction[],
+  base: ICustodyAction["base"] | undefined,
+  supports: readonly Reader.IContact[],
+  verifyTakenAfterFit: boolean,
+  station: Parameters<typeof admitStationary>[2] | undefined,
+): { readonly success: true; readonly value: ICustodyPlan } | IFault {
   const { timing } = snapshot;
   const terminal: number = timing.interval.end;
-  const actions: IHumanAction[] = [...(timing.humans ?? [])].sort((a, b) => a.row.entry - b.row.entry);
+  /** The actions of other performers that stand or fall with the present one. */
+  let together: Reader.IAction[] = [];
+  const refuse = (rows: IFault["rows"], errors: IFault["errors"]): IFault => ({ success: false, rows, errors });
   const custody: Reader.ICustody[] = [...initial];
   const arms: IArmTrack[] = [];
   const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
@@ -91,8 +158,8 @@ export function prepareCustody(
     const hand = declarations.get(row.prop)?.held;
     if (!hand) continue;
     const local = props.sites.get(row.prop)?.get(hand.site);
-    if (!local || held.has(row.prop)) return motionFailure("motion.custody", "reference", row.prop,
-      "one measured initial grip", "The initial hold is ambiguous or lacks its affordance.");
+    if (!local || held.has(row.prop)) return refuse(row.carrier, motionFailure("motion.custody", "reference", row.prop,
+      "one measured initial grip", "The initial hold is ambiguous or lacks its affordance.").errors);
     const hold: IHold = {
       index, performer: row.carrier, prop: row.prop, paths: [], requiredUntil: row.interval.start,
       grips: [{ ...row.interval, side: hand.side, site: hand.site, local, entered: true }],
@@ -190,16 +257,18 @@ export function prepareCustody(
     return found ? structuredClone(found.pose) : null;
   }
 
-  function moving(target: IAutoMovieMotionFrameTarget | undefined): boolean {
+  function moving(target: IAutoMovieMotionFrameTarget | undefined, window?: { start: number; end: number }): boolean {
     if (!target || target.type === "world") return false;
-    if (target.type === "offset") return moving(target.of);
+    if (target.type === "offset") return moving(target.of, window);
     if (target.type === "proportional")
-      return moving(target.of) || moving(target.toward) || moving(target.x?.from) ||
-        moving(target.y?.from) || moving(target.z?.from);
+      return moving(target.of, window) || moving(target.toward, window) || moving(target.x?.from, window) ||
+        moving(target.y?.from, window) || moving(target.z?.from, window);
     if (target.type === "root" || target.type === "site" || target.type === "link") {
       if (target.entity === undefined) return true;
       const decl = declarations.get(target.entity);
-      return !decl || decl.worn !== undefined || mounted(target.entity) || held.has(target.entity);
+      if (decl && !decl.worn && !mounted(target.entity) && !held.has(target.entity)) return false;
+      // What is mounted moves with its carrier, and stands while that carrier rests.
+      return !window || target.type !== "site" || !mountRests(target.entity, target.site, window.start, window.end);
     }
     return true;
   }
@@ -444,6 +513,7 @@ export function prepareCustody(
       }
       shared.add(part);
       shared.add(match.part);
+      together.push(match.row);
       const handed = prepareHandover(context, part, match.row, match.part, hold, custody, close, terminal);
       if (!handed.success) return handed;
       if (handed.value.receiverHold) {
@@ -455,16 +525,29 @@ export function prepareCustody(
     if (part.type === "custodyShare") {
       const { prop, path, holders, approach, recourse } = part.props;
       if (shared.has(part)) return done;
-      if (holders.some((g) => g.subject !== undefined && g.subject !== performer)) {
-        if (held.has(prop) || mounted(prop) || launched.has(prop) || locations.has(prop))
-          return motionFailure("motion.custody", "conflict", prop, "an independent shared load",
-            "The shared load is already in custody.");
-        const plan = prepareSharedCarry(context, part, actions, history, custody.length, terminal);
+      // Several performers, or hands that close, open or lie off the middle of their handle, carry on a clock of their own.
+      if (holders.some((g) => (g.subject !== undefined && g.subject !== performer) || g.end !== undefined || g.along !== undefined ||
+          (g.start !== undefined && approach !== "together"))) {
+        const roles = matchSharedCarry(row, part, actions);
+        if (!roles.success) return roles;
+        together.push(...roles.value.map((role) => role.row));
+        // The hands of a performer who enters later are known once that performer has entered.
+        if (roles.value.some((role) => role.row.entry > row.entry)) return done;
+        const item = declarations.get(prop);
+        const rests = locations.get(prop) ?? [];
+        const rest = rests.at(-1);
+        if (!item || mounted(prop) || launched.has(prop) || (rest && rest.start > row.entry))
+          return motionFailure("motion.custody", "conflict", prop, "a load that lies free or that the carriers hold",
+            "The load is absent, attached, released or still being placed.");
+        const plan = prepareSharedCarry(context, { roles: roles.value, hold: held.get(prop),
+          rest: rest?.pose ?? item.frame, history, custody, interval: timing.interval });
         if (!plan.success) return plan;
-        for (const item of plan.value.consumed) shared.add(item);
-        custody.push(plan.value.custody);
-        history.push(...plan.value.holds);
-        held.set(prop, plan.value.holds[0]!);
+        for (const role of roles.value) shared.add(role.part);
+        const { from, hold, left } = plan.value;
+        if (rest && rest.end > from) rest.end = from;
+        if (hold) held.set(prop, hold);
+        else held.delete(prop);
+        if (left) locations.set(prop, [...rests, { ...left, end: terminal }]);
         return done;
       }
       const first = path[0];
@@ -472,7 +555,7 @@ export function prepareCustody(
           (approach === "together" && holders.length !== 2) ||
           (holders.length === 2 && holders[0]!.side === holders[1]!.side) ||
           holders.some((g) => (g.subject !== undefined && g.subject !== performer) ||
-            (g.freedom && g.freedom.type !== "fixed") || g.end !== undefined) || recourse?.length)
+            (g.freedom && g.freedom.type !== "fixed")) || recourse?.length)
         return motionFailure("motion.custody", "service", prop, "one or two fixed grips by one performer",
           "This shared path needs coupled performers or changing holds.");
       if (approach === "together") {
@@ -487,9 +570,7 @@ export function prepareCustody(
           } });
           if (!result.success) return result;
         }
-      } else if (holders.some((g) => g.start !== undefined))
-        return motionFailure("motion.custody", "service", prop, "entered hand contacts",
-          "The path has no approach to the named grip.");
+      }
       const hold = held.get(prop);
       if (!hold || hold.performer !== performer || hold.grips.length !== holders.length || holders.some((g) =>
           !hold.grips.some((grip) => grip.side === g.side && grip.site === g.site && grip.start <= (approach ? times.get(first.time)! : row.entry))))
@@ -650,19 +731,18 @@ export function prepareCustody(
     return done;
   }
 
-  const errors: IAutoMovieCompilerFinding[] = [];
   for (const action of actions) {
     const { row, parts } = action;
+    const errors: IAutoMovieCompilerFinding[] = [];
+    together = [];
     const stationary = contacts.length && parts.some((part) => (part.type === "entered" ||
       part.type === "enteredStanding" || part.type === "standingEntry") && part.props.require?.stationary)
       ? admitStationary(row, contacts, station) : null;
     const entry = stationary ?? admitHands(action, history, supports, terminal, declarations,
       verifyTakenAfterFit, timing.performers, contacts);
-    if (!entry.success) {
-      for (const error of entry.errors) errors.push({ ...error,
-        segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
-      continue;
-    }
+    const within = (error: IAutoMovieCompilerFinding): IAutoMovieCompilerFinding => ({ ...error,
+      segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
+    if (!entry.success) return refuse(new Set([row]), entry.errors.map(within));
     let dressed: ReadonlySet<IHumanAction.Part> | undefined;
     if (parts.some((p) => p.type === "handFasten" || p.type === "handSeparatingZip" ||
         p.type === "reachThread" || p.type === "reachOverHead" ||
@@ -672,7 +752,7 @@ export function prepareCustody(
         actors: new Set(timing.performers), props, rigs, base: base ?? (() => undefined),
         declarations, custody, terminal, driven: driven ??= drivenLimbs(actions),
       }, held);
-      if (!dressing.success) return dressing;
+      if (!dressing.success) return refuse(new Set([row]), dressing.errors);
       const plan = dressing.value;
       // The placement replaces only the previous attachment. Keep earlier
       // grip history for entry tests and trim the wearer's prior bearing.
@@ -745,30 +825,28 @@ export function prepareCustody(
         context = { ...context, handlebars: bars };
       }
     }
-    const before: number = errors.length;
     for (const [index, part] of parts.entries()) {
       if (dressed?.has(part)) continue;
       const result = bind(context, part);
       if (!result.success) for (const error of result.errors)
-        errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
-          "parts", index, "props", ...error.segments] });
+        errors.push(within({ ...error, segments: ["parts", index, "props", ...error.segments] }));
     }
-    if (errors.length === before) for (const [index, part] of parts.entries()) {
+    if (!errors.length) for (const [index, part] of parts.entries()) {
       if (part.type !== "support") continue;
       const bearings = part.props.contacts?.filter((c) => c.effector.type === "held");
       if (!bearings?.length) continue;
       const result = prepareHeldBearing(context, bearings, held);
       if (!result.success) for (const error of result.errors)
-        errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
-          "parts", index, "props", ...error.segments] });
+        errors.push(within({ ...error, segments: ["parts", index, "props", ...error.segments] }));
     }
+    // Only the action that has just been bound can have opened a hold too early.
+    if (!errors.length) for (const hold of history) {
+      if (hold.requiredUntil > custody[hold.index]!.interval.end)
+        errors.push(...motionFailure("motion.custody", "conflict", hold.prop,
+          "a grip through the claimed interval", "Release cuts short a carry or handle claim.").errors.map(within));
+    }
+    if (errors.length) return refuse(new Set([row, ...together]), errors);
   }
-  for (const hold of history) {
-    if (hold.requiredUntil > custody[hold.index]!.interval.end)
-      errors.push(...motionFailure("motion.custody", "conflict", hold.prop,
-        "a grip through the claimed interval", "Release cuts short a carry or handle claim.").errors);
-  }
-  if (errors.length) return { success: false, value: null, errors };
   for (const hold of history) {
     // The first place that a hold is to take its prop to may have chosen another grip.
     if (hold.grips[0]!.entered) custody[hold.index] = { ...custody[hold.index]!, frame: Rigid.inverse(hold.grips[0]!.local) };
@@ -779,8 +857,14 @@ export function prepareCustody(
   for (const arm of arms) {
     const key: string = `${arm.performer.length}:${arm.performer}:${arm.side}`;
     const end = ends.get(key);
-    if (end !== undefined && end > arm.start) return motionFailure("motion.custody", "conflict", arm.action,
-      "a single target per hand", "Two trajectories drive the same grip at once.");
+    if (end !== undefined && end > arm.start) {
+      const { errors } = motionFailure("motion.custody", "conflict", arm.action,
+        "a single target per hand", "Two trajectories drive the same grip at once.",
+        ["performers", arm.performer, "actions", arm.action]);
+      const latest = actions.filter(({ row }) => row.performer === arm.performer && row.action === arm.action &&
+        row.entry <= arm.start).at(-1);
+      return refuse(latest ? new Set([latest.row]) : arm.performer, errors);
+    }
     ends.set(key, arm.end);
   }
   // automovie 2765abcd, motion-compiler/grip/prepareCustodyTransfer. A transfer

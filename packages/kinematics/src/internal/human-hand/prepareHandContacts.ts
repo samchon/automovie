@@ -28,6 +28,9 @@ import type { IScoreClock } from "../human-score/IScoreClock";
 import { prepareScoreKeys } from "../human-score/prepareScoreKeys";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IRefusal } from "../performance/IRefusal";
+import type { IStage } from "../performance/IStage";
+import { refuseAction } from "../performance/refuseAction";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { admitHandCustody } from "./admitHandCustody";
 import { handPrecision } from "./handPrecision";
@@ -124,6 +127,8 @@ function overlay(
  *
  * The hands that hold and bear come first, closed on what they are on. What an
  * author states for the fingers lies over them, in the order in which it starts.
+ * A track finds the fingers as the earlier ones have left them, so those of a
+ * refused action are left out and the others are prepared without them.
  *
  * @param holding The contacts and the ways of the limbs. Without them only authored fingers are prepared.
  */
@@ -131,14 +136,39 @@ export function prepareHandContacts(
   snapshot: Pick<IPerformanceSnapshot, "timing">,
   context: IGoalContext,
   holding?: IHolding,
-): Result<IHandContacts, Finding, null> {
+): IStage<IHandContacts> {
+  const refusals: IRefusal[] = [];
+  let actions: readonly IHumanAction[] = snapshot.timing.humans ?? [];
+  for (;;) {
+    const pass = bindHands(actions, context, holding);
+    if (pass.success) return { value: pass.value, refusals };
+    const { source, errors } = pass;
+    refusals.push(typeof source === "string"
+      ? { performer: source, action: null, entry: null, errors } : refuseAction(source, errors));
+    actions = actions.filter(({ row }) => typeof source === "string" ? row.performer !== source : row !== source);
+  }
+}
+
+/** The action, or the whole performer, whose fingers cannot be prepared, and why. */
+interface IFault {
+  readonly success: false;
+  readonly source: Reader.IAction | string;
+  readonly errors: readonly Finding[];
+}
+
+/** Prepare the fingers of the listed actions, up to the first track that is at fault. */
+function bindHands(
+  actions: readonly IHumanAction[],
+  context: IGoalContext,
+  holding: IHolding | undefined,
+): { readonly success: true; readonly value: IHandContacts } | IFault {
+  const refuse = (source: IFault["source"], errors: IFault["errors"]): IFault => ({ success: false, source, errors });
   const contacts: Reader.IContact[] = [];
   const consumed = new Set<IHumanAction.Part>();
   const authored = new Map<string, IAuthored>();
   const holds = new Map<string, IHandHold[]>();
   const closings: { performer: string; side: AutoMovieHumanSide; start: number; end: number }[] = [];
   const closingHands = new Map<string, ReturnType<typeof prepareClosingHand>>();
-  const actions = snapshot.timing.humans ?? [];
   const sampled = context.traceEntry ?? context.base;
 
   if (holding) prepareHandHolds({
@@ -160,8 +190,8 @@ export function prepareHandContacts(
     if (!sides.size) continue;
     const rig = context.rigs.get(performer);
     if (!rig?.resolve || !rig.skeleton)
-      return motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
-        "The finger sequence cannot read its entered hand.", [performer]);
+      return refuse(performer, motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
+        "The finger sequence cannot read its entered hand.", [performer]).errors);
     const poses: IAuthored["poses"] = [];
     authored.set(performer, { rig, poses, list: [], previous: new Map() });
     for (const { row, parts, score } of actions) {
@@ -195,8 +225,8 @@ export function prepareHandContacts(
           ? part.approach?.start ?? part.props.open?.start ?? "start"
           : part.type === "traceSwipe" ? part.props.travel?.[0] ?? "start"
           : part.type === "reachPoint" ? "start" : part.props.start ?? "start");
-        if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
-          "The finger sequence has no departure instant.", [row.action, "start"]);
+        if (start === undefined) return refuse(row, motionFailure("motion.hand", "timing", row.action, "a sequence start",
+          "The finger sequence has no departure instant.", [row.action, "start"]).errors);
         if (start < row.interval.end) {
           const drive = part.type === "handDriveHeld" ? part.props : undefined;
           const site = drive && context.props.participants?.get(drive.prop)?.affordances?.find((item) => item.id === drive.by.site);
@@ -215,12 +245,12 @@ export function prepareHandContacts(
     const { action } = row;
     if (part.type === "handSequence") {
       const custody = admitHandCustody(context, row, part.props);
-      if (!custody.success) return custody;
+      if (!custody.success) return refuse(row, custody.errors);
     }
     const entry = sampled(performer, { filmSecond: start });
-    if (entry && "success" in entry) return entry;
-    if (!entry) return motionFailure("motion.hand", "reference", performer, "an entered hand",
-      "The finger sequence cannot read the wrist.", [action, side]);
+    if (entry && "success" in entry) return refuse(row, entry.success ? [] : entry.errors);
+    if (!entry) return refuse(row, motionFailure("motion.hand", "reference", performer, "an entered hand",
+      "The finger sequence cannot read the wrist.", [action, side]).errors);
     const entered = layered(performer, entry.motion?.pose.joints ?? [], start, false);
     const windows: IWindow[] = [];
     const fits = new Map<Contact["digit"], Fit>();
@@ -233,7 +263,7 @@ export function prepareHandContacts(
     else if (part.type === "handDriveHeld") track = prepareHeldKeys(context, row, part.props, times, entry, entered, pinch);
     else if (part.type === "handClose") {
       const hand = closingHand(performer, side)!;
-      if (!hand.success) return hand;
+      if (!hand.success) return refuse(row, hand.errors);
       track = prepareClosure({
         context, row, part, times, start, entered, contacts, hand: hand.value,
         read(id, instant) {
@@ -299,7 +329,7 @@ export function prepareHandContacts(
         target: contact.target, ...precision.value });
       return { success: true, value: joints };
     });
-    if (!track.success) return track;
+    if (!track.success) return refuse(row, track.errors);
     const stop = Math.min(row.interval.end, track.value.end);
     const begin = part.type === "pressSites" ? track.value.start : start;
     const sequence: ISequence = { start: begin, stop, keys: track.value, windows,
@@ -308,8 +338,8 @@ export function prepareHandContacts(
       const prior = previous.get(bone);
       if ((prior && begin < prior.stop) ||
           poses.some((pose) => pose.bone === bone && pose.start < stop && begin < pose.end))
-        return motionFailure("motion.hand", "conflict", bone, "one writer per digit",
-          "Two tracks control the same finger segment.", [action, side]);
+        return refuse(row, motionFailure("motion.hand", "conflict", bone, "one writer per digit",
+          "Two tracks control the same finger segment.", [action, side]).errors);
       if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? begin, begin));
       for (const pose of poses) if (pose.bone === bone && pose.start >= stop)
         sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? pose.start, pose.start));

@@ -1,4 +1,6 @@
+import { nclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
@@ -17,7 +19,7 @@ import { test } from "vitest";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { IGoalContext } from "../human-goals/IGoalContext";
-import type { IRig } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import { contactHands, handSites, prepareHandContacts } from "./prepareHandContacts";
 import { prepareHeldKeys } from "./prepareHeldKeys";
 
@@ -78,7 +80,12 @@ function prepare(humans: IHumanAction[], base: IGoalContext["base"] = () => acto
   });
 }
 
-test("a fixed wrist presses only reachable stops and assigns each finger once", () => {
+/** The first thing wrong in the first refused action. */
+function fault({ refusals }: ReturnType<typeof prepareHandContacts>) {
+  return refusals[0]?.errors[0];
+}
+
+test("a finger on a fixed wrist presses to where it is nearest and each finger has one key", () => {
   function chord(travel: number, duplicate = false): IHumanAction {
     const key = {
       digit: "thumbPad", target: { type: "world", transform: surface },
@@ -90,16 +97,21 @@ test("a fixed wrist presses only reachable stops and assigns each finger once", 
   }
   const held = chord(0);
   const result = prepare([held]);
-  assert.ok(result.success && result.value.apply && result.value.consumed.has(held.parts[0]!));
+  assert.ok(result.value.apply && result.value.consumed.has(held.parts[0]!));
   for (const filmSecond of [3, 1, 2, 1]) {
     const shown = result.value.apply({ filmSecond }, actor);
     assert.ok(shown.success && shown.value.motion?.pose.joints.length === 3);
   }
-  // The surface normal points down, so positive travel exceeds full extension.
-  const miss = prepare([chord(1)]);
-  assert.ok(!miss.success && miss.errors[0]?.kind === "reach");
+  // The surface normal points down, so the stop of a positive travel lies beyond the straight finger.
+  // The finger stays straight below it, and the audit of the contact measures the gap.
+  const far = prepare([chord(1)]);
+  assert.ok(far.value.apply);
+  const reached = far.value.apply({ filmSecond: 1 }, actor);
+  assert.ok(reached.success && reached.value.bones);
+  const tip = rigSite(rig, reached.value.bones, "thumbPadRight");
+  assert.ok(tip && vclose(tip.position, { ...zero, y: 4 }, 1e-9));
   const conflict = prepare([chord(0, true)]);
-  assert.ok(!conflict.success && conflict.errors[0]?.kind === "duplicate");
+  assert.equal(fault(conflict)?.kind, "duplicate");
 });
 
 test("a held thumb follows its entered pad offset with two site reads for the entire action", () => {
@@ -128,7 +140,7 @@ test("a held thumb follows its entered pad offset with two site reads for the en
     custody: [{ prop: "tool", carrier: actor.id, interval: row.interval, site: "gripRight",
       bone: "rightHand", moving: false, frame: root }],
   });
-  assert.ok(result.success && result.value.apply);
+  assert.ok(result.value.apply);
   for (let i = 100; i >= 0; --i) {
     const shown: ReturnType<ApplyGoals> = result.value.apply({ filmSecond: i / 25 }, actor);
     assert.ok(shown.success);
@@ -137,29 +149,37 @@ test("a held thumb follows its entered pad offset with two site reads for the en
   assert.deepEqual(reads, [0, 1]);
 });
 
-test("a measured pinch needs one material point at both stops", () => {
+test("a measured pinch keeps the point of the strip that is nearest to the pad at both stops", () => {
+  // The same finger with hinges that bend it in the plane of X and Y.
+  const hinged: IAutoMovieSkeleton = { id: "hinged", bones: skeleton.bones.map((bone) => ({ ...bone,
+    axes: { flexion: { ...zero, z: 1 }, abduction: up, twist: { ...zero, x: 1 } },
+    constraint: { flexion: bone.parent ? { min: -90, max: 90 } : null, abduction: null, twist: null } })) };
+  const solve = K.prepareResolvePose(hinged, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   const sites = new Map(rig.sites);
   sites.set("gripRight", { bone: "rightHand", frame: root });
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
-  function drive(displacement: number) {
-    return prepareHeldKeys({
-      actors: new Set([actor.id]), rigs: new Map([[actor.id, { ...rig, sites }]]), terminal: 4, base: () => actor,
-      declarations: new Map(), driven: new Map(), props: { declarations: [], sites: new Map(), drives: {
-        has: () => true, station: () => undefined, pose: () => undefined, bound: () => null, crankRadius: () => undefined,
-        at(_prop, _site, instant) {
-          return { position: { x: instant.filmSecond === 2 ? displacement : 0, y: 3, z: 0 }, rotation: Q.identity() };
-        },
-      } },
-      custody: [{ prop: "tool", carrier: actor.id, interval: row.interval, site: "gripRight",
-        bone: "rightHand", moving: false, frame: root }],
-    }, row, { side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },
-      start: "touch", time: "release", holdEnd: "lift", end: "end",
-    }, times, actor, [], { length: 2, width: 2 });
-  }
-  assert.ok(drive(0).success);
-  // Both ends separately admit the fixed pad, but on different parts of the run.
-  const slip = drive(1);
-  assert.ok(!slip.success && slip.errors.some((error) => error.kind === "reach"));
+  const bending: IRig = { ...rig, sites, skeleton: hinged, resolve: (pose) => K.indexResolvedBones(solve(pose)) };
+  const entered = (["rightThumbMetacarpal", "rightThumbProximal", "rightThumbDistal"] as const)
+    .map((bone) => ({ bone, flexion: 20, abduction: null, twist: null }));
+  const held = prepareHeldKeys({
+    actors: new Set([actor.id]), rigs: new Map([[actor.id, bending]]), terminal: 4, base: () => actor,
+    declarations: new Map(), driven: new Map(), props: { declarations: [], sites: new Map(), drives: {
+      has: () => true, station: () => undefined, pose: () => undefined, bound: () => null, crankRadius: () => undefined,
+      at: (_prop, _site, instant) =>
+        ({ position: { x: instant.filmSecond === 2 ? 1 : 0, y: 2, z: 0 }, rotation: Q.identity() }),
+    } },
+    custody: [{ prop: "tool", carrier: actor.id, interval: row.interval, site: "gripRight",
+      bone: "rightHand", moving: false, frame: root }],
+  }, { ...row, defaults: [] }, { side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },
+    start: "touch", time: "release", holdEnd: "lift", end: "end",
+  }, new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])), actor, entered, { length: 2, width: 2 });
+  assert.ok(held.success);
+  const padAt = (second: number) => rigSite(bending, bending.resolve!({ skeleton: hinged.id, root: null,
+    joints: [...held.value.read(second, false).joints] }), "thumbPadRight")!.position;
+  const open = padAt(1), closed = padAt(2);
+  // The bent pad enters 1.85 m to one side of the strip and above it, so the nearest point is
+  // the end of the upper face. That point moves along with the strip, one metre to the side.
+  assert.ok(nclose(Math.abs(open.x), 1, Film.FILM_SITE) && nclose(open.y, 3, Film.FILM_SITE));
+  assert.ok(vclose(closed, { ...open, x: open.x + 1 }, 2 * Film.FILM_SITE));
 });
 
 test("the displayed pad checks its held frame, releases, and retains its exit through a gap", () => {
@@ -176,7 +196,7 @@ test("the displayed pad checks its held frame, releases, and retains its exit th
   };
   let reads = 0;
   const result = prepare([next, action], () => { ++reads; return actor; });
-  assert.ok(result.success && result.value.apply);
+  assert.ok(result.value.apply);
   assert.equal(result.value.consumed.size, 2);
   const { apply } = result.value;
   const prepared = reads;
@@ -196,25 +216,34 @@ test("the displayed pad checks its held frame, releases, and retains its exit th
 test("a missing phone keeps its reference path even when no contact tolerance is bound", () => {
   const action = tap({ type: "site", entity: "phone", site: "screen" });
   const result = prepare([{ ...action, row: { ...row, defaults: [] } }]);
-  assert.ok(!result.success && result.errors[0]?.kind === "reference");
-  assert.deepEqual(result.errors[0].segments, ["phone"]);
+  assert.equal(fault(result)?.kind, "reference");
+  assert.deepEqual(fault(result)?.segments, ["phone"]);
 });
 
 test("an absent or provisional precision cannot admit a contact", () => {
   for (const defaults of [[], [{ ...point, source: { type: "provisional", missing: "pad survey" } }]] as const) {
     const result = prepare([{ ...tap(), row: { ...row, defaults } }]);
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors[0]?.segments, ["contact.point"]);
+    assert.deepEqual(fault(result)?.segments, ["contact.point"]);
   }
 });
 
 test("matching only the pad point and normal cannot admit a reversed tangent", () => {
   const target: Target = { type: "world", transform: { ...surface, rotation: { ...zero, x: 1, w: 0 } } };
   const result = prepare([tap(target)]);
-  assert.ok(!result.success && result.errors[0]?.kind === "reach");
+  assert.equal(fault(result)?.kind, "reach");
 });
 
-test("two simultaneous sequences cannot write one digit", () => {
-  const result = prepare([tap(), tap()]);
-  assert.ok(!result.success && result.errors[0]?.kind === "conflict");
+test("of two simultaneous sequences on one digit the second is refused and the first keeps it", () => {
+  const result = prepare([tap(), { ...tap(), row: { ...row, action: "again" } }]);
+  assert.deepEqual(result.refusals.map(({ action, errors }) => [action, errors[0]?.kind]), [["again", "conflict"]]);
+  assert.ok(result.value.apply && result.value.consumed.size === 1);
+});
+
+test("two faulty sequences are both refused, and the sound one beside them is laid", () => {
+  const named = (action: string, target?: Target): IHumanAction => ({ ...tap(target), row: { ...row, action } });
+  const result = prepare([named("lost", { type: "site", entity: "phone", site: "screen" }), tap(),
+    named("turned", { type: "world", transform: { ...surface, rotation: { ...zero, x: 1, w: 0 } } })]);
+  assert.deepEqual(result.refusals.map(({ action, errors }) => [action, errors[0]?.kind]),
+    [["lost", "reference"], ["turned", "reach"]]);
+  assert.deepEqual(result.value.performers, [actor.id]);
 });

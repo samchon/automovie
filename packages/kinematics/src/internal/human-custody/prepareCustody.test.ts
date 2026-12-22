@@ -92,7 +92,7 @@ function prepare(
   humans: IHumanAction[], retained: IRetainedProps = props, bodies: Rigs = rigs, reads: number[] = [],
   supports: readonly Reader.IContact[] = [],
   station?: Parameters<typeof prepareCustody>[7],
-): ReturnType<typeof prepareCustody> {
+) {
   const interval = { start: 0, end: 8 };
   const snapshot: IPerformanceSnapshot = {
     selection: { target: "performance", id: "stage" }, environment: undefined,
@@ -104,20 +104,52 @@ function prepare(
   };
   const initial = initialCustody(retained, bodies, interval);
   assert.ok(initial.success);
-  return prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
+  const { value, refusals } = prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
     reads.push(instant.filmSecond);
     return actor(instant.filmSecond);
   }, supports, false, station);
+  return { value, refusals, success: refusals.length === 0, errors: refusals.flatMap(({ errors }) => errors) };
 }
 
 function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Frame {
   const rows = plan.arms.filter((a) => a.side === side && (left
     ? a.start < second && second <= a.end : a.start <= second && second < a.end));
   assert.equal(rows.length, 1);
-  const target = rows[0]!.at({ filmSecond: second, side: left ? "left" : "right" }, actor(second));
+  const [row] = rows;
+  let posed = actor(second);
+  if (row!.follows) {
+    // A following hand finds the prop in the leading one, which the solve has brought to its goal.
+    const lead = `${row!.follows}Hand` as const;
+    const goal = Rigid.prepareRelative(posed.root)(hand(plan, row!.follows, second, left));
+    posed = { ...posed, bones: posed.bones!.map((bone) => bone?.bone === lead
+      ? { ...bone, worldPosition: goal.position, worldRotation: goal.rotation } : bone) };
+  }
+  const target = row!.at({ filmSecond: second, side: left ? "left" : "right" }, posed);
   assert.ok(target);
   return target;
 }
+
+test("two faulty actions are both refused, and the sound ones around them keep the prop", () => {
+  const { value, refusals } = prepare([pickup,
+    action("lost", 2, 3, [{ type: "custodyCarry", props: { prop: "absent", sides: ["right"], start: "start", end: "end" } }]),
+    action("twist", 3, 4, [{ type: "custodyRegrip", props: { prop: "box", side: "right",
+      move: { type: "twist", axis: "absent", angle: 90 }, start: "start", end: "end" } }]),
+    { ...secondHand, row: { ...secondHand.row, action: "join", entry: 4, interval: { start: 4, end: 5 },
+      instants: [{ name: "start", filmSecond: 4 }, { name: "end", filmSecond: 5 }] } }]);
+  assert.deepEqual(refusals.map(({ performer, action: name, entry, errors }) => [performer, name, entry, errors[0]?.kind]),
+    [["a", "lost", 2, "reference"], ["a", "twist", 3, "affordance"]]);
+  assert.deepEqual(value.custody.map(({ prop, interval }) => [prop, interval]), [["box", { start: 1, end: 8 }]]);
+  assert.ok(value.arms.some(({ action: name, side }) => name === "join" && side === "left"));
+});
+
+test("an action that works with the prop of a refused one names it", () => {
+  const broken = { ...pickup, parts: pickup.parts.map((part): IHumanAction.Part => part.type === "gripOn"
+    ? { ...part, props: { ...part.props, target: { type: "site", entity: "box", site: "absent" } } } : part) };
+  const { refusals } = prepare([broken, action("hold", 2, 3, [{ type: "custodyCarry",
+    props: { prop: "box", sides: ["right"], start: "start", end: "end" } }])]);
+  assert.deepEqual(refusals.map(({ action: name }) => name), ["take", "hold"]);
+  assert.equal(refusals[1]!.errors.at(-1)?.expected, "the refused action take of a");
+});
 
 test("a held bearing advances by its tip and loads only after settling", () => {
   const effector = { type: "held", prop: "box", site: "foot" } as const;
@@ -211,6 +243,25 @@ test("mounting hands off the held socket to the carrier without a gap", () => {
   assert.ok(nclose(mounted!.frame.position.y, 0.5, 1e-12));
   assert.equal(result.value.placed("box", { filmSecond: 6 }), null);
   assert.ok(!prepare([pickup, mount]).success);
+});
+
+test("a prop waits in front of a mounted socket while what carries the socket rests", () => {
+  const retained: IRetainedProps = {
+    declarations: [...props.declarations, { id: "rack", points: {}, frame: frame(0, 0, 1) },
+      { id: "hub", points: {}, frame: frame(0, 1, 1), mounted: { prop: "rack", point: "slot", offset: origin } }],
+    sites: new Map([...props.sites, ["rack", new Map([["slot", frame(0, 1, 0)]])], ["hub", new Map([["axle", origin]])]]),
+  };
+  const axle = { type: "site", entity: "hub", site: "axle" } as const;
+  const result = prepare([pickup, action("seat", 2, 5, [{ type: "custodyPlace", props: {
+    prop: "box", side: "right", via: "foot", target: { type: "mount", entity: "hub", site: "axle" },
+    stages: [{ type: "goal", start: "near", end: "ready", goal: { effector: { type: "held", prop: "box", site: "foot" },
+      target: { type: "offset", of: axle, transform: frame(0, 0, -0.5) }, align: "frame" } }],
+    start: "start", time: "seat", end: "end", setback: 0, retreat: 0.1,
+  } }], { near: 3, ready: 3.5, seat: 4 })], retained);
+  assert.ok(result.success, JSON.stringify(result.errors));
+  // The socket stands at (0, 1, 1). The box's foot is half a metre below its middle, and the handle a quarter to the right.
+  for (const [second, z] of [[3, 0.5], [3.25, 0.5], [3.5, 0.5], [4, 1]] as const)
+    assert.ok(vclose(hand(result.value, "right", second, true).position, { x: -0.25, y: 1.5, z }, 1e-12));
 });
 
 test("the two handles follow one carried pose until both hands leave the supported box", () => {

@@ -98,6 +98,11 @@ function blow(options: Partial<Weapon.IStrike<string>> = {}): IHumanAction.Part 
   } };
 }
 
+/** All that the refused actions have wrong. */
+function faults({ refusals }: ReturnType<typeof prepareStrike>) {
+  return refusals.flatMap(({ errors }) => errors);
+}
+
 function read(track: IGoalTrack, filmSecond: number): Goal {
   const result = track.at({ filmSecond }, actor());
   assert.ok(result.success && result.value);
@@ -112,7 +117,7 @@ function placed(goal: Goal, contact: Vector): Vector {
 test("a metre from rest in one second at constant acceleration reaches two m/s and brakes over the next metre", () => {
   const strike = blow({ follow: 1, throughTime: "turn", end: "back" });
   const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const track: IGoalTrack = result.value.arms[0]!;
   for (const [t, y] of [[3, -2], [1.5, -0.25], [2.5, -1.75], [2, -1], [4, 0], [1.5, -0.25]] as const) {
     const goal: Goal = read(track, t);
@@ -125,7 +130,7 @@ test("a metre from rest in one second at constant acceleration reaches two m/s a
 test("a short windup delivers forward to contact with the stated incoming speed", () => {
   const strike = blow({ speed: 6, follow: 0.25, throughTime: "turn" });
   const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const distance = (second: number) => -read(result.value.arms[0]!, second).point.y;
   let previous = distance(1);
   for (let i = 1; i <= 64; ++i) {
@@ -140,7 +145,7 @@ test("a short windup delivers forward to contact with the stated incoming speed"
 test("a short staged follow brakes from impact speed without passing the turn", () => {
   const strike = blow({ follow: 0.25, throughTime: "turn" });
   const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const track = result.value.arms[0]!;
   const h = 2 ** -20;
   const distance = (t: number) => -read(track, 2 + t).point.y - 1;
@@ -164,7 +169,7 @@ test("a thrust aims the measured point and keeps the same grip after the authore
   const counted: Reader.ICustody = { ...grip, get frame(): Frame { ++reads; return grip.frame; } };
   const thrust = blow({ effector: { type: "held", prop: "blade", site: "point" }, taken: true });
   const result = prepareStrike(snapshot({ row, parts: [thrust, tool] }), { ...ctx, custody: [counted] });
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const locator = result.value.locators[0]!;
   assert.equal(locator.tool?.side, "right");
   assert.ok(locator.taken);
@@ -189,7 +194,7 @@ test("a cut stages the edge above the mark and lands it facing down with the poi
   const result = prepareStrike(snapshot({ row, parts: [cut,
     { type: "custodyTool", props: { prop: "blade", tip: "point", from: "grip", edge: "edge" } },
   ] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const track: IGoalTrack = result.value.arms[0]!;
   const wind: Goal = read(track, 1);
   const hit: Goal = read(track, 2);
@@ -207,12 +212,13 @@ test("a reached heel uses its ankle offset and a feint never publishes a hit", (
       target: { type: "world", transform: mark }, align: "frame" },
   } };
   const heel = prepareStrike(snapshot({ row, parts: [reached] }), context());
-  assert.ok(heel.success);
+  assert.deepEqual(heel.refusals, []);
   assert.ok(vclose(read(heel.value.arms[0]!, 2).point, { ...down, z: 0.125 }, precision));
   const early = prepareStrike(snapshot({ row, parts: [{ ...reached, props: { ...reached.props, impact: 0.55 } }] }), context());
-  assert.ok(!early.success && early.errors[0]!.value === 0.55 && early.errors[0]!.segments.at(-1) === "impact");
+  assert.equal(faults(early)[0]?.value, 0.55);
+  assert.equal(faults(early)[0]?.segments.at(-1), "impact");
   const shown = prepareStrike(snapshot({ row, parts: [blow({ outcome: { type: "feint", share: 0.5 }, end: "back" })] }), context());
-  assert.ok(shown.success);
+  assert.deepEqual(shown.refusals, []);
   assert.ok(nclose(read(shown.value.arms[0]!, 2).point.y, -0.5, precision));
   assert.equal(shown.value.locators.length, 0);
 });
@@ -225,7 +231,7 @@ test("a heel opposes the target normal while retaining its authored tangent and 
       target: { type: "world", transform: { ...mark, rotation } }, align: "contact" },
   } };
   const result = prepareStrike(snapshot({ row, parts: [part] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const goal = read(result.value.arms[0]!, 2);
   assert.ok(vclose(Q.rotateVector(goal.rotation!, up), down, precision));
   assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), Q.rotateVector(rotation, forward), precision));
@@ -239,7 +245,7 @@ test("a long swing follows the signed turn instead of reversing at a half revolu
   const result = prepareStrike(snapshot({ row, parts: [cut,
     { type: "custodyTool", props: { prop: "blade", tip: "point", from: "grip", edge: "edge" } },
   ] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const halfway: Goal = read(result.value.arms[0]!, 1.5);
   assert.ok(vclose(Q.rotateVector(halfway.rotation!, forward),
     { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, precision));
@@ -256,7 +262,7 @@ test("live aim follows a lateral target without inheriting its speed at contact"
   };
   const target = { type: "root", entity: "partner" } as const;
   const result = prepareStrike(snapshot({ row, parts: [blow({ target })] }), moving);
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const track: IGoalTrack = result.value.arms[0]!;
   assert.ok(read(track, 1.5).point.x < 0);
   assert.ok(vclose(read(track, 2).point, down, precision));
@@ -265,7 +271,7 @@ test("live aim follows a lateral target without inheriting its speed at contact"
   const step: number = 1 / 16;
   assert.ok(Math.abs(read(track, 2 - step).point.x) <= step * step);
   const frozen = prepareStrike(snapshot({ row, parts: [blow({ target, tracking: "launch" })] }), moving);
-  assert.ok(frozen.success);
+  assert.deepEqual(frozen.refusals, []);
   assert.ok(vclose(read(frozen.value.arms[0]!, 2).point, { ...down, x: -1 }, precision));
 });
 
@@ -276,7 +282,7 @@ test("cutting one repeated thrust before impact preserves the tool and withholds
     occurrence: { ...row.occurrence, iterations: [1] },
     instants: [{ name: "wind", filmSecond: 2 }, { name: "hit", filmSecond: 3 }] };
   const result = prepareStrike(snapshot({ row: first, parts: [tool, thrust] }, { row: next, parts: [tool, thrust] }), context());
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const [a, b] = result.value.locators;
   assert.ok(a?.tool && !a.taken && !a.struck && a.contact === undefined);
   assert.ok(b?.taken && b.row === next && nclose(b.contact!, 3, precision));
@@ -303,7 +309,7 @@ test("a knee driven at a virtual opponent runs as a pin of the shank to the decl
   const result = prepareStrike(snapshot({ row, parts: [knee] }), {
     ...base, rigs: new Map([["actor", rig]]), base: () => body,
   });
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   assert.equal(result.value.arms.length, 0);
   assert.equal(result.value.locators.length, 0);
   const pin = result.value.pins[0]!;
@@ -325,7 +331,7 @@ test("a head strike without a stated speed arrives with the speed of a constant 
   const result = prepareStrike(snapshot({ row, parts: [butt] }), {
     ...base, rigs: new Map([["actor", rig]]), base: () => body,
   });
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const pin = result.value.pins[0]!;
   assert.ok(nclose(pin.at({ filmSecond: 1.5 })!.position!.y, -0.25, precision));
   assert.equal(pin.at({ filmSecond: 2 })!.reach, "exact");
@@ -342,7 +348,7 @@ test("a landing on a partner holds to the struck bone and may turn about its nor
     ...base, actors: new Set(["actor", "partner"]), rigs: new Map([...base.rigs, ["partner", rig]]),
     base: (id) => id === "actor" ? actor() : { ...partner, id },
   });
-  assert.ok(result.success);
+  assert.deepEqual(result.refusals, []);
   const track = result.value.arms[0]!;
   const at = track.terms!({ filmSecond: 2 })!;
   assert.deepEqual(at.on, { performer: "partner", bone: "chest" });
@@ -357,7 +363,7 @@ test("a peak speed is read at the skill and lands at the share of it that the li
   const peak = { key: "punch.peak", novice: 2, elite: 6, unit: "m/s", source: { type: "provisional", missing: "test" } } as const;
   const speed = (options: Partial<Weapon.IStrike<string>>) => {
     const result = prepareStrike(snapshot({ row, parts: [blow({ speed: undefined, peak, ...options })] }), context());
-    assert.ok(result.success);
+    assert.deepEqual(result.refusals, []);
     return -result.value.locators[0]!.point!.velocity.y;
   };
   assert.ok(nclose(speed({}), 4 * 0.78, precision));
@@ -370,7 +376,7 @@ test("a glancing blow passes by the width of the hand and runs on with its speed
     { kind: "sphere", id: "hand", material: "flesh", transform: origin, radius: 0.0625 }] }] } as unknown as IRig["segments"] };
   const result = prepareStrike(snapshot({ row, parts: [blow({ outcome: { type: "graze" }, follow: undefined, end: "back" })] }),
     { ...base, rigs: new Map([["actor", rig]]) });
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   const track = result.value.arms[0]!;
   assert.ok(vclose(read(track, 2).point, { x: 0.125, y: -1, z: 0 }, precision));
   const h = 2 ** -20;
@@ -391,7 +397,7 @@ test("an offered forearm takes the blow on its pad, its own thickness off the st
     base: (id) => id === "actor" ? posed({ rightUpperArm: up }) : { ...partner, id } };
   const result = prepareStrike(snapshot({ row, parts: [jab] },
     { row: guard, parts: [{ type: "offerLimb", props: { limb: "leftArm", start: "wind", end: "turn" } }] }), ctx);
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   const pin = result.value.pins[0]!;
   assert.equal(pin.bone, "leftLowerArm");
   assert.ok(vclose(pin.at({ filmSecond: 2 })!.position!, { x: 0, y: -0.75, z: 0 }, precision));
@@ -408,9 +414,8 @@ test("an unplaced surface cannot receive a hand contact either", () => {
     target: { type: "surfacePatch", of: { kind: "none" }, placement: { type: "offset", up: 0, out: 0 } },
   });
   const result = prepareStrike(snapshot({ row, parts: [hand] }), context());
-  assert.ok(!result.success);
-  assert.equal(result.errors[0]?.kind, "reference");
-  assert.equal(result.errors[0]?.segments.at(-1), "at");
+  assert.equal(faults(result)[0]?.kind, "reference");
+  assert.equal(faults(result)[0]?.segments.at(-1), "at");
 });
 
 test("incomplete clocks, ambiguous grips and permission without a stopped held landing refuse", () => {
@@ -437,8 +442,8 @@ test("incomplete clocks, ambiguous grips and permission without a stopped held l
       windup: { target: { type: "world", transform: origin }, rotation: origin.rotation }, end: "back" })], "conflict", ctx],
   ] as const) {
     const result = prepareStrike(snapshot({ row, parts }), scope);
-    assert.ok(!result.success);
-    assert.equal(result.errors[0]?.kind, kind);
+    assert.equal(faults(result)[0]?.kind, kind);
+    assert.equal(result.value.arms.length + result.value.pins.length + result.value.locators.length + result.value.consumed.size, 0);
   }
 });
 
@@ -483,7 +488,7 @@ test("a braced hand aims the striking surface with locked wrist and forearm angl
     brace: { flexion: -40, twist: 60 },
   };
   const result = prepareStrike(snapshot({ row, parts: [blow(braced)] }), ctx);
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   const track = result.value.arms[0]!;
   const atImpact = track.at({ filmSecond: 2 }, body(0.1));
   assert.ok(atImpact.success && atImpact.value);
@@ -495,13 +500,13 @@ test("a braced hand aims the striking surface with locked wrist and forearm angl
   const outOfRange = prepareStrike(snapshot({ row, parts: [blow({
     ...braced, brace: { flexion: -180, twist: 0 },
   })] }), ctx);
-  assert.ok(!outOfRange.success && outOfRange.errors[0]?.kind === "range");
+  assert.equal(faults(outOfRange)[0]?.kind, "range");
 });
 
 test("a miss strike offsets the landing outward along the target normal and omits touch", () => {
   const miss = blow({ outcome: { type: "miss", clearance: 0.15 }, end: "back" });
   const result = prepareStrike(snapshot({ row, parts: [miss] }), context());
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   const atImpact = read(result.value.arms[0]!, 2);
   assert.equal(atImpact.touch, undefined);
   assert.ok(vclose(atImpact.point, { x: 0, y: -0.85, z: 0 }, precision));
@@ -521,7 +526,7 @@ function reached(goal: Partial<Extract<IHumanAction.Part, { type: "reachStrike" 
 test("a correction adds a minimum-jerk displacement that is whole at the contact and leaves its speed", () => {
   const displacement: Vector = { x: 0.5, y: 0, z: 0 };
   const result = prepareStrike(snapshot({ row, parts: [reached({}, [{ start: 1.5, end: 2, displacement }])] }), context());
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   const track: IGoalTrack = result.value.arms[0]!;
   assert.equal(read(track, 1.5).point.x, 0);
   assert.ok(nclose(read(track, 1.75).point.x, 0.25, precision));
@@ -531,7 +536,7 @@ test("a correction adds a minimum-jerk displacement that is whole at the contact
   assert.ok(Math.abs((0.5 - read(track, 2 - h).point.x) / h) < 64 * h);
   assert.ok(vclose(read(track, 4).point, zero, precision));
   for (const unit of [{ start: 1.5, end: 2.5 }, { start: 0.5, end: 2 }])
-    assert.equal(prepareStrike(snapshot({ row, parts: [reached({}, [{ ...unit, displacement }])] }), context()).success, false);
+    assert.equal(prepareStrike(snapshot({ row, parts: [reached({}, [{ ...unit, displacement }])] }), context()).refusals.length, 1);
 });
 
 test("a corrected blow meets the place that the target had one delay before the contact", () => {
@@ -542,7 +547,7 @@ test("a corrected blow meets the place that the target had one delay before the 
   const target = { type: "root", entity: "partner" } as const;
   const result = prepareStrike({ ...snapshot({ row, parts: [blow({ target, tracking: "corrected" })] }),
     performers: [{ id: "actor", seed: 7 }] as unknown as IPerformanceSnapshot["performers"] }, moving);
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   const track: IGoalTrack = result.value.arms[0]!;
   // The target runs one metre a second. Nothing is answered within the least reaction.
   assert.equal(read(track, 1.1).point.x, 0);
@@ -566,7 +571,7 @@ test("repeated blows spread within the struck region and hold their aim without 
     const result = prepareStrike({ ...snapshot({ row: turn, parts: [blow({ aim: { x: 0, z: 0, variation, skill: 0 },
       target: { type: "site", entity: "partner", site: "sternum" } })] }),
     performers: [{ id: "actor", seed: 7 }] as unknown as IPerformanceSnapshot["performers"] }, ctx);
-    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+    assert.deepEqual(result.refusals, []);
     return read(result.value.arms[0]!, 2).point;
   }
   const places: Vector[] = [0, 1, 2].map((iteration) => land(iteration, 1));
@@ -583,12 +588,36 @@ test("two blows of one occurrence publish two landings", () => {
   const second = blow({ start: "hit", time: "turn", limb: "leftLeg",
     effector: { type: "foot", side: "left", point: "heel" } });
   const result = prepareStrike(snapshot({ row, parts: [blow(), second] }), context());
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  assert.deepEqual(result.refusals, []);
   assert.deepEqual(result.value.locators.map(({ contact }) => contact), [2, 3]);
 });
 
 test("an offered limb refuses an inverted or missing window", () => {
   const bad = { type: "offerLimb", props: { limb: "leftArm", start: "hit", end: "wind" } } as const;
   const result = prepareStrike(snapshot({ row, parts: [bad] }), context());
-  assert.ok(!result.success && result.errors[0]?.kind === "timing");
+  assert.equal(faults(result)[0]?.kind, "timing");
+});
+
+test("two faulty actions are both refused, and the sound one beside them strikes", () => {
+  const first: Reader.IAction = { ...row, action: "first" }, second: Reader.IAction = { ...row, action: "second" };
+  const result = prepareStrike(snapshot({ row: first, parts: [blow({ speed: undefined })] }, { row, parts: [blow()] },
+    { row: second, parts: [tool, tool] }), context());
+  assert.deepEqual(result.refusals.map(({ action, errors }) => [action, errors[0]?.kind]), [["first", "service"], ["second", "conflict"]]);
+  assert.deepEqual(result.value.arms.map(({ action }) => action), ["blow"]);
+});
+
+test("a blow lands on the body where the action that covers it is refused", () => {
+  const base = context();
+  const cover: Reader.IAction = { ...row, performer: "partner", action: "cover" };
+  const rig: IRig = { parents: new Map(), sites: new Map([["forearmLeft", { bone: "leftLowerArm", frame: origin }]]),
+    segments: { segments: [{ bone: "leftLowerArm", shapes: [
+      { kind: "sphere", id: "forearm", material: "flesh", transform: origin, radius: 0.125 }] }] } as unknown as IRig["segments"] };
+  const partner = posed({ leftLowerArm: up }, mark);
+  const result = prepareStrike(snapshot({ row, parts: [blow({ target: { type: "root", entity: "partner" } })] },
+    { row: cover, parts: [{ type: "offerLimb", props: { limb: "leftArm", start: "wind", end: "turn" } }, tool, tool] }),
+  { ...base, actors: new Set(["actor", "partner"]), rigs: new Map([...base.rigs, ["partner", rig]]),
+    base: (id) => id === "actor" ? posed({ rightUpperArm: up }) : { ...partner, id } });
+  assert.deepEqual(result.refusals.map(({ performer }) => performer), ["partner"]);
+  assert.equal(result.value.pins.length, 0);
+  assert.ok(vclose(read(result.value.arms[0]!, 2).point, down, precision));
 });
