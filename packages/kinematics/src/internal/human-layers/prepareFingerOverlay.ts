@@ -6,7 +6,6 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMoviePose,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,6 +13,7 @@ import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
+import { layJoints } from "./layJoints";
 import { prepareEnvelope } from "./prepareEnvelope";
 
 const AXES = ["flexion", "abduction", "twist"] as const;
@@ -82,13 +82,11 @@ export function prepareFingerOverlay(
 
   function apply(instant: Reader.IInstant, subject: Reader.ISubject): ReturnType<ApplyGoals> {
     const second: number = instant.filmSecond;
-    const pose: IAutoMoviePose | undefined = subject.motion?.pose;
-    const rig = rigs.get(subject.id);
     const laid: Map<Bone, IAutoMovieJointPose> = new Map();
     for (const { at, weight, joints } of overlays.get(subject.id) ?? []) {
       const share: number = weight * at(second);
       if (share > 0) for (const [bone, angles] of joints) {
-        const beneath: IAutoMovieJointPose | undefined = pose?.joints.find((joint) => joint.bone === bone);
+        const beneath: IAutoMovieJointPose | undefined = subject.motion?.pose.joints.find((joint) => joint.bone === bone);
         const [flexion, abduction, twist] = AXES.map((axis, k) => {
           const from: number = beneath?.[axis] ?? Rest[bone]?.[axis]?.neutral ?? 0;
           return from + share * (angles[k]! - from);
@@ -96,13 +94,7 @@ export function prepareFingerOverlay(
         laid.set(bone, { bone, flexion: flexion!, abduction: abduction!, twist: twist! });
       }
     }
-    if (!laid.size || !rig?.skeleton || !rig.resolve) return { success: true, value: subject };
-    const shaped: IAutoMoviePose = {
-      ...(pose ?? { skeleton: rig.skeleton.id, root: null }),
-      joints: [...(pose?.joints ?? []).filter(({ bone }) => !laid.has(bone)), ...laid.values()],
-    };
-    return { success: true, value: { ...subject, bones: rig.resolve(shaped),
-      motion: { pose: shaped, expression: subject.motion?.expression ?? null } } };
+    return { success: true, value: layJoints(subject, rigs.get(subject.id), laid) };
   }
   return { success: true, value: { performers: [...overlays.keys()], consumed, apply } };
 }
