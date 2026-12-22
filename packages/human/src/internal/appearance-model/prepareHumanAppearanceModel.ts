@@ -27,6 +27,9 @@ import { humanHairMaterial } from "../hair-material/humanHairMaterial";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { listHumanScalpHairRefusals } from "../scalp-hair/listHumanScalpHairRefusals";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
+import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
+import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
+import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import type { IHumanAppearanceLoss } from "./IHumanAppearanceLoss";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
@@ -41,8 +44,9 @@ import { bindHumanLashes } from "./bindHumanLashes";
  *
  * Scalp hair becomes ribbons riding the head bone. Each side's brow becomes
  * ribbons on its skin and each side's lashes tubes, both skinned parts sharing
- * the body's joints and shape names. The body itself is left alone. A shaved
- * scalp, zero density and zero length leave no part or material behind.
+ * the body's joints and shape names. The body keeps its shape and takes the
+ * light under the hair into a copy of its vertex colours. A shaved scalp, zero
+ * density and zero length leave no part or material behind.
  *
  * The reader keeps its last result per part. An edit rebuilds only the parts it
  * changes, and the others return as the same objects.
@@ -73,6 +77,9 @@ export function prepareHumanAppearanceModel(
     readonly curl: IAutoMovieHumanScalpHair["curl"];
     readonly hairline: IAutoMovieHumanScalpHair["hairline"];
     readonly part: IAutoMovieModelPart | null;
+
+    /** The dressed body in the light that the cut leaves it. */
+    readonly body: IAutoMovieModelPart | null;
   } | undefined;
   const bindings: Map<string, IBoundHair> = new Map();
 
@@ -98,6 +105,7 @@ export function prepareHumanAppearanceModel(
     const parts: IAutoMovieModelPart[] = [...dressed.model.parts];
     const materials: IAutoMovieMaterial[] = [...dressed.model.materials];
     if (hair !== null) {
+      parts[parts.findIndex(({ id }: IAutoMovieModelPart): boolean => id === "body")] = scalp!.body!;
       const color: AutoMovieHumanHairColor = appearance.hair!.color;
       parts.push(hair);
       materials.push(humanHairMaterial(color, true));
@@ -211,6 +219,7 @@ export function prepareHumanAppearanceModel(
       return scalp.part;
     const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
     let part: IAutoMovieModelPart | null = null;
+    let body: IAutoMovieModelPart | null = null;
     if (prepared !== null) {
       const head: IAutoMovieResolvedBone | undefined =
         skin.restBones.find(
@@ -230,6 +239,7 @@ export function prepareHumanAppearanceModel(
         transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
         geometry: { type: "mesh", mesh: prepared.create(blend) },
       };
+      body = shade(prepared);
     }
     scalp = {
       dye,
@@ -238,8 +248,25 @@ export function prepareHumanAppearanceModel(
       curl: hair.curl,
       hairline: hair.hairline,
       part,
+      body,
     };
     return part;
+  }
+
+  /** The body with its vertex colours in the light under a cut. */
+  function shade({ shade: { reach } }: IHumanScalpHair): IAutoMovieModelPart {
+    const part: IAutoMovieModelPart = dressed.model.parts.find(
+      ({ id }: IAutoMovieModelPart): boolean => id === "body",
+    )!;
+    if (part.geometry.type !== "mesh") throw new Error("Scalp hair needs a meshed body.");
+    const { mesh }: typeof part.geometry = part.geometry;
+    return {
+      ...part,
+      geometry: {
+        type: "mesh",
+        mesh: Object.assign(copyPreparedMesh(mesh), { colors: shadeHumanScalp(viewPreparedMesh(mesh), reach) }),
+      },
+    };
   }
 }
 

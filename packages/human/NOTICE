@@ -239,10 +239,17 @@ SOFTWARE.
 textures, measured data or learned weights.
 
   Files: internal/scalp-hair/hangHumanHair, prepareHumanHairShell,
-  shadeHumanHair and emitHumanHairRibbons, internal/hair-material/humanHairMaterial,
-  humanBrowMaterial and humanBrowTint, and internal/brow-appearance/HUMAN_BROW_HAIRS,
-  layoutHumanBrowHairs, bindHumanBrowHairs and shadeHumanBrowHairs
+  HUMAN_HAIR_SOURCE_HEAD, shadeHumanHair and emitHumanHairRibbons,
+  internal/hair-material/humanHairMaterial, humanBrowMaterial and humanBrowTint,
+  and internal/brow-appearance/HUMAN_BROW_HAIRS, layoutHumanBrowHairs,
+  bindHumanBrowHairs and shadeHumanBrowHairs
   From: src/hair-studio, src/portrait/brows.js, eyes.js and hair.js
+
+  File: internal/body-correctives/deriveHumanSkinFolds
+  From: src/body/creases.js, makeFairing
+  Changes: the shares, extents, bend ranges and number of passes are kept. The
+  places follow this skeleton's joints. The folds of the collar, the lips and
+  the corners of the mouth are left out, and every fold sets in with its bend.
 
 MIT License
 
@@ -272,9 +279,16 @@ SOFTWARE.
 (https://github.com/SamG-Coder/HumanGenProc, revision 63a1591e), without its
 models, textures or measured data.
 
-  Files: internal/scalp-hair/plantHumanHairRoots, growHumanHair and
-  createHumanHairRandom
+  Files: internal/scalp-hair/plantHumanHairRoots, growHumanHair,
+  standHumanHair, partHumanHair and createHumanHairRandom
   From: crates/body-render/src/pages/head_hair.rs
+
+  Files: internal/skin-appearance/weighHumanFaceTone, HUMAN_GLOSS_ROUGHNESS and
+  bakeHumanNailGloss
+  From: crates/body-render/src/colour.wgsl and body.wgsl
+
+  File: internal/skin-appearance/sampleHumanSclera
+  From: crates/body-render/src/pages/ocular.rs, the ratio of conjunctiva to sclera
 
   Files: internal/eyelashes/HUMAN_LASH_LAW, prepareHumanLashRow,
   prepareHumanLashAnchor, prepareHumanLashMesh, readHumanLashFrame and
@@ -302,6 +316,203 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+@automovie/human includes code ported from charbaby
+(https://github.com/directed-games/charbaby, revision 047e164d), without its
+models, textures or measured data.
+
+  Files: internal/scalp-hair/hangHumanHair, standHumanHair,
+  spreadHumanHairLocks and spanHumanHair
+  From: src/charbaby/hair/qc_artist_grooms.py
+  Changes: the part is central, the cut is level, each strand is a place on the
+  scalp, and the waves shrink with hair shorter than the source's.
+
+  File: internal/scalp-hair/prepareHumanHairComb
+  From: src/charbaby/hair/length_matrix_comb.py
+  Changes: no ear is tucked, hair over the crown rests on the hair under it, and
+  the fairing weighs links instead of points.
+
+  Files: internal/scalp-hair/windHumanHair and HUMAN_HAIR_HELICES, and
+  internal/hair-material/HUMAN_HAIR_MIXTURES and shareHumanWhiteHair
+  From: src/charbaby/hair/procedural_corpus.py
+
+  Files: internal/scalp-hair/prepareHumanHairline and HUMAN_HAIRLINE
+  From: src/charbaby/hair/canonical_scalp.py
+
+  Files: internal/brow-appearance/fitHumanBrowLine, interpolateHumanBrowGuide,
+  placeHumanBrowHairs and bindHumanBrowHairs, and
+  internal/appearance-model/bindHumanAttachment
+  From: blender/brow_attachment.py
+
+MIT License
+
+Copyright (c) 2026 charbaby contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+@automovie/human includes code ported from UMA
+(https://github.com/umasteeringgroup/UMA, revision ec4f46de).
+
+  Files: internal/skin-appearance/sampleHumanIris, sampleHumanSclera,
+  hashHumanIris, noiseHumanIris, HUMAN_IRIS_PALETTE, HUMAN_SKIN_MARK_COLOR and
+  bakeHumanSkinRelief
+  From: OverlayPainter, the iris and vein generators and the normal control
+
+MIT License
+
+Copyright (c) 2013 Fernando Ribeiro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+@automovie/human includes code ported from TressFX
+(https://github.com/GPUOpen-Effects/TressFX, revision ba0bdacd).
+
+  File: internal/scalp-hair/readHumanHairDetail
+  From: src/TressFX/TressFXHairObject.cpp
+
+MIT License
+
+Copyright (c) 2019 Advanced Micro Devices, Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+@automovie/human includes code ported from xatlas
+(https://github.com/jpcy/xatlas).
+
+  File: internal/skin-charts/fitHumanSkinPlane
+  From: xatlas.cpp
+
+MIT License
+
+Copyright (c) 2018-2020 Jonathan Young
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+@automovie/human includes code ported from potpack
+(https://github.com/mapbox/potpack).
+
+  File: internal/skin-charts/packHumanSkinBoxes
+
+ISC License
+
+Copyright (c) 2018, Mapbox
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+------------------------------------------------------------------------------
+
+@automovie/human includes work derived from these projects under the Apache
+License, Version 2.0, whose text is given above.
+
+  GNM (https://github.com/google/GNM, revision 786bc242), Copyright 2026 Google
+  LLC
+  Files: internal/skin-charts/HUMAN_CANONICAL_UV_CHARTS,
+  partitionHumanEyeGlobeCharts, pruneHumanSkinMeshVertices and
+  validateHumanSkinChartPartition, and internal/eye-rig/evaluateHumanEyelidBands
+  Changes: rewritten in TypeScript for this package's mesh and globe.
+
+  clad-body (https://github.com/datar-psa/clad-body, revision a2140a74),
+  Copyright 2025-2026 Clad (clad.you)
+  Files: internal/garment-wearer/prepareHumanSkinContours and
+  measureGarmentWearer
+  From: clad_body/measure
+  Changes: rewritten in TypeScript, with a cutting plane of any normal.
+
+  MediaPipe (https://github.com/google-ai-edge/mediapipe, revision c2dfc22b),
+  Copyright The MediaPipe Authors
+  File: internal/brow-appearance/HUMAN_BROW_LANDMARKS
+  From: mediapipe/modules/face_geometry/data/canonical_face_model.obj
+  Changes: only the corners of an eye and one brow are taken.
+
+  MHR (https://github.com/facebookresearch/MHR, revision eaa6b64da2), Copyright
+  (c) Meta Platforms, Inc. and affiliates
+  File: internal/body-correctives/deriveHumanSkinFolds
+  From: tools/mhr_smpl_conversion/conversion.py, _NUM_VERTICES_MHR_LOD1
+  Changes: only this vertex count is used.
 
 ------------------------------------------------------------------------------
 

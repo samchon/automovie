@@ -21,11 +21,14 @@ import { emitHumanHairRibbons } from "./emitHumanHairRibbons";
 import { growHumanHair } from "./growHumanHair";
 import { hangHumanHair } from "./hangHumanHair";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
+import { listHumanHairEars } from "./listHumanHairEars";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
+import { reachHumanHair } from "./reachHumanHair";
 import { shadeHumanHair } from "./shadeHumanHair";
+import { standHumanHair } from "./standHumanHair";
 
 /**
  * Grow one authored cut on a generated head, for every consumer of it.
@@ -35,7 +38,9 @@ import { shadeHumanHair } from "./shadeHumanHair";
  * per square millimetre inside a hairline that wavers, combed and locked. Of
  * the follicles a cut takes as many as its budget of vertices holds, a leading
  * share as the source's portrait pass takes every second, and widens their
- * hair by as much. A bob hangs from its part as Humanoit's does.
+ * hair by as much. A bob, and a crop too long to lie where it is combed, takes
+ * the same follicles and falls from its part as charbaby's does, and a crop that
+ * stands rises in that repository's tufts.
  *
  * @param skin Immutable prepared rest body in figure metres.
  * @param hair Authored hair.
@@ -77,23 +82,27 @@ export function prepareHumanHeadHair(
   const shell: IHumanHairShell = prepareHumanHairShell(cranium);
   const points: number = countPoints(length, helix, hem !== null);
   const room: number = Math.floor(VERTICES / (2 * points));
-  const strands: IHumanHairStrands = hem !== null
-    ? hangHumanHair(cranium, shell, Math.min(BOB, room), points, hem, helix)
-    : growHumanHair(
-      cranium, shell, roots, Math.min(roots.count, room),
+  const count: number = Math.min(roots.count, room);
+  const parted: { readonly hem: number } | { readonly length: number } | null = hem !== null
+    ? { hem }
+    : hair.style === "crop" && reachHumanHair(length, helix) > FALLING ? { length } : null;
+  const stands: boolean = hair.style === "crop" && helix === null && length >= BUZZ && length <= STANDING;
+  const strands: IHumanHairStrands = parted !== null
+    ? hangHumanHair(cranium, shell, listHumanHairEars(skin, centre), roots, count, points, parted, helix)
+    : stands ? standHumanHair(cranium, shell, roots, count, points, length) : growHumanHair(
+      cranium, shell, roots, count,
       { style: hair.style as IHumanHairCut["style"], length, helix, points },
     );
-  const { count, positions, radii }: IHumanHairStrands = strands;
+  const { positions }: IHumanHairStrands = strands;
   // Longer hair would lie on shoulders that move apart from the head.
   for (let i: number = 1; i < positions.length; i += 3)
     if (positions[i]! < cranium.neck) throw new RangeError(shoulders);
-  const wider: number = (hem !== null ? BOB : roots.count) / count;
-  for (let i: number = 0; i < radii.length; ++i) radii[i]! *= wider;
   const shade: IHumanHairShade = shadeHumanHair(strands, centre);
   return {
     generation: skin.bodyMesh,
     guides: count,
     strands,
+    shade,
     create: (blend: IHumanHairBlend | null = null): IAutoMovieMesh =>
       emitHumanHairRibbons(strands, shade, centre, blend),
   };
@@ -113,7 +122,7 @@ function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): num
 
 /**
  * Points of a hair. HumanGenProc gives 3 to a hair under 8.5 mm, 5 under 18, 7
- * under 40 and 10 beyond, and Humanoit 24 to a hair of a bob. A coil takes the
+ * under 40 and 10 beyond, and charbaby 24 to a hair of a bob. A coil takes the
  * 7 of one bend for each turn, up to 64.
  */
 function countPoints(length: number, helix: IHumanHairHelix | null, bob: boolean): number {
@@ -123,11 +132,17 @@ function countPoints(length: number, helix: IHumanHairHelix | null, bob: boolean
   return Math.min(64, Math.max(least, Math.ceil(7 * turns)));
 }
 
+/** Shortest crop that stands in tufts, the source's limit of three points, metres. */
+const BUZZ: number = 0.0085;
+
+/** Longest crop that stands, by the contract, metres. */
+const STANDING: number = 0.030;
+
+/** Longest hair that lies as combed, 22 + 11 + 10 + 4 mm of the source's profile 4, metres. */
+const FALLING: number = 0.047;
+
 /** Follicles per square metre, the source's 0.82 per square millimetre. */
 const DENSITY: number = 0.82e6;
-
-/** Hairs of a bob, the density of `settings` in Humanoit's curves.js. */
-const BOB: number = 12_000;
 
 /** Vertices of one cut, the most that Humanoit admits: 20,000 hairs of 24 points. */
 const VERTICES: number = 2 * 24 * 20_000;

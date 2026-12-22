@@ -1,6 +1,7 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 
 /** One rest-space cut. The caller owns the meshes and their head transform. */
@@ -18,6 +19,9 @@ export interface IHumanScalpHair {
 
   /** Hairs of the cut, one ribbon each. */
   readonly strands: IHumanHairStrands;
+
+  /** Light that the cut leaves for itself and for the skin under it. */
+  readonly shade: IHumanHairShade;
 
   /**
    * Emit an independent mesh of the ribbons in figure metres without another

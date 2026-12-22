@@ -18,15 +18,18 @@ import type { IHumanAppearanceMount } from "./IHumanAppearanceMount";
 import type { IHumanBrowMount } from "./IHumanBrowMount";
 import type { IHumanHairDraw } from "./IHumanHairDraw";
 import type { IHumanHairMount } from "./IHumanHairMount";
+import type { IHumanScalpShade } from "./IHumanScalpShade";
 import { prepareHumanBrowMount } from "./prepareHumanBrowMount";
 import { prepareHumanHairMount } from "./prepareHumanHairMount";
+import { prepareHumanScalpShade } from "./prepareHumanScalpShade";
 
 /**
  * Mount scalp hair and brows on one rendered instance of one prepared skin.
  *
  * Register the hair with the head's own inverse bind and the body's bind
  * matrix, so a head-weighted scalp vertex and its hair agree in every pose,
- * including the pose at mounting. Brows read the drawn skin at each `update`.
+ * including the pose at mounting. The skin under it darkens in its vertex
+ * colours. Brows read the drawn skin at each `update`.
  * One mount may hold an instance at a time. A later change of the instance's
  * rest shape retires the mount, because its hair and brows grow on the
  * prepared rest skin; contact, which copies the pieces it writes, does not.
@@ -89,6 +92,7 @@ export function prepareHumanAppearanceMount(
     pose.copy(body.matrixWorld).invert().multiply(head.matrixWorld).multiply(inverse).multiply(bind);
     return new THREE.Quaternion().setFromRotationMatrix(pose);
   });
+  const shade: IHumanScalpShade = prepareHumanScalpShade(body, bodyMesh, readSource);
   let shownHair: IAutoMovieHumanScalpHair | undefined;
   let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
@@ -157,7 +161,10 @@ export function prepareHumanAppearanceMount(
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right ||
           (next !== undefined && seed !== shownSeed))
         brows.apply(readBrows(next), seed);
-      if (draw !== undefined) hair.show(draw);
+      if (draw !== undefined) {
+        hair.show(draw);
+        shade.show(draw?.crop ?? null);
+      }
       hair.detail(distance);
       shownHair = scalp;
       shownSeed = seed;
@@ -172,6 +179,7 @@ export function prepareHumanAppearanceMount(
       if (disposed) return;
       disposed = true;
       const failures: unknown[] = [];
+      shade.show(null);
       try { hair.dispose(); } catch (error) { failures.push(error); }
       try { brows.dispose(); } catch (error) { failures.push(error); }
       delete data[MOUNTED];

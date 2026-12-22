@@ -7,15 +7,15 @@ import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { easeHumanHair as ease } from "./easeHumanHair";
+import { reachHumanHair } from "./reachHumanHair";
 
 /**
  * Grow every hair of a crop or a short cut from its own follicle.
  *
  * Ported from `grow` and `lock_guide` in HumanGenProc's
  * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT). A short cut is
- * its `Cut::Sweep`. A crop that stands is its `Cut::Crop`, a crop that falls its
- * profile 4 up to that profile's 47 mm, and longer hair its profile 6, which
- * parts at the middle.
+ * its `Cut::Sweep`, the shortest crop its `Cut::Buzz`, and a crop that falls or
+ * curls its profile 4.
  *
  * The contract gives what the source draws per cut: the longest hair, how a
  * short cut tapers to the sides and the back, and the curl. The source's own
@@ -45,13 +45,12 @@ export function growHumanHair(
   const radii: Float32Array = new Float32Array(points * count);
   const tones: Float32Array = new Float32Array(count);
   const keys: Uint32Array = roots.keys.slice(0, count);
-  // A coil spends only this share of a hair along its axis.
-  const longest: number = 1000 * cut.length * (helix === null
-    ? 1
-    : helix.pitch / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
-  const profile: 0 | 4 | 6 =
-    style === "short" || helix === null && longest <= STANDING ? 0 : longest <= FALLING ? 4 : 6;
+  const longest: number = 1000 * reachHumanHair(cut.length, helix);
+  const buzz: boolean = style === "crop" && helix === null && longest < BUZZ;
+  const profile: 0 | 4 = style === "short" || buzz ? 0 : 4;
   const scatter: number = profile === 0 ? 1 : 0.64;
+  // Hairs left out for the budget widen the others, which keeps the cover.
+  const wider: number = roots.count / count;
 
   for (let i: number = 0; i < count; ++i) {
     const random: IHumanHairRandom = createHumanHairRandom(keys[i]!);
@@ -80,16 +79,15 @@ export function growHumanHair(
     let shape: number = 0;
     let grain: number = 0.6 * strip + 0.4 * wave;
     if (profile !== 0) {
-      const size: number = profile === 4 ? 13 : 11;
-      const ix: number = Math.round(x / size + 0.14 * wave);
-      const iy: number = Math.round(y / size + 0.14 * curl);
-      const iz: number = Math.round(z / size + 0.14 * strip);
+      const ix: number = Math.round(x / 13 + 0.14 * wave);
+      const iy: number = Math.round(y / 13 + 0.14 * curl);
+      const iz: number = Math.round(z / 13 + 0.14 * strip);
       const lock: IHumanHairRandom = createHumanHairRandom(
         Math.imul(ix, 0x8da6b343) ^ Math.imul(iy, 0xd8163841) ^ Math.imul(iz, 0xcb1ab31f),
       );
-      gx = (ix + 0.17 * lock.signed()) * size - x;
-      gy = (iy + 0.17 * lock.signed()) * size - y;
-      gz = (iz + 0.17 * lock.signed()) * size - z;
+      gx = (ix + 0.17 * lock.signed()) * 13 - x;
+      gy = (iy + 0.17 * lock.signed()) * 13 - y;
+      gz = (iz + 0.17 * lock.signed()) * 13 - z;
       turning = lock.signed();
       shape = lock.signed();
       grain = 0.3 * grain + 0.7 * shape;
@@ -103,15 +101,14 @@ export function growHumanHair(
       const part: number = ease(-43, -37, x - 0.06 * z + 0.8 * curl);
       comb = [2 * part - 1, 0.69 * fringe, -0.26 + 0.20 * wave];
       lift = 0.245 + 0.055 * fringe + 0.037 * wave;
-    } else if (profile === 0) lift = 0.26 + 0.08 * grain;
-    else if (profile === 4) {
+    } else if (buzz) {
+      comb = [0.21, -0.36, 1];
+      lift = 0.5;
+    } else {
       comb = [
         0.82 * 0.52 * turning + 0.18 * comb[0], 0.82 * -0.92 + 0.18 * comb[1], 0.82 * 0.73 + 0.18 * comb[2],
       ];
       lift = 0.195 + 0.05 * grain;
-    } else {
-      comb = [2 * ease(-3, 3, x + 1.5 * curl) - 1, -0.48, -0.15 + 0.17 * wave];
-      lift = 0.125 + 0.025 * grain;
     }
 
     // The contract's taper of a short cut.
@@ -146,7 +143,7 @@ export function growHumanHair(
 
     const gather: number = 0.48 * ease(5, 22, span);
     const deep: number = gx * nx + gy * ny + gz * nz;
-    const radius: number = RADIUS * (0.67 + 0.33 * edge) * (1 + 0.21 * random.signed());
+    const radius: number = wider * (buzz ? 0.000125 : 0.000093) * (0.67 + 0.33 * edge) * (1 + 0.21 * random.signed());
     const bend: number = 0.07 * wave + 0.025 * random.signed();
     tones[i] = (0.72 + 0.56 * random.next()) * (1 + 0.04 / 0.62 * grain);
 
@@ -162,38 +159,31 @@ export function growHumanHair(
         twist = amplitude * sin(phase);
         rise = amplitude * (1 - cos(phase));
       }
-      const height: number = span * lift * (3.2 * arch + 0.44 * t) + rise;
+      const height: number = span * lift * (3.2 * arch + (buzz ? 0.77 : 0.44) * t) + rise;
       const reach: number = span * t * (1 - 0.3 * lift);
       const release: number = extra * ease(0, 50, reach);
       const fall: number = reach * reach * 0.0053 * (1 - 0.91 * release);
       const turn: number = twist + extra * 3 * sin(5 * t + 2 * wave) * t +
         span * bend * (4 * arch * (2 * t - 1) + 0.3 * t);
-      const hang: number = profile === 6 ? 0.52 * release * t : 0;
       const pull: number = gather * ease(0, 0.7, t);
       const out: number = height - fall - pull * deep;
       // Back to the figure's axes, from the centre of the head.
       const at: number = 3 * (points * i + k);
       positions[at] = roots.positions[3 * i]! - cx +
-        0.001 * ((1 - hang) * dz * reach + out * nz + turn * lz + pull * gz);
+        0.001 * (dz * reach + out * nz + turn * lz + pull * gz);
       positions[at + 1] = roots.positions[3 * i + 1]! - cy +
-        0.001 * (((1 - hang) * dy - hang) * reach + out * ny + turn * ly + pull * gy);
+        0.001 * (dy * reach + out * ny + turn * ly + pull * gy);
       positions[at + 2] = roots.positions[3 * i + 2]! - cz +
-        0.001 * ((1 - hang) * dx * reach + out * nx + turn * lx + pull * gx);
+        0.001 * (dx * reach + out * nx + turn * lx + pull * gx);
       if (k > 0) shell.clear(positions, at, 0.00055 + 0.00225 * ease(0, 4 / 23, t));
       positions[at]! += cx;
       positions[at + 1]! += cy;
       positions[at + 2]! += cz;
-      radii[points * i + k] = radius * (1 - 0.16 * t - 0.76 * t * t * t * t);
+      radii[points * i + k] = radius * (1 - 0.16 * t - (buzz ? 0.40 : 0.76) * t * t * t * t);
     }
   }
   return { count, points, positions, radii, tones, keys };
 }
 
-/** Longest crop that stands, by the contract, millimetres. */
-const STANDING: number = 30;
-
-/** Longest hair of the source's profile 4, 22 + 11 + 10 + 4 millimetres. */
-const FALLING: number = 47;
-
-/** Half width of a hair, metres. */
-const RADIUS: number = 0.000093;
+/** Hair shorter than this is a buzz cut, the source's limit of three points, millimetres. */
+const BUZZ: number = 8.5;

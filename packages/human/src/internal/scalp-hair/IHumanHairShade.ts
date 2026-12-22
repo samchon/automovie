@@ -1,3 +1,5 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 /** Light that a cut's own hair leaves at each of its points. */
 export interface IHumanHairShade {
   /** Share of the sky's light, point by point, from zero to one. */
@@ -5,4 +7,12 @@ export interface IHumanHairShade {
 
   /** Slope of the hair's density toward its open side, three numbers per point. */
   readonly tilts: Float32Array;
+
+  /**
+   * Share of the light that reaches a point of the skin through the hair over it.
+   *
+   * @param point Place of the skin, figure metres.
+   * @param normal Unit outward normal there.
+   */
+  readonly reach: (point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple) => number;
 }

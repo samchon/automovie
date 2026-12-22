@@ -1,252 +1,208 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
-import { HUMAN_HAIR_SOURCE_HEAD as HEAD } from "./HUMAN_HAIR_SOURCE_HEAD";
+import type { IHumanHairComb } from "./IHumanHairComb";
+import type { IHumanHairEar } from "./IHumanHairEar";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
+import type { IHumanHairRoots } from "./IHumanHairRoots";
 import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { createHumanHairRandom } from "./createHumanHairRandom";
+import { drawHumanHairNormal } from "./drawHumanHairNormal";
 import { easeHumanHair as ease } from "./easeHumanHair";
+import { partHumanHair } from "./partHumanHair";
+import { prepareHumanHairComb } from "./prepareHumanHairComb";
+import { rangeHumanHair } from "./rangeHumanHair";
+import { reachHumanHair } from "./reachHumanHair";
+import { spanHumanHair } from "./spanHumanHair";
+import { spreadHumanHairLocks } from "./spreadHumanHairLocks";
+import { windHumanHair } from "./windHumanHair";
 
 /**
- * Hang a bob from a central part over the crown.
+ * Hang parted hair, every hair from its own follicle.
  *
- * Ported from `preset`, `style` and `children` in Humanoit's
- * src/hair-studio/curves.js at ab8ca9cf (MIT). 480 guides leave a sagittal part,
- * cross the crown on an ellipsoid to their own bearing and fall to the cut.
- * Every hair follows one of them within a lock of 8 mm. `outsideSkin` in its
- * render.js then lifts all points off the skin, and the taper is that of
- * `sampleFiber` in its strand-detail.js.
+ * `build_qc_artist_layered_bob` in charbaby's
+ * src/charbaby/hair/qc_artist_grooms.py at 047e164d (MIT) gives the build: 44
+ * locks spread over the scalp, none across the part, and four strands in each
+ * that share their length, their wave and their distance from the head. A hair
+ * draws to the middle of its strand on its way. A strand is a place on the
+ * scalp here. The source takes one of a lock's four at random, which draws all
+ * of them to the middle of the lock and bares the scalp between two locks. The comb of that repository's
+ * parted bob lays the hairs, because the layered one lets them fall over the
+ * eyes. Locks cross the part behind the crown.
  *
- * Two inputs come from the contract. The ends hang to its level, so the
- * source's shorter fringe is left out. A curl winds the contract's helix in
- * place of the source's coil of 13 mm.
+ * The contract sets what the source fixes for one style. The part runs along
+ * the midline. The cut is level, so only the source's scatter of single hairs
+ * remains over it. Hair of one length keeps the stagger of locks and strands.
+ * The waves of hair shorter than the source's shrink with it, or they would
+ * turn it back on itself.
+ * A curl winds the contract's helix about the hair with its lock's phase.
+ *
+ * `outsideSkin` of Humanoit's src/hair-studio/render.js at ab8ca9cf (MIT) keeps
+ * the result off the skin, and the taper is that file's.
  *
  * @param cranium Head that carries the hair.
  * @param shell Skin the hair stays outside.
- * @param count Number of hairs.
+ * @param ears Ears that the hair goes past.
+ * @param roots Follicles.
+ * @param count Number of hairs, a leading share of the follicles.
  * @param points Points of every hair.
- * @param hem Height of the cut in the figure, metres.
+ * @param cut Height of a level cut in the figure, or the one length of every
+ *   hair, straightened, metres.
  * @param helix Curl of the hair, null when straight.
  */
 export function hangHumanHair(
-  cranium: Pick<IHumanHairCranium, "breadth" | "centre" | "depth" | "height">,
+  cranium: Pick<IHumanHairCranium, "centre">,
   shell: IHumanHairShell,
+  ears: readonly IHumanHairEar[],
+  roots: IHumanHairRoots,
   count: number,
   points: number,
-  hem: number,
+  cut: { readonly hem: number } | { readonly length: number },
   helix: IHumanHairHelix | null,
 ): IHumanHairStrands {
-  const { sin, cos, PI }: Math = Math;
-  const [cx, cy, cz]: IHumanHairCranium["centre"] = cranium.centre;
-  // The figure looks along x and the source along z. Points are kept from the
-  // centre of this head, forward, up and to the right.
-  const forward: number = cranium.depth / HEAD.depth;
-  const upward: number = cranium.height / HEAD.height;
-  const sideward: number = cranium.breadth / HEAD.breadth;
-  const level: number = HEAD.eyes + (hem - cy) / upward;
-  const guides: Float64Array = new Float64Array(3 * points * GUIDES);
-  const random: IHumanHairRandom = createHumanHairRandom(20261213);
-  const nodes: Float64Array = new Float64Array(3 * NODES);
+  const { sin, PI }: Math = Math;
+  const { pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+  const centre: IHumanHairCranium["centre"] = cranium.centre;
+  const level: number = "hem" in cut ? cut.hem - centre[1] : -Infinity;
+  const length: number | null = "length" in cut ? reachHumanHair(cut.length, helix) : null;
+  // From the centre of the head, forward, up and to the right.
+  const starts: Float64Array = new Float64Array(3 * count);
+  for (let i: number = 0; i < starts.length; ++i) starts[i] = roots.positions[i]! - centre[i % 3]!;
+  const span: number = spanHumanHair(starts);
 
-  for (let i: number = 0; i < GUIDES; ++i) {
-    const side: number = i % 2 === 1 ? 1 : -1;
-    const u: number = ((i >> 1) + random.next()) / (GUIDES / 2);
-    const depth: number = random.next();
-    const angle: number = 0.49 + u * (PI - 0.49) + 0.014 * sin(83 * u);
-    const end: number = level + 0.044 * random.next();
-    const start: number = 1.01 - 1.46 * u;
-    const rx: number = side * (0.002 + AutoMovieGeometryMath.pow(depth, 3) * 0.021);
-    const ry: number = 1.61 + 0.108 * cos(start);
-    const rz: number = 0.01 + 0.101 * sin(start);
-    const x: number = side * (0.089 + 0.018 * depth) * sin(angle);
-    const z: number = 0.006 + (0.111 + 0.016 * depth) * cos(angle);
-    const phase: number = 6 * angle + 0.3 * side + 0.48 * depth;
-    nodes.set([rx, ry, rz]);
-    let tx: number = rx / 0.089;
-    let ty: number = (ry - 1.61) / 0.108;
-    let tz: number = (rz - 0.01) / 0.102;
-    let norm: number = Math.hypot(tx, ty, tz);
-    tx /= norm;
-    ty /= norm;
-    tz /= norm;
-    norm = Math.hypot(sin(angle), 0.035, cos(angle));
-    const ex: number = side * sin(angle) / norm;
-    const ey: number = 0.035 / norm;
-    const ez: number = cos(angle) / norm;
-    for (let j: number = 1; j <= CROWN; ++j) {
-      const f: number = j / CROWN;
-      const g: number = f * f * (2 - f);
-      const dx: number = tx + (ex - tx) * g;
-      const dy: number = ty + (ey - ty) * g;
-      const dz: number = tz + (ez - tz) * g;
-      norm = Math.hypot(dx, dy, dz);
-      const lift: number = (0.009 + 0.016 * depth) * ease(0, 0.45, f) + 0.013 * sin(PI * f);
-      nodes.set([
-        (0.082 + lift) * dx / norm, 1.61 + (0.109 + lift) * dy / norm, 0.007 + (0.101 + lift) * dz / norm,
-      ], 3 * j);
-    }
-    // Arc of a coil over the length that falls.
-    const winding: number = helix === null ? 7 : 2 * PI * Math.max(0, 1.614 - end) * upward / helix.pitch;
-    const amplitude: number = helix === null ? 0.0015 : helix.radius;
-    for (let j: number = 1; j <= FALL; ++j) {
-      const f: number = j / FALL;
-      const t: number = phase + (helix === null ? winding * f : 0);
-      const fall: number = ease(0, 0.42, f);
-      const sweep: number = 0.024 * fall * (1 - u);
-      const wind: number = helix === null ? amplitude * fall : 0;
-      nodes.set([
-        x + side * (sweep + 0.006 * sin(PI * f) - 0.009 * AutoMovieGeometryMath.pow(f, 5)) + wind * sin(t),
-        1.614 + (end - 1.614) * f,
-        z - 0.022 * fall * Math.max(0, 1 - 3 * u) - 0.025 * fall * Math.max(0, u - 0.4) + wind * cos(t),
-      ], 3 * (CROWN + j));
-    }
-    // To this head, by its own measurements.
-    for (let j: number = 0; j < nodes.length; j += 3) {
-      const across: number = nodes[j]!;
-      nodes[j] = forward * (nodes[j + 2]! - HEAD.middle);
-      nodes[j + 1] = upward * (nodes[j + 1]! - HEAD.eyes);
-      nodes[j + 2] = sideward * across;
-    }
-    const into: number = 3 * points * i;
-    sampleEvenly(nodes, guides, into, points);
-    // `style` moves the root onto the skin and fades the shift along the hair.
-    const px: number = guides[into]!;
-    const py: number = guides[into + 1]!;
-    const pz: number = guides[into + 2]!;
-    const shift: number = shell.radius(px, py, pz) / Math.hypot(px, py, pz) - 1;
-    for (let k: number = 0; k < points; ++k) {
-      const t: number = k / (points - 1);
-      const at: number = into + 3 * k;
-      const anchor: number = shift * (1 - ease(0, 0.29, t));
-      guides[at]! += anchor * px;
-      guides[at + 1]! += anchor * py;
-      guides[at + 2]! += anchor * pz;
-      if (helix === null) continue;
-      // More turns than the nodes above can carry are wound on the samples.
-      const f: number = Math.max(0, 0.012 - guides[at + 1]!) / Math.max(1e-6, 0.012 - (hem - cy));
-      const turn: number = phase + winding * f;
-      const wind: number = amplitude * ease(0, 0.42, f);
-      guides[at]! += wind * cos(turn);
-      guides[at + 2]! += wind * sin(turn);
-    }
+  const random: IHumanHairRandom = createHumanHairRandom(202601);
+  // The first of these stand as far apart as the locks alone would.
+  const leaders: readonly number[] = spreadHumanHairLocks(starts, STRANDS, Math.min(count, 8 * STRANDS));
+  const draw = (size: number, low: number, high: number): Float64Array =>
+    Float64Array.from({ length: size }, (): number => rangeHumanHair(random, low, high));
+  const ends: Float64Array = draw(LOCKS, -0.024, 0.020);
+  const lofts: Float64Array = draw(LOCKS, 0.010, 0.024);
+  const waves: Float64Array = draw(LOCKS, 0.0025, 0.0075);
+  const phases: Float64Array = draw(LOCKS, 0, 2 * PI);
+  const strandPhases: Float64Array = draw(STRANDS, 0, 2 * PI);
+  const strandEnds: Float64Array = draw(STRANDS, -0.014, 0.012);
+  const strandLofts: Float64Array = draw(STRANDS, -0.0045, 0.0055);
+
+  // Every hair joins the nearest strand on its side of the part, and a strand
+  // the nearest lock. A strand gathers to the middle of its follicles.
+  const strandOf: Uint32Array = new Uint32Array(count);
+  const middles: Float64Array = new Float64Array(3 * STRANDS);
+  const members: Uint32Array = new Uint32Array(STRANDS);
+  const sides: Int8Array = Int8Array.from({ length: count }, (_: unknown, i: number): number =>
+    sideOf(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!));
+  const join = (i: number, among: readonly number[]): number => {
+    let nearest: number = 0;
+    let least: number = Infinity;
+    among.forEach((leader: number, l: number): void => {
+      if (sides[leader]! * sides[i]! < 0) return;
+      const distance: number = Math.hypot(
+        starts[3 * i]! - starts[3 * leader]!,
+        starts[3 * i + 1]! - starts[3 * leader + 1]!,
+        starts[3 * i + 2]! - starts[3 * leader + 2]!,
+      );
+      if (distance >= least) return;
+      least = distance;
+      nearest = l;
+    });
+    return nearest;
+  };
+  const lockOf: readonly number[] = leaders.map((leader: number): number => join(leader, leaders.slice(0, LOCKS)));
+  for (let i: number = 0; i < count; ++i) {
+    const strand: number = join(i, leaders);
+    strandOf[i] = strand;
+    ++members[strand]!;
+    for (let axis: number = 0; axis < 3; ++axis) middles[3 * strand + axis]! += starts[3 * i + axis]!;
   }
 
+  const combed: IHumanHairComb = prepareHumanHairComb(starts, roots.normals, shell, ears);
+  const path: Float64Array = new Float64Array(3 * points);
   const positions: Float64Array = new Float64Array(3 * points * count);
   const radii: Float32Array = new Float32Array(points * count);
   const tones: Float32Array = new Float32Array(count);
-  const keys: Uint32Array = new Uint32Array(count);
-  const follow: IHumanHairRandom = createHumanHairRandom(746);
-  const arcs: Float64Array = new Float64Array(points);
+  const keys: Uint32Array = roots.keys.slice(0, count);
   for (let i: number = 0; i < count; ++i) {
-    const guide: number = i % GUIDES;
-    const away: number = 0.008 * AutoMovieGeometryMath.pow(follow.next(), 0.55);
-    const theta: number = 2 * PI * follow.next();
-    const phase: number = 2 * PI * follow.next();
-    const fly: number = follow.next() < 0.026 ? 3 : 1;
-    const a: number = away * cos(theta);
-    const b: number = away * sin(theta);
-    const drop: number = 0.038 * (follow.next() - 0.5);
-    tones[i] = (0.58 + 0.9 * follow.next()) * (fly > 1 ? 1.23 : 1);
-    keys[i] = follow.key();
-    let arc: number = 0;
+    const own: IHumanHairRandom = createHumanHairRandom(keys[i]!);
+    const strand: number = strandOf[i]!;
+    const lock: number = lockOf[strand]!;
+    const x: number = starts[3 * i]!;
+    const y: number = starts[3 * i + 1]!;
+    const z: number = starts[3 * i + 2]!;
+    const baby: boolean = roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
+    const loose: boolean = !baby && own.next() < 0.035;
+
+    const ragged: number = 0.005 * drawHumanHairNormal(own);
+    // A hair rooted close over the cut keeps a fall of its own.
+    const end: number = Math.min(level + Math.abs(ragged), y - Math.min(y - level, 0.045));
+    const short: number | null = baby
+      ? Math.min(y - level, rangeHumanHair(own, 0.018, 0.045))
+      : length === null ? null : Math.min(length, length - ends[lock]! - strandEnds[strand]! - ragged);
+    const amplitude: number = loose ? rangeHumanHair(own, 0.003, 0.007) : rangeHumanHair(own, 0.0006, 0.0022);
+    const phase: number = 2 * PI * own.next();
+    const frequency: number = 1.35 + 0.25 * (lock % 3);
+    tones[i] = (0.58 + 0.9 * own.next()) * (loose ? 1.23 : 1);
+    // A baby hair is too short to reach the surface of the style.
+    const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.006 : 0);
+    combed.comb(i, partHumanHair(x, y, z), end, breadth, short, path);
+    let fall: number = 0;
+    for (let at: number = 3; at < path.length; at += 3)
+      fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
+    const swing: number = Math.min(1, fall / WAVED);
+    const radius: number = RADIUS * HAIRS / count * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
+
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
-      const from: number = 3 * (points * guide + k);
       const at: number = 3 * (points * i + k);
-      const r: number = (1 - CLUMP * 0.009 * t) * (0.48 + 0.52 * ease(0, 0.3, t));
-      const f: number = 0.00012 * FRIZZ * (t + 0.24) * fly;
-      positions[at] = guides[from]! + b * r + f * cos(phase + 10 * t);
-      positions[at + 1] = guides[from + 1]! + b * r * (1 - t) + drop * t * t * t;
-      positions[at + 2] = guides[from + 2]! + a * r + f * sin(phase + 13 * t);
-      if (k > 0) shell.clear(positions, at, 0.00055 + 0.00225 * ease(0, 4 / 23, t));
-      positions[at]! += cx;
-      positions[at + 1]! += cy;
-      positions[at + 2]! += cz;
-      if (k > 0)
-        arc += Math.hypot(
-          positions[at]! - positions[at - 3]!,
-          positions[at + 1]! - positions[at - 2]!,
-          positions[at + 2]! - positions[at - 1]!,
-        );
-      arcs[k] = arc;
+      const wave: number = swing * (
+        (helix === null
+          ? (waves[lock]! * sin(2 * PI * frequency * t + phases[lock]!) +
+            0.0022 * sin(3.4 * PI * t + strandPhases[strand]!)) * pow(t, 1.15)
+          : 0) +
+        amplitude * sin(1.8 * PI * t + phase) * pow(t, 1.2)
+      );
+      const pull: number = GATHER * pow(t, 1.35);
+      // The wave runs around the head. The comb has set the height.
+      const px: number = path[3 * k]!;
+      const pz: number = path[3 * k + 2]!;
+      const away: number = Math.max(1e-4, Math.hypot(px, pz));
+      positions[at] = px - pz / away * wave + pull * (middles[3 * strand]! / members[strand]! - x);
+      positions[at + 1] = path[3 * k + 1]!;
+      positions[at + 2] = pz + px / away * wave + pull * (middles[3 * strand + 2]! / members[strand]! - z);
+      radii[points * i + k] = radius * (1 - 0.95 * ease(0.69, 1, t));
     }
-    const seed: number = follow.next();
-    const taper: number = arc * (0.12 + 0.325 * Math.sqrt((0.381966 * guide + 0.43) % 1) + 0.07 * (seed - 0.5));
-    const radius: number = RADIUS * (0.74 + 0.52 * follow.next());
-    for (let k: number = 0; k < points; ++k)
-      radii[points * i + k] = radius * (0.05 + 0.95 * ease(0, taper, arc - arcs[k]!));
+    if (helix !== null) windHumanHair(positions, 3 * points * i, points, helix, phases[lock]! + 0.22 * drawHumanHairNormal(own));
+    for (let k: number = 0; k < points; ++k) {
+      const at: number = 3 * (points * i + k);
+      if (k > 0) shell.clear(positions, at, 0.00055 + 0.00225 * ease(0, 4 / 23, k / (points - 1)));
+      for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
+    }
   }
   return { count, points, positions, radii, tones, keys };
 }
 
 /**
- * Sample a centripetal Catmull-Rom curve at even distances, as `getPointAt` of
- * the source's three.js curve does.
+ * Side of the part, zero behind its end. It runs over the crown alone, as far
+ * as the source thins it.
  */
-function sampleEvenly(nodes: Float64Array, into: Float64Array, start: number, count: number): void {
-  const spans: number = nodes.length / 3 - 1;
-  const fine: Float64Array = new Float64Array(3 * (spans * PARTS + 1));
-  const read = (node: number, axis: number): number =>
-    node < 0
-      ? 2 * nodes[axis]! - nodes[3 + axis]!
-      : node > spans
-      ? 2 * nodes[3 * spans + axis]! - nodes[3 * spans - 3 + axis]!
-      : nodes[3 * node + axis]!;
-  // Fourth root of the squared distance.
-  const gap = (node: number): number => Math.max(1e-4, Math.sqrt(Math.hypot(
-    read(node + 1, 0) - read(node, 0), read(node + 1, 1) - read(node, 1), read(node + 1, 2) - read(node, 2),
-  )));
-  for (let span: number = 0; span < spans; ++span) {
-    const before: number = gap(span - 1);
-    const here: number = gap(span);
-    const after: number = gap(span + 1);
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const p0: number = read(span - 1, axis);
-      const p1: number = read(span, axis);
-      const p2: number = read(span + 1, axis);
-      const p3: number = read(span + 2, axis);
-      const m1: number = here * ((p1 - p0) / before - (p2 - p0) / (before + here) + (p2 - p1) / here);
-      const m2: number = here * ((p2 - p1) / here - (p3 - p1) / (here + after) + (p3 - p2) / after);
-      for (let part: number = 0; part <= PARTS; ++part) {
-        const t: number = part / PARTS;
-        fine[3 * (PARTS * span + part) + axis] = p1 + t * (m1 +
-          t * (3 * (p2 - p1) - 2 * m1 - m2 + t * (2 * (p1 - p2) + m1 + m2)));
-      }
-    }
-  }
-  const arcs: Float64Array = new Float64Array(fine.length / 3);
-  for (let k: number = 1; k < arcs.length; ++k)
-    arcs[k] = arcs[k - 1]! + Math.hypot(
-      fine[3 * k]! - fine[3 * k - 3]!, fine[3 * k + 1]! - fine[3 * k - 2]!, fine[3 * k + 2]! - fine[3 * k - 1]!,
-    );
-  let cell: number = 1;
-  for (let k: number = 0; k < count; ++k) {
-    const goal: number = arcs[arcs.length - 1]! * k / (count - 1);
-    while (cell < arcs.length - 1 && arcs[cell]! < goal) ++cell;
-    const mix: number = (goal - arcs[cell - 1]!) / (arcs[cell]! - arcs[cell - 1]!);
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const from: number = fine[3 * cell - 3 + axis]!;
-      into[start + 3 * k + axis] = from + mix * (fine[3 * cell + axis]! - from);
-    }
-  }
+function sideOf(x: number, y: number, z: number): number {
+  return y > 0.045 && x > -0.04 ? partHumanHair(x, y, z) : 0;
 }
 
-/** Guides of the source. */
-const GUIDES: number = 480;
+/** `n_primary` of the source. */
+const LOCKS: number = 44;
 
-/** Nodes of a guide over the crown and below it. */
-const CROWN: number = 10;
-const FALL: number = 12;
-const NODES: number = 1 + CROWN + FALL;
+/** `n_sub` of the source, four to a lock. */
+const STRANDS: number = 4 * LOCKS;
 
-/** Parts of a span over which its length is summed. */
-const PARTS: number = 9;
+/** Share of the way to the middle of its strand that a tip is drawn. */
+const GATHER: number = 0.58;
 
-/** Gathering toward the tip and frizz of `settings`, percent. */
-const CLUMP: number = 35;
-const FRIZZ: number = 14;
+/** Fall of the source's hair from eye height to its cut, which its waves suit, metres. */
+const WAVED: number = 0.118;
 
-/** Half width of a hair at the source's full width, metres. */
-const RADIUS: number = 0.00021;
+/** Hairs of the source, whose cover fewer and wider hairs keep. */
+const HAIRS: number = 125_000;
+
+/** Half width of a hair, the middle of the source's 28 to 39 micrometres. */
+const RADIUS: number = 0.0000335;

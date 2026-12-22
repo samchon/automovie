@@ -13,7 +13,9 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
  * same grid tilts the light at the edge of a lock.
  *
  * The source reads the grid in a shader for lights that move. Here the sky's
- * part is baked, because an asset carries it to every renderer.
+ * part is baked, because an asset carries it to every renderer. The skin under
+ * the hair reads the same grid by `strandVisibility` in that repository's
+ * strand-shadow.js at ab8ca9cf.
  *
  * @param strands Hair of the cut.
  * @param centre Middle of the head, figure metres.
@@ -22,7 +24,7 @@ export function shadeHumanHair(
   strands: IHumanHairStrands,
   centre: AutoMovieVector3Tuple,
 ): IHumanHairShade {
-  const { positions, points, count }: IHumanHairStrands = strands;
+  const { positions, points, count, radii }: IHumanHairStrands = strands;
   const low: number[] = [Infinity, Infinity, Infinity];
   const high: number[] = [-Infinity, -Infinity, -Infinity];
   for (let i: number = 0; i < positions.length; ++i) {
@@ -107,8 +109,35 @@ export function shadeHumanHair(
     tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
     tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
   }
-  return { sky, tilts };
+
+  // The source's hairs stand for several each. The skin sees the width drawn.
+  let width: number = 0;
+  for (let i: number = 0; i < radii.length; ++i) width += 2 * radii[i]! / radii.length;
+  const cover: number = width / extinction;
+
+  /** `strandVisibility` of the source, its light from the sky alone. */
+  function reach(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number {
+    const step: number = Math.min(1, 0.0062 * scale);
+    const [nx, ny, nz]: AutoMovieVector3Tuple = normal;
+    const size: number = Math.hypot(nx, ny + 0.82, nz) || 1;
+    const x: number = (point[0] - ox!) * scale + 0.20 * step * nx;
+    const y: number = (point[1] - oy!) * scale + 0.20 * step * ny;
+    const z: number = (point[2] - oz!) * scale + 0.20 * step * nz;
+    let depth: number = 1.7 * sample(
+      x + 3.5 * step * nx / size, y + 3.5 * step * (ny + 0.82) / size, z + 3.5 * step * nz / size,
+    );
+    for (let ring: number = 0; ring < SKIN.length; ring += 2) {
+      const away: number = SKIN[ring + 1]! * step;
+      depth += SKIN[ring]! * sample(x + away * nx, y + away * ny, z + away * nz);
+    }
+    return 0.4 + 0.6 * Math.exp(-2.9 * step * cover * depth);
+  }
+
+  return { sky, tilts, reach };
 }
+
+/** Weight and distance in steps of each sample over the skin, straight out of it. */
+const SKIN: readonly number[] = [1.46, 0.8, 2.4, 2.55, 2.75, 5.3];
 
 /** Weight and distance in cells of each ring of the cone. */
 const CONE: readonly number[] = [0.56, 0.32, 1, 1.12, 1.38, 2.35, 1.84, 3.9, 2.25, 6];

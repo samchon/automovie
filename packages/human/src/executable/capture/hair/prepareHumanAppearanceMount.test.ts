@@ -304,9 +304,13 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     const browPair: NonNullable<IHumanAppearanceChoice["browPair"]> = {
       left: { color: "brown" }, right: { color: "brown" },
     };
-    mount.apply({ hair, browPair });
     const color: THREE.BufferAttribute = body.geometry.getAttribute("color") as THREE.BufferAttribute;
-    const version: number = color.version;
+    const own: THREE.TypedArray = color.array;
+    const bare: number[] = Array.from(own);
+    mount.apply({ hair, browPair });
+    // The skin darkens under the hair, down to the least light a cut leaves.
+    const shaded: number[] = Array.from(color.array);
+    assert.ok(Math.min(...shaded) >= 0.4 - 1e-6 && Math.min(...shaded) < 0.9 && Math.max(...shaded) === 1);
     const mesh: THREE.Mesh = drawn(head);
     const original: THREE.Material | THREE.Material[] = mesh.material;
     const [left, right]: ReturnType<typeof brows> = brows(instance);
@@ -319,6 +323,7 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     hair.length = 24;
     mount.apply({ hair, browPair });
     assert.equal(checks, 2);
+    const version: number = color.version;
     assert.notEqual(mesh.material, original);
     assert.equal(left!.material, brown);
     const geometry: THREE.BufferGeometry = mesh.geometry;
@@ -341,8 +346,11 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     browPair.left.density = 0;
     mount.apply({ hair, browPair });
     assert.deepEqual(brows(instance), [right]);
-    // The skin's own colours are never touched.
+    // A brow leaves the skin's colours alone, and shaving brings its own back.
     assert.equal(color.version, version);
+    mount.apply({ browPair });
+    assert.equal(color.array, own);
+    assert.deepEqual(Array.from(own), bare);
   } finally {
     mount.dispose();
     instance.dispose();
@@ -569,9 +577,20 @@ test("draped cuts and shaped hairlines replace the shown crop, and one past the 
     // Long hair takes fewer hairs of the same budget.
     assert.ok(mount.profile.hair.guides > 0 && mount.profile.hair.guides < guides);
 
+    // An M-shaped line recedes at the front corners of the box, 45 to 57 mm over
+    // its middle, so a sixth of the hair over them goes. This head is so large that both
+    // lines fill the budget, so the corners tell them apart and not the count.
+    const corners = (): number => {
+      const at: ArrayLike<number> = drawn(head).geometry.getAttribute("position").array;
+      let count: number = 0;
+      for (let i: number = 0; i < at.length; i += 3)
+        if (at[i]! > -0.01 && Math.abs(at[i + 2]!) > 0.05 && Math.abs(at[i + 2]!) < 0.09) ++count;
+      return count;
+    };
+    mount.apply({ hair: crop });
+    const full: number = corners();
     mount.apply({ hair: { ...crop, hairline: "mShaped" } });
-    const receded: number[] = Array.from(drawn(head).geometry.getAttribute("position").array);
-    assert.ok(receded.length < original.length);
+    assert.ok(corners() < 0.9 * full, `${corners()} of ${full}`);
     mount.apply({ hair: crop });
     assert.deepEqual(Array.from(drawn(head).geometry.getAttribute("position").array), original);
   } finally {

@@ -18,9 +18,10 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * lock.
  *
  * Both sources turn a ribbon to the camera in a shader. A mesh cannot, so each
- * ribbon lies along the head, turned about its hair by a random angle. Its two
- * edges take normals to either side, which lights it as the round shaft it
- * stands for. It is wound both ways, so its normals face out of the head from
+ * ribbon lies along the head, turned about its hair by a random angle. As in
+ * the source, the light falls on the outward direction of the head and not on
+ * the side of each hair. The two edges lean it to either side, which lights the
+ * ribbon as the round shaft it stands for. It is wound both ways, so its normals face out of the head from
  * either side.
  *
  * @param strands Hair of the cut.
@@ -30,7 +31,7 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  */
 export function emitHumanHairRibbons(
   strands: IHumanHairStrands,
-  shade: IHumanHairShade,
+  shade: Pick<IHumanHairShade, "sky" | "tilts">,
   centre: AutoMovieVector3Tuple,
   blend: IHumanHairBlend | null,
 ): IAutoMovieMesh {
@@ -78,6 +79,12 @@ export function emitHumanHairRibbons(
       nx = 0.44 * nx + 0.56 * wx / norm;
       ny = 0.44 * ny + 0.56 * ny / norm;
       nz = 0.44 * nz + 0.56 * wz / norm;
+      norm = Math.hypot(nx, ny, nz) || 1;
+      // The light takes this normal as it is. Squared to a hair that points at
+      // the camera, it would turn aside and reflect as a grazed mirror.
+      const lx: number = nx / norm;
+      const ly: number = ny / norm;
+      const lz: number = nz / norm;
       const lean: number = nx * tx + ny * ty + nz * tz;
       nx -= lean * tx;
       ny -= lean * ty;
@@ -112,9 +119,9 @@ export function emitHumanHairRibbons(
         positions[3 * corner] = x + across * bx + out * nx;
         positions[3 * corner + 1] = y + across * by + out * ny;
         positions[3 * corner + 2] = z + across * bz + out * nz;
-        normals[3 * corner] = ROUND * nx + sign * SIDE * bx;
-        normals[3 * corner + 1] = ROUND * ny + sign * SIDE * by;
-        normals[3 * corner + 2] = ROUND * nz + sign * SIDE * bz;
+        normals[3 * corner] = ROUND * lx + sign * SIDE * bx;
+        normals[3 * corner + 1] = ROUND * ly + sign * SIDE * by;
+        normals[3 * corner + 2] = ROUND * lz + sign * SIDE * bz;
         colors[3 * corner] = light * dye[0]!;
         colors[3 * corner + 1] = light * dye[1]!;
         colors[3 * corner + 2] = light * dye[2]!;

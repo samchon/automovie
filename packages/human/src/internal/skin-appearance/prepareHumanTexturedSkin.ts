@@ -27,7 +27,7 @@ import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
-import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
+import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
@@ -117,7 +117,7 @@ export function prepareHumanTexturedSkin(
 
   const drawn: IDrawn = finish === undefined
     ? {
-        mesh: Object.assign(copyMesh(bodyMesh), {
+        mesh: Object.assign(copyPreparedMesh(bodyMesh), {
           colors: Array.from(tone.factors),
         }),
         sources: Int32Array.from(
@@ -231,28 +231,6 @@ function rgb(entry: IAutoMovieMaterial): [number, number, number] {
   return [entry.baseColor.r, entry.baseColor.g, entry.baseColor.b];
 }
 
-/** A copy whose typed arrays move over unread, leaving the prepared mesh's own. */
-function copyMesh(mesh: IAutoMovieMesh): IAutoMovieMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    mesh,
-  );
-  const out: IAutoMovieMesh = {
-    positions: buffers?.positions === undefined ? mesh.positions : [],
-    normals: buffers?.normals === undefined ? mesh.normals : null,
-    uvs: buffers?.uvs === undefined ? mesh.uvs : null,
-    indices: buffers?.indices === undefined ? mesh.indices : null,
-    skin: mesh.skin,
-    ...(mesh.physicalVertices === undefined ? {} : { physicalVertices: mesh.physicalVertices }),
-    ...(mesh.targets === undefined ? {} : { targets: mesh.targets }),
-    ...(mesh.contact === undefined ? {} : { contact: mesh.contact }),
-  };
-  if (buffers !== undefined) {
-    const { colors: _, ...rest }: IPreparedMeshBuffers = buffers;
-    attachPreparedMeshBuffers(out, rest);
-  }
-  return out;
-}
-
 /** A globe laid on the iris image, its own vertex colours left out. */
 function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(eye.mesh);
@@ -266,7 +244,7 @@ function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
     );
   }
   const uvs: Float32Array = unwrapHumanGlobe(positions);
-  const out: IAutoMovieMesh = copyMesh(eye.mesh);
+  const out: IAutoMovieMesh = copyPreparedMesh(eye.mesh);
   out.uvs = Array.from(uvs);
   return out;
 }
