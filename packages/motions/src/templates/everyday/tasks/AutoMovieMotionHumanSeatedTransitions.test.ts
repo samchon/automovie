@@ -18,6 +18,7 @@ import {
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "./AutoMovieMotionHumanSeatedTransitions";
@@ -181,8 +182,10 @@ test("seated continuations admit the next act at the named support change", () =
     [Seated.shift(shift), "seatContact", raised],
     [raised, "standing", stand],
   ];
-  for (const [from, name, next] of rows) {
-    const actor = humanPerformer(location, "a", from === p.sit ? [from, next] : [p.sit, from, next]);
+  for (const [whole, name, next] of rows) {
+    // The scene that cuts an act says in how many seconds its movement dies away.
+    const from = AutoMovieMotionHumanChain.modify(whole, { release: 0.2 });
+    const actor =humanPerformer(location, "a", whole === p.sit ? [from, next] : [p.sit, from, next]);
     const reader = success(perform(p, {
       ...actor,
       actions: actor.actions.map((action) => action.id !== from.name ? action : {

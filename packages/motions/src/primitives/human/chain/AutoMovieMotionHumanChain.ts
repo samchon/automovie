@@ -112,7 +112,8 @@ export namespace AutoMovieMotionHumanChain {
    *   });
    *
    * @param play The play.
-   * @param change What it shows, follows, adds or gives up besides.
+   * @param change What it shows, follows, adds or gives up besides, and how it ends
+   *   when it is cut.
    */
   export function modify(
     play: IAutoMovieMotionHumanPlay,

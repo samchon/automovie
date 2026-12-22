@@ -35,6 +35,16 @@ export interface IAutoMovieMotionHumanPlayChange {
    */
   readonly keepFree?: readonly AutoMovieMotionHumanChannelClaim[];
 
+  /**
+   * Seconds in which the play's movement dies away when the next action cuts it, in
+   * place of those its cut rules state. Zero stops it dead. A redirected cut has none.
+   * The rules stay as they are when absent, and the compiler refuses a cut before the
+   * end that neither action gives seconds.
+   *
+   * @minimum 0
+   */
+  readonly release?: number;
+
   /** Repeats of the whole play. It keeps its own when absent. */
   readonly loop?: IAutoMovieMotionHumanLoop;
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPlayChange,
+  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
 type Binding = IAutoMovieMotionHumanBinding<string, string>;
@@ -14,7 +15,7 @@ export function modifyPlay(
   play: IAutoMovieMotionHumanPlay,
   change: IAutoMovieMotionHumanPlayChange,
 ): IAutoMovieMotionHumanPlay {
-  const { face, gaze, posture, manner, keepFree = [], loop, mirror } = change;
+  const { face, gaze, posture, manner, keepFree = [], release, loop, mirror } = change;
   const { law } = play;
   const added: IAutoMovieMotionHumanOperand<string>[] = [
     ...(posture === undefined ? [] : [{ type: "add" as const, props: posture }]),
@@ -26,7 +27,7 @@ export function modifyPlay(
 
   /** Inputs that replace one another each need the whole change. */
   function bind(binding: Binding): Binding {
-    const { sided, against, instead, groups, timing, yields } = binding;
+    const { sided, against, instead, groups, timing, yields, interrupts } = binding;
     return {
       ...binding,
       ...(sided === undefined ? {} : { sided: { ...sided, left: bind(sided.left), right: bind(sided.right) } }),
@@ -39,6 +40,7 @@ export function modifyPlay(
         timing: { ...timing, manner: { ...timing.manner, ...manner } },
       }),
       ...(yields === undefined ? {} : { yields: [...new Set([...yields, ...keepFree])] }),
+      ...(interrupts === undefined || release === undefined ? {} : { interrupts: released(interrupts, release) }),
       ...(loop === undefined ? {} : { loop }),
       ...(mirror === undefined ? {} : { mirror }),
     };
@@ -63,10 +65,21 @@ export function modifyPlay(
       ...law,
       timing: time(law.timing),
       parts: added.length === 0 ? law.parts : [...law.parts, { type: "inputs", name: group }],
-      policy: keepFree.length === 0 ? law.policy : {
-        ...law.policy, yields: [...new Set([...(law.policy.yields ?? []), ...keepFree])],
+      policy: {
+        ...law.policy,
+        ...(keepFree.length === 0 ? {} : { yields: [...new Set([...(law.policy.yields ?? []), ...keepFree])] }),
+        ...(law.policy.interrupts === undefined || release === undefined ? {} : {
+          interrupts: released(law.policy.interrupts, release),
+        }),
       },
     },
     binding: bind(play.binding ?? {}),
   };
+}
+
+/** Give every cut that decays these seconds. */
+function released(cuts: IAutoMovieMotionHumanPreparedCuts, blend: number): IAutoMovieMotionHumanPreparedCuts {
+  return Object.fromEntries(Object.entries(cuts).map(([target, rows]) => [
+    target, rows?.map((row) => row.kind === "redirect" ? row : { ...row, blend }),
+  ]));
 }

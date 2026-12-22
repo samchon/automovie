@@ -13,6 +13,7 @@ import { test } from "vitest";
 import {
   humanPerformer, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGait } from "../../locomotion/walking/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
@@ -34,8 +35,9 @@ function actor(
   next?: IAutoMovieMotionHumanPlay,
   cut?: IAutoMovieMotionPerformance.IAction["until"],
 ) {
-  const performer = humanPerformer(location, "a", next ? [play, next] : [play]);
-  if (!next || !cut) return performer;
+  if (!next || !cut) return humanPerformer(location, "a", next ? [play, next] : [play]);
+  // The scene that cuts an act says in how many seconds its movement dies away.
+  const performer = humanPerformer(location, "a", [AutoMovieMotionHumanChain.modify(play, { release: 0.2 }), next]);
   const [first, second] = performer.actions;
   assert.ok(first && second);
   return {

@@ -267,6 +267,8 @@ describe("Human action placement", () => {
    *    keeps its own parts and policy.
    * 2. A second change keeps the first.
    * 3. A changed play still compiles.
+   * 4. The seconds of a cut are given to every rule that decays, in place of its own,
+   *    and to no redirected one.
    */
   test("a changed play adds to the declaration and leaves the given play as it was", () => {
     const still: IAutoMovieMotionHumanPlay = play(hold("", 1));
@@ -289,6 +291,17 @@ describe("Human action placement", () => {
     );
     assert.equal(freed.law.parts.length, 2);
     assert.equal(played(AutoMovieMotionHumanChain.subject("a", location).play(freed)).length, 1);
+
+    // The seconds of a cut reach every rule that decays, and no other.
+    const decays = { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 } as const;
+    const redirects = { window: { start: 0, end: 1 }, kind: "redirect", entry: 0 } as const;
+    const cut: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanChain.modify({
+      ...still,
+      law: { ...still.law, policy: { ...still.law.policy, interrupts: { walk: [decays, redirects] } } },
+      binding: { interrupts: { stand: [{ ...decays, blend: 1 }] } },
+    }, { release: 0.3 });
+    assert.deepEqual(cut.law.policy.interrupts, { walk: [{ ...decays, blend: 0.3 }, redirects] });
+    assert.deepEqual(cut.binding?.interrupts, { stand: [{ ...decays, blend: 0.3 }] });
 
     // Whichever inputs a side rule picks carry the mirror and the repeats.
     const loop = {
