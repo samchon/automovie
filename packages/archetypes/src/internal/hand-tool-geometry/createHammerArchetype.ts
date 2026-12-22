@@ -1,6 +1,7 @@
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import { HAMMER_HEAD } from "./HAMMER_HEAD";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
@@ -16,7 +17,7 @@ export function createHammerArchetype(
   const mass = { dimension: "mass" } as const;
   const headMass = { dimension: "headMass" } as const;
   const handle = declareToolHandle(
-    { operator: "-", left: length, right: 0.03 },
+    { operator: "-", left: length, right: HAMMER_HEAD },
     { atButt: true },
   );
   return {
@@ -29,7 +30,7 @@ export function createHammerArchetype(
       handle.part,
       {
         id: "head",
-        shape: { type: "box", width: 0.028, height: 0.03, depth: 0.11 },
+        shape: { type: "box", width: 0.028, height: HAMMER_HEAD, depth: 0.11 },
         color: "#55595f",
         mass: headMass,
       },

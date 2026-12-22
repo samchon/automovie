@@ -1,13 +1,13 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
 import { FACING_WEARER } from "./FACING_WEARER";
 import { HOLSTER_SLOTS } from "./HOLSTER_SLOTS";
+import { drawHolster } from "./drawHolster";
 
 /**
  * A cartridge box on its bottom, its back to the wearer at `x = 0`: the box,
@@ -15,9 +15,12 @@ import { HOLSTER_SLOTS } from "./HOLSTER_SLOTS";
  * top and the loops at its back.
  */
 export function declareCartridgeBox(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string; slots?: number },
-): IAutoMovieModelDeclaration<
+  params: Parameters<typeof drawHolster>[1] & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+  },
+  seed?: number,
+):IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
@@ -40,7 +43,7 @@ export function declareCartridgeBox(
     location: params.location,
     id: params.id ?? "holster",
     name: "cartridge box",
-    draw,
+    draw: drawHolster("pouch", { ...params, slots }, seed),
     parts: [
       {
         id: "box",

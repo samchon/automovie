@@ -13,5 +13,5 @@ export function createOvalBallArchetype(
   AutoMovieArchetypeOvalBall.Dimension
 > {
   const kind: AutoMovieArchetypeOvalBall.Kind = params.kind ?? "rugby";
-  return declareOvalBall(drawBall(kind, params, seed), params);
+  return declareOvalBall(drawBall(kind, params, seed), params, kind);
 }

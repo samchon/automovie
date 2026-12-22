@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -41,16 +42,6 @@ export function createFoodArchetype(
     apple: declareApple,
     drumstick: declareDrumstick,
   };
-  if (!Object.hasOwn(forms, kind))
-    return {
-      type: "model",
-      location: params.location,
-      id: params.id ?? String(kind),
-      name: String(kind),
-      draw,
-      parts: [],
-      physics: { mass: { dimension: "mass" }, material: "food" },
-    };
   return {
     type: "model",
     location: params.location,
@@ -82,46 +73,14 @@ function drawFood(
           bread: {
             bands: FOOD_BANDS.bread,
             limits: {
-              length: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured loaf length",
-              },
-              width: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured loaf width",
-              },
-              height: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured loaf height",
-              },
-              mass: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "kg",
-                source: "Measured loaf mass",
-              },
-              tearTravel: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Staged distance between the torn halves",
-              },
+              length: authoredLimit("m", "Measured loaf length"),
+              width: authoredLimit("m", "Measured loaf width"),
+              height: authoredLimit("m", "Measured loaf height"),
+              mass: authoredLimit("kg", "Measured loaf mass"),
+              tearTravel: authoredLimit(
+                "m",
+                "Staged distance between the torn halves",
+              ),
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }
@@ -145,21 +104,13 @@ function drawFood(
             bands: FOOD_BANDS.drumstick,
             limits: {
               length: {
-                required: true,
+                ...authoredLimit(
+                  "m",
+                  "Measured drumstick length beyond its bare knuckle",
+                ),
                 minimum: FOOD_KNUCKLE.length,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured drumstick length beyond its bare knuckle",
               },
-              diameter: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "m",
-                source: "Measured drumstick meat diameter",
-              },
+              diameter: authoredLimit("m", "Measured drumstick meat diameter"),
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }

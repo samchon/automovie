@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
 import { CLEANING_UNITS } from "./CLEANING_UNITS";
 
@@ -30,32 +31,13 @@ export function createCleaningArchetype(
           cloth: { bands: CLEANING_BANDS.cloth },
           sponge: {
             bands: CLEANING_BANDS.sponge,
-            limits: {
-              mass: {
-                required: true,
-                minimum: 0,
-                maximum: null,
-                open: "minimum",
-                unit: "kg",
-                source: "Measured sponge mass",
-              },
-            },
+            limits: { mass: authoredLimit("kg", "Measured sponge mass") },
           },
         },
       },
     },
   };
   const { kind } = params;
-  if (kind !== "cloth" && kind !== "sponge")
-    return {
-      type: "model",
-      location: params.location,
-      id: params.id ?? String(kind),
-      name: String(kind),
-      draw,
-      parts: [],
-      physics: { mass: { dimension: "mass" }, material: "fabric" },
-    };
   const cloth: boolean = kind === "cloth";
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;

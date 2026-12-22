@@ -48,8 +48,8 @@ export const LONG_GUN_BANDS: Readonly<
       `${LONG_GUN_SHOTGUN_SOURCE}: 18.5 in`,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
-      13.87 * AutoMovieArchetypeUnits.INCH,
-      13.87 * AutoMovieArchetypeUnits.INCH,
+      LONG_GUN_PULLS.shotgun,
+      LONG_GUN_PULLS.shotgun,
       `${LONG_GUN_SHOTGUN_SOURCE}: 13.87 in`,
     ),
   },

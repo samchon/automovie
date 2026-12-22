@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeBin {
    * @param params The kind, and the model if the author fixes it.
    * @param seed The seed that draws the model when it is not given. Without a
    *   seed, an omitted model is refused.
-   * @returns The container or a finding for a kind or catalogue model.
+   * @returns The container.
    */
   export function create(
     params: AutoMovieArchetypeBin.IParams,

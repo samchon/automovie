@@ -24,6 +24,9 @@ const ALUMINIUM: string = "#b9bcc2";
  */
 const MOUTH = { centre: 0.52, across: 0.42, along: 0.34 } as const;
 
+/** The opening's edge nearest the rivet, a share of the lid's radius. */
+const MOUTH_EDGE: number = MOUTH.centre - MOUTH.along;
+
 /**
  * A sealed, hollow drink can with a recessed lid. Lifting the pull tab by its
  * finger end tips its nose over the edge of the opening and folds the opening's
@@ -47,7 +50,7 @@ export function createBeverageCan(
   const body = difference<Dimension>(height, recess);
   const lidRadius = difference<Dimension>(neckRadius, wall);
   const fingerEnd = difference<Dimension>(tabLength, tabWidth);
-  const mouthEdge = scaled(MOUTH.centre - MOUTH.along, lidRadius);
+  const mouthEdge = scaled(MOUTH_EDGE, lidRadius);
   const ellipse = (y: Bind, across: Bind, along: Bind, segments: number) => [
     {
       center: { x: 0, y },
@@ -211,7 +214,11 @@ export function createBeverageCan(
           reason: "The finger hole lies clear of the rivet.",
         },
         {
-          terms: { tabWidth: 0.5, neckDiameter: -0.09, wallThickness: 0.18 },
+          terms: {
+            tabWidth: 0.5,
+            neckDiameter: -0.5 * MOUTH_EDGE,
+            wallThickness: MOUTH_EDGE,
+          },
           minimum: 0,
           reason: "The tab's nose reaches over the edge of the opening.",
         },

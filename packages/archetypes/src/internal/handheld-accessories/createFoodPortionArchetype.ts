@@ -38,16 +38,6 @@ export function createFoodPortionArchetype(
     },
   };
   const { kind } = params;
-  if (!Object.hasOwn(FOOD_PORTION_SIZES, kind))
-    return {
-      type: "model",
-      location: params.location,
-      id: params.id ?? String(kind),
-      name: String(kind),
-      draw,
-      parts: [],
-      physics: { mass: { dimension: "mass" }, material: "foam" },
-    };
   const { width, height, depth, mass } = FOOD_PORTION_SIZES[kind];
   const top = { part: "portion", align: { y: "max" } } as const;
   return {

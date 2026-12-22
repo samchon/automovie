@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoM
 import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";
 import { LIGHT_LANTERN } from "./LIGHT_LANTERN";
 import { LIGHT_PENDANT } from "./LIGHT_PENDANT";
+import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
 import { LIGHT_TABLE_LAMP } from "./LIGHT_TABLE_LAMP";
 
 /**
@@ -62,8 +63,8 @@ export const LIGHT_BANDS: Readonly<
     shade: AutoMovieArchetypeBand.metres(0.42, 0.42, LIGHT_FLOOR_LAMP),
     mass: AutoMovieArchetypeBand.of(
       "kg",
-      3.06 + 0.49,
-      3.06 + 0.49,
+      3.06 + LIGHT_SHADE_MASS.floorLamp!,
+      3.06 + LIGHT_SHADE_MASS.floorLamp!,
       `${LIGHT_FLOOR_LAMP}: the base's and the shade's net weights together`,
     ),
   },

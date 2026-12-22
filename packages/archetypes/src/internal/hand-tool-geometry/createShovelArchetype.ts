@@ -1,6 +1,7 @@
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { SHOVEL_BUILD } from "./SHOVEL_BUILD";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -21,15 +22,15 @@ export function createShovelArchetype(
   const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
   const crossbar = { dimension: "crossbar" } as const;
   const bar = { operator: "-", left: length, right: radius } as const;
-  const yoke = { operator: "-", left: 0.1, right: shaftDiameter } as const;
+  const yoke = { operator: "-", left: SHOVEL_BUILD.grip, right: shaftDiameter } as const;
   const tool = declareGroundTool(
     {
-      height: 0.29,
+      height: SHOVEL_BUILD.blade,
       depth: 0.004,
       color: "#6c7076",
       density: 8,
     },
-    0.1,
+    SHOVEL_BUILD.grip,
   );
   return {
     type: "model",

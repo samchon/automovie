@@ -7,7 +7,6 @@ import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieAr
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_MODELS } from "./HOLSTER_MODELS";
-import { HOLSTER_SLOTS } from "./HOLSTER_SLOTS";
 import { HOLSTER_UNITS } from "./HOLSTER_UNITS";
 
 type Dimension = AutoMovieArchetypeHolster.Dimension;
@@ -90,10 +89,7 @@ export function drawHolster(
       width: params.width,
       thickness: params.thickness,
       diameter: params.diameter,
-      slots:
-        kind === "pouch"
-          ? (params.slots ?? HOLSTER_SLOTS.pouch!.slots)
-          : params.slots,
+      slots: params.slots,
       mass: params.mass,
       loopThickness: params.loopThickness,
       loopHeight: params.loopHeight,

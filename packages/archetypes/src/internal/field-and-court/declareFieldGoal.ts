@@ -17,7 +17,8 @@ import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 export function declareFieldGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
   params: AutoMovieArchetypeFieldGoal.IParams,
-): IAutoMovieModelDeclaration<
+  kind: AutoMovieArchetypeFieldGoal.Kind,
+):IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
@@ -25,7 +26,6 @@ export function declareFieldGoal(
   const height = { dimension: "height" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const kind = params.kind ?? "footballGoal";
   const round: boolean = kind === "iceHockeyGoal" || kind === "lacrosseGoal";
   const color: string = round ? "#d53635" : "#f7f7f7";
   // Each post's middle stands half a bar outside the mouth, and the bar's

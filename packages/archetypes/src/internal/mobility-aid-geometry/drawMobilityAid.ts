@@ -7,6 +7,7 @@ import { MOBILITY_AID_MODELS } from "./MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "./MOBILITY_AID_UNITS";
 import { WALKER_BANDS } from "./WALKER_BANDS";
 import { WALKER_HANDLE_HEIGHTS } from "./WALKER_HANDLE_HEIGHTS";
+import { WALKER_WHEEL } from "./WALKER_WHEEL";
 
 /**
  * The dimensions of a cane, a walker or an infusion stand. A walker is Drive's
@@ -30,7 +31,7 @@ export function drawMobilityAid(
     fixed: params,
     constraints: kind === "walker" ? [
       { terms: { width: 1, diameter: -2, wheelWidth: -2 }, minimum: 0, reason: "The wheels fit inside the front legs." },
-      { terms: { depth: 1, diameter: -1 }, minimum: 0.127, reason: "Rear feet clear the five-inch wheels." },
+      { terms: { depth: 1, diameter: -1 }, minimum: WALKER_WHEEL, reason:"Rear feet clear the five-inch wheels." },
     ] : [],
     choices: {
       kind: {
@@ -47,8 +48,8 @@ export function drawMobilityAid(
           walker: {
             bands: WALKER_BANDS,
             limits: {
-              diameter: { ...span, maximum: 0.127, open: "both", source: "Leg tubing fits above the axle." },
-              depth: { ...span, minimum: 0.127, source: "The footprint extends behind the five-inch wheels." },
+              diameter: { ...span, maximum: WALKER_WHEEL, open: "both", source: "Leg tubing fits above the axle." },
+              depth: { ...span, minimum: WALKER_WHEEL, source:"The footprint extends behind the five-inch wheels." },
               wheelWidth: span,
             },
             choices: {

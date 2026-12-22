@@ -8,6 +8,7 @@ import { MOP_PAD } from "./MOP_PAD";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
+import { SHOVEL_BUILD } from "./SHOVEL_BUILD";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { LongImplementDrawModel } from "./LongImplementDrawModel";
@@ -44,8 +45,8 @@ export function drawLongImplement(
     mop: { limits: swept(MOP_PAD) },
     shovel: { limits: {
       ...ground,
-      length: { ...length, minimum: 0.39 },
-      shaftDiameter: { ...length, maximum: 0.1, open: "both" },
+      length: { ...length, minimum: SHOVEL_BUILD.blade + SHOVEL_BUILD.grip },
+      shaftDiameter: { ...length, maximum: SHOVEL_BUILD.grip, open: "both" },
       crossbar: length,
     } },
     fishingRod: {

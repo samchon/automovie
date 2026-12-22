@@ -19,6 +19,12 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** How far a pocket's mouth opens for a flat hand, metres. Authored. */
 const POCKET_MOUTH = 0.04;
 
+/** Height of the collar band across the opening, metres. Authored. */
+const COLLAR = 0.036;
+
+/** Length of the zipper's track beyond each end of its travel, metres. Authored. */
+const STOP = 0.01;
+
 /**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
  * middle open, hung below two square sleeves. A zipper stands in the opening and
@@ -41,6 +47,7 @@ export function createStageJacketArchetype(
     required: true, minimum: 0, maximum: null, unit: "m", open: "minimum",
     source: "Measure the rigid stage jacket in metres.",
   } as const;
+  const track: Amount = sum(zipTravel, 2 * STOP);
   const wall: number = STAGE_JACKET_WALL;
   const cloth: string = "#437b89";
   const seam: string = "#30616e";
@@ -105,8 +112,8 @@ export function createStageJacketArchetype(
         mass: { ...measure, unit: "kg", source: "Weigh the assembled jacket." },
       },
       constraints: [
-        { terms: { length: 1, sleeveLength: -1, zipTravel: -1 }, minimum: 0.056,
-          reason: "Leave 36 mm for the collar and 10 mm beyond each zipper stop." },
+        { terms: { length: 1, sleeveLength: -1, zipTravel: -1 }, minimum: COLLAR + 2 * STOP,
+          reason: "Leave the collar and the track beyond each zipper stop." },
         { terms: { depth: 1, sleeveWidth: -1 }, minimum: 0,
           reason: "The sleeve walls sit on the side seam." },
       ],
@@ -166,7 +173,7 @@ export function createStageJacketArchetype(
       {
         id: "collar-band",
         color: seam,
-        shape: { type: "box", width: opening, height: 0.036, depth: wall },
+        shape: { type: "box", width: opening, height: COLLAR, depth: wall },
       },
       {
         id: "closurePath",
@@ -174,7 +181,7 @@ export function createStageJacketArchetype(
         shape: {
           type: "box",
           width: opening,
-          height: sum(zipTravel, 0.02),
+          height: track,
           depth: wall,
         },
       },
@@ -273,8 +280,7 @@ export function createStageJacketArchetype(
         parent: {
           part: "left-front",
           align: { x: "max", y: "max", z: "min" },
-          // Below the 36 mm collar, the travel and 10 mm beyond each stop.
-          offset: { x: scaled(-0.5, width), y: scaled(-1, sum(zipTravel, 0.056)) },
+          offset: { x: scaled(-0.5, width), y: scaled(-1, sum(COLLAR, track)) },
         },
         child: { part: "closurePath", align: { y: "min", z: "min" } },
       },
@@ -282,7 +288,7 @@ export function createStageJacketArchetype(
         parent: {
           part: "closurePath",
           align: { y: "min" },
-          offset: { y: 0.01, z: wall },
+          offset: { y: STOP, z: wall },
         },
         child: { part: "zipPull" },
       },

@@ -23,14 +23,14 @@ const LOOKS = {
     thread: 0.0015,
     color: "#d4af37",
     material: "steel",
-    hold: (180 / Math.PI) * NECKLACE_CLASP,
+    hold: NECKLACE_CLASP,
   },
   ribbon: {
     name: "neck medal",
     thread: 0.004,
     color: "#1f4fa3",
     material: "composite",
-    hold: (180 / Math.PI) * NECKLACE_SIDE,
+    hold: NECKLACE_SIDE,
   },
 } as const;
 
@@ -80,16 +80,6 @@ export function createNecklaceArchetype(
       },
     },
   };
-  if (kind !== "chain" && kind !== "ribbon")
-    return {
-      type: "model",
-      location: params.location,
-      id: params.id ?? String(kind),
-      name: String(kind),
-      draw,
-      parts: [],
-      physics: { mass: { dimension: "mass" }, material: "steel" },
-    };
   const { name, thread, color, material, hold } = LOOKS[kind];
   const semiBreadth = { dimension: "semiBreadth" } as const;
   const semiDepth = { dimension: "semiDepth" } as const;

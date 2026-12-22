@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartFigures } from "./ICartFigures";
 
@@ -134,7 +135,7 @@ function modelOf(
         figures,
         bands: { clearance },
         fixed: params.measurements?.dennettGig,
-        limits: { withersHeight: LENGTH, track: { ...LENGTH, maximum: 6 * 12 * 0.0254,
+        limits: { withersHeight: LENGTH, track: { ...LENGTH, maximum: 6 * AutoMovieArchetypeUnits.FOOT,
           source: "Wheel centres inside the 6 ft overall width, https://www.thecarriagefoundation.org.uk/item/dennett-gig" } },
         ...(params.shaft === undefined ? {} : {
           choices: { shaft: { value: params.shaft, options: {} } },

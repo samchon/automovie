@@ -1,5 +1,6 @@
 import { CLUB_RULE_SOURCE } from "./CLUB_RULE_SOURCE";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
@@ -22,7 +23,7 @@ export function createBaseballBatArchetype(
     fixed: params,
     limits: {
       diameter: {
-        minimum: 0, maximum: 2.61 * 0.0254, open: "minimum", required: true,
+        minimum: 0, maximum: 2.61 * AutoMovieArchetypeUnits.INCH, open: "minimum", required: true,
         unit: "m", source: CLUB_RULE_SOURCE,
       },
       handleDiameter: {

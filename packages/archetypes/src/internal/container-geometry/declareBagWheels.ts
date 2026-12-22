@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { BAG_FORK } from "./BAG_FORK";
 import type { IBagFittings } from "./IBagFittings";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
@@ -25,10 +26,6 @@ const ARMS = [
   { id: "left", sign: 1, near: "min" },
   { id: "right", sign: -1, near: "max" },
 ] as const;
-
-/** A fork arm's inner side from its wheel's middle, and its thickness, in wheel widths. */
-const ARM_GAP: number = 0.6;
-const ARM_WIDTH: number = 0.25;
 
 /**
  * A suitcase's two wheels behind its back face, each spinning on a pin between
@@ -75,7 +72,7 @@ export function declareBagWheels(): IBagFittings {
             offset: {
               x: difference(
                 centre(wheel.sign),
-                scaled(ARM_GAP + ARM_WIDTH, width),
+                scaled(BAG_FORK.gap + BAG_FORK.arm, width),
               ),
               y: radius,
               z,
@@ -84,7 +81,7 @@ export function declareBagWheels(): IBagFittings {
           to: {
             part: null,
             offset: {
-              x: sum(centre(wheel.sign), scaled(ARM_GAP + ARM_WIDTH, width)),
+              x: sum(centre(wheel.sign), scaled(BAG_FORK.gap + BAG_FORK.arm, width)),
               y: radius,
               z,
             },
@@ -97,7 +94,7 @@ export function declareBagWheels(): IBagFittings {
           id: `${wheel.id}-arm-${arm.id}`,
           shape: {
             type: "box",
-            width: scaled(ARM_WIDTH, width),
+            width: scaled(BAG_FORK.arm, width),
             height: scaled(0.7, radius),
             depth: scaled(1.45, radius),
           },
@@ -119,7 +116,7 @@ export function declareBagWheels(): IBagFittings {
           parent: {
             part: null,
             offset: {
-              x: sum(centre(wheel.sign), scaled(arm.sign * ARM_GAP, width)),
+              x: sum(centre(wheel.sign), scaled(arm.sign * BAG_FORK.gap, width)),
               y: radius,
               z: back,
             },

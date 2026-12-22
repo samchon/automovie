@@ -13,5 +13,5 @@ export function createSphericalBallArchetype(
   AutoMovieArchetypeSphericalBall.Dimension | "length"
 > {
   const kind: AutoMovieArchetypeSphericalBall.Kind = params.kind ?? "football";
-  return declareSphericalBall(drawBall(kind, params, seed), params);
+  return declareSphericalBall(drawBall(kind, params, seed), params, kind);
 }

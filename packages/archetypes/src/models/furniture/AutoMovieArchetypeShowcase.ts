@@ -20,8 +20,7 @@ export namespace AutoMovieArchetypeShowcase {
    * @param params Optional catalogue model and scene object ID.
    * @param seed Numeric seed for an omitted model. Without it an omitted model
    *   is refused.
-   * @returns The case with its upper `top` surface and customer-side `edge`,
-   *   or a finding for an unavailable catalogue model.
+   * @returns The case with its upper `top` surface and customer-side `edge`.
    */
   export function create(
     params: AutoMovieArchetypeShowcase.IParams,

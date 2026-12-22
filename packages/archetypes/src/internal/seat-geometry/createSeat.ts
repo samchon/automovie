@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { scaled } from "../authored-measures/scaled";
 import { FURNITURE_BOARD } from "../furniture-geometry/FURNITURE_BOARD";
 import { FURNITURE_FOOT } from "../furniture-geometry/FURNITURE_FOOT";
 import { FURNITURE_LIP } from "../furniture-geometry/FURNITURE_LIP";
@@ -47,6 +48,16 @@ const PANEL: number = 0.03;
 
 /** Radius of a leg, metres: picture only. */
 const LEG: number = 0.02;
+
+/** Radius of a bar stool's footrest bar, metres: authored. */
+const FOOTREST: number = 0.012;
+
+/** The kinds whose one contact seats several side by side. */
+const SHARED: ReadonlySet<Kind> = new Set<Kind>([
+  "bench",
+  "backlessBench",
+  "sofa",
+]);
 
 /** Width of an armrest pad, metres: the 50 mm minimum of EN 1335-1:2020 Table 2. */
 const ARM: number = 0.05;
@@ -95,8 +106,13 @@ export function createSeat(
   AutoMovieArchetypeSeat.Affordance,
   Dimension
 > {
+  const places: number =
+    params.places ?? (SHARED.has(params.kind) ? 2 : 1);
   return addSeatLifts(
-    addSeatArticulations(declareSeat(drawSeat(params, seed), params), params),
+    addSeatArticulations(
+      declareSeat(drawSeat(params, places, seed), params, places),
+      params,
+    ),
     params,
     SLAB,
   );
@@ -104,21 +120,18 @@ export function createSeat(
 
 function drawSeat(
   params: AutoMovieArchetypeSeat.IParams,
+  places: number,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
+  const value: string = String(places);
   const single = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
     ...OPTIONS[kind],
-    choices: {
-      places: { value: String(params.places ?? 1), options: { "1": {} } },
-    },
+    choices: { places: { value, options: { "1": {} } } },
   });
   const shared = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
     ...OPTIONS[kind],
     choices: {
-      places: {
-        value: String(params.places ?? 2),
-        options: { "1": {}, "2": {}, "3": {}, "4": {} },
-      },
+      places: { value, options: { "1": {}, "2": {}, "3": {}, "4": {} } },
     },
   });
   const {
@@ -190,16 +203,14 @@ function drawSeat(
 function declareSeat(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSeat.IParams,
+  places: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> {
   const { kind } = params;
-  const shared = kind === "bench" || kind === "backlessBench" || kind === "sofa";
-  const places = params.places ?? (shared ? 2 : 1);
   const height = { dimension: "seatHeight" } as const;
   const round = kind === "stool" || kind === "barStool";
   const soft = kind === "sofa" || kind === "armchair";
   const office = kind === "office";
-  const scaled = (left: number, right: Value): Value => ({ operator: "*", left, right });
-  const width = scaled(places, { dimension: "seatWidth" });
+  const width: Value = scaled(places, { dimension: "seatWidth" });
   const depth: Value = round ? width : { dimension: "seatDepth" };
   const back: Value | undefined = round || kind === "backlessBench" ? undefined : { dimension: "backHeight" };
   const arm = { dimension: "armHeight" } as const;
@@ -216,12 +227,12 @@ function declareSeat(
   });
   const x = inset(width);
   const z = inset(depth);
-  const right = scaled(-1, x);
-  const rear = scaled(-1, z);
-  const half = scaled(0.5, width);
-  const armDepth = scaled(0.7, depth);
-  const armBack = scaled(-0.15, depth);
-  const drop = scaled(-1, { dimension: "footrestDrop" });
+  const right: Value = scaled(-1, x);
+  const rear: Value = scaled(-1, z);
+  const half: Value = scaled(0.5, width);
+  const armDepth: Value = scaled(0.7, depth);
+  const armBack: Value = scaled(-0.15, depth);
+  const drop: Value = scaled(-1, { dimension: "footrestDrop" });
   return {
     type: "model",
     id: params.id ?? "seat",
@@ -305,7 +316,7 @@ function declareSeat(
               id: "footrest",
               shape: {
                 type: "strut",
-                radius: 0.012,
+                radius: FOOTREST,
                 from: {
                   part: "seat",
                   align: { y: "max" },
@@ -537,12 +548,11 @@ function declareOfficeBase(): readonly IAutoMovieModelElement[] {
  * foot's half of it.
  */
 function declareFootrests(x: Value, drop: Value, z: Value): readonly Site[] {
-  const scaled = (factor: number): Value => ({ operator: "*", left: factor, right: x });
   return (
     [
-      ["footrest", 0, scaled(2)],
-      ["leftFootrest", scaled(0.5), x],
-      ["rightFootrest", scaled(-0.5), x],
+      ["footrest", 0, scaled(2, x)],
+      ["leftFootrest", scaled(0.5, x), x],
+      ["rightFootrest", scaled(-0.5, x), x],
     ] as const
   ).map(([id, middle, length]) => ({
     id,
@@ -554,7 +564,7 @@ function declareFootrests(x: Value, drop: Value, z: Value): readonly Site[] {
       offset: { x: middle, y: drop, z },
     },
     length,
-    aperture: 0.024,
+    aperture: 2 * FOOTREST,
   }));
 }
 

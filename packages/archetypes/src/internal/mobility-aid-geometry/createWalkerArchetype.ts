@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import { WALKER_WHEEL } from "./WALKER_WHEEL";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
@@ -20,8 +21,7 @@ export function createWalkerArchetype(
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const wheelWidth = { dimension: "wheelWidth" } as const;
-  // Drive's 10210/10211 have five-inch wheels in front and plain feet behind.
-  const wheel = 0.0635;
+  const wheel: number = WALKER_WHEEL / 2;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const x = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: diameter } } as const;
   const z = { operator: "-", left: { operator: "*", left: 0.5, right: depth }, right: wheel } as const;

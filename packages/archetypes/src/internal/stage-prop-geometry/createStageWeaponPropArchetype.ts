@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { declareStageHammerHead } from "./declareStageHammerHead";
 import { declareStageLinkedHead } from "./declareStageLinkedHead";
@@ -27,8 +28,10 @@ export function createStageWeaponPropArchetype(
     fixed: { height, mass: params.mass },
     limits: {
       height: { ...STAGE_SHAFT_HEIGHT, required: true },
-      mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true,
-        source: "Weigh the complete padded prop." },
+      mass: authoredLimit<AutoMovieArchetypeStageWeaponProp.Dimension>(
+        "kg",
+        "Weigh the complete padded prop.",
+      ),
     },
     choices: { kind: {
       value: kind,
@@ -39,7 +42,6 @@ export function createStageWeaponPropArchetype(
     type: "model", location: params.location, id: params.id ?? "stageWeaponProp",
     name: "padded " + kind + " stage prop", draw,
   } as const;
-  if (!Object.hasOwn(STAGE_SHAFT_DISPLAY_HEIGHTS, kind)) return { ...identity, parts: [], physics: null };
   const heightRef = { dimension: "height" } as const;
   const radius = {
     operator: "min",

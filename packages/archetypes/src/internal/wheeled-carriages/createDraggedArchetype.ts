@@ -26,6 +26,12 @@ const SIDES = [
   { side: "right", sign: -1, edge: "min" },
 ] as const;
 
+/** Thickness of a harrow's frame, metres. */
+const FRAME: number = 0.06;
+
+/** A sledge's runner section and bed thickness, metres. */
+const SLEDGE = { runner: { width: 0.06, height: 0.08 }, bed: 0.05 } as const;
+
 /** A plough, a harrow, a chained log or a sledge on runners. */
 export function createDraggedArchetype(
   params: AutoMovieArchetypeDragged.IParams,
@@ -52,18 +58,18 @@ export function createDraggedArchetype(
       limits: {
         length: span,
         width: kind === "sledge" ? {
-          required: true, minimum: 0.12, maximum: null, unit: "m",
+          required: true, minimum: 2 * SLEDGE.runner.width, maximum: null, unit: "m",
           source: "Two runners fit under the bed.",
         } : span,
         mass: { ...span, unit: "kg", source: "Measured implement mass." },
       },
       choices: { kind: { value: kind, options: {
         plough: { limits: { height: span, handleSpread: span, handleHeight: span } },
-        harrow: { limits: { height: { ...span, minimum: 0.03 } } },
+        harrow: { limits: { height: { ...span, minimum: FRAME / 2 } } },
         log: {},
         sledge: {
           limits: {
-            height: { ...span, minimum: 0.13 },
+            height: { ...span, minimum: SLEDGE.runner.height + SLEDGE.bed },
             bedLength: { ...span, maximum: "length" },
           },
         },
@@ -173,7 +179,7 @@ const FORMS: {
     const { parts, connections } = declareBoxes([
       {
         id: "frame",
-        size: [d.width, 0.06, d.length],
+        size: [d.width, FRAME, d.length],
         on: { part: null, offset: { y: d.height } },
       },
     ]);
@@ -223,24 +229,30 @@ const FORMS: {
   },
   sledge: (d) => {
     const bed = d.bedLength;
+    const { runner } = SLEDGE;
+    // The supports fill what the runners and the bed leave of the height.
+    const support: number = d.height - runner.height - SLEDGE.bed;
     return {
       hitch: d.height,
       ...declareBoxes([
         {
           id: "bed",
-          size: [d.width, 0.05, bed],
+          size: [d.width, SLEDGE.bed, bed],
           on: { part: null, offset: { y: d.height } },
           by: { y: "max" },
         },
         ...SIDES.map(({ side, sign, edge }) => ({
           id: `support-${side}`,
-          size: [0.06, d.height - 0.13, bed] as const,
-          on: { part: null, offset: { x: sign * d.width / 2, y: 0.08 } },
+          size: [runner.width, support, bed] as const,
+          on: {
+            part: null,
+            offset: { x: (sign / 2) * d.width, y: runner.height },
+          },
           by: { x: edge, y: "min" as const },
         })),
         ...SIDES.map(({ side, sign, edge }) => ({
           id: `runner-${side}`,
-          size: [0.06, 0.08, d.length] as const,
+          size: [runner.width, runner.height, d.length] as const,
           on: {
             part: null,
             offset: { x: (sign / 2) * d.width },

@@ -6,9 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import type { IStageBladeProfile } from "./IStageBladeProfile";
 import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
+import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "./STAGE_PRACTICE_SWORD_PROP_EDGE";
 
 /**
  * A padded blade standing on its handle's end: a grip, a round shaft and a ball
@@ -28,8 +30,10 @@ export function createStageBladePropArchetype(
     fixed: { length, mass: params.mass },
     limits: {
       length: { ...STAGE_BLADE_LENGTH, required: true },
-      mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true,
-        source: "Weigh the complete padded prop." },
+      mass: authoredLimit<AutoMovieArchetypeStageBladeProp.Dimension>(
+        "kg",
+        "Weigh the complete padded prop.",
+      ),
     },
     choices: { kind: {
       value: kind,
@@ -40,7 +44,6 @@ export function createStageBladePropArchetype(
     type: "model", location: params.location, id: params.id ?? "stageBladeProp",
     name: "padded " + kind + " stage prop", draw,
   } as const;
-  if (!Object.hasOwn(STAGE_BLADE_LENGTHS, kind)) return { ...identity, parts: [], physics: null };
   const profile: IStageBladeProfile = STAGE_BLADE_PROFILES[kind];
   const lengthRef = { dimension: "length" } as const;
   const scaled = (factor: number) =>
@@ -119,8 +122,14 @@ export function createStageBladePropArchetype(
               shape: {
                 type: "strut",
                 radius: { operator: "+", left: shaft, right: 0.003 },
-                from: { part: null, offset: { y: scaled(0.74) } },
-                to: { part: null, offset: { y: scaled(0.77) } },
+                from: {
+                  part: null,
+                  offset: { y: scaled(STAGE_PRACTICE_SWORD_PROP_EDGE[0] - 0.03) },
+                },
+                to: {
+                  part: null,
+                  offset: { y: scaled(STAGE_PRACTICE_SWORD_PROP_EDGE[0]) },
+                },
               },
             },
           ] as const)

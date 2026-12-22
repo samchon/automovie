@@ -14,13 +14,13 @@ import { declareBallSites } from "./declareBallSites";
 export function declareSphericalBall(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeSphericalBall.Dimension | "length">,
   params: AutoMovieArchetypeSphericalBall.IParams,
-): IAutoMovieModelDeclaration<
+  kind: AutoMovieArchetypeSphericalBall.Kind,
+):IAutoMovieModelDeclaration<
   AutoMovieArchetypeSphericalBall.Affordance,
   AutoMovieArchetypeSphericalBall.Dimension | "length"
 > {
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
-  const kind: AutoMovieArchetypeSphericalBall.Kind = (params.kind ?? "football");
   const contact = SPHERICAL_BALL_CONTACTS[kind];
   const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {

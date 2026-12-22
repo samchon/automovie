@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 
 /**
@@ -6,6 +7,6 @@ import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment
  * 2026-11-21).
  */
 export const PLAYING_CARD: Readonly<Pick<AutoMovieArchetypePlayingCard.ICard, "width" | "length">> = {
-  width: 2.5 * 0.0254,
-  length: 3.5 * 0.0254,
+  width: 2.5 * AutoMovieArchetypeUnits.INCH,
+  length: 3.5 * AutoMovieArchetypeUnits.INCH,
 };

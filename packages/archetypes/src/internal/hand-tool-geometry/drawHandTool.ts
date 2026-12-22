@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { HAMMER_HEAD } from "./HAMMER_HEAD";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
@@ -33,7 +34,7 @@ export function drawHandTool(
   const grip = { gripDiameter: length };
   const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
     hammer: { limits: {
-      ...grip, length: { ...length, minimum: 0.03 }, mass,
+      ...grip, length: { ...length, minimum: HAMMER_HEAD }, mass,
       headMass: { ...mass, maximum: "mass", open: "both", source: "Weigh the head without its handle." },
     } },
     saw: { limits: { ...grip, length, blade: shorter, bladeWidth: length, mass } },

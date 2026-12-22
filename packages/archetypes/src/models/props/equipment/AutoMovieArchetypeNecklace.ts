@@ -65,10 +65,10 @@ export namespace AutoMovieArchetypeNecklace {
    */
   export type Dimension = "length" | "breadth" | "disc" | "mass";
 
-  /** Chain grip angle from the back centre, 35 degrees expressed in radians. */
+  /** Degrees from the back centre to each grip beside a chain's clasp. */
   export const CLASP: number = NECKLACE_CLASP;
 
-  /** Ribbon grip angle at the widest points, pi over two radians from the back. */
+  /** Degrees from the back centre to each grip at a ribbon's widest points. */
   export const SIDE: number = NECKLACE_SIDE;
 
   /** Units for the saved loop perimeter, breadth, disc diameter and mass. */

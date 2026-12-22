@@ -1,2 +1,2 @@
-/** Ribbon grip angle at the widest points, pi over two radians from the back. */
-export const NECKLACE_SIDE: number = Math.PI / 2;
+/** Degrees from the back centre to each grip at a ribbon's widest points. */
+export const NECKLACE_SIDE: number = 90;

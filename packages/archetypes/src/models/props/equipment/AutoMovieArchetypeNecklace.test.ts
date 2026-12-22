@@ -102,7 +102,7 @@ describe("AutoMovieArchetypeNecklace", (): void => {
       ({ id }) => id === "front",
     )!;
     near(wear.frame.translation, { x: 0, y: 0, z: 0 }, "the back");
-    const angle: number = AutoMovieArchetypeNecklace.CLASP;
+    const angle: number = (AutoMovieArchetypeNecklace.CLASP * Math.PI) / 180;
     near(
       holdLeft.frame.translation,
       { x: b * Math.sin(angle), y: 0, z: a * (1 - Math.cos(angle)) },

@@ -10,6 +10,10 @@ import { TABLE_SERVICE } from "./TABLE_SERVICE";
 import { TABLE_SILHOUETTE } from "./TABLE_SILHOUETTE";
 import { TABLE_WOERNER } from "./TABLE_WOERNER";
 
+/** NKBA's counter depth and the knee space a top reaches beyond it, metres. */
+const COUNTER_DEPTH = { least: 0.508, greatest: 0.635 } as const;
+const KNEE_SPACE: number = 0.305;
+
 /**
  * The band of each free dimension of a table, by kind, with the sources they
  * are read at.
@@ -51,8 +55,8 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       `${TABLE_NKBA}: 36 in (914 mm) high counters`,
     ),
     depth: AutoMovieArchetypeBand.metres(
-      0.508,
-      0.635,
+      COUNTER_DEPTH.least,
+      COUNTER_DEPTH.greatest,
       `${TABLE_NKBA}: 508 to 635 mm deep counter`,
     ),
   },
@@ -71,8 +75,8 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
   bar: {
     height: AutoMovieArchetypeBand.metres(1.067, 1.067, TABLE_SEATING),
     depth: AutoMovieArchetypeBand.metres(
-      0.813,
-      0.94,
+      COUNTER_DEPTH.least + KNEE_SPACE,
+      COUNTER_DEPTH.greatest + KNEE_SPACE,
       `${TABLE_NKBA}: a 508 to 635 mm deep counter under the top, the top reaching the 305 mm knee space further over it; ${TABLE_SEATING}`,
     ),
   },

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
 /**
@@ -32,16 +33,16 @@ export const MOTORCYCLE_MODELS: Readonly<
       seatHeight: 0.785,
       wheelbase: 1.41,
       width: 0.8,
-      frontWheelDiameter: 17 * 0.0254 + 2 * 120 * 0.001 * (70 / 100),
-      wheelDiameter: 17 * 0.0254 + 2 * 160 * 0.001 * (60 / 100),
+      frontWheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 120 * 0.001 * (70 / 100),
+      wheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 160 * 0.001 * (60 / 100),
       mass: 191,
     },
     mt07: {
       seatHeight: 0.805,
       wheelbase: 1.4,
       width: 0.745,
-      frontWheelDiameter: 17 * 0.0254 + 2 * 120 * 0.001 * (70 / 100),
-      wheelDiameter: 17 * 0.0254 + 2 * 180 * 0.001 * (55 / 100),
+      frontWheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 120 * 0.001 * (70 / 100),
+      wheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 180 * 0.001 * (55 / 100),
       mass: 182,
     },
   },
@@ -50,8 +51,8 @@ export const MOTORCYCLE_MODELS: Readonly<
       seatHeight: 0.763,
       wheelbase: 1.315,
       width: 0.74,
-      frontWheelDiameter: 14 * 0.0254 + 2 * 110 * 0.001 * (70 / 100),
-      wheelDiameter: 13 * 0.0254 + 2 * 130 * 0.001 * (70 / 100),
+      frontWheelDiameter: 14 * AutoMovieArchetypeUnits.INCH + 2 * 110 * 0.001 * (70 / 100),
+      wheelDiameter: 13 * AutoMovieArchetypeUnits.INCH + 2 * 130 * 0.001 * (70 / 100),
       mass: 134,
     },
   },

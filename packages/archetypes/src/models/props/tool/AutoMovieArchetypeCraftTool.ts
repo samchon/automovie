@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeCraftTool {
    * needle's tip enters, facing `+Y`.
    *
    * @param params The kind and the optional scene id.
-   * @returns The tool and its contacts in metres, or a finding for an unknown kind.
+   * @returns The tool and its contacts in metres.
    */
   export function create(
     params: AutoMovieArchetypeCraftTool.IParams,

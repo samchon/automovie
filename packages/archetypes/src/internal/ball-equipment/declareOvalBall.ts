@@ -11,13 +11,13 @@ import { declareBallSites } from "./declareBallSites";
 export function declareOvalBall(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeOvalBall.Dimension>,
   params: AutoMovieArchetypeOvalBall.IParams,
-): IAutoMovieModelDeclaration<
+  kind: AutoMovieArchetypeOvalBall.Kind,
+):IAutoMovieModelDeclaration<
   AutoMovieArchetypeOvalBall.Affordance,
   AutoMovieArchetypeOvalBall.Dimension
 > {
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
-  const kind: AutoMovieArchetypeOvalBall.Kind = (params.kind ?? "rugby");
   const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 1 / 2 } as const);
   // The round ends' centres stand one radius inside the drawn length's ends.
   const end = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "diameter" }, right: side * -0.5 } } as const);

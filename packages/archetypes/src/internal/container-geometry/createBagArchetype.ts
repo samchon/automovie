@@ -17,6 +17,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { BAG_FORK } from "./BAG_FORK";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";
 import { BAG_PULLS } from "./BAG_PULLS";
@@ -251,8 +252,9 @@ function constrainBag(
     );
   if (params.kind === "suitcase" && params.wheels !== undefined)
     constraints.push({
-      // Two forks, each reaching 0.85 widths in from its wheel's middle.
-      terms: { width: 1, wheelWidth: -3.7 },
+      // Each wheel's middle stands one width in from the case's side, and its
+      // fork reaches further in.
+      terms: { width: 1, wheelWidth: -2 * (1 + BAG_FORK.gap + BAG_FORK.arm) },
       minimum: 0.01,
       reason: "The two wheels stand apart under the case's back.",
     });

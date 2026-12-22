@@ -5,6 +5,7 @@
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -375,13 +376,13 @@ const SIDES = [
  * Handbook): the propeller's 76 in diameter, its 11.25 in ground clearance and
  * the 65 in wheelbase in metres.
  */
-const PROPELLER_DIAMETER: number = 76 * 0.0254;
+const PROPELLER_DIAMETER: number = 76 * AutoMovieArchetypeUnits.INCH;
 
 /** See `PROPELLER_DIAMETER`. */
-const PROPELLER_CLEARANCE: number = 11.25 * 0.0254;
+const PROPELLER_CLEARANCE: number = 11.25 * AutoMovieArchetypeUnits.INCH;
 
 /** See `PROPELLER_DIAMETER`. */
-const WHEELBASE: number = 65 * 0.0254;
+const WHEELBASE: number = 65 * AutoMovieArchetypeUnits.INCH;
 
 /** Colours: a white body, grey struts and legs, black tyres and blades, a red spinner. */
 const BODY: string = "#ecebe6";

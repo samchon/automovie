@@ -45,16 +45,6 @@ export function createPaletteArchetype(
     },
   };
   const { kind } = params;
-  if (!Object.hasOwn(PALETTE_SIZES, kind))
-    return {
-      type: "model",
-      location: params.location,
-      id: params.id ?? String(kind),
-      name: String(kind),
-      draw,
-      parts: [],
-      physics: { mass: { dimension: "mass" }, material: "wood" },
-    };
   const { width, depth, thickness, mass } = PALETTE_SIZES[kind];
   // The working face spans what the hand's breadth leaves of the board.
   const face: number = width - HELD;

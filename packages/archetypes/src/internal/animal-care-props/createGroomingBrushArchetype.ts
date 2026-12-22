@@ -2,11 +2,16 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
 
 /** Keep each maker's three measurements together when filtering by size. */
-function row(length: number, width: number, bristle: number) {
+function row({
+  length,
+  width,
+  bristle,
+}: Readonly<Record<AutoMovieArchetypeGroomingBrush.Dimension, number>>) {
   return {
     bands: {
       length: AutoMovieArchetypeBand.metres(length, length, GROOMING_BRUSH_SOURCE),
@@ -51,8 +56,8 @@ export function createGroomingBrushArchetype(
       choices: {
         model: {
           options: {
-            covalliero: row(0.17, 0.08, 0.03),
-            eziGroom: row(0.2, 0.085, 0.025),
+            covalliero: row(GROOMING_BRUSH_MODELS.covalliero),
+            eziGroom: row(GROOMING_BRUSH_MODELS.eziGroom),
           },
         },
       },
