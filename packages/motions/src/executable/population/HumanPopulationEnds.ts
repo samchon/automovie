@@ -1,6 +1,6 @@
-import { HumanPopulationAnchors } from "./HumanPopulationAnchors";
 import { HumanPopulationConditional } from "./HumanPopulationConditional";
 import { HumanPopulationSurvey } from "./HumanPopulationSurvey";
+import { HumanPopulationTapes } from "./HumanPopulationTapes";
 
 /*
  * The population ends and the measures they take: drivers held at their 1st or
@@ -247,8 +247,7 @@ export namespace HumanPopulationEnds {
 
   /*
    * Each measure's bounds for a sex: the surveyed extremes, narrowed by the
-   * declared domain of the body control the measure becomes, directly or
-   * through its anchor ratio.
+   * declared domain of the body control the measure becomes.
    * Parameter sex: The surveyed sex.
    * Returns: `[measure index, least, greatest]` for every measure.
    */
@@ -266,23 +265,20 @@ export namespace HumanPopulationEnds {
       out[i] = [Math.max(out[i]![0], lo), Math.min(out[i]![1], hi)];
     }
 
-    for (const [key, v] of HumanPopulationAnchors.DIRECT)
+    for (const [key, v] of HumanPopulationTapes.DIRECT)
       narrow(
         HumanPopulationConditional.index(v),
         HumanPopulationSurvey.DOMAIN[key]![0],
         HumanPopulationSurvey.DOMAIN[key]![1],
       );
-    for (const key of HumanPopulationAnchors.ANCHORED) {
-      const a: HumanPopulationAnchors.IAnchor =
-        HumanPopulationAnchors.ANCHORS[key];
-      if (a.proxy === "stature") continue;
-      const k: number = HumanPopulationAnchors.ratio(sex, a);
-      narrow(
-        HumanPopulationConditional.index(a.proxy),
-        HumanPopulationSurvey.DOMAIN[key]![0] / k,
-        HumanPopulationSurvey.DOMAIN[key]![1] / k,
-      );
-    }
+    // The inseam is the crotch height over the lateral malleolus.
+    const malleolus: number =
+      t.mean[HumanPopulationConditional.index("malleolusHeight")]!;
+    narrow(
+      HumanPopulationConditional.index("crotchHeight"),
+      HumanPopulationSurvey.DOMAIN.inseam![0] + malleolus,
+      HumanPopulationSurvey.DOMAIN.inseam![1] + malleolus,
+    );
 
     return out.map(
       ([lo, hi]: [number, number], i: number): [number, number, number] => [

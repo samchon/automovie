@@ -200,6 +200,45 @@ export namespace HumanPopulationSurvey {
   };
 
   /*
+   * Palpebral fissure height over its length: the height at the pupil of
+   * Caucasian adults (Gao 2025: 11.63 and 11.61 mm) over FACE's length.
+   */
+  export const FISSURE: Record<Sex, number> = {
+    female: 11.63 / 27.8,
+    male: 11.61 / 28.8,
+  };
+
+  /*
+   * The jaw's greatest opening and lateral excursion at 18 years, mm
+   * (Verkouteren et al. 2022).
+   */
+  export const JAW: Record<
+    Sex,
+    Readonly<{ opening: number; laterotrusion: number }>
+  > = {
+    female: { opening: 50.5, laterotrusion: 10.3 },
+    male: { opening: 55.3, laterotrusion: 10.4 },
+  };
+
+  /*
+   * Top of head above sellion over head length, the ratio of the sex's ANSUR
+   * 1988 means (105.3 / 187.22 and 112.0 / 197.11).
+   */
+  export const VERTEX: Record<Sex, number> = {
+    female: 105.3 / 187.22,
+    male: 112.0 / 197.11,
+  };
+
+  /*
+   * The auricle's mean breadth from its root, mm, both sides averaged (Cho et
+   * al. 2025). The survey takes ear breadth on another line.
+   */
+  export const EAR_BREADTH: Record<Sex, number> = {
+    female: 27.4,
+    male: 29.05,
+  };
+
+  /*
    * ANSUR II palm length over hand length, the ratio of the sex's means (108.7
    * / 181.1 and 116.5 / 193.3; Gordon et al. 2014, NATICK/TR-15/007).
    */
@@ -207,6 +246,11 @@ export namespace HumanPopulationSurvey {
     female: 108.7 / 181.1,
     male: 116.5 / 193.3,
   };
+
+  /*
+   * Thumb length over hand length (Greiner 1991, NATICK/TR-92/011).
+   */
+  export const THUMB: Record<Sex, number> = { female: 0.351, male: 0.359 };
 
   /*
    * The declared range of each body measure for adult people: a statement of

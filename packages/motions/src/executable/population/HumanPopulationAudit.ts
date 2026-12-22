@@ -96,10 +96,9 @@ export namespace HumanPopulationAudit {
    * 0.0207), so over the whole perimeter its mean and SD are half those.
    *
    * Face width over head breadth (ANSUR 1988 0.909 and 0.926, SD 0.028 and
-   * 0.029) is not checked: three of the four reference people read 0.78 to
-   * 0.80, 4 SD below either sex, the same offset on each, which marks a
-   * definition gap (their face width is a zygion located on skin that shows no
-   * arch maximum, `measureDefinitions.ts`) rather than three impossible heads.
+   * 0.029) is not checked: the input's zygion is located on skin that shows no
+   * arch maximum, so a measured face width reads below the survey's bizygomatic
+   * breadth by definition.
    */
   export const RELATIONS: readonly IRelation[] = [
     survey(

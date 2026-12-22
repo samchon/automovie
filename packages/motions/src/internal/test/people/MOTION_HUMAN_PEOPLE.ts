@@ -18,10 +18,8 @@ import { M_TALL } from "./M_TALL";
  * The fourteen people of the motion tests' ANSUR 1988 boundary population by
  * name, each the Human parameters and surveyed mass a body is prepared from:
  * both sexes' small and large corners, the stature, leg, shoulder and arm
- * extremes and the average bodies, a snapshot of the motions package's capture
- * harness (`HumanPopulation.params(end)`, `HumanPopulation.measures(end).mass`)
- * for the ends of its sweep, typed so the compiler checks every value against
- * the Human's parameters.
+ * extremes and the average bodies, built by the capture harness's
+ * `HumanPopulation.subject(end)`.
  */
 export const MOTION_HUMAN_PEOPLE: Readonly<
   Record<MOTION_HUMAN_PEOPLE.Name, IMotionHumanPerson>
