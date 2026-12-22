@@ -4,38 +4,52 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { RAMP_LANDING } from "./RAMP_LANDING";
 
+type Dimension = AutoMovieArchetypeRamp.Dimension;
+
+/** Height of the slab under every point of its face, metres; picture only. */
+const SLAB = 0.01;
+
 /**
- * A thin slab whose upper face lies in the slope, a block under its upper half
- * and a landing level with the rise.
+ * A slab from the floor line to the crest, a block under its upper half and a
+ * landing level with the rise.
  *
- * The slab's thickness is picture only. Its lower face starts on the floor, so
- * the toe it leaves out is lower than the slab is thick. The block's front edge
- * meets the slab's lower face at the middle of the incline.
+ * The slab's two lower front corners stand on the floor itself, so its face runs
+ * down to the floor without a step. The block's front edge meets the slab's
+ * lower face at the middle of the incline.
  */
 export function declareRamp(
   params: AutoMovieArchetypeRamp.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeRamp.Dimension>,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeRamp.Affordance,
-  AutoMovieArchetypeRamp.Dimension
-> {
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRamp.Affordance, Dimension> {
   const { id = "ramp", location } = params;
-  const rise = { dimension: "rise" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
-  const run = { dimension: "run" } as const;
-  const length = { dimension: "length" } as const;
-  const slab: number = 0.01;
+  const rise = quantity<Dimension>("rise");
+  const width = quantity<Dimension>("width");
+  const run = quantity<Dimension>("run");
+  const length = quantity<Dimension>("length");
   const color: string = "#b9b4a8";
-  const down = {
-    y: { operator: "*", left: -1, right: rise },
-    z: { operator: "*", left: -1, right: run },
-  } as const;
-  /** Out of the slope's face. */
-  const face = { out: { x: 0, y: run, z: down.y } } as const;
-  const crest = { part: "landing", align: { y: "max", z: "min" } } as const;
+  /** The slab cut along the run at one of its sides. */
+  const section = (side: 1 | -1) => {
+    const x = scaled(0.5 * side, width);
+    return [
+      { x, y: 0, z: 0 },
+      {
+        x,
+        y: 0,
+        z: {
+          operator: "/",
+          left: SLAB,
+          right: quantity<Dimension>("slope"),
+        },
+      },
+      { x, y: difference(rise, SLAB), z: run },
+      { x, y: rise, z: run },
+    ] as const;
+  };
   return {
     type: "model",
     id,
@@ -46,45 +60,23 @@ export function declareRamp(
       {
         id: "incline",
         color,
-        shape: {
-          type: "plate",
-          width,
-          thickness: slab,
-          from: {
-            part: null,
-            cast: {
-              from: { ...crest, facing: face, reach: { y: -slab } },
-              toward: { x: 0, ...down },
-              stop: { plane: { part: null } },
-            },
-            facing: face,
-            reach: { y: slab },
-          },
-          to: crest,
-          lies: "below",
-        },
+        shape: { type: "loft", outer: [section(-1), section(1)] },
       },
       {
         id: "support",
         color,
         shape: {
           type: "strut",
-          section: { width, depth: { operator: "*", left: 0.5, right: run } },
-          from: {
-            part: null,
-            offset: { z: { operator: "*", left: 0.75, right: run } },
-          },
+          section: { width, depth: scaled(0.5, run) },
+          from: { part: null, offset: { z: scaled(0.75, run) } },
           to: {
             part: "incline",
             cast: {
-              from: {
-                part: null,
-                offset: { z: { operator: "*", left: 0.5, right: run } },
-              },
+              from: { part: null, offset: { z: scaled(0.5, run) } },
               toward: { x: 0, y: 1, z: 0 },
             },
             axes: "model",
-            offset: { z: { operator: "*", left: 0.25, right: run } },
+            offset: { z: scaled(0.25, run) },
           },
         },
       },
@@ -106,9 +98,10 @@ export function declareRamp(
         kind: "surface",
         at: {
           part: "incline",
-          align: { y: "max", z: "max" },
-          offset: {
-            z: { operator: "*", left: -0.5, right: length },
+          offset: { y: scaled(0.5, rise), z: scaled(0.5, run) },
+          facing: {
+            out: { x: 0, y: run, z: scaled(-1, rise) },
+            along: { x: 1, y: 0, z: 0 },
           },
         },
         width,
@@ -132,6 +125,10 @@ export function declareRamp(
         depth: RAMP_LANDING,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }

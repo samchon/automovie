@@ -10,9 +10,8 @@ export namespace AutoMovieArchetypeRamp {
   /**
    * Creates a straight ramp that rises along `+Z` from nominal floor level.
    *
-   * The `slope` contact spans the full staging plane to `top`, with its normal
-   * inclined. The slab begins above the nominal toe to keep its thickness above
-   * the floor. `landing` covers the level platform beyond `top`.
+   * The `slope` contact spans the incline from the floor line to `top`, with its
+   * normal inclined. `landing` covers the level platform beyond `top`.
    *
    * @param params Scene ID and any fixed rise, slope, width or total mass.
    * @param seed Compiler seed for free measurements and options. Supply all

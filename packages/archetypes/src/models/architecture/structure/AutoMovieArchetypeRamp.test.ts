@@ -73,15 +73,6 @@ test("lays the slope contact mid-incline, its normal square to the rise over the
   near(site(ramp, "top").frame.translation, { x: 0, y: 0.6, z: RUN });
 });
 
-test("keeps the incline's upper face in the slope", (): void => {
-  const ramp = build();
-  // The four upper corners lie in the plane y = slope * z; the other four sit a slab below it.
-  const offsets: number[] = corners(ramp, "incline")
-    .map(({ y, z }) => y - z / 12)
-    .sort((a, b) => b - a);
-  for (const offset of offsets.slice(0, 4)) assert.ok(Math.abs(offset) <= 1e-12, `${offset}`);
-});
-
 test("stands the landing on the floor at the top of the run, level with the rise", (): void => {
   const ramp = build();
   const landing: IAutoMovieVector3[] = corners(ramp, "landing");

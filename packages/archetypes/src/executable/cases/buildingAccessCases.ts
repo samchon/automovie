@@ -172,7 +172,36 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         least: 0,
-        within: 1e-9,
+      },
+      {
+        name: "the incline runs from the floor line to the top's edge",
+        read: { type: "extent", parts: ["incline"], along: "z" },
+        equals: { read: { type: "dimension", id: "run" } },
+      },
+      {
+        name: "the incline climbs the whole rise",
+        read: { type: "extent", parts: ["incline"], along: "y" },
+        equals: { read: { type: "dimension", id: "rise" } },
+      },
+      {
+        name: "the slope contact lies on the incline's face",
+        read: {
+          type: "crossings",
+          from: { site: "slope", offset: { y: 0.001 } },
+          to: { site: "slope", offset: { y: -0.001 } },
+          parts: ["incline"],
+        },
+        least: 1,
+      },
+      {
+        name: "nothing of the incline stands above its face",
+        read: {
+          type: "extent",
+          parts: ["incline"],
+          along: { site: "slope", axis: "y" },
+        },
+        // A slab 0.01 m high under every point, measured square to 1 in 12.
+        equals: 0.01 * Math.cos(Math.atan(1 / 12)),
       },
     ],
   },
