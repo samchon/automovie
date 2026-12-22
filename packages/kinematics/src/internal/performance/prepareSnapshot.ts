@@ -18,6 +18,7 @@ import type { registerPhaseClock } from "./registerPhaseClock";
 import { coupledRelease } from "./coupledRelease";
 import { launchProps } from "./launchProps";
 import { readTiming } from "./readTiming";
+import { refuseUnplayedActing } from "./refuseUnplayedActing";
 import { scheduleGazes } from "./scheduleGazes";
 
 export function prepareSnapshot(
@@ -114,6 +115,9 @@ export function prepareSnapshot(
       coupledRelease(root, dependencies, propIds)))
     return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
       "The release depends on a coupled trajectory or a physical solve.");
+  if (!releaseOnly && root.field("speech")?.value?.length)
+    return motionFailure("motion.speech", "service", "speech", "a performance whose speech the engine plays",
+      `Performance ${selection.id} has unsupported "speech".`, ["speech"]);
   const simulations = releaseOnly ? [] : root.field("simulations")?.value ?? [];
   let forces: IPerformanceSnapshot["forces"] = [];
   if (!releaseOnly) {
@@ -185,6 +189,8 @@ export function prepareSnapshot(
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
       "A requested performer is absent.");
+    const unplayed = releaseOnly ? null : refuseUnplayedActing(id, row);
+    if (unplayed) return unplayed;
     const source = row.child("source")!.value;
     performers.push({
       id, source: source.type === "spawn" ? { ...source, subject: subjectAt(source.subject, "performer", id) } : source,

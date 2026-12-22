@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 
 /**
- * Admit intensity/weight ranges and duplicate ARKit channels.
+ * Admit intensity/weight ranges and duplicate facial channels.
  */
 export function validateExpression<
   Sink extends IAutoMovieViolationAppendRangeSink,

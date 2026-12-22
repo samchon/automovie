@@ -1,5 +1,5 @@
 import type {
-  AutoMovieArkitChannel,
+  AutoMovieFacialControlChannel,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
 } from "@automovie/interface";
@@ -23,7 +23,7 @@ export function prepareBlendChannels(
   const near: IAutoMovieExpression["blendshapes"] = a.blendshapes;
   const far: IAutoMovieExpression["blendshapes"] = b.blendshapes;
   if (near === null && far === null) return (): null => null;
-  const bindings: Map<AutoMovieArkitChannel, IBlendedChannel> = new Map();
+  const bindings: Map<AutoMovieFacialControlChannel, IBlendedChannel> = new Map();
   for (const { channel, weight } of near ?? [])
     bindings.set(channel, { channel, from: weight, to: null, duplicates: null });
   for (const { channel, weight } of far ?? []) {

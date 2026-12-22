@@ -35,5 +35,6 @@ export type * from "./import";
 export type * from "./profile";
 export type * from "./retarget";
 export type * from "./schedule";
+export type * from "./speech";
 export type * from "./target";
 export type * from "./trajectory";

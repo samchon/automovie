@@ -32,6 +32,8 @@ import type { IAutoMovieMotionHumanPartDefaults } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanPartDrawAcross } from "./IAutoMovieMotionHumanPartDrawAcross";
 import type { IAutoMovieMotionHumanPartDrive } from "./IAutoMovieMotionHumanPartDrive";
 import type { IAutoMovieMotionHumanPartExertForce } from "./IAutoMovieMotionHumanPartExertForce";
+import type { IAutoMovieMotionHumanPartExpression } from "./IAutoMovieMotionHumanPartExpression";
+import type { IAutoMovieMotionHumanPartFingerOverlay } from "./IAutoMovieMotionHumanPartFingerOverlay";
 import type { IAutoMovieMotionHumanPartFlight } from "./IAutoMovieMotionHumanPartFlight";
 import type { IAutoMovieMotionHumanPartFlightFall } from "./IAutoMovieMotionHumanPartFlightFall";
 import type { IAutoMovieMotionHumanPartFlightImpact } from "./IAutoMovieMotionHumanPartFlightImpact";
@@ -97,6 +99,7 @@ import type { IAutoMovieMotionHumanPartSeatCycle } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartSeatKeys } from "./IAutoMovieMotionHumanPartSeatKeys";
 import type { IAutoMovieMotionHumanPartSettle } from "./IAutoMovieMotionHumanPartSettle";
 import type { IAutoMovieMotionHumanPartSided } from "./IAutoMovieMotionHumanPartSided";
+import type { IAutoMovieMotionHumanPartSpeak } from "./IAutoMovieMotionHumanPartSpeak";
 import type { IAutoMovieMotionHumanPartStanceSupport } from "./IAutoMovieMotionHumanPartStanceSupport";
 import type { IAutoMovieMotionHumanPartStand } from "./IAutoMovieMotionHumanPartStand";
 import type { IAutoMovieMotionHumanPartStandUp } from "./IAutoMovieMotionHumanPartStandUp";
@@ -224,6 +227,9 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartDefaults
   | IAutoMovieMotionHumanPartDrawAcross<Instant>
   | IAutoMovieMotionHumanPartExertForce<Instant>
+  | IAutoMovieMotionHumanPartExpression<Instant>
+  | IAutoMovieMotionHumanPartFingerOverlay<Instant>
+  | IAutoMovieMotionHumanPartSpeak<Instant>
   | IAutoMovieMotionHumanPartFlight<Instant>
   | IAutoMovieMotionHumanPartFlightFall<Instant>
   | IAutoMovieMotionHumanPartFlightLeap<Instant>

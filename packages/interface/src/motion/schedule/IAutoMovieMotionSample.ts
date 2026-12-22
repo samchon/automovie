@@ -1,4 +1,5 @@
 import type { IAutoMovieExpression } from "../../expression/IAutoMovieExpression";
+import type { IAutoMovieHumanVisemeWeights } from "../../human/face/IAutoMovieHumanVisemeWeights";
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 
 /**
@@ -13,4 +14,10 @@ export interface IAutoMovieMotionSample {
 
   /** Interpolated expression, or `null` when the motion has none. */
   expression: IAutoMovieExpression | null;
+
+  /**
+   * The mouth of the line being spoken, apart from the expression a rig lays it
+   * over. Absent: the performer speaks no line at this instant.
+   */
+  visemes?: IAutoMovieHumanVisemeWeights;
 }

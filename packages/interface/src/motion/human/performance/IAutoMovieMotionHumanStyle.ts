@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanEffort } from "../templates/interaction/IAutoMovieMotionHumanEffort";
+import type { IAutoMovieMotionHumanPosturalMood } from "./IAutoMovieMotionHumanPosturalMood";
 import type { IAutoMovieMotionHumanStyleApplied } from "./IAutoMovieMotionHumanStyleApplied";
 import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHumanStyleInactive";
 
@@ -91,6 +92,12 @@ export interface IAutoMovieMotionHumanStyle {
    * @maximum 1
    */
   variation?: number;
+
+  /**
+   * How the character carries their body through the whole performance, whatever
+   * they do. None when absent.
+   */
+  mood?: IAutoMovieMotionHumanPosturalMood;
 }
 
 /** Contracts of a performer's movement style. */

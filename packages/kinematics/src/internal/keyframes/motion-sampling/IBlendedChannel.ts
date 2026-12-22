@@ -1,8 +1,8 @@
-import type { AutoMovieArkitChannel } from "@automovie/interface";
+import type { AutoMovieFacialControlChannel } from "@automovie/interface";
 
 /** Store the single far weight of an admitted channel inline. */
 export interface IBlendedChannel {
-  channel: AutoMovieArkitChannel;
+  channel: AutoMovieFacialControlChannel;
   from: number;
   to: number | null;
   duplicates: number[] | null;

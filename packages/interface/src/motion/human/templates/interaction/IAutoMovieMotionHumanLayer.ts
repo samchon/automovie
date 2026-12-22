@@ -11,7 +11,11 @@ import type { IAutoMovieMotionHumanSkill } from "../../performance/IAutoMovieMot
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanLayerAffect } from "./IAutoMovieMotionHumanLayerAffect";
 import type { IAutoMovieMotionHumanLayerBreath } from "./IAutoMovieMotionHumanLayerBreath";
+import type { IAutoMovieMotionHumanLayerEyes } from "./IAutoMovieMotionHumanLayerEyes";
+import type { IAutoMovieMotionHumanLayerIdle } from "./IAutoMovieMotionHumanLayerIdle";
+import type { IAutoMovieMotionHumanLayerPosturalMood } from "./IAutoMovieMotionHumanLayerPosturalMood";
 import type { IAutoMovieMotionHumanLayerScheduled } from "./IAutoMovieMotionHumanLayerScheduled";
+import type { IAutoMovieMotionHumanLayerSpeechCadence } from "./IAutoMovieMotionHumanLayerSpeechCadence";
 import type { IAutoMovieMotionHumanLayerWholeFilm } from "./IAutoMovieMotionHumanLayerWholeFilm";
 
 /**
@@ -23,7 +27,11 @@ import type { IAutoMovieMotionHumanLayerWholeFilm } from "./IAutoMovieMotionHuma
  */
 export type IAutoMovieMotionHumanLayer =
   | IAutoMovieMotionHumanLayerAffect
-  | IAutoMovieMotionHumanLayerBreath;
+  | IAutoMovieMotionHumanLayerBreath
+  | IAutoMovieMotionHumanLayerEyes
+  | IAutoMovieMotionHumanLayerIdle
+  | IAutoMovieMotionHumanLayerPosturalMood
+  | IAutoMovieMotionHumanLayerSpeechCadence;
 
 /** How a layer is scheduled and what the compiler reads for it. */
 export namespace IAutoMovieMotionHumanLayer {

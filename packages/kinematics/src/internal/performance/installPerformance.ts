@@ -912,6 +912,7 @@ export function installPerformance(
           ? result.value.actions.filter((row) => row.performer === cue.performer && row.action === cue.anchor)
             .flatMap((row) => row.instants.map((instant) => instant.name))
           : cue.type === "cue" ? result.value.cues.filter((row) => row.track === cue.track).map((row) => row.event)
+          : cue.type === "speech" ? []
           : result.value.interactions.filter((row) => row.kind === "hit" && row.target === cue.on).map((row) => row.id);
         const resultError = motionFailure("motion.instant", "reference", cue.type,
           "one resolved occurrence", "The cue is missing or ambiguous.");
