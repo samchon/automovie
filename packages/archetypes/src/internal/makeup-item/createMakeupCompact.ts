@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quantity } from "../authored-measures/quantity";
 import { declareClamshell } from "../compact-mirror/declareClamshell";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { quantity } from "../household-geometry/quantity";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -48,6 +48,7 @@ export function createMakeupCompact(
           },
         },
       },
+      constraints: shell.constraints,
     },
     parts: shell.parts,
     connections: shell.connections,

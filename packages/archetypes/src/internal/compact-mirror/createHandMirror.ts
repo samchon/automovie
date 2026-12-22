@@ -1,11 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 
 type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
@@ -19,7 +19,10 @@ export function createHandMirror(
   const { kind: _kind, location, id, ...fixed } = params;
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
   const thickness = quantity<Dimension>("thickness");
-  const inner = difference<Dimension>(radius, quantity("frameWidth"));
+  const frameWidth = quantity<Dimension>("frameWidth");
+  const inner = difference<Dimension>(radius, frameWidth);
+  const bevel = scaled(0.15, thickness);
+  const bevelled = difference<Dimension>(radius, bevel);
   const glass = scaled(2, inner);
   const handleThickness = quantity<Dimension>("handleThickness");
   const axis = scaled(0.5, handleThickness);
@@ -59,6 +62,16 @@ export function createHandMirror(
           minimum: 0,
           reason: "The frame leaves a glass inside it.",
         },
+        {
+          terms: { frameWidth: 1, thickness: -0.3 },
+          minimum: 0,
+          reason: "The frame is wide beside its bevelled edge.",
+        },
+        {
+          terms: { handleLength: 1 },
+          minimum: 0.1,
+          reason: "A whole hand holds the handle.",
+        },
       ],
     },
     parts: [
@@ -68,8 +81,10 @@ export function createHandMirror(
           type: "tube",
           segments: 48,
           stations: [
-            { y: 0, outer: radius, inner },
-            { y: thickness, outer: radius, inner },
+            { y: 0, outer: bevelled, inner },
+            { y: bevel, outer: radius, inner },
+            { y: difference(thickness, bevel), outer: radius, inner },
+            { y: thickness, outer: bevelled, inner },
           ],
         },
         color: "#b58a62",
@@ -80,7 +95,7 @@ export function createHandMirror(
         shape: {
           type: "cylinder",
           radius: inner,
-          height: scaled(0.5, thickness),
+          height: scaled(0.75, thickness),
         },
         color: "#b58a62",
         surface: "wood",
@@ -105,11 +120,21 @@ export function createHandMirror(
           along: axis,
           sides: 16,
           latitudes: 3,
-          from: { part: null, offset: { y: axis, z: inner } },
+          from: {
+            part: null,
+            offset: {
+              y: axis,
+              z: difference<Dimension>(radius, scaled(0.5, frameWidth)),
+            },
+          },
           to: {
             part: null,
-            offset: { y: axis, z: sum<Dimension>(radius, handleLength) },
+            offset: {
+              y: axis,
+              z: difference<Dimension>(sum(radius, handleLength), axis),
+            },
           },
+          end: axis,
         },
         color: "#b58a62",
         surface: "wood",
@@ -129,10 +154,12 @@ export function createHandMirror(
         kind: "handle",
         symmetry: "half",
         at: {
-          part: "handle",
-          align: { y: "center" },
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+          part: null,
+          offset: {
+            y: axis,
+            z: sum<Dimension>(radius, scaled(0.5, handleLength)),
+          },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
         aperture: handleThickness,

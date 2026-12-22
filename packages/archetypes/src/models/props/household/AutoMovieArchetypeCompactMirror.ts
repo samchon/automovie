@@ -47,8 +47,8 @@ export namespace AutoMovieArchetypeCompactMirror {
   /**
    * Places and controls:
    *
-   * - `lidHinge`: a compact's lid hinge at its back edge.
-   * - `baseGrip`: a compact's pinch across its base.
+   * - `lidHinge`: a compact's lid hinge behind its back edge.
+   * - `baseGrip`: a compact's hold across its base from below.
    * - `lidTab`: a compact's tab that lifts the lid.
    * - `grip`: a hand mirror's handle.
    * - `face`: the reflecting surface, `+Y` out of the glass.

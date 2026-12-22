@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeMakeupItem {
    * Declare a grooming item resting on the floor at Y zero.
    *
    * The `compactMirror` kind is a shut powder compact with a mirrored lid; the
-   * `makeupBrush` kind lies along `+Z`; the `mascaraWand` kind stands on its
-   * tube with the wand screwed in.
+   * `makeupBrush` kind lies along `+Z` on its butt and its bristles; the
+   * `mascaraWand` kind stands on its tube with the wand screwed in.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -55,9 +55,9 @@ export namespace AutoMovieArchetypeMakeupItem {
    * Places and controls:
    *
    * - `lid`: a compact's lid hinge; `grip`, `mirrorFace`, `pan` and `lidTab`:
-   *   its base pinch, mirror, powder and opening tab.
+   *   the hold across its base from below, mirror, powder and opening tab.
    * - `grip`: a brush's precision hold on its handle; `tip`: its bristle tips.
-   * - `wand`: a mascara's wand sliding up out of the tube; `tubeBody`,
+   * - `wand`: a mascara's wand sliding up clear of the tube's neck; `tubeBody`,
    *   `capGrip` and `wandTip`: the tube, the cap and the brush's end.
    */
   export type Affordance =

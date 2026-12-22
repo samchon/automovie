@@ -1,34 +1,48 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
-import { sum } from "../household-geometry/sum";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
 
-/** A mascara tube standing with its wand screwed in, the wand drawing out. */
+const TUBE: string = "#1d1b22";
+const CAP: string = "#8a2f52";
+
+/**
+ * A mascara tube standing with its wand screwed in. The cap's skirt closes over
+ * the tube's hollow neck, and the wand draws out until its brush is clear.
+ */
 export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, ...fixed } = params;
   const tubeLength = quantity<Dimension>("tubeLength");
-  const tubeRadius = scaled(0.5, quantity<Dimension>("tubeDiameter"));
+  const tubeDiameter = quantity<Dimension>("tubeDiameter");
+  const tubeRadius = scaled(0.5, tubeDiameter);
   const wall = quantity<Dimension>("wallThickness");
+  const edge = scaled(0.5, wall);
   const capLength = quantity<Dimension>("capLength");
   const capDiameter = quantity<Dimension>("capDiameter");
   const capRadius = scaled(0.5, capDiameter);
+  const neckRadius = difference<Dimension>(capRadius, wall);
+  const mouthRadius = difference<Dimension>(capRadius, scaled(2, wall));
+  const neckHeight = scaled(0.4, capLength);
+  const skirtHeight = scaled(0.45, capLength);
+  const crownHeight = scaled(0.55, capLength);
   const stemLength = quantity<Dimension>("stemLength");
   const brushLength = quantity<Dimension>("brushLength");
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
   const stemRadius = scaled(0.5, quantity<Dimension>("stemDiameter"));
   const rodFoot = difference<Dimension>(tubeLength, stemLength);
   const brushFoot = difference<Dimension>(rodFoot, brushLength);
+  const capMiddle = sum<Dimension>(tubeLength, scaled(0.5, capLength));
   return {
     type: "model",
     location,
@@ -74,26 +88,35 @@ export function createMascaraWand(
           reason: "The rod and brush fit inside the shut tube.",
         },
         {
-          terms: {
-            tubeDiameter: 1,
-            brushDiameter: -1,
-            wallThickness: -2,
-          },
+          terms: { tubeDiameter: 1, capDiameter: -1 },
           minimum: 0,
-          reason: "The brush passes through the tube.",
+          reason: "The cap stands on the tube's shoulder.",
         },
         {
-          terms: { capDiameter: 1, stemDiameter: -1 },
+          terms: { capDiameter: 1, brushDiameter: -1, wallThickness: -4 },
           minimum: 0,
-          reason: "The rod is set inside the cap.",
+          reason: "The brush passes through the neck.",
+        },
+        {
+          terms: { brushDiameter: 1, stemDiameter: -1 },
+          minimum: 0,
+          reason: "The brush is wider than its rod.",
         },
       ],
     },
     parts: [
       {
         id: "tubeBottom",
-        shape: { type: "cylinder", radius: tubeRadius, height: wall },
-        color: "#1d1b22",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: difference(tubeRadius, edge) },
+            { y: edge, outer: tubeRadius },
+            { y: wall, outer: tubeRadius },
+          ],
+        },
+        color: TUBE,
         surface: "plastic",
       },
       {
@@ -104,13 +127,53 @@ export function createMascaraWand(
           stations: [
             { y: 0, outer: tubeRadius, inner: difference(tubeRadius, wall) },
             {
-              y: difference(tubeLength, wall),
+              y: difference(tubeLength, scaled(2, wall)),
               outer: tubeRadius,
               inner: difference(tubeRadius, wall),
             },
           ],
         },
-        color: "#1d1b22",
+        color: TUBE,
+        surface: "plastic",
+      },
+      {
+        id: "shoulder",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: tubeRadius, inner: mouthRadius },
+            { y: edge, outer: tubeRadius, inner: mouthRadius },
+            { y: wall, outer: difference(tubeRadius, edge), inner: mouthRadius },
+          ],
+        },
+        color: TUBE,
+        surface: "plastic",
+      },
+      {
+        id: "neck",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: neckRadius, inner: mouthRadius },
+            { y: neckHeight, outer: neckRadius, inner: mouthRadius },
+          ],
+        },
+        color: TUBE,
+        surface: "plastic",
+      },
+      {
+        id: "capSkirt",
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: capRadius, inner: neckRadius },
+            { y: skirtHeight, outer: capRadius, inner: neckRadius },
+          ],
+        },
+        color: CAP,
         surface: "plastic",
       },
       {
@@ -120,11 +183,11 @@ export function createMascaraWand(
           segments: 32,
           stations: [
             { y: 0, outer: capRadius },
-            { y: difference(capLength, wall), outer: capRadius },
-            { y: capLength, outer: scaled(0.8, capRadius) },
+            { y: scaled(0.45, capLength), outer: capRadius },
+            { y: crownHeight, outer: scaled(0.8, capRadius) },
           ],
         },
-        color: "#8a2f52",
+        color: CAP,
         surface: "plastic",
       },
       {
@@ -133,7 +196,7 @@ export function createMascaraWand(
           type: "strut",
           radius: stemRadius,
           from: { part: null, offset: { y: rodFoot } },
-          to: { part: null, offset: { y: sum(tubeLength, wall) } },
+          to: { part: null, offset: { y: capMiddle } },
         },
         color: "#c9c9cc",
         surface: "plastic",
@@ -161,6 +224,18 @@ export function createMascaraWand(
       },
       {
         parent: { part: "tube", align: { y: "max" } },
+        child: { part: "shoulder", align: { y: "min" } },
+      },
+      {
+        parent: { part: "shoulder", align: { y: "max" } },
+        child: { part: "neck", align: { y: "min" } },
+      },
+      {
+        parent: { part: "shoulder", align: { y: "max" } },
+        child: { part: "capSkirt", align: { y: "min" } },
+      },
+      {
+        parent: { part: "capSkirt", align: { y: "max" } },
         child: { part: "cap", align: { y: "min" } },
       },
       {
@@ -168,7 +243,6 @@ export function createMascaraWand(
         child: { part: "brush", align: { y: "min" } },
       },
     ],
-    stands: true,
     joints: [
       {
         id: "wand",
@@ -178,8 +252,9 @@ export function createMascaraWand(
           offset: { y: tubeLength },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: sum<Dimension>(stemLength, brushLength),
-        carries: ["cap", "stem", "brush"],
+        // Out of the tube and past the top of its neck.
+        travel: sum<Dimension>(sum(stemLength, brushLength), neckHeight),
+        carries: ["cap", "capSkirt", "stem", "brush"],
         rides: null,
       },
     ],
@@ -189,26 +264,28 @@ export function createMascaraWand(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "tube",
-          align: { y: "center" },
+          part: null,
+          offset: { y: scaled(0.5, tubeLength) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: scaled(2, tubeRadius),
+        aperture: tubeDiameter,
         length: tubeLength,
+        rides: null,
       },
       {
         id: "capGrip",
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "cap",
-          align: { y: "center" },
+          part: null,
+          offset: { y: capMiddle },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
         aperture: capDiameter,
         length: capLength,
+        rides: "wand",
       },
       {
         id: "wandTip",

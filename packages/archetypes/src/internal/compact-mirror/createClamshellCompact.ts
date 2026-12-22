@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
-import { authoredLimits } from "../household-geometry/authoredLimits";
-import { quantity } from "../household-geometry/quantity";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { quantity } from "../authored-measures/quantity";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { declareClamshell } from "./declareClamshell";
 
@@ -46,6 +46,7 @@ export function createClamshellCompact(
           },
         },
       },
+      constraints: shell.constraints,
     },
     parts: shell.parts,
     connections: shell.connections,
