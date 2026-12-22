@@ -85,6 +85,11 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "watch-crown-taller-than-the-case": {
     create: () => crowned(0.02),
-    refused: true,
+    refused: "Measured wearable span.",
+  },
+  "watch-crown-past-a-turn": {
+    create: () => crowned(0.004),
+    state: { crown: 400 },
+    refused: "Coordinate outside travel on crown",
   },
 };

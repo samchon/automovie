@@ -46,6 +46,6 @@ export const fingerRingCases: Readonly<Record<string, IArchetypeCase>> = {
   "fingerRing-spun-past-a-turn": {
     create: ring,
     state: { spin: 400 },
-    refused: true,
+    refused: "Coordinate outside travel on spin",
   },
 };

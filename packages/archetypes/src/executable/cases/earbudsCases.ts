@@ -3,18 +3,23 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/earbudsCases.ts";
 const REFERENCE = AutoMovieArchetypeEarbuds.REFERENCE;
 
-const bud = (side: "left" | "right") =>
+const bud = (
+  side: "left" | "right",
+  changes: Partial<typeof REFERENCE.earbud> = {},
+) =>
   AutoMovieArchetypeEarbuds.create({
-    location: { file: FILE, line: 13, column: 3 },
+    location: { file: FILE, line: 17, column: 3 },
     kind: "earbud",
     side,
     ...REFERENCE.earbud,
+    ...changes,
   });
 
 const charging = (
@@ -23,7 +28,7 @@ const charging = (
   > = {},
 ) =>
   AutoMovieArchetypeEarbuds.create({
-    location: { file: FILE, line: 25, column: 3 },
+    location: { file: FILE, line: 30, column: 3 },
     kind: "chargingCase",
     ...REFERENCE.chargingCase,
     ...changes,
@@ -93,10 +98,14 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-chargingCase-lid-past-its-stop": {
     create: () => charging(),
     state: { lid: 120 },
-    refused: true,
+    refused: "Coordinate outside travel on lid",
   },
-  "earbuds-chargingCase-pockets-that-meet": {
-    create: () => charging({ caseWidth: 0.05 }),
-    refused: true,
-  },
+  ...refusalCases((change: Partial<typeof REFERENCE.earbud>) => bud("left", change), {
+    "earbuds-stem-past-its-head": [{ stemDiameter: 0.01 }, "The stem's end lies inside the round head."],
+  }),
+  ...refusalCases(charging, {
+    "earbuds-chargingCase-lid-taller-than-base": [{ lidHeight: 0.025 }, "The base is at least as tall as the lid."],
+    "earbuds-chargingCase-pockets-that-meet": [{ caseWidth: 0.05 }, "Both pockets lie apart and inside the case's walls."],
+    "earbuds-chargingCase-pocket-through-its-wall": [{ caseDepth: 0.02 }, "A pocket lies between the front and back walls."],
+  }),
 };

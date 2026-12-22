@@ -3,7 +3,8 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { travelPromise } from "./internal/travelPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { travelPromise }from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/hairClipCases.ts";
 const REFERENCE = AutoMovieArchetypeHairClip.REFERENCE;
@@ -14,11 +15,19 @@ const ACROSS = {
   to: { at: { x: 0.1 * REFERENCE.clawClip.width, y: 0.002 } },
 };
 
-const claw = (changes: { height?: number } = {}) =>
+const claw = (changes: Partial<typeof REFERENCE.clawClip> = {}) =>
   AutoMovieArchetypeHairClip.create({
-    location: { file: FILE, line: 18, column: 3 },
+    location: { file: FILE, line: 19, column: 3 },
     kind: "clawClip",
     ...REFERENCE.clawClip,
+    ...changes,
+  });
+
+const bobby = (changes: Partial<typeof REFERENCE.bobbyPin> = {}) =>
+  AutoMovieArchetypeHairClip.create({
+    location: { file: FILE, line: 27, column: 3 },
+    kind: "bobbyPin",
+    ...REFERENCE.bobbyPin,
     ...changes,
   });
 
@@ -59,12 +68,7 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hairClip-bobbyPin": {
-    create: () =>
-      AutoMovieArchetypeHairClip.create({
-        location: { file: FILE, line: 63,column: 7 },
-        kind: "bobbyPin",
-        ...REFERENCE.bobbyPin,
-      }),
+    create: () => bobby(),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -84,7 +88,7 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairClip-headband": {
     create: () =>
       AutoMovieArchetypeHairClip.create({
-        location: { file: FILE, line: 86,column: 7 },
+        location: { file: FILE, line: 90, column: 7 },
         kind: "headband",
         ...REFERENCE.headband,
       }),
@@ -115,10 +119,15 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   "hairClip-clawClip-past-its-stop": {
     create: () => claw(),
     state: { jawAngle: 60 },
-    refused: true,
+    refused: "Coordinate outside travel on jawAngle",
   },
-  "hairClip-clawClip-lower-than-its-hinge": {
-    create: () => claw({ height: 0.01 }),
-    refused: true,
-  },
+  ...refusalCases(claw, {
+    "hairClip-clawClip-wings-that-touch": [{ width: 0.012 }, "The wings stand apart, so that a hand can squeeze them."],
+    "hairClip-clawClip-lower-than-its-hinge": [{ height: 0.01 }, "The wings rise above the hinge."],
+    "hairClip-clawClip-teeth-that-meet": [{ depth: 0.015 }, "The teeth of one jaw pass between those of the other."],
+  }),
+  ...refusalCases(bobby, {
+    "hairClip-bobbyPin-all-bend": [{ length: 0.008 }, "The prongs run on past the bend."],
+    "hairClip-bobbyPin-without-room": [{ width: 0.0015 }, "The bend leaves room for hair between the prongs."],
+  }),
 };

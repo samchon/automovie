@@ -3,7 +3,8 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise }from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/handFanCases.ts";
@@ -22,9 +23,9 @@ const BETWEEN = {
     0.8 * REFERENCE.folding.radius * Math.cos(HALF_STEP),
 };
 
-const folding = (changes: { ribWidth?: number } = {}) =>
+const folding = (changes: { ribWidth?: number; radius?: number } = {}) =>
   AutoMovieArchetypeHandFan.create({
-    location: { file: FILE, line: 26, column: 3 },
+    location: { file: FILE, line: 27, column: 3 },
     kind: "folding",
     ...REFERENCE.folding,
     ...changes,
@@ -83,7 +84,7 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-paddle": {
     create: () =>
       AutoMovieArchetypeHandFan.create({
-        location: { file: FILE, line: 85, column: 7 },
+        location: { file: FILE, line: 86, column: 7 },
         kind: "paddle",
         ...REFERENCE.paddle,
       }),
@@ -97,10 +98,10 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   "handFan-folding-spread-past-its-stop": {
     create: () => folding(),
     state: { spread: 170 },
-    refused: true,
+    refused: "Coordinate outside travel on spread",
   },
-  "handFan-folding-foot-wider-than-its-tip": {
-    create: () => folding({ ribWidth: 0.05 }),
-    refused: true,
-  },
+  ...refusalCases(folding, {
+    "handFan-folding-foot-wider-than-its-tip": [{ ribWidth: 0.05 }, "A blade is wider at its tip than at its foot."],
+    "handFan-folding-stick-wider-than-long": [{ radius: 0.03 }, "The narrow stick is longer than it is wide."],
+  }),
 };

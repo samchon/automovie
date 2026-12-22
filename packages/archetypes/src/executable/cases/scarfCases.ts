@@ -2,15 +2,16 @@ import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieA
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise }from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeScarf.REFERENCE;
 
-const scarf = (changes: { width?: number } = {}) =>
+const scarf = (changes: { width?: number; thickness?: number } = {}) =>
   AutoMovieArchetypeScarf.create({
     location: {
       file: "src/executable/cases/scarfCases.ts",
-      line: 10,
+      line: 11,
       column: 3,
     },
     ...REFERENCE,
@@ -35,8 +36,8 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("rightTail", "z", 180),
     ],
   },
-  "scarf-wider-than-long": {
-    create: () => scarf({ width: 1.2 }),
-    refused: true,
-  },
+  ...refusalCases(scarf, {
+    "scarf-wider-than-long": [{ width: 1.2 }, "A scarf is a long strip."],
+    "scarf-as-thick-as-wide": [{ thickness: 0.08 }, "The strip is wider than it is thick."],
+  }),
 };

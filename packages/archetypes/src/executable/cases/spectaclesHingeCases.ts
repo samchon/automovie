@@ -2,7 +2,8 @@ import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoM
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { spanPromise } from "./internal/spanPromise";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise }from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeSpectacles.REFERENCE;
 
@@ -10,14 +11,14 @@ const pair = (
   changes: Partial<
     Pick<
       AutoMovieArchetypeSpectacles.IParams,
-      "width" | "style" | "lensHeight"
+      "width" | "thickness" | "style" | "lensHeight"
     >
   > = {},
 ) =>
   AutoMovieArchetypeSpectacles.create({
     location: {
       file: "src/executable/cases/spectaclesHingeCases.ts",
-      line: 17,
+      line: 18,
       column: 3,
     },
     ...REFERENCE,
@@ -116,11 +117,12 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
   "spectacles-hinge-past-its-stop": {
     create: () => pair(),
     state: { leftHinge: 95 },
-    refused: true,
+    refused: "Coordinate outside travel on leftHinge",
   },
-  "spectacles-narrower-than-two-lenses": {
-    create: () => pair({ width: 0.1 }),
-    refused: true,
+  "spectacles-other-hinge-past-its-stop": {
+    create: () => pair(),
+    state: { rightHinge: 95 },
+    refused: "Coordinate outside travel on rightHinge",
   },
   "spectacles-reading": {
     create: () =>
@@ -136,8 +138,10 @@ export const spectaclesHingeCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "height", ["leftRim", "rightRim"]),
     ],
   },
-  "spectacles-reading-lens-taller-than-the-frame": {
-    create: () => pair({ style: "reading", lensHeight: 0.05 }),
-    refused: true,
-  },
+  ...refusalCases(pair, {
+    "spectacles-narrower-than-two-lenses": [{ width: 0.1 }, "Two 50 mm lenses, a 22 mm bridge and the frame."],
+    "spectacles-rims-that-fill-the-front": [{ thickness: 0.02 }, "A rim and a lens fit on either side of the bridge."],
+    "spectacles-reading-lens-taller-than-the-frame": [{ style: "reading", lensHeight: 0.05 }, "The rims border the lens above and below."],
+    "spectacles-reading-lens-all-corners": [{ style: "reading", lensHeight: 0.005 }, "The lens leaves room for its cut corners."],
+  }),
 };

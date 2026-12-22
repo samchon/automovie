@@ -66,9 +66,9 @@ export const wornTopicCaptures: Readonly<
     }),
   faceMask: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      pleatedSurgical: FaceMask.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 69, column: 24 }, kind: "pleatedSurgical", ...FaceMask.REFERENCE }, 1),
-      cloth: FaceMask.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 70, column: 14 }, kind: "cloth", ...FaceMask.REFERENCE }, 1),
-      respirator: FaceMask.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 71, column: 19 }, kind: "respirator", ...FaceMask.REFERENCE }, 1),
+      pleatedSurgical: FaceMask.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 69, column: 24 }, kind: "pleatedSurgical", ...FaceMask.REFERENCE.pleatedSurgical }, 1),
+      cloth: FaceMask.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 70, column: 14 }, kind: "cloth", ...FaceMask.REFERENCE.cloth }, 1),
+      respirator: FaceMask.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 71, column: 19 }, kind: "respirator", ...FaceMask.REFERENCE.respirator }, 1),
     }),
   headphones: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
@@ -88,7 +88,8 @@ export const wornTopicCaptures: Readonly<
     createStillArchetypeCaptureSubject(compiler, {
       elasticBand: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 89, column: 20 }, kind: "elasticBand", ...HairTie.REFERENCE.elasticBand }, 1),
       scrunchie: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 90, column: 18 }, kind: "scrunchie", ...HairTie.REFERENCE.scrunchie }, 1),
-      stretched: { declaration: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 91, column: 33 }, kind: "elasticBand", ...HairTie.REFERENCE.elasticBand }, 1), state: { stretch: [0.02] } },
+      stretched: { declaration: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 91, column: 33 }, kind: "elasticBand", ...HairTie.REFERENCE.elasticBand }, 1), state: { stretch: [HairTie.REFERENCE.elasticBand.stretch] } },
+      scrunchieStretched: { declaration: HairTie.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 92, column: 42 }, kind: "scrunchie", ...HairTie.REFERENCE.scrunchie }, 1), state: { stretch: [HairTie.REFERENCE.scrunchie.stretch] } },
     }),
   hairClip: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
@@ -111,19 +112,20 @@ export const wornTopicCaptures: Readonly<
     }),
   dressGlove: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      leather: DressGlove.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 114, column: 16 }, kind: "leather", side: "left", ...DressGlove.REFERENCE }, 1),
-      knit: DressGlove.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 115, column: 13 }, kind: "knit", side: "right", ...DressGlove.REFERENCE }, 1),
-      medical: DressGlove.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 116, column: 16 }, kind: "medical", side: "left", ...DressGlove.REFERENCE }, 1),
+      leather: DressGlove.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 114, column: 16 }, kind: "leather", side: "left", ...DressGlove.REFERENCE.leather }, 1),
+      knit: DressGlove.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 115, column: 13 }, kind: "knit", side: "right", ...DressGlove.REFERENCE.knit }, 1),
+      medical: DressGlove.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 116, column: 16 }, kind: "medical", side: "left", ...DressGlove.REFERENCE.medical }, 1),
     }),
   accessoryWearable: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       belt: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 120, column: 13 }, kind: "belt", ...Accessory.REFERENCE.belt }, 1),
+      pinLifted: { declaration: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 122, column: 33 }, kind: "belt", ...Accessory.REFERENCE.belt }, 1), state: { pinHinge: [Accessory.REFERENCE.belt.pinTravel] } },
       fastenedBelt: Accessory.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 121, column: 21 }, kind: "fastenedBelt", ...Accessory.REFERENCE.fastenedBelt }, 1),
     }),
   stageJacket: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       rest: Jacket.create({ ...JACKET_INPUTS, location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 125, column: 13 } }),
-      unzipped: { declaration: Jacket.create({ ...JACKET_INPUTS, location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 126, column: 32 } }), state: { zip: [0.15] } },
+      zipped: { declaration: Jacket.create({ ...JACKET_INPUTS, location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 126, column: 32 } }), state: { zip: [0.15] } },
     }),
   scarf: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
