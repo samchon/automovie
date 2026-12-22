@@ -2,13 +2,11 @@ import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Actions along a beam or a staged line. */
 export namespace AutoMovieMotionHumanBalanceWalk {
@@ -100,7 +98,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC8960253/
    * @param props The support, footholds and phase cues.
    */
-  export function lineWalk(props: Params): IPlay {
+  export function lineWalk(props: Params): IAutoMovieMotionHumanPlay {
     const { on, phases } = props;
     function station(transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameTargetOffset {
       return { type: "offset", of: { type: "root", entity: on }, transform };

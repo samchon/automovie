@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
@@ -17,8 +17,8 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function perform(
-  entry: AutoMovieMotionHumanFloor.IPlay,
-  stretch: AutoMovieMotionHumanFloor.IPlay,
+  entry: IAutoMovieMotionHumanPlay,
+  stretch: IAutoMovieMotionHumanPlay,
   joint: string,
 ): IAutoMoviePerformanceReader {
   const compiler = new AutoMovieCompiler();

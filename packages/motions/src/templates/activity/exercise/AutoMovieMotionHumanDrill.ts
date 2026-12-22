@@ -2,14 +2,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Plant the bearing feet through a repeated exercise or a held stretch. */
 export namespace AutoMovieMotionHumanDrill {
@@ -38,7 +36,7 @@ export namespace AutoMovieMotionHumanDrill {
   }
 
   /** Keep each held contact until the release of its own repetition. */
-  export function drill(props: IDrill): IPlay {
+  export function drill(props: IDrill): IAutoMovieMotionHumanPlay {
     const { side, kind, count, manner } = props;
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const knee = kind === "kneeRaise";

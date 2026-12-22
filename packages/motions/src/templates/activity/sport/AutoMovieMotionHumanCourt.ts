@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionManner,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
@@ -24,7 +25,6 @@ import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/p
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanThrowing } from "./AutoMovieMotionHumanThrowing";
 
-type IPlay = AutoMovieMotionHumanThrowing.IPlay;
 type Goal = IAutoMovieMotionHumanEffectorGoal;
 type Operand = IAutoMovieMotionHumanOperand<string>;
 const SIDES = ["left", "right"] as const;
@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanCourt {
    * has absorbed the incoming motion. The intercept identifies the receiving
    * hands for the flight solver. A new throw can enter from `secured`.
    */
-  export function stageCatch(props: IStageCatch): AutoMovieMotionHumanThrowing.IPlay {
+  export function stageCatch(props: IStageCatch): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanThrowing.catchObject(props), name: "stageCatch" };
   }
 
@@ -146,7 +146,7 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Extend the held ball along the midline, then spread both palms after launch. */
-  export function chestPass(props: IChestPass): IPlay {
+  export function chestPass(props: IChestPass): IAutoMovieMotionHumanPlay {
     const arms: Operand[] = [];
     for (const side of SIDES) {
       const keys = props.marks;
@@ -191,7 +191,7 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Contest a shot with open palms above the shoulders and both feet planted. */
-  export function highHandContest(props: IContest): IPlay {
+  export function highHandContest(props: IContest): IAutoMovieMotionHumanPlay {
     return stroke("highHandContest", props, SIDES.map((side) =>
       AutoMovieMotionHumanReach.arm({
         side, recourse: [], shape: "flat",
@@ -219,7 +219,7 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Ride the descending ball and meet each rebound on the moving base. */
-  export function dribble(props: IDribble): IPlay {
+  export function dribble(props: IDribble): IAutoMovieMotionHumanPlay {
     const { hand: side, count, ball, period, contact, palm, stroke } = props;
     const pushes = Array.from({ length: count }, (_, index) => index + 1);
     function ride(lowered: number): Goal {
@@ -294,7 +294,7 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Pace the opponent and turn the head toward the moving chest. */
-  export function guard(props: IGuard): IPlay {
+  export function guard(props: IGuard): IAutoMovieMotionHumanPlay {
     const attacker: IAutoMovieMotionFrameTarget = { type: "root", entity: props.opponent };
     return {
       name: "guard",
@@ -358,12 +358,12 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Seal space behind the planted player with the authored lateral arm goals. */
-  export function boxOut(props: IBoxOut): IPlay {
+  export function boxOut(props: IBoxOut): IAutoMovieMotionHumanPlay {
     return stance("boxOut", props);
   }
 
   /** Maintain a crouched entry when no recovery time is requested. */
-  export function ready(props: IReady): IPlay {
+  export function ready(props: IReady): IAutoMovieMotionHumanPlay {
     return stance("ready", props);
   }
 
@@ -400,12 +400,12 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Shoot from a two-foot takeoff. */
-  export function jumpShot(props: IJumpShot): IPlay {
+  export function jumpShot(props: IJumpShot): IAutoMovieMotionHumanPlay {
     return shoot("jumpShot", props, "both");
   }
 
   /** Lift the ball on the selected takeoff foot. */
-  export function layup(props: ILayup): IPlay {
+  export function layup(props: ILayup): IAutoMovieMotionHumanPlay {
     return shoot("layup", props, props.feet);
   }
 
@@ -416,7 +416,7 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** Jump to the rebound while keeping the landing on the same trajectory. */
-  export function rebound(props: IRebound): IPlay {
+  export function rebound(props: IRebound): IAutoMovieMotionHumanPlay {
     const { arms } = props;
     return jump("rebound", props, "both", "grab", [
       ["flight", props.grab], ["grab", 1 - props.grab],
@@ -437,7 +437,7 @@ function shoot(
   name: "jumpShot" | "layup",
   props: AutoMovieMotionHumanCourt.IJumpShot,
   feet: AutoMovieHumanSide | "both",
-): IPlay {
+): IAutoMovieMotionHumanPlay {
   const actions: Operand[] = [];
   for (const side of SIDES) {
     function arm(key: AutoMovieMotionHumanCourt.IShotArm, touch: boolean): Operand {
@@ -480,7 +480,7 @@ function jump(
   air: readonly (readonly [string, number])[],
   actions: readonly Operand[],
   yields: boolean,
-): IPlay {
+): IAutoMovieMotionHumanPlay {
   const { launch, depth, load, gather, recover, at, manner } = props;
   const flight = AutoMovieMotionHumanFlight.arc({
     start: "flight", end: "touchdown", launch, landing: "feet",
@@ -534,7 +534,7 @@ function jump(
   };
 }
 
-function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IReady): IPlay {
+function stance(name: "boxOut" | "ready", props: AutoMovieMotionHumanCourt.IReady): IAutoMovieMotionHumanPlay {
   const { set, hold, relax, depth, pitch, hands, opponent, at, manner } = props;
   const gaze: Operand[] = opponent !== undefined
     ? [watch({ type: "site", entity: opponent, site: "sternum" }, "live")]
@@ -582,7 +582,7 @@ function stroke(
   props: AutoMovieMotionHumanCourt.IStroke,
   arms: readonly Operand[],
   moving?: boolean,
-): IPlay {
+): IAutoMovieMotionHumanPlay {
   const { prepare, attack, follow, hold, relax, depth, pitch, at, manner } = props;
   return {
     name,

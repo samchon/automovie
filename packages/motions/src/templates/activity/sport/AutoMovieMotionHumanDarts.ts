@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanPartLimb,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
@@ -52,7 +52,7 @@ export namespace AutoMovieMotionHumanDarts {
    */
   export function throwDart(
     p: IThrow,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "throwDart",
       law: {

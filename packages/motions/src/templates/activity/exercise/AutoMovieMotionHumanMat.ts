@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
@@ -15,9 +16,6 @@ import type {
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 type IContact = Omit<IAutoMovieMotionHumanBase.ISupportContact<string>, "start" | "end">;
 type IKey = IAutoMovieMotionHumanBase.ISupportKey<string>;
@@ -26,7 +24,7 @@ type IPhase = IAutoMovieMotionHumanPhases.IPhase;
 /** Bodyweight and loaded exercises with one clock for all bearing surfaces. */
 export namespace AutoMovieMotionHumanMat {
   /** Plant the hands, kick back, touch the chest down, press, tuck and jump. */
-  export function burpee(props: IAutoMovieMotionHumanConditioning.IBurpee): IPlay {
+  export function burpee(props: IAutoMovieMotionHumanConditioning.IBurpee): IAutoMovieMotionHumanPlay {
     const { timing, palms, toes, footLift } = props;
     return play("burpee", [
       { name: "enter", length: timing.enter },
@@ -77,7 +75,7 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Keep the entered lead grip, take the second grip and pause the shaft against the sternum. */
-  export function benchPress(props: IAutoMovieMotionHumanGymMachine.IBenchPress): IPlay {
+  export function benchPress(props: IAutoMovieMotionHumanGymMachine.IBenchPress): IAutoMovieMotionHumanPlay {
     const { prop, lead, frame, supportGrip, lockout, chest, count, on } = props;
     const rested: Pick<IAutoMovieMotionHumanCustody.IKey, "against" | "pose"> = {
       pose: chest,
@@ -144,7 +142,7 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Keep the upper back on the edge until the last descent ends. */
-  export function hipThrust(props: IHipThrust): IPlay {
+  export function hipThrust(props: IHipThrust): IAutoMovieMotionHumanPlay {
     const low: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: props.loweredAngle - 90, joints: {},
     };
@@ -220,7 +218,7 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Both wrists bear under straight arms until the hold ends. */
-  export function plank(props: IPlank): IPlay {
+  export function plank(props: IPlank): IAutoMovieMotionHumanPlay {
     return front("plank", props, [
       { name: "plank", length: props.hold },
     ], [
@@ -230,7 +228,7 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Turn onto the named palm and outer foot, then return to both palms. */
-  export function sidePlank(props: ISidePlank): IPlay {
+  export function sidePlank(props: ISidePlank): IAutoMovieMotionHumanPlay {
     const { side } = props;
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
       roll: side === "left" ? -90 : 90,
@@ -252,7 +250,7 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Lower on the same palm and toe stations that carry the press. */
-  export function pushUp(props: IPushUp): IPlay {
+  export function pushUp(props: IPushUp): IAutoMovieMotionHumanPlay {
     const pike: boolean = props.variant === "pike";
     const top: IAutoMovieMotionHumanPose.IBodyShape = pike ? {
       joints: {
@@ -327,7 +325,7 @@ export namespace AutoMovieMotionHumanMat {
     cycle?: IAutoMovieMotionHumanBinding.ICycle,
     bearing?: AutoMovieHumanSide,
     push?: IPushUp,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const exit = props.exit;
     return play(name, [
       { name: "enter", length: props.palms },
@@ -390,7 +388,7 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Fold, step back one foot at a time, lower and flow through both dogs. */
-  export function sunSalutation(props: ISunSalutation): IPlay {
+  export function sunSalutation(props: ISunSalutation): IAutoMovieMotionHumanPlay {
     const { exit, lead } = props;
     const full: IAutoMovieMotionHumanPose.IRangeShare = { type: "jointRange", share: 1 };
     const raised: IAutoMovieMotionHumanPose.IBodyShape = {
@@ -477,22 +475,22 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Curl the shoulders off the floor, keeping the seat and feet down. */
-  export function crunch(props: ISet): IPlay {
+  export function crunch(props: ISet): IAutoMovieMotionHumanPlay {
     return set("crunch", props, "curl", "lower", [seat, ...feet], [seat, back, ...feet]);
   }
 
   /** Rise to the seated position before lowering the back. */
-  export function sitUp(props: ISet): IPlay {
+  export function sitUp(props: ISet): IAutoMovieMotionHumanPlay {
     return set("sitUp", props, "up", "down", [seat, ...feet], [seat, back, ...feet]);
   }
 
   /** Keep the back and feet down and lift the pelvis. */
-  export function gluteBridge(props: ISet): IPlay {
+  export function gluteBridge(props: ISet): IAutoMovieMotionHumanPlay {
     return set("gluteBridge", props, "bridge", "lower", [back, ...feet], [seat, back, ...feet]);
   }
 
   /** Raise both straight legs together over the supported pelvis. */
-  export function lyingLegRaise(props: ISet): IPlay {
+  export function lyingLegRaise(props: ISet): IAutoMovieMotionHumanPlay {
     return set("lyingLegRaise", props, "raise", "lower", [seat, back], [seat, back], {
       ...props.effort, pitch: -90,
       joints: {
@@ -504,24 +502,24 @@ export namespace AutoMovieMotionHumanMat {
   }
 
   /** Alternate a left and right torso turn above the seat. */
-  export function russianTwist(props: ISet): IPlay {
+  export function russianTwist(props: ISet): IAutoMovieMotionHumanPlay {
     return alternating("russianTwist", props, [seat, ...feet]);
   }
 
   /** Alternate the tucked knee with both shoulders and feet off the floor. */
-  export function bicycleCrunch(props: ISet): IPlay {
+  export function bicycleCrunch(props: ISet): IAutoMovieMotionHumanPlay {
     return alternating("bicycleCrunch", props, [seat]);
   }
 
   /** Draw each knee forward in turn, bearing on both hands and the opposite toes. */
-  export function mountainClimber(props: ISet): IPlay {
+  export function mountainClimber(props: ISet): IAutoMovieMotionHumanPlay {
     return diagonal("mountainClimber", props, "left", "leftBack", "right", "rightBack",
       [leftHand, rightHand, rightToe], [leftHand, rightHand, leftToe],
       [leftHand, rightHand, leftToe, rightToe], [leftHand, rightHand]);
   }
 
   /** Reach the right hand and left leg together, then exchange diagonals. */
-  export function birdDog(props: ISet): IPlay {
+  export function birdDog(props: ISet): IAutoMovieMotionHumanPlay {
     return diagonal("birdDog", props, "reachRight", "returnRight", "reachLeft", "returnLeft",
       [leftHand, rightKnee], [rightHand, leftKnee],
       [leftHand, rightHand, leftKnee, rightKnee]);
@@ -531,7 +529,7 @@ export namespace AutoMovieMotionHumanMat {
     name: string, props: ISet, high: string, low: string,
     working: readonly IContact[], resting: readonly IContact[],
     effort: IAutoMovieMotionHumanPose.IBodyShape = props.effort,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return row(name, props, [
       { name: "move", length: props.out },
       { name: high, length: props.hold },
@@ -548,7 +546,7 @@ export namespace AutoMovieMotionHumanMat {
     ], high);
   }
 
-  function alternating(name: string, props: ISet, contacts: readonly IContact[]): IPlay {
+  function alternating(name: string, props: ISet, contacts: readonly IContact[]): IAutoMovieMotionHumanPlay {
     return row(name, props, [
       { name: "turn", length: props.out },
       { name: "left", length: props.hold },
@@ -569,7 +567,7 @@ export namespace AutoMovieMotionHumanMat {
     name: string, props: ISet, first: string, one: string, second: string, two: string,
     a: readonly IContact[], b: readonly IContact[], rest: readonly IContact[],
     transfer?: readonly IContact[],
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return row(name, props, [
       { name: "move", length: props.out },
       { name: first, length: props.hold },
@@ -601,7 +599,7 @@ export namespace AutoMovieMotionHumanMat {
     keys: readonly IKey[], stances: readonly IAutoMovieMotionHumanPartSupport.IStance<string>[],
     decisive: string,
     transfer?: readonly IContact[],
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const enterPhases: readonly IPhase[] = transfer === undefined
       ? [{ name: "enter", length: props.enter }]
       : [
@@ -639,7 +637,7 @@ export namespace AutoMovieMotionHumanMat {
     decisive: string,
     cycle?: IAutoMovieMotionHumanBinding.ICycle,
     names?: Readonly<Record<string, string>>,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

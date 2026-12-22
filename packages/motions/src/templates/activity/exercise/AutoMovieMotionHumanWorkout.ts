@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStand,
@@ -18,13 +19,10 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {
@@ -35,7 +33,7 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 
   /** Both soles clear the whole driven loop from first takeoff through last landing. */
-  export function jumpRope(props: IRope): IPlay {
+  export function jumpRope(props: IRope): IAutoMovieMotionHumanPlay {
     const { count, period, flight, enter, prop, rotation } = props;
     const stance: number = (period - flight) / 2;
     const feet = [
@@ -114,7 +112,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @returns The ride, decided at `pedalled`.
    * @see https://doi.org/10.1371/journal.pone.0264346
    */
-  export function cycling(props: IAutoMovieMotionHumanGymMachine.ICycling): IPlay {
+  export function cycling(props: IAutoMovieMotionHumanGymMachine.ICycling): IAutoMovieMotionHumanPlay {
     return machineRide("cycling", props, {
       first: "drive", last: "drive",
       phases: [
@@ -143,7 +141,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @returns The rowing, decided at the last `finish<n>`.
    * @see https://www.concept2.com/training/rowing-technique
    */
-  export function rowing(props: IAutoMovieMotionHumanGymMachine.IRowing): IPlay {
+  export function rowing(props: IAutoMovieMotionHumanGymMachine.IRowing): IAutoMovieMotionHumanPlay {
     const {
       count,
       legs,
@@ -193,7 +191,7 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 
   /** Both steps share a cycle, with the driven side in each cue name. */
-  export function aSkip(props: ISkip): IPlay {
+  export function aSkip(props: ISkip): IAutoMovieMotionHumanPlay {
     const { lead, timing, arms, knee, dip } = props;
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [];
@@ -416,7 +414,7 @@ export namespace AutoMovieMotionHumanWorkout {
   export type IDance = IDanceSteps | IDancePlanted | IDancePivot;
 
   /** Request each authored landing from the tempo or the supplied cue track. */
-  export function dance(props: IDance): IPlay {
+  export function dance(props: IDance): IAutoMovieMotionHumanPlay {
     const { beats, bpm, lock, lead } = props;
     const source: IAutoMovieMotionHumanPhases.IBeatSource = lock === undefined
       ? { type: "tempo", bpm, offset: "interval" }
@@ -506,7 +504,7 @@ export namespace AutoMovieMotionHumanWorkout {
   /** Keep the standing support and sway for the authored hold. */
   export function mountainPose(
     props: IAutoMovieMotionHumanStand.IParams & { hold: number },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return AutoMovieMotionHumanEveryday.stand(props);
   }
 
@@ -550,7 +548,7 @@ export namespace AutoMovieMotionHumanWorkout {
     | IJumpingJackExercise;
 
   /** Lower over planted feet, step into a lunge, alternate raised legs or jump apart and back. */
-  export function exercise(props: IExercise): IPlay {
+  export function exercise(props: IExercise): IAutoMovieMotionHumanPlay {
     if (props.kind === "squat") return repeated("exercise", props, {});
     const cut = [{
       window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
@@ -765,7 +763,7 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 
   /** Repeat a standing row or hold a wall sit with both soles planted. */
-  export function workout(props: IStanding | ILoaded | IWallSit): IPlay {
+  export function workout(props: IStanding | ILoaded | IWallSit): IAutoMovieMotionHumanPlay {
     if (props.kind !== "wallSit") return repeated("workout", props, props);
     return {
       name: "wallSit",
@@ -807,7 +805,7 @@ export namespace AutoMovieMotionHumanWorkout {
     name: string,
     props: IRepetition,
     options: { kind?: Standing; side?: AutoMovieHumanSide; load?: ILoaded["load"] },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { count, tempo, effort, rest, manner } = props;
     const { kind, side, load } = options;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] =
@@ -880,7 +878,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @param props The staged pose, floor frames and fixed clock.
    * @returns The floor hold.
    */
-  export function floorHold(props: IFloorHold): IPlay {
+  export function floorHold(props: IFloorHold): IAutoMovieMotionHumanPlay {
     return {
       name: "floorHold",
       law: {
@@ -924,7 +922,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @param props The staged dead hang, both grip sites and the fixed clock.
    * @returns The bar hang.
    */
-  export function deadHang(props: IHang): IPlay {
+  export function deadHang(props: IHang): IAutoMovieMotionHumanPlay {
     return AutoMovieMotionHumanApparatus.hold({ ...props, apparatus: "bar" });
   }
 
@@ -939,7 +937,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @param props The staged performer, ring sites and fixed seconds.
    * @returns The ring hang.
    */
-  export function hangRings(props: IHang): IPlay {
+  export function hangRings(props: IHang): IAutoMovieMotionHumanPlay {
     return AutoMovieMotionHumanApparatus.hold({ ...props, apparatus: "rings" });
   }
 }
@@ -954,7 +952,7 @@ function machineRide(
     joints: readonly Omit<IAutoMovieMotionHumanDriveKeys, "prop">[];
     decisive: string;
   },
-): IPlay {
+): IAutoMovieMotionHumanPlay {
   return {
     name,
     law: {

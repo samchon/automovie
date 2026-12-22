@@ -1,5 +1,5 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -16,7 +16,7 @@ const location: IAutoMovieCompilerLocation = {
   column: 3,
 };
 
-function occurrence(id: string, play: AutoMovieMotionHumanThrowing.IPlay): IAutoMovieMotionPerformance.IAction {
+function occurrence(id: string, play: IAutoMovieMotionHumanPlay): IAutoMovieMotionPerformance.IAction {
   const [action] = AutoMovieMotionHumanChain.subject(id).play({
     ...play, id: play.name,
     location: { file: "AutoMovieMotionHumanThrowing.test.ts", line: 10, column: 20 },

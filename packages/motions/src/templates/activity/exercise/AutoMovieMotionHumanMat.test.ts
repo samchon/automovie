@@ -3,6 +3,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanPlay,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -11,7 +12,6 @@ import { onTestFinished, test } from "vitest";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanMat } from "./AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanWorkout } from "./AutoMovieMotionHumanWorkout";
 
@@ -21,7 +21,7 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function prepareExercise(
-  play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: IAutoMovieMotionHumanPlay,
 ) {
   const compiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
@@ -40,7 +40,7 @@ function prepareExercise(
 }
 
 function perform(
-  play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: IAutoMovieMotionHumanPlay,
 ): IAutoMoviePerformanceReader {
   const result = prepareExercise(play);
   if (!result.success) assert.fail(JSON.stringify(result.errors));

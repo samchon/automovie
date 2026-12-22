@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFlight,
@@ -43,7 +44,6 @@ import { AutoMovieMotionHumanThrowing as Throwing } from "./AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
 
 /**
@@ -58,7 +58,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /** Pivot on each stated heel and ball mark before the free sole returns. */
-  export function hammerTurn({ pivot, windup, turns, recovery, implement, release }: IHammer): Play {
+  export function hammerTurn({ pivot, windup, turns, recovery, implement, release }: IHammer): IAutoMovieMotionHumanPlay {
     const free = pivot === "left" ? "right" : "left";
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
       { name: "windup", length: windup.seconds, fixed: true },
@@ -183,7 +183,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param props The final push, flight, bar and landing surface.
    * @returns The jump, decisive at touchdown.
    */
-  export function fosburyFlop(props: IFosburyFlop): Play {
+  export function fosburyFlop(props: IFosburyFlop): IAutoMovieMotionHumanPlay {
     const { velocity, takeoffFoot, twists, arch, bar, mat, to, frequency, travel } = props;
     const flight = Flight.rotate({
       start: "flight", end: "touchdown", launch: velocity,
@@ -298,7 +298,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /** Place the lead implement face and support the opposite hand throughout the swing. */
-  export function implementHit(props: ImplementHit): Play {
+  export function implementHit(props: ImplementHit): IAutoMovieMotionHumanPlay {
     const { hand, target, speed, follow, velocity, tool, ball, support } = props;
     const effector: IAutoMovieMotionHumanEffector = {
       type: "held", prop: tool, site: props.kind === "baseballHit" ? "strike" : "face",
@@ -375,7 +375,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The top ahead and the bearing hand.
    * @returns The vault, decisive at the standing exit.
    */
-  export function parkourVault(props: AutoMovieMotionHumanCrossing.IVault): Play {
+  export function parkourVault(props: AutoMovieMotionHumanCrossing.IVault): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault(props);
     return {
       name: "parkourVault",
@@ -419,7 +419,7 @@ export namespace AutoMovieMotionHumanSport {
   );
 
   /** Fit the set over both blocks and the start line, then leave in hand, rear, front order. */
-  export function athletics(props: ISprintStart): Play {
+  export function athletics(props: ISprintStart): IAutoMovieMotionHumanPlay {
     const { front, landmarks: marks, line, drive, manner } = props;
     const rear = front === "left" ? "right" : "left";
     const plate = (which: "front" | "rear"): IAutoMovieMotionFrameTarget => {
@@ -531,7 +531,7 @@ export namespace AutoMovieMotionHumanSport {
       ));
 
   /** Bind the planted beats, marked arm work and any outgoing ball to one clock. */
-  export function ballSport(props: ITeam): Play {
+  export function ballSport(props: ITeam): IAutoMovieMotionHumanPlay {
     if (props.kind === "chestPass") return { ...Court.chestPass(props), name: "ballSport" };
     if (props.kind === "highHandContest") return { ...Court.highHandContest(props), name: "ballSport" };
     if (props.kind === "ready") return { ...Court.ready(props), name: "ballSport" };
@@ -596,8 +596,6 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Aim along a live frame or toward a fixed world point. Omission keeps the actor's heading. */
   export type ILine = IAutoMovieMotionFrameTarget | {
     kind: "point"; at: IAutoMovieVector3; frame: "world";
@@ -615,7 +613,7 @@ export namespace AutoMovieMotionHumanSport {
   /** Strike with the instep at the authored contact speed. */
   export function kickBall(
     props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const instep = props.foot === "left" ? "instepLeft" : "instepRight";
     // Keep the instep level (+Y dorsum up, +Z toes forward) with a forward
     // knee pole and a 45-degree upward-forward swing follow-through.
@@ -663,7 +661,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /** Drive the forehead to the back of the sphere while the feet stay planted. */
-  export function header(props: Aimed<IAutoMovieMotionHumanHeader.IParams>): Play {
+  export function header(props: Aimed<IAutoMovieMotionHumanHeader.IParams>): IAutoMovieMotionHumanPlay {
     return ballContact("header", props, {
       phases: [
         { name: "ready", length: props.impact, fixed: true },
@@ -677,7 +675,7 @@ export namespace AutoMovieMotionHumanSport {
   /** Meet the ball at the authored impact second with the held racket face. */
   export function forehand(
     props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & { hand: AutoMovieHumanSide },
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     // Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2.
     const swing = 0.26;
     return ballContact("forehand", props, {
@@ -707,7 +705,7 @@ export namespace AutoMovieMotionHumanSport {
     facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 } = {
       y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 },
     },
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const centre = { type: "centre", entity: ball } as const;
     const toward: IAutoMovieMotionFrameTarget | undefined =
       target === undefined || "type" in target ? target
@@ -748,7 +746,7 @@ export namespace AutoMovieMotionHumanSport {
 
 
   /** Bring the sternum to the authored contact and remove the ball's incoming normal speed. */
-  export function chestTrap({ point, ball, impact, recovery }: IAutoMovieMotionHumanChestTrap): Play {
+  export function chestTrap({ point, ball, impact, recovery }: IAutoMovieMotionHumanChestTrap): IAutoMovieMotionHumanPlay {
     return {
       name: "chestTrap",
       law: {
@@ -786,7 +784,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /** Keep the opposite sole planted while the thigh receives the descending ball. */
-  export function thighTrap(props: IAutoMovieMotionHumanThighTrap): Play {
+  export function thighTrap(props: IAutoMovieMotionHumanThighTrap): IAutoMovieMotionHumanPlay {
     const { side, ball, share, gather, lift, receive, lower, settle } = props;
     const left = side === "left";
     return {
@@ -835,7 +833,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /** Turn a quarter about the forward axis and slide on the side that reaches the ground. */
-  export function goalkeeperDive(props: IAutoMovieMotionHumanDive.IGoalkeeperDive): Play {
+  export function goalkeeperDive(props: IAutoMovieMotionHumanDive.IGoalkeeperDive): IAutoMovieMotionHumanPlay {
     const left = props.side === "left";
     return groundArrival("goalkeeperDive", props, left ? "leftSide" : "rightSide", {
       axis: "sagittal", somersaults: left ? 0.25 : -0.25,
@@ -843,7 +841,7 @@ export namespace AutoMovieMotionHumanSport {
   }
 
   /** Pitch backwards and turn the selected hip down about the body's long axis. */
-  export function slidingTackle(props: IAutoMovieMotionHumanDive.ISlidingTackle): Play {
+  export function slidingTackle(props: IAutoMovieMotionHumanDive.ISlidingTackle): IAutoMovieMotionHumanPlay {
     const left = props.side === "left";
     return groundArrival("slidingTackle", props, left ? "leftHip" : "rightHip", {
       axis: "transverse", somersaults: "hipFirst", twists: left ? props.lean : -props.lean,
@@ -855,7 +853,7 @@ export namespace AutoMovieMotionHumanSport {
     { feet, push, velocity, settle, friction }: IAutoMovieMotionHumanDive.IGroundArrival,
     part: "leftSide" | "rightSide" | "leftHip" | "rightHip",
     turns: IAutoMovieMotionHumanFlight.ITurns,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const flight = Flight.rotate({
       start: "flight", end: "touchdown", launch: velocity,
       landing: "body", turns, shape: "straight",
@@ -905,7 +903,7 @@ export namespace AutoMovieMotionHumanSport {
     | IRacketStroke;
 
   /** Address the tool, split onto both feet or play a named racket stroke. */
-  export function racket(props: IRacket): Play {
+  export function racket(props: IRacket): IAutoMovieMotionHumanPlay {
     if ("address" in props)
       return address("racket", props, props.implement);
     if (props.kind === "splitStep") return splitStep(props);
@@ -916,7 +914,7 @@ export namespace AutoMovieMotionHumanSport {
     name: "racket" | "baseball",
     props: (IAutoMovieMotionHumanRacket.IPosition | IAutoMovieMotionHumanBaseball.IBattingStance) & IAddressLead,
     implement?: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const { address: stance, first, hand, manner, lift } = props;
     const other = first === "left" ? "right" : "left";
     const { step, feet, lean, tool, hands } = stance;
@@ -985,7 +983,7 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  function splitStep(props: IAutoMovieMotionHumanRacket.ISplit & { hand: AutoMovieHumanSide }): Play {
+  function splitStep(props: IAutoMovieMotionHumanRacket.ISplit & { hand: AutoMovieHumanSide }): IAutoMovieMotionHumanPlay {
     const { feet, dip, takeoff, flight, absorb, settle } = props.split;
     const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
     const hands = props.implement === undefined ? [] : [Custody.prepareCarry({
@@ -1041,7 +1039,7 @@ export namespace AutoMovieMotionHumanSport {
     marks: Readonly<Record<"ready" | "strokeStart" | "stroke" | "strokeEnd", IAutoMovieMotionFrameTarget>>;
   }
 
-  function racketStroke(props: IRacketStroke): Play {
+  function racketStroke(props: IRacketStroke): IAutoMovieMotionHumanPlay {
     const { hand: side, implement, marks, manner } = props;
     const effector: IAutoMovieMotionHumanEffector = implement === undefined
       ? { type: "hand", side, surface: "palm" }
@@ -1089,7 +1087,7 @@ export namespace AutoMovieMotionHumanSport {
   };
 
   /** The outgoing palm faces back with fingers down. The incoming runner follows it live. */
-  export function relayPass(props: IRelay): Play {
+  export function relayPass(props: IRelay): IAutoMovieMotionHumanPlay {
     const { hand: side, partner, time, zone } = props;
     const receiving = props.role === "outgoing";
     const other = receiving ? side : props.partnerHand ?? side;
@@ -1176,7 +1174,7 @@ export namespace AutoMovieMotionHumanSport {
     ) & { throwing: AutoMovieHumanSide; set: number });
 
   /** Keep the glove opposite the throwing hand and the stance down until relax. */
-  export function baseball(props: IBaseball): Play {
+  export function baseball(props: IBaseball): IAutoMovieMotionHumanPlay {
     if (props.kind === "battingStance") return address("baseball", props, props.bat);
     const { throwing, set, hold, relax = set, manner } = props;
     const side = throwing === "left" ? "right" : "left";

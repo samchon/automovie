@@ -1,20 +1,17 @@
 import type {
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAquaticCrew } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Actions on a level water plane. */
 export namespace AutoMovieMotionHumanAquatic {
-  /** A chain play before its occurrence is located on the performer. */
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Swim whole cycles. The named stroke supplies its own measured duration. */
-  export function swim(props: IAutoMovieMotionHumanSwim.IParams): IPlay {
+  export function swim(props: IAutoMovieMotionHumanSwim.IParams): IAutoMovieMotionHumanPlay {
     const { kind, water, count, turn, manner } = props;
     return {
       name: "swim",
@@ -128,17 +125,17 @@ export namespace AutoMovieMotionHumanAquatic {
   }
 
   /** Swim an authored number of cycles without waypoints. */
-  export function surfaceInPlace(props: ISurfaceInPlace): IPlay {
+  export function surfaceInPlace(props: ISurfaceInPlace): IAutoMovieMotionHumanPlay {
     return swim({ kind: props.kind, water: props.water, count: props.cycles });
   }
 
   /** Tread upright at the entry point. */
-  export function treadWater(props: Omit<ISurfaceInPlace, "kind">): IPlay {
+  export function treadWater(props: Omit<ISurfaceInPlace, "kind">): IAutoMovieMotionHumanPlay {
     return surfaceInPlace({ ...props, kind: "treadWater" });
   }
 
   /** Float supine at the entry point. */
-  export function floating(props: Omit<ISurfaceInPlace, "kind">): IPlay {
+  export function floating(props: Omit<ISurfaceInPlace, "kind">): IAutoMovieMotionHumanPlay {
     return surfaceInPlace({ ...props, kind: "float" });
   }
 }

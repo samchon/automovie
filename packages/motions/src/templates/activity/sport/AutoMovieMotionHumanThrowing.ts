@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -15,12 +16,9 @@ import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/fo
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanIntercept } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Deliveries and receptions bound to the named actions of a performance. */
 export namespace AutoMovieMotionHumanThrowing {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   export interface IThrow {
     side: AutoMovieHumanSide;
     ball?: string;
@@ -35,7 +33,7 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /** Launch through a specified world frame with a specified velocity in m/s. */
-  export function pass(props: IThrow): IPlay {
+  export function pass(props: IThrow): IAutoMovieMotionHumanPlay {
     return delivery("pass", {
       side: props.side,
       ...(props.ball === undefined ? {} : { prop: props.ball }),
@@ -65,7 +63,7 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /** Retain the implement on release. A striding swing names stride and plant in its approach. */
-  export function throwObject(props: IDelivery & { stride?: number }): IPlay {
+  export function throwObject(props: IDelivery & { stride?: number }): IAutoMovieMotionHumanPlay {
     const { stride, ...rest } = props;
     return delivery("throwObject", rest, stride);
   }
@@ -80,7 +78,7 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /** Let the compiler solve speed to reach the target at the given elevation. */
-  export function throwBall(props: IStyledThrow): IPlay {
+  export function throwBall(props: IStyledThrow): IAutoMovieMotionHumanPlay {
     const { ball, target, angle, tolerance, ...rest } = props;
     return delivery("throwBall", {
       ...rest,
@@ -105,7 +103,7 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /** Plant the opposite foot and recover from the lunge after release. */
-  export function strideThrow(props: IStrideThrow): IPlay {
+  export function strideThrow(props: IStrideThrow): IAutoMovieMotionHumanPlay {
     const { ball, target, speed, stride, strideSeconds, plantSeconds, ...rest } = props;
     return delivery("strideThrow", {
       ...rest,
@@ -118,7 +116,7 @@ export namespace AutoMovieMotionHumanThrowing {
     }, stride);
   }
 
-  function delivery(name: string, props: IDelivery, stride?: number): IPlay {
+  function delivery(name: string, props: IDelivery, stride?: number): IAutoMovieMotionHumanPlay {
     const { side, approach, recover, ...launch } = props;
     const cuts: readonly IAutoMovieMotionHumanInterruptRow[] = [
       { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 },
@@ -175,7 +173,7 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /** Time the approach from the same intercept used for the catch. */
-  export function catchObject(props: ICatch): IPlay {
+  export function catchObject(props: ICatch): IAutoMovieMotionHumanPlay {
     const flight = {
       prop: props.ball,
       against: props.partner,
@@ -242,7 +240,7 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /** Receive the hit at the bottom of the crouch while the feet stay planted. */
-  export function fieldGrounder(props: IGrounder): IPlay {
+  export function fieldGrounder(props: IGrounder): IAutoMovieMotionHumanPlay {
     const { grounder, side, knee, pitch, set, hold, relax } = props;
     const reception = { prop: grounder.ball, against: grounder.partner, side, time: "ready",
       ...(grounder.after === undefined ? {} : { after: grounder.after }) };
