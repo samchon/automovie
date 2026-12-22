@@ -17,20 +17,11 @@ import { releaseValue } from "./releaseValue";
 const EMPTY_MAP: ReadonlyMap<object, number> = new Map();
 
 function primitiveBytes(value: unknown): number {
-  if (value === null) return 1;
-  switch (typeof value) {
-    case "undefined":
-    case "boolean":
-      return 1;
-    case "number":
-      return 9;
-    case "string":
-      return 9 + value.length * 2;
-    case "bigint":
-      return 9 + String(value).length * 2;
-    default:
-      return 1;
-  }
+  if (value === null || value === undefined || typeof value === "boolean") return 1;
+  if (typeof value === "number") return 9;
+  if (typeof value === "string") return 9 + value.length * 2;
+  if (typeof value === "bigint") return 9 + String(value).length * 2;
+  return 1;
 }
 
 function readsBytes(reads: readonly IRead[]): number {

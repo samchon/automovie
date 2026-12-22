@@ -72,8 +72,12 @@ export function prepareClearanceLean(
   if (row.entryBase !== "standing" || row.overlay !== null || !rig.resolve || !rig.skeleton) return undefined;
   const body = rig.geometry ?? rig.segments;
   if (!body) return undefined;
-  const passage = parts.find((part) => part.type === "keepClear" && part.props.obstacle.type === "surface");
-  if (!passage || passage.type !== "keepClear" || passage.props.obstacle.type !== "surface") return undefined;
+  const passage = parts.find(
+    (part): part is Extract<IHumanAction.Part, { type: "keepClear" }> =>
+      part.type === "keepClear" && part.props.obstacle.type === "surface",
+  );
+  if (!passage || passage.props.obstacle.type !== "surface") return undefined;
+  const passageProps = passage.props;
   for (let i: number = 0; i < parts.length; ++i) {
     const part = parts[i]!;
     if (part === passage || part.type === "entered" || part.type === "enteredStanding"
@@ -149,8 +153,8 @@ export function prepareClearanceLean(
         if (d < minDist) minDist = d;
       }
     }
-    for (let i: number = 0; i < passage.props.regions.length; ++i) {
-      const region = passage.props.regions[i]!;
+    for (let i: number = 0; i < passageProps.regions.length; ++i) {
+      const region = passageProps.regions[i]!;
       const localSite = rigSite(rig, posed, region);
       if (!localSite) continue;
       const worldPos: Vector = toWorld(localSite).position;
@@ -167,7 +171,7 @@ export function prepareClearanceLean(
   const limitOf = (bone: Bone): { readonly min: number; readonly max: number } | undefined => {
     const item = rig.skeleton!.bones.find((entry) => entry.bone === bone);
     const constraint = item?.constraint ?? (rig.human ? Rom[bone] : undefined);
-    return constraint?.flexion;
+    return constraint?.flexion ?? undefined;
   };
   const spineLimit = limitOf("spine");
   const chestLimit = limitOf("chest");
@@ -189,8 +193,8 @@ export function prepareClearanceLean(
         toward: { type: "heading", azimuth },
         share,
         angle,
-        rise: { start: "start", end: passage.props.start },
-        fall: { start: passage.props.end, end: "end" },
+        rise: { start: "start", end: passageProps.start },
+        fall: { start: passageProps.end, end: "end" },
       },
     };
   }
