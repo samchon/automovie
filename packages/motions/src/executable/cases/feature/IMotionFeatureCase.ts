@@ -92,7 +92,7 @@ export namespace IMotionFeatureCase {
     /** Whose action publishes it. */
     subject: string;
 
-    /** The event's name. */
+    /** The event's name, or `start` or `end` for a bound of the action's played interval. */
     event: string;
 
     /** The action's name; the first action with the event when absent. */

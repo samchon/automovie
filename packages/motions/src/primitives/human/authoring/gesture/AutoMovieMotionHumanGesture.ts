@@ -50,7 +50,7 @@ export namespace AutoMovieMotionHumanGesture {
     return {
       clock: {
         phases: [
-          { name: "prepare", length: 0, event: false },
+          { name: "prepare", length: 0 },
           { name: "strokeStart", length: cycle * count },
           { name: "strokeEnd", length: hold, still: true },
           { name: "retract", length: 0 },
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanGesture {
     return {
       clock: {
         phases: [
-          { name: "prepare", length: approach, event: false },
+          { name: "prepare", length: approach },
           { name: "strokeStart", length: 0, still: true },
           { name: "strokeEnd", length: hold, still: true },
           { name: "retract", length: retract },
@@ -221,7 +221,7 @@ export namespace AutoMovieMotionHumanGesture {
     return {
       clock: {
         phases: [
-          { name: "prepare", length: prepareLength, ...(typeof prepareLength === "number" ? { fixed: true } : {}), event: false },
+          { name: "prepare", length: prepareLength, ...(typeof prepareLength === "number" ? { fixed: true } : {}) },
           { name: "strokeStart", length: cycle * count, fixed: true },
           { name: "strokeEnd", length: hold, still: true, fixed: true },
           { name: "retract", length: retractLength, ...(typeof retractLength === "number" ? { fixed: true } : {}) },

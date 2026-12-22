@@ -27,6 +27,7 @@ export function readMotionFeatureInstant(
   for (const action of film.actions) {
     if (action.performer !== named.subject || (named.action !== undefined && action.action !== named.action))
       continue;
+    if (named.event === "start" || named.event === "end") return action.interval[named.event];
     const event = action.events.find((row) => row.name === named.event);
     if (event !== undefined) return event.filmSecond;
   }
