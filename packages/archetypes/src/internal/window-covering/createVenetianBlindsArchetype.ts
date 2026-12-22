@@ -1,40 +1,84 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelJoint,
+  IAutoMovieModelLine,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { boxPart } from "../device-parts/boxPart";
+import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { drawWindowCovering } from "./drawWindowCovering";
 
-/** A venetian blind: head rail, tilting slats, bottom bar, tilt wand and lift cord. */
+type Affordance = AutoMovieArchetypeWindowCovering.Affordance;
+type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** The four ladder cords: the share of the width and the edge each hangs at. */
+const LADDER = [
+  { id: "ladder-left-front", across: 0.35, edge: 1 },
+  { id: "ladder-left-back", across: 0.35, edge: -1 },
+  { id: "ladder-right-front", across: -0.35, edge: 1 },
+  { id: "ladder-right-back", across: -0.35, edge: -1 },
+] as const;
+
+/** Colours of the painted slats and rails, of the fittings and of the cords. */
+const PAINT = "#e9edf2";
+const FITTING = "#c0c4ca";
+const CORD = "#d6d3ca";
+
+/**
+ * A venetian blind: head rail, tilting slats on ladder cords, bottom bar, tilt
+ * wand and lift cord.
+ *
+ * The bottom bar rises on the slider `lift` and picks the slats up one after
+ * another, the lowest first, until they lie stacked below the head rail.
+ */
 export function createVenetianBlindsArchetype(
   params: AutoMovieArchetypeWindowCovering.IBlindsParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeWindowCovering.Affordance,
-  AutoMovieArchetypeWindowCovering.Dimension
-> {
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const width = { dimension: "width" } as const;
+  const drop = { dimension: "drop" } as const;
   const headHeight = { dimension: "headHeight" } as const;
+  const headDepth = { dimension: "headDepth" } as const;
   const bottomHeight = { dimension: "bottomHeight" } as const;
   const slatDepth = { dimension: "slatDepth" } as const;
   const wandLength = { dimension: "wandLength" } as const;
   const wandDiameter = { dimension: "wandDiameter" } as const;
   const cordLength = { dimension: "cordLength" } as const;
-  const cordDiameter = { dimension: "cordDiameter" } as const;
-  const wandRadius = { operator: "/", left: wandDiameter, right: 2 } as const;
-  const cordRadius = { operator: "/", left: cordDiameter, right: 2 } as const;
-  const slatRun = {
-    operator: "-",
-    left: { operator: "-", left: { dimension: "drop" }, right: headHeight },
-    right: bottomHeight,
-  } as const;
-  const wandTop = {
-    part: "head-rail",
-    align: { x: "max", y: "min", z: "max" },
-    offset: { x: { operator: "*", left: -1, right: wandDiameter }, z: wandRadius },
-  } as const;
-  const cordTop = {
-    part: "head-rail",
-    align: { x: "min", y: "min", z: "max" },
-    offset: { x: cordDiameter, z: cordRadius },
+  const cordRadius = mul<Dimension>(0.5, { dimension: "cordDiameter" });
+  const tasselLength = { dimension: "tasselLength" } as const;
+  const tasselDiameter = { dimension: "tasselDiameter" } as const;
+  const tasselRadius = mul<Dimension>(0.5, tasselDiameter);
+  const fitting = mul<Dimension>(0.5, headHeight);
+  // The slats, from the lowest up, share the run between the two rails evenly.
+  const slats = Array.from({ length: params.slatCount }, (_, slat) => slat);
+  const gaps = params.slatCount + 1;
+  const pitch = mul<Dimension>(
+    1 / gaps,
+    sub(sub<Dimension>(drop, headHeight), bottomHeight),
+  );
+  const barTop = add(
+    sub<Dimension>({ dimension: "mountHeight" }, drop),
+    bottomHeight,
+  );
+  /** How much one gap closes until the slats lie on one another. */
+  const closing = sub<Dimension>(pitch, { dimension: "stackPitch" });
+  const lift = mul(gaps, closing);
+
+  const box = (id: string, side: 1 | -1): Node<IAutoMovieModelConnection> => ({
+    parent: {
+      part: "head-rail",
+      align: { x: side === 1 ? "max" : "min", y: "min", z: "max" },
+      offset: { x: mul(-side, headHeight) },
+    },
+    child: { part: id, align: { y: "min", z: "min" } },
+  });
+  const wandEnd = { part: "tilter", align: { y: "min" } } as const;
+  const upright = {
+    out: { x: 0, y: 0, z: 1 },
+    along: { x: 0, y: 1, z: 0 },
   } as const;
   return {
     type: "model",
@@ -43,85 +87,120 @@ export function createVenetianBlindsArchetype(
     name: "venetian blinds",
     draw: drawWindowCovering(params, seed),
     parts: [
-      {
-        id: "head-rail",
-        shape: { type: "box", width, height: headHeight, depth: { dimension: "headDepth" } },
-        color: "#e9edf2",
-      },
-      {
-        id: "slat",
-        shape: {
-          type: "box",
+      boxPart<Dimension>("head-rail", width, headHeight, headDepth, PAINT),
+      ...slats.map((slat) =>
+        boxPart<Dimension>(
+          `slat-${slat}`,
           width,
-          height: { dimension: "slatThickness" },
-          depth: slatDepth,
-        },
-        color: "#d8dde3",
-      },
-      {
-        id: "bottom-bar",
-        shape: { type: "box", width, height: bottomHeight, depth: slatDepth },
-        color: "#e9edf2",
-      },
+          { dimension: "slatThickness" },
+          slatDepth,
+          PAINT,
+        ),
+      ),
+      boxPart<Dimension>("bottom-bar", width, bottomHeight, slatDepth, PAINT),
+      boxPart<Dimension>("tilter", fitting, fitting, fitting, FITTING),
+      boxPart<Dimension>("cord-lock", fitting, fitting, fitting, FITTING),
       {
         id: "wand",
         shape: {
           type: "strut",
-          radius: wandRadius,
-          from: wandTop,
-          to: { ...wandTop, offset: { ...wandTop.offset, y: { operator: "*", left: -1, right: wandLength } } },
+          radius: mul(0.5, wandDiameter),
+          from: wandEnd,
+          to: { ...wandEnd, offset: { y: mul(-1, wandLength) } },
         },
         surface: "plastic",
         color: "#f4f6f8",
       },
       {
-        id: "cord",
+        id: "tassel",
         shape: {
-          type: "strut",
-          radius: cordRadius,
-          from: cordTop,
-          to: { ...cordTop, offset: { ...cordTop.offset, y: { operator: "*", left: -1, right: cordLength } } },
+          type: "tube",
+          segments: 16,
+          stations: [
+            { y: 0, outer: mul(0.8, tasselRadius) },
+            { y: mul(0.15, tasselLength), outer: tasselRadius },
+            { y: mul(0.5, tasselLength), outer: mul(0.85, tasselRadius) },
+            { y: tasselLength, outer: mul(0.4, tasselRadius) },
+          ],
         },
-        surface: "fabric",
-        color: "#c9cdd3",
+        surface: "plastic",
+        color: "#f4f6f8",
       },
     ],
-    repeats: [
+    lines: [
+      ...LADDER.map(
+        ({ id, across, edge }): Node<IAutoMovieModelLine> => {
+          const at = { x: mul(across, width), z: mul(0.5 * edge, slatDepth) };
+          return {
+            id,
+            radius: mul(0.5, cordRadius),
+            color: CORD,
+            from: { part: "head-rail", align: { y: "min" }, offset: at },
+            to: { part: "bottom-bar", align: { y: "max" }, offset: at },
+          };
+        },
+      ),
       {
-        parts: ["slat"],
-        at: { part: "head-rail", align: { y: "min" } },
-        course: { type: "line", along: "y", align: "max", length: slatRun },
-        spacing: { most: { dimension: "slatPitch" } },
-        joints: [
-          {
-            id: "slat",
-            kind: "hinge",
-            at: {
-              part: "slat",
-              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-            },
-            carries: ["slat"],
-            rides: null,
-            follows: { type: "ratio", id: "slatTilt", ratio: 1 },
-          },
-        ],
+        id: "cord",
+        radius: cordRadius,
+        color: CORD,
+        from: { part: "cord-lock", align: { y: "min" } },
+        to: { part: "tassel", align: { y: "max" } },
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: { dimension: "mountHeight" } } },
+        parent: {
+          part: null,
+          offset: { y: { dimension: "mountHeight" } },
+        },
         child: { part: "head-rail", align: { y: "max" } },
       },
+      ...slats.map(
+        (slat): Node<IAutoMovieModelConnection> => ({
+          parent: {
+            part: null,
+            offset: { y: add(barTop, mul(slat + 1, pitch)) },
+          },
+          child: { part: `slat-${slat}` },
+        }),
+      ),
+      {
+        parent: { part: null, offset: { y: barTop } },
+        child: { part: "bottom-bar", align: { y: "max" } },
+      },
+      box("tilter", 1),
+      box("cord-lock", -1),
       {
         parent: {
-          part: "head-rail",
+          part: "cord-lock",
           align: { y: "min" },
-          offset: { y: { operator: "*", left: -1, right: slatRun } },
+          offset: { y: mul(-1, cordLength) },
         },
-        child: { part: "bottom-bar", align: { y: "max" } },
+        child: { part: "tassel", align: { y: "max" } },
       },
     ],
     joints: [
+      {
+        id: "lift",
+        kind: "slider",
+        at: { part: "bottom-bar", axes: "model", facing: upright },
+        travel: lift,
+        carries: ["bottom-bar"],
+        rides: null,
+      },
+      {
+        id: "cordPull",
+        kind: "slider",
+        at: {
+          part: "tassel",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        follows: { type: "ratio", id: "lift", ratio: 1, reversible: true },
+        carries: ["tassel"],
+        rides: null,
+      },
       {
         id: "slatTilt",
         kind: "knob",
@@ -131,20 +210,59 @@ export function createVenetianBlindsArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         travel: { dimension: "tiltTravel" },
+        reverse: { dimension: "tiltTravel" },
         carries: ["wand"],
         rides: null,
       },
+      ...slats.flatMap(
+        (slat): readonly Node<IAutoMovieModelJoint<Affordance>>[] => [
+          {
+            id: `slatLift${slat}`,
+            kind: "slider",
+            at: {
+              part: `slat-${slat}`,
+              axes: "model",
+              facing: upright,
+            },
+            // The slat hangs still until the stack below reaches it.
+            follows: {
+              type: "table",
+              id: "lift",
+              table: [
+                { leader: 0, follower: 0 },
+                { leader: mul(slat + 1, closing), follower: 0 },
+                {
+                  leader: lift,
+                  follower: mul(params.slatCount - slat, closing),
+                },
+              ],
+            },
+            carries: [],
+            rides: null,
+          },
+          {
+            id: `slat${slat}`,
+            kind: "hinge",
+            at: {
+              part: `slat-${slat}`,
+              facing: {
+                out: { x: 1, y: 0, z: 0 },
+                along: { x: 0, y: 0, z: 1 },
+              },
+            },
+            follows: { type: "ratio", id: "slatTilt", ratio: 1 },
+            carries: [`slat-${slat}`],
+            rides: `slatLift${slat}`,
+          },
+        ],
+      ),
     ],
     sites: [
       {
         id: "tiltWand",
         kind: "handle",
         symmetry: "round",
-        at: {
-          part: "wand",
-          axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
-        },
+        at: { part: "wand", axes: "model", facing: upright },
         grip: "precision",
         aperture: wandDiameter,
         length: wandLength,
@@ -154,13 +272,14 @@ export function createVenetianBlindsArchetype(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "cord",
+          part: "tassel",
+          align: { y: "center" },
           axes: "model",
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          facing: upright,
         },
         grip: "precision",
-        aperture: cordDiameter,
-        length: cordLength,
+        aperture: tasselDiameter,
+        length: tasselLength,
       },
       {
         id: "bottomBar",
@@ -176,6 +295,6 @@ export function createVenetianBlindsArchetype(
         length: width,
       },
     ],
-    physics: { mass: { dimension: "mass" }, material: "aluminium" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

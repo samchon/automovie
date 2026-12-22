@@ -4,40 +4,45 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeWindowCovering } from "./AutoMovieArchetypeWindowCovering";
 
-const FILE = "src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts";
+const FILE =
+  "src/models/architecture/interior/AutoMovieArchetypeWindowCovering.test.ts";
+const REFERENCE = AutoMovieArchetypeWindowCovering.REFERENCE;
 
 describe("AutoMovieArchetypeWindowCovering", (): void => {
   test("builds a curtain from its authored layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
-        location: { file: FILE, line: 13, column: 7 },
+        location: { file: FILE, line: 14, column: 7 },
         kind: "curtain",
-        ...AutoMovieArchetypeWindowCovering.REFERENCE.curtain,
-      }, 1),
+        ...REFERENCE.curtain,
+      }),
     );
-    assert.ok(built.success);
+    assert.ok(built.success, JSON.stringify(built));
   });
 
   test("builds venetian blinds from their authored layout", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
-        location: { file: FILE, line: 24, column: 7 },
+        location: { file: FILE, line: 25, column: 7 },
         kind: "blinds",
-        ...AutoMovieArchetypeWindowCovering.REFERENCE.blinds,
-      }, 1),
+        ...REFERENCE.blinds,
+      }),
     );
-    assert.ok(built.success);
+    assert.ok(built.success, JSON.stringify(built));
   });
 
-  test("refuses panels that would leave the rod, naming the rod width", (): void => {
+  test("refuses a blind without slats, naming their count", (): void => {
     const built = compiler.model.compile(
       AutoMovieArchetypeWindowCovering.create({
-        location: { file: FILE, line: 35, column: 7 },
-        kind: "curtain",
-        ...AutoMovieArchetypeWindowCovering.REFERENCE.curtain,
-        drawTravel: 1,
-      }, 1),
+        location: { file: FILE, line: 36, column: 7 },
+        kind: "blinds",
+        ...REFERENCE.blinds,
+        slatCount: 0,
+      }),
     );
     assert.ok(!built.success);
+    assert.ok(
+      built.errors.some(({ segments }) => segments.includes("slatCount")),
+    );
   });
 });

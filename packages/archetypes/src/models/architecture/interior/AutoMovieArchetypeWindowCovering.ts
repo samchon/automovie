@@ -10,14 +10,21 @@ import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WIN
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
 
-/** Declares a two-panel curtain on a rod or a venetian blind. */
+/** Declares a pleated two-panel curtain on a rod or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
   /**
    * Declare a curtain or a blind in its rest pose, hung at `mountHeight` above
-   * the floor with the fabric or slats spanning `X`, facing `+Z`. The curtain
-   * rests closed with its panels meeting at the middle; the model's left panel
-   * stands toward `+X`. The blind's slats rest level, its tilt wand toward `+X`
-   * and its lift cord toward `-X`.
+   * the floor with the cloth or slats spanning `X`, facing `+Z`.
+   *
+   * The curtain rests closed, its two pleated panels meeting at the middle; the
+   * model's left panel hangs toward `+X`. Each panel hangs from rings on the
+   * rod, and its flat pleat faces turn on them and keep their width, so the
+   * panel gathers into deeper pleats as it is drawn. The free swing and the
+   * soft folds of loose cloth are not stated.
+   *
+   * The blind rests lowered with its slats level, its tilt wand toward `+X` and
+   * its lift cord toward `-X`. Raise it with the slats level, since they stack
+   * on one another.
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
@@ -37,38 +44,61 @@ export namespace AutoMovieArchetypeWindowCovering {
   /**
    * Contact places and articulations of the window coverings:
    *
-   * - `track`: the slider of a curtain's left panel toward `+X`, by up to
-   *   `drawTravel` metres. `trackRight` follows it toward `-X`.
-   * - `leftDrawEdge`, `rightDrawEdge`: the inner edges of the two curtain
+   * - `track`: the slider of a curtain's left leading edge toward `+X`, by up
+   *   to `drawTravel` metres. `trackRight` follows it toward `-X`.
+   * - `leftRing1`, `rightRing1` and so on: the sliders of the other rings, from
+   *   the leading edge outward, which follow `track`. The outermost ring of
+   *   each panel is fixed.
+   * - `leftPleat0`, `rightPleat0` and so on: the pleat faces' turns on their
+   *   rings, which follow `track`.
+   * - `leftDrawEdge`, `rightDrawEdge`: the leading edges of the two curtain
    *   panels, pinched to draw them.
-   * - `wand`: the curtain's draw wand, hanging from the left panel.
-   * - `slatTilt`: the blind's tilt wand turned about its own axis, in degrees;
-   *   every slat turns with it about its own long axis.
+   * - `wand`: the curtain's draw wand, hanging from the left leading edge.
+   * - `lift`: the slider of the blind's bottom bar upward, in metres, until the
+   *   slats lie stacked below the head rail.
+   * - `slatLift0` and so on: the slats' sliders from the lowest slat up, each
+   *   carried along by `lift` once the stack below reaches the slat.
+   * - `cordPull`: the slider of the lift cord's tassel downward, which moves as
+   *   far as `lift` rises. A state names either of the two.
+   * - `slatTilt`: the blind's tilt wand turned about its own axis either way,
+   *   in degrees; `slat0` and so on turn each slat with it about its own long
+   *   axis.
    * - `tiltWand`: the blind's tilt wand.
-   * - `liftCord`: the blind's lift cord. Pulling it does not raise the slats.
-   * - `bottomBar`: the blind's bottom bar.
+   * - `liftCord`: the tassel at the end of the blind's lift cord, pulled down
+   *   to raise the slats.
+   * - `bottomBar`: the front of the blind's bottom bar.
    */
   export type Affordance =
     | "track"
     | "trackRight"
+    | `${"left" | "right"}${"Ring" | "Pleat"}${number}`
     | "leftDrawEdge"
     | "rightDrawEdge"
     | "wand"
+    | "lift"
+    | "cordPull"
     | "slatTilt"
+    | `slat${number}`
+    | `slatLift${number}`
     | "tiltWand"
     | "liftCord"
     | "bottomBar";
 
   /**
-   * Measurements of a curtain, in metres: rod `width`, panel `drop`, rod
-   * height `mountHeight`, each panel's `panelWidth` and thickness, the rod
-   * diameter, the draw `drawTravel` and the wand.
+   * Measurements of a curtain, in metres: rod `width`, panel `drop`, the rod's
+   * `mountHeight` above the floor and `wallGap` before the wall, the
+   * `panelWidth` each closed panel covers with its flat leading `hemWidth`,
+   * the closed pleats' `pleatDepth`, the cloth's thickness, the rod diameter,
+   * the way `drawTravel` each leading edge draws and the wand.
    */
   export type CurtainDimension =
     | "width"
     | "drop"
     | "mountHeight"
+    | "wallGap"
     | "panelWidth"
+    | "hemWidth"
+    | "pleatDepth"
     | "panelThickness"
     | "rodDiameter"
     | "drawTravel"
@@ -76,9 +106,10 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "wandDiameter";
 
   /**
-   * Measurements of a venetian blind, in metres except `tiltTravel` in degrees:
-   * `width`, overall `drop`, head rail top height `mountHeight`, head rail,
-   * slat pitch and section, bottom bar, tilt wand and lift cord.
+   * Measurements of a venetian blind, in metres except the whole number
+   * `slatCount` and `tiltTravel` in degrees: `width`, lowered `drop`, head rail
+   * top height `mountHeight`, head rail, slats with the `stackPitch` each takes
+   * up when raised, bottom bar, tilt wand, and the lift cord with its tassel.
    */
   export type BlindsDimension =
     | "width"
@@ -86,15 +117,18 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "mountHeight"
     | "headHeight"
     | "headDepth"
-    | "slatPitch"
+    | "slatCount"
     | "slatDepth"
     | "slatThickness"
+    | "stackPitch"
     | "bottomHeight"
     | "tiltTravel"
     | "wandLength"
     | "wandDiameter"
     | "cordLength"
-    | "cordDiameter";
+    | "cordDiameter"
+    | "tasselLength"
+    | "tasselDiameter";
 
   /** Every measurement of both kinds, plus `mass` in kilograms. */
   export type Dimension = CurtainDimension | BlindsDimension | "mass";
@@ -139,8 +173,8 @@ export namespace AutoMovieArchetypeWindowCovering {
   /**
    * The kinds of window covering:
    *
-   * - `curtain`: two fabric panels drawn along a rod.
-   * - `blinds`: a venetian blind with tilting slats.
+   * - `curtain`: two pleated panels drawn along a rod.
+   * - `blinds`: a venetian blind with slats that tilt and rise.
    */
   export type Kind = "curtain" | "blinds";
 

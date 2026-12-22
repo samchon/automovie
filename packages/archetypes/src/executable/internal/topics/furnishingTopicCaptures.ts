@@ -10,52 +10,136 @@ import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/Archety
 import type { IArchetypeCaptureSubject } from "../capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "../capture-subjects/createStillArchetypeCaptureSubject";
 
+const FILE = "src/executable/internal/topics/furnishingTopicCaptures.ts";
+const CURTAIN = AutoMovieArchetypeWindowCovering.REFERENCE.curtain;
+const BLINDS = AutoMovieArchetypeWindowCovering.REFERENCE.blinds;
+const SCANNER = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
+
+const scanner = () =>
+  AutoMovieArchetypeRetailCheckout.create({
+    location: { file: FILE, line: 19, column: 3 },
+    kind: "barcodeScanner",
+    ...SCANNER,
+  });
+
+const curtain = () =>
+  AutoMovieArchetypeWindowCovering.create({
+    location: { file: FILE, line: 26, column: 3 },
+    kind: "curtain",
+    ...CURTAIN,
+  });
+
+const blinds = () =>
+  AutoMovieArchetypeWindowCovering.create({
+    location: { file: FILE, line: 33, column: 3 },
+    kind: "blinds",
+    ...BLINDS,
+  });
+
+const pillow = (kind: AutoMovieArchetypePillow.Kind) =>
+  AutoMovieArchetypePillow.create({
+    location: { file: FILE, line: 40, column: 3 },
+    kind,
+    ...AutoMovieArchetypePillow.REFERENCE[kind],
+  });
+
+const blanket = (kind: AutoMovieArchetypeBlanket.Kind) =>
+  AutoMovieArchetypeBlanket.create({
+    location: { file: FILE, line: 47, column: 3 },
+    kind,
+    ...AutoMovieArchetypeBlanket.REFERENCE[kind],
+  });
+
 /** Furniture, bedding and room comfort. */
 export const furnishingTopicCaptures: Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > = {
-  "garment-storage": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "garment-storage": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      clothesHanger: AutoMovieArchetypeGarmentStorage.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 19, column: 22 }, kind: "clothesHanger", ...AutoMovieArchetypeGarmentStorage.REFERENCE.clothesHanger }, 1),
-      garmentRack: AutoMovieArchetypeGarmentStorage.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 20, column: 20 }, kind: "garmentRack", ...AutoMovieArchetypeGarmentStorage.REFERENCE.garmentRack }, 1),
+      clothesHanger: AutoMovieArchetypeGarmentStorage.create({
+        location: { file: FILE, line: 61, column: 22 },
+        kind: "clothesHanger",
+        ...AutoMovieArchetypeGarmentStorage.REFERENCE.clothesHanger,
+      }),
+      garmentRack: AutoMovieArchetypeGarmentStorage.create({
+        location: { file: FILE, line: 66, column: 20 },
+        kind: "garmentRack",
+        ...AutoMovieArchetypeGarmentStorage.REFERENCE.garmentRack,
+      }),
     }),
-  "retail-checkout": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "retail-checkout": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      barcodeScanner: AutoMovieArchetypeRetailCheckout.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 24, column: 23 }, kind: "barcodeScanner", ...AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner }, 1),
+      barcodeScanner: scanner(),
       barcodeScannerTrigger: {
-        declaration: AutoMovieArchetypeRetailCheckout.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 26, column: 22 }, kind: "barcodeScanner", ...AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner }, 1),
-        state: { trigger: [AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner.triggerTravel] },
+        declaration: scanner(),
+        state: { trigger: [SCANNER.triggerTravel] },
       },
-      checkoutCounter: AutoMovieArchetypeRetailCheckout.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 29, column: 24 }, kind: "checkoutCounter", ...AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter }, 1),
+      checkoutCounter: AutoMovieArchetypeRetailCheckout.create({
+        location: { file: FILE, line: 81, column: 24 },
+        kind: "checkoutCounter",
+        ...AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter,
+      }),
     }),
-  "window-covering": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "window-covering": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      curtain: AutoMovieArchetypeWindowCovering.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 33, column: 16 }, kind: "curtain", ...AutoMovieArchetypeWindowCovering.REFERENCE.curtain }, 1),
-      curtainOpen: {
-        declaration: AutoMovieArchetypeWindowCovering.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 35, column: 22 }, kind: "curtain", ...AutoMovieArchetypeWindowCovering.REFERENCE.curtain }, 1),
-        state: { track: [AutoMovieArchetypeWindowCovering.REFERENCE.curtain.drawTravel] },
+      curtain: curtain(),
+      curtainHalf: {
+        declaration: curtain(),
+        state: { track: [CURTAIN.drawTravel / 2] },
       },
-      blinds: AutoMovieArchetypeWindowCovering.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 38, column: 15 }, kind: "blinds", ...AutoMovieArchetypeWindowCovering.REFERENCE.blinds }, 1),
+      curtainOpen: {
+        declaration: curtain(),
+        state: { track: [CURTAIN.drawTravel] },
+      },
+      blinds: blinds(),
       blindsClosed: {
-        declaration: AutoMovieArchetypeWindowCovering.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 40, column: 22 }, kind: "blinds", ...AutoMovieArchetypeWindowCovering.REFERENCE.blinds }, 1),
-        state: { slatTilt: [AutoMovieArchetypeWindowCovering.REFERENCE.blinds.tiltTravel] },
+        declaration: blinds(),
+        state: { slatTilt: [BLINDS.tiltTravel] },
+      },
+      blindsClosedBackward: {
+        declaration: blinds(),
+        state: { slatTilt: [-BLINDS.tiltTravel] },
+      },
+      blindsHalfRaised: {
+        declaration: blinds(),
+        state: { cordPull: [0.5] },
       },
     }),
   pillow: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      bed: AutoMovieArchetypePillow.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 46, column: 12 }, kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed }, 1),
-      throwCushion: AutoMovieArchetypePillow.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 47, column: 21 }, kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion }, 1),
+      bed: pillow("bed"),
+      throwCushion: pillow("throwCushion"),
     }),
-  "floor-cushion": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+  "floor-cushion": (
+    compiler: AutoMovieCompilerModel,
+  ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      zabuton: AutoMovieArchetypeFloorCushion.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 51, column: 16 }, kind: "zabuton", ...AutoMovieArchetypeFloorCushion.REFERENCE.zabuton }, 1),
-      pouf: AutoMovieArchetypeFloorCushion.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 52, column: 13 }, kind: "pouf", ...AutoMovieArchetypeFloorCushion.REFERENCE.pouf }, 1),
-      beanBag: AutoMovieArchetypeFloorCushion.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 53, column: 16 }, kind: "beanBag", ...AutoMovieArchetypeFloorCushion.REFERENCE.beanBag }, 1),
+      zabuton: AutoMovieArchetypeFloorCushion.create({
+        location: { file: FILE, line: 123, column: 16 },
+        kind: "zabuton",
+        ...AutoMovieArchetypeFloorCushion.REFERENCE.zabuton,
+      }),
+      pouf: AutoMovieArchetypeFloorCushion.create({
+        location: { file: FILE, line: 128, column: 13 },
+        kind: "pouf",
+        ...AutoMovieArchetypeFloorCushion.REFERENCE.pouf,
+      }),
+      beanBag: AutoMovieArchetypeFloorCushion.create({
+        location: { file: FILE, line: 133, column: 16 },
+        kind: "beanBag",
+        ...AutoMovieArchetypeFloorCushion.REFERENCE.beanBag,
+      }),
     }),
   blanket: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      throw: AutoMovieArchetypeBlanket.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 57, column: 14 }, kind: "throw", ...AutoMovieArchetypeBlanket.REFERENCE.throw }, 1),
-      duvet: AutoMovieArchetypeBlanket.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 58, column: 14 }, kind: "duvet", ...AutoMovieArchetypeBlanket.REFERENCE.duvet }, 1),
-      quilt: AutoMovieArchetypeBlanket.create({ location: { file: "src/executable/internal/topics/furnishingTopicCaptures.ts", line: 59, column: 14 }, kind: "quilt", ...AutoMovieArchetypeBlanket.REFERENCE.quilt }, 1),
+      throw: blanket("throw"),
+      duvet: blanket("duvet"),
+      quilt: blanket("quilt"),
     }),
 };
