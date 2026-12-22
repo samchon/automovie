@@ -598,6 +598,9 @@ export namespace MotionInventory {
       grabbed: "grabbed",
       leanBack: "leanBack",
       startle: "startle",
+      wetFloorSlipAndRecover: "wetFloorSlipAndRecover",
+      startledJumpBack: "startledJumpBack",
+      confusedLookAround: "confusedLookAround",
       duck: "duck",
       diveForCover: "diveForCover",
       dodge: "dodge",
@@ -706,6 +709,11 @@ export namespace MotionInventory {
       shakeSheet: "shakeSheet",
       pullRope: "pullRope",
       tieShoelace: "tieShoelace",
+    },
+    AutoMovieMotionHumanWeather: {
+      umbrellaCycle: "umbrellaCycle",
+      coldShiverAndWarm: "coldShiverAndWarm",
+      braceAgainstWind: "braceAgainstWind",
     },
     AutoMovieMotionHumanStrike: {
       stageBladeFootwork: "stageBladeFootwork",
@@ -816,6 +824,8 @@ export namespace MotionInventory {
       slideOff: "slideOff",
       traverse: "traverse",
       climbStairs: "climbStairs",
+      stairsWithHandrailOrLoad: "stairsWithHandrailOrLoad",
+      avoidPuddleOrDebris: "avoidPuddleOrDebris",
     },
     AutoMovieMotionHumanThrowing: {
       pass: "pass",

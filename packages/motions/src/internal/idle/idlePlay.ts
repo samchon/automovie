@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPartLie,
   IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFidget } from "../../primitives/human/authoring/state/AutoMovieMotionHumanFidget";
@@ -18,7 +19,7 @@ const YIELDED = ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkT
  * any instant, and the bearing then goes in the seconds of its `release`.
  */
 export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
-  const { name, base, besides = [], names = {} } = props;
+  const { name, base, besides = [], names = {}, manner } = props;
   const { hold, habits = [], ...bearing } = props.idle;
   const { clock, operations } = AutoMovieMotionHumanFidget.over({ ...bearing, length: hold, habits });
   return {
@@ -39,7 +40,7 @@ export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
       },
     },
     binding: {
-      timing: { ...clock, names: { ...clock.names, ...names } },
+      timing: { ...clock, names: { ...clock.names, ...names }, ...(manner === undefined ? {} : { manner }) },
       ...(base.type === "entered" || base.type === "lie" ? {} : { operands: { support: base } }),
       groups: { life: [...besides, ...operations] },
     },
@@ -48,7 +49,7 @@ export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
 
 /** Companion types of {@link idlePlay}. */
 export namespace idlePlay {
-  export interface IProps {
+  export interface IProps extends IAutoMovieMotionHumanTemplateParams {
     /** The name of the play. */
     readonly name: string;
 

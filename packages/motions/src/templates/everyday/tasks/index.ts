@@ -9,3 +9,4 @@ export * from "./AutoMovieMotionHumanStandingTransitions";
 export * from "./AutoMovieMotionHumanSurfaceTasks";
 export * from "./AutoMovieMotionHumanTasks";
 export * from "./AutoMovieMotionHumanTextile";
+export * from "./AutoMovieMotionHumanWeather";

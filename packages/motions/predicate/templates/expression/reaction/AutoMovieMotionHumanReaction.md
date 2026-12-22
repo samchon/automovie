@@ -207,3 +207,59 @@ The parameters of `give` pass through. The part and the way are what the name sa
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 Cases of `stageFightFeatures.ts` and `strikeFeatures.ts` play it as the answer of the struck partner. The test beside the file asks for a recoil that brakes from its speed and steps.
+
+# src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.wetFloorSlipAndRecover
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+A catch is footwork with one slide and one step under two leans, a fall is a support whose feet glide and whose seat and hands land, and in both each hand traces a circle beside its shoulder.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+How far the foot goes, the turns of the arms and every second are the caller's. The speed of an arm follows from its turns and the time, and neither the drop of the hips in a fall nor the forces of the strike are worked out here.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+Four cases slip with either foot into either outcome, and two tests beside the file ask for the contacts of a hand and of a forearm. None of the cases has been played, and none starts from a walk.
+
+# src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.startledJumpBack
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+The feet hop back by a support with a flight or step back by footwork, the free hands go to places before the chest, and the shoulders, the face, the gaze and the breath are added over them.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The place of each foot is a stated distance behind its own sole along the line from the stimulus. The height of the hop is left to the compiler, which has it from the seconds in the air.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+One case hops without a stimulus and one steps back from a point ahead and to the left. Neither has been played. No case has a stimulus behind the performer, which the hop would turn round to.
+
+# src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.confusedLookAround
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It is an idle on both feet whose habits look at places left, right and behind, each with a tilt of the head or a turn of the trunk, and which may end with the palms turned up.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The looks are targets, so how the eyes and the head share a turn is the compiler's. The waits between them are drawn by the compiler from the stated ranges.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+A case with and one without the hands ask for the order of the looks, the side of the nose and the raised brow. Neither has been played, and the lead of the eyes over the head has no promise.
+
+# src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.aroundAt
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It returns a place about the hips at the height of the chest for a look, and holds no movement of its own.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+An azimuth and two metres are stated on a level frame. No position of the performer enters.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The test beside the file asks for the azimuth of the look behind, and the cases of the confused look use three of these places.

@@ -81,3 +81,31 @@ The count, the direction, the pattern, the step timing, the rail and the manner 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The three `terrain-climb-stairs-*` cases ask for the first toe-off, the first tread contact and `arrived` in this order, for both feet planted and for a standing end. They refuse until the step timing is supplied, and the hand on a rail has no case here.
+
+# src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.ts#AutoMovieMotionHumanTerrain.stairsWithHandrailOrLoad
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It lays a carriage over the climb of `climbStairs`: the rail is handed to the climb, a box is moved with both grips kept, and the screen of a phone is held by a reach between looks.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The clock is as long as the climb the compiler plans. Slower steps with a load are the caller's step clock, and the lean with a box is an authored number of a table, not found from its weight.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+Three cases go up with a hand on the rail, a box and a phone. They have not been played. Going down has no case, and the clearance of the box over the treads has no promise.
+
+# src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.ts#AutoMovieMotionHumanTerrain.avoidPuddleOrDebris
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Crossing is footwork of five footfalls about the hazard with a look down before the stride, and going round is a travel with one place passed beside the hazard and a glance in its carriage.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Half the stated span, the gap and half a sole are added up to place a foot. Whether the legs reach that far is for the compiler, which refuses the stride; the template neither checks it nor offers the other way.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+Cases stride over half a metre of water and pass a puddle on either side; none has been played. The stride starts from standing, so going on from a walk without a stop has no case.
