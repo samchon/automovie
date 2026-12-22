@@ -61,6 +61,7 @@ export function createPaymentHardwareArchetype(
       },
       {
         terms: { slotWidth: 1 },
+        // The height ISO/IEC 7810 gives an ID-1 card.
         minimum: 0.05398,
         reason: "A card's short side enters the chip slot.",
       },

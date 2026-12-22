@@ -28,6 +28,8 @@ const UPRIGHT = {
 /**
  * A telescoping selfie stick standing along `+Y` from its grip's end. Each tube
  * slides in the one before it, all by equal shares of the whole draw.
+ *
+ * Every size written here as a number or a share is authored.
  */
 export function createSelfieStickArchetype(
   params: AutoMovieArchetypeSelfieStick.IParams,
