@@ -6,10 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
-import { BOWL_LIMITS } from "./BOWL_LIMITS";
 import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
+import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
-import { SCOOP_LIMITS } from "./SCOOP_LIMITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 type Affordance = AutoMovieArchetypePetBowl.Affordance;
@@ -207,10 +206,7 @@ export function createBowlArchetype(
       choices: {
         kind: {
           value: "bowl",
-          options: {
-            bowl: { limits: BOWL_LIMITS },
-            foodScoop: { limits: SCOOP_LIMITS },
-          },
+          options: PET_BOWL_OPTIONS,
         },
       },
       constraints: [

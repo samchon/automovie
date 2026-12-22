@@ -2,7 +2,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 
-/** Units of the pet-bowl and food-scoop measurements. */
+/** Units of the pet-bowl, food-scoop and food-bag measurements. */
 export const PET_BOWL_UNITS: Readonly<
   Record<AutoMovieArchetypePetBowl.Dimension, AutoMovieModelUnit>
 > = {
@@ -19,5 +19,9 @@ export const PET_BOWL_UNITS: Readonly<
   handleLength: "m",
   handleWidth: "m",
   handleThickness: "m",
+  bagWidth: "m",
+  bagDepth: "m",
+  bagHeight: "m",
+  fill: "m",
   mass: "kg",
 };

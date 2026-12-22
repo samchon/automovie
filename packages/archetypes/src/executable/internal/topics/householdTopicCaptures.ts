@@ -35,6 +35,7 @@ export const householdTopicCaptures: Readonly<
     createStillArchetypeCaptureSubject(compiler, {
       bowl: petBowlCases["pet-bowl-bowl-resting"]!.create(),
       foodScoop: petBowlCases["pet-bowl-scoop-resting"]!.create(),
+      foodBag: petBowlCases["pet-bowl-food-bag"]!.create(),
     }),
   "bag-luggage": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
     const suitcase = bagLuggageCases["bag-luggage-suitcase-fitted"]!.create();

@@ -9,17 +9,21 @@ import { PET_BOWL_BANDS } from "../../../internal/pet-bowl/PET_BOWL_BANDS";
 import { PET_BOWL_REFERENCE } from "../../../internal/pet-bowl/PET_BOWL_REFERENCE";
 import { PET_BOWL_UNITS } from "../../../internal/pet-bowl/PET_BOWL_UNITS";
 import { createBowlArchetype } from "../../../internal/pet-bowl/createBowlArchetype";
+import { createFoodBagArchetype } from "../../../internal/pet-bowl/createFoodBagArchetype";
 import { createScoopArchetype } from "../../../internal/pet-bowl/createScoopArchetype";
 
-/** Declares a weighted floor bowl and its companion food scoop. */
+/** Declares a weighted floor bowl, its food scoop and an open bag of food. */
 export namespace AutoMovieArchetypePetBowl {
   /**
-   * Declare a floor bowl or a food scoop, standing on the floor at Y zero.
+   * Declare a floor bowl, a food scoop or a food bag, standing at Y zero.
    *
    * The `bowl` kind is a hollow bowl whose outer wall widens toward a wide
    * base, standing on a separate rubber foot ring; its opening narrows to the
    * rim and its inner wall narrows to a flat floor. The `foodScoop` kind is a
-   * hollow open cup with a straight handle reaching along `+Z`.
+   * hollow open cup with a straight handle reaching along `+Z`. The `foodBag`
+   * kind is an open bag of four thin walls with its label on `+Z`, holding dry
+   * food up to its `fill`. The bag and its food are one rigid body, so a pour
+   * is a separate stream from its `mouth`.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -33,18 +37,19 @@ export namespace AutoMovieArchetypePetBowl {
     AutoMovieArchetypePetBowl.Affordance,
     AutoMovieArchetypePetBowl.Dimension
   > {
-    return params.kind === "bowl"
-      ? createBowlArchetype(params, seed)
-      : createScoopArchetype(params, seed);
+    if (params.kind === "bowl") return createBowlArchetype(params, seed);
+    if (params.kind === "foodBag") return createFoodBagArchetype(params, seed);
+    return createScoopArchetype(params, seed);
   }
 
   /**
-   * The two kinds pet-feeding goods:
+   * The three kinds of pet-feeding goods:
    *
    * - `bowl`: a weighted floor bowl on a rubber ring.
    * - `foodScoop`: a cup scoop with a handle.
+   * - `foodBag`: an open bag of dry food.
    */
-  export type Kind = "bowl" | "foodScoop";
+  export type Kind = "bowl" | "foodScoop" | "foodBag";
 
   /**
    * Places and controls:
@@ -54,13 +59,19 @@ export namespace AutoMovieArchetypePetBowl {
    * - `base`: a bowl's underside, facing down.
    * - `grip`: a scoop's handle grip, taken from above along the `+Z` handle.
    * - `cup`: a scoop's upper inner floor, facing up.
+   * - `bagGrip`: a bag's power grip on its `+X` side, across its depth.
+   * - `mouth`: the top edge of a bag's front, over which the food pours.
+   * - `foodTop`: the level of the food in a bag, facing up.
    */
   export type Affordance =
     | "rimGrip"
     | "inside"
     | "base"
     | "grip"
-    | "cup";
+    | "cup"
+    | "bagGrip"
+    | "mouth"
+    | "foodTop";
 
   /** The weighted bowl's measurements, metres except `mass` in kilograms. */
   export type BowlDimension =
@@ -84,8 +95,17 @@ export namespace AutoMovieArchetypePetBowl {
     | "handleThickness"
     | "mass";
 
-  /** Every measurement of either kind. */
-  export type Dimension = BowlDimension | ScoopDimension;
+  /** The food bag's measurements, metres except `mass` in kilograms. */
+  export type FoodBagDimension =
+    | "bagWidth"
+    | "bagDepth"
+    | "bagHeight"
+    | "wallThickness"
+    | "fill"
+    | "mass";
+
+  /** Every measurement of any kind. */
+  export type Dimension = BowlDimension | ScoopDimension | FoodBagDimension;
 
   /**
    * The bowl's dimensions, metres except `mass` in kilograms:
@@ -109,8 +129,17 @@ export namespace AutoMovieArchetypePetBowl {
    * - `handleWidth`: the handle bar's width across.
    * - `handleThickness`: the handle bar's thickness.
    * - `mass`: the scoop.
+   *
+   * The food bag's dimensions, metres except `mass` in kilograms:
+   *
+   * - `bagWidth`: the bag across its label, along X.
+   * - `bagDepth`: the bag from front to back, along Z.
+   * - `bagHeight`: the open top above the floor.
+   * - `wallThickness`: the film's thickness.
+   * - `fill`: the food's depth above the bag's floor.
+   * - `mass`: the bag with its food.
    */
-  export type IParams = IBowlParams | IScoopParams;
+  export type IParams = IBowlParams | IScoopParams | IFoodBagParams;
 
   /** The weighted floor bowl's parameters. */
   export interface IBowlParams extends Record<BowlDimension, number> {
@@ -128,6 +157,18 @@ export namespace AutoMovieArchetypePetBowl {
   export interface IScoopParams extends Record<ScoopDimension, number> {
     /** Selects the food scoop. */
     kind: "foodScoop";
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `petBowl`. */
+    id?: string;
+  }
+
+  /** The open food bag's parameters. */
+  export interface IFoodBagParams extends Record<FoodBagDimension, number> {
+    /** Selects the food bag. */
+    kind: "foodBag";
 
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -155,6 +196,9 @@ export namespace AutoMovieArchetypePetBowl {
 
     /** One authored layout of the food scoop. */
     readonly foodScoop: Readonly<Record<ScoopDimension, number>>;
+
+    /** One authored layout of the food bag. */
+    readonly foodBag: Readonly<Record<FoodBagDimension, number>>;
   }
 
   /**

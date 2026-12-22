@@ -5,8 +5,8 @@ import { spanPromise } from "./internal/spanPromise";
 import { refusalCases } from "./internal/refusalCases";
 const BOWL = AutoMovieArchetypePetBowl.REFERENCE.bowl;
 const SCOOP = AutoMovieArchetypePetBowl.REFERENCE.foodScoop;
-
-/** What an animal and its keeper need of the floor bowl and the food scoop. */
+const BAG = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
+/** What an animal and its keeper need of the bowl, the scoop and the bag. */
 export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   "pet-bowl-bowl-resting": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 12, column: 19 }, kind: "bowl", ...BOWL }, 1),
@@ -164,6 +164,48 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   "pet-bowl-rim-wider-than-base": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 165, column: 19 }, kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
     refused: "The base is wider than the outer rim of the bowl.",
+  },
+  "pet-bowl-food-bag": {
+    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodBag", ...BAG }, 1),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "bagWidth"),
+      spanPromise("y", "bagHeight"),
+      spanPromise("z", "bagDepth"),
+      {
+        name: "the bag weighs its mass",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+      },
+      {
+        name: "the hand closes across the bag's depth",
+        read: { type: "size", site: "bagGrip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "bagDepth" } },
+      },
+      {
+        name: "the food lies filled above the bag's floor",
+        read: {
+          type: "distance",
+          from: { parts: ["floor"], align: { y: "max" } },
+          to: { site: "foodTop" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "fill" } },
+      },
+      {
+        name: "a line down the open top meets nothing above the food",
+        read: {
+          type: "crossings",
+          from: { at: { y: BAG.bagHeight + 0.01 } },
+          to: { at: { y: BAG.wallThickness + BAG.fill + 0.001 } },
+        },
+        equals: 0,
+      },
+    ],
+  },
+  "pet-bowl-food-bag-overfilled": {
+    create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 208, column: 19 }, kind: "foodBag", ...BAG, fill: 0.3 }, 1),
+    refused: "The food lies below the open top.",
   },
   "pet-bowl-scoop-shallower-than-wall": {
     create: () => AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 169, column: 19 }, kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }, 1),
