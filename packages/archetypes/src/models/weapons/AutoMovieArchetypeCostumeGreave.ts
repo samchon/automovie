@@ -44,11 +44,12 @@ export namespace AutoMovieArchetypeCostumeGreave {
   export type Affordance = "wear";
 
   /** The model identity, dimensions and this form's catalogue choices. */
-  export interface IParams extends Pick<
+  export type IParams = Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
-  > {
-    /** A model from this form's catalogue. */
-    model?: Model;
-  }
+    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance"
+  > &
+    AutoMovieArchetypeArmour.ILimbWear & {
+      /** A model from this form's catalogue. */
+      model?: Model;
+    };
 }

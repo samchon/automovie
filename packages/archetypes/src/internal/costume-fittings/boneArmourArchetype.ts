@@ -2,10 +2,10 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 
-/** Name the bone a kind of armour covers, the left one for an omitted side. */
+/** Name the bone a kind of armour covers, a limb piece on the stated side. */
 export function boneArmourArchetype(
   kind: AutoMovieArchetypeArmour.Kind,
-  side: "left" | "right" = "left",
+  side: "left" | "right",
 ): AutoMovieHumanoidBone {
   switch (kind) {
     case "openHelmet":

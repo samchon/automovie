@@ -158,23 +158,6 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export const STEEL_OVER_ASH: number = PROJECTILE_STEEL_OVER_ASH;
 
-  /**
-   * How each launched kind is held in flight: `velocity`, its axis along its
-   * velocity, point first, as an arrow and a bolt fly; `free`, turning as it
-   * will, as a sphere does. A cartridge is loaded, not launched, so it has
-   * none.
-   */
-  export const ATTITUDE: Readonly<
-    Record<Exclude<Kind, "cartridge">, "velocity" | "free">
-  > = {
-    ball: "free",
-    arrow: "velocity",
-    bolt: "velocity",
-    roundShot: "free",
-    grenade: "free",
-    stone: "free",
-  };
-
   /** Cited non-provisional flight coefficients (`sphere` and `ground`). */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
 

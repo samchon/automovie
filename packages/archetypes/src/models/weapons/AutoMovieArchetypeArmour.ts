@@ -112,8 +112,21 @@ export namespace AutoMovieArchetypeArmour {
 
   /** Selects a piece, its optional fit, and fixed dimensions for its profile. */
   export type IParams = {
-    [K in Kind]: IKindParams<K>;
+    [K in Kind]: K extends LimbKind
+      ? IKindParams<K> & ILimbWear
+      : IKindParams<K>;
   }[Kind];
+
+  /** The kinds that cover one of two limbs. */
+  export type LimbKind = "gauntlet" | "vambrace" | "greave";
+
+  /** A limb piece lies unworn, or states the side of the limb it is worn on. */
+  export type ILimbWear =
+    | { wearer?: undefined; side?: "left" | "right" }
+    | {
+        wearer: IAutoMovieCompilerReference<"human">;
+        side: "left" | "right";
+      };
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -126,6 +139,7 @@ export namespace AutoMovieArchetypeArmour {
     /** Attach to a named wearer, with the shell centre expressed in bone space. */
     wearer?: IAutoMovieCompilerReference<"human">;
     frame?: IAutoMovieTransform;
+    /** The limb a gauntlet, vambrace or greave is worn on; required with `wearer`. */
     side?: "left" | "right";
 
     /** Measured glancing threshold for the stated plate and projectile, degrees. */
@@ -321,12 +335,18 @@ export namespace AutoMovieArchetypeArmour {
   > = ARMOUR_BANDS;
 
   /**
-   * Chooses the covered bone by kind, using the left side for omitted limb
-   * sides.
+   * Names the bone a kind covers.
+   *
+   * `create` never assumes a side: a worn limb piece must state its own.
+   *
+   * @param kind The piece.
+   * @param side The limb of a gauntlet, vambrace or greave, `left` when absent;
+   *   other kinds ignore it.
+   * @returns The covered bone.
    */
   export function bone(
     kind: Kind,
-    side: "left" | "right" | undefined = undefined,
+    side: "left" | "right" = "left",
   ): AutoMovieHumanoidBone {
     return boneArmourArchetype(kind, side);
   }
