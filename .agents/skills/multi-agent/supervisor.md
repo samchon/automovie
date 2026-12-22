@@ -10,12 +10,14 @@ Do only this yourself:
 - relay user orders and decisions;
 - start agents, and stop them on the user's order;
 - post the [report](#reports) the coordinator prepared;
-- read the instructions for your own role, and read and clear your message queue.
+- read the instructions for your own role, and read and clear your message queue;
+- read the last message of an agent whose [notice](#notices) gives no result.
 
 Give everything else to a subagent, however small or urgent:
 
 - searching, or reading source, diffs, logs, briefs, designs, full reports or agents' threads;
-- analysis, planning, design, counts, estimates and the choice between options;
+- analysis, planning, design, estimates and the choice between options;
+- counts, including used and free [slots](slots.md#counting), which you state only as the coordinator's status gives them;
 - shell commands, edits, commits, pushes, tests, CI, issues and pull requests;
 - checking a claim, a delivery or whether an agent still runs;
 - records, including notes on the user's orders.
@@ -43,9 +45,9 @@ A question is no order. Answer it and change nothing.
 
 ## Choose the owners
 
-Start one [coordinator](coordinator.md) with the first agents. It decides the roster, writes the briefs, judges the reports and pushes. When the user's cap leaves no room for it, give its duties to a worker.
+Start one [coordinator](coordinator.md) with the first agents. It decides the roster, writes the briefs, judges the reports and pushes. When a user limit on all agents leaves no room for it, give its duties to a worker.
 
-Send a request that fits no running owner to a new short-lived agent. Pass a decision to the coordinator, or to the user when it is reserved for the user.
+Send a new outcome to the coordinator, which finds its owner. Send a single task or question that fits no running agent to a new investigator or one-off agent, which takes no [slot](slots.md#what-takes-a-slot). Pass a decision to the coordinator, or to the user when it is reserved for the user.
 
 ## Delegate the mission
 
@@ -58,11 +60,12 @@ Relay each user order in the turn it arrives, in the user's exact words, into th
 
 ## Notices
 
-Act on the text of the notice. Never open the agent's report or thread for more.
+Act on the text of the notice. If it gives no result, read the agent's last message in one call. Never open the agent's full report or thread for more.
 
 - A new outcome: tell the user in one or two lines, with the commit or run it names. Call a claim without one unverified.
 - A decision reserved for the user: put the coordinator's question to the user as written, without holding the turn open for the answer.
 - A start the coordinator asks for: make it.
+- The coordinator's own stop before the mission ends: resume it at once, or start a successor if the user retired it or it cannot continue.
 - Anything else: do nothing. The coordinator already has the report.
 
 ## Reports

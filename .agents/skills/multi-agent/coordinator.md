@@ -12,11 +12,11 @@ Start with what must work for the user. Split a mission only where each owner ca
 
 Keep a shared cause, contract or mutable input with one owner across producers and consumers. If the owners would repeatedly need each other's decisions, combine their assignments and use fewer agents.
 
-Count every role against the user's cap unless the user specifies an exception. When the user leaves team size open, use up to eight workers.
+Decide under [slots](slots.md#filling-a-slot) when to start an owner and when to leave a slot free.
 
 - When the roster has a design owner, the agent that decides the API and design of the other workers' outcomes, brief it also as the [auditor](auditor.md) of their commits and of the [team checks](auditor.md#team-checks). Have a separate auditor started only on the user's order.
 - Name agents by subject without prefixes.
-- Reuse existing owners. Add agents only for independent outcomes, [transfers](#transfers), [independent advice](advice.md) or [adversarial review](critique.md).
+- Besides owners, add agents only for investigations, one-off tasks, [transfers](#transfers), [independent advice](advice.md) or [adversarial review](critique.md).
 
 Send the supervisor each new agent's complete brief in one message, ready to pass on as written.
 
@@ -62,7 +62,7 @@ Check claims against diffs, commits, checks, logs and processes. Reconcile audit
 
 ### Status
 
-Keep one current status in the user's language that the supervisor can post without editing. Update it when a report, push or roster change arrives. State what is written, what is left, what blocks and what is unverified, each with its commit or run. Cover the roster and its changes, blockers and recovery outcomes, and separate active assignments, pending decisions and completed assignments.
+Keep one current status in the user's language that the supervisor can post without editing. Update it when a report, push or roster change arrives. State what is written, what is left, what blocks and what is unverified, each with its commit or run. Cover the roster with its [slot count](slots.md#counting) and changes, the reason for each free slot while work remains, blockers and recovery outcomes, and separate active assignments, pending decisions and completed assignments.
 
 Send the supervisor nothing else except an agent to start, a decision reserved for the user or an outcome the user awaits.
 
@@ -78,13 +78,13 @@ A stop frees capacity, preserves ownership and retires no agent.
 
 Read each final report when it arrives. If the report or an [audit report](auditor.md#team-checks) shows the assignment incomplete, resume its owner with the remaining work.
 
-When an audit report names an unjustified slot gap, resume the agents the user's order requires or have the supervisor start them.
+When an audit report names a [slot gap](auditor.md#team-checks), resume the owner or have the supervisor start one.
 
 ### Recovery
 
 Before assigning work and on each audit report, reconcile starts and stops against the runtime's run status, thread activity, artifacts and final reports. Account for unfinished runs and ongoing commands. An idle label, missing handle, expired process ID or failed message alone cannot establish an exit.
 
-Only the coordinator resumes agents. If the runtime lets only the supervisor do so, send it the exact message to deliver. Give new work to an idle owner as [continuing](continuing.md) describes, unless its context has drifted from its brief. Then [transfer](#transfers) the work.
+Only the coordinator resumes other agents. If the runtime lets only the supervisor do so, send it the exact message to deliver. Give new work to an idle owner as [continuing](continuing.md) describes, unless its context has drifted from its brief. Then [transfer](#transfers) the work.
 
 - If the runtime ended a turn before a reply could arrive, retain the owner and pending check. Resume when the decision arrives or independent work becomes available.
 - For any other stop before a final report, resume immediately.

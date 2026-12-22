@@ -1,6 +1,6 @@
 # Worker
 
-Own the assigned outcome through integration, documentation, cost checks and repairs.
+Own the assigned outcome through integration, documentation, cost checks and repairs. An investigator changes nothing but the record its brief names, and follows only [scope](#scope), [coordination](#coordination) and [final report](#final-report).
 
 ## Scope
 
