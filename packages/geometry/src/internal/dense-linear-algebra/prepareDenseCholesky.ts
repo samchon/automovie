@@ -26,9 +26,12 @@ export function prepareDenseCholesky(
       ? scratch
       : new Float64Array(needed);
 
+  const dampingVec: readonly number[] | null =
+    typeof damping === "number" ? null : damping;
+  const scalarDamp: number = typeof damping === "number" ? damping : 0;
   let largestDiag: number = 0;
   for (let i: number = 0; i < size; ++i) {
-    const add: number = typeof damping === "number" ? damping : damping[i]!;
+    const add: number = dampingVec === null ? scalarDamp : dampingVec[i]!;
     const diag: number = rows[i]![i]! + add;
     // Detect the factorization's own arithmetic overflow.
     if (overflowsBinary64(diag)) return null;
@@ -49,7 +52,7 @@ export function prepareDenseCholesky(
       if (overflowsBinary64(entry)) return null;
       lower[offI + j] = entry;
     }
-    const add: number = typeof damping === "number" ? damping : damping[i]!;
+    const add: number = dampingVec === null ? scalarDamp : dampingVec[i]!;
     let diag: number = rowI[i]! + add;
     for (let k: number = 0; k < i; ++k) {
       const value: number = lower[offI + k]!;
@@ -73,8 +76,11 @@ export function prepareDenseCholesky(
     // Backward solve: L^T x = y.
     for (let i: number = size - 1; i >= 0; --i) {
       let sum: number = solution[i]!;
-      for (let j: number = i + 1; j < size; ++j)
-        sum -= lower[j * size + i]! * solution[j]!;
+      let idx: number = (i + 1) * size + i;
+      for (let j: number = i + 1; j < size; ++j) {
+        sum -= lower[idx]! * solution[j]!;
+        idx += size;
+      }
       solution[i] = sum / lower[i * size + i]!;
     }
     return solution;

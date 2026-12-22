@@ -112,9 +112,15 @@ export function prepareDescendDigitTasks(
   const sharedGramActive: Int32Array = new Int32Array(n);
   const sharedGramValues: Float64Array = new Float64Array(n);
   const sharedPurePrimaryGradient: Float64Array = new Float64Array(n);
+  const sharedD2: number[] = new Array<number>(n);
+  const sharedActualH: number[] = new Array<number>(n);
+  const sharedActualFullStep: number[] = new Array<number>(n);
+  const sharedDiagonal: number[] = new Array<number>(n);
   let sharedLdl: IIncrementalLdlFactor | undefined;
   let sharedLdlDim: number = 0;
   let sharedLdlCap: number = 0;
+  let sharedLdpFloat: Float64Array = new Float64Array(0);
+  let sharedLdpFlags: Uint8Array = new Uint8Array(0);
   return (props: IDigitTaskDescentProps): IDigitTaskDescentResult => {
     const ownShared: boolean = !sharedBusy;
     if (ownShared) sharedBusy = true;
@@ -145,6 +151,23 @@ export function prepareDescendDigitTasks(
     const purePrimaryGradient: Float64Array = ownShared
       ? sharedPurePrimaryGradient
       : new Float64Array(n);
+    const d2Buf: number[] = ownShared ? sharedD2 : new Array<number>(n);
+    const actualHBuf: number[] = ownShared
+      ? sharedActualH
+      : new Array<number>(n);
+    const actualFullStepBuf: number[] = ownShared
+      ? sharedActualFullStep
+      : new Array<number>(n);
+    const diagonalBuf: number[] = ownShared
+      ? sharedDiagonal
+      : new Array<number>(n);
+
+    let localLdpFloat: Float64Array = ownShared
+      ? sharedLdpFloat
+      : new Float64Array(0);
+    let localLdpFlags: Uint8Array = ownShared
+      ? sharedLdpFlags
+      : new Uint8Array(0);
 
     function acquireLdl(
       dim: number,
@@ -166,6 +189,22 @@ export function prepareDescendDigitTasks(
         return sharedLdl;
       }
       return prepareIncrementalLdl({ maxDimension: dim, maxActive });
+    }
+
+    function ensureLdpFloat(needed: number): Float64Array {
+      if (localLdpFloat.length < needed) {
+        localLdpFloat = new Float64Array(needed);
+        if (ownShared) sharedLdpFloat = localLdpFloat;
+      }
+      return localLdpFloat;
+    }
+
+    function ensureLdpFlags(needed: number): Uint8Array {
+      if (localLdpFlags.length < needed) {
+        localLdpFlags = new Uint8Array(needed);
+        if (ownShared) sharedLdpFlags = localLdpFlags;
+      }
+      return localLdpFlags;
     }
 
     const parameterTolerance: number =
@@ -569,7 +608,8 @@ export function prepareDescendDigitTasks(
 
         const G: number[][] = gram(primaryRows, free, gramActive, gramValues);
         // Ceres Marquardt diagonal scaling (levenberg_marquardt_strategy.cc:82-95).
-        const diagonal: number[] = new Array<number>(freeCount);
+        diagonalBuf.length = freeCount;
+        const diagonal: number[] = diagonalBuf;
         for (let p: number = 0; p < freeCount; ++p) {
           const entry: number = G[p]![p]!;
           diagonal[p] = Math.min(maxDiagonal, Math.max(minDiagonal, entry));
@@ -658,7 +698,8 @@ export function prepareDescendDigitTasks(
         }: ILinearization = linearization;
 
         const m: number = free.length;
-        const d2: number[] = new Array<number>(m);
+        d2Buf.length = m;
+        const d2: number[] = d2Buf;
         let d2Overflow: boolean = false;
         for (let p: number = 0; p < m; ++p) {
           const v: number = diagonal[p]! / radius;
@@ -681,18 +722,20 @@ export function prepareDescendDigitTasks(
         // collapses when J1 is zero).
         let ldpSolved: boolean = false;
         let h1: number[] = [];
+        let choleskyPure: ((rhs: readonly number[]) => number[]) | null = null;
         let choleskyPrimary: ((rhs: readonly number[]) => number[]) | null = null;
         let solvePrimary: ((rhs: readonly number[]) => number[]) | null = null;
 
         if (ineq.length > 0) {
-          const choleskyPure: ((rhs: readonly number[]) => number[]) | null =
-            prepareDenseCholesky(primaryOnlyGram, d2, choleskyLower);
+          choleskyPure = prepareDenseCholesky(primaryOnlyGram, d2, choleskyLower);
           if (choleskyPure !== null) {
             const hUnc: number[] = choleskyPure(primaryOnlyRight);
+            const qCount: number = ineq.length;
             const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
               m,
-              Math.max(m + 2, ineq.length + 2),
+              Math.max(m + 2, qCount + 2),
             );
+            const workLen: number = m + qCount + 1;
             const ldp: IActiveSetLdpResult = solveActiveSetLdp(
               m,
               choleskyLower,
@@ -703,6 +746,8 @@ export function prepareDescendDigitTasks(
               ldlWorkspace,
               undefined,
               1,
+              ensureLdpFloat(2 * qCount + 2 * m + 3 * workLen + qCount * m),
+              ensureLdpFlags(2 * qCount),
             );
             if (ldp.status === "optimal") {
               ldpSolved = true;
@@ -738,6 +783,9 @@ export function prepareDescendDigitTasks(
             if (activeInequalities.length > 0) {
               choleskyPrimary = prepareDenseCholesky(G, d2, choleskyLower);
               solvePrimary = choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
+            } else if (choleskyPure !== null) {
+              choleskyPrimary = choleskyPure;
+              solvePrimary = choleskyPure;
             } else {
               choleskyPrimary = prepareDenseCholesky(
                 primaryOnlyGram,
@@ -1010,8 +1058,9 @@ export function prepareDescendDigitTasks(
         let stepNorm: number = 0;
         let maxAbsStep: number = 0;
         let projectedClipped: boolean = false;
-        const actualH: number[] = new Array<number>(m);
-        let actualFullStep: number[] = new Array<number>(n);
+        actualHBuf.length = m;
+        const actualH: number[] = actualHBuf;
+        let actualFullStep: number[] = actualFullStepBuf;
         const minBacktrack: number = step ?? parameterTolerance;
 
         for (;;) {
