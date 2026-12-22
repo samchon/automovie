@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Jacket. */
+/** Declares an open-front short-sleeve jacket of rigid panels for staging. */
 export namespace AutoMovieArchetypeStageJacket {
   /**
    * An open-front short-sleeve stage jacket with two hollow sleeve passages.
