@@ -21,8 +21,8 @@ export namespace AutoMovieArchetypeLadder {
    * 1926.1053(b)(5)(i). Numbered rungs start one spacing above the feet, and
    * the two rails extend one spacing beyond the final rung.
    *
-   * @param params Required kind, clear width, rung diameter, mass per rung,
-   *   and optional count, ID and spacing. Omitting the count gives ten rungs.
+   * @param params Required kind, rung count, clear width, rung diameter and mass
+   *   per rung, and optional ID and spacing.
    * @param seed Compiler seed for free measurements and options. Supply all
    *   free inputs when no enclosing seed is available.
    * @returns A model declaration for the compiler.
@@ -78,8 +78,8 @@ export namespace AutoMovieArchetypeLadder {
   > = LADDER_UNITS;
 
   /**
-   * Selects the ladder kind, required clear width, rung diameter and mass per
-   * rung, and optionally fixes rung count, ID and spacing.
+   * Selects the ladder kind, required rung count, clear width, rung diameter and
+   * mass per rung, and optionally fixes ID and spacing.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
@@ -91,13 +91,13 @@ export namespace AutoMovieArchetypeLadder {
     kind: Kind;
 
     /**
-     * Integer rung count from 2 through 30. Defaults to 10.
+     * Integer rung count from 2 through 30.
      *
      * @minimum 2
      * @maximum 30
      * @multipleOf 1
      */
-    rungs?: number;
+    rungs: number;
 
     /** Scene-unique model ID. Defaults to `ladder`. */
     id?: string;

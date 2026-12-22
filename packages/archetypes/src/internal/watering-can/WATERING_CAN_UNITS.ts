@@ -25,4 +25,7 @@ export const WATERING_CAN_UNITS: Readonly<
   topHandleRise: "m",
   topHandleSpan: "m",
   mass: "kg",
+  bodyRadius: "m",
+  outletSide: "degrees",
+  outletHalf: "m",
 };

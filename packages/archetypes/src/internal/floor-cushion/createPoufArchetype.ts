@@ -3,25 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
-import { sum as add } from "../authored-measures/sum";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/**
- * A rim from its flat face to the side: the share of the rounding below the
- * face and the share out from the flat. Authored as a quarter round.
- */
-const RIM = [
-  { down: 0, out: 0 },
-  { down: 0.04, out: 0.28 },
-  { down: 0.15, out: 0.53 },
-  { down: 0.29, out: 0.71 },
-  { down: 0.47, out: 0.85 },
-  { down: 0.72, out: 0.96 },
-  { down: 1, out: 1 },
-] as const;
 
 /** A round stuffed pouf with rounded rims and a carry handle. */
 export function createPoufArchetype(
@@ -33,10 +18,9 @@ export function createPoufArchetype(
 > {
   const height = { dimension: "height" } as const;
   const edgeRadius = { dimension: "edgeRadius" } as const;
-  const flat = sub<Dimension>(
-    mul<Dimension>(0.5, { dimension: "diameter" }),
-    edgeRadius,
-  );
+  const radius = mul<Dimension>(0.5, { dimension: "diameter" });
+  const flat = sub<Dimension>(radius, edgeRadius);
+  const round = { radius: edgeRadius, segments: 6 } as const;
   const handle = carryHandle("#8a5433");
   return {
     type: "model",
@@ -51,14 +35,8 @@ export function createPoufArchetype(
           type: "tube",
           segments: 48,
           stations: [
-            ...RIM.map(({ down, out }) => ({
-              y: mul<Dimension>(down, edgeRadius),
-              outer: add(flat, mul<Dimension>(out, edgeRadius)),
-            })),
-            ...[...RIM].reverse().map(({ down, out }) => ({
-              y: sub<Dimension>(height, mul(down, edgeRadius)),
-              outer: add(flat, mul<Dimension>(out, edgeRadius)),
-            })),
+            { y: 0, outer: radius, round },
+            { y: height, outer: radius, round },
           ],
         },
         color: "#b5764a",

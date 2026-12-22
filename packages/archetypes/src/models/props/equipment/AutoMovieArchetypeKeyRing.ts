@@ -34,10 +34,22 @@ export namespace AutoMovieArchetypeKeyRing {
   export type Affordance = "ringLoop" | "keyBow" | "keyBlade" | `key${number}`;
 
   /**
+   * What the author measures, and what the compiler reads from it: a key's
+   * angle to the line that parts it from the next, `keyLean`, its inner end's
+   * distance from the ring's centre, `keyRoot`, and half the room that leaves
+   * between two keys, `keyRoom`.
+   */
+  export type Dimension =
+    | AuthoredDimension
+    | "keyLean"
+    | "keyRoot"
+    | "keyRoom";
+
+  /**
    * Sizes in metres, a key's swing either way in degrees and the mass in
    * kilograms.
    */
-  export type Dimension =
+  export type AuthoredDimension =
     | "ringDiameter"
     | "wireDiameter"
     | "keyLength"
@@ -47,16 +59,15 @@ export namespace AutoMovieArchetypeKeyRing {
     | "mass";
 
   /** Source location, optional scene ID, the key count and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
     /**
      * Number of keys on the ring.
      *
-     * @default 3
      * @minimum 1
      */
-    keyCount?: number;
+    keyCount: number;
   }
 
   /** Units of every dimension. */
@@ -77,5 +88,5 @@ export namespace AutoMovieArchetypeKeyRing {
     keyThickness: 0.002,
     swingTravel: 60,
     mass: 0.04,
-  } as const satisfies Readonly<Record<Dimension, number>>;
+  } as const satisfies Readonly<Record<AuthoredDimension, number>>;
 }

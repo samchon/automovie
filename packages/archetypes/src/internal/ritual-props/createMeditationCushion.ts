@@ -19,9 +19,6 @@ const PIPING: string = "#4a1f33";
 /** The flat face's radius as a share of the widest radius. */
 const FACE: number = 0.74;
 
-/** The seat's sides as a share of the round face, which holds their corners. */
-const SEAT: number = 0.7;
-
 /** Heights and radii of the lower half's stations; the upper half mirrors it. */
 const PANEL: readonly Station[] = [
   [0, FACE],
@@ -49,7 +46,8 @@ export function createMeditationCushion(
   const diameter = { dimension: "diameter" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
-  const seat = SEAT * FACE;
+  /** The largest square seat whose corners lie on the round face. */
+  const seat = { dimension: "seatSide" } as const;
   const band = (
     name: string,
     stations: readonly Station[],
@@ -80,6 +78,14 @@ export function createMeditationCushion(
       seed,
       fixed,
       bands: RITUAL_PROPS_BANDS.meditationCushion,
+      laws: {
+        faceDiameter: scaled(FACE, diameter),
+        seatSide: {
+          type: "inscribed-side",
+          diameter: "faceDiameter",
+          ratio: 1,
+        },
+      },
       choices: {
         kind: { value: "meditationCushion", options: RITUAL_PROPS_OPTIONS },
       },
@@ -98,10 +104,10 @@ export function createMeditationCushion(
         at: {
           part: "upperPanel",
           align: { y: "max" },
-          offset: { z: scaled(0.5 * seat, diameter) },
+          offset: { z: scaled(0.5, seat) },
         },
-        width: scaled(seat, diameter),
-        depth: scaled(seat, diameter),
+        width: seat,
+        depth: seat,
       },
     ],
     stands: true,

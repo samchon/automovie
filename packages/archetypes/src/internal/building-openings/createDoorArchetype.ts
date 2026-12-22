@@ -22,9 +22,9 @@ export function createDoorArchetype(
     AutoMovieArchetypeDoor.Backset
   > = { value: params.latchBackset, options: DOOR_SIZES.backset };
   const { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
-  const deadbolt = params.deadbolt;
-  const bands = (hardware: keyof typeof DOOR_BANDS) => {
-    const { mass: stockMass, force: stockForce, ...rest } = DOOR_BANDS[hardware];
+  const { kind = "hinged", hinge = "right", hardware = "lever", deadbolt } = params;
+  const bands = (kit: keyof typeof DOOR_BANDS) => {
+    const { mass: stockMass, force: stockForce, ...rest } = DOOR_BANDS[kit];
     return {
       ...rest,
       ...(mass === undefined ? { mass: stockMass! } : {}),
@@ -102,7 +102,19 @@ export function createDoorArchetype(
     ...(deadbolt === undefined
       ? {}
       : {
-          constraints: constrainDoorDeadbolt(params.hardware ?? "lever"),
+          constraints: constrainDoorDeadbolt(hardware),
+        }),
+    ...(kind === "sliding"
+      ? {}
+      : {
+          laws: {
+            opening: {
+              type: "swing-clearance",
+              width: "width",
+              thickness: "thickness",
+              angle: "swing",
+            },
+          },
         }),
     limits: {
       ...(params.hardware === "knob" ? {
@@ -122,7 +134,7 @@ export function createDoorArchetype(
     },
     choices: {
       hinge: {
-        value: params.hinge ?? "right",
+        value: hinge,
         options: { right: {}, left: {} },
       },
       nominalWidth: { value: params.nominalWidth, options: DOOR_SIZES.width },
@@ -135,12 +147,12 @@ export function createDoorArchetype(
         options: DOOR_SIZES.thickness,
       },
       kind: {
-        value: params.kind ?? "hinged",
+        value: kind,
         options: {
           hinged: {
             choices: {
               hardware: {
-                value: params.hardware ?? "lever",
+                value: hardware,
                 options: {
                   lever: {
                     bands: bands("lever"),
@@ -161,5 +173,5 @@ export function createDoorArchetype(
       },
     },
   };
-  return declareDoor(params, draw, joint);
+  return declareDoor(params, { kind, hinge, hardware }, draw, joint);
 }

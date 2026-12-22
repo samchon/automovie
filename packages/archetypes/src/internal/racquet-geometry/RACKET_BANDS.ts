@@ -23,15 +23,21 @@ export const RACKET_BANDS: Readonly<
       0.737,
       `${RACKET_BABOLAT_SOURCE}, to ${RACKET_ITF_SOURCE}: at most 73.7 cm long`,
     ),
-    headWidth: AutoMovieArchetypeBand.metres(
-      0.247,
-      0.292,
-      `${RACKET_ITF_SOURCE}: the hitting surface at most 29.2 cm wide; the narrower end is the ${RACKET_BABOLAT_SOURCE} head read as an ellipse of the rule's proportions`,
+    headArea: AutoMovieArchetypeBand.of(
+      "m2",
+      0.0645,
+      0.0645,
+      RACKET_BABOLAT_SOURCE,
     ),
-    headLength: AutoMovieArchetypeBand.metres(
-      0.333,
+    ruleWidth: AutoMovieArchetypeBand.metres(
+      0.292,
+      0.292,
+      `${RACKET_ITF_SOURCE}: the hitting surface at most 29.2 cm wide`,
+    ),
+    ruleLength: AutoMovieArchetypeBand.metres(
       0.394,
-      `${RACKET_ITF_SOURCE}: the hitting surface at most 39.4 cm long; the shorter end is the ${RACKET_BABOLAT_SOURCE} head read as an ellipse of the rule's proportions`,
+      0.394,
+      `${RACKET_ITF_SOURCE}: the hitting surface at most 39.4 cm long`,
     ),
     gripDiameter: AutoMovieArchetypeBand.metres(
       (4 * AutoMovieArchetypeUnits.INCH) / Math.PI,

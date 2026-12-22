@@ -41,12 +41,15 @@ export namespace AutoMovieArchetypeRacket {
    * The free dimensions, metres unless stated:
    *
    * - `length`: from the butt to the head's top.
-   * - `headWidth`, `headLength`: the head across and along.
+   * - `headWidth`, `headLength`: the head across and along. The compiler finds a
+   *   tennis racket's from its `headArea`, so state them for the other kinds.
+   * - `headArea`: a tennis racket's elliptic head, square metres.
    * - `handleLength`: the handle from the butt.
    * - `gripDiameter`: the handle's.
    * - `mass`: kilograms.
    */
-  export type Dimension = "thickness" | "neckRadius" | "rimWidth" | "length"
+  export type AuthoredDimension = "thickness" | "neckRadius" | "rimWidth" | "length"
+    | "headArea"
     | "headWidth"
     | "headLength"
     | "handleLength"
@@ -54,10 +57,16 @@ export namespace AutoMovieArchetypeRacket {
     | "mass";
 
   /**
+   * Every dimension: the free ones, and the widest and longest tennis head the
+   * rules allow, `ruleWidth` and `ruleLength`, whose proportions its head keeps.
+   */
+  export type Dimension = AuthoredDimension | "ruleWidth" | "ruleLength";
+
+  /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     location: IAutoMovieCompilerLocation;
     thickness: number;
     handleLength: number;

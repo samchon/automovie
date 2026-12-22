@@ -18,11 +18,10 @@ import { STAIRS_LANDING } from "./STAIRS_LANDING";
  *
  * A rail runs above the nosing line from one tread before the first nosing to
  * the last, then level past it, with a post under each end. Its gripping top
- * stands `railHeight` above the nosings, so its axis lies the bar's radius over
- * the slope's cosine lower.
+ * stands `railHeight` above the nosings.
  */
 export function declareStairs(
-  params: AutoMovieArchetypeStairs.IParams,
+  params: AutoMovieArchetypeStairs.IParams & Readonly<{ rail: AutoMovieArchetypeStairs.Rail }>,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStairs.Affordance,
@@ -36,7 +35,7 @@ export function declareStairs(
     number,
     AutoMovieArchetypeStairs.Dimension
   >;
-  const { id = "stairs", location, rail = "both", steps: stepCount = 12 } = params;
+  const { id = "stairs", location, rail, steps: stepCount } = params;
   const steps = { dimension: "steps" } as const;
   const riser = { dimension: "riser" } as const;
   const tread = { dimension: "tread" } as const;
@@ -48,6 +47,7 @@ export function declareStairs(
 
   const landing: Length = { operator: "min", left: width, right: STAIRS_LANDING };
   const radius: Length = { operator: "*", left: 0.5, right: railDiameter };
+  // Straight down, a leaning bar's axis lies farther below its top than its radius.
   const axis: Length = {
     operator: "-",
     left: railHeight,

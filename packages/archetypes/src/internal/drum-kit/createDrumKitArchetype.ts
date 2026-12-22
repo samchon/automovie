@@ -76,13 +76,14 @@ export function createDrumKitArchetype(
     z: scaled(0.5, bassDepth),
   };
   const tomDepth = scaled(0.75, tomDiameter);
+  const bassAxis = scaled(0.52, bassDiameter);
   const bassTop = scaled(1.04, bassDiameter);
   const tomBottom = sum(bassTop, scaled(0.1, tomDiameter));
   const drums = [
     declareDrum(
       "bassDrum",
       { diameter: bassDiameter, depth: bassDepth },
-      { x: 0, y: scaled(0.52, bassDiameter), z: 0 },
+      { x: 0, y: bassAxis, z: 0 },
       true,
     ),
     declareDrum(
@@ -178,23 +179,30 @@ export function createDrumKitArchetype(
 
   const throneAt = { x: 0, z: scaled(-1, spacing) };
   const seatBottom = difference(throneHeight, scaled(0.2, throneDiameter));
-  const spur = (side: 1 | -1) =>
-    rodPart<Dimension>(
-      side === 1 ? "spurLeft" : "spurRight",
-      legRadius,
-      {
-        x: scaled(0.354 * side, bassDiameter),
-        y: scaled(0.166, bassDiameter),
-        z: scaled(0.8, bassDepth),
+  /** A leg from the bass drum's shell, an eighth of a turn from its bottom. */
+  const spur = (side: 1 | -1) => ({
+    id: side === 1 ? "spurLeft" : "spurRight",
+    shape: {
+      type: "strut" as const,
+      radius: legRadius,
+      from: {
+        part: null,
+        offset: { y: bassAxis, z: scaled(0.8, bassDepth) },
+        turn: { z: 45 * side },
+        reach: { y: scaled(-0.5, bassDiameter) },
       },
-      {
-        x: scaled(0.55 * side, bassDiameter),
-        y: legRadius,
-        z: scaled(0.8, bassDepth),
+      to: {
+        part: null,
+        offset: {
+          x: scaled(0.55 * side, bassDiameter),
+          y: legRadius,
+          z: scaled(0.8, bassDepth),
+        },
       },
-      CHROME,
-      true,
-    );
+      round: true,
+    },
+    color: CHROME,
+  });
   const bow = (id: string, diameter: typeof cymbalDiameter) => ({
     part: id,
     align: { y: "max" as const },

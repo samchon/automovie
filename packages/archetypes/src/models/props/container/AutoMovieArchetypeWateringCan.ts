@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeWateringCan {
    * - `topHandleSpan`: the distance between the top handle's two feet.
    * - `mass`: the empty can.
    */
-  export type Dimension =
+  export type AuthoredDimension =
     | "bodyDiameter"
     | "bodyHeight"
     | "wallThickness"
@@ -90,6 +90,18 @@ export namespace AutoMovieArchetypeWateringCan {
     | "topHandleSpan"
     | "mass";
 
+  /**
+   * Every measurement: the authored ones, and what the compiler reads of the
+   * outlet behind the spout, the body's radius, `bodyRadius`, the outlet's edge
+   * in degrees from the can's side, `outletSide`, and half its width,
+   * `outletHalf`.
+   */
+  export type Dimension =
+    | AuthoredDimension
+    | "bodyRadius"
+    | "outletSide"
+    | "outletHalf";
+
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     WATERING_CAN_UNITS;
@@ -101,11 +113,11 @@ export namespace AutoMovieArchetypeWateringCan {
    * One authored can for display and for callers without a measured specimen.
    * Pass it, or your own, to {@link create}.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> =
+  export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     WATERING_CAN_REFERENCE;
 
   /** Source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

@@ -178,9 +178,10 @@ export function createDinghyArchetype(
       laws: {
         boom: { operator: "*", left: 0.64, right: { dimension: "length" } },
         luff: {
-          operator: "/",
-          left: { operator: "*", left: 2, right: { dimension: "mainArea" } },
-          right: { dimension: "boom" },
+          type: "section-side",
+          section: "triangle",
+          area: "mainArea",
+          other: "boom",
         },
       },
     },

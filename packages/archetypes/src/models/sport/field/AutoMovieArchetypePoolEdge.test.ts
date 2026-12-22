@@ -74,4 +74,10 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     near(block.model.affordances.find((site) => site.id === "backstrokeGrip")!.frame.translation.y, -FREEBOARD + 0.35, "grip height");
     assert.ok(archetypeExtent(reader, "z", ["backstroke-grip"]).high <= 1e-12, "grip within the wall");
   });
+
+  test("refuses a backstroke grip that would run into the platform's front", (): void => {
+    const result = compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...PLATFORM, gripHeight: 0.52 }, 1));
+    assert.ok(!result.success);
+    assert.match(JSON.stringify(result), /The backstroke grip hangs under the platform's front\./);
+  });
 });

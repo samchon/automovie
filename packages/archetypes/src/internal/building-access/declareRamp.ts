@@ -10,10 +10,9 @@ import { RAMP_LANDING } from "./RAMP_LANDING";
  * A thin slab whose upper face lies in the slope, a block under its upper half
  * and a landing level with the rise.
  *
- * The slab's thickness is picture only. It starts a millimetre above the point
- * where its lower face would meet the floor, so the toe it leaves out is lower
- * than the slab is thick. The block's front edge meets the slab's lower face at
- * the middle of the incline.
+ * The slab's thickness is picture only. Its lower face starts on the floor, so
+ * the toe it leaves out is lower than the slab is thick. The block's front edge
+ * meets the slab's lower face at the middle of the incline.
  */
 export function declareRamp(
   params: AutoMovieArchetypeRamp.IParams,
@@ -23,7 +22,6 @@ export function declareRamp(
   AutoMovieArchetypeRamp.Dimension
 > {
   const { id = "ramp", location } = params;
-  const slope = { dimension: "slope" } as const;
   const rise = { dimension: "rise" } as const;
   const width = { dimension: "width" } as const;
   const mass = { dimension: "mass" } as const;
@@ -31,6 +29,13 @@ export function declareRamp(
   const length = { dimension: "length" } as const;
   const slab: number = 0.01;
   const color: string = "#b9b4a8";
+  const down = {
+    y: { operator: "*", left: -1, right: rise },
+    z: { operator: "*", left: -1, right: run },
+  } as const;
+  /** Out of the slope's face. */
+  const face = { out: { x: 0, y: run, z: down.y } } as const;
+  const crest = { part: "landing", align: { y: "max", z: "min" } } as const;
   return {
     type: "model",
     id,
@@ -47,22 +52,15 @@ export function declareRamp(
           thickness: slab,
           from: {
             part: null,
-            facing: {
-              out: {
-                x: 0,
-                y: run,
-                z: { operator: "*", left: -1, right: rise },
-              },
+            cast: {
+              from: { ...crest, facing: face, reach: { y: -slab } },
+              toward: { x: 0, ...down },
+              stop: { plane: { part: null } },
             },
-            reach: {
-              z: {
-                operator: "+",
-                left: { operator: "/", left: slab, right: slope },
-                right: 0.001,
-              },
-            },
+            facing: face,
+            reach: { y: slab },
           },
-          to: { part: "landing", align: { y: "max", z: "min" } },
+          to: crest,
           lies: "below",
         },
       },
@@ -70,14 +68,24 @@ export function declareRamp(
         id: "support",
         color,
         shape: {
-          type: "box",
-          width,
-          height: {
-            operator: "-",
-            left: { operator: "*", left: 0.5, right: rise },
-            right: slab,
+          type: "strut",
+          section: { width, depth: { operator: "*", left: 0.5, right: run } },
+          from: {
+            part: null,
+            offset: { z: { operator: "*", left: 0.75, right: run } },
           },
-          depth: { operator: "*", left: 0.5, right: run },
+          to: {
+            part: "incline",
+            cast: {
+              from: {
+                part: null,
+                offset: { z: { operator: "*", left: 0.5, right: run } },
+              },
+              toward: { x: 0, y: 1, z: 0 },
+            },
+            axes: "model",
+            offset: { z: { operator: "*", left: 0.25, right: run } },
+          },
         },
       },
       {
@@ -90,10 +98,6 @@ export function declareRamp(
       {
         parent: { part: null, offset: { z: run } },
         child: { part: "landing", align: { y: "min", z: "min" } },
-      },
-      {
-        parent: { part: "landing", align: { y: "min", z: "min" } },
-        child: { part: "support", align: { y: "min", z: "max" } },
       },
     ],
     sites: [

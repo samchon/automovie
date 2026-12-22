@@ -26,6 +26,11 @@ import type { DoorDrawDimension } from "./DoorDrawDimension";
  */
 export function declareDoor(
   params: AutoMovieArchetypeDoor.IParams,
+  picks: Readonly<{
+    kind: AutoMovieArchetypeDoor.Kind;
+    hinge: "left" | "right";
+    hardware: AutoMovieArchetypeDoor.Hardware;
+  }>,
   draw: IAutoMovieModelDraw<DoorDrawDimension>,
   joint: "leaf" | "hinge",
 ): IAutoMovieModelDeclaration<
@@ -34,8 +39,9 @@ export function declareDoor(
 > {
   type Node<T> = IAutoMovieModelDeclaration.INode<T, DoorDrawDimension>;
   type Length = IAutoMovieModelDeclaration.IBind<number, DoorDrawDimension>;
-  const { kind = "hinged", hinge = "right", id = "door", location } = params;
-  const hardware = kind === "sliding" ? undefined : params.hardware ?? "lever";
+  const { id = "door", location } = params;
+  const { kind, hinge } = picks;
+  const hardware = kind === "sliding" ? undefined : picks.hardware;
   const deadbolt = kind === "sliding" ? undefined : params.deadbolt;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -55,9 +61,15 @@ export function declareDoor(
     ? ({ sign: 1, hinge: "max", latch: "min", pin: "min" } as const)
     : ({ sign: -1, hinge: "min", latch: "max", pin: "max" } as const);
 
-  const obstruction: Length = sliding ? 0.1 : thickness;
-  const opening: Length = { operator: "-", left: width, right: obstruction };
-  const middle: Length = { operator: "*", left: -side.sign * 0.5, right: obstruction };
+  // What an open leaf still covers lies on its hinges' side.
+  const opening: Length = sliding
+    ? { operator: "-", left: width, right: SLIDING_REST }
+    : { dimension: "opening" };
+  const middle: Length = {
+    operator: "*",
+    left: -side.sign * 0.5,
+    right: { operator: "-", left: width, right: opening },
+  };
   const inward: IAutoMovieVector3 = { x: side.sign, y: 0, z: 0 };
   const jambs = (
     [
@@ -470,6 +482,9 @@ export function declareDoor(
     },
   };
 }
+
+/** Width of a sliding leaf that stays in its frame when open, metres: an authored shape. */
+const SLIDING_REST: number = 0.1;
 
 /** Width of a jamb's and height of a head's face, metres. */
 const JAMB: number = 0.05;

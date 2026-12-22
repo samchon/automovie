@@ -9,7 +9,7 @@ import { spanPromise } from "./internal/spanPromise";
 
 const mask = (
   kind: AutoMovieArchetypeFaceMask.Kind,
-  changes: Partial<Record<AutoMovieArchetypeFaceMask.Dimension, number>> = {},
+  changes: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>> = {},
 ) =>
   AutoMovieArchetypeFaceMask.create({
     location: { file: "src/executable/cases/faceMaskCases.ts", line: 14, column: 3 },
@@ -60,7 +60,7 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => mask("respirator"),
     promises: [...WORN, spanPromise("z", "depth", ["shell"])],
   },
-  ...refusalCases((change: Partial<Record<AutoMovieArchetypeFaceMask.Dimension, number>>) => mask("cloth", change), {
+  ...refusalCases((change: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>>) => mask("cloth", change), {
     "faceMask-without-mass": [{ mass: 0 }, "A weighed mask."],
     "faceMask-flat-on-the-face": [{ depth: 0.001 }, "The front stands farther than the cloth is thick."],
   }),

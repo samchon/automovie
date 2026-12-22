@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
@@ -14,9 +15,6 @@ type Point = Readonly<{ x: Value; y: Value; z: Value }>;
 
 /** The scoop's tip as a share of its full width and depth. */
 const TIP: number = 0.35;
-
-/** The handle's cut corners as a share of its diameter: a regular octagon. */
-const HANDLE_CUT: number = 0.29;
 
 /** The relative density of the steel blade and neck to the wooden handle. */
 const STEEL_DENSITY: number = 11;
@@ -47,13 +45,15 @@ export function createHandTrowel(
   const bladeFull = add(bladeStart, mul(0.6, bladeLength));
   const bladeEnd = add(bladeStart, bladeLength);
   const handleRadius = mul(0.5, handleDiameter);
+  /** The corner cut that leaves a square bar a regular octagon. */
+  const handleCut = difference(handleDiameter, { dimension: "handleSide" });
   const handleSection = (scale: number, z: Value): readonly Point[] =>
     chamferedSection(
       "xy",
       z,
       mul(scale, handleRadius),
       mul(scale, handleRadius),
-      mul(HANDLE_CUT * scale, handleDiameter),
+      mul(scale, handleCut),
       { x: 0, other: handleRadius },
     );
   /** The trough's five points, raised by the thickness for the inner face. */
@@ -87,6 +87,13 @@ export function createHandTrowel(
       seed,
       fixed,
       bands: GARDEN_TOOLS_BANDS.handTrowel,
+      laws: {
+        handleSide: {
+          type: "inscribed-side",
+          diameter: "handleDiameter",
+          ratio: 1,
+        },
+      },
       choices: {
         kind: { value: "handTrowel", options: GARDEN_TOOLS_OPTIONS },
       },

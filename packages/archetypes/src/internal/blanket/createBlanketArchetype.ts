@@ -98,15 +98,7 @@ export function createBlanketArchetype(
             ),
           ),
         },
-        mass: {
-          operator: "*",
-          left: {
-            operator: "*",
-            left: { dimension: "arealMass" },
-            right: width,
-          },
-          right: length,
-        },
+        massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
         color: COLOR[params.kind],
       },
     ],

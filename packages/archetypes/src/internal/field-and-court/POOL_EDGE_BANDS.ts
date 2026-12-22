@@ -35,10 +35,5 @@ export const POOL_EDGE_BANDS: Readonly<
       10,
       `${POOL_EDGE_FR_SOURCE} FR 2.7: the slope not more than 10 degrees`,
     ),
-    gripHeight: AutoMovieArchetypeBand.metres(
-      0.3,
-      0.41,
-      `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water, parallel to the end wall and not protruding beyond it; the model keeps them under the least platform's front, 0.5 m less half its 0.5 m top's fall at 10 degrees and the 0.04 m slab`,
-    ),
   },
 };

@@ -27,8 +27,8 @@ export namespace AutoMovieArchetypeStairs {
    * begins the landing. Each selected handrail exposes its sloped gripping
    * run.
    *
-   * @param params Riser count, rail sides, occupancy, ID and fixed dimensions.
-   *   The default has 12 risers and rails on both sides.
+   * @param params Riser count, tread, mass, rail sides, occupancy, ID and fixed
+   *   dimensions. Rails stand on both sides when none is named.
    * @param seed Compiler seed for free measurements and options. Supply all
    *   free inputs when no enclosing seed is available.
    * @returns A model declaration for the compiler.
@@ -136,13 +136,13 @@ export namespace AutoMovieArchetypeStairs {
 
     /**
      * Integer number of risers, 2 through 20, including the final rise onto the
-     * landing. Defaults to 12.
+     * landing.
      *
      * @minimum 2
      * @maximum 20
      * @multipleOf 1
      */
-    steps?: number;
+    steps: number;
 
     /** Rail sides while facing uphill. Defaults to `both`. */
     rail?: Rail;

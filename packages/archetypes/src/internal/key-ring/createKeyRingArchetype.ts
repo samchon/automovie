@@ -38,30 +38,49 @@ export function createKeyRingArchetype(
   /** The hole's edge that hangs on the wire, on the key's own middle line. */
   const hangs = difference(holeX, hole);
   const bladeLength = difference(keyLength, scaled(0.96, keyWidth));
-  const count = params.keyCount ?? 3;
+  const count = params.keyCount;
   const keys = Array.from({ length: count }, (_, index) => index);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "keyRing",
     name: "key ring",
-    draw: authoredDraw<Dimension>("keyRing", KEY_RING_UNITS, params, seed, [
+    draw: authoredDraw<Dimension>(
+      "keyRing",
+      KEY_RING_UNITS,
+      { ...params, keyLean: 90 - STEP / 2 },
+      seed,
+      [
+        {
+          terms: { keyLength: 1, keyWidth: -1.5 },
+          minimum: 0,
+          reason: "The blade reaches out of the bow.",
+        },
+        {
+          terms: { keyWidth: 0.34, wireDiameter: -1.2 },
+          minimum: 0,
+          reason: "The wire passes the hole of each bow.",
+        },
+        ...(count > 1
+          ? [
+              {
+                terms: { keyRoom: 2, keyThickness: -1 },
+                minimum: 0,
+                reason: "The keys hang side by side on the wire.",
+              },
+            ]
+          : []),
+      ],
+      undefined,
       {
-        terms: { keyLength: 1, keyWidth: -1.5 },
-        minimum: 0,
-        reason: "The blade reaches out of the bow.",
+        // Two keys are closest at the end of the bow inside the ring.
+        keyRoot: difference(
+          difference(ringRadius, scaled(0.55, wireDiameter)),
+          scaled(0.08, keyWidth),
+        ),
+        keyRoom: { type: "projection", length: "keyRoot", angle: "keyLean" },
       },
-      {
-        terms: { keyWidth: 0.34, wireDiameter: -1.2 },
-        minimum: 0,
-        reason: "The wire passes the hole of each bow.",
-      },
-      {
-        terms: { ringDiameter: 0.1, wireDiameter: -0.1, keyThickness: -1 },
-        minimum: 0,
-        reason: "The keys hang side by side on the wire.",
-      },
-    ]),
+    ),
     stands: true,
     parts: [
       {

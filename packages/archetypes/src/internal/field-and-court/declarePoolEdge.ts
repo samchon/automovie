@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
 
 /**
  * A length of end wall with its deck at Y = 0, a rest ledge under the water
@@ -24,8 +25,6 @@ export function declarePoolEdge(
   const slope = { dimension: "slope" } as const;
   const mass = { dimension: "mass" } as const;
   const { deck, ledge, recess, grip } = params;
-  // World Aquatics FR 2.7, starting platform top in metres.
-  const slab: number = 0.04;
   const wall = ({ operator: "+", left: { dimension: "freeboard" }, right: { dimension: "poolDepth" } } as const);
   // The rest ledge hangs its drawn depth under the water.
   const rest = ({ operator: "+", left: { operator: "*", left: { dimension: "freeboard" }, right: -1 }, right: { operator: "*", left: { dimension: "ledgeDepth" }, right: -1 } } as const);
@@ -140,7 +139,7 @@ export function declarePoolEdge(
         shape: {
           type: "box",
           width: platformSize,
-          height: slab,
+          height: POOL_EDGE_SLAB,
           depth: platformSize,
         },
       },

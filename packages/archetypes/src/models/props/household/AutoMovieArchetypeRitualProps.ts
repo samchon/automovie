@@ -99,8 +99,14 @@ export namespace AutoMovieArchetypeRitualProps {
     | "footDiameter"
     | "mass";
 
-  /** Every measurement of the ritual props. */
+  /**
+   * Every measurement of the ritual props, and what the compiler measures on a
+   * cushion: its flat face's diameter, `faceDiameter`, and the side of the
+   * square seat inside it, `seatSide`.
+   */
   export type Dimension =
+    | "faceDiameter"
+    | "seatSide"
     | MeditationCushionDimension
     | PrayerMatDimension
     | IncenseStickDimension

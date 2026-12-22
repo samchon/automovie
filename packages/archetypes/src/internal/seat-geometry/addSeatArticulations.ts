@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeSeat.Dimension;
 type Affordance = AutoMovieArchetypeSeat.Affordance;
@@ -26,11 +27,10 @@ const RECLINE: number = 25;
 const SWIVEL: number = 180;
 
 /**
- * A corner seat's width and depth, and the distance of its front edge from the
- * rear corner along the diagonal, as authored shares of the square between arm
- * and back. With these the turned rectangle stays inside that square.
+ * A corner seat's width and depth as an authored share of `cornerSide`, the
+ * largest square that fits turned into the one between arm and back.
  */
-const CORNER = { size: 0.7, front: 1.06 } as const;
+const CORNER_SIZE: number = 0.99;
 
 /**
  * Adds the office chair's swivel and recline joints and the sofa's and
@@ -91,11 +91,8 @@ function declareOfficeJoints(): readonly Joint[] {
 
 /** The two seats turned out of the rear corners and the top of the back. */
 function declareSoftSites(): readonly Site[] {
-  const square: Value = {
-    operator: "min",
-    left: { dimension: "seatDepth" },
-    right: { dimension: "seatWidth" },
-  };
+  const side = { dimension: "cornerSide" } as const;
+  const size: Value = scaled(CORNER_SIZE, side);
   return [
     ...(
       [
@@ -110,10 +107,11 @@ function declareSoftSites(): readonly Site[] {
           part: "seat",
           align: { x, y: "max", z: "min" },
           turn: { y: turn },
-          reach: { z: scaled(CORNER.front, square) },
+          // The turned square's middle lies its own side from the rear corner.
+          reach: { z: sum(side, scaled(0.5, size)) },
         },
-        width: scaled(CORNER.size, square),
-        depth: scaled(CORNER.size, square),
+        width: size,
+        depth: size,
         back: { dimension: "backHeight" },
       }),
     ),

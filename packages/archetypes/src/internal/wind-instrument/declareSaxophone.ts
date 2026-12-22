@@ -53,20 +53,26 @@ export function declareSaxophone(
   const bellZ = scaled(2, bowRadius);
   const bodyY = sum(bowRadius, scaled(0.5, bodyDiameter));
   const up = (share: number) => sum(bodyY, scaled(share, bodyLength));
-  /** Radius of the tapered body at a share of its length. */
-  const radiusAt = (share: number) =>
-    sum(
-      scaled(0.5 * (1 - share), bodyDiameter),
-      scaled(0.5 * share, neckDiameter),
-    );
+  /** The body's front (1) or rear (-1) wall at a share of its length. */
+  const wallAt = (share: number, side: 1 | -1) =>
+    ({
+      part: "body",
+      cast: {
+        from: {
+          part: null,
+          offset: { y: up(share), z: scaled(side, bodyDiameter) },
+        },
+        toward: { x: 0, y: 0, z: -side },
+      },
+      axes: "model",
+    }) as const;
   const bend = scaled(0.3, neckLength);
   const neckTop = sum(up(1), bend);
   const strapRadius = scaled(0.4, neckDiameter);
   const keyThickness = scaled(0.4, keyDiameter);
   const rodAt = (share: number) => ({
-    x: scaled(0.6, keyDiameter),
-    y: up(share),
-    z: sum(radiusAt(share), scaled(0.2, keyDiameter)),
+    ...wallAt(share, 1),
+    offset: { x: scaled(0.6, keyDiameter), z: scaled(0.2, keyDiameter) },
   });
   const front = {
     out: { x: 0, y: 0, z: 1 },
@@ -90,8 +96,8 @@ export function declareSaxophone(
           type: "tube",
           segments: 24,
           stations: [
-            { y: 0, outer: radiusAt(0) },
-            { y: bodyLength, outer: radiusAt(1) },
+            { y: 0, outer: scaled(0.5, bodyDiameter) },
+            { y: bodyLength, outer: scaled(0.5, neckDiameter) },
           ],
         },
         color: BRASS,
@@ -203,24 +209,28 @@ export function declareSaxophone(
       ...KEYS.map(({ id }) =>
         roundPart<Dimension>(id, scaled(0.5, keyDiameter), keyThickness, PEARL),
       ),
-      rodPart(
-        "keyRod",
-        scaled(0.1, keyDiameter),
-        rodAt(0.5),
-        rodAt(0.95),
-        BRASS,
-        true,
-      ),
+      {
+        id: "keyRod",
+        shape: {
+          type: "strut",
+          radius: scaled(0.1, keyDiameter),
+          from: rodAt(0.5),
+          to: rodAt(0.95),
+          round: true,
+        },
+        color: BRASS,
+      },
       ...[0.5, 0.715, 0.95].map((share, index) => ({
         id: `keyPost${index}`,
         shape: {
           type: "strut" as const,
           radius: scaled(0.08, keyDiameter),
+          // Rooted inside the wall.
           from: {
-            part: null,
-            offset: { y: up(share), z: scaled(0.6, radiusAt(share)) },
+            ...wallAt(share, 1),
+            offset: { z: scaled(-0.2, neckDiameter) },
           },
-          to: { part: null, offset: rodAt(share) },
+          to: rodAt(share),
         },
         color: BRASS,
       })),
@@ -242,20 +252,25 @@ export function declareSaxophone(
         undefined,
         { x: -90 },
       ),
-      placeAt(
-        "strapRing",
-        { y: up(0.6), z: scaled(-1, sum(radiusAt(0.6), strapRadius)) },
-        undefined,
-        UPRIGHT,
-      ),
-      ...KEYS.map(({ id, share }) =>
-        placeAt<Dimension>(
-          id,
-          { y: up(share), z: radiusAt(share) },
-          undefined,
-          { x: 90 },
-        ),
-      ),
+      {
+        parent: {
+          ...wallAt(0.6, -1),
+          offset: { z: scaled(-1, strapRadius) },
+          turn: UPRIGHT,
+        },
+        child: { part: "strapRing" },
+      },
+      // Each key lies flat on the wall, which leans back as it narrows.
+      ...KEYS.map(({ id, share }) => ({
+        parent: {
+          ...wallAt(share, 1),
+          facing: {
+            out: { x: 0, y: 0, z: 1 },
+            along: { to: wallAt(share + 0.03, 1) },
+          },
+        },
+        child: { part: id },
+      })),
     ],
     sites: [
       {

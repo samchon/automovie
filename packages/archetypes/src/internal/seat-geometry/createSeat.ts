@@ -132,6 +132,14 @@ function drawSeat(
     mass,
   } = params;
   const sofa = shared("sofa");
+  const corner: IAutoMovieModelOption<Dimension>["laws"] = {
+    cornerSpan: {
+      operator: "min",
+      left: { dimension: "seatDepth" },
+      right: { dimension: "seatWidth" },
+    },
+    cornerSide: { type: "inscribed-side", diameter: "cornerSpan", ratio: 1 },
+  };
   return {
     family: "seat",
     units: CREATE_SEAT_UNITS,
@@ -163,7 +171,7 @@ function drawSeat(
         options: {
           dining: single("dining"),
           office: single("office"),
-          armchair: single("armchair"),
+          armchair: { ...single("armchair"), laws: corner },
           stool: single("stool"),
           barStool: single("barStool"),
           bench: shared("bench"),
@@ -171,6 +179,7 @@ function drawSeat(
           sofa: {
             ...sofa,
             limits: { ...sofa.limits, footHeight: FURNITURE_FOOT },
+            laws: corner,
           },
         },
       },

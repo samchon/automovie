@@ -145,7 +145,7 @@ export namespace AutoMovieArchetypeSeat {
    *   at least 0.05; absent, it stands flat on the floor.
    * - `mass`: kilograms per place.
    */
-  export type Dimension =
+  export type AuthoredDimension =
     | "seatHeight"
     | "seatDepth"
     | "seatWidth"
@@ -154,6 +154,13 @@ export namespace AutoMovieArchetypeSeat {
     | "footrestDrop"
     | "footHeight"
     | "mass";
+
+  /**
+   * Every dimension: the free ones, and what the compiler measures on a sofa or
+   * armchair, the side of the square between arm and back, `cornerSpan`, and of
+   * the largest square turned to face out of that corner, `cornerSide`.
+   */
+  export type Dimension = AuthoredDimension | "cornerSpan" | "cornerSide";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -188,7 +195,7 @@ export namespace AutoMovieArchetypeSeat {
    * out of its band is refused, and each dimension left out is drawn from the
    * seed.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams extends Partial<Record<AuthoredDimension, number>> {
     /** Which seat, which sets its contacts and dimension bands. */
     kind: Kind;
 

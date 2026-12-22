@@ -23,17 +23,20 @@ const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
   compiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeKeyRing", (): void => {
-  test("builds one key, five keys and three by default", (): void => {
-    for (const keyCount of [undefined, 1, 5])
-      assert.ok(compiles(bunch({ ...reference, keyCount })));
-    assert.equal(bunch(reference).joints?.length, 3);
+  test("hangs as many keys as it is given, each on its own hinge", (): void => {
+    for (const keyCount of [1, 3, 5]) {
+      const ring = bunch({ ...reference, keyCount });
+      assert.ok(compiles(ring));
+      assert.equal(ring.joints?.length, keyCount);
+    }
   });
 
   test("refuses a wire thicker than the bow's hole", (): void => {
-    assert.ok(!compiles(bunch({ ...reference, wireDiameter: 0.007 })));
+    assert.ok(!compiles(bunch({ ...reference, keyCount: 3, wireDiameter: 0.007 })));
   });
 
-  test("refuses keys too thick to hang side by side", (): void => {
-    assert.ok(!compiles(bunch({ ...reference, keyThickness: 0.004 })));
+  test("refuses keys too thick to hang side by side, but not one alone", (): void => {
+    assert.ok(!compiles(bunch({ ...reference, keyCount: 3, keyThickness: 0.004 })));
+    assert.ok(compiles(bunch({ ...reference, keyCount: 1, keyThickness: 0.004 })));
   });
 });

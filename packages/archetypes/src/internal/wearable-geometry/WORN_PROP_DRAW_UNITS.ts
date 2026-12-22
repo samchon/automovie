@@ -20,4 +20,13 @@ export const WORN_PROP_DRAW_UNITS: Readonly<
   cuffHeight: "m",
   wristDiameter: "m",
   crownDiameter: "m",
+  crownRadius: "m",
+  visorTurn18: "degrees",
+  visorTurn36: "degrees",
+  visorTurn54: "degrees",
+  visorTurn72: "degrees",
+  visorSpan18: "m",
+  visorSpan36: "m",
+  visorSpan54: "m",
+  visorSpan72: "m",
 };

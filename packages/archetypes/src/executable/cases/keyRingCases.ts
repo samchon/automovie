@@ -16,6 +16,7 @@ const bunch = (changes: Changes = {}) =>
   AutoMovieArchetypeKeyRing.create({
     location: { file: "src/executable/cases/keyRingCases.ts", line: 16, column: 3 },
     ...K,
+    keyCount: 3,
     ...changes,
   });
 

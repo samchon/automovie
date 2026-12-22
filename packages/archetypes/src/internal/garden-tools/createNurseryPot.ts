@@ -8,9 +8,6 @@ import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 import { declareNurseryPot } from "./declareNurseryPot";
 
-/** The clear box's side as a share of the round floor's diameter. */
-const CLEAR: number = 0.7;
-
 /** An empty nursery pot, open at the top. */
 export function createNurseryPot(
   params: AutoMovieArchetypeGardenTool.INurseryPotParams,
@@ -21,7 +18,7 @@ export function createNurseryPot(
 > {
   const { kind: _kind, location, id, ...fixed } = params;
   const pot = declareNurseryPot();
-  const clear = scaled(2 * CLEAR, pot.inside.bottomRadius);
+  const clear = { dimension: "potClear" } as const;
   return {
     type: "model",
     location,
@@ -33,6 +30,10 @@ export function createNurseryPot(
       seed,
       fixed,
       bands: GARDEN_TOOLS_BANDS.nurseryPot,
+      laws: {
+        potFloor: scaled(2, pot.inside.bottomRadius),
+        potClear: { type: "inscribed-side", diameter: "potFloor", ratio: 1 },
+      },
       choices: {
         kind: { value: "nurseryPot", options: GARDEN_TOOLS_OPTIONS },
       },

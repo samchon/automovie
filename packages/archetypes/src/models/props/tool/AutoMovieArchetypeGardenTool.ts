@@ -130,8 +130,16 @@ export namespace AutoMovieArchetypeGardenTool {
     | "leafWidth"
     | "mass";
 
-  /** Every measurement of the garden tools. */
+  /**
+   * Every measurement of the garden tools, and what the compiler measures: the
+   * square inside a trowel handle's round, `handleSide`, the width of a pot's
+   * floor inside its wall, `potFloor`, and the side of the square that lies on
+   * it, `potClear`.
+   */
   export type Dimension =
+    | "handleSide"
+    | "potFloor"
+    | "potClear"
     | HandTrowelDimension
     | PruningShearsDimension
     | SeedlingDimension

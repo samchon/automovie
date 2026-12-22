@@ -325,8 +325,16 @@ export function createWateringCanArchetype(
       family: "wateringCan",
       units: WATERING_CAN_UNITS,
       seed,
-      fixed,
+      fixed: { ...fixed, outletSide: 90 - OUTLET },
       bands: {},
+      laws: {
+        bodyRadius,
+        outletHalf: {
+          type: "projection",
+          length: "bodyRadius",
+          angle: "outletSide",
+        },
+      },
       limits: authoredLimits(WATERING_CAN_UNITS, {
         bodyDiameter: "The can's body is a positive diameter.",
         bodyHeight: "The body rises from its floor.",
@@ -370,7 +378,7 @@ export function createWateringCanArchetype(
           reason: "The spout leaves the body below its cover.",
         },
         {
-          terms: { spoutRootDiameter: 0.35, bodyDiameter: -0.0696 },
+          terms: { spoutRootDiameter: 0.35, outletHalf: -1 },
           minimum: 0,
           reason: "The spout's root covers the outlet in the wall.",
         },

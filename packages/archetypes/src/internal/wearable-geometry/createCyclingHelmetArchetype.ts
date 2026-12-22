@@ -43,13 +43,6 @@ export function createCyclingHelmetArchetype(
       right: { operator: "/", left: thickness, right: height },
     },
   } as const;
-  const side = {
-    operator: "+", left: CYCLING_HELMET_UPPER_SCALE,
-    right: {
-      operator: "*", left: (CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) / (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE),
-      right: { operator: "-", left: CYCLING_HELMET_UPPER_RISE, right: holdShare },
-    },
-  } as const;
   type Dimension = AutoMovieArchetypeCyclingHelmet.Dimension;
   type Amount = IAutoMovieModelDeclaration.INode<number, Dimension>;
   const rise = (share: Amount) => ({ operator: "*", left: share, right: height } as const);
@@ -75,8 +68,6 @@ export function createCyclingHelmetArchetype(
       segments: CYCLING_HELMET_SECTORS,
     };
   };
-  const lean = (factor: number, dimension: Amount) =>
-    ({ operator: "*", left: factor, right: dimension } as const);
   return {
     type: "model", id: params.id ?? "wearable", location: params.location,
     name: "helmet",
@@ -116,26 +107,29 @@ export function createCyclingHelmetArchetype(
             kind: "handle",
             symmetry: "none",
             at: {
-              part: null,
-              offset: {
-                x: lean(sign / 2, { operator: "*", left: side, right: width }),
-                y: rise(holdShare),
+              part: "shell-wall",
+              cast: {
+                from: { part: null, offset: { y: rise(holdShare) } },
+                toward: { x: sign, y: 0, z: 0 },
+                stop: "exit",
               },
+              axes: "model",
+              // Up the wall, to the side's corner of the upper ring.
               facing: {
-                out: {
-                  x: lean(
-                    sign *
-                      (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE),
-                    height,
-                  ),
-                  y: lean(
-                    (CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) /
-                      2,
-                    width,
-                  ),
-                  z: 0,
+                out: { x: sign, y: 0, z: 0 },
+                along: {
+                  to: {
+                    part: null,
+                    offset: {
+                      x: {
+                        operator: "*",
+                        left: (sign * CYCLING_HELMET_UPPER_SCALE) / 2,
+                        right: width,
+                      },
+                      y: rise(CYCLING_HELMET_UPPER_RISE),
+                    },
+                  },
                 },
-                along: { x: 0, y: 1, z: 0 },
               },
             },
             grip: "power",

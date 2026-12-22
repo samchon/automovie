@@ -23,6 +23,7 @@ export function createRacketArchetype(
         options: {
           tennis: {
             bands: RACKET_BANDS.tennis,
+            laws: { headWidth: tennisHead("across"), headLength: tennisHead("along") },
             limits: {
               handleLength: LENGTH,
               thickness: { ...LENGTH, minimum: 2 * TENNIS_RACKET_HEAD_STRING_GAUGE },
@@ -79,6 +80,16 @@ export function createRacketArchetype(
     ],
   });
 }
+
+/** One axis of an elliptic head of the drawn area, as slender as the rule's. */
+const tennisHead = (axis: "across" | "along") => ({
+  type: "section-side",
+  section: "ellipse",
+  area: "headArea",
+  across: "ruleWidth",
+  along: "ruleLength",
+  axis,
+}) as const;
 
 const LENGTH = {
   minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,

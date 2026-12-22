@@ -46,6 +46,7 @@ export function createHandkerchiefArchetype(
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
+  const arealMass = quantity<Dimension>("arealMass");
   const folded = state === "folded";
   const across = folded ? scaled(0.25, width) : width;
   const deep = folded ? scaled(0.5, length) : length;
@@ -144,15 +145,16 @@ export function createHandkerchiefArchetype(
     connections: cloth.connections,
     sites,
     physics: {
-      mass: {
-        operator: "*",
-        left: {
-          operator: "*",
-          left: quantity<Dimension>("arealMass"),
-          right: width,
-        },
-        right: length,
-      },
+      ...(folded
+        ? {
+            // The layers and folds are one square, which weighs what it does flat.
+            mass: {
+              operator: "*",
+              left: { operator: "*", left: arealMass, right: width },
+              right: length,
+            },
+          }
+        : { massPer: { squareMetre: arealMass, part: "panel", across: "y" } }),
       material: "fabric",
       rests: "fabric",
     },

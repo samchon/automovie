@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeWateringCan } from "../../models/props/container
  * out. No product was measured for it; every figure is an authored choice.
  */
 export const WATERING_CAN_REFERENCE: Readonly<
-  Record<AutoMovieArchetypeWateringCan.Dimension, number>
+  Record<AutoMovieArchetypeWateringCan.AuthoredDimension, number>
 > = {
   bodyDiameter: 0.2,
   bodyHeight: 0.22,

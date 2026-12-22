@@ -26,8 +26,11 @@ const CLOTH: string = "#4b5563";
 const CUP: string = "#eef0ee";
 const LOOP: string = "#f4f4f2";
 
-/** Cosine of 30 degrees: the unit circle's height above its half radius. */
-const COS_30: number = Math.sqrt(3) / 2;
+/**
+ * How far up a cup's nose wire lies from the rim and how far it runs to each
+ * side of the middle, degrees: an authored shape.
+ */
+const WIRE_TURN: number = 30;
 
 /** A mask whose inner face is the plane Z zero and whose chin edge is at Y zero. */
 export function createFaceMaskArchetype(
@@ -50,17 +53,20 @@ export function createFaceMaskArchetype(
   const wire = scaled(0.25, thickness);
   const cup: boolean = kind === "respirator";
   // A cup's rim is an oval, narrower where the loops leave it.
-  const root: number = cup ? COS_30 : 1;
-  const loop = (side: Amount): Node<IAutoMovieModelElement>["shape"] => ({
-    type: "path",
-    radius: wire,
-    points: [
-      { x: scaled(root, side), y: upperQuarter, z: 0 },
-      { x: side, y: upperQuarter, z: scaled(-1, loopReach) },
-      { x: side, y: lowerQuarter, z: scaled(-1, loopReach) },
-      { x: scaled(root, side), y: lowerQuarter, z: 0 },
-    ],
-  });
+  const loop = (sign: 1 | -1): Node<IAutoMovieModelElement>["shape"] => {
+    const side = scaled(0.5 * sign, width);
+    const root = scaled(0.5 * sign, cup ? quantity("cheekWidth") : width);
+    return {
+      type: "path",
+      radius: wire,
+      points: [
+        { x: root, y: upperQuarter, z: 0 },
+        { x: side, y: upperQuarter, z: scaled(-1, loopReach) },
+        { x: side, y: lowerQuarter, z: scaled(-1, loopReach) },
+        { x: root, y: lowerQuarter, z: 0 },
+      ],
+    };
+  };
   // The front of the sheet at one height, from cheek to cheek. A cloth mask has
   // a seam down its middle, a surgical one a flat front.
   const front = (y: Amount, z: Amount, cheek: Amount): readonly Point[] => [
@@ -128,19 +134,18 @@ export function createFaceMaskArchetype(
             ]
           : []),
       ];
-  // The wire follows the top edge. On a cup it lies 30 degrees up from the rim,
-  // from 30 degrees on one side of the middle to 30 on the other.
+  // The wire follows the top edge, or bends round a cup above its rim.
   const bridge: { y: Amount; z: Amount } = cup
     ? {
-        y: sum(halfHeight, scaled(COS_30, halfHeight)),
-        z: scaled(0.5, depth),
+        y: sum(halfHeight, scaled(0.5, quantity("wireHeight"))),
+        z: quantity("wireDepth"),
       }
     : { y: height, z: kind === "cloth" ? middle : thickness };
   const wing = (sign: 1 | -1): Point =>
     cup
       ? {
-          x: scaled(sign * 0.5 * COS_30, halfWidth),
-          y: sum(halfHeight, scaled(COS_30 * COS_30, halfHeight)),
+          x: scaled(0.5 * sign, quantity("wingWidth")),
+          y: sum(halfHeight, scaled(0.5, quantity("wingHeight"))),
           z: bridge.z,
         }
       : {
@@ -162,8 +167,8 @@ export function createFaceMaskArchetype(
       },
       color: "#cfd3d6",
     },
-    { id: "loopLeft", shape: loop(halfWidth), color: LOOP, density: 0.3 },
-    { id: "loopRight", shape: loop(west), color: LOOP, density: 0.3 },
+    { id: "loopLeft", shape: loop(1), color: LOOP, density: 0.3 },
+    { id: "loopRight", shape: loop(-1), color: LOOP, density: 0.3 },
   ];
   const connections: Node<IAutoMovieModelConnection>[] = cup
     ? [
@@ -251,7 +256,18 @@ export function createFaceMaskArchetype(
       family: "faceMask",
       units: FACE_MASK_UNITS,
       seed,
-      fixed,
+      ...(cup
+        ? {
+            fixed: { ...fixed, wireTurn: WIRE_TURN, wireRest: 90 - WIRE_TURN },
+            laws: {
+              cheekWidth: { type: "projection", length: "width", angle: "wireTurn" },
+              wireHeight: { type: "projection", length: "height", angle: "wireTurn" },
+              wireDepth: { type: "projection", length: "depth", angle: "wireRest" },
+              wingWidth: { type: "projection", length: "cheekWidth", angle: "wireRest" },
+              wingHeight: { type: "projection", length: "wireHeight", angle: "wireTurn" },
+            },
+          }
+        : { fixed }),
       limits: authoredLimits(FACE_MASK_UNITS, {
         width: "A mask has a width.",
         height: "A mask has a height.",

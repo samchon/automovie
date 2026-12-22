@@ -18,13 +18,13 @@ export function createStairsArchetype(
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const { riser, tread, railHeight, railDiameter, mass } = params;
+  const { steps, riser, tread, railHeight, railDiameter, mass, rail = "both" } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension> = {
     family: "stairs",
     units: STAIRS_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed: {
-      steps: params.steps ?? 12,
+      steps,
       riser,
       tread,
       railHeight,
@@ -55,10 +55,10 @@ export function createStairsArchetype(
     choices: {
       occupancy: { value: params.occupancy, options: STAIRS_OCCUPANCIES },
       rail: {
-        value: params.rail ?? "both",
+        value: rail,
         options: { left: {}, right: {}, both: {}, none: {} },
       },
     },
   };
-  return declareStairs(params, draw);
+  return declareStairs({ ...params, rail }, draw);
 }
