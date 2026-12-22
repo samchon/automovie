@@ -58,6 +58,7 @@ describe("AutoMovieMotionHumanFace", () => {
       subject: "actor",
       left: world(0.08, 1.55, 0.2),
       right: world(-0.08, 1.55, 0.2),
+      strokes: 2,
       strokeSeconds: 0.8,
     });
     assert.equal(cream.law.policy?.decisive, "atFace");
@@ -83,6 +84,7 @@ describe("AutoMovieMotionHumanFace", () => {
       hand: "right",
       subject: "actor",
       to: world(0.03, 1.52, 0.12),
+      strokes: 1,
       strokeSeconds: 0.6,
     });
     const nose = Face.blowNose({ ...VISIT, hand: "right", subject: "actor", head: 12 });
@@ -111,7 +113,7 @@ describe("AutoMovieMotionHumanFace", () => {
     for (const play of [phone, selfie, lipstick, nose, lighter, camera]) admit(play);
   });
 
-  test("smoke uses the cited 1.6 to 2.1 s puff interval and fanSelf declares six strokes", () => {
+  test("smoke uses the cited 1.6 to 2.1 s puff interval and fanSelf sweeps as often as authored", () => {
     const smoke = Face.smoke({
       approach: 0.5,
       recover: 0.5,
@@ -129,6 +131,7 @@ describe("AutoMovieMotionHumanFace", () => {
       hand: "right",
       target: world(-0.18, 1.52, 0.18),
       to: world(-0.22, 1.56, 0.22),
+      strokes: 4,
       strokeSeconds: 1.5,
     });
     assert.equal(fan.law.policy?.decisive, "atFace");
@@ -136,7 +139,7 @@ describe("AutoMovieMotionHumanFace", () => {
     assert.ok(reach?.type === "reachArm");
     const stroke = reach.props.stages[1];
     assert.ok(stroke?.type === "stroke");
-    assert.equal(stroke.count, 6);
+    assert.equal(stroke.count, 4);
 
     admit(smoke);
     admit(fan);

@@ -134,6 +134,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           recover: 0.35,
           hand: "right",
           subject: "att",
+          strokes: 2,
           strokeSeconds: 0.5,
           to: { type: "site", site: "cheekRight" },
         }),

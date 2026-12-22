@@ -574,6 +574,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           subject: "dee",
+          strokes: 2,
           strokeSeconds: 0.7,
           to: {
             type: "proportional",
@@ -673,6 +674,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           subject: "fay",
+          strokes: 2,
           strokeSeconds: 0.7,
           to: {
             type: "proportional",
@@ -856,6 +858,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hand: "right",
           target: FAN_FROM,
           to: FAN_TO,
+          strokes: 6,
           strokeSeconds: 1.5,
         }),
         act("pickUp", {
@@ -901,6 +904,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hand: "right",
           target: FAN_FROM,
           to: FAN_TO,
+          strokes: 6,
           strokeSeconds: 1.5,
         }),
       ]),

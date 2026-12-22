@@ -33,7 +33,25 @@ export namespace AutoMovieMotionHumanFace {
   export type ITool = { prop: string; point: string } | { prop?: never; point?: never };
   type Hand = IVisit & { hand: AutoMovieHumanSide };
   type Tool = Hand & ITool;
-  type Sweep = { strokeSeconds: number; to: Target };
+
+  /** Round trips across the working place and the seconds they take together. */
+  export interface IStrokes {
+    /**
+     * Number of round trips.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    strokes: number;
+
+    /**
+     * Seconds of all the round trips together.
+     *
+     * @exclusiveMinimum 0
+     */
+    strokeSeconds: number;
+  }
+  type Sweep = IStrokes & { to: Target };
 
   function play(
     name: string, p: IVisit, arrival: string, stroke: number,
@@ -139,11 +157,11 @@ export namespace AutoMovieMotionHumanFace {
     ]);
   }
 
-  /** Rub twice from the bridge of the nose with the index tip. */
+  /** Rub from the bridge of the nose with the index tip. */
   export function rubEyes(p: Hand & Sweep & { subject: string }): IAutoMovieMotionHumanPlay {
     return play("rubEyes", p, "atEyes", p.strokeSeconds, entry(p.hand), [
       reach(p.hand, { type: "hand", side: p.hand, surface: "indexTip" },
-        { type: "site", site: "noseBridge" }, "contact", { to: p.to, count: 2 }),
+        { type: "site", site: "noseBridge" }, "contact", { to: p.to, count: p.strokes }),
       contact(p.subject, p.hand, "noseBridge"),
     ]);
   }
@@ -257,14 +275,14 @@ export namespace AutoMovieMotionHumanFace {
   /** Sweep the working tip across the lips and back. */
   export function applyLipstick(p: Tool & Sweep & { subject: string }): IAutoMovieMotionHumanPlay {
     return play("applyLipstick", p, "atMouth", p.strokeSeconds, entry(p.hand, p.prop), [
-      reach(p.hand, tool(p, "indexTip"), { type: "site", site: "mouth" }, "contact", { to: p.to, count: 1 }),
+      reach(p.hand, tool(p, "indexTip"), { type: "site", site: "mouth" }, "contact", { to: p.to, count: p.strokes }),
       ...(p.prop === undefined ? [contact(p.subject, p.hand, "mouth")] : []),
     ]);
   }
 
-  /** Stroke each cheek twice with a flat palm. */
-  export function applyCream(p: IVisit & {
-    subject: string; left: Target; right: Target; strokeSeconds: number;
+  /** Stroke both cheeks with flat palms. */
+  export function applyCream(p: IVisit & IStrokes & {
+    subject: string; left: Target; right: Target;
   }): IAutoMovieMotionHumanPlay {
     const hands = ["left", "right"] as const;
     return play("applyCream", p, "atFace", p.strokeSeconds, { free: hands }, hands.flatMap((side) => {
@@ -272,7 +290,7 @@ export namespace AutoMovieMotionHumanFace {
       return [
         AutoMovieMotionHumanHand.shape<string>({ side, shape: "flat", start: "start", end: "end" }),
         reach(side, { type: "hand", side, surface: "palm" }, { type: "site", site }, "contact",
-          { to: p[side], count: 2 }),
+          { to: p[side], count: p.strokes }),
         contact(p.subject, side, site),
       ];
     }));
@@ -287,10 +305,10 @@ export namespace AutoMovieMotionHumanFace {
     ]);
   }
 
-  /** Fan beside the face for six strokes, using a free palm or a held fan. */
+  /** Fan beside the face with a free palm or a held fan. */
   export function fanSelf(p: Tool & Sweep & { target: Target }): IAutoMovieMotionHumanPlay {
     return play("fanSelf", p, "atFace", p.strokeSeconds, entry(p.hand, p.prop), [
-      reach(p.hand, tool(p, "palm"), p.target, "frame", { to: p.to, count: 6 }),
+      reach(p.hand, tool(p, "palm"), p.target, "frame", { to: p.to, count: p.strokes }),
     ]);
   }
 }

@@ -253,6 +253,7 @@ const VISIT = { approach: 0.45, hold: 0.4, recover: 0.45 } as const;
 
 const DEFAULT_RUB_EYES: NonNullable<IFaceStage["rubEyes"]> = {
   ...VISIT,
+  strokes: 2,
   strokeSeconds: 0.5,
   to: {
     type: "proportional",
@@ -264,6 +265,7 @@ const DEFAULT_RUB_EYES: NonNullable<IFaceStage["rubEyes"]> = {
 
 const DEFAULT_APPLY_CREAM: NonNullable<IFaceStage["applyCream"]> = {
   ...VISIT,
+  strokes: 2,
   strokeSeconds: 0.6,
   left: {
     type: "proportional",
@@ -285,6 +287,7 @@ const DEFAULT_BLOW_NOSE: NonNullable<IFaceStage["blowNose"]> = {
 
 const DEFAULT_APPLY_LIPSTICK: NonNullable<IFaceStage["applyLipstick"]> = {
   ...VISIT,
+  strokes: 1,
   strokeSeconds: 0.45,
   to: {
     type: "proportional",
@@ -352,6 +355,7 @@ const DEFAULT_SELFIE: NonNullable<IFaceStage["selfie"]> = {
 const DEFAULT_FAN_SELF: NonNullable<IFaceStage["fanSelf"]> = {
   ...VISIT,
   hand: "right",
+  strokes: 6,
   strokeSeconds: 1.2,
   target: {
     type: "proportional",

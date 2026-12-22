@@ -186,6 +186,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           subject: "dot",
+          strokes: 1,
           strokeSeconds: 0.6,
           to: {
             type: "proportional",
@@ -208,6 +209,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           recover: 0.45,
           subject: "dot",
+          strokes: 2,
           strokeSeconds: 0.8,
           left: {
             type: "proportional",
@@ -244,6 +246,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           subject: "eli",
+          strokes: 2,
           strokeSeconds: 0.7,
           to: {
             type: "proportional",

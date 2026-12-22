@@ -1174,6 +1174,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           approach: 0.4,
           hold: 0.4,
           recover: 0.4,
+          strokes: 6,
           strokeSeconds: 1.2,
           target: {
             type: "proportional",

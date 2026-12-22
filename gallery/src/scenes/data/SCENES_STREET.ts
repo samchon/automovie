@@ -308,6 +308,7 @@ export const SCENES_STREET: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           subject: "g",
+          strokes: 2,
           strokeSeconds: 0.7,
           to: {
             type: "proportional",
