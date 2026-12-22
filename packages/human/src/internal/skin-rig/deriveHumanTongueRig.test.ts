@@ -154,7 +154,7 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("a tie across every slot preserves common tongue motion", (): void => {
     const helpers: AutoMovieSkinJoint[] = [
-      "tongueRoot", "tongueBody", "tongueBodyDorsum", "tongueBladeDorsum", "tongueTip",
+      "jaw", "tongueRoot", "tongueBody", "tongueBlade", "tongueTip",
     ];
     const flat: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW, {
       ...HUMAN_TONGUE_LAW,
@@ -275,6 +275,48 @@ describe("deriveHumanTongueRig", (): void => {
       assert.ok(left[2] < -3, `${field} 1 turns it to the person's left`);
       assert.ok(Math.abs(left[2] + right[2]) < 1e-9, `${field} mirrors`);
       assert.ok(Math.abs(left[0] - right[0]) < 1e-9 && Math.abs(left[1] - right[1]) < 1e-9);
+    }
+  });
+
+  test("a lowering field lays the tongue on the floor of its mouth and no deeper", (): void => {
+    for (const tipTop of [0.5, 4, 8, 14]) {
+      const tongue: IAutoMovieHumanTongueRest = { ...rest(), tipTop };
+      const own: IHumanTongueRig = deriveHumanTongueRig(tongue, 0, JAW);
+      const sections: ReturnType<typeof humanTongueSections> = humanTongueSections(tongue);
+      const read = humanTonguePosePrepare({
+        skeleton: { id: "tongue", bones: [], helpers: own.helpers },
+        tongueMotions: own.motions,
+      });
+      const still = place(own, JAW);
+      const lowest = (pose: IAutoMovieHumanTonguePose): number => {
+        const frames = place(own, JAW, read(pose));
+        let least: number = Infinity;
+        for (let i: number = 0; i <= 400; ++i) {
+          const { share, centre, down } = readHumanTongueSection(sections, i / 400);
+          const point: AutoMovieVector3Tuple = [
+            (tongue.back + share * (tongue.tip - tongue.back)) / 1000, (centre - down) / 1000, 0,
+          ];
+          const { joints, weights } =
+            truncateAndNormalizeWeights(own.weigh(point), "jaw", swapSkinJointSide);
+          let height: number = 0;
+          joints.forEach((joint: AutoMovieSkinJoint, k: number): void => {
+            const from: IFrame = still.get(joint)!;
+            const to: IFrame = frames.get(joint)!;
+            const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(to.rotation, [
+              point[0] - from.position[0], point[1] - from.position[1], point[2] - from.position[2],
+            ]);
+            height += weights[k]! * (to.position[1] + arm[1]);
+          });
+          least = Math.min(least, 1000 * height);
+        }
+        return least - tongue.floor;
+      };
+      // The samples of the limit stand 1.6 mm apart, so a tenth between them can sink a little.
+      for (const field of ["height", "tipElevation", "curl"] as const)
+        for (const weight of [-0.5, -1])
+          assert.ok(lowest({ [field]: weight }) > -0.1, `${field} ${weight} at tip ${tipTop}: ${lowest({ [field]: weight })} mm`);
+      // The whole turn of the unit would pass the floor, so the limit is reached.
+      assert.ok(lowest({ height: -1 }) < 0.1);
     }
   });
 
