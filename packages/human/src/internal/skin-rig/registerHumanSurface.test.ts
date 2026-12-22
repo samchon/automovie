@@ -91,7 +91,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   }
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25) },
-    preset: { joints, landmarks }, joints, skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
+    preset: { joints, landmarks, parts: {} }, joints, skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   });
   assert.equal(built.mesh.positions, positions);

@@ -26,7 +26,7 @@ import { settleHumanOpenings } from "./settleHumanOpenings";
 export function registerHumanSurface(input: {
   readonly surface: IHumanSurface;
   /** Preset that drew the surface. */
-  readonly preset: Pick<IHumanLoftPreset, "joints" | "landmarks">;
+  readonly preset: Pick<IHumanLoftPreset, "joints" | "landmarks" | "parts">;
   /** Joints that the surface was built on, in the preset's frame. */
   readonly joints: IHumanLoftPreset["joints"];
   readonly skeleton: IAutoMovieHumanSharedSkeleton;

@@ -5,6 +5,12 @@ export interface IHumanProfile {
   readonly plane: IHumanProfile.IAcross | IHumanProfile.IPlaced;
   /** Sketch points in millimetres from the plane's origin. */
   readonly points: readonly IHumanProfile.IPoint[];
+  /**
+   * Numbers of the points where the red part of the upper and the lower lip
+   * ends. A fraction lies between two points. Only the sketches of the lips
+   * between the corners of the mouth have them.
+   */
+  readonly vermilion?: readonly [upper: number, lower: number];
 }
 
 export namespace IHumanProfile {

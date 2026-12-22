@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieMeshSkin,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -21,10 +22,12 @@ import { weighHumanFaceTone } from "./weighHumanFaceTone";
  *
  * The lining is read from its surface owners.
  *
- * The vermilion grows outward from the mouth port's rim on each lip. A vertex
- * takes the nearer rim polyline and its Euclidean distance `d` to it. The
- * admitted stomion-to-labiale height `H` of that lip tapers to the corners as
- * `H sqrt(1 - s^2)`, where `s` is the closest rim point's lateral share of
+ * The vermilion ends on the border that the surface names. The weight blends
+ * over `EDGE` on both sides of its two lines. A surface that names no border
+ * grows the vermilion outward from the mouth port's rim on each lip instead. A
+ * vertex takes the nearer rim polyline and its Euclidean distance `d` to it.
+ * The admitted stomion-to-labiale height `H` of that lip tapers to the corners
+ * as `H sqrt(1 - s^2)`, where `s` is the closest rim point's lateral share of
  * the half width. Weight is `1 - smoothstep(h - EDGE, h + EDGE, d)`. The
  * straight distance stands in for the surface distance on the curved lip,
  * and the taper replaces the actual Cupid's bow.
@@ -65,7 +68,9 @@ export function prepareHumanSkinRegions(
     if (inLining[skin.coordinates[3 * v]!] === 1) lining.push(v);
   return {
     lining: Uint32Array.from(lining),
-    lip: vermilion(skin, positions, indices, inLining),
+    lip: skin.mouth.vermilion === undefined
+      ? vermilion(skin, positions, indices, inLining)
+      : borderedVermilion(skin, positions, skin.mouth.vermilion),
     palm: glabrous(skin, positions, normals, count),
     ...complexion(skin, positions, normals, inLining),
     ...nails(skin),
@@ -177,6 +182,67 @@ function mask(vertices: number[], weights: number[]): IHumanSkinMask {
     vertices: Uint32Array.from(vertices),
     weights: Float32Array.from(weights),
   };
+}
+
+/**
+ * Weigh the skin of the lips between the two lines of its named border. The
+ * lines run side by side across the face, so a point's height against each line
+ * at its own lateral place tells whether it lies between them.
+ */
+function borderedVermilion(
+  skin: IHumanSkinAppearanceSkin,
+  positions: ArrayLike<number>,
+  { upper, lower }: NonNullable<IHumanSkinAppearanceSkin["mouth"]["vermilion"]>,
+): IHumanSkinMask {
+  const inLips: Uint8Array = Uint8Array.from(
+    skin.owners,
+    (name: string): number => Number(name === "lips"),
+  );
+  const vertices: number[] = [];
+  const weights: number[] = [];
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    const v3: number = 3 * v;
+    if (inLips[skin.coordinates[v3]!] !== 1) continue;
+    const point: AutoMovieVector3Tuple = [
+      1000 * positions[v3]!, 1000 * positions[v3 + 1]!, 1000 * positions[v3 + 2]!,
+    ];
+    const over: IBorderReading = readBorder(upper, point);
+    const under: IBorderReading = readBorder(lower, point);
+    const inside: boolean = over.height !== null && under.height !== null &&
+      point[1] < over.height && point[1] > under.height;
+    const distance: number = Math.min(over.distance, under.distance) / 1000;
+    const weight: number = smoothstep(-EDGE, EDGE, inside ? distance : -distance);
+    if (weight > 0) {
+      vertices.push(v);
+      weights.push(weight);
+    }
+  }
+  return mask(vertices, weights);
+}
+
+/** Distance from a point to one line, and the line's height at its lateral place. */
+interface IBorderReading {
+  readonly distance: number;
+  /** Null beyond the ends of the line. */
+  readonly height: number | null;
+}
+
+function readBorder(
+  line: readonly AutoMovieVector3Tuple[],
+  [x, y, z]: AutoMovieVector3Tuple,
+): IBorderReading {
+  let distance: number = Infinity;
+  let height: number | null = null;
+  for (let i: number = 1; i < line.length; ++i) {
+    const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [line[i - 1]!, line[i]!];
+    const [dx, dy, dz]: AutoMovieVector3Tuple = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const along: number = ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) /
+      (dx * dx + dy * dy + dz * dz);
+    const t: number = Math.max(0, Math.min(1, along));
+    distance = Math.min(distance, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy, z - a[2] - t * dz));
+    if (z >= a[2] && z <= b[2]) height = a[1] + ((z - a[2]) / dz) * dy;
+  }
+  return { distance, height };
 }
 
 function vermilion(

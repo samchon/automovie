@@ -7,6 +7,7 @@ import type {
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import { placeHumanLipBorder } from "./placeHumanLipBorder";
 
 /**
  * Register the face of a finished skin and place the oral anatomy behind its
@@ -14,7 +15,7 @@ import type { IHumanSurface } from "../profile-loft/IHumanSurface";
  */
 export function registerHumanSkinFace(
   { positions, indices }: Pick<IHumanSurface, "positions" | "indices">,
-  { joints: drawn, landmarks }: Pick<IHumanLoftPreset, "joints" | "landmarks">,
+  { joints: drawn, landmarks, parts }: Pick<IHumanLoftPreset, "joints" | "landmarks" | "parts">,
   joints: IHumanLoftPreset["joints"],
   jaw: AutoMovieVector3Tuple,
   sex: "female" | "male",
@@ -74,8 +75,10 @@ export function registerHumanSkinFace(
     contact: () => stomion[1],
     front: (y) => (y === stomion[1] ? stomion[0] : front(y)),
   });
+  const vermilion: IAutoMovieHumanOralAnatomy["vermilion"] =
+    parts.lips && placeHumanLipBorder(parts.lips, joints);
   return {
-    mouth,
+    mouth: { ...mouth, ...(vermilion && { vermilion }) },
     faceLandmarks: {
       globe: reflect(left.globe), endocanthion: reflect(left.endocanthion), exocanthion: reflect(left.exocanthion),
       leftEye: left,

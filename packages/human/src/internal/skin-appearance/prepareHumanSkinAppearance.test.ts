@@ -224,6 +224,26 @@ test("a mouth cut from the skin without a band keeps its vermilion", (): void =>
     assert.deepEqual(drawn(cut, at[name]!), drawn(banded, at[name]!), name);
 });
 
+test("a named border ends the vermilion on its lines, whatever the lip heights", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const owners: readonly string[] = skin.owners.map((name: string): string => name === "trunk" ? "lips" : name);
+  // The upper line passes 12 mm up at the middle and the lower one 8 mm down.
+  const vermilion: NonNullable<IHumanSkinAppearanceSkin["mouth"]["vermilion"]> = {
+    upper: [[100, 0, -25], [100, 12, 0], [100, 0, 25]],
+    lower: [[100, 0, -25], [100, -8, 0], [100, 0, 25]],
+  };
+  const paint: IHumanSkinPaint = prepareHumanSkinAppearance(
+    { ...skin, owners, mouth: { upper: 1, lower: 1, vermilion } },
+  )(pigment(0.2))!;
+  const upper: AutoMovieVector3Tuple = drawn(paint, at.upper!)!;
+  // The middle of the upper line itself takes half, above and below it none.
+  const border: AutoMovieVector3Tuple = drawn(paint, at.border!)!;
+  for (let k: number = 0; k < 3; ++k)
+    assert.ok(nclose(border[k]!, (paint.base![k]! + upper[k]!) / 2, 1e-6));
+  for (const outside of ["philtrum", "lower", "cheek"])
+    assert.equal(drawn(paint, at[outside]!), undefined, outside);
+});
+
 test("zero melanin ignores the eumelanin share across every output", (): void => {
   const { skin }: IFixture = fixture();
   const first: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0, "blue", 0))!;
