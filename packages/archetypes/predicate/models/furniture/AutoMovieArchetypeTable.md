@@ -1,0 +1,13 @@
+# src/models/furniture/AutoMovieArchetypeTable.ts#AutoMovieArchetypeTable.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+One top with four edges stands on legs, on two pedestals or on a closed base, as its kind asks. Tables on legs can be lifted at four corners, and every top offers its front edge to perch on.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+A leg drops from under the top to the floor by a cast. A counter's base is the depth less the knee room, which for a bar is the guideline's twelve inches.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The table cases run the four ledges from corner to corner, stand each support on the floor against the top's underside and measure the bar's knee room. A lifting case keeps every part out of the hand's way.

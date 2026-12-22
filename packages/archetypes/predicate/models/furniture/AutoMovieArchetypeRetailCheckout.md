@@ -1,0 +1,13 @@
+# src/models/furniture/AutoMovieArchetypeRetailCheckout.ts#AutoMovieArchetypeRetailCheckout.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The hand scanner has a leaning grip, a trigger that slides into it and a window that looks ahead. The counter has a belt, a scanner glass, a ledge and a bag hook. The belt is a still body here, with no drive declared.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Both layouts are sums and halves of the author's figures. The trigger's hollow front and the hook's quarter curl are outlines the compiler extrudes and sweeps, and each constraint says what would collide.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The checkout cases stand the head on its grip with the palm square on its back, pass goods from the belt onto the glass at one level and hang a full bag clear of the floor. A unit test refuses a packing area that leaves the counter.
