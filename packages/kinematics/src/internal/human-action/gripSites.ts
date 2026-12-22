@@ -43,9 +43,6 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
       select(part.props.support?.side);
     } else if (part.type === "custodyGive" || part.type === "custodyReceive") {
       select(part.props.side);
-      // A hand that stops short of a prop is measured to the tip of its longest finger.
-      if (part.type === "custodyReceive" && part.props.outcome === "withdraw")
-        sites.add(part.props.side === "left" ? "middleTipLeft" : "middleTipRight");
     } else if (part.type === "moveHeld") {
       select(part.held.side);
       if (part.props.support && part.held.side) select(part.held.side === "left" ? "right" : "left");

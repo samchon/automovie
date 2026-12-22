@@ -154,12 +154,10 @@ test("prepared gaze evaluates partner poses only during preparation and runs zer
     const gaze = action({ type: "lookAt", props: { ...span, track,
       target: { type: "site", entity: "partner", site: "face" } } });
     const index = new Map([["a", 0], ["partner", 1]]);
-    assert.deepEqual(lookOrder(index, [gaze]), { order: [1, 0], cyclic: [] });
+    assert.deepEqual(lookOrder(index, [gaze]), [1, 0]);
     const other = action({ type: "lookAt", props: { ...span,
       target: { type: "site", entity: "a", site: "face" } } });
-    // A performer outside of a cycle is still bound.
-    const mutual = [gaze, { ...other, row: { ...other.row, performer: "partner" } }];
-    assert.deepEqual(lookOrder(new Map([...index, ["third", 2]]), mutual), { order: [2], cyclic: ["a", "partner"] });
+    assert.equal(lookOrder(index, [gaze, { ...other, row: { ...other.row, performer: "partner" } }]), undefined);
     const partnerReads: number[] = [];
     const plan = prepareHumanTracks(actor, observer, [gaze], undefined, undefined, undefined, undefined,
       (id, site) => {
@@ -220,86 +218,6 @@ test("seeks retain earlier joint channels when a later write covers only part of
   }
 });
 
-test("a cut with a decay carries the speed of the interrupted action into the next one and then leaves it", () => {
-  const nod = action({ type: "add", props: { ...span, angles: { head: [12, 0, 0] } } });
-  const cut: IHumanAction = { ...nod, row: { ...nod.row, interval: { start: 0, end: 0.5 } } };
-  const next = action({ type: "add", props: { ...span, angles: { chest: [5, 0, 0] } } }, 0.5);
-  const plain = prepareHumanTracks(actor, rig, [cut, next]);
-  const carried = prepareHumanTracks(actor, rig, [{ ...cut, carry: { seconds: 0.4, keep: [] } }, next]);
-  assert.ok(plain.success && carried.success);
-  const head = (plan: typeof plain.value, t: number, left = false): number =>
-    plan.at(t, left).motion!.pose.joints.find((joint) => joint.bone === "head")!.flexion!;
-  const h = 1e-4;
-  const rate = (plan: typeof plain.value) => [
-    (head(plan, 0.5, true) - head(plan, 0.5 - h)) / h, (head(plan, 0.5 + h) - head(plan, 0.5)) / h] as const;
-  // The rise of 12 degrees in a second is fastest halfway: 12 * 15 / 8.
-  const [before, after] = rate(carried.value);
-  assert.ok(nclose(before, 22.5, 0.05));
-  assert.ok(nclose(after, before, 0.05));
-  assert.ok(nclose(rate(plain.value)[1], 0, 1e-9));
-  assert.ok(nclose(head(carried.value, 0.5), head(carried.value, 0.5, true), 1e-9));
-  assert.ok(head(carried.value, 0.6) > head(plain.value, 0.6));
-  for (const t of [1, 2, 0.95]) assert.equal(head(carried.value, t), head(plain.value, t));
-});
-
-test("a redirected cut lets the rest of the interrupted movement go on beneath the next one", () => {
-  const rise = action({ type: "add", props: { ...span, rise: { start: "start", end: "peak" }, fall: 0, angles: { head: [12, 0, 0] } } });
-  const cut: IHumanAction = { ...rise, carry: { seconds: null, keep: [] }, row: { ...rise.row, interval: { start: 0, end: 0.5 } } };
-  const lean = (name: "head" | "chest") => action({ type: "add", props: { ...span, rise: { start: "start", end: "peak" }, fall: 0,
-    angles: { [name]: [5, 0, 0] } } }, 0.5);
-  const whole = prepareHumanTracks(actor, rig, [rise]);
-  assert.ok(whole.success);
-  const head = (plan: typeof whole.value, t: number, left = false): number =>
-    plan.at(t, left).motion!.pose.joints.find((joint) => joint.bone === "head")!.flexion!;
-  for (const [name, more] of [["chest", 0], ["head", 5]] as const) {
-    const plan = prepareHumanTracks(actor, rig, [cut, lean(name)]);
-    assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
-    assert.ok(nclose(head(plan.value, 0.5), head(plan.value, 0.5, true), 1e-9));
-    // At one second the first movement is over and the second one is halfway.
-    for (const [t, share] of [[1, 0.5], [0.5, 0], [1.5, 1], [2, 1]] as const)
-      assert.ok(nclose(head(plan.value, t), head(whole.value, t) + more * share, 1e-9));
-    const h = 1e-4;
-    assert.ok(nclose((head(plan.value, 0.5 + h) - head(plan.value, 0.5)) / h, 22.5, 0.05));
-  }
-  // An arm on guard stays as the cut finds it, while the head goes on.
-  const armed: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
-    bone("leftShoulder", "chest", 0.15, 0.08), bone("leftUpperArm", "leftShoulder", 0, 0.12)] };
-  const fk = K.prepareResolvePose(armed, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-  const armRig: IRig = { ...rig, skeleton: armed, resolve: (pose) => K.indexResolvedBones(fk(pose)),
-    parents: new Map(armed.bones.map(({ bone, parent }) => [bone, parent])) };
-  const raise = action({ type: "add", props: { ...span, rise: { start: "start", end: "peak" }, fall: 0,
-    angles: { head: [12, 0, 0], leftUpperArm: [0, 10, 0] } } });
-  const guarded = prepareHumanTracks(
-    { ...actor, bones: armRig.resolve!({ skeleton: armed.id, root: null, joints: [] }) }, armRig,
-    [{ ...raise, carry: { seconds: null, keep: ["guard"] }, row: cut.row }, lean("chest")]);
-  assert.ok(guarded.success, guarded.success ? undefined : JSON.stringify(guarded.errors));
-  const arm = (t: number, left = false): number =>
-    guarded.value.at(t, left).motion!.pose.joints.find((joint) => joint.bone === "leftUpperArm")!.abduction!;
-  // Halfway through the rise the arm has made half of its ten degrees from the horizontal.
-  assert.ok(nclose(arm(0.5, true), 95, 1e-9));
-  for (const t of [0.5, 0.75, 1, 2]) assert.ok(nclose(arm(t), arm(0.5, true), 1e-9));
-  assert.ok(nclose(head(guarded.value, 1), head(whole.value, 1), 1e-9));
-});
-
-test("a planted foot keeps its contact and its place through a cut, with a decay and without one", () => {
-  const nod = action({ type: "add", props: { ...span, angles: { head: [12, 0, 0] } } });
-  const plant: IHumanAction.Part = { type: "contact", props: { start: "start", end: "end", kind: "plant", part: "leftFoot",
-    support: { kind: "ground", height: 0 } } };
-  const source: IHumanAction = { ...nod, parts: [plant, ...nod.parts], row: { ...nod.row, interval: { start: 0, end: 0.5 } } };
-  const lean = action({ type: "add", props: { ...span, angles: { chest: [5, 0, 0] } } }, 0.5);
-  const next: IHumanAction = { ...lean, parts: [{ type: "entered", props: {} }, ...lean.parts] };
-  for (const carry of [undefined, { seconds: 0.4, keep: [] }, { seconds: 0.4, keep: ["stanceFoot"] }] as const) {
-    const plan = prepareHumanTracks(actor, rig, [{ ...source, carry }, next]);
-    assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
-    assert.ok(plan.value.contacts.some(({ part, start, end }) => part === "leftFoot" && start === 0.5 && end === 3.5));
-    for (const [t, left] of [[0.5, true], [0.5, false], [0.6, false], [2, false]] as const) {
-      const { bones, pose } = plan.value.at(t, left);
-      assert.ok(vclose(Rigid.preparePoint(pose?.frame ?? actor.root)(bones![Index.leftFoot]!.worldPosition),
-        actor.bones![Index.leftFoot]!.worldPosition, 1e-12));
-    }
-  }
-});
-
 test("hip-relative turns saturate the chest, preserve head facing and never accumulate", () => {
   function turn(degrees: number): IHumanAction.Part {
     return { type: "trunkTurn", props: { ...span, fall: 0, by: { type: "yaw", from: "hips", degrees }, righting: true } };
@@ -313,6 +231,48 @@ test("hip-relative turns saturate the chest, preserve head facing and never accu
     assert.ok(nclose(posed.bones![Index.head]!.worldRotation.y, 0, 1e-12));
   }
   assert.equal(prepareHumanTracks(actor, rig, [action(turn(81))]).success, false);
+});
+
+test("stationary arm assistance binds a functional elbow once and leaves both feet planted", () => {
+  const body = { ...skeleton, bones: [...skeleton.bones,
+    bone("rightUpperArm", "chest", 0.2, -0.15),
+    bone("rightLowerArm", "rightUpperArm", 0, -0.3),
+    bone("rightHand", "rightLowerArm", 0, -0.3),
+  ] };
+  const solve = K.prepareResolvePose(body, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const person: IRig = { ...rig, skeleton: body, resolve: (pose) => K.indexResolvedBones(solve(pose)),
+    sites: new Map([["gripRight", { bone: "rightHand", frame: actor.root }]]) };
+  const wrist = { x: -0.15, y: 1.2, z: 0.6 };
+  for (const assist of [false, true]) {
+    const request = action({ type: "reachArm", props: {
+      side: "right", start: "start", back: "end", recourse: assist ? ["lean"] : [],
+      stages: [{ type: "goal", start: "peak", end: "release", goal: {
+        target: { type: "site", entity: "tool", site: "handle" }, align: "frame",
+        effector: { type: "hand", side: "right", surface: "grip" },
+      } }],
+    } });
+    let reads = 0;
+    const plan = prepareHumanTracks(actor, person, [request], new Set(), () => {
+      ++reads;
+      return { position: wrist, rotation: actor.root.rotation };
+    });
+    assert.ok(plan.success);
+    assert.equal(reads, Number(assist));
+    if (!assist) continue;
+    for (const t of [2, 1, 0.5, 2.5, 3, 1.5]) {
+      const sample = plan.value.at(t, true);
+      const world = Rigid.preparePoint(sample.route?.root ?? sample.pose?.frame ?? actor.root);
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(world(sample.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+      if (t >= 1 && t <= 2) {
+        const shoulder = world(sample.bones![Index.rightUpperArm]!.worldPosition);
+        // Two equal 0.3 m links bent by 30 degrees span 0.6 cos(15 degrees).
+        assert.ok(nclose(Math.hypot(shoulder.x - wrist.x, shoulder.y - wrist.y, shoulder.z - wrist.z),
+          0.6 * Math.cos(Math.PI / 12), 1e-12));
+      }
+    }
+    assert.equal(reads, 1);
+  }
 });
 
 test("a hand contact freezes the lean direction once and holds both feet through recovery", () => {
@@ -387,6 +347,37 @@ test("a measured crouch drops the hips over planted feet and respects the ankle 
         assert.ok(Math.abs(hip.y - (0.9 - (depth === 0.2 ? 0.2 : 0.04))) < 1e-12);
         assert.ok(depth === 0.2 ? hip.z < 0 : Math.abs(hip.z) < 1e-12);
       }
+    }
+  }
+});
+
+test("a low take recruits planted legs during the grip only when lowering is available", () => {
+  const body: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
+    bone("rightUpperArm", "chest", 0.15, -0.15), bone("rightLowerArm", "rightUpperArm", 0, -0.32),
+    bone("rightHand", "rightLowerArm", 0, -0.31)] };
+  const solve = K.prepareResolvePose(body, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const hand = { bone: "rightHand" as const, frame: { ...actor.root, position: { x: -0.08, y: 0, z: 0 } } };
+  const person: IRig = { ...rig, skeleton: body, sites: new Map([["gripRight", hand]]),
+    resolve: (pose) => K.indexResolvedBones(solve(pose)) };
+  for (const [y, enabled] of [[0.2, true], [0.2, false], [1.25, true]] as const) {
+    const request = action({ type: "gripOn", props: {
+      target: { type: "site", entity: "p", site: "handle" }, time: "peak", take: true, side: "right",
+      recourse: enabled ? undefined : [], stages: ["release", "end"].map((start) => ({
+        type: "goal", start, goal: { effector: { type: "held", prop: "p" },
+          target: { type: "place", name: "carry", side: "right" } },
+      })),
+    } });
+    const target = { ...actor.root, position: { x: -0.15, y, z: 0.3 } };
+    const result = prepareHumanTracks(actor, person, [request], new Set(), undefined, () => target);
+    assert.ok(result.success);
+    for (const t of [1, 3, 2, 0.5, 1]) {
+      const state = result.value.at(t, false);
+      const world = Rigid.preparePoint(state.pose?.frame ?? actor.root);
+      const h = world(state.bones![Index.leftUpperLeg]!.worldPosition).y;
+      if (enabled && y === 0.2 && t !== 3) assert.ok(h < 0.9);
+      else assert.ok(nclose(h, 0.9, 1e-12));
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(world(state.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
     }
   }
 });
@@ -472,12 +463,6 @@ test("a within-chest lean brings the sternum to a sagittal target over planted f
     },
   })]);
   assert.equal(offPlane.success, false);
-  // A field of the goal that the lean does not read is refused by its name.
-  const eased = prepareHumanTracks(actor, chestRig, [action({ type: "trunkLean", props: { ...span, within: [{
-    effector: { type: "chest" }, target: { type: "world", transform: { position: target, rotation: actor.root.rotation } },
-    setback: 0.1,
-  }] } })]);
-  assert.ok(!eased.success && eased.errors[0]!.value === "setback");
 });
 
 test("a trunk lean or crouch entered from flexed legs fits both planted legs independently", () => {
@@ -657,27 +642,6 @@ test("trunkTurn share hips pivots the pelvis over planted feet and admits sub-re
       assert.ok(vclose(world(posed.bones![foot]!.worldPosition), initialBones[foot]!.worldPosition, 1e-3));
     }
   }
-
-  // A foot that pivots keeps its ball and turns as far as the pelvis does.
-  const ball = { x: 0, y: -0.08, z: 0.14 };
-  const balls: IRig = { ...rig, sites: new Map((["left", "right"] as const).map((side) =>
-    [side === "left" ? "ballLeft" : "ballRight", { bone: `${side}Foot`, frame: { position: ball, rotation: actor.root.rotation } }] as const)) };
-  const pivot = { ...span, by: { type: "yaw", degrees: 25 }, feet: "pivot" } as const;
-  const pivoted = prepareHumanTracks(actor, balls, [action({ type: "trunkTurn", props: { ...pivot, share: "hips" } })]);
-  assert.ok(pivoted.success, pivoted.success ? undefined : JSON.stringify(pivoted.errors));
-  for (const t of [0, 0.5, 1, 2, 2.5, 3]) {
-    const posed = pivoted.value.at(t, true);
-    const world = Rigid.prepareCompose(posed.pose?.frame ?? actor.root);
-    const half: number = (t === 0 || t === 3 ? 0 : t === 1 || t === 2 ? 25 : 12.5) * Math.PI / 360;
-    for (const side of ["left", "right"] as const) {
-      const foot = Index[`${side}Foot`];
-      const placed = world(Rigid.bone(posed.bones![foot]!));
-      assert.ok(vclose(Rigid.preparePoint(placed)(ball), Rigid.preparePoint(Rigid.bone(initialBones[foot]!))(ball), 1e-3));
-      assert.ok(nclose(Math.abs(placed.rotation.y), Math.sin(half), 1e-3));
-    }
-  }
-  assert.ok(!prepareHumanTracks(actor, rig, [action({ type: "trunkTurn", props: { ...pivot, share: "hips" } })]).success);
-  assert.ok(!prepareHumanTracks(actor, balls, [action({ type: "trunkTurn", props: pivot })]).success);
 
   // Real human skeletons can differ by nanometres between left and right toe
   // sockets; a raised-heel crouch admits asymmetry bounded by FILM_REFINEMENT / 2.

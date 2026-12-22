@@ -2,12 +2,12 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
-import type { FittedReleases } from "../projectile-flight/FittedReleases";
 
 export interface IPreparedRelease extends IPreparedGoals {
-  /** Read what the solved arms give the props that they let go. */
-  fitted(reader: Reader): IAutoMovieResult<FittedReleases, IAutoMovieCompilerFinding, null>;
+  fitted(reader: Reader): IAutoMovieResult<ReadonlyMap<IHumanAction.Part, Vector>, IAutoMovieCompilerFinding, null>;
 }

@@ -18,6 +18,7 @@ import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { softBindingOwner } from "../playback/softBindingOwner";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { coupledRelease } from "./coupledRelease";
 import { launchProps } from "./launchProps";
@@ -104,16 +105,12 @@ export function prepareSnapshot(
       if (part.props.contact === "sphere") round.add(part.props.prop);
     }
     if (part.type === "custodyLoose") launches = true;
-    if (part.type === "custodyJuggle") {
-      launches = true;
-      for (const id of part.props.props) if (propIds.has(id)) round.add(id);
-    }
     if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
     if (part.type === "drive" || part.type === "gripDrive" || part.type === "gripDriveTool" ||
         part.type === "handDriveHeld" || part.type === "gripOn" || part.type.startsWith("custody") ||
-        part.type === "moveHeld" || part.type === "withdraw")
+        part.type === "moveHeld")
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
@@ -155,8 +152,9 @@ export function prepareSnapshot(
     if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
     for (const { binding } of ("anchors" in domain ? domain.anchors : undefined) ?? []) {
       if (!binding) continue;
-      if (binding.kind === "actor-bone") domainActors.add(binding.actor);
-      else if (binding.kind === "node" && !propIds.has(binding.node)) dependencies.add(binding.node);
+      const owner: string = softBindingOwner(binding);
+      if (binding.kind === "actor-bone") domainActors.add(owner);
+      else if (!propIds.has(owner)) dependencies.add(owner);
     }
     for (const collider of domain.colliders ?? [])
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);

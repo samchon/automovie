@@ -17,11 +17,6 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IWearSeat } from "./IWearSeat";
 import { wearFrame } from "./wearFrame";
 
-/**
- * Prepare the seat of a wearable on a bone of its wearer.
- *
- * @param turned Turn a seat whose attitude no author states about the way out of it.
- */
 export function prepareWearSeat(
   context: IGoalContext,
   performer: string,
@@ -30,7 +25,6 @@ export function prepareWearSeat(
   via: string | undefined,
   time: number,
   release: number,
-  turned: (seat: Frame) => Frame = (seat) => seat,
 ): IAutoMovieResult<IWearSeat, IAutoMovieCompilerFinding, null> {
   const { on, offset, seat } = target;
   const carrier: string = on.entity ?? performer;
@@ -58,9 +52,9 @@ export function prepareWearSeat(
   if (explicit && !explicit.success) return explicit;
   const destination: Frame = surface.value;
   // With no authored orientation the two outward normals oppose one another.
-  const goal: Frame = explicit ? explicit.value : offset ? Rigid.prepareCompose(destination)(offset) : turned({
+  const goal: Frame = explicit ? explicit.value : offset ? Rigid.prepareCompose(destination)(offset) : {
     position: destination.position, rotation: Q.multiply(destination.rotation, { x: 0, y: 0, z: 1, w: 0 }),
-  });
+  };
   const landing: Frame = socket ? Rigid.prepareParent(socket)(goal) : goal;
   // Capture the placement once, in the new parent's coordinates. three.js
   // 7817146 src/core/Object3D.js:899-920, test/unit/src/core/Object3D.tests.js:489-527.

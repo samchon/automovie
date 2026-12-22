@@ -1,21 +1,18 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanCustody as Custody,
   IAutoMovieMotionHumanEffectorHeld as Held,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import { effectorSite } from "../human-goals/effectorSite";
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import { handSite } from "../human-goals/handSite";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { motionFailure } from "../motion/motionFailure";
 import type { IStrikeMaterial } from "./IStrikeMaterial";
 import type { IStrikePlan } from "./IStrikePlan";
 
-/** The striking part on the bone that carries it. */
 export function strikeMaterial(
   context: IGoalContext,
   row: Reader.IAction,
@@ -27,7 +24,7 @@ export function strikeMaterial(
   const { effector } = goal;
   const path: string[] = [row.action, "effector"];
   let alignment: IStrikeMaterial["alignment"] = goal.align ?? (goal.target.type === "site" ? "contact" : "frame");
-  if (effector.type === "held" && side) {
+  if (effector.type === "held") {
     let point: Held = effector;
     if (tool?.prop === effector.prop) {
       if (tool.side !== side || effector.axis || effector.along !== undefined ||
@@ -44,25 +41,19 @@ export function strikeMaterial(
       type: "goal", start: startName, goal: { ...goal, effector: point },
     }, start, end);
     if (!held.success) return held;
-    return { success: true, value: { bone: `${side}Hand`, frame: held.value, alignment } };
+    return { success: true, value: { frame: held.value, alignment } };
   }
-  const name: string | undefined = effectorSite(effector, side ?? undefined);
-  if (name === undefined) return motionFailure("motion.strike", "service", effector.type,
-    "a part of the body or a held contact", "The effector names no part that can strike.", path);
-  const rig = context.rigs.get(row.performer);
-  const site = rig?.sites.get(name);
-  if (!site) return motionFailure("motion.strike", "reference", name, "a measured striking part",
-    "The striking part is unavailable on the performer.", path);
-  let frame: Frame = site.frame;
-  if (effector.type === "hand" && effector.surface === "wrist")
-    frame = { position: { x: 0, y: 0, z: 0 }, rotation: frame.rotation };
-  if ((effector.type === "shin" || effector.type === "forearm") && effector.at !== undefined) {
-    // The share runs from the joint of the bone to the next joint.
-    const distal = rig?.skeleton?.bones.find((bone) => bone.parent === site.bone)?.rest.translation;
-    if (!distal) return motionFailure("motion.strike", "reference", site.bone, "a measured segment length",
-      "The striking point has no share of an unmeasured segment.", [...path, "at"]);
-    const from: number = V.dot(frame.position, distal) / V.dot(distal, distal);
-    frame = { position: V.addScaled(frame.position, distal, effector.at - from), rotation: frame.rotation };
-  }
-  return { success: true, value: { bone: site.bone, frame, alignment } };
+  if (effector.type !== "hand" && effector.type !== "foot")
+    return motionFailure("motion.strike", "service", effector.type, "a hand, foot or held contact",
+      "The effector needs a different chain from the terminal joint.", path);
+  const hand: boolean = effector.type === "hand";
+  const name: string = effector.type === "hand" ? handSite(side, effector.surface)
+    : (effector.point ?? "sole") + (side === "left" ? "Left" : "Right");
+  const site = context.rigs.get(row.performer)?.sites.get(name);
+  if (!site || site.bone !== side + (hand ? "Hand" : "Foot"))
+    return motionFailure("motion.strike", "reference", name, "a measured terminal contact",
+      "The striking point is unavailable on the selected limb.", path);
+  const frame = effector.type === "hand" && effector.surface === "wrist"
+    ? { position: { x: 0, y: 0, z: 0 }, rotation: site.frame.rotation } : site.frame;
+  return { success: true, value: { frame, alignment } };
 }

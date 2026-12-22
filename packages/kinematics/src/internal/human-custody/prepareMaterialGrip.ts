@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -9,36 +9,19 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
-  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import type { IBodyFreedom } from "../body-solve/IBodyFreedom";
-import { prepareClosingHand } from "../finger-closure/prepareClosingHand";
-import { preparePinch } from "../finger-closure/preparePinch";
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { layHand } from "../human-hand/layHand";
-import { motionFailure } from "../motion/motionFailure";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { IRetainedProps } from "../performance/retainedProps";
+import { motionFailure } from "../motion/motionFailure";
 import { gripFrame } from "./gripFrame";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import { prepareApproach } from "./prepareApproach";
+import { prepareCarrySocket } from "./prepareCarrySocket";
 import { prepareRigidPath } from "./prepareRigidPath";
 
-const ORIGIN: Vector = V.create(0, 0, 0);
-/** A point of cloth takes the fingers from every side. */
-const ANY: readonly IBodyFreedom.IMotion[] = [V.create(1, 0, 0), V.create(0, 1, 0), V.create(0, 0, 1)]
-  .map((axis) => ({ type: "turn", axis, point: ORIGIN, least: -180, most: 180 }));
-const { share } = Sampling.prepareMinimumJerk();
-
-/**
- * Prepare the way of a hand that pinches one point of a cloth or a cord and takes
- * it to its stages.
- *
- * The pinch is on the point and the point says nothing of the hand's attitude, so
- * all three turns about it are open. They are open at each stage anew, and
- * between two stages the hand passes from the one attitude to the other.
- */
 export function prepareMaterialGrip(
   context: ICustodyAction,
   request: Extract<IHumanAction.Part, { type: "gripOn" }>["props"],
@@ -74,16 +57,6 @@ export function prepareMaterialGrip(
     return motionFailure("motion.custody", "parameter", prop,
       "a non-custodial material particle grip", "A soft particle grip cannot transfer rigid root custody.", ["take"]);
   }
-  // The pinch is on one particle, at whatever attitude and by whatever elbow the solve finds.
-  const { grip: kind, along, offset, use, place, elbow, beneath, digits, freedom, recourse, carrierRecourse, arrive } = request;
-  const unread = Object.entries({ grip: kind === "precision" ? undefined : kind, along, offset, use, place, elbow,
-    beneath, digits, freedom, recourse: recourse?.length || undefined,
-    carrierRecourse: carrierRecourse?.length || undefined, arrive: arrive === "moving" || undefined,
-  }).find(([, value]) => value !== undefined);
-  if (unread) {
-    return motionFailure("motion.custody", "service", unread[0], "a pinch of the material at its particle",
-      "No law of the pinch reads this field.", [unread[0]]);
-  }
   const start = request.start === undefined ? row.entry : times.get(request.start);
   const time = times.get(request.time);
   const end = release === undefined ? terminal : times.get(release);
@@ -113,15 +86,77 @@ export function prepareMaterialGrip(
     return motionFailure("motion.custody", "parameter", prop,
       "at least one material grip stage", "A material grip needs a spatial arrival target.", ["stages"]);
   }
-  // A person pinches between the thumb and the index finger, any other rig holds at its grip.
-  const measured = rig.human ? prepareClosingHand(rig, side) : null;
-  if (measured && !measured.success) return measured;
-  const pinch: Frame = measured ? preparePinch(measured.value).socket : grip.frame;
-  /** From the pinch to the grip frame that the arm's track is stated in. */
-  const toGrip: Frame = Rigid.prepareRelative(pinch)(grip.frame);
-
+  const ownerAtTime = base(performer, { filmSecond: time });
+  if (!ownerAtTime) {
+    return motionFailure("motion.custody", "reference", performer,
+      "a posed performer at closure", "The approach has no measured end posture.");
+  }
+  // A deformable particle constrains only a 3D point; align the pinching hand
+  // with an in-ROM forward carry orientation at each stage when no rigid site exists.
+  const fit = rig.human && rig.skeleton ? prepareLimbFit(rig, `${side}Arm`) : null;
+  const carryRotations: Frame["rotation"][] = [];
+  if (rig.human && rig.skeleton) {
+    for (const elbowDeg of [90, 60, 30, 12]) {
+      const carry = prepareCarrySocket(rig, ownerAtTime, side, grip.frame, elbowDeg);
+      if (carry.success) carryRotations.push(carry.value.rotation);
+    }
+  }
+  const gripParent = Rigid.prepareParent(grip.frame);
+  const elbowIdx = Index[`${side}LowerArm`];
+  const pickPinchRotation = (
+    actor: Reader.ISubject,
+    position: Frame["position"],
+    fallback: Frame["rotation"],
+  ): Frame["rotation"] => {
+    if (!carryRotations.length) return fallback;
+    if (!fit || !rig.skeleton || !actor.bones) return carryRotations[0]!;
+    const elbow = actor.bones[elbowIdx];
+    if (!elbow) return carryRotations[0]!;
+    const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+    const bend = Rigid.preparePoint(actor.root)(elbow.worldPosition);
+    const tryRot = (rotation: Frame["rotation"]): boolean => {
+      const wrist = gripParent({ position, rotation });
+      return fit(actor.root, basePose, actor.bones!, {
+        point: wrist.position, rotation: wrist.rotation, bend, reach: "exact", contact: grip.frame.position,
+      }, action).success;
+    };
+    for (const rot of carryRotations) {
+      if (tryRot(rot)) return rot;
+    }
+    const shoulder = actor.bones[Index[`${side}UpperArm`]];
+    const gripDirLen = V.length(grip.frame.position);
+    if (shoulder && gripDirLen > 1e-6) {
+      const shWorld = Rigid.preparePoint(actor.root)(shoulder.worldPosition);
+      const aim = V.subtract(position, shWorld);
+      const aimLen = V.length(aim);
+      if (aimLen > 1e-6) {
+        const aimDir = V.scale(aim, 1 / aimLen);
+        const baseRot = carryRotations[0]!;
+        const baseWristRot = Q.multiply(baseRot, Q.inverse(grip.frame.rotation));
+        const localFinger = V.scale(grip.frame.position, 1 / gripDirLen);
+        const axes = [
+          { x: 0, y: 0, z: 1 },
+          localFinger,
+        ];
+        for (const axisLocal of axes) {
+          const curAxis = Q.rotateVector(baseWristRot, axisLocal);
+          const cross = V.cross(curAxis, aimDir);
+          const crossLen = V.length(cross);
+          const dot = Math.max(-1, Math.min(1, V.dot(curAxis, aimDir)));
+          const delta = crossLen > 1e-6
+            ? Q.prepareAxisAngle(V.scale(cross, 1 / crossLen))(Math.atan2(crossLen, dot) / Q.DEG2RAD)
+            : Q.identity();
+          const aligned = Q.multiply(delta, baseRot);
+          for (const roll of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+            const candidate = roll === 0 ? aligned : Q.multiply(Q.prepareAxisAngle(aimDir)(roll), aligned);
+            if (tryRot(candidate)) return candidate;
+          }
+        }
+      }
+    }
+    return carryRotations[0]!;
+  };
   const keys: IFrameKey[] = [];
-  const attitudes: { readonly start: number; end: number; readonly motions: readonly IBodyFreedom.IMotion[] }[] = [];
   for (const [index, stage] of stages.entries()) {
     if (stage.type !== "goal") {
       return motionFailure("motion.custody", "service", stage.type,
@@ -131,13 +166,6 @@ export function prepareMaterialGrip(
     if (effector.type !== "hand" || effector.side !== side || (effector.surface ?? "grip") !== "grip") {
       return motionFailure("motion.custody", "conflict", side,
         "a grip effector on the same hand", "The stage effector does not match the gripping hand.", ["stages", index]);
-    }
-    const goal = stage.goal;
-    const ignored = (["approach", "setback", "retreat", "freedom", "tolerance", "margin", "delay"] as const)
-      .find((field) => goal[field] !== undefined) ?? (goal.track === "live" ? "track" : undefined);
-    if (ignored) {
-      return motionFailure("motion.custody", "service", ignored, "a place of the particle, read once",
-        "No law of the material stage reads this field.", ["stages", index, "goal", ignored]);
     }
     const stageTime = times.get(stage.start);
     const stageEnd = stage.end === undefined ? stageTime : times.get(stage.end);
@@ -154,40 +182,25 @@ export function prepareMaterialGrip(
     }
     const resolved = context.resolve(goalTarget, item.frame, prop, actor, stageTime);
     if (!resolved.success) return resolved;
-    const { position, rotation }: Frame = goal.offset
-      ? Rigid.prepareCompose(resolved.value)(goal.offset) : resolved.value;
-    const { hand, free } = layHand({ context, rig, owner: actor, side, surface: pinch,
-      keys: [{ time: stageTime, pose: { position, rotation: Q.identity() } }],
-      arrangements: [{ socket: { position: ORIGIN, rotation }, motions: rig.human ? ANY : [] }] });
-    const pose: Frame = { position, rotation: Q.multiply(hand.rotation, pinch.rotation) };
+    const position = stage.goal.offset
+      ? {
+        x: resolved.value.position.x + stage.goal.offset.position.x,
+        y: resolved.value.position.y + stage.goal.offset.position.y,
+        z: resolved.value.position.z + stage.goal.offset.position.z,
+      }
+      : resolved.value.position;
+    const pose: Frame = { position, rotation: pickPinchRotation(actor, position, resolved.value.rotation) };
     keys.push({ time: stageTime, pose });
     if (stageEnd > stageTime) keys.push({ time: stageEnd, pose });
-    attitudes.push({ start: stageTime, end: stageEnd, motions: free });
   }
   if (keys[0]!.time !== time) {
     return motionFailure("motion.custody", "timing", request.time,
       "an arrival stage at the grasp instant", "The first material stage must start at the grasp instant.");
   }
-  // The hand stays at its last stage until it lets go.
-  const last = attitudes.at(-1)!;
-  if (last.end < end) {
+  if (keys.at(-1)!.time < end) {
     keys.push({ time: end, pose: keys.at(-1)!.pose });
-    last.end = end;
   }
-  /** What the point leaves open at an instant: the turns of the stage it is at, or of the two it is between. */
-  const open = (second: number, left: number): IBodyFreedom[] => {
-    const after: number = attitudes.findIndex((stage) => second <= stage.end);
-    const next: number = after < 0 ? attitudes.length - 1 : after;
-    const { start: at } = attitudes[next]!;
-    const from = second < at ? attitudes[next - 1] : undefined;
-    const u: number = from ? share((second - from.end) / (at - from.end)) : 1;
-    const of = (index: number, amount: number): IBodyFreedom[] => amount > 0 && attitudes[index]!.motions.length
-      ? [{ id: `pinch/${performer}/${side}/${action}/${time}/${index}`, share: amount, motions: attitudes[index]!.motions }] : [];
-    return [...from ? of(next - 1, (1 - u) * left) : [], ...of(next, u * left)];
-  };
-  const seen = (frame: Frame): Frame => Rigid.prepareCompose(frame)(toGrip);
-  const approached = prepareApproach(context, side, start, time, seen(keys[0]!.pose), undefined, undefined,
-    { free: open(time, 1), span: null, on: null });
+  const approached = prepareApproach(context, side, start, time, keys[0]!.pose, ownerAtTime);
   if (!approached.success) return approached;
   if (time < end) {
     const read = prepareRigidPath(keys);
@@ -196,9 +209,8 @@ export function prepareMaterialGrip(
         "a valid material stroke path", "The material stages have no valid time span.");
     }
     arms.push({
-      performer, side, action, start: time, end, kept: attitudes.map((stage) => ({ start: stage.start, end: stage.end })),
-      terms: ({ filmSecond }) => ({ free: open(filmSecond, 1), span: null, on: null }),
-      at: (instant) => seen(read(instant.filmSecond)),
+      performer, side, action, start: time, end,
+      at: (instant) => read(instant.filmSecond),
     });
     contacts.push({
       performer, action,
@@ -216,13 +228,11 @@ export function prepareMaterialGrip(
         "a return posture after material release", "The return frame is missing.");
     }
     const withdraw = prepareRigidPath([
-      { time: end, pose: seen(keys.at(-1)!.pose) },
+      { time: end, pose: keys.at(-1)!.pose },
       { time: returned, pose: exitGrip },
     ])!;
     arms.push({
-      performer, side, action, start: end, end: returned, kept: [{ start: end, end }],
-      terms: ({ filmSecond }) => ({ span: null, on: null,
-        free: open(end, 1 - share((filmSecond - end) / (returned - end))) }),
+      performer, side, action, start: end, end: returned,
       at: (instant) => withdraw(instant.filmSecond),
     });
   }

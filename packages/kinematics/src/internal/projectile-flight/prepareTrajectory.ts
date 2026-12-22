@@ -1,13 +1,10 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Turning,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMovieMotionFlightReader as Flight,
   IAutoMovieMotionPropLaunch as Launch,
   IAutoMoviePerformanceReader as Reader,
@@ -26,9 +23,7 @@ import type { ITrajectory } from "./ITrajectory";
 import { firstLanding } from "./firstLanding";
 import { prepareArc } from "./prepareArc";
 import { prepareDragArc } from "./prepareDragArc";
-import { prepareRollLeg } from "./prepareRollLeg";
 
-/** Fly a released body, and bounce and roll it on the ground that it meets. */
 export function prepareTrajectory(
   launch: Launch,
   body: IFlightBody,
@@ -37,8 +32,10 @@ export function prepareTrajectory(
   floor?: IFloor,
   carried?: Pick<ICarriedMotion, "centre" | "angular">,
 ): IAutoMovieResult<ITrajectory, IAutoMovieCompilerFinding, null> {
-  type Ratio = IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
   const { sphere, attitude, rotation, prop } = launch;
+  if (body.body?.drag && launch.aim)
+    return motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
+      "The inverse launch law assumes constant acceleration.");
   if (!rotation) return motionFailure("motion.flight", "reference", prop, "a displayed release rotation",
     "The world frame is missing at release.");
   if (floor && !sphere) return motionFailure("motion.flight", "service", prop,
@@ -56,63 +53,8 @@ export function prepareTrajectory(
   let origin: Vector = offset ? V.add(launch.point, offset) : launch.point;
   let velocity: Vector = launch.velocity;
   let angular: Vector = carried?.angular ?? zero;
-  let ratio: Ratio | undefined;
-  const frictions: Map<string, Ratio> = new Map();
-
-  function gyration(): Ratio {
-    ratio ??= body.inertia?.() ?? motionFailure("motion.flight", "reference", prop,
-      "the sphere's measured inertia ratio", "A tangential contact changes both speed and spin.");
-    return ratio;
-  }
-
-  // A model's prebound pair can refer to another support. Resolve the actual
-  // contacted finish once, and only when there is tangential motion.
-  function friction(shape: Shape | undefined): Ratio {
-    if (sphere?.tangentialFriction !== undefined) return { success: true, value: sphere.tangentialFriction };
-    if (!shape) return motionFailure("motion.flight", "reference", prop, "a registered material pair",
-      "Tangential motion needs a measured ground finish.");
-    const known: Ratio = frictions.get(shape.id) ?? body.friction?.(shape) ?? motionFailure("motion.flight",
-      "reference", shape.id, "kinetic friction for this material pair", "The incident sphere has a tangential rate.");
-    frictions.set(shape.id, known);
-    return known;
-  }
-
-  /** The part of a vector along the plane. */
-  function along(value: Vector, normal: Vector): Vector {
-    return V.addScaled(value, normal, -V.dot(value, normal));
-  }
-
-  function moves(value: Vector): boolean {
-    return value.x !== 0 || value.y !== 0 || value.z !== 0;
-  }
-
-  /** Stay on the plane from `start`, rolling where a speed, a spin or a slope asks for it. */
-  function support(shape: Shape | undefined, point: Vector, normal: Vector): Ratio {
-    const level: boolean = normal.x === 0 && normal.z === 0;
-    const rolls: boolean = !level || moves(velocity) || moves(along(angular, normal));
-    const position: Vector = origin;
-    if (!rolls) {
-      arcs.push({ interval: { start, end }, at: () => ({ position: { ...position }, velocity: { ...zero } }) });
-      return { success: true, value: 0 };
-    }
-    if (!shape || !floor || !sphere) return motionFailure("motion.flight", "reference", prop,
-      "a registered ground patch", "A roll needs the measured finish and the edge of its ground.");
-    const resistance: number | undefined = body.body?.contact?.rolling;
-    if (resistance === undefined) return motionFailure("motion.flight", "reference", prop,
-      "a measured contact.rolling", "Nothing states how soon the rolling body comes to rest.");
-    const inertia: Ratio = gyration();
-    if (!inertia.success) return inertia;
-    const pair: Ratio = friction(shape);
-    if (!pair.success) return pair;
-    const leg: ReturnType<typeof prepareRollLeg> = prepareRollLeg(prop, floor, shape, {
-      radius: sphere.radius, gyration: inertia.value, from: { position, rotation: rotation! }, velocity, spin: angular,
-      surface: { point, normal, friction: pair.value, resistance }, start, end,
-    });
-    if (!leg.success) return leg;
-    arcs.push(leg.value);
-    return { success: true, value: 1 };
-  }
-
+  let gyration: number | undefined;
+  const friction: Map<string, number> = new Map();
   for (;;) {
     const path: Parameters<typeof prepareArc>[0] = { origin, velocity, gravity, scope: { start, end } };
     const dragged = body.body?.drag && end !== start
@@ -125,95 +67,107 @@ export function prepareTrajectory(
     if (!sphere || (!floor && !launch.rebound)) break;
     const result = floor && firstLanding(floor, { ...path, radius: sphere.radius }, arc);
     if (result && !result.success) return result;
-    const shape: Shape | undefined = result?.value?.shape;
+    const shape = result?.value?.shape;
     // A grounded performer may supply a measured support plane even in a
     // performance without an environment. Never bypass placed geometry.
     const plane = !floor && launch.rebound;
-    // As on a placed patch, a departing sphere starts on the plane, and the
-    // rounding of its own height must not turn the departure into an overlap.
-    const measured: number = plane ? origin.y - (plane.floor + sphere.radius) : 0;
-    const rounding: number = plane ? 8 * Number.EPSILON * (Math.abs(origin.y) + Math.abs(plane.floor) + sphere.radius) : 0;
     const impact = plane ? Air.resolvePlaneImpact({ ...path, radius: sphere.radius }, arc, {
       id: "ground", point: { ...zero, y: plane.floor }, normal: { ...zero, y: 1 }, velocity: zero,
-    }, Math.abs(measured) <= rounding ? 0 : measured) : result?.value?.impact;
+    }, origin.y - (plane.floor + sphere.radius)) : result?.value?.impact;
     if (typeof impact === "string") return motionFailure("motion.flight", "range", prop,
       "an isolated ground contact", impact);
     if (!impact) break;
     const { time, before, normal, point } = impact;
     const incoming: Vector = before.velocity;
-    const approach: number = V.dot(incoming, normal);
-    if (approach > 0 || (approach === 0 && (time !== start || V.dot(velocity, normal) !== 0)))
+    if (incoming.y > 0 || (incoming.y === 0 && (time !== start || velocity.y !== 0)))
       return motionFailure("motion.flight", "range", prop, "a descending arrival",
         "The film clock cannot separate approach from departure.");
-    // The time of the contact is rounded, and the height read there with it. The
-    // sphere leaves from where it touches the plane.
-    origin = plane ? { ...before.position, y: plane.floor + sphere.radius } : before.position;
-    start = time;
-    const contact: NonNullable<IFlightBody["body"]>["contact"] = body.body?.contact;
-    let outcome: "stick" | "bounce" | "roll" = "roll";
-    if (approach < 0) {
-      const restitution: number | undefined = body.body?.restitution;
-      if (restitution === undefined || restitution < 0 || restitution > 1)
-        return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
-          "The body has no admitted contact response.");
-      if (contact?.fracture !== undefined || contact?.passLoss !== undefined ||
-          contact?.embed !== undefined || contact?.glance !== undefined)
-        return motionFailure("motion.flight", "service", prop, "a non-destructive sphere contact",
-          "The declared impact outcome needs a separate material law.");
-      // Drake a09e1934 examples/bouncing_ball/bouncing_ball.h:106-130,
-      // test/bouncing_ball_test.cc:17-73,159-220. A purely normal impact
-      // requires neither a tangent material pair nor an inertia estimate.
-      if (!moves(along(incoming, normal)) && !moves(along(angular, normal)))
-        velocity = V.scale(normal, -restitution * approach);
-      else {
-        const pair: Ratio = friction(shape);
-        if (!pair.success) return pair;
-        const inertia: Ratio = gyration();
-        if (!inertia.success) return inertia;
-        const response: ReturnType<typeof Air.resolveSphereImpactResponse> = Air.resolveSphereImpactResponse(impact, zero,
-          sphere.radius, { restitution, friction: pair.value, gyration: inertia.value }, angular);
-        if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",
-          "The material pair or incident relative velocity is inadmissible.");
-        velocity = response.after.velocity;
-        angular = response.spin;
-      }
-      // A return with restitution below one shrinks by the same share each time,
-      // so its returns add up to a finite time. The film cannot show a hop lower
-      // than its refinement, and the ground takes the body over there.
-      const leaving: number = V.dot(velocity, normal);
-      const pull: number = Gravity.STANDARD * normal.y;
-      if (leaving * leaving / (2 * pull) < Film.FILM_REFINEMENT) {
-        velocity = along(velocity, normal);
-        outcome = normal.x === 0 && normal.z === 0 && !moves(velocity) && !moves(along(angular, normal)) ? "stick" : "roll";
-      } else {
-        outcome = "bounce";
-        // Each return takes at most 2v/g, and an elastic one never shrinks.
-        // Count only returns before the terminal instant, using the ECMAScript
-        // array length limit.
-        if (restitution === 1 &&
-            Math.ceil((end - start) * pull / (2 * leaving)) - 1 + interactions.length >= 0x1_0000_0000)
-          return motionFailure("motion.flight", "range", prop, "a representable interaction list",
-            "The vertical returns exceed the maximum array length.");
-      }
-    } else velocity = along(incoming, normal);
-    if (outcome !== "bounce") {
-      const held: Ratio = support(shape, point, normal);
-      if (!held.success) return held;
-      // A body that already lies still on its support strikes nothing.
-      if (approach === 0 && held.value === 0) break;
+    const stopped: boolean = incoming.y === 0;
+    if (stopped && (incoming.x !== 0 || incoming.z !== 0))
+      return motionFailure("motion.flight", "service", prop, "a resolved rolling or sliding contact",
+        "Horizontal contact begins without an approaching normal speed.");
+    if (stopped) {
+      const position: Vector = before.position;
+      arcs.push({ interval: { start: time, end }, at: () => ({ position: { ...position }, velocity: { ...zero } }) });
+      break;
     }
+    const restitution: number | undefined = body.body?.restitution;
+    if (restitution === undefined || restitution < 0 || restitution > 1)
+      return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
+        "The body has no admitted contact response.");
+    const contact: NonNullable<IFlightBody["body"]>["contact"] = body.body?.contact;
+    if (contact?.fracture !== undefined || contact?.passLoss !== undefined ||
+        contact?.embed !== undefined || contact?.glance !== undefined)
+      return motionFailure("motion.flight", "service", prop, "a non-destructive sphere contact",
+        "The declared impact outcome needs a separate material law.");
+    // Drake a09e1934 examples/bouncing_ball/bouncing_ball.h:106-130,
+    // test/bouncing_ball_test.cc:17-73,159-220. A purely normal impact
+    // requires neither a tangent material pair nor an inertia estimate.
+    origin = before.position;
+    start = time;
+    if (incoming.x === 0 && incoming.z === 0 && angular.x === 0 && angular.z === 0)
+      velocity = { x: 0, y: -restitution * incoming.y, z: 0 };
+    else {
+      if (!shape) return motionFailure("motion.flight", "reference", prop, "a registered material pair",
+        "Tangential motion needs a measured ground finish.");
+      if (gyration === undefined) {
+        if (!body.inertia) return motionFailure("motion.flight", "reference", prop,
+          "the sphere's measured inertia ratio", "A tangential contact changes both speed and spin.");
+        const ratio: ReturnType<typeof body.inertia> = body.inertia();
+        if (!ratio.success) return ratio;
+        gyration = ratio.value;
+      }
+      // A model's prebound pair can refer to another support. Resolve the
+      // actual contacted finish once, and only when there is tangential motion.
+      let coefficient: number | undefined = sphere.tangentialFriction ?? friction.get(shape.id);
+      if (coefficient === undefined) {
+        if (!body.friction) return motionFailure("motion.flight", "reference", shape.id,
+          "kinetic friction for this material pair", "The incident sphere has a tangential rate.");
+        const pair: ReturnType<typeof body.friction> = body.friction(shape);
+        if (!pair.success) return pair;
+        coefficient = pair.value;
+        friction.set(shape.id, coefficient);
+      }
+      const response: ReturnType<typeof Air.resolveSphereImpactResponse> = Air.resolveSphereImpactResponse(impact, zero, sphere.radius, {
+        restitution, friction: coefficient, gyration,
+      }, angular);
+      if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",
+        "The material pair or incident relative velocity is inadmissible.");
+      velocity = response.after.velocity;
+      angular = response.spin;
+    }
+    if (velocity.y === 0 && (velocity.x !== 0 || velocity.z !== 0 || angular.x !== 0 || angular.z !== 0))
+      return motionFailure("motion.flight", "service", prop, "a rolling or sliding law after contact",
+        "The sphere retains tangential motion while supported.");
+    if (restitution > 0 && !(velocity.y > 0))
+      return motionFailure("motion.flight", "range", prop, "a resolvable outgoing normal speed",
+        "The reflected velocity is too small to separate from the surface.");
     interactions.push({
       ...release, id: JSON.stringify(["contact", prop, impact.id, time]), kind: "contact",
       source: "collisionSolver", filmSecond: time, target: shape?.entryId ?? null, velocity: incoming,
-      point, normal, exit: velocity, outcome,
+      point, normal, exit: velocity, outcome: velocity.y === 0 ? "stick" : "bounce",
     });
-    if (outcome !== "bounce") break;
+    if (velocity.y === 0) {
+      const position: Vector = origin;
+      arcs.push({ interval: { start, end }, at: () => ({ position: { ...position }, velocity: { ...zero } }) });
+      break;
+    }
+    // Each vertical return takes at most 2v/g. With drag the exact period
+    // is (atan(u) + asinh(u)) * terminal/g for u = v/terminal. The next
+    // upward speed is at most restitution times this one.
+    if (velocity.x === 0 && velocity.z === 0) {
+      const period: number = 2 * (velocity.y / Gravity.STANDARD);
+      const remaining: number = end - start;
+      if (restitution < 1 && period <= remaining * (1 - restitution))
+        return motionFailure("motion.flight", "service", prop, "a finite sequence of isolated impacts",
+          "The normal returns accumulate within playback without a settling law.");
+      // All subsequent periods are at most this one. Count only returns
+      // before the terminal instant, using the ECMAScript array length limit.
+      if (Math.ceil(remaining / period) - 1 + interactions.length >= 0x1_0000_0000)
+        return motionFailure("motion.flight", "range", prop, "a representable interaction list",
+          "The vertical returns exceed the maximum array length.");
+    }
   }
-
-  // The nose of a prop keeps its place about the velocity. The shortest arc from
-  // the launch direction adds no roll on a planar course.
-  const nose: ((to: Vector) => Rotation) | undefined = attitude?.kind === "velocity"
-    ? Turning.prepareShortestArcFrom(V.normalize(launch.velocity)) : undefined;
   return { success: true, value: {
     interactions, dragSpeedBound,
     read({ filmSecond, side }) {
@@ -228,11 +182,9 @@ export function prepareTrajectory(
       const state: State = arcs[low]!.at(filmSecond);
       // Drake a09e1934 multibody/benchmarks/free_body/free_body.cc:73-85,
       // test/multibody_plant_free_body_test.cc:92-117. Compose local spin
-      // on the right. A spherical launch keeps its registered rotation in the
-      // air, and a roll turns it from there.
-      const turn: Rotation = state.rotation ?? (spin && attitude?.kind === "spin"
-        ? Q.multiply(rotation, spin(attitude.rate * (filmSecond - release.filmSecond)))
-        : nose ? Q.multiply(nose(V.normalize(state.velocity)), rotation) : { ...rotation });
+      // on the right. A spherical launch keeps its registered rotation.
+      const turn: Rotation = spin && attitude?.kind === "spin"
+        ? Q.multiply(rotation, spin(attitude.rate * (filmSecond - release.filmSecond))) : { ...rotation };
       const position: Vector = filmSecond === release.filmSecond ? { ...launch.point }
         : centre ? V.subtract(state.position, Q.rotateVector(turn, centre)) : state.position;
       return { position, velocity: state.velocity, rotation: turn };

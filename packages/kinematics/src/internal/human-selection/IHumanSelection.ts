@@ -22,11 +22,6 @@ export interface IHumanSelection {
   readonly previous: readonly IHumanAction[];
   readonly draw: ReturnType<typeof prepareHumanDraw>;
   beforeHands?(performer: string, start: number): void;
-  /**
-   * Place every earlier action that names a prop. False when something other
-   * than a performer's own act can have moved it before that second.
-   */
-  handled?(prop: string, second: number): boolean;
   hands(performer: string): IEnteredHands;
   stance?(performer: string): AutoMovieHumanSide | undefined;
   oneFooted?(performer: string): boolean;

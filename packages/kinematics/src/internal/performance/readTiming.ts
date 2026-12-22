@@ -8,8 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
-import type { IStanceMeasure } from "../human-support/IStanceMeasure";
-import { measureStance } from "../human-support/measureStance";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceCall } from "./IPerformanceCall";
@@ -17,7 +15,6 @@ import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { prepareBarRig } from "./prepareBarRig";
 import { readCalls } from "./readCalls";
 import type { registerPhaseClock } from "./registerPhaseClock";
-import type { IRig } from "./retainedRigs";
 import { schedulePerformance } from "./schedulePerformance";
 
 function cloneFrame(frame: Frame): Frame {
@@ -47,10 +44,6 @@ export function readTiming(
   const entries = new Map<string, ReturnType<NonNullable<IPerformanceCall["bar"]>>>();
   const entryFrames = new Map<string, Frame | undefined>();
   const performerIndex = new Map<string, number>();
-  function measuredRig(data: Parameters<typeof prepareBarRig>[0]): IRig {
-    return { ...prepareBarRig(data), measures: new Map(facts!.measures.filter(({ actor }) => actor === data.actor)
-      .map(({ name, value }) => [name, value])) };
-  }
   for (let i = 0; i < list.performers.length; ++i) performerIndex.set(list.performers[i]!, i);
   function performerBar(actor: string): ReturnType<NonNullable<IPerformanceCall["bar"]>> {
     const data = bars.get(actor);
@@ -60,7 +53,7 @@ export function readTiming(
     if (index === undefined) return undefined;
     const pose = members.child(index)!.child("pose")?.value;
     if (pose && ("type" in pose || pose.root)) return undefined;
-    const rig = measuredRig(data);
+    const rig = prepareBarRig(data);
     const joints = pose?.joints ?? [];
     let bones: IAutoMovieResolvedBones | undefined;
     const resolve = rig.resolve;
@@ -73,17 +66,6 @@ export function readTiming(
     };
     entries.set(actor, entry);
     return entry;
-  }
-  const measured = new Map<string, IRig>();
-  function performerStance(actor: string, frame: Frame): IStanceMeasure | undefined {
-    const data = bars.get(actor);
-    if (!data) return undefined;
-    let rig: IRig | undefined = measured.get(actor);
-    if (!rig) {
-      rig = measuredRig(data);
-      measured.set(actor, rig);
-    }
-    return measureStance({ rig, root: frame, bones: rig.resolve!({ skeleton: data.skeleton.id, root: null, joints: [] }) });
   }
   function performerEntry(actor: string): Frame | undefined {
     if (entryFrames.has(actor)) {
@@ -100,7 +82,6 @@ export function readTiming(
   const calls = list.calls.map((call) => ({ ...call, facts,
     bar: () => performerBar(call.performer),
     performerBar,
-    stance: performerStance,
     entry: () => performerEntry(call.performer),
     performerEntry,
     get transport() {

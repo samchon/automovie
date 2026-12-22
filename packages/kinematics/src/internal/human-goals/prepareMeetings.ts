@@ -15,17 +15,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
-import { collectRefusals } from "../performance/collectRefusals";
-import type { IRefusable } from "../performance/IRefusable";
 import { goalFrame } from "./goalFrame";
-import { joinedActions } from "./joinedActions";
 import { meetingPalm } from "./meetingPalm";
 import { placeMeeting } from "./placeMeeting";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
-import { sameStructure } from "./sameStructure";
 
 function tagString(value: string): string {
   return `${value.length}:${value}`;
@@ -50,35 +47,38 @@ function tagValue(value: unknown): string {
   return `o:${keys.length}:{${keys.map((k) => `${tagString(k)}=${tagValue(record[k])}`).join(",")}}`;
 }
 
-/**
- * Place the hands of every meeting. Both sides of a meeting are refused together,
- * because neither can be played alone.
- */
+function sameStructure(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; ++i)
+      if (!sameStructure(a[i], b[i])) return false;
+    return true;
+  }
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  let countA = 0;
+  for (const k of Object.keys(ra)) {
+    if (ra[k] === undefined) continue;
+    ++countA;
+    if (!Object.hasOwn(rb, k) || rb[k] === undefined || !sameStructure(ra[k], rb[k])) return false;
+  }
+  let countB = 0;
+  for (const k of Object.keys(rb))
+    if (rb[k] !== undefined) ++countB;
+  return countA === countB;
+}
+
 export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
-): IRefusable<MeetingFrames> {
+): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
   const placed = new Map<string, NonNullable<ReturnType<typeof placeMeeting>>>();
   const pairs = new Map<string, Map<string, Frame>>();
-  /** The action that first placed each pair. */
-  const owners = new Map<string, IHumanAction>();
   const frames = new Map<number, Map<Meeting, Frame>>();
   const turns = new Map<string, Frame["rotation"]>();
-  const refused = collectRefusals((action) => joinedActions(action, actions));
-  for (const action of actions) {
-    const bound = place(action);
-    if (!bound.success) refused.add(action, bound.errors);
-  }
-  for (const [key, pair] of pairs) {
-    const owner = owners.get(key)!;
-    if (pair.size !== 2 && !refused.has(owner)) refused.add(owner, motionFailure("motion.meeting", "timing", key,
-      "two roles with identical contact times", "The other palm has no matching contact window.").errors);
-  }
-  return refused.failure() ?? { success: true, value: frames };
-
-  function place(action: IHumanAction): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
-  const { row, parts } = action;
-  for (const part of parts) {
+  for (const { row, parts } of actions) for (const part of parts) {
     if (part.type !== "reachArm") continue;
     for (const [i, stage] of part.props.stages.entries()) {
       if (stage.type !== "goal" || stage.goal.target.type !== "meeting") continue;
@@ -142,8 +142,8 @@ export function prepareMeetings(
           clasps ? "1" : "0",
         ].join("|");
         const resolved = placed.get(key) ?? (autoPlace ? placeMeeting(context, start, autoPlace, first, second, surface, clasps) : undefined);
-        if (!resolved) return motionFailure("motion.meeting", "reference", role, "two measured arms side by side",
-          "The meeting needs two measured arms and a line between the participants.", [row.action, role]);
+        if (!resolved) return motionFailure("motion.meeting", "reach", role, "two reachable hands on the meeting band",
+          "The meeting needs two measured arms and a shared reachable height band.", [row.action, role]);
         placed.set(key, resolved);
         frame = resolved[0];
         measured = resolved[actor === first ? 1 : 2];
@@ -183,7 +183,7 @@ export function prepareMeetings(
           "The clasped roles have different hands.", [row.action, role]);
       if (pump && (pump.stroke.type !== "meeting" ||
           pump.effector?.type !== "hand" || (pump.effector.surface ?? "palm") !== "palm" ||
-          pump.envelope === "sine2" ||
+          pump.events !== undefined || pump.envelope === "sine2" ||
           !sameStructure(pump.stroke.meeting.frames[role], target) ||
           !Number.isSafeInteger(pump.count) || pump.count <= 0 ||
           stop === undefined || stop <= start || stop > end))
@@ -211,7 +211,6 @@ export function prepareMeetings(
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
-      if (!owners.has(key)) owners.set(key, action);
       if (measured && !rim) {
         at.set(target, { position: frame.position, rotation: measured });
         continue;
@@ -239,10 +238,29 @@ export function prepareMeetings(
             ? reach : actor === first ? line : V.scale(line, -1);
           const dirUnit = V.normalize(V.addScaled(dir, vertical, -V.dot(dir, vertical)));
           // fist sockets register +Y on the knuckles and +Z on the palm side.
-          const palmward = ordinary.placement?.roll === "medial"
-            ? V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1) : V.scale(vertical, -1);
-          at.set(target, { position: frame.position,
-            rotation: Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, palmward, 0) });
+          // Honor the declared tangent roll preference, then fall back within arm ROM.
+          const downAxis = V.scale(vertical, -1);
+          const inwardAxis = V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1);
+          const preferMedial = ordinary.placement?.roll === "medial";
+          let fistRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, preferMedial ? inwardAxis : downAxis, 0);
+          const rig = context.rigs.get(actor.subject);
+          const fistSite = rig?.sites.get(handSite(side, "fist"));
+          const elbow = subject?.bones?.[Index[`${side}LowerArm`]];
+          const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
+          if (subject && subject.bones && elbow && fistSite && rig?.skeleton && fit) {
+            const parent = Rigid.prepareParent(fistSite.frame);
+            const pose = subject.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+            const bend = Rigid.preparePoint(subject.root)(elbow.worldPosition);
+            const fits = (rot: Frame["rotation"]): boolean => {
+              const w = parent({ position: frame.position, rotation: rot });
+              return fit(subject.root, pose, subject.bones!, {
+                point: w.position, rotation: w.rotation, bend, reach: "exact", contact: fistSite.frame.position,
+              }, row.action).success;
+            };
+            const altRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, preferMedial ? downAxis : inwardAxis, 0);
+            if (!fits(fistRot) && fits(altRot)) fistRot = altRot;
+          }
+          at.set(target, { position: frame.position, rotation: fistRot });
           continue;
         }
         if (!facing) {
@@ -292,6 +310,8 @@ export function prepareMeetings(
       });
     }
   }
-  return { success: true, value: null };
-  }
+  for (const [key, pair] of pairs)
+    if (pair.size !== 2) return motionFailure("motion.meeting", "timing", key,
+      "two roles with identical contact times", "The other palm has no matching contact window.");
+  return { success: true, value: frames };
 }

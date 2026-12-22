@@ -3,7 +3,6 @@ export * from "./AutoMovieGeometryAnimationChannelsOperations";
 export * from "./AutoMovieGeometryArticulationOperations";
 export * from "./AutoMovieGeometryBicubicAtlasOperations";
 export * from "./AutoMovieGeometryBinary64Operations";
-export * from "./AutoMovieGeometryBodySolveOperations";
 export * from "./AutoMovieGeometryBuiltSpaceObservationOperations";
 export * from "./AutoMovieGeometryConicOperations";
 export * from "./AutoMovieGeometryConstructionPortOperations";

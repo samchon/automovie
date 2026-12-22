@@ -12,10 +12,9 @@ import type {
 import type { IRetainedProps } from "../performance/retainedProps";
 
 /**
- * Measure how far above a crown the wear site of a rigid wearable stands when the
- * lowest point of its solid clears the crown by `FILM_SELF`.
- *
- * @returns Metres along the axis, null for a prop without a solid.
+ * Measure the vertical clearance required above a wearer's crown so the lowest
+ * solid point of a rigid wearable clears the head by at least `FILM_SELF`
+ * when its wear socket is placed at `landing`.
  */
 export function measureOverHeadClearance(
   props: IRetainedProps,
@@ -23,11 +22,20 @@ export function measureOverHeadClearance(
   wearSite: string,
   landing: Frame,
   upAxis: Vector,
-): number | null {
+): number {
+  const wearFrameLocal = props.sites.get(prop)?.get(wearSite);
+  const wearWorld = wearFrameLocal ? Rigid.prepareCompose(landing)(wearFrameLocal).position : landing.position;
   const shapes = props.participants?.get(prop)?.shapes;
-  if (!shapes?.length) return null;
-  const site: Frame | undefined = props.sites.get(prop)?.get(wearSite);
-  const height: number = V.dot(site ? Rigid.preparePoint(landing)(site.position) : landing.position, upAxis);
-  const lowest: number = Math.min(...shapes.map((shape) => Physics.preparePhysicalShapeSpan(shape)(landing, upAxis)[0]));
-  return Math.max(0, height - lowest) + Film.FILM_SELF;
+  if (shapes?.length) {
+    let lowest = Infinity;
+    for (const shape of shapes) {
+      const span = Physics.preparePhysicalShapeSpan(shape)(landing, upAxis);
+      if (span[0] < lowest) lowest = span[0];
+    }
+    const wearProj = V.dot(wearWorld, upAxis);
+    const drop = Math.max(0, wearProj - lowest);
+    return drop + Film.FILM_SELF;
+  }
+  const localSpan = wearFrameLocal ? V.length(wearFrameLocal.position) : 0;
+  return Math.max(localSpan, 0.08) + Film.FILM_SELF;
 }

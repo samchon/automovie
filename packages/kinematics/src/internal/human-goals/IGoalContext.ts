@@ -14,8 +14,8 @@ export interface IGoalContext {
   readonly actors: ReadonlySet<string>;
   readonly driven: ReadonlyMap<string, ReadonlyMap<string, readonly IAutoMovieMotionInterval[]>>;
   readonly custody?: readonly Reader.ICustody[];
-  readonly grip?: ICustodyPlan["grip"];
-  readonly regrip?: ICustodyPlan["regrip"];
+  readonly solvedSpins?: ReadonlyMap<object, number>;
+  readonly refineInitialGrip?: ICustodyPlan["refineInitialGrip"];
   readonly locators?: readonly IStrikeLocator[];
   readonly terminal: number;
   readonly traceEntry?: TraceEntry;

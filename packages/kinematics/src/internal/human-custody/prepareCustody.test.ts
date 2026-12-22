@@ -27,8 +27,6 @@ import { prepareCustody } from "./prepareCustody";
 import { prepareCarrySocket } from "./prepareCarrySocket";
 import { transverseGrip } from "./transverseGrip";
 
-type Shared = Extract<IHumanAction.Part, { type: "custodyShare" }>["props"];
-
 function frame(x: number, y: number, z: number): Frame {
   return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
@@ -52,7 +50,6 @@ const rigs: Rigs = new Map([["a", {
   parents: new Map(), sites: new Map([
     ["gripLeft", { bone: "leftHand" as const, frame: origin }],
     ["gripRight", { bone: "rightHand" as const, frame: origin }],
-    ["middleTipRight", { bone: "rightHand" as const, frame: frame(0, -0.18, 0) }],
   ]),
 }]]);
 const props: IRetainedProps = {
@@ -69,8 +66,6 @@ function actor(second: number): Reader.ISubject {
     velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [],
     layers: [], coverage: null,
     bones: K.indexResolvedBones([
-      { bone: "rightUpperArm", worldPosition: frame(-0.2, 1.4, 0).position,
-        worldRotation: origin.rotation, localRotation: origin.rotation },
       { bone: "rightHand", worldPosition: frame(-0.25, 1, 0).position,
         worldRotation: origin.rotation, localRotation: origin.rotation },
       { bone: "leftHand", worldPosition: frame(0.25, 1, 0).position,
@@ -94,7 +89,7 @@ function prepare(
   humans: IHumanAction[], retained: IRetainedProps = props, bodies: Rigs = rigs, reads: number[] = [],
   supports: readonly Reader.IContact[] = [],
   station?: Parameters<typeof prepareCustody>[7],
-) {
+): ReturnType<typeof prepareCustody> {
   const interval = { start: 0, end: 8 };
   const snapshot: IPerformanceSnapshot = {
     selection: { target: "performance", id: "stage" }, environment: undefined,
@@ -106,52 +101,20 @@ function prepare(
   };
   const initial = initialCustody(retained, bodies, interval);
   assert.ok(initial.success);
-  const { value, refusals } = prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
+  return prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
     reads.push(instant.filmSecond);
     return actor(instant.filmSecond);
   }, supports, false, station);
-  return { value, refusals, success: refusals.length === 0, errors: refusals.flatMap(({ errors }) => errors) };
 }
 
 function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Frame {
   const rows = plan.arms.filter((a) => a.side === side && (left
     ? a.start < second && second <= a.end : a.start <= second && second < a.end));
   assert.equal(rows.length, 1);
-  const [row] = rows;
-  let posed = actor(second);
-  if (row!.follows) {
-    // A following hand finds the prop in the leading one, which the solve has brought to its goal.
-    const lead = `${row!.follows}Hand` as const;
-    const goal = Rigid.prepareRelative(posed.root)(hand(plan, row!.follows, second, left));
-    posed = { ...posed, bones: posed.bones!.map((bone) => bone?.bone === lead
-      ? { ...bone, worldPosition: goal.position, worldRotation: goal.rotation } : bone) };
-  }
-  const target = row!.at({ filmSecond: second, side: left ? "left" : "right" }, posed);
+  const target = rows[0]!.at({ filmSecond: second, side: left ? "left" : "right" }, actor(second));
   assert.ok(target);
   return target;
 }
-
-test("two faulty actions are both refused, and the sound ones around them keep the prop", () => {
-  const { value, refusals } = prepare([pickup,
-    action("lost", 2, 3, [{ type: "custodyCarry", props: { prop: "absent", sides: ["right"], start: "start", end: "end" } }]),
-    action("twist", 3, 4, [{ type: "custodyRegrip", props: { prop: "box", side: "right",
-      move: { type: "twist", axis: "absent", angle: 90 }, start: "start", end: "end" } }]),
-    { ...secondHand, row: { ...secondHand.row, action: "join", entry: 4, interval: { start: 4, end: 5 },
-      instants: [{ name: "start", filmSecond: 4 }, { name: "end", filmSecond: 5 }] } }]);
-  assert.deepEqual(refusals.map(({ performer, action: name, entry, errors }) => [performer, name, entry, errors[0]?.kind]),
-    [["a", "lost", 2, "reference"], ["a", "twist", 3, "affordance"]]);
-  assert.deepEqual(value.custody.map(({ prop, interval }) => [prop, interval]), [["box", { start: 1, end: 8 }]]);
-  assert.ok(value.arms.some(({ action: name, side }) => name === "join" && side === "left"));
-});
-
-test("an action that works with the prop of a refused one names it", () => {
-  const broken = { ...pickup, parts: pickup.parts.map((part): IHumanAction.Part => part.type === "gripOn"
-    ? { ...part, props: { ...part.props, target: { type: "site", entity: "box", site: "absent" } } } : part) };
-  const { refusals } = prepare([broken, action("hold", 2, 3, [{ type: "custodyCarry",
-    props: { prop: "box", sides: ["right"], start: "start", end: "end" } }])]);
-  assert.deepEqual(refusals.map(({ action: name }) => name), ["take", "hold"]);
-  assert.equal(refusals[1]!.errors.at(-1)?.expected, "the refused action take of a");
-});
 
 test("a held bearing advances by its tip and loads only after settling", () => {
   const effector = { type: "held", prop: "box", site: "foot" } as const;
@@ -247,25 +210,6 @@ test("mounting hands off the held socket to the carrier without a gap", () => {
   assert.ok(!prepare([pickup, mount]).success);
 });
 
-test("a prop waits in front of a mounted socket while what carries the socket rests", () => {
-  const retained: IRetainedProps = {
-    declarations: [...props.declarations, { id: "rack", points: {}, frame: frame(0, 0, 1) },
-      { id: "hub", points: {}, frame: frame(0, 1, 1), mounted: { prop: "rack", point: "slot", offset: origin } }],
-    sites: new Map([...props.sites, ["rack", new Map([["slot", frame(0, 1, 0)]])], ["hub", new Map([["axle", origin]])]]),
-  };
-  const axle = { type: "site", entity: "hub", site: "axle" } as const;
-  const result = prepare([pickup, action("seat", 2, 5, [{ type: "custodyPlace", props: {
-    prop: "box", side: "right", via: "foot", target: { type: "mount", entity: "hub", site: "axle" },
-    stages: [{ type: "goal", start: "near", end: "ready", goal: { effector: { type: "held", prop: "box", site: "foot" },
-      target: { type: "offset", of: axle, transform: frame(0, 0, -0.5) }, align: "frame" } }],
-    start: "start", time: "seat", end: "end", setback: 0, retreat: 0.1,
-  } }], { near: 3, ready: 3.5, seat: 4 })], retained);
-  assert.ok(result.success, JSON.stringify(result.errors));
-  // The socket stands at (0, 1, 1). The box's foot is half a metre below its middle, and the handle a quarter to the right.
-  for (const [second, z] of [[3, 0.5], [3.25, 0.5], [3.5, 0.5], [4, 1]] as const)
-    assert.ok(vclose(hand(result.value, "right", second, true).position, { x: -0.25, y: 1.5, z }, 1e-12));
-});
-
 test("the two handles follow one carried pose until both hands leave the supported box", () => {
   const reads: number[] = [];
   const result = prepare([pickup, secondHand, carry, place], props, rigs, reads);
@@ -310,15 +254,14 @@ test("a transferred prop keeps its solved offset until launch", () => {
   const result = prepare([seat, fire], retained);
   assert.ok(result.success);
   assert.equal(result.value.custody[0]!.interval.end, 3);
-  const settled = [...result.value.custody];
   const reader = preparePerformanceReader({
     actions: [seat.row, fire.row], events: [], cues: [], interactions: [], simulations: [],
-    custody: settled, contacts: result.value.contacts,
+    custody: result.value.custody, contacts: result.value.contacts,
   }, { start: 0, end: 8 }, ({ filmSecond }) => ({ success: true, value: {
     filmSecond, performers: [actor(filmSecond)], shapes: [], flights: [], effects: [], inHand: [], groupContacts: [],
   } }), undefined, retained);
-  assert.ok(result.value.attach?.(reader, settled).success);
-  const mount = settled.find((entry) => entry.carrier === "rack");
+  assert.ok(result.value.attach?.(reader).success);
+  const mount = reader.custody.find((entry) => entry.carrier === "rack");
   assert.deepEqual(mount?.interval, { start: 3, end: 6 });
   for (const second of [5, 3, 4]) {
     const pose = reader.prop("box", { filmSecond: second });
@@ -395,36 +338,6 @@ test("a joint release closes the incoming grip exactly once and leaves no restin
   assert.ok(!early.success);
   assert.equal(early.errors[0]!.kind, "conflict");
   assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
-});
-
-test("a prop leaves the point of an implement that stays in the hand", () => {
-  const staged: IRetainedProps = {
-    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } },
-      { id: "dart", points: {}, frame: origin }],
-  };
-  const launch = (from: { prop: string; point: string }, side: Side = "right"): IHumanAction.Part => ({
-    type: "custodyLaunch", props: { prop: "dart", from, time: "throw", sides: [side],
-      aim: { type: "velocity", velocity: { x: 0, y: 1, z: 2 } } },
-  });
-  const send = (parts: IHumanAction.Part[], retained: IRetainedProps = staged) =>
-    prepare([action("cast", 2, 5, parts, { throw: 4 })], retained);
-  const from = { prop: "box", point: "L" };
-  const rows = (retained: IRetainedProps) => {
-    const result = send([launch(from)], retained);
-    assert.ok(result.success);
-    return result.value.custody.map(({ prop, carrier, site, interval }) => [prop, carrier, site, interval.start, interval.end]);
-  };
-  const expected = [["box", "a", "gripRight", 0, 8], ["dart", "box", "L", 0, 4]];
-  assert.deepEqual(rows(staged), expected);
-  const mounted = (point: string): IRetainedProps => ({ ...staged, declarations: [staged.declarations[0]!,
-    { ...staged.declarations[1]!, mounted: { prop: "box", point, offset: origin } }] });
-  assert.deepEqual(rows(mounted("L")), expected);
-  // Another seat, another hand, an unmeasured point, a second release and an implement that no hand holds.
-  assert.equal(send([launch(from)], mounted("foot")).success, false);
-  assert.equal(send([launch(from, "left")]).success, false);
-  assert.equal(send([launch({ prop: "box", point: "absent" })]).success, false);
-  assert.equal(send([launch(from), launch(from)]).success, false);
-  assert.equal(send([launch(from)], { ...staged, declarations: [props.declarations[0]!, staged.declarations[1]!] }).success, false);
 });
 
 test("successive rebounds leave both flight intervals free of grip and arm ownership", () => {
@@ -528,41 +441,6 @@ test("a shared world path binds each station once regardless of performer order"
   for (const participants of [[first], [first, carry("b", frame(1, 2, 1))]]) {
     const bad = prepare(participants, props, bodies);
     assert.ok(!bad.success && bad.errors.some((finding) => finding.kind === "conflict"));
-  }
-});
-
-test("carriers state one path to the last digit in the world, and to rounding through their own frames", () => {
-  const bodies = new Map([...rigs, ["b", rigs.get("a")!]]);
-  const share = (frame: Shared["frame"], start: Frame, end: Frame): IHumanAction.Part => ({ type: "custodyShare", props: {
-    prop: "box", frame,
-    holders: [
-      { subject: "a", side: "left", site: "L", start: "start" }, { subject: "b", side: "right", site: "R", start: "start" },
-    ],
-    path: [{ time: "start", pose: start }, { time: "end", pose: end }],
-  } });
-  const carried = (first: IHumanAction.Part, second: IHumanAction.Part) => prepare((["a", "b"] as const).map((performer, i) => {
-    const result = action("carry", 0, 8, [i ? second : first]);
-    return { ...result, row: { ...result.row, performer } };
-  }), props, bodies);
-  const world: Shared["frame"] = { type: "world", transform: origin }, root: Shared["frame"] = { type: "root" };
-  const stated = share(world, frame(0, 1, 1), frame(0, 2, 1));
-  assert.ok(carried(stated, stated).success);
-  // The root has gone one metre along z by the end.
-  const own = share(root, frame(0, 1, 1), frame(0, 2, 0));
-  assert.ok(carried(own, own).success);
-  assert.ok(carried(stated, own).success);
-  assert.ok(carried(stated, share(root, frame(0, 1, 1), frame(0, 2 + 1e-12, 0))).success);
-  for (const [first, second] of [
-    [stated, share(world, frame(0, 1, 1), frame(0, 2 + 1e-12, 1))],
-    [stated, share(world, frame(0, 1, 1), frame(0, 2.001, 1))],
-    [stated, share(world, frame(0, 1, 1), { ...frame(0, 2, 1), rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(1) })],
-    [own, share(root, frame(0, 1, 1), frame(0, 2 + 1e-6, 0))],
-    // Both agree with each other, but the load does not rest there.
-    [share(world, frame(0, 1.001, 1), frame(0, 2, 1)), share(world, frame(0, 1.001, 1), frame(0, 2, 1))],
-  ] as const) {
-    const bad = carried(first, second);
-    assert.ok(!bad.success);
-    assert.deepEqual([bad.errors[0]!.kind, bad.errors[0]!.expected], ["conflict", "one continuous world trajectory"]);
   }
 });
 
@@ -857,37 +735,6 @@ test("IHolder.along allows two carriers on one bar site when separated by hand b
   const outOfSpan = prepare([shareCarry("a", -0.6, 0.3), shareCarry("b", -0.6, 0.3)], barProps, bodies);
   assert.equal(outOfSpan.success, false);
   assert.equal(outOfSpan.errors[0]?.kind, "range");
-
-  // Both go on from a bar that they have turned and moved. A hand keeps its place along it and never slides.
-  const turned: Frame = { position: { x: 0.37, y: 1.3, z: 1.71 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(37) };
-  const beyond: Frame = { ...turned, position: { x: 0.37, y: 1.1, z: 2.3 } };
-  function goOn(aAlong: number): ReturnType<typeof prepare> {
-    function stage(name: string, performer: string, start: number, along: number, from: Frame, to: Frame): IHumanAction {
-      const result = action(name, start, start + 4, [{ type: "custodyShare", props: {
-        prop: "bar", frame: { type: "world", transform: origin },
-        holders: [
-          { subject: "a", side: "left", site: "rail", along, start: "start" },
-          { subject: "b", side: "right", site: "rail", along: 0.3, start: "start" },
-        ],
-        path: [{ time: "start", pose: from }, { time: "end", pose: to }],
-      } }]);
-      return { ...result, row: { ...result.row, performer } };
-    }
-    return prepare([
-      ...["a", "b"].map((performer) => stage("turnBar", performer, 0, -0.3, frame(0, 1, 1), turned)),
-      ...["a", "b"].map((performer) => stage("lowerBar", performer, 4, aAlong, turned, beyond)),
-    ], barProps, bodies);
-  }
-  const kept = goOn(-0.3);
-  assert.ok(kept.success, kept.success ? "" : JSON.stringify(kept.errors));
-  for (const [side, along] of [["left", -0.3], ["right", 0.3]] as const)
-    assert.ok(vclose(hand(kept.value, side, 8, true).position, V.add(beyond.position,
-      Q.rotateVector(beyond.rotation, { x: along, y: 0, z: 0 })), 1e-12), side);
-  for (const slid of [-0.301, -0.3 + 2e-9]) {
-    const refused = goOn(slid);
-    assert.ok(!refused.success);
-    assert.match(refused.errors[0]!.reason, /does not slide/);
-  }
 });
 
 test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unmatched roles", () => {
@@ -929,11 +776,6 @@ test("custodyGive and custodyReceive transfer, withdraw, decline and refuse unma
   assert.deepEqual(withdrawn.value.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]), [
     ["a", 1, 8],
   ]);
-  // The fingertips lie 0.18 m beyond the grip, so they come to the handle at (0.25, 1, 0.5) and the grip does not.
-  const short = withdrawn.value.arms.find(({ performer }) => performer === "b")!.at({ filmSecond: 2.5 }, actor(2.5))!.position;
-  const handle = { x: 0.25, y: 1, z: 0.5 }, shoulder = { x: -0.2, y: 1.4, z: 0 };
-  assert.ok(nclose(V.distance(short, handle), 0.18, 1e-12));
-  assert.ok(nclose(V.distance(short, shoulder), V.distance(handle, shoulder) - 0.18, 1e-12));
 
   const declined = prepare(handoverPair("decline"), props, bodies);
   assert.ok(declined.success, declined.success ? "" : JSON.stringify(declined.errors));

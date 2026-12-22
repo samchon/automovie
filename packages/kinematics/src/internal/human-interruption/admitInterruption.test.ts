@@ -13,16 +13,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareGuide } from "../human-gait/prepareGuide";
 import type { IStepInput } from "../human-step-over/IStepInput";
-import { planStepOver } from "../human-step-over/planStepOver";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
-import type { ITravelPlan } from "../human-travel/ITravelPlan";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { placeAction } from "../performance/placeAction";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
 import { schedulePerformance } from "../performance/schedulePerformance";
-import { standWalker } from "../test/human-travel/standWalker";
 
 type Policy = IAutoMovieMotionHumanComposition<string, string>["policy"];
 type Until = NonNullable<IPerformanceCall["action"]["until"]>;
@@ -171,35 +167,6 @@ test("both tables must agree on the transition and target entry at the selected 
   assert.ok(schedule([crossing(contact), next]).success);
 });
 
-test("the seconds and the kept parts that either rule states reach the interrupted action", () => {
-  const cut = (exit: Rule, enter: Rule, until: Until = contact): Schedule =>
-    schedule([crossing(until, { interrupts: { any: [exit] } }), play("next", "stand", { accepts: { any: [enter] } })]);
-  const carry = (...rules: Parameters<typeof cut>): IHumanAction["carry"] => {
-    const result: Schedule = cut(...rules);
-    if (!result.success) assert.fail(JSON.stringify(result.errors));
-    assert.equal(result.value.humans![1]!.carry, undefined);
-    return result.value.humans![0]!.carry;
-  };
-  assert.deepEqual(carry(anytime, silent), { seconds: 0.25, keep: [] });
-  assert.deepEqual(carry({ ...silent, keep: ["grip"] }, { ...anytime, keep: ["guard", "grip"] }),
-    { seconds: 0.25, keep: ["grip", "guard"] });
-  // Zero seconds are an order for a dead stop. Without any, the movement would stop dead and nobody would say so.
-  assert.equal(carry({ ...silent, blend: 0 }, silent), undefined);
-  for (const kind of ["inertialize", "phase"] as const)
-    refused(cut({ ...silent, kind }, { ...silent, kind }), "interruptedBy", "parameter");
-  // At the end of the source nothing of its movement is left to die away.
-  assert.equal(carry(silent, silent, { type: "share", ratio: 1 }), undefined);
-  // Neither does any of it go on beneath a redirected one.
-  const redirect: Rule = { ...silent, kind: "redirect" };
-  assert.equal(carry(redirect, redirect, { type: "share", ratio: 1 }), undefined);
-  // Before that the rest of it goes on, and a cycle that is entered at its opening enters like any other.
-  assert.deepEqual(carry(redirect, { ...redirect, keep: ["guard"] }), { seconds: null, keep: ["guard"] });
-  const phase: Rule = { ...silent, kind: "phase" };
-  assert.deepEqual(carry({ ...phase, blend: 0.25 }, phase), { seconds: 0.25, keep: [] });
-  refused(schedule([crossing(contact, { interrupts: { any: [{ ...anytime, blend: -1 }] } }), play("next", "stand", {})]),
-    "interruptedBy", "range");
-});
-
 test("placement identity precedes playing name and an absent cue never reaches policy admission", () => {
   const next: IPerformanceCall = play("next", "stand", {});
   refused(schedule([crossing(contact), play("other", "stand", {}), next]), "interruptedBy", "reference");
@@ -259,13 +226,9 @@ test("a following walk starts at the translated stance only after the trailing f
   } };
   const step: ReturnType<typeof prepareStepClock> = prepareStepClock({
     part, entry, needsTiming: false, edge: ledge, top: { ...ledge, position: { ...ledge.position, z: 0.3 } },
-    measure: { footLength: 0.25, heel: 0.06, hipHeight: 0.9 },
+    measure: { footLength: 0.25, heel: 0.06, thigh: 0.45, shank: 0.45, hipHeight: 0.9 },
   });
   if (!step.success) assert.fail(JSON.stringify(step.errors));
-  const crossed: ReturnType<typeof planStepOver> = planStepOver({ clock: step.value, stance: standWalker(entry), seconds: 5,
-    instants: ["start", "off", "down", "lift", "land", "end"].map((name, filmSecond) => ({ name, filmSecond })) });
-  if (!crossed.success) assert.fail(JSON.stringify(crossed.errors));
-  const travel: ITravelPlan = crossed.value;
   const next: IPerformanceCall = play("next", "walk", {}, { operands: {
     route: { type: "travel", props: {
       start: "start", end: "end", gait: {}, arrivalFacing: "path",
@@ -273,7 +236,7 @@ test("a following walk starts at the translated stance only after the trailing f
       target: { type: "world", transform: { ...entry, position: { x: 0, y: 0, z: 1 } } },
     } },
   } });
-  const walk: IPerformanceCall = { ...next, stance: (_, root) => standWalker(root), entry: () => assert.fail("The initial spawn is no longer current."),
+  const walk: IPerformanceCall = { ...next, entry: () => assert.fail("The initial spawn is no longer current."),
     program: { ...next.program, commands: [{
       type: "compose", id: "play", input: "actor", law: {
         type: "human", parts: [], policy: {},
@@ -290,18 +253,15 @@ test("a following walk starts at the translated stance only after the trailing f
       decisive: stop < 7 ? null : 7, events: [], instants: ["start", "off", "down", "lift", "land", "end"]
         .map((name, i) => ({ name, filmSecond: 3 + i })),
     };
-    const humans: IHumanAction[] = [{ row: prior, parts: [part], step: step.value, travel, travelOffset: 0 }];
+    const humans: IHumanAction[] = [{ row: prior, parts: [part], step: step.value }];
     const result: ReturnType<typeof placeAction> = placeAction(context(), clock, walk, stop,
-      { actions: [prior], cues: [], interactions: [] }, [], [], humans, () => assert.fail("No role shares this clock."));
+      { actions: [prior], cues: [], interactions: [] }, [], [], humans);
     if (stop < 7) {
       if (result.success) assert.fail("A foot was still in flight.");
       assert.equal(result.errors[0]!.kind, "reference");
     } else {
       if (!result.success) assert.fail(JSON.stringify(result.errors));
-      // The mass still comes to rest over the feet after the landing.
-      const { z } = prepareGuide(travel.plans[0]!.plan.guide)(stop - 3).position;
-      assert.ok(nclose(humans[1]!.travel!.entry.position.z, z, 1e-12));
-      if (stop === 8) assert.ok(nclose(z, 0.5, 1e-9));
+      assert.ok(nclose(humans[1]!.travel!.entry.position.z, 0.5, 0));
       assert.equal(humans[1]!.travel!.footfalls.length, 3);
     }
   }

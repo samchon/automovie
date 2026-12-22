@@ -26,12 +26,9 @@ import { motionFinding } from "../motion/motionFinding";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
-import type { IInstantWait } from "./IInstantWait";
 import { indexBeatCues } from "./indexBeatCues";
-import { instantWaits } from "./instantWaits";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { deliverCues } from "./deliverCues";
-import { namedEntities } from "./namedEntities";
 import { placeAction } from "./placeAction";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
@@ -60,8 +57,7 @@ export function schedulePerformance(
   const latest: Map<string, IPerformanceCall> = new Map();
   const instances = new Map<IPerformanceCall, number>();
   const counts = new Map<string, Map<string, number>>();
-  /** The dropped action that each waiting action waits for. */
-  const blocked: Map<IPerformanceCall, IPerformanceCall> = new Map();
+  const blocked = diagnose ? new Map<IPerformanceCall, IPerformanceCall>() : undefined;
   let measuring: IPerformanceCall | undefined;
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
@@ -81,7 +77,7 @@ export function schedulePerformance(
     }
   }
   function depend(consumer: IPerformanceCall, source: IPerformanceCall): void {
-    if (!blocked.has(consumer) && !done.has(consumer))
+    if (blocked && !blocked.has(consumer) && !done.has(consumer))
       blocked.set(consumer, blocked.get(source) ?? source);
   }
   function lookup(key: Performance.IActionKey, consumer = measuring): readonly Reader.IAction[] {
@@ -180,18 +176,13 @@ export function schedulePerformance(
    * not place the action. A departure that pins align can still move and stays
    * a dependency on the placed action. */
   function openedAt(at: Extract<Performance.ICue, { type: "instant" }>): number | undefined {
-    const target = departs(at);
-    const entry = target ? startOf(target) : null;
-    return entry === null ? undefined : entry + (at.offset ?? 0);
-  }
-  /** The action not yet placed whose departure alone gives an instant. */
-  function departs(at: Extract<Performance.ICue, { type: "instant" }>): IPerformanceCall | undefined {
     if (at.name !== "start" || at.calls?.length || at.iterations?.length) return undefined;
     const target = index.get(at.performer)?.get(at.anchor);
     if (!target || done.has(target) || (target.action.at === undefined && target.action.pins?.length))
       return undefined;
     const { commands } = target.program;
-    return commands.length === 1 && commands[0]!.type === "compose" ? target : undefined;
+    const entry = commands.length === 1 && commands[0]!.type === "compose" ? startOf(target) : null;
+    return entry === null ? undefined : entry + (at.offset ?? 0);
   }
   // A diagnostic may remove an ordering edge. An overlay, interruption or
   // read of entered state still requires the actual predecessor.
@@ -211,39 +202,10 @@ export function schedulePerformance(
     const skipped = diagnose && !action.overlay && previous.get(call) !== parent ? previous.get(call) : undefined;
     return { parent, chain, skipped };
   }
-  /**
-   * Whether the departure of an action waits for one that is being placed.
-   *
-   * It then has no start yet. Reading it anyway would place the waiting action
-   * back into the one it waits for, and refuse a schedule without a cycle.
-   */
-  function awaits(call: IPerformanceCall, seen: Set<IPerformanceCall> = new Set()): boolean {
-    if (active.has(call)) return true;
-    if (done.has(call) || seen.has(call)) return false;
-    seen.add(call);
-    const { action: { at, overlay }, performer } = call;
-    const parent = overlay === undefined ? previous.get(call) : index.get(performer)?.get(overlay);
-    return (!!parent && awaits(parent, seen)) || (at !== undefined && follows(at, seen));
-  }
-  function follows(at: Performance.IStart, seen: Set<IPerformanceCall>): boolean {
-    if (typeof at === "number") return false;
-    const sources: (IPerformanceCall | undefined)[] = [];
-    if (at.type === "join") for (const key of at.after) sources.push(index.get(key.performer)?.get(key.action));
-    else if (at.type === "instant") {
-      // The start of an action that is being placed is known before its other instants.
-      const target = departs(at);
-      if (!target || !starts.has(target)) sources.push(index.get(at.performer)?.get(at.anchor));
-    } else if (at.type === "speech") {
-      const own = speech.find(({ track }) => track.performer === at.performer && track.line === at.line);
-      if (own) return !voices.has(own) && !voicing.has(own) && follows(own.track.start, seen);
-      sources.push(...speakers(at.performer, at.line));
-    }
-    return sources.some((source) => !!source && awaits(source, seen));
-  }
   function startOf(call: IPerformanceCall): number | null {
     const known = starts.get(call);
     if (known !== undefined) return known;
-    if (active.has(call) || done.has(call) || departing.has(call) || awaits(call)) return null;
+    if (active.has(call) || done.has(call) || departing.has(call)) return null;
     departing.add(call);
     const time = departure(call);
     departing.delete(call);
@@ -372,8 +334,6 @@ export function schedulePerformance(
       ...(contacts && { contacts }), prior: [...prior], cues: selected,
     } });
   };
-  /** The calls that name each entity, read once for the whole film. */
-  let naming: Map<string, IPerformanceCall[]> | undefined;
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),
     performers: selection?.performers ?? performers.map((id) => ({ id })),
@@ -411,32 +371,6 @@ export function schedulePerformance(
         if (overlay === undefined && rows?.length && rows[rows.length - 1]!.interval.end >= start) reached = true;
       }
     },
-    handled(prop: string, second: number): boolean {
-      if (!naming) {
-        naming = new Map();
-        const known: ReadonlySet<string> = new Set([...performers, ...(selection?.props ?? []).map(({ id }) => id)]);
-        for (const call of calls)
-          for (const id of namedEntities([call.action.bindings, call.program.commands], known).add(call.performer)) {
-            const named = naming.get(id);
-            if (named) named.push(call);
-            else naming.set(id, [call]);
-          }
-      }
-      const actors = new Set<string>();
-      for (const other of naming.get(prop) ?? []) {
-        if (other === measuring) continue;
-        const acts = other.program.commands.every(({ type }) => type === "compose");
-        // An act that is being placed right now is known by its start alone.
-        if (acts && !active.has(other)) {
-          actors.add(other.performer);
-          continue;
-        }
-        const opening = active.has(other) ? starts.get(other) : done.get(other)?.[0]?.entry ?? startOf(other);
-        if (typeof opening !== "number" || opening < second) return false;
-      }
-      for (const actor of actors) state.beforeHands(actor, second);
-      return true;
-    },
   };
   const agree = prepareAgreement(context, measure, calls, startOf);
   function place(call: IPerformanceCall): readonly Reader.IAction[] {
@@ -452,16 +386,14 @@ export function schedulePerformance(
       detail?: { readonly termination?: AutoMovieSolverTermination; readonly witness?: IAutoMovieSolverWitness },
     ): readonly Reader.IAction[] {
       if (diagnose && done.has(call)) return [];
-      const cause: string | undefined = blocked.get(call)?.action.id ?? dropped;
       const base: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
-        action.id, "a uniquely resolved feasible action time",
-        cause === undefined ? reason : `${reason} It waits for "${cause}", which was dropped.`,
-        "Check the action dependency and its clock.", detail);
+        action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.", detail);
       const filmTime = starts.get(call);
       const error: IScheduleFinding = {
         ...base, performer, act: call.program.id, instance: instances.get(call)!,
         ...(filmTime === undefined ? {} : { filmTime }),
       };
+      const cause = blocked?.get(call)?.action.id ?? dropped;
       errors.push(cause === undefined ? error : { ...error, kind: "dependency", firstDroppedAction: cause });
       active.delete(call);
       done.set(call, []);
@@ -499,7 +431,7 @@ export function schedulePerformance(
     // An action cut within its own line reads the line once it is placed.
     const heard = action.until?.type === "speech" && !speakers(action.until.performer, action.until.line).includes(call)
       ? spoken(action.until.performer, action.until.line, call) : null;
-    if (blocked.has(call)) return refuse("dependency", "The required cut action was dropped.", "until");
+    if (blocked?.has(call)) return refuse("dependency", "The required cut action was dropped.", "until");
     const prior = cut === chain ? chain : [...chain, ...cut];
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
@@ -564,7 +496,7 @@ export function schedulePerformance(
         measured = pinTimes(placed.value, targets);
       }
     }
-    if (blocked.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
+    if (blocked?.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
     if (!placed.success) {
       errors.push(...placed.errors.map((e): IScheduleFinding => {
         const tail = e.segments.at(-1);
@@ -651,16 +583,8 @@ export function schedulePerformance(
     }
   }
   events.sort((a, b) => a.filmSecond - b.filmSecond);
-  // Only a catch timed by a crossing can still move, with the launch that is really played.
-  const waits: IInstantWait[] | undefined = !humans.some(({ intercept }) => intercept?.release) ? undefined : [
-    ...calls.flatMap(({ performer, action, program }) => [
-      ...instantWaits(action.id, [action.at, action.until, action.pins, action.bindings, program.commands]),
-      ...(action.pins ?? []).map(({ name }) => ({ waiter: action.id, performer, action: action.id, name })),
-    ]),
-    ...speech.flatMap(({ track }) => instantWaits(track.line, track.start)),
-  ];
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues: delivered, events, interactions: [],
-    ...(waits && { waits }), humans, entities, tracks, ...(lines.length && { speech: lines }), calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+    humans, entities, tracks, ...(lines.length && { speech: lines }), calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }

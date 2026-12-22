@@ -63,7 +63,7 @@ export function enteredSupports(
   }
   if (row.overlay !== null || !(interval.start < interval.end)) return { success: true, value: [] };
   if (parts.some((p) => (p.type === "bearPerson" && p.props.role === "borne") ||
-      p.type === "support" || p.type === "swing" || p.type === "ride" || p.type === "footwork" ||
+      p.type === "support" || p.type === "ride" || p.type === "footwork" ||
       p.type === "footSlide" || p.type === "footPlant" ||
       p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" || p.type === "stepLunge" ||
       p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))
@@ -96,11 +96,6 @@ export function enteredSupports(
       if (parts.some((p) => p.type === "trunkCrouch" && typeof p.props.depth === "object" &&
           "type" in p.props.depth && p.props.depth.heels === "up")) {
         contacts.push({ ...contact, action, start, end: interval.end, socket: "toe" });
-        continue;
-      }
-      // A foot that turns with the pelvis keeps the ball where it is.
-      if (parts.some((p) => p.type === "trunkTurn" && p.props.share === "hips" && p.props.feet === "pivot")) {
-        contacts.push({ ...contact, action, start, end: interval.end, kind: "pivot", socket: "ball" });
         continue;
       }
       // The striking leg leaves its entered carrier at launch. Only an

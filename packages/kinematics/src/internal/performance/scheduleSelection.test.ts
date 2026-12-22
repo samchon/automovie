@@ -22,8 +22,8 @@ import { prepareQuantities } from "../human-selection/prepareQuantities";
 import { settleQuantities } from "../human-selection/settleQuantities";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
+import { stationaryTake } from "./stationaryTake";
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { standWalker } from "../test/human-travel/standWalker";
 
 const clock = registerPhaseClock({ register: (definition) => definition.execute });
 const context: Context = {
@@ -148,15 +148,15 @@ test("travel publishes the closing step on the placed clock without hashing the 
     return prepareComposition(measured, clock, {
       ...command, law: { ...command.law, base: { type: "input", operation: "travel", name: "route" }, parts: [] },
     }, input, { root: a.program.id, path: ["play"], iterations: [] },
-    { start: 3, prior: [], cues: [], parameters: {} }, true, () => entry,
-    { call: { ...a, stance: (_, root) => standWalker(root) }, agree: () => assert.fail("No role shares this clock.") });
+    { start: 3, prior: [], cues: [], parameters: {} }, true, () => entry);
   }
   const result = prepare("wait");
   assert.ok(result.success);
   assert.equal(result.value.travelOffset, 1);
-  assert.ok(nclose(result.value.clock.seconds, 4.5, 1e-12));
-  assert.deepEqual(result.value.clock.events.map(({ name }) => name), ["lastFootfall", "arrive"]);
-  assert.ok(result.value.clock.events.every(({ filmSecond }) => nclose(filmSecond, 2.5, 1e-12)));
+  assert.equal(result.value.clock.seconds, 4.5);
+  assert.deepEqual(result.value.clock.events, [
+    { name: "lastFootfall", filmSecond: 2.5 }, { name: "arrive", filmSecond: 2.5 },
+  ]);
   const nested = prepare("wait", true);
   assert.ok(nested.success);
   assert.deepEqual(nested.value.clock, result.value.clock);
@@ -165,7 +165,7 @@ test("travel publishes the closing step on the placed clock without hashing the 
   assert.equal(digests, 0);
 });
 
-test("aimed phases share the action's entry pose and find a prop that nobody moved where it was staged", () => {
+test("later aimed phases share the action's entry pose and never borrow a future prop frame", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig = prepareBarRig({
     actor: "a",
@@ -201,12 +201,10 @@ test("aimed phases share the action's entry pose and find a prop that nobody mov
   assert.ok(result.success);
   assert.ok(nclose(result.value.actions[0]!.interval.end, 2 * 0.59874, 1e-14));
   assert.equal(solves, 1);
-  const late = run(1);
-  assert.ok(late.success);
-  assert.ok(nclose(late.value.actions[0]!.interval.end, 1 + 2 * 0.59874, 1e-14));
+  assert.ok(!run(1).success);
   assert.ok(run(0, { first: 1, later: 2 }).success);
-  assert.equal(solves, 2);
-  assert.equal(projections, 2);
+  assert.equal(solves, 1);
+  assert.equal(projections, 1);
 });
 
 test("paced transport measures entry travel once without needing a target aperture", () => {
@@ -259,7 +257,7 @@ test("a free movement without a pace takes the performer's, and two hands end wi
   assert.equal(bare.errors[0]!.kind, "service");
 });
 
-test("a reach after a stand is measured once from the reference pose, which sway never enters", () => {
+test("a plain stand retains the opening reach once, but sway invalidates the stationary frame", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig = prepareBarRig({
     actor: "a",
@@ -287,12 +285,11 @@ test("a reach after a stand is measured once from the reference pose, which sway
       }] },
     }], []);
   }
-  for (const sway of [undefined, 0.1]) {
-    const result = schedule(sway);
-    assert.ok(result.success);
-    assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 2 * 0.58574, 1e-14));
-  }
-  assert.equal(reads, 2);
+  const result = schedule();
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 2 * 0.58574, 1e-14));
+  assert.ok(!schedule(0.1).success);
+  assert.equal(reads, 1);
 });
 
 test("alternate touches measure the entered fingertip once across distinct targets", () => {
@@ -436,34 +433,6 @@ test("a reach to the performer's own body is measured only from the entered pose
   assert.deepEqual(measure(1), [null, null, null]);
 });
 
-test("a reach to a place stated from known points is measured where playback puts it, and only a body needs an entry", () => {
-  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-  const at = (x: number, y = 0) => ({ ...frame, position: { x, y, z: 0 } });
-  const rig = { ...prepareBarRig({ actor: "a",
-    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() },
-      { bone: "chest", parent: "hips", constraint: null, rest: { ...Transform.identity(), translation: { x: 0, y: 1, z: 0 } } }] },
-    sites: [] }), measures: new Map([["forearm", 0.25]] as const) };
-  const mug = { type: "site", entity: "mug", site: "base" } as const;
-  /** A quarter turn on the table, which leaves the point where the world puts it. */
-  const table: IAutoMovieMotionFrameTarget = { type: "proportional", of: { type: "world", transform: at(3) }, axes: "world", yaw: 90,
-    y: { metres: 4 } };
-  const beside: IAutoMovieMotionFrameTarget = { type: "proportional", of: mug, x: { shares: { forearm: 2 } } };
-  const chest: IAutoMovieMotionFrameTarget = { type: "offset", of: { type: "link", link: "chest" }, transform: at(0, 2) };
-  function reach(ordinal: number, to: IAutoMovieMotionFrameTarget) {
-    const phase = { name: "go", length: { type: "aimed", target: 0, reach: { type: "frames", from: mug, to } } } as const;
-    const { length } = measureAimedSites({ phases: [phase] }, { ...call("a", {}, 4), ordinal, entry: () => at(0),
-      bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [],
-        targets: [{ id: "mug", site: "base", fixed: true, frame: at(0) }] } }, 4).phases[0]!;
-    return typeof length === "object" && length.type === "aimed" && typeof length.reach === "number" ? length.reach : null;
-  }
-  assert.equal(reach(1, table), 5);
-  assert.equal(reach(1, beside), 0.5);
-  assert.equal(reach(0, chest), 3);
-  assert.equal(reach(1, chest), null);
-  // The stance is not known before the feet are placed.
-  assert.equal(reach(0, { type: "proportional", of: mug, axes: "stance" }), null);
-});
-
 test("a worn prop and the prop mounted in it are reached where the wearer's bone carries them", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });
@@ -483,11 +452,13 @@ test("a worn prop and the prop mounted in it are reached where the wearer's bone
           sites: [{ id: "mouth", frame: at(0.125) }, { id: "handle", frame: at(0.5) }] },
       ] } }], []);
   }
-  for (const [entity, start] of [["case", 0], ["case", 1], ["blade", 0], ["blade", 1]] as const) {
+  for (const [entity, start] of [["case", 0], ["case", 1], ["blade", 0]] as const) {
     const result = schedule(entity, start);
     assert.ok(result.success);
     assert.ok(nclose(result.value.actions[0]!.interval.end, start + 0.58574, 1e-14));
   }
+  // Someone could already have drawn the blade.
+  assert.ok(!schedule("blade", 1).success);
 });
 
 test("shuffle steps close after both feet land and stay inside the action", () => {
@@ -584,9 +555,6 @@ test("diagnosis never substitutes a pose or an entered clock across a missing pr
   assert.deepEqual(report.value.humans?.map(({ row }) => row.action), ["independent"]);
   const strict = schedulePerformance(context, clock, ["a"], calls, []);
   assert.ok(!strict.success && !strict.value.actions.length);
-  // Every action behind the dropped one names it, however far the chain runs.
-  assert.deepEqual(strict.errors.map((error) => error.firstDroppedAction), [undefined, "bad", "bad", "bad"]);
-  assert.ok(strict.errors.slice(1).every((error) => error.reason.includes('"bad"')));
 });
 
 test("mechanism events follow the drive window independently of touch and withdrawal", () => {
@@ -682,33 +650,6 @@ test("a reply pinned to the start of the answer places in either cast order whil
     const cyclic = run("end", flip);
     assert.ok(!cyclic.success);
     assert.ok(cyclic.errors.some((error) => error.kind === "cycle"));
-  }
-});
-
-test("reading a peer's hand leaves alone the peer's act that departs once the reading action ends", () => {
-  const wait = (length: number): Binding<string, string> =>
-    ({ timing: { phases: [{ name: "wait", length }] }, groups: { parts: [] } });
-  const take = call("a", { sided: {
-    by: { type: "holder", prop: "load", of: "b" },
-    left: { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } },
-    right: { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } },
-  } }, 0.5);
-  const rest = call("b", wait(0.25), 0);
-  const base = call("b", wait(2), 0);
-  // Its departure waits for the reading action, so it cannot have moved the prop yet.
-  const reply: IPerformanceCall = { ...base, ordinal: 1, action: { ...base.action, id: "reply",
-    at: { type: "join", after: [{ performer: "a", action: "act" }] } } };
-  const last: IPerformanceCall = { ...base, ordinal: 2, action: { ...base.action, id: "last", at: undefined } };
-  for (const calls of [[take, rest, reply, last], [rest, reply, last, take]]) {
-    const result = schedulePerformance(context, clock, ["a", "b"], calls, [], {
-      performers: [{ id: "a" }, { id: "b" }],
-      props: [{ id: "load", held: { subject: "b", side: "left", site: "handle" } }],
-    });
-    assert.ok(result.success, JSON.stringify(result));
-    assert.deepEqual(new Map(result.value.actions.map((row) => [row.performer + row.action, row.interval])), new Map([
-      ["aact", { start: 0.5, end: 1.5 }], ["bact", { start: 0, end: 0.25 }],
-      ["breply", { start: 1.5, end: 3.5 }], ["blast", { start: 3.5, end: 5.5 }],
-    ]));
   }
 });
 
@@ -886,7 +827,6 @@ test("approaching a partner after they move or a prop site resolves sternum gap 
           parts: [], policy: {},
         } }],
       },
-      stance: (_, root) => standWalker(root),
       entry: () => performer === "a" ? origin : partnerStart,
       performerEntry: (who) => who === "a" ? origin : who === "b" ? partnerStart : undefined,
       bar: () => performer === "a" ? { rig: rigA, joints: [], bones: bonesA } : { rig: rigB, joints: [], bones: bonesB },
@@ -963,7 +903,6 @@ test("fixed-window travel fits measured steps and publishes per-foot toe-off and
         parts: [], policy: { decisive: "arrive" },
       } }],
     },
-    stance: (_, root) => standWalker(root),
     entry: () => origin,
   };
   const result = schedulePerformance(context, clock, ["a"], [carry], []);
@@ -998,31 +937,38 @@ test("missing phase length refuses cleanly without throwing during scheduling", 
   assert.equal(result.success, false);
 });
 
-test("a reach waits for the act that moves its prop, whoever plays it and wherever they stand in the cast", () => {
-  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-  const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });
-  const rig = prepareBarRig({ actor: "a",
-    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
-    sites: [{ name: "palmRight", bone: "hips", frame }],
+test("stationaryTake admits an aimed reach after multi-performer plain stands", () => {
+  const standAction = (performer: string): IHumanAction => ({
+    row: {
+      performer, action: "wait", program: "stand", role: null, overlay: null, entry: 0,
+      interval: { start: 0, end: 0.3 }, entryBase: "standing", exitBase: "standing",
+      defaults: [], variations: [], requested: undefined,
+      decisive: null, instants: [], events: [],
+      occurrence: { root: "p", path: [performer, "wait"], iterations: [] },
+    },
+    parts: [
+      { type: "entered", props: {} },
+      { type: "stand", props: {} },
+    ],
   });
-  const target = { type: "site", entity: "cup", site: "handle" } as const;
-  function run(taken: number, flip: boolean) {
-    const reach = { ...call("a", { timing: { phases: [{ name: "go", length: { type: "aimed", target: 0,
-      reach: { type: "effector", limb: "rightArm", side: "right", target } } }] }, groups: { parts: [] } }, 2),
-    entry: () => frame, bar: () => ({ rig, joints: [] }),
-    facts: { measures: [], stations: [], targets: [{ id: "cup", site: "handle", fixed: false, frame: at(1) }] } };
-    const take = call("b", { timing: { phases: [{ name: "take", length: 1 }] }, groups: { parts: [{ type: "gripOn",
-      props: { side: "left", take: true, time: "start", target } }] } }, taken);
-    return schedulePerformance(context, clock, ["a", "b"], flip ? [take, reach] : [reach, take], [],
-      { performers: [{ id: "a" }, { id: "b" }], props: [{ id: "cup" }] });
-  }
-  for (const flip of [false, true]) {
-    const free = run(3, flip);
-    assert.ok(free.success);
-    assert.ok(nclose(free.value.actions.find((row) => row.performer === "a")!.interval.end, 2 + 0.58574, 1e-14));
-    // The hand of the other performer is not measured here, so the cup in it has no known place.
-    assert.ok(!run(0, flip).success);
-  }
+  const baseSelection = {
+    performer: "a", action: "pickUp", start: 0.3,
+    occurrence: { root: "p", path: ["a", "pickUp"], iterations: [] },
+    performers: [{ id: "a" }, { id: "b" }],
+    props: [],
+    previous: [standAction("a"), standAction("b")],
+    draw: () => ({ success: true as const, value: false }),
+    hands: () => ({ left: new Set<string>(), right: new Set<string>(), bearing: new Set<"left" | "right">() }),
+    against: () => [],
+  };
+  assert.equal(stationaryTake(baseSelection), "stand");
+  assert.equal(stationaryTake({
+    ...baseSelection,
+    previous: [
+      standAction("a"),
+      { ...standAction("b"), parts: [{ type: "entered", props: {} }, { type: "stand", props: { sway: 0.05 } }] },
+    ],
+  }), undefined);
 });
 
 test("toward side selection resolves a partner performer human site at entry", () => {
@@ -1110,7 +1056,6 @@ test("timed stepLocomote converts to a travel clock and scales duration for wate
           },
         }],
       },
-      stance: (_, root) => standWalker(root),
       entry: () => origin,
     };
     const result = schedulePerformance(context, clock, ["a"], [walk], []);

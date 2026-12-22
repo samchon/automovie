@@ -1,6 +1,5 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -33,8 +32,7 @@ const direct: IRelease["props"] = {
 
 function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = [], drag = false,
   loose?: Parameters<typeof looseRelease>[1],
-  grip?: { carry: (filmSecond: number) => Frame; centre?: Frame["position"] },
-  thrower?: Pick<IPerformanceSnapshot["performers"][number], "seed" | "profile">): {
+  grip?: { carry: (filmSecond: number) => Frame; centre?: Frame["position"] }): {
   result: ReturnType<typeof prepareFlights>;
   samples: () => number;
 } {
@@ -47,8 +45,7 @@ function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAc
       humans: [{ row: { ...row, defaults }, parts: [loose ? { type: "custodyLoose", props: loose }
         : { type: "custodyLaunch", props }] }],
     },
-    performers: thrower ? [{ id: "server", source: { type: "placement", path: ["server"], iterations: [] }, ...thrower }] : [],
-    environment: undefined, simulations: [], groupContacts: [], forces: [],
+    performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
     props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
   };
   const reader = preparePerformanceReader({
@@ -102,7 +99,7 @@ test("a loose prop inherits the moving grip and leaves along its measured axis",
     assert.ok(!place(direct, 3, [], false, { ...props, from: "tail", to }).result.success);
 });
 
-test("retained drag slows a free throw and an aim against it still arrives", () => {
+test("retained drag slows a free throw and declines inverse launch constraints", () => {
   const { result } = place(direct, 3, [], true);
   assert.ok(result.success);
   const hit = result.value.read({ filmSecond: 4 })[0]!.state;
@@ -112,9 +109,8 @@ test("retained drag slows a free throw and an aim against it still arrives", () 
   const aimed = place({ ...direct,
     aim: { type: "target", duration: 1, tolerance: 0, target: { type: "world", transform: frame } },
   }, 3, [], true);
-  assert.ok(aimed.result.success);
-  // The correction stops within the refinement of a drawn frame, one millimetre.
-  assert.ok(vclose(aimed.result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-3));
+  assert.ok(!aimed.result.success);
+  assert.equal(aimed.result.errors[0]!.kind, "service");
 });
 
 test("a two-hand release retains one world frame and one film occurrence through arbitrary seeks", () => {
@@ -187,11 +183,11 @@ test("a dropped prop keeps the grip's velocity and turns about its own mass cent
     { x: 0, y: -Gravity.STANDARD / 2, z: 0 }, 1e-12));
 });
 
-test("a missing handoff, an unobserved carry and an unmeasured target decline before flight", () => {
+test("a missing handoff, an unobserved carry and pending scatter decline before flight", () => {
   const cases = [
     place(direct, 4),
     place({ ...direct, aim: { type: "inherit" } }),
-    place({ ...direct, aim: { type: "angle", target: { type: "root", entity: "absent" }, elevation: 45 } }),
+    place({ ...direct, aim: { type: "angle", target: { type: "world", transform: frame }, elevation: 45 } }),
   ];
   for (const { result } of cases) {
     assert.ok(!result.success);
@@ -199,7 +195,7 @@ test("a missing handoff, an unobserved carry and an unmeasured target decline be
   }
 });
 
-test("a pass without an authored radius takes a sourced one and otherwise the film's own contact distance", () => {
+test("only a sourced metre tolerance can authorize a deterministic pass without an authored radius", () => {
   const pass: IRelease["props"] = { ...direct,
     aim: { type: "target", duration: 1, target: { type: "world", transform: frame } } };
   const use: Reader.IAction["defaults"][number] = {
@@ -210,48 +206,17 @@ test("a pass without an authored radius takes a sourced one and otherwise the fi
     { ...use, unit: "s" },
     { ...use, source: { type: "provisional", missing: "distance" } },
     { ...use, source: { type: "cited", citation: " " } },
+    { ...use, value: 1 },
   ] as const) {
     const { result } = place(pass, 3, [invalid]);
     assert.ok(!result.success);
   }
-  // Without a seed the thrower hits the point, however wide the target is.
-  for (const value of [0, 1]) {
-    const { result } = place(pass, 3, [{ ...use, value }]);
-    assert.ok(result.success);
-    assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
-  }
-  const seeded = place(pass, 3, [], false, undefined, undefined,
-    { seed: "a", profile: { proficiency: { type: "level", level: "novice" } } }).result;
-  assert.ok(seeded.success);
-  const miss = V.length(V.subtract(seeded.value.read({ filmSecond: 4 })[0]!.state.position, frame.position));
-  assert.ok(miss > 0 && miss <= Film.FILM_SITE * (1 + 1e-9));
-});
-
-test("a seeded thrower misses inside the target by the same way every time", () => {
-  const pass: IRelease["props"] = { ...direct,
-    aim: { type: "target", duration: 1, tolerance: 0.01, target: { type: "world", transform: frame } } };
-  const arrive = (seed: string): Frame["position"] => {
-    const { result } = place(pass, 3, [], false, undefined, undefined,
-      { seed, profile: { proficiency: { type: "level", level: "novice" } } });
-    assert.ok(result.success);
-    return result.value.read({ filmSecond: 4 })[0]!.state.position;
-  };
-  const miss = V.length(arrive("a"));
-  assert.ok(miss > 0 && miss <= 0.01 * (1 + 1e-9));
-  assert.deepEqual(arrive("a"), arrive("a"));
-  assert.notDeepEqual(arrive("b"), arrive("a"));
+  const { result } = place(pass, 3, [use]);
+  assert.ok(result.success);
+  assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
 });
 
 test("two timed returns meet the socket on the left and restore custody on the right", () => {
-  // The hand may take the ball where it left it, or walk on beside it. The
-  // surface is the ground of the feet, or a level frame that the push names.
-  for (const { step, surface } of [{ step: 0 }, { step: 0.25 }, { step: 0, surface: 0.25 }, { step: 0.25, surface: 0.25 }])
-    returns(step, surface);
-});
-
-function returns(step: number, surface: number | undefined): void {
-  const named = surface === undefined ? {} : { surface: { type: "world" as const, transform: { ...frame,
-    position: { x: 0, y: surface, z: 0 } } } };
   const action: Reader.IAction = { ...row, instants: ["send", "take", "again", "held"].map((name, index) =>
     ({ name, filmSecond: 2.25 + index / 2 })) };
   const snapshot: IPerformanceSnapshot = {
@@ -260,18 +225,14 @@ function returns(step: number, surface: number | undefined): void {
       interval: { start: 0, end: 6 }, actions: [action], performers: ["server"],
       calls: [{ index: 0, ordinal: 2, action: "serve" }], events: [], cues: [], interactions: [], tracks: [],
       humans: [{ row: action, parts: [
-        { type: "custodyLaunch", props: { ...direct, time: "send", aim: { type: "rebound", time: "take", ...named } } },
-        { type: "custodyLaunch", props: { ...direct, time: "again", start: "take", aim: { type: "rebound", time: "held", ...named } } },
+        { type: "custodyLaunch", props: { ...direct, time: "send", aim: { type: "rebound", time: "take" } } },
+        { type: "custodyLaunch", props: { ...direct, time: "again", start: "take", aim: { type: "rebound", time: "held" } } },
       ] }],
     },
     performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
     props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
   };
-  // The hand moves on by one step during each flight and rests while it holds.
-  const hand = (filmSecond: number): Frame["position"] => {
-    const flown = Math.max(0, Math.min(1, 2 * (filmSecond - 2.25))) + Math.max(0, Math.min(1, 2 * (filmSecond - 3.25)));
-    return { x: 1 + step * flown, y: 1.25, z: 2 };
-  };
+  const position = { x: 1, y: 1.25, z: 2 };
   const reader = preparePerformanceReader({
     actions: [action], events: [], cues: [], interactions: [], simulations: [],
     custody: [{ start: 0, end: 2.25 }, { start: 2.75, end: 3.25 }, { start: 3.75, end: 6 }]
@@ -287,9 +248,8 @@ function returns(step: number, surface: number | undefined): void {
   } }), undefined, {
     declarations: snapshot.props, sites: new Map([["ball", new Map([["handle", frame]])]]),
     bodies: new Map([["ball", { body: { mass: 1, centerOfMass: frame.position, restitution: 1 },
-      sphere: { centre: frame.position, radius: 0.125, tangentialFriction: 0.5 },
-      inertia: () => ({ success: true, value: 2 / 5 }) }]]),
-    carrier: (_id, _site, { filmSecond }) => ({ position: hand(filmSecond), rotation: frame.rotation }),
+      sphere: { centre: frame.position, radius: 0.125 } }]]),
+    carrier: () => ({ position, rotation: frame.rotation }),
   });
   const result = prepareFlights(snapshot, reader);
   assert.ok(result.success);
@@ -298,10 +258,9 @@ function returns(step: number, surface: number | undefined): void {
     assert.equal(result.value.read({ filmSecond, side: "right" }).length, 0);
     const arrival = result.value.read({ filmSecond, side: "left" });
     assert.equal(arrival.length, 1);
-    // A sideways return also divides by the share of speed that rubbing leaves.
-    assert.ok(vclose(arrival[0]!.state.position, hand(filmSecond), step ? 1e-12 : 64 * Number.EPSILON));
+    assert.ok(vclose(arrival[0]!.state.position, position, 32 * Number.EPSILON));
     assert.ok(arrival[0]!.state.velocity.y > 0);
     const impact = result.value.read({ filmSecond: filmSecond - 0.25 });
     assert.ok(nclose(impact[0]!.state.position.y, 0.375, 32 * Number.EPSILON));
   }
-}
+});

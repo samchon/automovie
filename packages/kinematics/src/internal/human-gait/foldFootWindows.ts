@@ -1,12 +1,19 @@
 import {
   AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryUnitStepOperations as Ease,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFootWindow } from "./IFootWindow";
 import type { IGaitFooting } from "./IGaitFooting";
-import { turnAbout } from "./turnAbout";
 
 /**
  * Read where both feet stand at an instant from their declared bearings.
@@ -46,4 +53,12 @@ export function foldFootWindows(props: {
     return { bears, place: bears ? place : null };
   }
   return { left: fold("left"), right: fold("right") };
+}
+
+/** Turn a frame about +Y at a point of it, which then lies at the socket. */
+function turnAbout(
+  frame: IAutoMovieRigidTransform, point: IAutoMovieVector3, degrees: number, socket: IAutoMovieVector3,
+): IAutoMovieRigidTransform {
+  const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+  return Rigid.prepareCompose(frame)({ position: V.subtract(point, Q.rotateVector(rotation, socket)), rotation });
 }

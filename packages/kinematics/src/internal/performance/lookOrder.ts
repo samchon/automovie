@@ -1,17 +1,11 @@
 import type { IHumanAction } from "../human-action/IHumanAction";
 
-/**
- * Order the performers so that each one follows those that it looks at or sits on.
- *
- * The public order stays independent of this one.
- *
- * @returns The places of the performers that can be bound one after the other, and
- *   the names of those that wait for each other, or for one that does.
- */
+/** Bind observed performers before their observers. Keep the public order
+ * independent of this traversal and reject feedback before sampling poses. */
 export function lookOrder(
   index: ReadonlyMap<string, number>,
   actions: readonly IHumanAction[],
-): { readonly order: readonly number[]; readonly cyclic: readonly string[] } {
+): number[] | undefined {
   const observers = new Map<number, number[]>();
   const remaining = new Array<number>(index.size).fill(0);
   function observe(performer: string, id: string | undefined) {
@@ -35,5 +29,5 @@ export function lookOrder(
     const list = observers.get(i);
     if (list) for (const next of list) if (--remaining[next]! === 0) order.push(next);
   }
-  return { order, cyclic: [...index].flatMap(([id, i]) => remaining[i]! > 0 ? [id] : []) };
+  return order.length === index.size ? order : undefined;
 }

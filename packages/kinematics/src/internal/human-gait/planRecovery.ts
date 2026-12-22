@@ -16,8 +16,6 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
-import type { IGaitGuide } from "./IGaitGuide";
-import type { IGaitMotion } from "./IGaitMotion";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
@@ -29,7 +27,6 @@ import { layPressure } from "./layPressure";
 import { measureWeightShift } from "./measureWeightShift";
 import { outlineSoles } from "./outlineSoles";
 import { placeLevel } from "./placeLevel";
-import { prepareGuide } from "./prepareGuide";
 import { prepareSway } from "./prepareSway";
 import { resolveFastestWalk } from "./resolveFastestWalk";
 import { settleRoot } from "./settleRoot";
@@ -105,13 +102,14 @@ export function planRecovery(props: {
   if (escape === 0 && outcome !== "step") {
     const sway: ReturnType<typeof prepareSway> = prepareSway(velocity, frequency);
     const seconds: number = agreed ?? onset + sway.seconds;
-    const guide: IGaitGuide = { type: "leaning", root: entry.root, seconds, rate: sway.rate,
-      onsets: [{ second: onset, velocity, lean: { x: 0, y: 0, z: 0 } }] };
-    const { position, heading }: IGaitMotion = prepareGuide(guide)(seconds);
+    function guide(second: number): IGaitRoot {
+      const time: number = Math3.clamp(second, onset, Math.max(onset, seconds)) - onset;
+      return { position: V.add(entry.root.position, sway.read(time)), heading: entry.root.heading };
+    }
     const contacts: IGaitContact[] = (["left", "right"] as const).map((side: AutoMovieHumanSide): IGaitContact =>
       ({ effector: `${side}Foot`, start: 0, end: seconds, place: entry.feet[side], turn: "held" }));
     return { success: true, value: { outcome: "absorb",
-      plan: { seconds, contacts, guide, end: { position, heading }, events: [] } } };
+      plan: { seconds, contacts, guide, end: guide(seconds), events: [] } } };
   }
 
   // Times of the steps count from the push.
@@ -194,8 +192,7 @@ export function planRecovery(props: {
     seconds: answer.seconds + onset,
     contacts: answer.contacts.map((contact: IGaitContact): IGaitContact => ({
       ...contact, start: contact.start && contact.start + onset, end: contact.end + onset })),
-    // The body rests until it is pushed.
-    guide: answer.guide.type === "steps" ? { ...answer.guide, delay: onset } : answer.guide,
+    guide: (at: number): IGaitRoot => answer.guide(at - onset),
     events: events.map((event: IGaitEvent): IGaitEvent => ({ ...event, second: event.second + onset })),
   } } };
 }

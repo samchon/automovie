@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import type { GaitDraw } from "./GaitDraw";
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitKnot } from "./IGaitKnot";
 import type { IGaitManner } from "./IGaitManner";
@@ -20,10 +19,8 @@ import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitStance } from "./IGaitStance";
 import type { IGaitStep } from "./IGaitStep";
 import { LONGEST_STEP } from "./LONGEST_STEP";
-import { STEP_VARIATION } from "./STEP_VARIATION";
 import { WHOLE } from "./WHOLE";
 import { assembleGait } from "./assembleGait";
-import { layDrift } from "./layDrift";
 import { meetPath } from "./meetPath";
 import { nameFootfalls } from "./nameFootfalls";
 import { placeLevel } from "./placeLevel";
@@ -66,15 +63,9 @@ interface IStretch {
  * body will be. Where the body moves across its facing, the near foot leads by
  * one step and the other closes.
  *
- * The steps vary about these times and places, so the body never falls behind by
- * what they vary. A limp lands the spared leg late and the other one early.
- *
  * @param props.place The moving place, already offset and late.
  * @param props.seconds The plan's length, by which the body rests at the place.
- *   The plan ends as the body comes to rest when absent.
  * @param props.facing The heading at a second; along the way when absent.
- * @param props.draw What the steps vary by; even steps when absent.
- * @param props.wander A value drawn evenly from [0, 1) for an index, which a drift reads.
  * @returns The plan. A timing refusal names the missing seconds where the body
  *   cannot reach the place or come to rest in time, and the excess speed where
  *   the place outruns the gait.
@@ -84,15 +75,11 @@ export function planPursuit(props: {
   body: IGaitBody;
   gait: IGaitManner;
   place: readonly IGaitKnot[];
-  seconds?: number;
+  seconds: number;
   facing?: (second: number) => number;
-  draw?: GaitDraw;
-  wander?: (index: number) => number;
   on?: string;
 }): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-  const { entry, body, gait, place, seconds: agreed, draw, wander, on } = props;
-  const { limp, scatter, drift, toeOut = body.toeOut } = gait;
-  const seconds: number = agreed ?? Infinity;
+  const { entry, body, gait, place, seconds, on } = props;
   const { hipHeight, spacing } = body;
   const from: IAutoMovieVector3 = V.mean([entry.feet.left.position, entry.feet.right.position]);
   const usual: number = resolveGaitSpeed(gait, hipHeight);
@@ -155,17 +142,6 @@ export function planPursuit(props: {
       return after > before ? open + (end - open) * (count - before) / (after - before) : open;
     }
     const read: (second: number) => IGaitKnot = readKnot(path);
-    let wandered: number = 0;
-    const beside: readonly number[] | undefined = drift && wander && layDrift({ count: Math.ceil(total), strides: drift.strides,
-      across: drift.across * hipHeight, draw: (): number => wander(wandered++) });
-    // How many steps a landing or a place is off its own count. A step lies between
-    // two of them, so each deviates by its share over the root of two. They stay
-    // within a quarter of what a limp leaves of a step, so the landings keep their order.
-    function stray(k: number, deviation: number, part: "period" | "length"): number {
-      const most: number = (1 - (limp?.share ?? 0)) / 4;
-      return draw ? Math3.clamp(deviation / Math.SQRT2 * draw(k, part), -most, most) : 0;
-    }
-    const uneven: number = gait.called ? 0 : scatter?.period ?? STEP_VARIATION * (gait.unevenness ?? 1);
 
     const turned: Record<AutoMovieHumanSide, number> = {
       left: soleHeading(entry.feet.left) - body.toeOut, right: soleHeading(entry.feet.right) + body.toeOut,
@@ -177,7 +153,7 @@ export function planPursuit(props: {
     for (let k: number = 1; !home.left || !home.right; ++k) {
       const ahead: number = stretches[stretchAt(Math.min(k, total))]!.leading === side ? k + 1 : k;
       const arrived: boolean = ahead >= total * WHOLE;
-      const passes: number = when(arrived ? total : Math.min(total, ahead + stray(k, scatter?.length ?? 0, "length")));
+      const passes: number = when(arrived ? total : ahead);
       const along: number = headings[stretchAt(arrived ? total : ahead)]!;
       const goal: number = props.facing?.(passes) ?? along;
       const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
@@ -185,11 +161,9 @@ export function planPursuit(props: {
       const reach: number = (gait.turn ?? 1) * resolveTurnLimit(rest);
       const heading: number = turned[other] + Math3.clamp(rest, -reach, reach);
       const sign: number = side === "left" ? 1 : -1;
-      const width: number = arrived || stretches[stretchAt(Math.min(k, total))]!.leading ? spacing
-        : Math.max(0, (gait.width ?? WIDTH) + (scatter && draw ? Math.SQRT2 * scatter.width * draw(k, "width") : 0)) * hipHeight;
-      const at: IAutoMovieVector3 = V.addScaled(read(passes).position, V.fromHeading(along + 90), arrived ? 0 : beside?.[ahead] ?? 0);
-      const limped: number = !limp ? 0 : side === limp.side ? limp.share / 2 : -limp.share / 2;
-      const land: number = when(k - 0.5 + limped + stray(k, uneven, "period"));
+      const width: number = arrived || stretches[stretchAt(Math.min(k, total))]!.leading ? spacing : (gait.width ?? WIDTH) * hipHeight;
+      const at: IAutoMovieVector3 = read(passes).position;
+      const land: number = when(k - 0.5);
       const previous: IGaitStep | undefined = taken.at(-1);
       // A slow place lengthens the double support, never the swing.
       const period: number = Math.min(beat, previous ? land - previous.land : Infinity);
@@ -197,7 +171,7 @@ export function planPursuit(props: {
         side, land, leave: land - period * (previous ? gait.swing : Math.min(gait.swing, 1)),
         place: {
           position: placeLevel(at, heading, { x: sign * width / 2, y: 0, z: 0 }).position,
-          rotation: placeLevel(at, heading + sign * (arrived ? body.toeOut : toeOut), at).rotation,
+          rotation: placeLevel(at, heading + sign * body.toeOut, at).rotation,
         },
       });
       turned[side] = heading;
@@ -222,8 +196,7 @@ export function planPursuit(props: {
   const early: IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> = step(0);
   if (!early.success) return early;
   if (!early.value.length)
-    return { success: true, value: assembleGait({
-      entry, body, steps: [], seconds: agreed ?? 0, events: [], ...(on !== undefined && { on }) }) };
+    return { success: true, value: assembleGait({ entry, body, steps: [], seconds, events: [], ...(on !== undefined && { on }) }) };
   // The body sets off once its first weight shift lets the first foot go.
   const result: IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> =
     step(Math.max(0, settle(early.value).first - early.value[0]!.leave));
@@ -232,7 +205,7 @@ export function planPursuit(props: {
   const end: number = steps.at(-1)!.land + settle(steps).last;
   if (end > seconds) return late(end - seconds);
   return { success: true, value: assembleGait({
-    entry, body, steps, seconds: agreed ?? end, events: nameFootfalls(steps),
+    entry, body, steps, seconds, events: nameFootfalls(steps),
     arrival: { heading: finalHeading(steps), root: body.root }, ...(on !== undefined && { on }),
   }) };
 }

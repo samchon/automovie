@@ -7,7 +7,7 @@ import type { IStepClock } from "./IStepClock";
 
 // Read the placed instants, including silent ones, before restricting the
 // performed prefix. A cut never rescales either foot's swing.
-export function stepWindows(clock: IStepClock, row: Pick<Reader.IAction, "entry" | "instants">) {
+export function stepWindows(clock: IStepClock, row: Reader.IAction) {
   const times: Map<string, number> = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const a: number | undefined = times.get(clock.times.leadToeOff);
   const b: number | undefined = times.get(clock.times.leadContact);

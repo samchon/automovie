@@ -10,7 +10,7 @@ import type { IGaitStance } from "./IGaitStance";
 import { LONGEST_STEP } from "./LONGEST_STEP";
 import { placeLevel } from "./placeLevel";
 import { planRecovery } from "./planRecovery";
-import { prepareGuide } from "./prepareGuide";
+import { prepareSway } from "./prepareSway";
 
 const w: number = Math.sqrt(Gravity.STANDARD / GAIT_BODY.centreHeight);
 // Soles straight ahead, so every edge of the support is a round number.
@@ -47,20 +47,18 @@ test("the soles hold a push until its capture point passes their edge", () => {
 
 test("a held push sways as a critically damped pendulum and comes back", () => {
   const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0.3 };
-  const { plan } = answer(0, 0.3, { push: { second: 0.5, velocity } });
-  const read = prepareGuide(plan!.guide);
+  const sway = prepareSway(velocity, w);
   // The displacement obeys x'' = -2 r x' - r^2 x from the pushed speed.
   const rate = w / Math.sqrt(3), h = 1e-4;
-  const lean = (second: number): number => read(0.5 + second).position.z + 0.05;
-  assert.ok(nclose(read(0.5).velocity.z, 0.3, 1e-12));
+  assert.ok(nclose(sway.read(h).z / h, 0.3, 1e-3));
   for (const at of [0.2, 0.7, 1.5]) {
-    const [a, b, c] = [lean(at - h), lean(at), lean(at + h)];
+    const [a, b, c] = [sway.read(at - h).z, sway.read(at).z, sway.read(at + h).z];
     assert.ok(nclose((a - 2 * b + c) / h ** 2, -rate * (c - a) / h - rate ** 2 * b, 1e-6));
-    assert.ok(nclose((c - a) / (2 * h), read(0.5 + at).velocity.z, 1e-7));
   }
-  assert.ok(nclose(lean(plan!.seconds - 0.5), 0.001, 1e-9));
-  assert.ok(vclose(read(0.4).position, entry.root.position, 1e-12));
-  assert.ok(nclose(read(0.5 + 1 / rate).position.z, -0.05 + 0.3 / rate / Math.E, 1e-12));
+  assert.ok(nclose(sway.read(sway.seconds).z, 0.001, 1e-9));
+  const { plan } = answer(0, 0.3, { push: { second: 0.5, velocity } });
+  assert.ok(vclose(plan!.guide(0.4).position, entry.root.position, 1e-12));
+  assert.ok(nclose(plan!.guide(0.5 + 1 / rate).position.z, -0.05 + 0.3 / rate / Math.E, 1e-12));
   assert.deepEqual(plan!.events, []);
 });
 
@@ -75,7 +73,7 @@ test("a foot lands under the capture point that ran from the toes", () => {
   assert.ok(nclose(caught!.place!.position.z, 0.135 + 0.2 * TOES * Math.exp(w * 0.534) + 0.05, 1e-9));
   assert.deepEqual(plan!.events.map((event) => event.name), ["tipped", "caught", "capture1"]);
   // The guide leaves at the pushed speed and ends at rest between the soles.
-  assert.ok(nclose((prepareGuide(plan!.guide)(1e-5).position.z + 0.05) / 1e-5, 1.2 * TOES * w, 1e-3));
+  assert.ok(nclose((plan!.guide(1e-5).position.z + 0.05) / 1e-5, 1.2 * TOES * w, 1e-3));
   assert.ok(nclose(plan!.end.position.z, caught!.place!.position.z / 2 - 0.05, 1e-9));
 });
 
@@ -128,5 +126,5 @@ test("a duration that ends before the landing names the missing seconds", () => 
   assert.equal(plan!.seconds, 3);
   assert.ok(nclose(plan!.events[1]!.second, 1.034, 1e-12));
   assert.deepEqual(plan!.contacts.filter((contact) => contact.start === 0).map((contact) => contact.end).sort((a, b) => a - b), [0.889, 3]);
-  assert.ok(vclose(prepareGuide(plan!.guide)(3).position, plan!.end.position, 1e-9));
+  assert.ok(vclose(plan!.guide(3).position, plan!.end.position, 1e-9));
 });

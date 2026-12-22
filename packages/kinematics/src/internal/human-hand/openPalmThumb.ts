@@ -2,79 +2,124 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryPhysics as Physics,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieAngleRange,
   IAutoMovieJointPose,
-  IAutoMovieVector3,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
-import { digitChains } from "./digitChains";
 
 /**
- * The thumb of a flat palm: carried back at its base as far as brings all of it
- * level with the palm, and otherwise straight.
+ * Compute within-ROM open-palm thumb angles so the thumb sits at or behind
+ * the palm's outward contact plane (`y <= 0` in the palm site frame).
  *
- * Every point of the thumb rises above the palm as `A + B cos t + C sin t` of
- * the turn `t` of the base. Its readings at 0 and a quarter turn to either side
- * give the three terms, so the turn at which it is level follows directly. Where
- * the base cannot turn that far, the thumb goes as far as it can.
- *
- * @returns Undefined for a rig without a posed palm.
+ * Searches only admitted ROM bounds for the side's thumb metacarpal and
+ * phalanges against the rig's measured palm site and resolved thumb chain.
  */
 export function openPalmThumb(
   rig: IRig,
   side: AutoMovieHumanSide,
 ): readonly IAutoMovieJointPose[] | undefined {
-  const { resolve, skeleton } = rig;
+  const resolve = rig.resolve;
+  const skeleton = rig.skeleton;
+  if (!resolve || !skeleton) return undefined;
   const palm = rig.sites.get(side === "left" ? "palmLeft" : "palmRight");
-  if (!resolve || !skeleton || !palm) return undefined;
-  const chain: readonly Bone[] = digitChains(side).thumb;
-  const [base, middle, last] = chain;
-  const straight = (flexion: number): IAutoMovieJointPose[] => chain.map((bone) =>
-    ({ bone, flexion: bone === base ? flexion : 0, abduction: 0, twist: 0 }));
-  const solids: { bone: Bone; point: IAutoMovieVector3; radius: number }[] =
-    ((rig.geometry ?? rig.segments ?? rig.profile)?.segments ?? []).flatMap(({ bone, shapes }) => {
-      const link: Bone | undefined = chain.find((name) => name === bone);
-      return link === undefined ? [] : shapes.flatMap((shape) => {
-        const { points, radius } = Physics.modelSolidCore(shape);
-        return points.map((point) => ({ bone: link, point, radius }));
-      });
-    });
-  if (!solids.length) for (const bone of [middle!, last!])
-    solids.push({ bone, point: { x: 0, y: 0, z: 0 }, radius: 0 });
-  /** Metres that each point of the thumb rises above the palm at a turn of its base. */
-  function rises(flexion: number): readonly number[] {
-    const bones = resolve!({ skeleton: skeleton!.id, root: null, joints: straight(flexion) });
-    const hand = bones[Index[palm!.bone]];
-    if (!hand) return [];
-    const level = Rigid.prepareLocalPoint(Rigid.prepareCompose(Rigid.bone(hand))(palm!.frame));
-    return solids.flatMap(({ bone, point, radius }) => {
-      const posed = bones[Index[bone]];
-      return posed ? [level(Rigid.preparePoint(Rigid.bone(posed))(point)).y + radius] : [];
-    });
+  if (!palm) return undefined;
+  const meta: Bone = `${side}ThumbMetacarpal`;
+  const prox: Bone = `${side}ThumbProximal`;
+  const dist: Bone = `${side}ThumbDistal`;
+  const handBone: Bone = `${side}Hand`;
+  const romOf = (bone: Bone) => {
+    const rec = skeleton.bones.find((b) => b.bone === bone);
+    const constraint = rec?.constraint ?? (rig.human ? Range[bone] : undefined) ?? null;
+    return { constraint, scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null };
+  };
+  const metaRom = romOf(meta);
+  const proxRom = romOf(prox);
+  const distRom = romOf(dist);
+  const valid = (scan: ReturnType<typeof Rom.prepareScanJointRom> | null, j: IAutoMovieJointPose): boolean => {
+    if (!scan) return true;
+    let ok = true;
+    scan(j, (_axis, _actual, excess) => { if (excess > Rom.ROM_TOLERANCE) ok = false; });
+    return ok;
+  };
+  const thumbSegments = (rig.geometry ?? rig.segments ?? rig.profile)?.segments
+    .filter((seg) => seg.bone === meta || seg.bone === prox || seg.bone === dist)
+    .flatMap((seg) => seg.shapes.map((shape) => ({
+      bone: seg.bone as Bone,
+      bounds: Physics.preparePhysicalShapeBounds(shape),
+    }))) ?? [];
+  const measureProtrusion = (joints: IAutoMovieJointPose[]): number => {
+    const pose: IAutoMoviePose = { skeleton: skeleton.id, root: null, joints };
+    const bones = resolve(pose);
+    const hand = bones[Index[handBone]];
+    const dThumb = bones[Index[dist]];
+    const pThumb = bones[Index[prox]];
+    if (!hand || !dThumb || !pThumb) return Infinity;
+    const palmInSkeleton = Rigid.prepareCompose(Rigid.bone(hand))(palm.frame);
+    const toPalm = Rigid.prepareRelative(palmInSkeleton);
+    if (thumbSegments.length) {
+      let max = -Infinity;
+      for (const { bone, bounds } of thumbSegments) {
+        const resolved = bones[Index[bone]];
+        if (!resolved) continue;
+        const y = bounds(toPalm(Rigid.bone(resolved))).max.y;
+        if (y > max) max = y;
+      }
+      return max;
+    }
+    const py = toPalm(Rigid.bone(pThumb)).position.y;
+    const dy = toPalm(Rigid.bone(dThumb)).position.y;
+    return Math.max(py, dy);
+  };
+
+  const mfMin = metaRom.constraint?.flexion?.min ?? -25;
+  const mfMax = metaRom.constraint?.flexion?.max ?? 50;
+  const maMin = metaRom.constraint?.abduction?.min ?? -15;
+  const maMax = metaRom.constraint?.abduction?.max ?? 60;
+  const mtMin = metaRom.constraint?.twist?.min ?? -15;
+  const mtMax = metaRom.constraint?.twist?.max ?? 15;
+  const pfMin = proxRom.constraint?.flexion?.min ?? -10;
+  const dfMin = distRom.constraint?.flexion?.min ?? -15;
+
+  let best: IAutoMovieJointPose[] = [
+    { bone: meta, flexion: 0, abduction: 0, twist: 0 },
+    { bone: prox, flexion: 0, abduction: 0, twist: 0 },
+    { bone: dist, flexion: 0, abduction: 0, twist: 0 },
+  ];
+  let bestProtrusion = measureProtrusion(best);
+  if (bestProtrusion <= 0) return best;
+
+  const sample = (lo: number, hi: number, steps: number): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i <= steps; ++i) out.push(lo + (hi - lo) * (i / steps));
+    return out;
+  };
+  const proxCand = valid(proxRom.scan, { bone: prox, flexion: pfMin, abduction: 0, twist: 0 }) ? pfMin : 0;
+  const distCand = valid(distRom.scan, { bone: dist, flexion: dfMin, abduction: 0, twist: 0 }) ? dfMin : 0;
+
+  for (const mf of sample(mfMin, mfMax, 6)) {
+    for (const ma of sample(maMin, maMax, 6)) {
+      for (const mt of [mtMin, 0, mtMax]) {
+        const mj: IAutoMovieJointPose = { bone: meta, flexion: mf, abduction: ma, twist: mt };
+        if (!valid(metaRom.scan, mj)) continue;
+        const cand: IAutoMovieJointPose[] = [
+          mj,
+          { bone: prox, flexion: proxCand, abduction: 0, twist: 0 },
+          { bone: dist, flexion: distCand, abduction: 0, twist: 0 },
+        ];
+        const y = measureProtrusion(cand);
+        if (y < bestProtrusion) {
+          bestProtrusion = y;
+          best = cand;
+        }
+      }
+    }
   }
-  const rest: readonly number[] = rises(0);
-  const above: readonly number[] = rises(90), below: readonly number[] = rises(-90);
-  const range: IAutoMovieAngleRange | null | undefined = Rom.readJointRomConstraint(base!,
-    skeleton.bones.find(({ bone }) => bone === base)?.constraint ?? null)?.flexion;
-  const least: number = range?.min ?? 0;
-  const turn: number = rest.reduce((lowest, rise, i) => {
-    if (rise <= 0) return lowest;
-    const middleRise: number = (above[i]! + below[i]!) / 2;
-    const across: number = (above[i]! - below[i]!) / 2;
-    const along: number = rise - middleRise;
-    const swing: number = Math.hypot(along, across);
-    if (Math.abs(middleRise) >= swing) return least;
-    const top: number = Math.atan2(across, along) / Q.DEG2RAD;
-    const half: number = Math.acos(-middleRise / swing) / Q.DEG2RAD;
-    const levels: number[] = [top - half, top + half].map((angle) => angle - 360 * Math.ceil(angle / 360));
-    return Math.min(lowest, Math.max(...levels));
-  }, 0);
-  return straight(Math.max(least, turn));
+  return best;
 }

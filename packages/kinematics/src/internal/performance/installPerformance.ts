@@ -217,9 +217,6 @@ export function installPerformance(
             event.actor === against.performer && event.object === prop));
         if (!waiting.length) return { success: true, value: { success: true, value: releases } };
         if (waiting.length >= missing) {
-          // A throw that was refused leaves no launch, so its own fault is the one to report.
-          const { errors } = solved.value;
-          if (errors.length) return { success: true, value: { success: false, value: null, errors } };
           return {
             success: true,
             value: motionFailure("motion.intercept", "timing", waiting[0]!.action, "an independent launch",
@@ -344,10 +341,6 @@ export function installPerformance(
       if (!props.value.success) return { success: true, value: props.value };
       const drive = prepareDrives.fromSlice(slice.value, scope, props.value.value);
       if (!drive.success) return { success: true, value: drive };
-      const doubled = props.value.value.declarations.filter((p) => p.tracks?.length && drive.value.has(p.id));
-      if (doubled.length) return { success: true, value: { success: false, value: null,
-        errors: doubled.flatMap((p) => motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
-          "Self-driven tracks and placed drives cannot be resolved independently.").errors) } };
       const pinchesByKey = new Map<string, readonly IHumanAction.Part[]>();
       if (drive.value.pinches.size) {
         for (const action of slice.value.actions) {
@@ -381,6 +374,16 @@ export function installPerformance(
       if (!driveResult.value.success) return { success: true, value: driveResult.value };
       const { drives, pinchesByKey } = driveResult.value.value;
 
+      for (const p of propData.declarations) {
+        if (p.tracks?.length && drives.has(p.id)) {
+          return {
+            success: true,
+            value: motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
+              "Self-driven tracks and placed drives cannot be resolved independently."),
+          };
+        }
+      }
+
       const { subject, rig } = ownSubject.value.value;
       const tracks = prepareEntityTracks(scope, subject, emptySliceSnapshot(slice.value).timing);
       if (!tracks.success) return { success: true, value: tracks };
@@ -398,17 +401,11 @@ export function installPerformance(
       const loadedSubjects = new Map<string, bindPerformance.IPrecomputedSubject>([[performerId, ownSubject.value.value]]);
       const loadedSlices = new Map<string, projectPerformerInput.ISlice>([[performerId, slice.value]]);
       const loadedPlans = new Map<string, ReturnType<typeof prepareRootTracks>>();
-      // Refusals of the other performers that these tracks asked for.
-      const refused = new Set<IAutoMovieCompilerFinding>();
 
       const getSubject = (id: string): bindPerformance.IPrecomputedSubject | undefined => {
         if (loadedSubjects.has(id)) return loadedSubjects.get(id);
         const res = subjectQuery(context, { type: "content", input: { selection, performerId: id } });
-        if (!res.success) return undefined;
-        if (!res.value.success) {
-          for (const error of res.value.errors) refused.add(error);
-          return undefined;
-        }
+        if (!res.success || !res.value.success) return undefined;
         loadedSubjects.set(id, res.value.value);
         return res.value.value;
       };
@@ -424,11 +421,7 @@ export function installPerformance(
         const sub = getSubject(id);
         const trk = performerTracksQuery(context, { type: "content", input: { selection, performerId: id } });
         const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
-        if (!sub || !trk.success || !snap.success) return undefined;
-        if (!trk.value.success) {
-          for (const error of trk.value.errors) refused.add(error);
-          return undefined;
-        }
+        if (!sub || !trk.success || !trk.value.success || !snap.success) return undefined;
         const effectiveRig = sub.rig && trk.value.value.animation.airborne.length
           ? { ...sub.rig, airborne: trk.value.value.animation.airborne } : sub.rig;
         const plan = prepareRootTracks(sub.subject, sub.shapes, snap.value.timing.tracks, snap.value.timing.interval,
@@ -529,14 +522,9 @@ export function installPerformance(
           const frame = { position: Rigid.preparePoint(prop.frame)(prop.points[site]!.point), rotation: prop.frame.rotation };
           return () => frame;
         }
-        if (sub.rig?.human ? !sub.rig.sites.has(site) : !findSiteFrame(sub.subject.frames, site)) return undefined;
+        if (!sub.rig?.human || !sub.rig.sites.has(site)) return undefined;
         const plan = getPlan(id);
         if (!plan) return undefined;
-        if (!sub.rig?.human) {
-          // A carriage or an animal that moves shows its site where its own course takes it.
-          if (!plan.movements.length && !plan.rows.length) return undefined;
-          return (time: number, left: boolean) => carrier(id, site, { filmSecond: time, side: left ? "left" : "right" })!;
-        }
         const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
         const projections = snap.success && snap.value.gazes
           ? gazeProjection(snap.value.gazes, new Map([[id, sub.rig]])) : undefined;
@@ -599,10 +587,7 @@ export function installPerformance(
 
       const animation = preparationSpan("humanTracks", performerId, () =>
         prepareHumanTracks(subject, rig, ownHumans, localPending, station, frozen, supports, observe, lazySources, publish), scope);
-      // Without a refused performer these tracks miss what they asked for, so
-      // the fault to report is the one of that performer.
-      if (!animation.success) return { success: true, value: refused.size
-        ? { success: false, value: null, errors: [...refused] } : animation };
+      if (!animation.success) return { success: true, value: animation };
 
       const pendingKeys: string[] = [];
       if (localPending.size) {
@@ -641,18 +626,18 @@ export function installPerformance(
       const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
       if (!snap.success) return snap;
       const { timing } = snap.value;
-      // One run names every independent fault. A finding that several performers
-      // share is one object and is reported once.
-      const refusals = new Set<IAutoMovieCompilerFinding>();
-      function refuse(errors: readonly IAutoMovieCompilerFinding[]): void {
-        for (const error of errors) refusals.add(error);
-      }
+      // Validate duplicate placed instances before per-performer dispatch.
       const used = new Set<string>();
       for (const row of snap.value.performers) {
         if (row.source.type === "placement") {
           const identity = context.digest([row.source.path, row.source.iterations]);
-          if (used.has(identity)) refuse(motionFailure("motion.entry", "duplicate", row.id,
-            "one controller per placement", "Two performers control the same placed instance.").errors);
+          if (used.has(identity)) {
+            return {
+              success: true,
+              value: motionFailure("motion.entry", "duplicate", row.id,
+                "one controller per placement", "Two performers control the same placed instance."),
+            };
+          }
           used.add(identity);
         }
       }
@@ -660,35 +645,36 @@ export function installPerformance(
       const index = new Map<string, number>();
       for (let i = 0; i < snap.value.performers.length; ++i)
         index.set(snap.value.performers[i]!.id, i);
-      const { order, cyclic } = lookOrder(index, timing.humans ?? []);
-      if (cyclic.length) refuse(motionFailure("motion.look", "service", cyclic.join(", "),
-        "independently placed targets and supports",
-        "These performers look at or sit on each other in a cycle, or wait for one that does.").errors);
+      const order = lookOrder(index, timing.humans ?? []);
+      if (!order) {
+        return {
+          success: true,
+          value: motionFailure("motion.look", "service", selection.id,
+            "independently placed targets and supports", "The performers' carrier dependencies form a cycle."),
+        };
+      }
       const subjects = new Map<string, bindPerformance.IPrecomputedSubject>();
       for (const row of snap.value.performers) {
         const sub = subjectQuery(context, { type: "content", input: { selection, performerId: row.id } });
         if (!sub.success) return sub;
-        if (sub.value.success) subjects.set(row.id, sub.value.value);
-        else refuse(sub.value.errors);
+        if (!sub.value.success) return { success: true, value: sub.value };
+        subjects.set(row.id, sub.value.value);
       }
       const props = propSitesQuery(context, { type: "content", input: selection });
       if (!props.success) return props;
-      if (!props.value.success) refuse(props.value.errors);
-      // Drives read the props. Every track reads both and the performers before it.
+      if (!props.value.success) return { success: true, value: props.value };
       const drivesRes = drivesQuery(context, { type: "content", input: selection });
       if (!drivesRes.success) return drivesRes;
-      if (!drivesRes.value.success) refuse(drivesRes.value.errors);
+      if (!drivesRes.value.success) return { success: true, value: drivesRes.value };
 
       const tracks = new Map<string, bindPerformance.IPrecomputedTracks>();
-      if (drivesRes.value.success) for (const i of order) {
+      for (const i of order) {
         const row = snap.value.performers[i]!;
         const trk = performerTracksQuery(context, { type: "content", input: { selection, performerId: row.id } });
         if (!trk.success) return trk;
-        if (trk.value.success) tracks.set(row.id, trk.value.value);
-        else refuse(trk.value.errors);
+        if (!trk.value.success) return { success: true, value: trk.value };
+        tracks.set(row.id, trk.value.value);
       }
-      if (refusals.size || !props.value.success || !drivesRes.value.success)
-        return { success: true, value: { success: false, value: null, errors: [...refusals] } };
 
       const precomputed: bindPerformance.IPrecomputed = {
         subjects,

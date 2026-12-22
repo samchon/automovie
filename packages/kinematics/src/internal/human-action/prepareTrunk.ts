@@ -232,10 +232,7 @@ export function prepareTrunk(
     if (bones.length !== Object.keys(part.props.angles).length)
       return fail("reference", "The added joint is missing from the rig.");
   } else if (part.type === "trunkTurn") {
-    const { by, righting, share, feet } = part.props;
-    if (feet === "pivot" && share !== "hips")
-      return motionFailure("motion.trunk", "parameter", feet, "a turn of the hips",
-        "A turn of the spine alone leaves the feet where they stand.", ["feet"]);
+    const { by, righting, share } = part.props;
     let degrees: number;
     if (by.type === "yaw") {
       if (typeof by.degrees !== "number") return fail("service", "This turn needs a resolved yaw.");
@@ -288,12 +285,6 @@ export function prepareTrunk(
             !rig.skeleton || !rig.resolve)
           return fail("service", "The lean needs an additional goal, direction or lead solve.");
         const goal = p.within[0]!;
-        // The lean brings one point over another. It neither turns the point nor leads it in.
-        for (const field of ["offset", "align", "approach", "setback", "retreat", "freedom", "tolerance", "margin", "delay"] as const)
-          if (goal[field] !== undefined) return motionFailure("motion.trunk", "service", field,
-            "a goal of its effector and target alone", "No law of the lean reads this field.", ["within", 0, field]);
-        if (goal.track === "live") return motionFailure("motion.trunk", "service", "track",
-          "a target read once", "The lean is solved at its opening.", ["within", 0, "track"]);
         const eff = goal.effector;
         const siteName = eff.type === "chest" ? "sternum"
           : eff.type === "back" ? "back"
@@ -499,6 +490,9 @@ export function prepareTrunk(
     }
     if (angle !== pitch && !split("flexion", angle - pitch, lumbopelvicRhythm.lumbarOfSpinal))
       return fail("range", "The spine cannot supply the requested inclination.");
+    if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
+        !split("twist", part.props.twistDeg * peak, 0.4))
+      return fail("range", "The spine cannot supply the requested axial rotation.");
   }
   const instants = Array.from(new Set([a, full, release, b]), (filmSecond) => ({ filmSecond, name: String(filmSecond) }));
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = instants.map(({ filmSecond, name }) => ({
@@ -517,7 +511,7 @@ export function prepareTrunk(
     part.type === "trunkLean" ? part.props.recoil : undefined,
     part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
       "type" in part.props.depth && part.props.depth.heels === "up",
+    "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0,
     yaw,
-    shiftX,
-    part.type === "trunkTurn" && part.props.feet === "pivot");
+    shiftX);
 }

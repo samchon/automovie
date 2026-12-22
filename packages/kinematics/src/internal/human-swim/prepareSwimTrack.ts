@@ -11,7 +11,6 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
-import { TREAD_RHYTHM } from "./TREAD_RHYTHM";
 import { prepareWaterPose } from "./prepareWaterPose";
 import { surfaceStroke } from "./surfaceStroke";
 
@@ -24,8 +23,7 @@ export function prepareSwimTrack(
   { row }: IHumanAction, { props }: Extract<IHumanAction.Part, { type: "swim" }>,
   rig: IRig, entry: Frame, times: ReadonlyMap<string, number>, entered?: readonly IAutoMovieJointPose[],
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
-  const { cycles } = props;
-  const rhythm = props.rhythm ?? (props.stroke === "treadWater" ? TREAD_RHYTHM : undefined);
+  const { rhythm, cycles } = props;
   const named = rhythm === undefined ? surfaceStroke(props.stroke) : undefined;
   const fail = (reason: string) => motionFailure("motion.swim", "reference", row.action,
     "a measured swimmer and ordered stroke events", reason);

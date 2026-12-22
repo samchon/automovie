@@ -1,7 +1,6 @@
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
-import { TREAD_RHYTHM } from "./TREAD_RHYTHM";
 import { surfaceStroke } from "./surfaceStroke";
 
 /**
@@ -13,8 +12,7 @@ import { surfaceStroke } from "./surfaceStroke";
 export function prepareSwimClock(
   { props }: Extract<IHumanAction.Part, { type: "swim" }>, stature: number | undefined, phaseCount: number,
 ) {
-  const { cycles, path, turn } = props;
-  const rhythm = props.rhythm ?? (props.stroke === "treadWater" ? TREAD_RHYTHM : undefined);
+  const { rhythm, cycles, path, turn } = props;
   const named = rhythm === undefined ? surfaceStroke(props.stroke) : undefined;
   if (!rhythm && !named)
     return motionFailure("motion.swim", "service", props.stroke, "a sourced stroke cycle",

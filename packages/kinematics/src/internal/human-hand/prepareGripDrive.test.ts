@@ -1,9 +1,5 @@
 import { vclose } from "@automovie/config";
-import {
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
-} from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
@@ -13,7 +9,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IGoalContext } from "../human-goals/IGoalContext";
-import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareGripDrive } from "./prepareGripDrive";
 
@@ -59,7 +54,7 @@ const grip = {
 
 test("the wrist follows the rotating leaf at the measured offset and returns without carrying the book", () => {
   const result = prepareGripDrive(context, new Map(), row, grip);
-  assert.ok(result.value);
+  assert.ok(result.success);
   const contact = result.value.contacts[0];
   assert.ok(contact && contact.support.kind === "prop" && contact.support.carries === false);
   assert.equal(contact.start, 1);
@@ -72,37 +67,21 @@ test("the wrist follows the rotating leaf at the measured offset and returns wit
   }
 });
 
-/** Where the grip socket of the hand is, whichever way the hand is turned about it. */
-function socketAt(arm: IGoalTrack, filmSecond: number) {
-  const goal = arm.at({ filmSecond }, subject);
-  assert.ok(goal.success && goal.value?.rotation);
-  return Rigid.preparePoint({ position: goal.value.point, rotation: goal.value.rotation })(offset);
-}
-
-test("the fist goes around the axle of a crank on its pin and stays free to turn about it", () => {
+test("a crank carries the grip around its axle without rolling the wrist", () => {
   const crank: IGoalContext = {
     ...context, props: {
-      ...context.props,
-      carrier: (_id, _name, instant) =>
-        ({ position: zero, rotation: Q.prepareAxisAngle({ ...zero, y: 1 })((instant.filmSecond - 1) * 90) }),
-      drives: { ...context.props.drives!, crankRadius: () => 0.25 },
+      ...context.props, carrier: () => frame, drives: {
+        ...context.props.drives!, crankRadius: () => 0.25,
+        pose: (_id, instant) => ({ root: frame, links: {}, travels: { edge: (instant.filmSecond - 1) * 90 } }),
+      },
     },
   };
   const result = prepareGripDrive(crank, new Map(), row, { ...grip, mechanism: { type: "turn", angle: 180 } });
-  assert.ok(result.value);
-  const { arm } = result.value;
-  // A quarter turn about +Y takes +X to -Z. Allow roundoff in the five turns between the axle and the socket.
-  for (const [filmSecond, x, z] of [[3, -0.25, 0], [1, 0.25, 0], [2, 0, -0.25]] as const) {
-    assert.ok(vclose(socketAt(arm, filmSecond), { x, y: 0, z }, 64 * Number.EPSILON));
-    const [free] = arm.terms!({ filmSecond })!.free;
-    assert.ok(free && free.share === 1 && free.motions.length === 1);
-    const [pin] = free.motions;
-    assert.equal(pin!.type, "turn");
-    assert.ok(vclose(pin!.point, offset, 64 * Number.EPSILON));
-    // The pin is parallel to the axle.
-    const goal = arm.at({ filmSecond }, subject);
-    assert.ok(goal.success && goal.value?.rotation);
-    assert.ok(vclose(Q.rotateVector(goal.value.rotation, pin!.axis), { ...zero, y: 1 }, 64 * Number.EPSILON));
+  assert.ok(result.success);
+  for (const [filmSecond, x, z] of [[3, -0.375, 0], [1, 0.125, 0], [2, -0.125, -0.25]] as const) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.ok(vclose(goal.value.point, { x, y: 0, z }, 16 * Number.EPSILON));
   }
 });
 
@@ -110,19 +89,21 @@ test("a fingertip follows a button inward without claiming a grip or bearing wei
   const button: IGoalContext = {
     ...context, rigs: new Map([["a", { ...rig, sites: new Map([["indexTipRight", { bone: "rightHand", frame }]]) }]]),
     props: {
-      ...context.props,
-      carrier: (_id, _name, instant) => ({ ...frame, position: { ...zero, y: (1 - instant.filmSecond) / 256 } }),
+      ...context.props, carrier: () => frame, drives: {
+        ...context.props.drives!,
+        pose: (_id, instant) => ({ root: frame, links: {}, travels: { edge: (instant.filmSecond - 1) / 256 } }),
+      },
     },
   };
   const result = prepareGripDrive(button, new Map(), row, { ...grip,
     effector: { ...grip.effector, surface: "indexTip" }, mechanism: { type: "press" } });
-  assert.ok(result.value);
+  assert.ok(result.success);
   assert.equal(result.value.contacts[0]?.kind, "bear");
   assert.equal(result.value.contacts[0]?.load, 0);
   for (const filmSecond of [2, 1, 2.5, 1.5]) {
     const goal = result.value.arm.at({ filmSecond }, subject);
     assert.ok(goal.success && goal.value);
-    assert.ok(vclose(goal.value.point, { ...zero, y: (1 - filmSecond) / 256 }, 0));
+    assert.equal(goal.value.point.y, filmSecond === 1 ? 0 : -(filmSecond - 1) / 256);
   }
 });
 
@@ -131,17 +112,45 @@ test("a free slide uses the rotated target axis and has no model stop", () => {
   const slide = prepareGripDrive(context, new Map(), row, {
     ...grip, target, mechanism: { type: "slide", travel: 0.5 },
   });
-  assert.ok(slide.value);
-  // The half turn of the target reverses the way of the slide, which is half done at the middle.
-  assert.ok(vclose(socketAt(slide.value.arm, 2), { ...zero, x: -0.25 }, 64 * Number.EPSILON));
+  assert.ok(slide.success);
+  const middle = slide.value.arm.at({ filmSecond: 2 }, subject);
+  assert.ok(middle.success && middle.value);
+  assert.equal(middle.value.point.x, -0.125);
   const stop = prepareGripDrive(context, new Map(), row, {
     ...grip, target, mechanism: { type: "slide", travel: "forwardStop" },
   });
-  assert.equal(stop.value, null);
-  assert.deepEqual(stop.refusals.map(({ action, errors }) => [action, errors[0]?.kind]), [["open", "affordance"]]);
+  assert.ok(!stop.success && stop.errors[0]?.kind === "affordance");
+});
+
+test("a slider's wrist follows the entered coordinate once in the joint's local frame", () => {
+  const jacket = { id: "jacket", points: {}, frame, travels: { zip: 0.05 } };
+  const pivot = { ...frame, rotation: { ...zero, z: 1, w: 0 } };
+  const slider: IGoalContext = {
+    ...context, declarations: new Map([[jacket.id, jacket]]),
+    props: {
+      declarations: [jacket], sites: new Map(),
+      carrier: (_id, name) => name === "zip" ? pivot : frame,
+      drives: {
+        ...context.props.drives!, has: (id) => id === jacket.id,
+        pose: (_id, instant) => ({ root: frame, links: {},
+          travels: { zip: instant.filmSecond === 1 ? jacket.travels.zip : 0.12 } }),
+      },
+    },
+  };
+  const result = prepareGripDrive(slider, new Map(), row, {
+    ...grip, target: { type: "site", entity: jacket.id, site: "zip" },
+    mechanism: { type: "slide", travel: "forwardStop" },
+  });
+  assert.ok(result.success);
+  for (const [filmSecond, coordinate] of [[1, 0.05], [3, 0.12]] as const) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.equal(goal.value.point.x, offset.x - coordinate);
+  }
 });
 
 test("a supplied slider riding its own link already includes the travel and needs no second pose", () => {
+  let reads = 0;
   const slider: IGoalContext = {
     ...context, props: {
       ...context.props,
@@ -152,12 +161,18 @@ test("a supplied slider riding its own link already includes the travel and need
       drives: { ...context.props.drives!, pose: () => assert.fail("the moving link already applied the slide") },
       carrier(_id, name, instant) {
         assert.equal(name, "edge");
+        ++reads;
         return { ...frame, position: { ...zero, z: (instant.filmSecond - 1) / 4 } };
       },
     },
   };
   const result = prepareGripDrive(slider, new Map(), row, { ...grip, mechanism: { type: "slide", travel: 0.5 } });
-  assert.ok(result.value);
-  for (const filmSecond of [2, 1, 2])
-    assert.ok(vclose(socketAt(result.value.arm, filmSecond), { ...zero, z: (filmSecond - 1) / 4 }, 64 * Number.EPSILON));
+  assert.ok(result.success);
+  const before = reads;
+  for (const filmSecond of [2, 1, 2]) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.deepEqual(goal.value.point, { x: -offset.x, y: 0, z: (filmSecond - 1) / 4 });
+  }
+  assert.equal(reads - before, 3);
 });

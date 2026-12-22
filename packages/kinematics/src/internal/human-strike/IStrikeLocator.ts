@@ -19,8 +19,7 @@ export interface IStrikeLocator {
   // Velocity is the planned incoming tangent in world m/s, before fitting.
   readonly point?: {
     readonly bone: AutoMovieHumanoidBone;
-    /** Null for a blow that the trunk carries. */
-    readonly side: AutoMovieHumanSide | null;
+    readonly side: AutoMovieHumanSide;
     readonly effector: IAutoMovieMotionHumanEffector;
     readonly frame: IAutoMovieRigidTransform;
     readonly axis: "y" | "z";

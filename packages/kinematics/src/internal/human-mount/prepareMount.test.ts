@@ -9,7 +9,6 @@ import {
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieBone,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTargetSite as Site,
   IAutoMovieMotionHumanBase as Base,
   IAutoMoviePerformanceReader as Reader,
@@ -124,11 +123,6 @@ function fixture(change?: (name: string, frame: Frame, second: number) => Frame)
   return { rig, rider, context, sites, count: () => resolutions };
 }
 
-/** Where the bearing point of a foot goal lies. */
-function soleAt({ point, rotation, contact }: Pick<IAutoMovieHumanLimbGoal, "point" | "rotation" | "contact">): Vector {
-  return Rigid.preparePoint({ position: point, rotation: rotation! })(contact!);
-}
-
 test("a carried seat leaves both soles grounded until lift and passes fitted bearings into an astride ride", () => {
   const { context, rig, rider, count } = fixture();
   const plan = action();
@@ -208,6 +202,8 @@ test("a transfer requires the prior seated pair and its measured receiving surfa
     assert.ok(!prepareMount(trip, context, [...prior, item]).success);
     assert.ok(!prepareMount(trip, context, prior.map((p) => p === item ? { ...p, end: 1.5 } : p)).success);
   }
+  const high: Reader.IContact = { ...prior[1]!, support: { kind: "ground", height: 0.125 } };
+  assert.ok(!prepareMount(trip, context, [prior[0]!, high, prior[2]!]).success);
   const requested = mountSites([plan], "a");
   for (const name of ["soleLeft", "soleRight", "seat", "thighInnerLeft", "thighInnerRight"]) {
     assert.ok(requested.includes(name));
@@ -216,39 +212,12 @@ test("a transfer requires the prior seated pair and its measured receiving surfa
     assert.ok(!prepareMount(trip, context, prior).success);
     sites.set(name, held);
   }
-});
-
-test("the foot goes to its rest wherever the seat, the flank and the rest are", () => {
-  const trip = snapshot(action());
-  for (const name of ["seat", "rightFlank", "leftPeg", "leftFlank"]) {
-    const { context, rider } = fixture((id, frame) => id !== name ? frame
-      : id === "leftFlank" ? { ...frame, rotation: roll(90) }
-        : { ...frame, position: { ...frame.position, x: 2 } });
-    const result = prepareMount(trip, context, prior);
-    assert.ok(result.success);
-    const { arms, roots, contacts } = result.value;
-    const instant = { filmSecond: 5, side: "right" } as const;
-    const swing = arms.find((item) => item.limb === "leftLeg" && item.start === 3)!;
-    const sole = soleAt(swing.at(instant, { ...rider, ...roots.get("a")!(instant).value! }).value!);
-    // Three seconds on a carrier that drives 1/16 metre in each.
-    assert.ok(vclose(sole, { x: name === "leftPeg" ? 2 : 0.125, y: 0.125, z: 0.875 + 3 / 16 }, rounding));
-    assert.deepEqual(contacts.filter((c) => c.kind === "bear").map(({ support }) =>
-      support.kind === "prop" && support.point), ["leftFlank", "rightFlank"]);
+  for (const name of ["seat", "rightFlank", "leftPeg"]) {
+    const moved = fixture((id, frame) => id === name ? { ...frame, position: { ...frame.position, x: 2 } } : frame);
+    assert.ok(!prepareMount(trip, moved.context, prior).success);
   }
-});
-
-test("a foot leaves raised ground from the place on which it was held", () => {
-  const { context, rider } = fixture();
-  const high: Reader.IContact = { ...prior[1]!, support: { kind: "ground", height: 0.125 } };
-  const result = prepareMount(snapshot(action()), context, [prior[0]!, high, prior[2]!]);
-  assert.ok(result.success);
-  const actor = { ...rider, ...result.value.roots.get("a")!({ filmSecond: 3 }).value! };
-  const legs = result.value.arms.filter((item) => item.limb === "leftLeg");
-  const hold = legs.find((item) => item.end === 3)!.at({ filmSecond: 3, side: "left" }, actor).value!;
-  const swing = legs.find((item) => item.start === 3)!.at({ filmSecond: 3, side: "right" }, actor).value!;
-  assert.ok(nclose(soleAt(hold).y, 0.125, rounding));
-  assert.ok(vclose(hold.point, swing.point, rounding));
-  assert.ok(Q.angle(hold.rotation!, swing.rotation!) <= rounding);
+  const reversed = fixture((id, frame) => id === "leftFlank" ? { ...frame, rotation: roll(90) } : frame);
+  assert.ok(!prepareMount(trip, reversed.context, prior).success);
 });
 
 test("the declaration cannot collapse a swing, borrow the dwell or share one flank", () => {
@@ -267,16 +236,15 @@ test("the declaration cannot collapse a swing, borrow the dwell or share one fla
   assert.ok(immediate.success && !immediate.value.contacts.some((c) => c.part === "leftFoot" && c.start < 5));
 });
 
-test("a foot stays on a peg that moves after the landing", () => {
-  const { context, rider } = fixture((name, frame, t) => name === "leftPeg" && t > 5
-    ? { ...frame, position: { ...frame.position, y: 0.125 + (t - 5) / 4 } } : frame);
+test("a moving flank cannot be recorded as a persistent thigh bearing", () => {
+  const { context, rider } = fixture((name, frame, t) => name === "leftFlank" && t > 5
+    ? { ...frame, position: { ...frame.position, y: 1 } } : frame);
   const result = prepareMount(snapshot(action()), context, prior);
   assert.ok(result.success);
   const instant = { filmSecond: 5.5 };
   const actor = { ...rider, ...result.value.roots.get("a")!(instant).value! };
-  const goal = result.value.arms.find((t) => t.start === 3 && t.limb === "leftLeg")!.at(instant, actor).value!;
-  assert.ok(goal.planted);
-  assert.ok(vclose(soleAt(goal), { x: 0.125, y: 0.25, z: 0.875 + 3.5 / 16 }, rounding));
+  const goal = result.value.arms.find((t) => t.start === 3 && t.limb === "leftLeg")!.at(instant, actor);
+  assert.ok(!goal.success && goal.errors[0]?.kind === "contact");
 });
 
 test("a tilted peg takes the fitted sole normal without introducing undeclared thigh support", () => {

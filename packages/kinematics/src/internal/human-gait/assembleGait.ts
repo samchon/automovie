@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
@@ -8,11 +9,11 @@ import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } 
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
-import type { IGaitGuide } from "./IGaitGuide";
 import type { IGaitPlan } from "./IGaitPlan";
 import type { IGaitRoot } from "./IGaitRoot";
 import type { IGaitStance } from "./IGaitStance";
 import type { IGaitStep } from "./IGaitStep";
+import type { IMassState } from "./IMassState";
 import { layPressure } from "./layPressure";
 import { placeLevel } from "./placeLevel";
 import { prepareMassPath } from "./prepareMassPath";
@@ -52,29 +53,24 @@ export function assembleGait(props: {
   const contacts: IGaitContact[] = [];
   const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = { left: entry.feet.left, right: entry.feet.right };
   const starts: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
-  const landed: Partial<Record<AutoMovieHumanSide, IGaitStep>> = {};
-  function bear(side: AutoMovieHumanSide, end: number, leaves: boolean): void {
-    const step: IGaitStep | undefined = landed[side];
-    // Only a foot that leaves on entry has not borne. One that leaves as it lands
-    // touches there, and one that lands at the end bears there for the next action.
-    if (end > 0 || !leaves)
-      contacts.push({ effector: `${side}Foot`, start: starts[side], end, place: feet[side], turn: "held",
-        ...step?.landing, ...(step?.slide && { slide: step.land - step.leave }) });
+  function bear(side: AutoMovieHumanSide, end: number): void {
+    // A foot that lands at the end bears there for the next action.
+    if (starts[side] < end || end === seconds)
+      contacts.push({ effector: `${side}Foot`, start: starts[side], end, place: feet[side], turn: "held" });
   }
   const turns: ITurn[] = [];
   let turned: number = entry.root.heading;
   for (const step of steps) {
-    bear(step.side, step.leave, !step.slide);
+    bear(step.side, step.leave);
     // The root stands between both soles, so each carries half of its turn.
     const degrees: number = Math3.shortestDegrees(soleHeading(step.place) - soleHeading(feet[step.side])) / 2;
     turns.push({ leave: step.leave, land: step.land, degrees });
     turned += degrees;
     feet[step.side] = step.place;
-    starts[step.side] = step.slide ? step.leave : step.land;
-    landed[step.side] = step;
+    starts[step.side] = step.land;
   }
-  bear("left", seconds, false);
-  bear("right", seconds, false);
+  bear("left", seconds);
+  bear("right", seconds);
   contacts.sort((a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end);
 
   // An entry that faces off its soles gives that difference up over the steps.
@@ -86,15 +82,19 @@ export function assembleGait(props: {
     : settleRoot({ reference: entry, feet, heading })!;
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // A stance without a step holds the entered root, whatever its length.
-  const guide: IGaitGuide = !steps.length ? { type: "eased", knots: [{ second: 0, ...entry.root }] } : {
-    type: "steps", delay: 0, heading: entry.root.heading,
-    turns: turns.map((turn: ITurn): ITurn => ({ ...turn, degrees: turn.degrees + spare })),
-    path: prepareMassPath({
+  const path: (second: number) => IMassState = !steps.length
+    ? (): IMassState => ({ position: end.position, velocity: still })
+    : prepareMassPath({
       spans: layPressure({ entry, steps, seconds, root: body.root, rest: end.position }),
       frequency: Math.sqrt(Gravity.STANDARD / body.centreHeight),
       first: { position: entry.root.position, velocity: props.velocity ?? still },
       last: { position: end.position, velocity: still },
-    }).path,
-  };
+    }).read;
+  function guide(second: number): IGaitRoot {
+    let faced: number = entry.root.heading;
+    for (const { leave, land, degrees } of turns)
+      faced += (degrees + spare) * Ease.smootherstep(Math3.clamp((second - leave) / (land - leave), 0, 1));
+    return { position: path(second).position, heading: faced };
+  }
   return { seconds, contacts, guide, end, events, ...(on !== undefined && { on }) };
 }

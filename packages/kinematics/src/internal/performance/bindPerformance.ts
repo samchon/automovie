@@ -25,7 +25,6 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareGazeDwell } from "../human-action/prepareGazeDwell";
 import type { IBearingCourse } from "../human-support/IBearingCourse";
-import { blockedTravel } from "../human-travel/blockedTravel";
 import { motionFailure } from "../motion/motionFailure";
 import { prepareDomains } from "../playback/prepareDomains";
 import type { installReplay } from "../playback/installReplay";
@@ -42,8 +41,6 @@ import { prepareSubject } from "./prepareSubject";
 import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
-import { bindOverCloth } from "./bindOverCloth";
-import { bodyMaterial } from "./bodyMaterial";
 import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
 
@@ -272,9 +269,9 @@ export namespace bindPerformance {
   const projections = snapshot.gazes && gazeProjection(snapshot.gazes, rigs);
   const pending = new Set<IHumanAction.Part>();
   const index = new Map(performers.map(({ id }, i) => [id, i]));
-  const { order, cyclic } = lookOrder(index, timing.humans ?? []);
-  if (cyclic.length) return motionFailure("motion.look", "service", cyclic.join(", "),
-    "independently placed targets and supports", "These performers look at or sit on each other in a cycle, or wait for one that does.");
+  const order = lookOrder(index, timing.humans ?? []);
+  if (!order) return motionFailure("motion.look", "service", selection.id,
+    "independently placed targets and supports", "The performers' carrier dependencies form a cycle.");
   function observe(id: string, site: string, overlays: readonly GazeKeys[] = []) {
     const i = index.get(id);
     if (i === undefined) {
@@ -291,10 +288,6 @@ export namespace bindPerformance {
     }
     const rig = rigs.get(id);
     const plan = plans[i];
-    // A carriage or an animal that moves shows its site where its own course takes it.
-    if (plan && !rig?.human && (plan.movements.length || plan.rows.length) &&
-        performers[i]!.frames.some(({ type, path }) => type === "site" && path.length === 1 && path[0] === site))
-      return (time: number, left: boolean) => carrier(id, site, { filmSecond: time, side: left ? "left" : "right" })!;
     if (!plan || !rig?.human || !rig.sites.has(site)) return undefined;
     // The material is fixed to a retained bone. Its pose needs neither
     // publication of every frame nor reconstruction of collision geometry.
@@ -481,44 +474,32 @@ export namespace bindPerformance {
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(fitted, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
-  const { bodies: resultReader, draped: native } = bindOverCloth({
-    snapshot: fitted, sites: retained.sites,
-    bind: (source, over) => bindKinematicReader(source, needed, {
-      performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
-      simulations, recording, domains: domains || !!passages.length, request,
-      measured(id) {
-        const subject = subjectsMap.get(id);
-        return subject ? bodyMaterial(request, subject.model, subject.rig) : null;
-      },
-      ...over,
-    }),
-    drape: (bodies) => domains && !snapshot.releaseOnly
-      ? prepareDomains(request, snapshot, bodies, replay) : { success: true, value: bodies },
+  const resultReader = bindKinematicReader(fitted, needed, {
+    performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
+    simulations, recording, domains: domains || !!passages.length, request,
   });
-  if (!resultReader.value) return resultReader.success
-    ? motionFailure("motion.goal", "service", selection.id, "a bound reader", "The binding returned no reader.")
-    : { success: false, value: null, errors: resultReader.errors };
-  const unbound: readonly IAutoMovieCompilerFinding[] = resultReader.success ? [] : resultReader.errors;
+  if (!resultReader.success) return resultReader;
   if (snapshot.releaseOnly) {
     return {
       success: true,
       value: {
         snapshot: fitted, reader: resultReader.value, plans, rigs,
         retained: retainedPropsOf(resultReader.value) ?? retained, subjects: subjectsMap,
-        notes: notesCollected, errors: unbound, travelErrors: [], end: timing.interval.end,
+        notes: notesCollected, errors: [], travelErrors: [], end: timing.interval.end,
         hasDomains: false, hasGroups: false, hasPassages: false, pendingCount: pending.size,
       },
     };
   }
-  if (!native?.value) {
-    return !native || native.success
+  const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
+  if (!native.value) {
+    return native.success
       ? motionFailure("motion.domains", "service", selection.id, "a bound domain reader", "Domain preparation returned no reader.")
       : { ...native, value: null };
   }
   const reader = native.value;
   if (!groups && !domains)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
-  const errors = [...unbound, ...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
+  const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
   const travelErrors: IAutoMovieCompilerFinding[] = [];
   let end = timing.interval.end;
   for (const { row, force, travel, travelOffset = 0 } of timing.humans ?? []) {
@@ -528,11 +509,13 @@ export namespace bindPerformance {
     }
     if (travel?.refusal) {
       const stopAt = row.entry + travelOffset + travel.seconds;
-      const instance = timing.humans!.filter((item) => item.row.performer === row.performer &&
-        item.row.program === row.program && item.row.entry <= row.entry).length;
-      const blocked = blockedTravel(travel.refusal, row, instance, stopAt);
-      notesCollected.push(blocked.note);
-      travelErrors.push(blocked.finding);
+      notesCollected.push({
+        ...travel.refusal.motion,
+        performer: row.performer,
+        act: row.program,
+        location: { ...travel.refusal.motion.location, subject: row.performer, filmTime: stopAt },
+      });
+      travelErrors.push(travel.refusal.finding);
       end = Math.min(end, stopAt);
     }
   }

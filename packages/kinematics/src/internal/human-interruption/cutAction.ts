@@ -7,19 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { spokenBy } from "../human-speech/spokenBy";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPerformanceTiming } from "../performance/IPerformanceTiming";
-import type { ICutDecay } from "./ICutDecay";
+import { resolveInstant } from "../performance/resolveInstant";
 import type { IInterruptionRows } from "./IInterruptionRows";
 import { admitInterruption } from "./admitInterruption";
-import { cueSecond } from "./cueSecond";
 
-/**
- * End the rows of an action where its cue or the next action cuts it.
- *
- * @returns How its motion goes over into the next action, null where only its pose does.
- */
 export function cutAction(
   context: Context,
   call: IPerformanceCall,
@@ -29,7 +24,7 @@ export function cutAction(
   end: number,
   placed: ReadonlyMap<IAutoMovieMotionOccurrence, Pick<IInterruptionRows, "policy"> & Pick<IHumanAction, "row" | "parts">>,
   successor: IPerformanceCall | undefined,
-): IAutoMovieResult<ICutDecay | null, Registry.IRelative<string>, null> {
+): IAutoMovieResult<true, Registry.IRelative<string>, null> {
   const { until, interruptedBy } = call.action;
   let selected: Reader.IAction | undefined;
   let cut: number = end;
@@ -42,12 +37,16 @@ export function cutAction(
     if (until.type === "proximity")
       return motionFailure("motion.schedule", "service", call.action.id, "a witnessed proximity crossing",
         "The placement has no geometric crossing time.", ["until"]);
-    const cue: ReturnType<typeof cueSecond> = cueSecond(call, until, rows, prior, placed);
-    if (!cue)
+    const self: boolean = until.type === "instant" && until.performer === call.performer &&
+      until.anchor === call.action.id;
+    const time: number | null = self
+      ? resolveInstant({ ...prior, actions: rows }, until, (row) => { selected = row; })
+      : resolveInstant(until.type === "speech"
+        ? { ...prior, speech: [...[...placed.values()].flatMap(spokenBy), ...prior.speech ?? []] } : prior, until);
+    if (time === null)
       return motionFailure("motion.schedule", "reference", until.type === "instant" ? until.name : until.type,
         "one resolved occurrence and instant", "The cut cue is missing or ambiguous.", ["until"]);
-    cut = cue.second;
-    selected = cue.row;
+    cut = time;
   }
   if (!(cut >= start && cut <= end))
     return motionFailure("motion.schedule", "timing", cut, `a cut in [${start}, ${end}] film seconds`,
@@ -60,7 +59,6 @@ export function cutAction(
   }
   const source: Reader.IAction | undefined = selected && covers(selected) ? selected :
     rows.find((row) => covers(row) && placed.has(row.occurrence));
-  let carry: ICutDecay | null = null;
   if (interruptedBy) {
     const human = source && placed.get(source.occurrence);
     if (!source || !human) return motionFailure("motion.interruption", "reference", call.action.id,
@@ -68,7 +66,6 @@ export function cutAction(
     const result: ReturnType<typeof admitInterruption> = admitInterruption(context, call,
       { source, policy: human.policy, cut }, successor);
     if (!result.success) return result;
-    carry = result.value;
   }
   let count: number = 0;
   for (const row of rows) {
@@ -86,5 +83,5 @@ export function cutAction(
   if (!count || rows[count - 1]!.interval.end !== cut)
     return motionFailure("motion.schedule", "timing", cut, "a cut on a placed interval",
       "No played occurrence covers this cut.", ["until"]);
-  return { success: true, value: carry };
+  return { success: true, value: true };
 }

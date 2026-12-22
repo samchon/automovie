@@ -5,11 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { DriveStation } from "./DriveStation";
-import type { DriveTravels } from "./DriveTravels";
 
 export interface IDrivenProp {
-  /** The same prop while a hand gives these joints their travel. */
-  bent(travels: DriveTravels): IDrivenProp;
   station(site: string): DriveStation | undefined;
   readonly frame: Frame | undefined;
   travels(second: number): Pose["travels"];

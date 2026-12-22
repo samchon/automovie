@@ -43,10 +43,8 @@ import { humanSocket } from "./humanSocket";
 import { isBar } from "../human-bar/isBar";
 import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
-import { readsMass } from "../human-support/readsMass";
-import { readsStance } from "../human-support/readsStance";
 import { supportSites } from "../human-support/supportSites";
-import { crawlGait } from "../floor-descent/crawlGait";
+import { crawlGait } from "../human-floor/crawlGait";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
@@ -133,7 +131,7 @@ export function prepareSubject(
   const shaped = demand.shapes?.includes(id) || groups.length > 0;
   const animated = row.shown || snapshot.gazes?.some((gaze) => gaze.subject === id) ||
     snapshot.timing.humans?.some((part) => part.row.performer === id &&
-    (!!part.travel || !!part.ladder || !!part.aerial || !!part.intercept || !!part.score ||
+    (!!part.travel || !!part.step || !!part.climb || !!part.ladder || !!part.aerial || !!part.intercept || !!part.score ||
     part.parts.some((p) => p.type !== "cue" && p.type !== "entered" && p.type !== "claim" && p.type !== "contact")));
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
@@ -142,10 +140,18 @@ export function prepareSubject(
       names.add(target.region);
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
-  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial || !!action.swing || action.parts.some((part) =>
-    readsMass(part) || part.type === "bearPerson" || (part.type === "support" && !!part.props.keys?.length &&
-      !!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand"))));
+  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial?.turns || action.parts.some((part) =>
+    part.type === "standUp" || part.type === "scoot" ||
+    (part.type === "support" && part.props.contacts?.some(({ target }) =>
+      target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
+    (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
+      (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower")))) ||
+    part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
+      (part.props.balance !== "free" ||
+        (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
+  if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
+    names.add(site);
   const ladder = ownActions.some((item) => item.ladder);
   if (ladder)
     for (const site of ["gripLeft", "gripRight", "palmLeft", "palmRight", "soleLeft", "soleRight",
@@ -156,7 +162,7 @@ export function prepareSubject(
     if (receiver?.type === "palms" || receiver?.type === "surface") names.add("palmLeft").add("palmRight");
     if (receiver?.type === "grip" && receiver.side) names.add(receiver.side === "left" ? "gripLeft" : "gripRight");
     const hanging = action.parts.some(isHanging);
-    if (hanging || action.swing || (action.aerial && action.row.entryBase === "hanging"))
+    if (hanging || (action.aerial && action.row.entryBase === "hanging"))
       names.add("gripLeft").add("gripRight");
     const supports = { ...action, parts: action.parts.filter((p) =>
       p.type !== "support" || (!isHanging(p) && !isBar(action, p))) };
@@ -415,13 +421,11 @@ export function prepareSubject(
     mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
   const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
   const compress = ownActions.some((action) => action.parts.some((part) => part.type === "bearingCompress"));
-  const footed = ownActions.some((action) => action.parts.some((part) => readsStance(action, part)));
-  if (human && (row.measures?.length || balance || seats.length || transfer || compress || footed)) {
+  if (human && (row.measures?.length || balance || seats.length || transfer || compress)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
     if (transfer) names.add("thighRadius");
     if (compress) names.add("chestDepth");
-    if (footed) names.add("footBreadth");
     if (seats.includes("head")) names.add("stature");
     if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {

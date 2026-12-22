@@ -11,7 +11,6 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { bindSeparatingDrive } from "../human-dressing/bindSeparatingDrive";
 import { bindFastenerDrive } from "../human-dressing/bindFastenerDrive";
-import { bindWithdrawDrive } from "../hand-laws/bindWithdrawDrive";
 import { bindGripMechanism } from "../human-hand/bindGripMechanism";
 import { bindHeldDrive } from "../human-hand/bindHeldDrive";
 import { bindToolDrive } from "../human-hand/bindToolDrive";
@@ -29,7 +28,7 @@ import { prepareDriveModel } from "./prepareDriveModel";
 interface IOperation {
   readonly minimumJerk?: true;
   readonly row: Reader.IAction;
-  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" | "handFasten" | "handSeparatingZip" | "withdraw" | "custodyBend" }>;
+  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" | "handFasten" | "handSeparatingZip" }>;
   readonly path: IDriveInput["path"];
 }
 
@@ -70,15 +69,13 @@ export namespace prepareDrives {
     }
     for (const [i, part] of parts.entries()) {
       if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "gripDriveTool" &&
-          part.type !== "handDriveHeld" && part.type !== "handFasten" && part.type !== "handSeparatingZip" &&
-          part.type !== "withdraw" && part.type !== "custodyBend") continue;
+          part.type !== "handDriveHeld" && part.type !== "handFasten" && part.type !== "handSeparatingZip") continue;
       const prop = part.type === "handSeparatingZip" ? part.props.pull.pull[0].entity
         : part.type === "handFasten"
         ? (part.props.fastener.type === "zip" ? part.props.fastener.pull[0].entity : part.props.fastener.button.entity)
         : part.type === "gripDrive"
         ? (part.props.target.type === "site" ? part.props.target.entity : undefined)
-        : part.type === "gripDriveTool" ? part.props.target.entity
-        : part.type === "withdraw" ? part.props.from.prop : part.props.prop;
+        : part.type === "gripDriveTool" ? part.props.target.entity : part.props.prop;
       if (prop === undefined) continue;
       const rows: IOperation[] = inputs.get(prop) ?? [];
       rows.push({ row, part, path: ["actions", index, "parts", i, "props"] });
@@ -90,20 +87,17 @@ export namespace prepareDrives {
   const drives: Map<string, IDrivenProp> = new Map();
   const radii: Map<string, Map<string, number>> = new Map();
   const opposites = new Map<string, Map<string, Frame>>();
-  const models = new Map<string, IDriveModel>();
   for (const { id, travels } of props.declarations)
     if (travels && Object.keys(travels).length && !inputs.has(id)) inputs.set(id, []);
   for (const [id, operations] of inputs) {
     const prop = props.declarations.find((item) => item.id === id);
     const subject = prop?.subject;
-    // A carrier without a model has no slider. It guides by the line that the performance has staged.
-    if (prop && !subject && operations.length && operations.every(({ part }) => part.type === "withdraw")) continue;
     if (!prop || !subject || !request) {
       const first = operations[0];
       const path = first ? [...first.path, ...(first.part.type === "handSeparatingZip" ? ["pull", "pull", 0, "entity"]
         : first.part.type === "handFasten" ? ["fastener", "pull", 0, "entity"]
         : first.part.type === "gripDrive" || first.part.type === "gripDriveTool"
-        ? ["target", "entity"] : first.part.type === "withdraw" ? ["from", "prop"] : ["prop"])]
+        ? ["target", "entity"] : ["prop"])]
         : ["props", id, "travels"];
       errors.push(...motionFailure("motion.drive", prop ? "service" : "reference", id,
         "a staged prop with an articulated model", "The drive has no bound model.", path).errors);
@@ -120,10 +114,6 @@ export namespace prepareDrives {
     }
     const joints: Map<string, IDriveInput[]> = new Map();
     for (const { row, part, path, minimumJerk } of operations) {
-      if (part.type === "custodyBend") {
-        models.set(id, model.value);
-        continue;
-      }
       let articulation: string;
       let input: IDriveInput;
       if (part.type === "drive") {
@@ -161,14 +151,6 @@ export namespace prepareDrives {
           continue;
         }
         ({ articulation, input } = bound.value);
-      } else if (part.type === "withdraw") {
-        const bound = bindWithdrawDrive(model.value, row, part.props, path);
-        if (!bound.success) {
-          errors.push(...bound.errors);
-          continue;
-        }
-        if (!bound.value) continue;
-        ({ articulation, input } = bound.value);
       } else if (part.type === "gripDriveTool") {
         const bound = bindToolDrive(model.value, row, part.props, path);
         if (!bound.success) {
@@ -193,7 +175,7 @@ export namespace prepareDrives {
       rows.push(input);
       joints.set(articulation, rows);
     }
-    if (!joints.size && !prop.travels && !models.has(id)) continue;
+    if (!joints.size && !prop.travels) continue;
     const driveStart = (input: IDriveInput): number => {
       const first = input.keys[0]?.time;
       if (first === undefined) return input.row.interval.start;
@@ -213,14 +195,8 @@ export namespace prepareDrives {
   if (errors.length) return { success: false, value: null, errors };
   const start = interval?.start ?? 0;
   const end = interval?.end ?? 0;
-  const publish = (drives: ReadonlyMap<string, IDrivenProp>): IDrives => ({
-    bending: {
-      model: (id) => models.get(id),
-      bent: (travels) => publish(new Map([...drives].map(([id, drive]) => {
-        const turned = travels.get(id);
-        return [id, turned ? drive.bent(turned) : drive];
-      }))),
-    },
+  return { success: true, value: {
+    pinches,
     crankRadius: (id, site) => radii.get(id)?.get(site),
     opposite: (id, site) => opposites.get(id)?.get(site),
     has: (id) => drives.has(id),
@@ -243,7 +219,6 @@ export namespace prepareDrives {
       if (interval === undefined || span.start < start || span.end > end || span.start > span.end) return null;
       return drives.get(id)?.bound(span) ?? null;
     },
-  });
-  return { success: true, value: { ...publish(drives), pinches } };
+  } };
   }
 }

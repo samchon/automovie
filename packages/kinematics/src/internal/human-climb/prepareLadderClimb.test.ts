@@ -152,11 +152,6 @@ test("climb uses declared sites and requires measured holds and body dimensions"
   assert.deepEqual(plan.value.beats.slice(1, 5).map((b) => b.limb), ["leftHand", "leftFoot", "rightHand", "rightFoot"]);
   for (const missing of ["footLength", "heel", "shoulderHeight", "handBreadth"])
     assert.ok(!prepareLadderClimbClock({ ...input, measure: (name) => name === missing ? undefined : measure(name) }).success);
-  const { props } = part;
-  assert.ok(prepareLadderClimbClock({ ...input, part: { ...part, props: { ...props, hands: ["right", "left"] } } }).success);
-  const single = prepareLadderClimbClock({ ...input, part: { ...part, props: { ...props, hands: ["right"] } } });
-  assert.ok(!single.success);
-  assert.deepEqual(single.errors[0]!.segments, ["props", "hands"]);
   for (const site of ["a", "b", "bar1", "bar2"])
     assert.ok(!prepareLadderClimbClock({ ...input,
       stations: stations.map((s) => s.site === site ? { ...s, aperture: undefined } : s),

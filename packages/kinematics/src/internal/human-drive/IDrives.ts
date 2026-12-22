@@ -6,17 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { DriveStation } from "./DriveStation";
-import type { DriveTravels } from "./DriveTravels";
-import type { IDriveModel } from "./IDriveModel";
 
 export interface IDrives {
-  /** Props whose joints turn with the bodies that hold them. */
-  readonly bending?: {
-    /** The joints and affordances of a prop that a hand is to bend. */
-    model(prop: string): Pick<IDriveModel, "joints" | "affordances"> | undefined;
-    /** The same drives with the travels that the hands have given to these props. */
-    bent(travels: ReadonlyMap<string, DriveTravels>): IDrives;
-  };
   /** Opposite material contact in the named surface frame for a spherical pinch. */
   opposite?(prop: string, site: string): Frame | undefined;
   crankRadius(prop: string, site: string): number | undefined;

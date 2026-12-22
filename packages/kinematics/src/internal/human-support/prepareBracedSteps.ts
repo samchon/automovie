@@ -39,7 +39,7 @@ export function prepareBracedSteps(
       continue;
     }
     if (effector.type !== "foot" || (effector.point ?? "sole") !== "sole" || contact.friction !== undefined ||
-        contact.load || contact.strideFor !== undefined || contact.apex !== undefined || contact.heading !== undefined || contact.travel || (contact.kind && contact.kind !== "bear"))
+        contact.load || contact.strideFor !== undefined || (contact.kind && contact.kind !== "bear"))
       return refuse("Only whole-foot plants can alternate with the held bearing.", i);
     const side = effector.side;
     const prior = previous.get(side);
@@ -62,7 +62,7 @@ export function prepareBracedSteps(
   steps.sort((a, b) => times.get(a.time)! - times.get(b.time)!);
   const guide = prepareBearingCourse(input, parts, props.contacts, retained);
   if (!guide.success) return guide;
-  const track = prepareFootwork(input, { start: "start", end: "end", steps, lift }, guide.value);
+  const track = prepareFootwork(input, { start: "start", end: "end", steps, lift }, undefined, guide.value);
   if (track.success && guide.value) retained?.bearingCourses?.set(row, guide.value);
   return track;
 }

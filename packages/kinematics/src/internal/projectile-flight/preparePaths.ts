@@ -11,8 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanAction } from "../human-action/IHumanAction";
-import { playedMeeting } from "../human-intercept/playedMeeting";
+import { sameRelease } from "../performance/sameRelease";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IFloor } from "./IFloor";
@@ -27,7 +26,6 @@ import { prepareRebound } from "./prepareRebound";
 import { prepareLaunch } from "./prepareLaunch";
 import { prepareTrajectory } from "./prepareTrajectory";
 import { preparedFloor } from "./preparedFloor";
-import { throwerOf } from "./throwerOf";
 
 /** Prepare once against the complete kinematic clock, before any playback cut. */
 export function preparePaths(
@@ -45,17 +43,15 @@ export function preparePaths(
   }
   const { timing } = snapshot;
   const bodies = retainedPropsOf(reader)?.bodies;
-  const flies: boolean = releases.size > 0 || relays.length > 0;
-  if (flies && snapshot.environment && !request)
+  if (releases.size && snapshot.environment && !request)
     return motionFailure("motion.flight", "service", snapshot.environment.id, "the environment collision reader",
       "A placed release requires its environment's measured geometry.");
-  const floor: IFloor | undefined = !snapshot.releaseOnly && flies && request ? preparedFloor(snapshot, request.environment) : undefined;
-  const fixedObstacles = !snapshot.releaseOnly && flies && request
+  const floor: IFloor | undefined = !snapshot.releaseOnly && releases.size && request ? preparedFloor(snapshot, request.environment) : undefined;
+  const fixedObstacles = !snapshot.releaseOnly && releases.size && request
     ? collectFixedPropObstacles(snapshot, request.model) : [];
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
   const paths: IPath[] = [];
-  const meetings = new Map<NonNullable<IHumanAction["intercept"]>, number>();
   const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number; dragSpeedBound?: number }>();
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const release of relays.length ? [...releases.values(), ...relays] : releases.values()) {
@@ -68,7 +64,12 @@ export function preparePaths(
       errors.push(...body.errors);
       continue;
     }
-    const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, releases, body.value, floor) : undefined;
+    if (body.value.body?.drag && release.props.aim.type !== "velocity" && release.props.aim.type !== "inherit") {
+      errors.push(...motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
+        "The inverse launch law assumes constant acceleration.", [...occurrence.path, "aim"]).errors);
+      continue;
+    }
+    const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, body.value) : undefined;
     if (returned && !returned.success) return returned;
     const landing = returned?.value;
     const held = release.props.aim.type === "inherit" ? carriedMotion(release, reader, body.value) : undefined;
@@ -85,7 +86,7 @@ export function preparePaths(
       aim: { type: "velocity", velocity },
       attitude: release.props.attitude ?? (carried && rate > 0 ? { kind: "spin", rate: rate * Rotation.RAD2DEG,
         axis: Q.rotateVector(Q.inverse(release.frame.rotation), carried.angular) } : undefined),
-    } } : release, reader, releases, body.value, throwerOf(snapshot, row));
+    } } : release, reader, releases, body.value.sphere);
     if (!launch.success) {
       errors.push(...launch.errors);
       continue;
@@ -104,32 +105,17 @@ export function preparePaths(
       receipts.set(event.id, { launch: launch.value, end: time });
       continue;
     }
-    let caught: number | undefined = landing?.caught ?? release.caught;
-    for (const { intercept, row: receiving } of timing.humans ?? []) {
+    let caught: number | undefined = landing?.caught;
+    for (const { intercept } of timing.humans ?? []) {
       if (!intercept) continue;
       const { against, prop: object } = intercept.part.props;
       if (object !== prop || against.performer !== performer || against.action !== action) continue;
       if (caught !== undefined)
         return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
           "More than one receiver claims this flight.");
-      const { clock } = intercept;
-      // A numeric delay fixes the time of the meeting, whatever the launch. Its place
-      // is not compared with the placed one: `prepareIntercept` reads this very flight
-      // at that time and leads the hands there, and refuses a flight that has ended or
-      // passed them. A place out of reach is a hold that the body solve refuses.
-      const meeting: number | null = intercept.release ? playedMeeting(intercept.release, event, launch.value, intercept) : clock.caught;
-      if (meeting === null)
-        return motionFailure("motion.intercept", "timing", prop, "a release that still leads to a meeting within the catch",
-          "What follows the throw changes its launch, so the prop does not meet the hands between the approach and the end of the give.");
-      // Whoever waits for this instant would keep the time of the earlier launch.
-      // The catch itself holds no other part that could: its request admits none.
-      const bound = meeting === clock.caught ? undefined : timing.waits?.find((wait) =>
-        wait.performer === intercept.performer && wait.action === intercept.action && (wait.name === null
-          ? receiving.decisive === clock.caught
-          : receiving.instants.some((mark) => mark.name === wait.name && mark.filmSecond === clock.caught)));
-      if (bound)
-        return motionFailure("motion.intercept", "conflict", bound.waiter, "a time taken from the release or from the end of the catch",
-          "What follows the throw moves the meeting, and this takes its time from it.");
+      if (intercept.release && !sameRelease(intercept.release, event, launch.value))
+        return motionFailure("motion.intercept", "timing", prop, "a stable release before reception",
+          "The full performance changed the launch used by the receiver.");
       if (!intercept.release) {
         const { after } = intercept.part.props;
         if (typeof after !== "number" || !(after > 0) || time + after !== intercept.clock.caught)
@@ -139,23 +125,19 @@ export function preparePaths(
       if (body.value.body?.drag && typeof intercept.part.props.after !== "number")
         return motionFailure("motion.intercept", "service", prop, "a timed reception under drag",
           "The crossing clock assumes constant horizontal velocity.", ["after"]);
-      caught = meeting;
-      meetings.set(intercept, meeting);
+      caught = intercept.clock.caught;
     }
     // Stop at an authored strike as well. The incoming left limit
     // supplies the measured ball frame for the next launch.
-    // Of several strikes the first ends this flight, and the next one starts from there.
-    let struck: number | undefined;
     for (const action of timing.humans ?? []) for (const part of action.parts) {
-      if (part.type !== "custodyStrike" || part.props.prop !== prop) continue;
+      if (part.type !== "custodyStrike" || part.props.prop !== prop || action.row === row) continue;
       const hit = action.row.instants.find((mark) => mark.name === part.props.time)?.filmSecond;
       if (hit === undefined || hit <= time || hit > action.row.interval.end || hit >= timing.interval.end) continue;
-      struck = Math.min(struck ?? hit, hit);
+      if (caught !== undefined)
+        return motionFailure("motion.flight", "conflict", prop, "one terminal contact per flight",
+          "A strike competes with another claim on the incoming ball.");
+      caught = hit;
     }
-    if (struck !== undefined && caught !== undefined && struck <= caught)
-      return motionFailure("motion.flight", "conflict", prop, "one terminal contact per flight",
-        "A strike competes with another claim on the incoming ball.");
-    caught ??= struck;
     // The left limit at catch is the last incoming sample. Searching the
     // uncut leg could invent a later landing on an already captured ball.
     const end = caught ?? timing.interval.end;
@@ -219,7 +201,7 @@ export function preparePaths(
   }
   if (errors.length) return { success: false, errors, value: null };
   return { success: true, value: {
-    releases: receipts, launches, meetings, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
+    releases: receipts, launches, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
     read(instant) {
       const flights: Reader.IFlight[] = [];
       for (const { prop, time, trajectory, caught } of paths)

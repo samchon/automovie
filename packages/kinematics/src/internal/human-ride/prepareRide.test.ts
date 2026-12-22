@@ -329,19 +329,10 @@ test("only a spawn can establish two new plants from a measured deck plane", () 
   const result = prepareRide(snapshot(start, ride), context());
   assert.ok(result.success);
   assert.equal(result.value.contacts.length, 4);
-  // Two feet in each of the two spans keep their place on the deck.
-  assert.equal(result.value.arms.length, 4);
-  for (const goal of result.value.arms) {
-    const instant = { filmSecond: goal.start, side: "right" } as const;
-    const held = goal.at(instant, { ...rider(), ...result.value.roots.get("a")!(instant).value! }).value!;
-    assert.ok(held.planted && held.reach === "exact");
-  }
+  assert.equal(result.value.arms.length, 0);
   assert.ok(!prepareRide(snapshot(action(part)), context()).success);
-  // The rider stands on a deck of any height.
-  const raised = prepareRide(snapshot(start), context((_name, _time, local) =>
-    ({ ...local, position: { ...local.position, y: 0.1 } })));
-  assert.ok(raised.success);
-  assert.ok(nclose(raised.value.roots.get("a")!({ filmSecond: 0, side: "right" }).value!.root.position.y, 0.1, tolerance));
+  assert.ok(!prepareRide(snapshot(start), context((_name, _time, local) =>
+    ({ ...local, position: { ...local.position, y: 0.1 } }))).success);
 });
 
 test("standing on a carrier requires two distinct entered plants on the same deck", () => {
@@ -356,51 +347,32 @@ test("standing on a carrier requires two distinct entered plants on the same dec
   assert.ok(end.success && end.value && nclose(end.value.root.position.z, 2, 0));
 });
 
-test("an astride rider bears on the named rests, and on the flanks that the thighs entered on", () => {
+test("a saddle and two pegs cannot replace separate measured flank contacts", () => {
   const trip = snapshot(action(astride));
   const pegs = [prior("leftFoot", "leftPeg"), prior("rightFoot", "rightPeg")];
   const flanks = [prior("leftUpperLeg", "leftFlank"), prior("rightUpperLeg", "rightFlank")];
   const entered = [...pegs, ...flanks];
-  // The ride names its rests, so the feet need not have entered on them.
-  for (const contacts of [flanks, [...flanks, pegs[0]!, prior("rightFoot", "leftPeg")]]) {
-    const result = prepareRide(trip, context(), contacts);
-    assert.ok(result.success);
-    assert.deepEqual(result.value.contacts.filter((c) => c.kind === "plant").map((c) =>
-      [c.part, c.support.kind === "prop" && c.support.point]), [["leftFoot", "leftPeg"], ["rightFoot", "rightPeg"]]);
-  }
-  for (const count of [0, 1, 2]) {
-    const result = prepareRide(trip, context(), [...pegs, ...flanks.slice(0, count)]);
-    assert.ok(result.success);
-    assert.equal(result.value.contacts.filter((c) => c.kind === "bear").length, count);
-  }
-  function without(missing: string) {
+  assert.ok(!prepareRide(trip, context(), flanks).success);
+  assert.ok(!prepareRide(trip, context(), [...flanks, pegs[0]!, prior("rightFoot", "leftPeg")]).success);
+  for (const contacts of [[], flanks.slice(0, 1), [flanks[0]!, prior("rightUpperLeg", "leftFlank")]])
+    assert.ok(!prepareRide(trip, context(), [...pegs, ...contacts]).success);
+  for (const missing of ["seat", "soleLeft", "thighInnerRight"]) {
     const sites = new Map(body.sites);
     sites.delete(missing);
-    return prepareRide(trip, { ...context(), rigs: new Map([["a", { ...body, sites }]]) }, entered);
+    const input = { ...context(), rigs: new Map([["a", { ...body, sites }]]) };
+    assert.ok(!prepareRide(trip, input, entered).success);
   }
-  for (const missing of ["seat", "soleLeft"]) assert.ok(!without(missing).success);
-  const unmeasured = without("thighInnerRight");
-  assert.ok(unmeasured.success);
-  assert.deepEqual(unmeasured.value.contacts.filter((c) => c.kind === "bear").map((c) => c.part), ["leftUpperLeg"]);
-  // A tilted peg turns the sole that lies on it. The sole points out of the foot.
-  const tilt = Q.prepareAxisAngle({ ...zero, z: 1 })(30);
-  const tilted = prepareRide(trip, context((name, _t, local) =>
-    name === "rightPeg" ? { ...local, rotation: tilt } : local), entered);
-  assert.ok(tilted.success);
-  const flat = tilted.value.arms.find((goal) => goal.limb === "rightLeg")!
-    .at({ filmSecond: 1, side: "right" }, rider()).value!;
-  assert.ok(vclose(Q.rotateVector(flat.rotation!, { ...zero, y: 1 }), Q.rotateVector(tilt, { ...zero, y: 1 }), tolerance));
-  const slid = prepareRide(trip, context((name, t, local) => name === "rightPeg"
-    ? { ...local, position: { ...local.position, z: t } } : local), entered);
-  assert.ok(slid.success);
-  const moved = { filmSecond: 2, side: "right" } as const;
-  const root = slid.value.roots.get("a")!(moved);
-  assert.ok(root.success && root.value);
-  const foot = slid.value.arms.find((goal) => goal.limb === "rightLeg")!.at(moved, { ...rider(), ...root.value }).value!;
-  // One metre with the carrier and one along it.
-  assert.ok(vclose(foot.point, { x: -0.25, y: 0, z: 2 }, tolerance));
+  const inverted = context((name, _t, local) => name === "rightPeg" ? { ...local, rotation: down.rotation } : local);
+  assert.ok(!prepareRide(trip, inverted, entered).success);
+  for (const lost of ["leftFlank", "rightPeg"]) {
+    const result = prepareRide(trip, context((name, t, local) => name === lost
+      ? { ...local, position: { ...local.position, z: t } } : local), entered);
+    assert.ok(result.success);
+    const sample = result.value.roots.get("a")!({ filmSecond: 2 });
+    assert.ok(!sample.success && sample.errors[0]?.kind === "contact");
+  }
   const result = prepareRide(trip, context(), entered);
-  assert.ok(result.success && result.value.arms.length === 2);
+  assert.ok(result.success && result.value.arms.length === 0);
   const end = result.value.roots.get("a")!({ filmSecond: 3 });
   assert.ok(end.success && end.value?.velocity && nclose(end.value.velocity.z, 1, 0));
   assert.ok(nclose(end.value.root.position.z, 2, 0));
@@ -451,12 +423,9 @@ test("a root ride retains its entered seat and holds a prior ground plant in wor
   const goal = result.value.arms[0]!.at({ filmSecond: 3 }, { ...rider(), ...end.value });
   assert.ok(goal.success && goal.value && nclose(goal.value.point.z, 0, tolerance));
   assert.ok(nclose(end.value.root.position.z, 2, tolerance));
-  const lifted = prepareRide(trip, context((name, t, local) => name === "seat"
+  const released = prepareRide(trip, context((name, t, local) => name === "seat"
     ? { ...local, position: { ...local.position, y: 1 + t } } : local), [entered]);
-  assert.ok(lifted.success);
-  // The seat rises two metres in two seconds and takes the rider along.
-  const top = lifted.value.roots.get("a")!({ filmSecond: 3 });
-  assert.ok(top.success && top.value && nclose(top.value.root.position.y, 2, tolerance));
+  assert.ok(released.success && !released.value.roots.get("a")!({ filmSecond: 3 }).success);
 });
 
 test("a seated ride with both feet admits omitted share while still refusing unsupported balance laws", () => {

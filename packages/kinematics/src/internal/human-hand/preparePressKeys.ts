@@ -20,11 +20,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { handPrecision } from "./handPrecision";
 import type { prepareHandKeys } from "./prepareHandKeys";
 
-/**
- * Fit simultaneous presses on the wrist supplied by the underlying reach.
- *
- * @param contacts What the performers touch, to which this adds every pressed site.
- */
+/** Fit simultaneous presses on the wrist supplied by the underlying reach. */
 export function preparePressKeys(
   context: IGoalContext,
   row: Reader.IAction,
@@ -33,7 +29,6 @@ export function preparePressKeys(
   times: ReadonlyMap<string, number>,
   entry: Reader.ISubject,
   entered: readonly IAutoMovieJointPose[],
-  contacts: Reader.IContact[],
 ): ReturnType<typeof prepareHandKeys> {
   const { performer, action } = row;
   const rig = context.rigs.get(performer);
@@ -42,13 +37,6 @@ export function preparePressKeys(
       typeof first.hold !== "string" || typeof first.rest !== "string")
     return motionFailure("motion.hand", "timing", action, "a timed press, hold and return",
       "The fixed wrist needs explicit contact boundaries.", [action, "contacts"]);
-  // Every contact states its instants, so nothing is counted, waited for or brought back.
-  for (const field of ["time", "end"] as const) if (props[field] !== undefined)
-    return motionFailure("motion.hand", "service", props[field], "contacts that state their own instants",
-      "The arms are kept, so no hand leaves or returns and no seconds are counted.", [action, field]);
-  const waiting: number = props.contacts.findIndex(({ after }) => after !== undefined);
-  if (waiting >= 0) return motionFailure("motion.hand", "service", waiting, "a press at its stated instant",
-    "A press with a stated instant has no wait before it.", [action, "contacts", waiting, "after"]);
   const precision = row.defaults.some((item) => item.key === "contact.point") ? handPrecision(row) : undefined;
   if (precision && !precision.success) return precision;
   const tolerance = precision?.value.metres ?? Film.FILM_SITE;
@@ -100,8 +88,12 @@ export function preparePressKeys(
       // The key travels along local -Y. Pressing leaves the fingertip free to roll.
       const point = time === first.time || time === first.hold
         ? Rigid.preparePoint(goal.value)({ x: 0, y: -travel, z: 0 }) : goal.value.position;
-      // A finger that cannot come to the key stops where it is nearest. The contact audit measures it.
-      for (const joint of solve(pose, point).joints) {
+      const fit = solve(pose, point);
+      if (fit.residual <= tolerance) {
+        // Fingertip meets prescribed key travel.
+      } else return motionFailure("motion.hand", "reach", fit.residual, "a press within " + tolerance + " m",
+        "The fingertip misses its prescribed key travel.", [...path, time]);
+      for (const joint of fit.joints) {
         if (joints[joint.bone]) return motionFailure("motion.hand", "duplicate", digit, "one contact per digit",
           "Two keys claim the same finger.", path);
         joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
@@ -117,13 +109,5 @@ export function preparePressKeys(
   if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", action, "ordered press boundaries",
       "The chord has no representable downstroke or return.", [action, "contacts"]);
-  for (const { digit, target } of props.contacts) {
-    if (!digit || !("type" in target) || target.type !== "site" || target.entity === undefined ||
-        context.actors.has(target.entity)) continue;
-    contacts.push({ performer, action, start: times.get(props.start)!, end: times.get(first.rest)!,
-      counterpart: target.entity, kind: "bear", load: 0, part: `${side}Hand`,
-      region: `${digit}${side === "left" ? "Left" : "Right"}`,
-      support: { kind: "prop", subject: target.entity, point: target.site, carries: false } });
-  }
   return { success: true, value: track };
 }

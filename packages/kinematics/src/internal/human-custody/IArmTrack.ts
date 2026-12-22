@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePose,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import type { IBodyTerms } from "../body-solve/IBodyTerms";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 
 export interface IArmTrack {
@@ -13,21 +13,18 @@ export interface IArmTrack {
   readonly pickup?: {
     opening: Reader.ISubject;
     closure: Reader.ISubject;
+    fitted?: IAutoMoviePose;
+    clearProp?: { readonly frame: Frame; readonly shapes: readonly IAutoMoviePhysicalShape[] };
   };
+  readonly carry?: { start: number; end: number; opening: IAutoMoviePose; closure: IAutoMoviePose; collar?: boolean };
   readonly freeArm?: IGoalTrack["freeArm"];
   readonly base?: IGoalTrack["base"];
+  readonly resolveFollow?: IGoalTrack["resolveFollow"];
   readonly follows?: AutoMovieHumanSide;
   readonly station?: string;
   readonly site?: "palm";
-  /**
-   * The spans, ends included, in which the hand is at its place. Elsewhere it only
-   * passes near. Without a list it keeps its place throughout.
-   */
-  readonly kept?: readonly IAutoMovieMotionInterval[];
   collar?(instant: Reader.IInstant): { readonly flexion: number; readonly abduction: number } | undefined;
   bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
-  /** The terms on which the hand keeps its place, for the whole body to choose within. */
-  terms?(instant: Reader.IInstant): IBodyTerms | null;
   readonly transport?: { readonly prop: string; readonly stop: number };
   readonly performer: string;
   readonly side: AutoMovieHumanSide;

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { bearingPoints } from "../human-support/bearingPoints";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { rigsOf } from "../performance/retainedRigs";
 import { sampleProp } from "../performance/sampleProp";
 import { humanSignature } from "./humanSignature";
@@ -21,7 +21,7 @@ export function readSupport(
   signature: ReturnType<typeof humanSignature>,
   contact: Reader.IContact,
 ) {
-  const { support, socket, part } = contact;
+  const { support, socket, part, material } = contact;
   const side = part === "leftFoot" ? "Left" : "Right";
   let frame: Frame | undefined;
   if (support.kind === "ground")
@@ -61,7 +61,33 @@ export function readSupport(
       }
     }
   } else point = signature.site(part)?.position;
-  const foot = part === "leftFoot" || part === "rightFoot";
-  const patch = bearingPoints({ contact, frame, point, sole: foot ? signature.sockets(side) : null });
+  let patch: Vector[];
+  if (material?.patch?.length) {
+    const world = Rigid.preparePoint(frame);
+    patch = new Array<Vector>(material.patch.length);
+    for (let i = 0; i < material.patch.length; ++i) patch[i] = world(material.patch[i]!);
+  } else if (material) {
+    patch = [V.add(frame.position, Q.rotateVector(frame.rotation, material.point))];
+  } else if (support.kind === "ground" && support.point) {
+    patch = [V.add(frame.position, Q.rotateVector(frame.rotation, support.point))];
+  } else {
+    patch = point ? [point] : [];
+  }
+  if (!material && !(support.kind === "ground" && support.point) &&
+      (contact.kind === "plant" || contact.kind === "pivot") &&
+      (part === "leftFoot" || part === "rightFoot") && !frame.rotation.x && !frame.rotation.z) {
+    const sole = signature.sockets(side);
+    if (sole) {
+      const floorY = frame.position.y;
+      let projected: Vector[] | undefined;
+      for (let i = 0; i < sole.length; ++i) {
+        const p = sole[i]!;
+        if (Math.abs(p.y - floorY) <= FOOT_BEARING) {
+          (projected ??= []).push({ x: p.x, y: floorY, z: p.z });
+        }
+      }
+      if (projected) patch = projected;
+    }
+  }
   return { frame, point, anchor, local: point && local(point), patch };
 }

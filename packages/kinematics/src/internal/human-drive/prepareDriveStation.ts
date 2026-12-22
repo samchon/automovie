@@ -30,13 +30,12 @@ export function prepareDriveStation(
     if (!site) return undefined;
     const axes: Model.IAxis[] = [];
     const names: string[] = [name];
-    // A joint's own site moves with the joint, any other with what it rides.
-    for (let id: string | null | undefined = joints.has(name) ? name : site.rides; typeof id === "string"; ) {
+    for (let id: string | null | undefined = site.rides; typeof id === "string"; ) {
       const joint: Model.IJoint | undefined = joints.get(id);
       if (!joint) return undefined;
       if (rates.has(id)) {
-        // The joint's own site lies on its axis. A turn leaves its place and
-        // the axis as they were, and a slide needs the axis alone.
+        // The articulation's own affordance rides its parent. Its frame
+        // therefore gives the joint pivot before this coordinate is applied.
         if (joint.axes.length !== 1 || !sites.has(id)) return undefined;
         names.push(id);
         axes.push(joint.axes[0]!);

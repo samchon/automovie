@@ -16,10 +16,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  *
  * @param velocity The speed given at zero, metres per second.
  * @param frequency The pendulum's `w`, per second.
- * @returns How fast the sway dies out, per second, and the second from which the
- *   body cannot be told from its rest.
+ * @returns The displacement from the rest, and the second from which it cannot
+ *   be told from it.
  */
-export function prepareSway(velocity: IAutoMovieVector3, frequency: number): { rate: number; seconds: number } {
+export function prepareSway(velocity: IAutoMovieVector3, frequency: number): {
+  read: (second: number) => IAutoMovieVector3;
+  seconds: number;
+} {
   const rate: number = frequency / Math.sqrt(3);
   const speed: number = V.length(velocity);
   function lean(second: number): number {
@@ -27,12 +30,15 @@ export function prepareSway(velocity: IAutoMovieVector3, frequency: number): { r
   }
   // The displacement only falls after its peak at `1 / rate`.
   const peak: number = 1 / rate;
-  if (speed * lean(peak) <= Film.FILM_REFINEMENT) return { rate, seconds: 0 };
-  let high: number = 2 * peak;
-  while (speed * lean(high) > Film.FILM_REFINEMENT) high *= 2;
-  return { rate, seconds: Math3.bracketedCrossing({
-    f: (second: number): number => Film.FILM_REFINEMENT - speed * lean(second),
-    past: (value: number): boolean => value >= 0,
-    low: peak, high, tolerance: 1e-9,
-  }).high };
+  let seconds: number = 0;
+  if (speed * lean(peak) > Film.FILM_REFINEMENT) {
+    let high: number = 2 * peak;
+    while (speed * lean(high) > Film.FILM_REFINEMENT) high *= 2;
+    seconds = Math3.bracketedCrossing({
+      f: (second: number): number => Film.FILM_REFINEMENT - speed * lean(second),
+      past: (value: number): boolean => value >= 0,
+      low: peak, high, tolerance: 1e-9,
+    }).high;
+  }
+  return { read: (second: number): IAutoMovieVector3 => V.scale(velocity, lean(second)), seconds };
 }

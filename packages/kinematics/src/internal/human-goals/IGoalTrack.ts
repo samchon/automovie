@@ -9,8 +9,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IBodyTerms } from "../body-solve/IBodyTerms";
-
 export interface IGoalTrack {
   /** The arm is free outside the stated contact spans. */
   readonly freeArm?: {
@@ -36,24 +34,28 @@ export interface IGoalTrack {
   pickup?(second: number, pose: IAutoMoviePose, root: Reader.ISubject["root"]): {
     pose: IAutoMoviePose; bones: IAutoMovieResolvedBones; goal: IAutoMovieHumanLimbGoal;
   };
+  /** When true, `pickup` owns its left limit at `end` (e.g., joint-space carry closure). */
+  readonly keepPickupEnd?: boolean;
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
-  /** The seconds between start and end at which the limb comes to a stated place or leaves it. */
-  readonly keys?: readonly number[];
+  /** Resolve a follower grip's fixed local attachment once from the live lead arm poses. */
+  resolveFollow?(leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined): void;
   /** An extended reach solves the shoulder girdle as well as the arm. */
   readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
   readonly transport?: { readonly prop: string; readonly stop: number };
+  /** Release whose incoming derivative requires an interior, unclamped fit. */
+  readonly regularAt?: number;
   readonly held?: string;
   readonly performer: string;
   readonly action: string;
   readonly limb: AutoMovieHumanLimb;
   readonly start: number;
   readonly end: number;
-  /** The performer before any goal, which a following grip reads its leading hand on. */
+  /** Optional base performer reader enabling preparation-time curve solving (G6 M4/M6/R). */
   base?(instant: Reader.IInstant): Reader.ISubject | undefined;
-  /** The terms on which the limb keeps its goal at an instant, for the whole body to choose within. */
-  terms?(instant: Reader.IInstant): IBodyTerms | null;
+  /** Optional decisive film seconds within [start, end] for preparation-time key solving. */
+  readonly decisive?: readonly number[];
   /** Check material constraints after all simultaneous limb fits. */
   checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
   at(

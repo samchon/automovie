@@ -78,8 +78,7 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   }
   for (const { row, parts } of actions) {
     for (const part of parts) {
-      if (part.type === "custodyBend") visit(part.props.plant, row.performer);
-      if (part.type === "lookAt" || part.type === "aim" || part.type === "reachPoint") visit(part.props.target, row.performer);
+      if (part.type === "lookAt" || part.type === "aim") visit(part.props.target, row.performer);
       if (part.type === "custodyMove" || part.type === "moveHeld") visit(part.props.frame, row.performer);
       if (part.type === "gripOn" && part.props.target.type === "site") {
         if (part.props.target.entity !== undefined && part.props.target.entity !== row.performer) {
@@ -140,11 +139,10 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         visit(goal.target, row.performer);
         if (windup?.target) visit(windup.target, row.performer);
         if (bend?.type === "pole") visit(bend.target, row.performer);
-        if (row.performer === id) {
-          const side = limb?.startsWith("left") ? "left" : "right";
+        if (row.performer === id && limb) {
+          const side = limb.startsWith("left") ? "left" : "right";
           const { effector } = goal;
-          if (!effector) sites.add(limb
-            ? (limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right") : "forehead");
+          if (!effector) sites.add((limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right"));
           else if (effector.type === "held") sites.add(handSite(side, "grip"));
           else {
             const site = effectorSite(effector, side);
@@ -195,16 +193,14 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         }
       }
       if (part.type === "meetingLink") {
-        for (const { effector, on, kind, at } of part.props.holds) {
-          if (row.performer === id) {
-            const site: string | undefined = effector.type === "hand" && kind === "grip"
-              ? handSite(effector.side) : effectorSite(effector);
-            if (site) sites.add(site);
-            // The thumb of an opened hand is measured against its palm.
-            if (effector.type === "hand") sites.add(handSite(effector.side));
+        for (const { effector, on } of part.props.holds) {
+          if (row.performer === id && effector.type === "hand")
+            sites.add(handSite(effector.side, effector.surface));
+          if (row.performer === id && effector.type === "forearm") {
+            sites.add(effector.side === "left" ? "forearmLeft" : "forearmRight");
+            sites.add(effector.side === "left" ? "wristLeft" : "wristRight");
           }
           visit(on, part.props.partner);
-          if (at) visit(at, row.performer);
         }
       }
     }

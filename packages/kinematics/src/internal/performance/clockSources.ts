@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionCompose,
   IAutoMovieMotionHumanInput,
@@ -14,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { gripRegion } from "../human-bearing/gripRegion";
 import { handSite } from "../human-goals/handSite";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { mirrors } from "../human-mirror/mirrors";
@@ -25,7 +23,6 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
-import { aimedPoint } from "./aimedPoint";
 import { humanSite } from "./humanSite";
 import { preparePerformanceClock } from "./preparePerformanceClock";
 
@@ -52,24 +49,9 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (!names.has(who)) names.set(who, new Set());
     posed.add(who);
   }
-  /** Measure what the steps of a route read of a standing body. */
-  function needStance(who: string): void {
-    needPose(who);
-    dimensionsOf(who)("footBreadth");
-    for (const site of ["soleLeft", "soleRight", "heelLeft", "heelRight", "ballLeft", "ballRight", "toeLeft", "toeRight"] as const)
-      needSocket(who, site);
-  }
   function needPoint(point: IAimedPoint, performer: string): void {
     if (point.type === "prop") project({ entity: point.entity, site: point.site });
     else if (point.type === "own") needSocket(performer, point.site);
-    else if (point.type === "composed") {
-      for (const own of point.from) needPoint(own, performer);
-      if (point.bodied) needPose(performer);
-      for (const { person, name } of point.measures) {
-        needPose(person ?? performer);
-        dimensionsOf(person ?? performer)(name);
-      }
-    }
   }
   /** Read the two ends of a phase that takes its time from a measured reach. */
   function visitReach(length: Context.IData<IAutoMovieMotionHumanPhases.Length> | undefined, performer: string): void {
@@ -104,19 +86,6 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   function project({ entity, site }: { entity: string; site?: string }): void {
     if (!initial.has(entity)) initial.set(entity, new Set());
     initial.get(entity)!.add(site);
-  }
-  /** What a clock that finds a prop must read of the acts that move it. */
-  const moved = new Map<string, (() => void)[]>();
-  function moves(prop: string, read: () => void): void {
-    const reads = moved.get(prop);
-    if (reads) reads.push(read);
-    else moved.set(prop, [read]);
-  }
-  function holds(prop: string, who: string, side: AutoMovieHumanSide, site: string | undefined): void {
-    moves(prop, () => {
-      needSocket(who, side === "left" ? "gripLeft" : "gripRight");
-      if (site !== undefined) project({ entity: prop, site });
-    });
   }
   function select(id: string, site?: string): void {
     const sites = stations.get(id) ?? new Set<string>();
@@ -206,21 +175,6 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       if (part.type === "holdsProp" && part.otherwise) visit(actor, part.otherwise);
       return;
     }
-    if (part.type === "gripOn" && part.props.take !== false && part.props.target.entity !== undefined)
-      holds(part.props.target.entity, actor, part.props.side, part.props.target.type === "site" ? part.props.target.site : undefined);
-    if (part.type === "custodyReceive" && part.props.prop !== undefined)
-      holds(part.props.prop, actor, part.props.side, part.props.site);
-    if (part.type === "custodyShare") for (const { subject, side, site } of part.props.holders)
-      holds(part.props.prop, subject ?? actor, side, site);
-    if (part.type === "custodyPlace") {
-      const { prop, via, target } = part.props;
-      const on: IAimedPoint | undefined = target.type === "rest" ? aimedPoint(target.on) : undefined;
-      moves(prop, () => {
-        project({ entity: prop, site: via });
-        // A place on a body goes on with it and is not read.
-        if (on?.type === "prop" || (on?.type === "composed" && !on.bodied)) needPoint(on, actor);
-      });
-    }
     const need = dimensionsOf(actor);
     if (part.type === "swim") need("stature");
     if (part.type === "scoot") for (const name of ["shank", "ankleHeight", "footBreadth"] as const) need(name);
@@ -232,34 +186,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type === "answerForce") {
       responses.add(actor);
       external ||= !part.props.push && !part.props.impulse;
-      needPose(actor);
-      need("footBreadth");
-      for (const site of ["soleLeft", "soleRight", "heelLeft", "heelRight", "ballLeft", "ballRight", "toeLeft", "toeRight"] as const)
-        needSocket(actor, site);
+      for (const name of ["stature", "footLength", "heel", "footBreadth"] as const) need(name);
     }
-    if (part.type === "bearPerson") {
-      const { partners: { bearer, borne, second }, key, secondKey } = part.props;
-      for (const person of [bearer, borne, second]) if (person !== undefined) {
-        needPose(person);
-        for (const name of ["thigh", "thighRadius", "hipHalfWidth", "chestBreadth", "chestDepth"] as const)
-          dimensionsOf(person)(name);
-      }
-      for (const [person, seat] of [[bearer, key], [second, secondKey]] as const) {
-        if (person === undefined || seat === undefined) continue;
-        if (seat.on !== undefined) needSocket(person, seat.on);
-        if (seat.rests !== undefined) needSocket(borne, seat.rests);
-        if (seat.ground) for (const site of ["heelLeft", "heelRight"] as const) needSocket(borne, site);
-        // Only a seat on locked hands takes its place from the regions over them.
-        if (seat.rests === undefined) for (const hold of seat.holds) {
-          const region = hold && gripRegion(hold.grips);
-          if (region) needSocket(borne, region);
-        }
-      }
-    }
-    if (part.type === "meetingLink" && part.props.role === "follow") needStance(actor);
     if (part.type === "stepLocomote") {
       travelers.add(actor);
-      needStance(actor);
       need("hipHeight");
       need("legLength");
       if (part.props.within) {
@@ -269,18 +199,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     if (part.type === "travel") {
-      const { avoid, within, via, pass, between, facing } = part.props;
       travelers.add(actor);
-      needStance(actor);
-      if (avoid || within) {
-        const others = avoid?.subjects === "all" ? list.performers : avoid?.subjects ?? [];
-        for (const who of new Set([actor, ...others])) for (const name of ["shoulderHalfWidth", "upperArmRadius"] as const)
-          dimensionsOf(who)(name);
-        need("stature");
+      if (!part.props.steps) {
+        need("hipHeight");
+        need("legLength");
       }
-      if (between) for (const name of ["shoulderHalfWidth", "upperArmRadius", "chestBreadth", "chestDepth"] as const) need(name);
-      for (const frame of [...via ?? [], pass?.target, between?.first, between?.second, typeof facing === "object" && facing.type !== "yaw" && facing.type !== "toward"
-        ? facing : undefined]) station(frame, actor, true);
       if (part.props.gap !== undefined) {
         needSocket(actor, "sternum");
         if (typeof part.props.gap.distance === "object") {
@@ -311,8 +234,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     if (part.type === "stepClimb") {
-      needStance(actor);
-      if (part.props.on !== undefined) select(part.props.on);
+      need("heel");
+      need("footLength");
     }
     if (part.type === "climb" && part.props.route.type === "ladder") {
       allSites.add(part.props.route.ladder);
@@ -335,23 +258,13 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type === "stepOver") {
       select(part.props.obstacle, "edge");
       select(part.props.obstacle, "top");
-      if (part.props.onto) select(part.props.onto.prop, part.props.onto.point);
-      needStance(actor);
-      for (const name of ["heel", "footLength", "hipHeight"] as const) need(name);
+      for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
     }
     if (part.type === "flight" && (part.props.landing === "body" || part.props.landing === "hands")) {
       tumblers.add(actor);
       responses.add(actor);
       travelers.add(actor);
       if (!names.has(actor)) names.set(actor, new Set());
-    }
-    if (part.type === "swing") {
-      // The entered hang is closed on its own bar before its swing is timed.
-      drops.add(actor);
-      responses.add(actor);
-      needSocket(actor, "gripLeft");
-      needSocket(actor, "gripRight");
-      station(part.props.pivot, actor);
     }
     if (part.type === "flightFall") {
       drops.add(actor);
@@ -447,10 +360,9 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const target of targets) station(target, actor);
     if (!names.has(actor)) names.set(actor, new Set());
   }
-  // A carrier, or a prop on which another is set down, joins the map while it is
-  // read, so the walk covers the whole chain.
+  // A carrier joins the map while its attachment is read, so the walk covers
+  // the whole mount chain.
   for (const id of initial.keys()) {
-    for (const read of moved.get(id) ?? []) read();
     const prop = root.child("props")?.named(id);
     const held = prop?.child("held")?.value;
     if (held) needSocket(held.subject, held.side === "left" ? "gripLeft" : "gripRight");
@@ -484,7 +396,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
     if (prop) {
-      if (prop.tracks?.length || prop.soft || prop.softSpan) return [];
+      if (prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
       const targets = initial.get(id);
       if (!prop.fixed && !targets) return [];
       const sites = new Set(stations.get(id));
@@ -493,8 +405,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       for (const site of targets ?? []) if (site !== undefined) sites.add(site);
       const loadAll = allSites.has(id);
       return [{ id, frame: prop.frame, sites: [...sites], allSites: loadAll, fixed: !!prop.fixed, targets: [...targets ?? []],
-        travels: prop.travels, hold: { held: prop.held, worn: prop.worn, mounted: prop.mounted, mate: prop.mate },
-        sheath: sheaths.get(id),
+        hold: { held: prop.held, worn: prop.worn, mounted: prop.mounted, mate: prop.mate }, sheath: sheaths.get(id),
         model: (sites.size || loadAll) && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
     }
     const targets = initial.get(id);
@@ -505,7 +416,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const site of targets) if (site !== undefined) sites.add(site);
     const subject = model(source.subject, { type: "performer", id });
     return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets],
-      travels: undefined, hold: { held: undefined, worn: undefined, mounted: undefined, mate: undefined }, sheath: undefined,
+      hold: { held: undefined, worn: undefined, mounted: undefined, mate: undefined }, sheath: undefined,
       model: sites.size && (subject.target === "model" || subject.target === "supplied-model") ? subject : undefined }];
   });
   const catches = list.calls.flatMap((call) => {

@@ -127,46 +127,6 @@ test("a repeated withdrawal follows the moving surface once per seek, independen
   assert.equal(moving.value.arms[0]!.freeArm, undefined);
 });
 
-test("a repeated stroke joins two unrelated places, each on its own carrier", () => {
-  const near = { effector: right, target: { type: "world", transform: { position: forward, rotation } }, align: "frame" } as const;
-  const far = { effector: right, target: { type: "site", entity: "b", site: "sternum" }, align: "frame" } as const;
-  const stroke = (from: Extract<IHumanAction.Part, { type: "of" }>["props"]["stroke"] & { type: "between" }) =>
-    prepareGoals(snapshot(action("a",
-      { type: "reachArm", props: { side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "next", goal: near }] } },
-      { type: "of", props: { effector: right, start: "meet", end: "next", count: 1, stroke: from } },
-    )), props, rigs, [actor("a"), actor("b")], (id, { filmSecond: x }) =>
-      actor(id, id === "a" ? origin : { position: { ...zero, x }, rotation }));
-  const result = stroke({ type: "between", from: { effector: right, target: near.target }, to: far });
-  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-  const track = result.value.arms[0]!;
-  for (const [t, x] of [[2, 2], [1, 0], [3, 0], [2, 2]] as const)
-    assert.ok(vclose(read(track, t).point, { x, y: -0.04, z: 1 }, precision));
-  // At a quarter the minimum-jerk share is one half, and the partner stands at 1.5 m.
-  assert.ok(vclose(read(track, 1.5).point, { x: 0.75, y: -0.04, z: 1 }, precision));
-  assert.equal(stroke({ type: "between", from: far, to: near }).success, false, "a stroke that starts elsewhere than its goal");
-});
-
-test("a held tool strokes between two places of the moving body and stays rigid in the hand", () => {
-  const holder: IRig = { ...body, sites: new Map([...body.sites, ["gripRight", { bone: "rightHand", frame: origin }]]) };
-  const custody: Reader.ICustody[] = [{ prop: "comb", carrier: "a", site: "gripRight", bone: "rightHand", moving: false,
-    frame: origin, interval: { start: 0, end: 4 } }];
-  const from = { effector: { type: "held", prop: "comb", site: "teeth" }, target: { type: "site", site: "sternum" }, align: "frame" } as const;
-  const to = { ...from, offset: { position: { ...zero, x: 0.2 }, rotation } };
-  const result = prepareGoals(snapshot(action("a", { type: "reachArm", props: { side: "right", back: "end", stages: [
-    { type: "goal", start: "meet", goal: from },
-    { type: "stroke", start: "meet", end: "next", count: 2, stroke: { type: "between", from, to } },
-  ] } })), { declarations: [{ id: "comb", frame: origin, points: {} }],
-    sites: new Map([["comb", new Map([["teeth", { position: { ...zero, z: 0.1 }, rotation }]])]]) },
-  new Map([["a", holder]]), [actor("a")], (id) => actor(id), custody);
-  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-  const track = result.value.arms[0]!;
-  // The teeth lie 0.1 m ahead of the wrist and the sternum 1 m ahead of the root.
-  for (const [t, x] of [[1.5, 0.2], [1, 0], [2.5, 0.2], [2, 0], [1.25, 0.1]] as const)
-    for (const step of [0, 3])
-      assert.ok(vclose(read(track, t, actor("a", { position: { ...zero, x: step }, rotation })).point,
-        { x: step + x, y: 0, z: 0.9 }, precision));
-});
-
 test("a wiping palm arrives at the nearest circle point and stays on its slab in random seeks", () => {
   const frame = { type: "world", transform: { position: forward, rotation } } as const;
   const wipe = action("a", { type: "reachArm", props: {
@@ -493,39 +453,6 @@ test("a stationary world palm frees only the unconstrained approach and departur
   }
 });
 
-test("a redirected reach turns off with the speed of the hand and arrives where the new one leads", () => {
-  const reach = (place: Frame["position"], start: string): IHumanAction.Part => ({ type: "reachArm", props: {
-    side: "right", start: "start", back: "end", stages: [{ type: "goal", start, end: "next",
-      goal: { effector: right, align: "frame", target: { type: "world", transform: { position: place, rotation } } } }],
-  } });
-  const [near, far] = [{ x: 0, y: 0, z: 0.4 }, { x: 0.3, y: 0, z: 0.2 }];
-  const whole = action("a", reach(near, "meet"));
-  const source: IHumanAction = { ...whole, carry: { seconds: null, keep: [] },
-    row: { ...whole.row, interval: { start: 0, end: 0.5 } } };
-  function next(part: IHumanAction.Part | undefined): IHumanAction {
-    const base = action("a", ...part ? [part] : []);
-    return { ...base, row: { ...base.row, action: "turn", entry: 0.5, interval: { start: 0.5, end: 4 },
-      instants: ["start", "early", "meet", "next", "end"].map((name, i) => ({ name, filmSecond: [0.5, 0.75, 1.5, 3, 4][i]! })) } };
-  }
-  const result = prepare(source, next(reach(far, "meet")));
-  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.refusals));
-  const [first, second] = result.value.arms;
-  assert.ok(first && second && first.end === 0.5 && second.start === 0.5);
-  const at = (track: IGoalTrack, t: number): Frame["position"] => read(track, t).point;
-  assert.ok(vclose(at(first, 0.5), at(second, 0.5), 1e-12));
-  // Half of 0.4 m in half a second, and at its fastest: 0.4 * 15 / 8 m/s.
-  const h = 1e-5;
-  assert.ok(nclose(at(first, 0.5).z, 0.2, 1e-12));
-  assert.ok(nclose((at(first, 0.5).z - at(first, 0.5 - h).z) / h, 0.75, 1e-3));
-  assert.ok(nclose((at(second, 0.5 + h).z - at(second, 0.5).z) / h, 0.75, 1e-3));
-  for (const t of [1.5, 3, 2]) assert.ok(vclose(at(second, t), { ...far, y: -palm.y }, 1e-12));
-  // An arm that the next action leaves alone ends its movement, and a hand
-  // cannot be there before the movement that it turns off is over.
-  const alone = prepare(source, next(undefined));
-  assert.ok(alone.success && alone.value.arms.length === 1 && alone.value.arms[0]!.end === 4);
-  assert.ok(!prepare(source, next(reach(far, "early"))).success);
-});
-
 test("a declined handshake reaches the authored offer without claiming the responder's palm", () => {
   const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
   const point = { x: 0.1, y: 1.1, z: 0.4 };
@@ -811,9 +738,8 @@ test("a lead palm follows the named partner during the declared bearing interval
     actor(id, { position: { ...zero, x: instant.filmSecond }, rotation }));
   assert.ok(result.success);
   const track = result.value.arms[0]!;
-  // The way there takes the phase before the touch, and the way back the one after it.
-  assert.equal(track.start, 0);
-  assert.equal(track.end, 3);
+  assert.equal(track.start, 1);
+  assert.equal(track.end, 2);
   for (const t of [1.5, 1, 1.25]) {
     const goal = read(track, t);
     assert.ok(vclose(goal.point, { x: t, y: 0.04, z: 1 }, precision));
@@ -945,48 +871,6 @@ test("retain the contacted partner site and check the hand that must hold the to
   assert.equal(missing.success, false);
 });
 
-test("a hand on its own body bends at the given elbow and refuses by name what no law reads", () => {
-  type Grip = Extract<IHumanAction.Part, { type: "gripOn" }>["props"];
-  const hold = (change: Partial<Grip>) => prepare(action("a", { type: "gripOn", props: {
-    side: "right", start: "start", time: "meet", release: "next", back: "end",
-    target: { type: "site", site: "sternum" }, ...change,
-  } }));
-  const pole = { ...zero, x: -1 };
-  const plain = hold({});
-  assert.ok(plain.success, plain.success ? undefined : JSON.stringify(plain.errors));
-  const bent = hold({ elbow: { type: "pole", target: { type: "world", transform: { position: pole, rotation } } } });
-  assert.ok(bent.success, bent.success ? undefined : JSON.stringify(bent.errors));
-  assert.deepEqual(read(bent.value.arms[0]!, 2).bend, pole);
-  assert.deepEqual(read(plain.value.arms[0]!, 2).point, read(bent.value.arms[0]!, 2).point);
-  for (const [field, change] of [
-    ["grip", { grip: "precision" }], ["along", { along: 0.25 }], ["digits", { digits: { open: "closure" } }],
-    ["recourse", { recourse: ["lean"] }], ["arrive", { arrive: "moving" }],
-  ] as const) {
-    const refused = hold(change);
-    assert.ok(!refused.success && refused.errors[0]!.value === field, field);
-  }
-});
-
-test("one run names every refused action, and a refused side of a meeting takes the other one along", () => {
-  type Grip = Extract<IHumanAction.Part, { type: "gripOn" }>["props"];
-  const hold = (change: Partial<Grip>): IHumanAction.Part => ({ type: "gripOn", props: {
-    side: "left", start: "start", time: "meet", release: "next", back: "end",
-    target: { type: "site", site: "sternum" }, ...change,
-  } });
-  const apart = prepare(action("a", hold({ grip: "precision" })), action("b", hold({ along: 0.25 })));
-  assert.ok(!apart.success);
-  assert.deepEqual(apart.refusals.map(({ performer, action, entry, errors }) => [performer, action, entry, errors.map(({ value }) => value)]),
-    [["a", "offer", 0, ["grip"]], ["b", "offer", 0, ["along"]]]);
-  assert.deepEqual(apart.errors.map(({ value }) => value), ["grip", "along"]);
-
-  const at = { type: "world", transform: origin } as const;
-  const first = five("a", at);
-  const together = prepare(action("a", ...first.parts, hold({ grip: "precision" })), five("b", at));
-  assert.ok(!together.success);
-  assert.deepEqual(together.refusals.map(({ performer }) => performer), ["a", "b"]);
-  assert.deepEqual(together.errors.map(({ value }) => value), ["grip"], "both sides share one finding");
-});
-
 test("mutual palm gripOn meets at one moving clasp point with opposed palm normals", () => {
   const skeleton = {
     id: "clasp",
@@ -1056,14 +940,11 @@ test("mutual palm gripOn meets at one moving clasp point with opposed palm norma
     assert.ok(vclose(palmA.position, palmB.position, 1e-12));
     assert.ok(vclose(palmA.normal, { x: -palmB.normal.x, y: -palmB.normal.y, z: -palmB.normal.z }, 1e-12));
   }
-  // Each hand holds to the other one, and one shared turn opens the clasp alike
-  // for both.
-  const onA = armA!.terms!({ filmSecond: 1.5 })!;
-  const onB = armB!.terms!({ filmSecond: 1.5 })!;
-  assert.deepEqual([onA.on, onB.on], [{ performer: "b", bone: "rightHand" }, { performer: "a", bone: "rightHand" }]);
-  assert.deepEqual(onA.free.map(({ id, share }) => [id, share]), onB.free.map(({ id, share }) => [id, share]));
-  assert.equal(armA!.terms!({ filmSecond: 0.5 })!.on, null);
-  assert.equal(read(armA!, 0.5, base("a", { filmSecond: 0.5 })).reach, "along");
+  const far = prepareGoals(snapshot(grip("a", "b"), grip("b", "a")), props, claspRigs,
+    [subject("a", 0, 0), subject("b", 0, 3)],
+    (id) => subject(id, 0, id === "a" ? 0 : 3));
+  assert.ok(far.success);
+  assert.equal(far.value.arms[0]!.at({ filmSecond: 1.5 }, subject("a", 0, 0)).success, false);
 });
 
 test("unplaced highFive, fistBump and handshake meetings resolve from measured arm spans and refuse coincident participants", () => {
@@ -1132,9 +1013,15 @@ test("unplaced highFive, fistBump and handshake meetings resolve from measured a
     const sameSpot = (id: string) => ({ ...actor(id, origin), bones });
     assert.equal(prepareGoals(snapshot(reach("a", "initiator"), reach("b", "responder")),
       props, meetRigs, [sameSpot("a"), sameSpot("b")], sameSpot).success, false);
+    // Negative control: disjoint vertical reach bounds (a raised 1.5 m above b) have empty intersection.
+    const disjoint = (id: string) => ({
+      ...actor(id, id === "a" ? { position: { x: 0, y: 1.5, z: 0 }, rotation } : { position: { x: 0, y: 0, z: 0.6 }, rotation: yaw180 }),
+      bones,
+    });
+    assert.equal(prepareGoals(snapshot(reach("a", "initiator"), reach("b", "responder")),
+      props, meetRigs, [disjoint("a"), disjoint("b")], disjoint).success, false);
   }
-  // Two bodies at different heights meet at the mean of the height read on each.
-  // Whether they stoop or step for it is no matter of the reference.
+  // Asymmetric heights: clamp into the intersection of BOTH roles' reach bounds (lower and upper).
   const elevated = (id: string) => ({
     ...actor(id, id === "a" ? { position: { x: 0, y: 0.5, z: 0 }, rotation } : { position: { x: 0, y: 0, z: 0.6 }, rotation: yaw180 }),
     bones,
@@ -1157,13 +1044,31 @@ test("unplaced highFive, fistBump and handshake meetings resolve from measured a
       }],
     },
   });
-  const uneven = prepareGoals(snapshot(lowReach("a", "initiator"), lowReach("b", "responder")),
+  const clamped = prepareGoals(snapshot(lowReach("a", "initiator"), lowReach("b", "responder")),
     props, meetRigs, [elevated("a"), elevated("b")], elevated);
-  assert.ok(uneven.success);
-  for (const arm of uneven.value.arms) {
-    const goal = read(arm, 1, elevated(arm.performer));
-    assert.ok(nclose(goal.point.y + Q.rotateVector(goal.rotation!, palm).y, 0.25, precision));
-  }
+  assert.ok(clamped.success);
+  // a's shoulder is at y=1.9 with armSpan=0.55, so contact cannot drop below a's lower reach bound.
+  const goalA = read(clamped.value.arms[0]!, 1, elevated("a"));
+  assert.ok(Math.hypot(goalA.point.x - (-0.18), goalA.point.y - 1.9, goalA.point.z) <= 0.55 + 1e-6);
+
+  // The second arm folds to 0.25 m exactly where the first extends to
+  // 0.5 m. The lower feasible component is a singleton at y = 0.75 m.
+  const tangentRig: IRig = { ...meetRig, sites: new Map([
+    ["palmRight", { bone: "rightHand", frame: { position: { ...zero, z: 0.125 }, rotation } }],
+  ]) };
+  const tangentRigs: Rigs = new Map([["a", tangentRig], ["b", tangentRig]]);
+  const tangent = (id: string): Reader.ISubject => {
+    const posed: IAutoMovieResolvedBone[] = bones.slice();
+    for (const [bone, y] of [["rightUpperArm", 1], ["rightLowerArm", 0.625], ["rightHand", 0.5]] as const)
+      posed[Index[bone]] = { ...bones[Index[bone]]!, worldPosition: { ...zero, y } };
+    return { ...actor(id, id === "a" ? { ...origin, position: { ...zero, y: 0.25 } } :
+      { position: { ...zero, z: 0.25 }, rotation: yaw180 }), bones: posed };
+  };
+  const folded = prepareGoals(snapshot(lowReach("a", "initiator"), lowReach("b", "responder")),
+    props, tangentRigs, [tangent("a"), tangent("b")], tangent);
+  assert.ok(folded.success);
+  for (const arm of folded.value.arms)
+    assert.ok(nclose(read(arm, 1, tangent(arm.performer)).point.y, 0.75, precision));
 });
 
 test("sphere and slab contact freedoms admit valid normals and reject invalid normals or bounds", () => {

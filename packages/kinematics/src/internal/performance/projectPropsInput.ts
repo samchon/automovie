@@ -11,7 +11,6 @@ export function projectPropsInput(
   const pickups: { readonly entity: string; readonly site: string }[] = [];
   const taken: string[] = [];
   const physical: string[] = [];
-  const weighed: string[] = [];
   let hasHeldSupport = false;
   for (const { parts } of snapshot.timing.humans ?? []) {
     for (const part of parts) {
@@ -22,7 +21,6 @@ export function projectPropsInput(
       }
       const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
       if (entity) physical.push(entity);
-      if (part.type === "custodyPush" && part.props.resistance.type === "weight") weighed.push(part.props.carrier);
       if (part.type === "support") {
         for (const c of part.props.contacts ?? []) {
           if (c.effector.type === "held") {
@@ -39,7 +37,6 @@ export function projectPropsInput(
     ...(snapshot.round?.length ? { round: snapshot.round } : {}),
     pickups,
     ...(taken.length ? { taken: [...new Set(taken)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) } : {}),
-    ...(weighed.length ? { weighed: [...new Set(weighed)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0) } : {}),
     physical: [...new Set(physical)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
     hasHeldSupport,
   };
@@ -52,8 +49,6 @@ export namespace projectPropsInput {
     readonly round?: readonly string[];
     readonly pickups: readonly { readonly entity: string; readonly site: string }[];
     readonly taken?: readonly string[];
-    /** The carriers whose own mass a push reads. */
-    readonly weighed?: readonly string[];
     readonly physical: readonly string[];
     readonly hasHeldSupport: boolean;
   }

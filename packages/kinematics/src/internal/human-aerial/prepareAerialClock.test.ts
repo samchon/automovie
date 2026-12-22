@@ -66,21 +66,6 @@ test("the landing plane selects the descending root and checks a full frame sepa
   assert.ok(nclose(height.value.velocity.y, -g / 2, tolerance));
 });
 
-test("a slope is met where the course crosses its plane, and a part of a turn lands on the feet", () => {
-  // A slope of 45 degrees through the takeoff, falling away along +X: y = -x.
-  // From rest upward and level at v, x = v t meets y = -g t^2 / 2 at t = 2 v / g.
-  const speed = 3;
-  const land = { type: "world", transform: { ...entry, rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-45) } } as const;
-  const plan = prepareAerialClock({ entry, parts: [{ type: "flight", props: { start: "start", end: "end",
-    launch: { x: speed, y: 0, z: 0 }, land, landing: "feet", landingPlacement: "height",
-    turns: { somersaults: 0.75 } } }] });
-  assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
-  const { seconds, exit, turns } = plan.value;
-  assert.ok(nclose(seconds, (2 * speed) / g, tolerance));
-  assert.ok(nclose(exit.position.y - entry.position.y, entry.position.x - exit.position.x, tolerance));
-  assert.equal(turns!.somersaults, 0.75);
-});
-
 test("a canopy times its opening, its filling and the touchdown, and refuses to land unfilled", () => {
   const height: number = 600;
   const above: Frame = { ...entry, position: { x: 0, y: height, z: 0 } };

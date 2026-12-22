@@ -8,7 +8,6 @@ import { standGait } from "../test/human-gait/standGait";
 import type { IGaitManner } from "./IGaitManner";
 import type { IGaitPlan } from "./IGaitPlan";
 import { planWalk } from "./planWalk";
-import { prepareGuide } from "./prepareGuide";
 
 type Extra = Partial<Parameters<typeof planWalk>[0]>;
 
@@ -33,16 +32,15 @@ function periods(walk: IGaitPlan): number[] {
 
 test("a walk runs at its Froude number between two rests", () => {
   const walk = plan(12);
-  const guide = prepareGuide(walk.guide);
   // The middle of a long walk keeps the speed over whole strides.
   const [from, to] = [landings(walk)[4]!, landings(walk)[12]!];
-  const speed: number = (guide(to).position.z - guide(from).position.z) / (to - from);
+  const speed: number = (walk.guide(to).position.z - walk.guide(from).position.z) / (to - from);
   assert.ok(nclose(speed, natural, 1e-3 * natural), `${speed}`);
   // About 120 steps a minute at 1.5 m/s, by the walk's contract.
   assert.ok(nclose(60 / periods(walk)[5]!, 120, 6));
-  assert.ok(vclose(guide(0).position, standGait().root.position, 1e-12));
-  assert.ok(vclose(guide(walk.seconds).position, standGait(point(0, 12)).root.position, 1e-9));
-  assert.ok(vclose(walk.end.position, guide(walk.seconds).position, 1e-12));
+  assert.ok(vclose(walk.guide(0).position, standGait().root.position, 1e-12));
+  assert.ok(vclose(walk.guide(walk.seconds).position, standGait(point(0, 12)).root.position, 1e-9));
+  assert.ok(vclose(walk.end.position, walk.guide(walk.seconds).position, 1e-12));
   // Starting and stopping cost time beyond the distance over the speed.
   assert.ok(walk.seconds > 12 / natural + 0.2);
   assert.ok(walk.seconds < 12 / natural + 1.5);
@@ -52,7 +50,7 @@ test("the root sways toward the bearing foot and never past it", () => {
   const walk = plan(12);
   for (const contact of walk.contacts.slice(6, 14)) {
     const middle: number = (contact.start + contact.end) / 2;
-    const sway: number = prepareGuide(walk.guide)(middle).position.x;
+    const sway: number = walk.guide(middle).position.x;
     const foot: number = contact.place!.position.x;
     assert.ok(sway * foot > 0 && Math.abs(sway) < Math.abs(foot), contact.effector);
   }
@@ -90,15 +88,6 @@ test("the steps of a free walk vary about their mean and those of a called one d
   const once = periods(plan(9, NORMAL, { draw: small }))[0]! / even - 1;
   const twice = periods(plan(9, { ...NORMAL, unevenness: 2 }, { draw: small }))[0]! / even - 1;
   assert.ok(nclose(twice, 2 * once, 1e-9));
-});
-
-test("a scattered period takes the place of the walk's own variation", () => {
-  const draw = (step: number): number => step % 2 ? 1 : -1;
-  const scattered: IGaitManner = { ...NORMAL, unevenness: 4, scatter: { length: 0, width: 0, period: 0.12 } };
-  const [first, second, third] = periods(plan(9, scattered, { draw }));
-  assert.ok(nclose(first! / second!, Math.exp(2 * Math.sqrt(Math.log(1 + 0.12 ** 2))), 1e-9) && nclose(third! / first!, 1, 1e-9));
-  const even = periods(plan(9));
-  assert.ok(periods(plan(9, { ...scattered, called: true }, { draw })).every((period, k) => nclose(period, even[k]!, 1e-12)));
 });
 
 test("a manner multiplies the speed as its contract says", () => {
@@ -163,7 +152,7 @@ test("a rest over the entered soles needs no plan", () => {
   assert.equal(still.seconds, 0);
   const held = plan(0, NORMAL, { seconds: 2 });
   assert.equal(held.contacts.length, 2);
-  assert.ok(vclose(prepareGuide(held.guide)(1).position, standGait().root.position, 1e-12));
+  assert.ok(vclose(held.guide(1).position, standGait().root.position, 1e-12));
 });
 
 test("the first weight shift keeps its pressure on the soles", () => {
@@ -171,11 +160,11 @@ test("the first weight shift keeps its pressure on the soles", () => {
   // acceleration at rest is the pressure's offset times w^2.
   const frequency: number = Math.sqrt(9.80665 / GAIT_BODY.centreHeight);
   for (const gait of [NORMAL, { ...NORMAL, froude: 0.08 }]) {
-    const guide = prepareGuide(plan(5, gait).guide);
+    const walk = plan(5, gait);
     const h: number = 1e-3;
     const offset = (axis: "x" | "z", t: number): number =>
-      (guide(t + h).position[axis] - 2 * guide(t).position[axis] + guide(t - h).position[axis]) /
-        h ** 2 / frequency ** 2 - (guide(t).position[axis] - standGait().root.position[axis]);
+      (walk.guide(t + h).position[axis] - 2 * walk.guide(t).position[axis] + walk.guide(t - h).position[axis]) /
+        h ** 2 / frequency ** 2 - (walk.guide(t).position[axis] - standGait().root.position[axis]);
     assert.ok(Math.abs(offset("z", 0.02)) <= GAIT_BODY.soleLength / 2 * 1.02, `${offset("z", 0.02)}`);
     assert.ok(Math.abs(offset("x", 0.02)) <= (GAIT_BODY.spacing + GAIT_BODY.soleBreadth) / 2 * 1.02);
   }

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FRAMES } from "../body-solve/FRAMES";
+import { FRAMES } from "./FRAMES";
 
 /** Degrees, metres and quaternion units that rounding may move a part that stands still. */
 const ROUNDING: number = 1e-6;

@@ -33,10 +33,10 @@ export function prepareAgainst(
   const path: string[] = ["against", against.performer, against.action, part];
   const matches = locators.filter(({ row }) =>
     row.performer === against.performer && row.action === against.action);
-  const locator: IStrikeLocator | undefined = matches[0];
-  if (performer === against.performer || !locator || matches.some(({ row }) => row !== locator.row))
+  if (performer === against.performer || matches.length !== 1)
     return motionFailure("motion.against", "reference", against.action,
       "one occurrence on another performer", "The referenced action is absent, ambiguous or self-directed.", path);
+  const locator: IStrikeLocator = matches[0]!;
   const { tool, struck } = locator;
   let position: (instant: Reader.IInstant, owner: Reader.ISubject, left: boolean) => Vector | undefined;
   if (part === "wielded") {
@@ -59,12 +59,6 @@ export function prepareAgainst(
       return motionFailure("motion.against", "reference", against.action,
         "a strike at a named region of the requester", "The strike identifies no such region.", path);
     const name: string = struck.type === "site" ? struck.site : struck.link;
-    // Blows of one occurrence on the same region leave no doubt about it.
-    if (matches.some(({ struck: other }) => other !== struck && (other?.type !== struck.type ||
-        other.entity !== performer || (other.type === "site" ? other.site : other.link) !== name ||
-        (other.type === "site" && (other.along ?? 0) !== 0))))
-      return motionFailure("motion.against", "reference", against.action, "one struck region",
-        "The blows of the action land on different regions.", path);
     const rig = context.rigs.get(performer);
     const site = rig?.sites.get(name);
     const bone: Bone | undefined = site?.bone ?? (Object.hasOwn(Index, name) ? name as Bone : undefined);

@@ -1,32 +1,17 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
-import type {
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform as Frame,
-} from "@automovie/interface";
+import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import type { Rigs } from "../performance/retainedRigs";
-import { gripFrame } from "./gripFrame";
-import { gripFreedom } from "./gripFreedom";
-import { gripMount } from "./gripMount";
 import type { IArmTrack } from "./IArmTrack";
 import type { IHold } from "./IHold";
 
-/**
- * List the arm goals and contacts of a hold.
- *
- * The first hand carries the prop along its path. Any other one keeps its place
- * on the prop that this hand carries.
- */
 export function publishHold(
   hold: IHold,
   actions: readonly IHumanAction[],
-  rigs: Rigs,
   arms: IArmTrack[],
   contacts: Reader.IContact[],
 ): void {
   const { performer, prop, paths } = hold;
-  const lead = hold.grips[0]!;
   for (const grip of hold.grips) {
     for (const { row } of actions) {
       if (row.performer !== performer || row.overlay !== null) continue;
@@ -49,25 +34,16 @@ export function publishHold(
       }
       if (cursor < end) contacts.push(cursor === start ? contact : { ...contact, start: cursor });
     }
-    const offset: Frame = Rigid.prepareRelative(lead.local)(grip.local);
     for (const [i, path] of paths.entries()) {
       if (grip.supporting && path.start <= grip.start) continue;
       const start: number = Math.max(grip.start, path.start);
       const end: number = Math.min(grip.end, paths[i + 1]?.start ?? grip.end);
-      if (start >= end) continue;
-      const common = { performer, side: grip.side, action: path.action, start, end,
-        transport: { prop, stop: path.stop } };
-      arms.push(grip === lead ? {
-        ...common, kept: path.kept, bend: path.bend,
-        terms: ({ filmSecond }) => ({ free: gripFreedom(performer, prop, grip, 1), span: null,
-          on: path.on && filmSecond <= path.stop ? path.on : null }),
-        at: (instant, owner) => Rigid.prepareCompose(path.at(instant.filmSecond, owner))(grip.local),
-      } : {
-        ...common, follows: lead.side,
-        terms: () => ({ free: gripFreedom(performer, prop, grip, 1), span: null, on: gripMount(performer, prop, lead) }),
-        at(_, posed) {
-          const carrying = gripFrame(rigs, posed, lead.side);
-          return carrying && Rigid.prepareCompose(carrying)(offset);
+      if (start < end) arms.push({
+        performer, side: grip.side, action: path.action, start, end,
+        bend: path.bend, collar: path.collar, transport: { prop, stop: path.stop },
+        carry: hold.grips.length === 1 ? path.carry : undefined,
+        at(instant, owner) {
+          return Rigid.prepareCompose(path.at(instant.filmSecond, owner))(grip.local);
         },
       });
     }

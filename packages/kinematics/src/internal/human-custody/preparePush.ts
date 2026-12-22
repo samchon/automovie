@@ -14,14 +14,11 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
-import type { IGripWindow } from "./IGripWindow";
 import type { IPushPath } from "./IPushPath";
-import { gripFreedom } from "./gripFreedom";
 import { prepareApproach } from "./prepareApproach";
-import { prepareHaulForce } from "./prepareHaulForce";
-import { selectGrip } from "./selectGrip";
+import { selectLiftGrip } from "./selectLiftGrip";
 
-/** Couple both handles and the carrier to the same horizontal travel coordinate, and state what the carrier gives back. */
+/** Couple both handles and the carrier to the same horizontal travel coordinate. */
 export function preparePush(
   context: ICustodyAction,
   push: Extract<IHumanAction.Part, { type: "custodyPush" }>["props"],
@@ -89,35 +86,37 @@ export function preparePush(
     return { position: position(u), rotation: rotation(u) };
   };
   const keys: IFrameKey[] = [{ time: start, pose: entry }, { time: end, pose: arrival }];
-  const held: Frame[] = [];
   for (const { side, site } of handles) {
     const local = props.sites.get(carrier)?.get(site);
     const palm = push.contact === "palm";
     const socket = rig.sites.get((palm ? "palm" : "grip") + (side === "left" ? "Left" : "Right"));
     if (!local || !socket) return motionFailure("motion.custody", "reference", site,
       "a measured handle and hand", "The contact has no material frame.");
-    const chosen = palm ? { success: true as const, value: { local } }
-      : selectGrip({ context, rig, owner, side, prop: carrier, site, handle: local, keys, middle: false });
-    if (!chosen.success) return chosen;
-    const handle = chosen.value.local;
-    held.push(handle);
-    const grip: IGripWindow = { side, site, ...chosen.value, start, end: release };
-    const terms = { free: gripFreedom(performer, carrier, grip, 1), span: null, on: null };
+    const surface = props.participants?.get(carrier)?.affordances?.find((item) => item.id === site);
+    const diameter = !palm && surface?.symmetry === "round" ? surface.aperture : undefined;
+    const selected = selectLiftGrip(context, rig, side, owner, socket.frame, local, keys, false, diameter,
+      palm || surface?.symmetry === "none");
+    if (rig.human && selected.status === "missingEvidence") {
+      return motionFailure("motion.custody", "reference", selected.target, "complete articulated bones for handle wrap",
+        selected.reason);
+    }
+    if (rig.human && selected.status === "undecided") {
+      const relative = (pose: Frame, root: Frame) => Rigid.prepareRelative(root)(Rigid.prepareCompose(pose)(local)).position;
+      const point = (v: Frame["position"]) => [v.x, v.y, v.z].map((n) => n.toFixed(3)).join(", ");
+      return motionFailure("motion.custody", "reach", site, "one wrap throughout travel",
+        `The ${side} arm cannot maintain the handle at (${point(relative(entry, owner.root))}) to (${point(relative(arrival, final.root))}) m in the actor frame (${selected.reason}).`);
+    }
+    const handle = selected.status === "admitted" ? selected.handle : local;
     if (set < start) {
       const approach = prepareApproach(context, side, set, start, Rigid.prepareCompose(entry)(handle), owner,
-        undefined, terms);
+        selected.status === "admitted" ? selected.poses[0] : undefined);
       if (!approach.success) return approach;
     }
     context.arms.push({ performer, action, side, start, end: release, site: palm ? "palm" : undefined,
-      terms: () => terms,
       at: ({ filmSecond }) => Rigid.prepareCompose(at(filmSecond))(handle) });
     contacts.push({ performer, action, part: `${side}Hand`, start, end: release, counterpart: carrier,
       ...(palm ? { kind: "bear" as const, load: 0 } : { kind: "grip" as const }),
       support: { kind: "prop", subject: carrier, point: site, carries: false } });
   }
-  const middle = V.scale(held.reduce((sum, { position: point }) => V.add(sum, point), { x: 0, y: 0, z: 0 }), 1 / held.length);
-  const force = prepareHaulForce({ push, rig, owner, mass: props.bodies?.get(carrier)?.body?.mass, set, start, end,
-    travel: V.subtract(arrival.position, entry.position), hands: (second) => Rigid.preparePoint(at(second))(middle) });
-  if (!force.success) return force;
-  return { success: true, value: { start, end, release, at, force: force.value } };
+  return { success: true, value: { start, end, release, at } };
 }

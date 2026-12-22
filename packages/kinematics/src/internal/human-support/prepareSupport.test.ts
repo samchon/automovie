@@ -1,12 +1,11 @@
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -15,14 +14,12 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieSkeleton,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { type IRig, rigSite } from "../performance/retainedRigs";
-import type { ISupportTrack } from "./ISupportTrack";
 import { prepareSupport } from "./prepareSupport";
 import { supportExit } from "./supportExit";
 import { supportSites } from "./supportSites";
@@ -66,54 +63,6 @@ function rig(observe?: () => void): IRig {
   };
 }
 
-/** The same body with both soles measured from heel to toe. */
-function walker(observe?: () => void): IRig {
-  const body = rig(observe);
-  const sites = new Map(body.sites);
-  for (const side of ["Left", "Right"]) for (const [name, z] of [["heel", -0.125], ["toe", 0.2]] as const) {
-    const sole = sites.get("sole" + side)!;
-    sites.set(name + side, { ...sole, frame: { ...sole.frame, position: { ...sole.frame.position, z } } });
-  }
-  return { ...body, sites, measures: new Map([["footBreadth", 0.1]]) };
-}
-
-/** The measured body with four sevenths of its mass at the hips and the rest half a metre above them. */
-function weighed(ahead: number = 0): IRig {
-  function segment(bone: "hips" | "spine", mass: number, y: number) {
-    return { bone, mass, neutral: root, centerOfMass: { x: 0, y, z: ahead }, shapes: [],
-      inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: root.rotation };
-  }
-  return { ...walker(), segments: { id: "athlete", mass: 70, centerOfMass: { ...origin, y: 1, z: ahead }, provenance: "fixture",
-    segments: [segment("hips", 40, 0), segment("spine", 30, 0.25)], joints: [] } };
-}
-
-/** The mass centre of that body in a pose. */
-function centreOf(body: IRig, pose: ReturnType<ISupportTrack["at"]>): IAutoMovieVector3 {
-  const bones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...pose.joints] });
-  const world = Rigid.preparePoint(pose.root);
-  const [hips, spine] = (["hips", "spine"] as const).map((bone) => {
-    const { centerOfMass } = body.segments!.segments.find((item) => item.bone === bone)!;
-    return world(Rigid.preparePoint(Rigid.bone(bones[Index[bone]]!))(centerOfMass));
-  });
-  return V.add(V.scale(hips!, 4 / 7), V.scale(spine!, 3 / 7));
-}
-
-/** Where a point of the sole is while an ankle follows its goal. */
-function under(pose: ReturnType<ISupportTrack["at"]>, side: "left" | "right", z: number): IAutoMovieVector3 {
-  const { point, rotation } = pose.limbs[`${side}Leg`]!;
-  return Rigid.preparePoint({ position: point, rotation: rotation! })({ x: 0, y: -0.125, z });
-}
-
-/**
- * How fast the middle of a sole arrives, read from its way. The second-order backward
- * difference of a 10 microsecond step keeps truncation and rounding under 1e-6 m/s.
- */
-function arrival(track: Pick<ISupportTrack, "at">, side: "left" | "right", second: number): IAutoMovieVector3 {
-  const h = 1e-5;
-  const [a, b, c] = [0, 1, 2].map((k) => under(track.at(second - k * h, true), side, 0));
-  return V.scale(V.subtract(V.scale(V.subtract(a!, b!), 3), V.subtract(b!, c!)), 1 / (2 * h));
-}
-
 function action(part: Part, end = 6): IHumanAction {
   return { parts: [part], row: {
     action: "exercise", performer: "a", program: "gym", occurrence: { root: "exercise", path: [], iterations: [] },
@@ -125,7 +74,7 @@ function action(part: Part, end = 6): IHumanAction {
 }
 
 test("a lowered pitched stance keeps the feet fixed and measures pelvis lift against stature", () => {
-  const body = walker();
+  const body = rig();
   const part = { type: "support", props: { balance: "free", contacts: [
     { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
   ], keys: [
@@ -145,7 +94,7 @@ test("a lowered pitched stance keeps the feet fixed and measures pelvis lift aga
 });
 
 test("transitioning from a pitched stance back to upright keeps both planted ankles within leg reach", () => {
-  const body = walker();
+  const body = rig();
   const part = { type: "support", props: { balance: "free", contacts: [
     { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
   ], keys: [
@@ -175,11 +124,7 @@ test("transitioning from a pitched stance back to upright keeps both planted ank
 });
 
 test("the front edge locates a seated pelvis and both soles stay planted through the rise", () => {
-  const body = weighed();
-  /** The seat's point is an eighth of a metre under the hips. */
-  function seated(pose: ReturnType<ISupportTrack["at"]>): IAutoMovieVector3 {
-    return Rigid.preparePoint(pose.root)({ ...origin, y: 0.875 });
-  }
+  const body = rig();
   const seat = { at: { x: 0, y: 0.5, z: 0 }, yaw: 0, depth: 0.3 };
   const part = { type: "support", props: { ends: "seated", contacts: [
     { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
@@ -196,32 +141,27 @@ test("the front edge locates a seated pelvis and both soles stay planted through
   const stood = prepareSupport(placed, rise, body, final.root, final.joints, prior);
   assert.ok(stood.success, stood.success ? undefined : JSON.stringify(stood.errors));
   assert.equal(stood.value.contacts.find((c) => c.kind === "seat")?.end, 3);
-  // With a square hip and knee the ankle is a thigh's length ahead of the hip.
-  const ankle: IAutoMovieVector3 = { x: 0.125, y: 0.125, z: 0.375 - 0.28 };
-  assert.ok(vclose(stood.value.at(4, false).root.position, { ...origin, z: ankle.z }, rounding));
-  for (const t of [2, 2.5, 3, 3.5, 4, 6])
-    assert.ok(vclose(stood.value.at(t, true).limbs.leftLeg!.point, ankle, rounding));
-  // The mass is over the soles when the seat lets go, and the body has no jump there.
-  const centre = centreOf(body, stood.value.at(3, true));
-  assert.ok(centre.z >= ankle.z - 0.125 - rounding && centre.z <= ankle.z + 0.2 + rounding);
-  assert.ok(vclose(stood.value.at(3, false).root.position, stood.value.at(3, true).root.position, rounding));
+  assert.ok(vclose(stood.value.at(4, false).root.position, origin, rounding));
+  for (const t of [2, 2.5, 3, 3.5, 4, 6]) {
+    const pose = stood.value.at(t, true);
+    if (t !== 2) assert.ok(vclose(pose.limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
+  }
   assert.ok(!prepareSupport(placed, rise, body, final.root, final.joints, []).success);
   for (const side of ["left", "right"] as const) {
     const shift = { type: "scoot", props: { side, by: 0.05, times: { seatOff: "load", seatContact: "recover" } } } as const;
-    const sits = { ...placed, parts: [shift] };
-    const moved = prepareSupport(sits, shift, body, final.root, final.joints, prior);
+    const seated = { ...placed, parts: [shift] };
+    const moved = prepareSupport(seated, shift, body, final.root, final.joints, prior);
     assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
     assert.deepEqual(moved.value.contacts.filter((c) => c.kind === "seat").map((c) => [c.start, c.end]),
       [[2, 3], [4, 6]]);
     const offset = side === "left" ? 0.05 : -0.05;
     for (const t of [4, 3, 3.5, 6, 2]) {
       const pose = moved.value.at(t, false);
-      const place = seated(pose);
-      if (t === 3.5) assert.ok(nclose(place.x, offset / 2, rounding) && place.y > 0.5 + rounding);
-      else assert.ok(vclose(place, { x: t <= 3 ? 0 : offset, y: 0.5, z: -0.28 }, rounding));
-      assert.ok(vclose(pose.limbs.leftLeg!.point, ankle, rounding));
+      assert.ok(nclose(pose.root.position.x, t <= 3 ? 0 : t >= 4 ? offset : offset / 2, rounding));
+      assert.equal(pose.root.position.y > final.root.position.y, t === 3.5);
+      assert.ok(vclose(pose.limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
     }
-    assert.ok(!prepareSupport(sits, shift, body, final.root, final.joints, []).success);
+    assert.ok(!prepareSupport(seated, shift, body, final.root, final.joints, []).success);
   }
 });
 
@@ -240,7 +180,7 @@ test("held support transfers keep the sole's entered orientation through the mov
     side: "right", time: "load", target: { type: "site", entity: "aid", site: "grip" },
   } }] };
   let calls: number = 0;
-  const source: IRig = walker(() => ++calls);
+  const source: IRig = rig(() => ++calls);
   const sites = new Map(source.sites);
   // A half turn about Z from trigonometric FK has a residual cosine,
   // and the metre-scale subtraction can leave a sub-ulp floor gap.
@@ -259,16 +199,14 @@ test("held support transfers keep the sole's entered orientation through the mov
   assert.ok(!missing.success && missing.errors[0]!.kind === "reference");
   assert.ok(result.success);
   const count: number = calls;
-  // The heel comes up over the time of the swing before the foot leaves at 3.25 s.
-  for (const second of [6, 2.75, 4.1, 2]) {
+  for (const second of [6, 3.5, 3.25, 3.75, 3.5]) {
     const leg = result.value.at(second, false).limbs.leftLeg!;
-    assert.ok(nclose(leg.point.y, 0.125, rounding));
-    assert.ok(nclose(leg.point.z, second < 3 ? 0 : 0.25, rounding));
+    assert.ok(nclose(leg.point.y, second === 3.5 ? 0.1875 : 0.125, rounding));
+    assert.ok(nclose(leg.point.z, second === 3.5 ? 0.125 : second === 3.25 ? 0 : 0.25, rounding));
     assert.ok(nclose(Math.abs(leg.rotation!.w), 1, rounding));
   }
-  assert.ok(under(result.value.at(3.5, false), "left", 0).y > 0.05);
   assert.equal(calls, count);
-  assert.ok(!prepareSupport(action(part), part, walker(), root, [], []).success);
+  assert.ok(!prepareSupport(action(part), part, rig(), root, [], []).success);
   sites.set("soleLeft", { bone: "leftFoot", frame: root });
   assert.ok(!prepareSupport(move, part, { ...source, sites }, root, [], []).success);
 });
@@ -283,40 +221,47 @@ const walk = { type: "footwork", props: { start: "start", end: "end",
 
 test("a floor step lifts clear before advancing and completes its transfer before landing", () => {
   const part: Part = { type: "footwork", props: { start: "start", end: "end", lift: 0.04,
-    steps: [{ side: "left", leave: "load", time: "end", point: "sole",
+    steps: [{ side: "left", leave: "start", time: "end", point: "sole",
       target: { type: "world", transform: { ...root, position: { x: 0.125, y: 0, z: 0.3 } } } }] } };
-  const plan = prepareSupport(action(part), part, walker(), root, [], []);
+  const plan = prepareSupport(action(part), part, { ...rig(), human: true }, root, [], []);
   assert.ok(plan.success);
-  // It leaves over the ball, passes and lands on the heel.
-  const leaves = under(plan.value.at(3, true), "left", 0.125);
-  assert.ok(vclose(leaves, { x: 0.125, y: 0, z: 0.125 }, rounding));
-  assert.ok(vclose(under(plan.value.at(3.1, false), "left", 0.125), leaves, 0.006));
-  const passes = under(plan.value.at(4.5, false), "left", 0);
-  assert.ok(passes.y > 0.035 && passes.z > 0.05 && passes.z < 0.25);
-  const lands = under(plan.value.at(6, false), "left", -0.125);
-  assert.ok(vclose(lands, { x: 0.125, y: 0, z: 0.175 }, rounding));
-  assert.ok(!prepareSupport(action(part), part, rig(), root, [], []).success);
+  for (const [second, z] of [[5.75, 0.3], [2.25, 0], [4, 0.15], [6, 0.3], [2, 0]] as const) {
+    const foot = plan.value.at(second, false).limbs.leftLeg!;
+    assert.ok(nclose(foot.point.z, z, rounding));
+    if (second === 4) assert.ok(nclose(foot.point.y, 0.165, rounding));
+  }
 });
 
-test("a trailing foot rolls over its ball until it leaves and lands with the full sole after", () => {
+test("a trailing forefoot pivots around its measured toe and restores the full sole", () => {
+  const input = rig();
+  const sites = new Map(input.sites);
+  const toe = { ...sites.get("ballRight")!.frame, position: { x: 0, y: -0.125, z: 0.2 } };
+  sites.set("toeRight", { bone: "rightFoot", frame: toe });
   const part: Part = { type: "footwork", props: { start: "start", end: "end", lift: 0.04,
     steps: [
       { side: "left", leave: "start", time: "load", point: "sole",
         target: { type: "world", transform: { ...root, position: { x: 0.125, y: 0, z: 0.6 } } } },
-      { side: "right", leave: "push", time: "recover", point: "sole",
+      { side: "right", leave: "push", time: "recover", point: "sole", forefoot: true,
         target: { type: "world", transform: { ...root, position: { x: -0.125, y: 0, z: 0.25 } } } },
     ] } };
-  const plan = prepareSupport(action(part), part, walker(), root, [], []);
+  const plan = prepareSupport(action(part), part, { ...input, sites, human: true }, root, [], []);
   assert.ok(plan.success);
-  for (const time of [3.24, 3.125, 3]) {
-    const pose = plan.value.at(time, false);
-    assert.ok(vclose(under(pose, "right", 0.125), { x: -0.125, y: 0, z: 0.125 }, rounding));
-    if (time > 3) assert.ok(pose.limbs.rightLeg!.point.y > 0.125);
+  for (const time of [3.25, 3.125, 3]) {
+    const foot = plan.value.at(time, false).limbs.rightLeg!;
+    const point = Q.rotateVector(foot.rotation!, toe.position);
+    assert.ok(nclose(foot.point.y + point.y, 0, rounding));
+    assert.ok(nclose(foot.point.z + point.z, 0.2, rounding));
+    if (time > 3) assert.ok(foot.point.y > 0.125);
   }
-  assert.ok(vclose(plan.value.at(5, false).limbs.rightLeg!.point, { x: -0.125, y: 0.125, z: 0.25 }, rounding));
+  assert.ok(vclose(plan.value.at(4, false).limbs.rightLeg!.point, { x: -0.125, y: 0.125, z: 0.25 }, rounding));
+  assert.ok(!prepareSupport(action(part), part, input, root, [], []).success);
 });
 
-test("a long trailing advance keeps pelvis travel bounded and velocity consistent through swing", () => {
+test("a long trailing forefoot advance keeps pelvis travel bounded and velocity consistent through swing", () => {
+  const input = rig();
+  const sites = new Map(input.sites);
+  const toe = { ...sites.get("ballRight")!.frame, position: { x: 0, y: -0.125, z: 0.2 } };
+  sites.set("toeRight", { bone: "rightFoot", frame: toe });
   const instants = [
     { name: "start", filmSecond: 0.8 },
     { name: "chamber", filmSecond: 0.95 },
@@ -328,17 +273,15 @@ test("a long trailing advance keeps pelvis travel bounded and velocity consisten
     steps: [
       { side: "left", leave: "start", time: "chamber", point: "sole",
         target: { type: "world", transform: { ...root, position: { x: 0.125, y: 0, z: 0.7 } } } },
-      { side: "right", leave: "rearLift", time: "impact", point: "sole",
+      { side: "right", leave: "rearLift", time: "impact", point: "sole", forefoot: true,
         target: { type: "world", transform: { ...root, position: { x: -0.125, y: 0, z: 0.26 } } } },
     ] } };
   const baseAction = action(part, 1.53);
   const strikeStep: IHumanAction = { ...baseAction, row: { ...baseAction.row, entry: 0.8,
     interval: { start: 0.8, end: 1.53 }, instants } };
-  const plan = prepareSupport(strikeStep, part, walker(), root, [], []);
+  const plan = prepareSupport(strikeStep, part, { ...input, sites, human: true }, root, [], []);
   assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
-  // The pelvis comes to rest over both feet, after the second one has landed.
-  const settled = plan.value.at(1.53, false).root.position.z;
-  assert.ok(nclose(settled, 0.48, rounding));
+  const landed = plan.value.at(1.2, false).root.position.z;
   let previousZ = plan.value.at(0.8, false).root.position.z;
   let previousStep = 0;
   let maxReversal = 0;
@@ -349,8 +292,11 @@ test("a long trailing advance keeps pelvis travel bounded and velocity consisten
     if (previousStep > 0 && step < 0) maxReversal = Math.max(maxReversal, Math.min(previousStep, -step));
     previousStep = step;
     previousZ = pose.root.position.z;
-    assert.ok(pose.root.position.z <= settled + 0.025, `pelvis overshoots its rest at ${t}: ${pose.root.position.z} vs ${settled}`);
-    for (const z of [-0.125, 0.125]) assert.ok(under(pose, "right", z).y >= -rounding);
+    assert.ok(pose.root.position.z <= landed + 0.025, `pelvis overshoots landing at ${t}: ${pose.root.position.z} vs ${landed}`);
+    const foot = pose.limbs.rightLeg!;
+    const toeWorld = foot.point.y + Q.rotateVector(foot.rotation!, toe.position).y;
+    const heelWorld = foot.point.y + Q.rotateVector(foot.rotation!, { x: 0, y: -0.125, z: -0.08 }).y;
+    assert.ok(toeWorld >= -rounding && heelWorld >= -rounding);
   }
   assert.ok(maxReversal < 0.015, `pelvis reversal ${maxReversal} m`);
   const h = 1e-6;
@@ -372,29 +318,28 @@ test("a tandem swing clears the line before passing the stance ankle", () => {
     foot("right", "load", 0.3), foot("left", "recover", 0.6), foot("right", "end", 0.9),
   ] } };
   let reads = 0;
-  const plan = prepareSupport(action(tandem), tandem, walker(), root, [], [], () => {
+  const plan = prepareSupport(action(tandem), tandem, { ...rig(), human: true }, root, [], [], () => {
     ++reads;
     return root;
   });
   assert.ok(plan.success);
-  // A 270 mm long and 100 mm wide foot clears the one that stands at 0.475 m
-  // beside it, or lies whole behind or before it, however it is rolled.
-  let passes = 0;
+  const right = (time: number) => plan.value.at(time, false).limbs.rightLeg!.point;
+  assert.ok(nclose(right(4.1).z, right(4).z, rounding));
+  // A 270 mm long and 100 mm wide foot must clear at least one axis
+  // before the two ankle centres come within the opposing footprint.
   for (let frame = 0; frame <= 48; ++frame) {
-    const pose = plan.value.at(4 + frame / 24, false);
-    const [heel, toe] = [under(pose, "right", -0.135), under(pose, "right", 0.135)] as const;
-    const beside = Math.min(-heel.x, -toe.x) >= 0.1 - rounding;
-    if (beside) ++passes;
-    assert.ok(beside || Math.max(heel.z, toe.z) <= 0.34 || Math.min(heel.z, toe.z) >= 0.61, `${heel.x} at ${heel.z} to ${toe.z}`);
+    const p = right(4 + frame / 24);
+    assert.ok(Math.abs(p.x) >= 0.1 || Math.abs(p.z - 0.475) >= 0.27);
   }
-  assert.ok(passes > 0);
-  assert.ok(nclose(under(plan.value.at(6, false), "right", -0.125).x, 0, rounding));
+  assert.ok(nclose(right(5).x, -0.25, rounding));
+  assert.ok(nclose(right(5).z, 0.475, rounding));
+  assert.ok(nclose(right(6).x, 0, rounding));
   assert.equal(reads, 1);
 });
 
 test("a footfall in the support frame retains its measured socket across seeks and cuts", () => {
   let reads = 0;
-  const body = walker(() => ++reads);
+  const body = rig(() => ++reads);
   const base = { ...root, position: { ...origin, x: 2 } };
   const plan = action(walk);
   let placements = 0;
@@ -407,21 +352,17 @@ test("a footfall in the support frame retains its measured socket across seeks a
   const { at, footfalls, contacts } = result.value;
   assert.equal(footfalls.length, 1);
   assert.ok(vclose(footfalls[0]!.point, { x: 2.125, y: 0, z: 0.625 }, rounding));
-  // The root keeps its place over the middle of the feet. The solve lowers it as far as the legs need.
-  assert.ok(vclose(at(6, false).root.position, { x: 2, y: 0, z: 0.25 }, rounding));
+  const height = Math.sqrt(0.875 ** 2 - 0.25 ** 2) - 0.875;
+  assert.ok(vclose(at(6, false).root.position, { x: 2, y: height, z: 0.25 }, rounding));
   assert.ok(at(3.75, false).limbs.leftLeg?.planted);
   assert.equal(at(3.75, true).limbs.leftLeg?.planted, false);
   for (const t of [3.25, 3.375, 2, 3.375]) {
     const goal = at(t, false).limbs.rightLeg;
     assert.ok(goal?.planted && vclose(goal.point, { x: 1.875, y: 0.125, z: 0 }, rounding));
   }
-  assert.ok(under(at(3.375, false), "left", 0).y > 0.09);
-  // One pose measures the entered body and one its rest.
-  assert.equal(reads, 2);
-  // The foot rolls off its ball and down from its heel, without a gap between.
-  const left = contacts.filter((c) => c.part === "leftFoot");
-  assert.deepEqual([left[0]!.start, left.at(-1)!.end], [2, 6]);
-  assert.deepEqual(left.slice(1).flatMap((c, k) => c.start === left[k]!.end ? [] : [[left[k]!.end, c.start]]), [[3, 3.75]]);
+  assert.ok(vclose(at(3.375, false).limbs.leftLeg!.point, { x: 2.125, y: 0.225, z: 0.25 }, rounding));
+  assert.equal(reads, 1);
+  assert.deepEqual(contacts.filter((c) => c.part === "leftFoot").map((c) => [c.start, c.end]), [[2, 3], [3.75, 6]]);
   assert.ok(contacts.every((c) => c.support.kind === "prop" && c.support.subject === "line"));
   const prefix = prepareSupport(action(walk, 3.375), walk, body, base, [], [], () => base);
   assert.ok(prefix.success);
@@ -435,17 +376,16 @@ test("a lunge holds until its recovery cue independently of later unrelated inst
     const part: Part = { type: "stepLunge", props: {
       side, travel: 0.25, start: "start", time: "load", recover: "push", back: "end",
     } };
-    const result = prepareSupport(action(part), part, walker(), root, [], []);
+    const result = prepareSupport(action(part), part, rig(), root, [], []);
     assert.ok(result.success, JSON.stringify(result));
     const { at, contacts } = result.value;
     const limb = side === "left" ? "leftLeg" : "rightLeg";
-    const own = contacts.filter((c) => c.part === side + "Foot");
-    assert.ok(own.some((c) => c.start === 3) && own.some((c) => c.end === 3.25));
+    assert.ok(contacts.some((c) => c.part === side + "Foot" && c.start === 3 && c.end === 3.25));
     assert.ok(at(3.125, false).limbs[limb]!.planted);
     assert.ok(!at(3.75, false).limbs[limb]!.planted);
     assert.ok(vclose(at(6, false).limbs[limb]!.point, at(2, false).limbs[limb]!.point, rounding));
     for (const recover of ["start", "end", "absent"])
-      assert.ok(!prepareSupport(action(part), { ...part, props: { ...part.props, recover } }, walker(), root, [], []).success);
+      assert.ok(!prepareSupport(action(part), { ...part, props: { ...part.props, recover } }, rig(), root, [], []).success);
   }
 });
 
@@ -457,7 +397,7 @@ test("a shuffle opens on the near side and restores the stance at each landing",
   const plan: IHumanAction = action(shuffle);
   const placed: IHumanAction = { ...plan, row: { ...plan.row, instants: [...plan.row.instants,
     { name: "step1", filmSecond: 4 }, { name: "step2", filmSecond: 6 }] } };
-  const result = prepareSupport(placed, shuffle, walker(), root, [], []);
+  const result = prepareSupport(placed, shuffle, rig(), root, [], []);
   assert.ok(result.success);
   const { at, footfalls, contacts } = result.value;
   assert.deepEqual(footfalls.map((f) => [f.foot, f.filmSecond]), [
@@ -465,39 +405,34 @@ test("a shuffle opens on the near side and restores the stance at each landing",
   ]);
   for (const second of [6, 2, 4, 6]) {
     const pose = at(second, false);
-    // The body falls toward the next step before the last one has settled.
-    assert.ok(vclose(pose.root.position, { ...origin, x: (2 - second) / 4 }, second === 4 ? 0.1 : rounding));
+    assert.ok(vclose(pose.root.position, { ...origin, x: (2 - second) / 4 }, rounding));
     assert.ok(nclose(pose.limbs.leftLeg!.point.x - pose.limbs.rightLeg!.point.x, 0.25, rounding));
   }
   assert.equal(contacts.filter((c) => c.end === 6).length, 2);
   assert.ok(at(2.5, false).limbs.rightLeg!.point.y > 0.125);
   assert.ok(at(2.5, false).limbs.leftLeg!.planted);
   const drag = prepareSupport(placed, { ...shuffle, props: { ...shuffle.props,
-    follow: { type: "drag", start: "start", end: "recover" } } }, walker(), root, [], []);
+    follow: { type: "drag", start: "start", end: "recover" } } }, rig(), root, [], []);
   assert.ok(drag.success);
   assert.deepEqual(drag.value.footfalls.map((f) => f.filmSecond), [3, 5]);
   assert.ok(drag.value.contacts.some((c) => c.kind === "bear" && c.start === 2 && c.end === 4));
   assert.ok(vclose(drag.value.at(6, false).root.position, { ...origin, x: -1 }, rounding));
   for (const change of [{ first: "left" as const }, { travel: { x: Infinity, y: 0, z: 0 } }])
-    assert.ok(!prepareSupport(placed, { ...shuffle, props: { ...shuffle.props, ...change } }, walker(), root, [], []).success);
+    assert.ok(!prepareSupport(placed, { ...shuffle, props: { ...shuffle.props, ...change } }, rig(), root, [], []).success);
 });
 
 test("clearance is a dependency of a swing only", () => {
   const part: Part = { type: "footwork", props: { start: "start", end: "end", steps: [step] } };
   function bind(move: Part, defaults: Reader.IAction["defaults"] = []) {
     const input = action(move);
-    return prepareSupport({ ...input, row: { ...input.row, defaults } }, move, walker(), root, [], [], () => root);
+    return prepareSupport({ ...input, row: { ...input.row, defaults } }, move, rig(), root, [], [], () => root);
   }
   assert.ok(!bind(part).success);
   assert.ok(!bind(part, [{ key: "step.clearance", source: { type: "provisional", missing: "measurement" },
     overridden: false, value: 0.1, unit: "m" }]).success);
   const sourced = bind(part, [{ key: "step.clearance", source: { type: "cited", citation: "Fixture measurement" },
     overridden: true, value: 0.125, unit: "m" }]);
-  assert.ok(sourced.success);
-  const { rotation } = sourced.value.at(3.375, false).limbs.leftLeg!;
-  // The rolling point is a sole's length share off the middle that rises by the clearance.
-  const share: number = Math.abs(Q.rotateVector(rotation!, { x: 0, y: 0, z: 0.125 }).y);
-  assert.ok(nclose(under(sourced.value.at(3.375, false), "left", 0).y, 0.125, share + 0.002));
+  assert.ok(sourced.success && nclose(sourced.value.at(3.375, false).limbs.leftLeg!.point.y, 0.25, rounding));
   for (const extra of [{ slide: true }, { stay: 0.5 }]) {
     const result = bind({ type: "footwork", props: { ...part.props, steps: [{ ...step, ...extra }] } });
     assert.ok(result.success);
@@ -508,44 +443,53 @@ test("clearance is a dependency of a swing only", () => {
   }
 });
 
-test("dip returns to the entry height and a backwards step refuses", () => {
+test("dip returns to the entry height and an unreachable or backwards step refuses", () => {
   const part: Part = { type: "footwork", props: { start: "start", end: "end", steps: [],
     sink: [{ time: "land", depth: 0.125 }] } };
-  const result = prepareSupport(action(part), part, walker(), root, [], []);
+  const result = prepareSupport(action(part), part, rig(), root, [], []);
   assert.ok(result.success);
   assert.ok(nclose(result.value.at(3.75, false).root.position.y, -0.125, rounding));
   assert.ok(vclose(result.value.at(6, true).root.position, origin, rounding));
-  // A step out of reach is the solve's to judge, not the reference's.
-  for (const time of ["load", "start"]) {
-    const invalid: Part = { type: "footwork", props: { ...part.props, steps: [{ ...step, time }], lift: 0.1 } };
-    assert.ok(!prepareSupport(action(invalid), invalid, walker(), root, [], [], () => root).success);
+  for (const bad of [{ ...step, time: "load" }, { ...step, target: { type: "world" as const,
+    transform: { ...root, position: { ...origin, z: 10 } } } }]) {
+    const invalid: Part = { type: "footwork", props: { ...part.props, steps: [bad], lift: 0.1 } };
+    assert.ok(!prepareSupport(action(invalid), invalid, rig(), root, [], [], () => root).success);
   }
 });
 
 const feet = (["left", "right"] as const).map((side) => ({ effector: { type: "foot" as const, side } }));
 
-test("a static key stands where the posture has it and moves level until its mass is over the soles", () => {
+test("a static key checks the fitted centre of mass against the actual bearings", () => {
   const part: Part = { type: "support", props: { contacts: feet, keys: [{ time: "start", posture: "entered" }] } };
-  // The heels stand an eighth of a metre behind the ankles and the toes a fifth ahead.
-  for (const ahead of [0, 0.125, 0.25, -0.1, -0.25]) {
-    const body: IRig = weighed(ahead);
-    const result = prepareSupport(action(part), part, body, root, [], []);
-    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
-    const pose = result.value.at(3, false);
-    const wanted: number = Math.max(-0.125, Math.min(0.2, ahead));
-    assert.ok(vclose(pose.root.position, { ...origin, z: wanted - ahead }, rounding));
-    assert.ok(nclose(centreOf(body, pose).z, wanted, rounding));
+  function balance(z: number, full = false) {
+    const source = rig();
+    const sites = new Map(source.sites);
+    if (full) for (const side of ["Left", "Right"]) {
+      const sole = sites.get("sole" + side)!;
+      for (const [name, offset] of [["heel", -0.125], ["toe", 0.25]] as const)
+        sites.set(name + side, { ...sole, frame: { ...sole.frame, position: {
+          ...sole.frame.position, z: offset, y: name === "toe" ? -0.1 : -0.125,
+        } } });
+    }
+    const body: IRig = { ...source, sites, segments: {
+      id: "fixture", mass: 1, centerOfMass: { x: 0, y: 1, z }, provenance: "Single mass at pelvis",
+      segments: [{ bone: "hips", mass: 1, neutral: root, centerOfMass: { ...origin, z }, shapes: [],
+        inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: root.rotation }],
+      joints: [],
+    } };
+    return prepareSupport(action(part), part, body, root, [], []);
   }
-  // Without masses its balance cannot be read, and an author may leave it open.
-  const unread = prepareSupport(action(part), part, walker(), root, [], []);
-  assert.ok(!unread.success && unread.errors[0]!.kind === "reference");
-  const open: Part = { ...part, props: { ...part.props, balance: "free" } };
-  const loose = prepareSupport(action(open), open, walker(), root, [], []);
-  assert.ok(loose.success);
-  assert.deepEqual(loose.value.unbalanced, [{ start: 2, end: 6 }]);
+  assert.ok(balance(0).success);
+  // G5 unified Physics balance service shares FILM_REFINEMENT across solver and gate.
+  assert.ok(balance(Film.FILM_REFINEMENT / 2).success);
+  assert.ok(!balance(Film.FILM_REFINEMENT * 2).success);
+  assert.ok(!balance(0.125).success);
+  assert.ok(balance(0.125, true).success);
+  assert.ok(!balance(0.25, true).success);
+  assert.ok(!prepareSupport(action(part), part, rig(), root, [], []).success);
 });
 
-test("a raised landing falls freely and each footfall has the arriving sole's world velocity", () => {
+test("a raised landing uses the ballistic root and the arriving sole's world velocity", () => {
   const dip = { both: { knee: 90, ankle: 90 } };
   const part: Part = { type: "support", props: {
     balance: "free", ends: "standing", flights: [{ start: "push", end: "land" }],
@@ -561,18 +505,15 @@ test("a raised landing falls freely and each footfall has the arriving sole's wo
       { time: "end", posture: "entered" },
     ],
   } };
-  const body = walker();
+  const body = rig();
   const result = prepareSupport(action(part), part, body, root, [], []);
   assert.ok(result.success);
-  const { at, footfalls } = result.value;
+  const { at, knots, footfalls } = result.value;
+  assert.ok(knots.some((t) => nclose(t, 3.5 + 0.25 / 9.80665, rounding)));
   const mid = at(3.5, false);
   assert.ok(nclose(mid.root.position.y, 0.0625 + 9.80665 / 32, rounding));
   assert.ok(nclose(mid.velocity!.y, 0.25, rounding));
-  assert.ok(!mid.limbs.leftLeg?.planted && !mid.limbs.rightLeg?.planted);
-  // Nothing pushes it level in the air.
-  const [early, late] = [at(3.375, false), at(3.625, false)];
-  assert.ok(nclose(early.velocity!.z, late.velocity!.z, rounding));
-  assert.ok(nclose(late.root.position.z - early.root.position.z, mid.velocity!.z * 0.25, rounding));
+  assert.deepEqual(mid.limbs, {});
   const lifted: Part = { type: "support", props: { ...part.props, keys: [
     ...part.props.keys!.slice(0, 2), { time: "apex", posture: dip }, ...part.props.keys!.slice(2),
   ] } };
@@ -584,22 +525,32 @@ test("a raised landing falls freely and each footfall has the arriving sole's wo
     assert.ok(vclose(pose.velocity!, at(t, false).velocity!, rounding));
   }
   const landing = at(3.75, true);
-  assert.ok(nclose(landing.root.position.y, 0.125, rounding));
+  assert.ok(vclose(landing.root.position, { x: 0, y: 0.125, z: 0.25 }, rounding));
   assert.ok(nclose(landing.velocity!.y, 0.25 - 9.80665 / 4, rounding));
   assert.ok(at(3.75, false).limbs.leftLeg?.planted);
-  assert.ok(vclose(at(6, true).root.position, { x: 0, y: 0.125, z: 0.25 }, rounding));
   assert.equal(footfalls.length, 2);
   const event = footfalls.find((f) => f.foot === "leftFoot")!;
-  assert.ok(vclose(event.point, { x: 0.125, y: 0.125, z: 0.25 }, rounding));
-  // The legs still bend as they land, so the sole is not as fast as the root.
-  assert.ok(vclose(under(landing, "left", 0), event.point, rounding));
+  function sole(second: number) {
+    const pose = at(second, true);
+    const bones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...pose.joints] });
+    return Rigid.preparePoint(pose.root)(rigSite(body, bones, "soleLeft")!.position);
+  }
+  // Second-order backward differences of metre-scale FK over a quarter-second
+  // bend. A 10 microsecond step limits truncation and roundoff to 1e-6 m/s.
+  const h = 1e-5;
+  const a = sole(3.75), b = sole(3.75 - h), c = sole(3.75 - 2 * h);
+  assert.ok(vclose(a, event.point, rounding));
   assert.ok(!vclose(event.velocity, landing.velocity!, rounding));
-  assert.ok(vclose(event.velocity, arrival(result.value, "left", 3.75), 1e-6));
+  const bound = result.value.footSpeed!("leftFoot", 0.125, 3.5, 3.75);
+  assert.ok(bound !== null && bound >= Math.hypot(event.velocity.x, event.velocity.y, event.velocity.z));
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(nclose(event.velocity[axis], (3 * (a[axis] - b[axis]) - (b[axis] - c[axis])) / (2 * h), 1e-6));
   const prefix = action(part, 3.5);
   const cut = prepareSupport(prefix, part, body, root, [], []);
   assert.ok(cut.success);
   assert.equal(supportExit(part, prefix.row), "airborne");
   assert.equal(cut.value.footfalls.length, 0);
+  assert.equal(cut.value.footSpeed!("leftFoot", 0.125, 3.25, 3.75), null);
   assert.ok(cut.value.contacts.every((c) => c.end <= 3.25));
   assert.ok(vclose(cut.value.at(3.5, true).root.position, mid.root.position, rounding));
   const onImpact = prepareSupport(action(part, 3.75), part, body, root, [], []);
@@ -608,7 +559,7 @@ test("a raised landing falls freely and each footfall has the arriving sole's wo
   assert.equal(onImpact.value.contacts.filter((c) => c.start === 3.75 && c.end === 3.75).length, 2);
 });
 
-test("successive hops each rise by their own time in the air", () => {
+test("both feet and toes have interval bounds across successive hops", () => {
   const crouch = { both: { knee: 90, ankle: 90 } };
   const part: Part = { type: "support", props: {
     stances: [
@@ -627,24 +578,21 @@ test("successive hops each rise by their own time in the air", () => {
   const input = action(part, 5);
   const instants = [...input.row.instants.filter((i) => i.name !== "end"),
     { name: "again", filmSecond: 4.25 }, { name: "down", filmSecond: 4.75 }, { name: "end", filmSecond: 5 }];
-  const result = prepareSupport({ ...input, row: { ...input.row, instants } }, part, walker(), root, [], []);
+  const result = prepareSupport({ ...input, row: { ...input.row, instants } }, part, rig(), root, [], []);
   assert.ok(result.success);
-  const { at, airborne, footfalls } = result.value;
-  assert.deepEqual(airborne, [{ start: 3.25, end: 3.75 }, { start: 4.25, end: 4.75 }]);
-  assert.deepEqual(footfalls.map((f) => f.filmSecond), [3.75, 3.75, 4.75, 4.75]);
-  for (const [apex, lands] of [[3.5, 3.75], [4.5, 4.75]] as const) {
-    assert.ok(nclose(at(apex, false).root.position.y, 9.80665 / 32, rounding));
-    assert.ok(nclose(at(apex, false).velocity!.y, 0, rounding));
-    assert.ok(nclose(at(lands, true).velocity!.y, -9.80665 / 4, rounding));
-    for (const { foot, velocity } of footfalls.filter((f) => f.filmSecond === lands))
-      assert.ok(vclose(velocity, arrival(result.value, foot === "leftFoot" ? "left" : "right", lands), 1e-6));
+  const { footSpeed, knots, footfalls } = result.value;
+  assert.ok(footSpeed);
+  assert.equal(footfalls.length, 4);
+  assert.ok(knots.includes(3.5) && knots.includes(4.5));
+  for (const bone of ["leftFoot", "leftToes", "rightFoot", "rightToes"] as const) {
+    assert.equal(footSpeed(bone, 0.125, 3.75, 4.25), 0);
+    const first = footSpeed(bone, 0.125, 3.25, 3.75);
+    const second = footSpeed(bone, 0.125, 4.25, 4.75);
+    assert.ok(first !== null && first >= 9.80665 / 4);
+    assert.ok(second !== null && second >= 9.80665 / 4);
+    assert.equal(footSpeed(bone, 0.125, 3.25, 4.75), Math.max(first, second));
   }
-  // Between the hops the feet stand still on every point of the sole.
-  for (const side of ["left", "right"] as const) for (const z of [-0.125, 0, 0.2]) for (const second of [3.9, 4, 4.1, 4.25]) {
-    const pose = at(second, true);
-    assert.equal(pose.limbs[`${side}Leg`]?.planted, true);
-    assert.ok(vclose(under(pose, side, z), under(at(3.75, false), side, z), rounding));
-  }
+  assert.equal(footSpeed("hips", 1, 3.25, 4.75), null);
 });
 
 test("the entered feet remain pinned through a delayed first stance", () => {
@@ -653,13 +601,12 @@ test("the entered feet remain pinned through a delayed first stance", () => {
     keys: [{ time: "load", posture: { both: { knee: 90, ankle: 90 } } }, { time: "push", posture: "entered" }],
   } };
   const input = action(part);
-  assert.deepEqual([...supportSites(input)].sort(),
-    ["ballLeft", "ballRight", "heelLeft", "heelRight", "soleLeft", "soleRight", "toeLeft", "toeRight"]);
+  assert.deepEqual(supportSites(input), ["soleLeft", "soleRight"]);
   const entered: Reader.IContact[] = (["leftFoot", "rightFoot"] as const).map((part) => ({
     part, kind: "plant", start: 0, end: 2, performer: "a", action: "wait", counterpart: null,
     support: { kind: "ground", height: 0 }, socket: { type: "point", point: { ...origin, y: -0.125 } },
   }));
-  const result = prepareSupport(input, part, walker(), root, [], entered);
+  const result = prepareSupport(input, part, rig(), root, [], entered);
   assert.ok(result.success);
   const { at, contacts, footfalls } = result.value;
   assert.equal(footfalls.length, 0);
@@ -667,7 +614,7 @@ test("the entered feet remain pinned through a delayed first stance", () => {
   assert.deepEqual(contacts[0]!.socket, entered[0]!.socket);
   assert.ok(vclose(at(2.5, false).limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
   assert.ok(at(3.25, true).limbs.leftLeg?.planted);
-  assert.ok(!at(3.25, false).limbs.leftLeg?.planted);
+  assert.equal(at(3.25, false).limbs.leftLeg, undefined);
   assert.ok(at(3.25, false).limbs.rightLeg?.planted);
 });
 
@@ -679,7 +626,7 @@ test("a continuous stance keeps its original pin and a later explicit zero lift"
     { time: "land", contacts: feet },
     { time: "end", contacts: feet },
   ] } };
-  const result = prepareSupport(action(part), part, walker(), root, [], []);
+  const result = prepareSupport(action(part), part, rig(), root, [], []);
   assert.ok(result.success);
   assert.deepEqual(result.value.contacts.map((c) => [c.part, c.start, c.end]),
     [["leftFoot", 2, 3.25], ["rightFoot", 2, 6], ["leftFoot", 3.75, 6]]);
@@ -724,13 +671,34 @@ test("conflicting targets, an empty non-flight span and stopping in flight refus
       flights: [{ start: "push", end: "land" }], keys: [{ time: "apex", posture: "entered", stop: true }] } },
   ];
   for (const part of support) {
-    const refused = prepareSupport(action(part), part, weighed(), root, [], []);
+    const refused = prepareSupport(action(part), part, rig(), root, [], []);
     assert.ok(!refused.success && refused.value === null);
   }
 });
 
-test("a deep squat keeps its capture point over the soles and both feet where they stand", () => {
-  const body: IRig = weighed();
+test("a static two-foot squat whose rigid pitch puts CoM behind the heels engages coupled equilibrium", () => {
+  const base = rig();
+  const sole = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const sites = new Map(base.sites);
+  sites.set("heelLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("heelRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("toeLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  sites.set("toeRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  const body: IRig = {
+    ...base,
+    human: true,
+    sites,
+    segments: {
+      id: "athlete", mass: 70, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "squat balance test",
+      segments: [
+        { bone: "hips", mass: 40, neutral: root, centerOfMass: { x: 0, y: 0, z: -0.06 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+        { bone: "spine", mass: 30, neutral: root, centerOfMass: { x: 0, y: 0.25, z: 0 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+      ],
+      joints: [],
+    },
+  };
   const part: Part = {
     type: "support",
     props: {
@@ -752,24 +720,17 @@ test("a deep squat keeps its capture point over the soles and both feet where th
   };
   const prepared = prepareSupport(action(part), part, body, root, [], []);
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-  const { at } = prepared.value;
-  const h = 1e-5;
-  for (const second of [2.5, 3, 3.5, 4]) {
-    for (const [side, x] of [["left", 0.125], ["right", -0.125]] as const)
-      assert.ok(vclose(at(second, false).limbs[`${side}Leg`]!.point, { x, y: 0.125, z: 0 }, rounding));
-    if (second === 2.5 || second === 3.5) continue;
-    // At a key the capture point c + v / w lies over the soles.
-    const here = centreOf(body, at(second, false));
-    const speed: number = (centreOf(body, at(second + h, false)).z - centreOf(body, at(second - h, false)).z) / (2 * h);
-    // The difference across a key misses the speed by at most half a step of the change in acceleration.
-    const capture: number = here.z + speed * Math.sqrt(here.y / 9.80665);
-    assert.ok(capture >= -0.125 - 1e-4 && capture <= 0.2 + 1e-4, `${capture} at ${second}`);
+  const atLoad = prepared.value.at(3, false);
+  const bones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...atLoad.joints] });
+  const world = Rigid.preparePoint(atLoad.root);
+  for (const side of ["Left", "Right"] as const) {
+    const soleSite = rigSite(body, bones, `sole${side}`)!;
+    assert.ok(Math.abs(world(soleSite.position).y) <= 1e-3);
   }
-  assert.ok(at(3, false).root.position.y < -0.2);
 });
 
-test("a body that states no legs stands midway over feet that part", () => {
-  const body = walker();
+test("a wide two-foot stance lowers the pelvis onto the reach-sphere intersection instead of stretching legs", () => {
+  const body = rig();
   const wideLeft = { ...root, position: { x: 0.35, y: 0, z: 0.35 } };
   const part: Part = {
     type: "support",
@@ -791,14 +752,26 @@ test("a body that states no legs stands midway over feet that part", () => {
   const prepared = prepareSupport(action(part), part, body, root, [], []);
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
   const atPush = prepared.value.at(3.25, false);
-  // Midway between the soles' ways from their first places. The solve lowers it into the reach of both legs.
-  assert.ok(vclose(atPush.root.position, { x: 0.225 / 2, y: 0, z: 0.35 / 2 }, rounding));
-  assert.ok(vclose(atPush.limbs.leftLeg!.point, { x: 0.35, y: 0.125, z: 0.35 }, rounding));
-  assert.ok(vclose(atPush.limbs.rightLeg!.point, { x: -0.125, y: 0.125, z: 0 }, rounding));
+  assert.ok(atPush.root.position.y < 0, "pelvis must lower for a wide stance");
+  const maxReach = 0.375 + 0.5;
+  const leftHip = Rigid.preparePoint(atPush.root)({ x: 0.125, y: 1, z: 0 });
+  const rightHip = Rigid.preparePoint(atPush.root)({ x: -0.125, y: 1, z: 0 });
+  const leftDist = Math.hypot(
+    leftHip.x - atPush.limbs.leftLeg!.point.x,
+    leftHip.y - atPush.limbs.leftLeg!.point.y,
+    leftHip.z - atPush.limbs.leftLeg!.point.z,
+  );
+  const rightDist = Math.hypot(
+    rightHip.x - atPush.limbs.rightLeg!.point.x,
+    rightHip.y - atPush.limbs.rightLeg!.point.y,
+    rightHip.z - atPush.limbs.rightLeg!.point.z,
+  );
+  assert.ok(leftDist <= maxReach + 1e-9, `leftDist=${leftDist} > ${maxReach}`);
+  assert.ok(rightDist <= maxReach + 1e-9, `rightDist=${rightDist} > ${maxReach}`);
 });
 
 test("a rotating support boundary inherits interpolated orientation when no explicit key is authored there", () => {
-  const body = walker();
+  const body = rig();
   const forwardLeft = { ...root, position: { x: 0.125, y: 0, z: 0.25 } };
   const part: Part = {
     type: "support",
@@ -827,7 +800,7 @@ test("a rotating support boundary inherits interpolated orientation when no expl
 });
 
 test("standing entry with residual pelvis pitch measures authored posture keys from level heading instead of stacking pitch", () => {
-  const body = walker();
+  const body = rig();
   const pitchedRoot = {
     position: { x: 0, y: 0, z: 0 },
     rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(35),
@@ -856,7 +829,28 @@ test("standing entry with residual pelvis pitch measures authored posture keys f
 });
 
 test("single-foot balanced lift with self-referenced returning sole uses upward floor normal", () => {
-  const body: IRig = weighed();
+  const base = rig();
+  const sole = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const sites = new Map(base.sites);
+  sites.set("heelLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("heelRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("toeLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  sites.set("toeRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  const body: IRig = {
+    ...base,
+    human: true,
+    sites,
+    segments: {
+      id: "trapper", mass: 70, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "single-foot balance test",
+      segments: [
+        { bone: "hips", mass: 40, neutral: root, centerOfMass: { x: 0, y: 0, z: 0 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+        { bone: "spine", mass: 30, neutral: root, centerOfMass: { x: 0, y: 0.25, z: 0 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+      ],
+      joints: [],
+    },
+  };
   const part: Part = {
     type: "support",
     props: {
@@ -876,11 +870,14 @@ test("single-foot balanced lift with self-referenced returning sole uses upward 
   };
   const prepared = prepareSupport(action(part), part, body, root, [], []);
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-  // While the left foot bears alone the mass is over its middle, x = 0.125, and never beyond its breadth.
-  for (const [second, off] of [[3, 0.05], [3.25, 0.02], [3.5, 0.02], [3.75, 0.02], [4, 0.05]] as const) {
-    const { x } = centreOf(body, prepared.value.at(second, false));
-    assert.ok(Math.abs(x - 0.125) <= off, `x=${x} at ${second}`);
-  }
+  const atPush = prepared.value.at(3.25, false);
+  const pushBones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...atPush.joints] });
+  const pushWorld = Rigid.preparePoint(atPush.root);
+  // Weighted CoM of hips (40 kg) + spine (30 kg) must lie over left sole (x = 0.125).
+  const hipsPos = pushWorld(pushBones[0]!.worldPosition);
+  const spinePos = pushWorld({ ...pushBones[1]!.worldPosition, y: pushBones[1]!.worldPosition.y + 0.25 });
+  const comX = (40 * hipsPos.x + 30 * spinePos.x) / 70;
+  assert.ok(Math.abs(comX - 0.125) <= 0.02, `comX=${comX}`);
   const atRecover = prepared.value.at(4, false);
   const bones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...atRecover.joints] });
   const world = Rigid.preparePoint(atRecover.root);

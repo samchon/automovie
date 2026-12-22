@@ -24,19 +24,7 @@ test("the declared oscillator scales by stature and follows the final phase leng
   assert.equal(placed.anchors.relax, 2);
   assert.ok(!prepareSwimClock(part, undefined, 2).success);
   assert.ok(!prepareSwimClock(part, 1.5, 1).success);
-  for (const change of [{ cycles: 1.5 }, { turn: 1 },
+  for (const change of [{ cycles: 1.5 }, { turn: 1 }, { rhythm: undefined },
     { rhythm: { ...props.rhythm, rate: 0 } }, { rhythm: { ...props.rhythm, kick: { ...props.rhythm.kick, beats: 0.5 } } }])
     assert.ok(!prepareSwimClock({ type: "swim", props: { ...props, ...change } }, 1.5, 2).success);
-});
-
-test("treading water needs no declared oscillator and takes longer in a taller body", () => {
-  function tread(stature: number | undefined) {
-    return prepareSwimClock({ type: "swim", props: { ...props, rhythm: undefined } }, stature, 2);
-  }
-  // The reference body, 20/9 m tall, turns by 0.8 radians a second.
-  const reference = tread(20 / 9), half = tread(10 / 9);
-  assert.ok(reference.success && half.success);
-  assert.ok(Math.abs(reference.value.anchors.stroke2! - 2.5 * Math.PI) < 1e-12);
-  assert.ok(Math.abs(half.value.seconds - reference.value.seconds / 2) < 1e-12);
-  assert.ok(!tread(undefined).success);
 });

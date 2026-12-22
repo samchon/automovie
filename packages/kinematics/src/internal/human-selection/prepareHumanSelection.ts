@@ -23,7 +23,6 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "st
     draw: input.draw,
     against: input.against,
     beforeHands: input.beforeHands,
-    handled: input.handled,
     siteBone: input.siteBone,
     spawn: input.spawn,
     entry: input.entry,

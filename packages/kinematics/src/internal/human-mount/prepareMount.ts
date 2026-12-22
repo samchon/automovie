@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryKeyframeSearch as Search,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -17,6 +16,7 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRide } from "../human-ride/IRide";
 import type { RideRoot } from "../human-ride/RideRoot";
+import { rideMeets } from "../human-ride/rideMeets";
 import { rideStation } from "../human-ride/rideStation";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
@@ -38,7 +38,6 @@ interface ISpan {
   readonly read: DriveStation;
 }
 
-/** State every transfer of a seated rider's feet from the ground to the rests of a carrier. */
 export function prepareMount(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
@@ -88,29 +87,29 @@ export function prepareMount(
     const local = rig && owner?.bones && rigSite(rig, owner.bones, "seat");
     const station = !riders.has(seat.entity!) && rideStation(snapshot, context, seat);
     const entry = station && station({ filmSecond: start, side: "right" });
-    if (!rig || !owner || !local || !station || !entry)
+    if (!rig || !owner || !local || rig.sites.get("seat")?.bone !== "hips" || !station || !entry)
       return fail("reference", "Missing seated body or independent carrying frame.");
+    if (!rideMeets(Rigid.prepareCompose(owner.root)(local), entry.root))
+      return fail("contact", "The entered seat point or normal misses the carrier.");
 
-    // Put the pelvis on the seat with the heading that it entered with.
-    const bearing = held.material ? Rigid.preparePoint(entry.root)(held.material.point) : entry.root.position;
-    const placed: Frame = { rotation: owner.root.rotation,
-      position: V.subtract(bearing, Q.rotateVector(owner.root.rotation, local.position)) };
     // Pinocchio b4a22836a550 include/pinocchio/src/algorithm/frames.hxx:72-98
-    // and unittest/frames.cpp:153-180. Carry the placement, including the
+    // and unittest/frames.cpp:153-180. Carry the entry offset, including the
     // angular contribution to the velocity of the rider's displaced origin.
-    const offset: Frame = Rigid.prepareRelative(entry.root)(placed);
+    const offset: Frame = Rigid.prepareRelative(entry.root)(owner.root);
     const read: DriveStation = (instant) => {
       const live = station(instant);
       if (!live) return undefined;
       const root = Rigid.prepareCompose(live.root)(offset);
       const { velocity, angularVelocity } = live;
-      return { root, angularVelocity, velocity: velocity && angularVelocity &&
-        V.add(velocity, V.cross(angularVelocity, V.subtract(root.position, live.root.position))) };
+      const linear = velocity && angularVelocity &&
+        V.add(velocity, V.cross(angularVelocity, V.subtract(root.position, live.root.position)));
+      if (!(V.length(root.position) <= Number.MAX_VALUE && (!linear || V.length(linear) <= Number.MAX_VALUE)))
+        return undefined;
+      return { root, velocity: linear, angularVelocity };
     };
     contacts.push({ ...held, action: row.action, start, end });
     for (const leg of legs) {
-      const result = prepareMountLeg({ snapshot, context, row, owner: { ...owner, root: placed }, rig, carried: read,
-        prior: entered, leg, contacts, goals: arms, footfalls });
+      const result = prepareMountLeg(snapshot, context, row, owner, rig, read, entered, leg, contacts, arms, footfalls);
       if (!result.success) return result;
     }
     consumed.add(part);
@@ -130,10 +129,9 @@ export function prepareMount(
         return { success: true, value: null };
       const value = span.read(left ? { filmSecond, side: "left" } : instant);
       return value ? { success: true, value } : motionFailure("motion.mount", "reference", performer,
-        "a live seat frame", "The seat disappeared.");
+        "a live seat frame", "The seat disappeared or its motion exceeded the representable range.");
     });
   }
-  const unbalanced = new Map([...spans].map(([id, list]) => [id, list.map(({ start, end }) => ({ start, end }))]));
-  return { success: true, value: { roots, arms, contacts, consumed, unbalanced,
+  return { success: true, value: { roots, arms, contacts, consumed,
     footfalls: footfalls.sort((a, b) => a.filmSecond - b.filmSecond) } };
 }

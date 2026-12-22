@@ -1,5 +1,6 @@
 import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieCompilerSelection,
   IAutoMovieMotionInterval as Interval,
   IAutoMoviePerformanceReader as Reader,
@@ -43,6 +44,11 @@ export class MotionEnvelope {
   public static of(reader: Reader): MotionEnvelope | null {
     return retainedMotion in reader && reader[retainedMotion] instanceof MotionEnvelope ?
       reader[retainedMotion] : null;
+  }
+
+  public footSpeed(id: string, bone: AutoMovieHumanoidBone, radius: number, start: number, end: number): number | null {
+    if (!(start <= end && radius >= 0 && Number.isFinite(radius))) return null;
+    return this.plans.get(id)?.footSpeed?.(bone, radius, start, end) ?? null;
   }
 
   public propSpeed(id: string, start: number, end: number): number | null {

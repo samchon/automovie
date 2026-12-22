@@ -90,7 +90,7 @@ export function frameDemands(
   }
   // Set iteration includes performers discovered through another actor's targets.
   for (const id of selected) for (const action of byOwner.get(id) ?? []) {
-    if (action.parts.some((part) => part.type === "swim" || (part.type === "crawl" && part.props.chest === "up") || (part.type === "support" && part.props.keys?.some(supportLift)))) {
+    if (action.parts.some((part) => part.type === "swim" || (part.type === "support" && part.props.keys?.some(supportLift)))) {
       const dimensions = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
       dimensions.add("stature");
       measures.set(id, dimensions);

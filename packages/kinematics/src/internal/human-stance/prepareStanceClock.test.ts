@@ -21,13 +21,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareStairs } from "../human-step-climb/prepareStairs";
+import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import { prepareSupport } from "../human-support/prepareSupport";
 import { supportExit } from "../human-support/supportExit";
 import { supportSites } from "../human-support/supportSites";
 import { supportSwing } from "../human-support/supportSwing";
-import { planTravel } from "../human-travel/planTravel";
-import { standWalker } from "../test/human-travel/standWalker";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -125,14 +123,10 @@ function rig(observe: () => void): IRig {
     ]),
   ] };
   const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-  // The sole runs from the heel to the toes under the ankle, so the body's centre stands over it.
-  const along = { sole: 0, heel: -0.125, ball: 0, toe: 0.125 };
+  const frame: Frame = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
   return {
     skeleton, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
-    measures: new Map([["footBreadth", 0.1]]),
-    sites: new Map((["left", "right"] as const).flatMap((side) => Object.entries(along).map(([site, z]) =>
-      [site + (side === "left" ? "Left" : "Right"), { bone: `${side}Foot` as const,
-        frame: { position: { x: 0, y: -0.125, z }, rotation: { x: 0, y: 0, z: 1, w: 0 } } }] as const))),
+    sites: new Map([["ballLeft", { bone: "leftFoot", frame }], ["ballRight", { bone: "rightFoot", frame }]]),
     segments: { id: "fixture", mass: 1, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "Pelvis point mass",
       segments: [{ bone: "hips", mass: 1, neutral: origin, centerOfMass: origin.position, shapes: [],
         inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: origin.rotation }], joints: [] },
@@ -180,7 +174,7 @@ test("a shared surface uses the measured hip spacing once and refuses missing or
   const part = move.parts[0]!;
   assert.ok(part.type === "support");
   const bare: IRig = rig(() => {});
-  const body: IRig = { ...bare, measures: new Map([["hipHalfWidth", 0.125], ["footBreadth", 0.1]]) };
+  const body: IRig = { ...bare, measures: new Map([["hipHalfWidth", 0.125]]) };
   let reads: number = 0;
   const result = prepareSupport(move, part, body, origin, [], [], (id, site) => {
     ++reads;
@@ -212,21 +206,27 @@ test("an uphill swing clears the higher endpoint and the ordinary swing retains 
 
 test("a cut on the stairs reads the planted side and the arrival restores both feet", () => {
   const move = placed({ stances: [{ duration: 3, contacts: feet }] });
-  const result = prepareStairs({ type: "stepClimb", props: { count: 1, end: "arrive", lead: "right",
-    steps: { period: 1, swing: 0.5, settle: 1, clearance: 0.125, edge: 0 } } }, standWalker());
+  const result = prepareClimbClock({
+    part: { type: "stepClimb", props: { count: 1, end: "arrive", lead: "right",
+      steps: { period: 1, swing: 0.5, settle: 1, clearance: 0.125, edge: 0 } } },
+    entry: origin, measure: (name) => name === "heel" ? 0.0625 : name === "footLength" ? 0.25 : undefined,
+  });
   assert.ok(result.success);
-  const cut = (end: number) => stanceEntry([{ ...move, travel: result.value.travel, row: { ...move.row, interval: { start: 2, end } } }],
+  const climb = result.value;
+  const cut = (end: number) => stanceEntry([{ ...move, climb, row: { ...move.row, interval: { start: 2, end } } }],
     "a", end);
   assert.deepEqual([...cut(2.75)!.keys()], ["leftFoot"]);
   assert.deepEqual([...cut(4)!.keys()], ["leftFoot", "rightFoot"]);
-  // Three steps of half a second, each in the air for its last 0.4 seconds.
-  const travel = planTravel({ stance: standWalker(), part: { type: "travel", props: {
-    start: "start", end: "end", arrivalFacing: "path",
-    target: { type: "world", transform: { ...origin, position: { x: 0, y: 0, z: 0.6 } } },
-    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
-  } } });
-  assert.ok(travel.success);
-  const walked = (end: number) => stanceEntry([{ ...move, travel: travel.value, row: { ...move.row, interval: { start: 2, end } } }],
+  const travel = {
+    entry: origin, exit: { ...origin, position: { x: 0, y: 0, z: 0.6 } },
+    seconds: 1.5, period: 0.5, lift: 0.04, advance: 0.3,
+    footfalls: [
+      { side: "left" as const, leave: 0.1, time: 0.5, point: { x: 0, y: 0, z: 0.3 } },
+      { side: "right" as const, leave: 0.6, time: 1, point: { x: 0, y: 0, z: 0.6 } },
+      { side: "left" as const, leave: 1.1, time: 1.5, point: { x: 0, y: 0, z: 0.6 } },
+    ],
+  };
+  const walked = (end: number) => stanceEntry([{ ...move, travel, row: { ...move.row, interval: { start: 2, end } } }],
     "a", end);
   assert.deepEqual([...walked(3.25)!.keys()], ["rightFoot"]);
   assert.deepEqual([...walked(3.5)!.keys()], ["leftFoot", "rightFoot"]);
@@ -312,7 +312,7 @@ function bracedRig(observe: () => void): IRig {
     rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) } });
   const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   return { ...source, skeleton, sites, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
-    measures: new Map([["hipHalfWidth", 0.125], ["shoulderHalfWidth", 0.25], ["footBreadth", 0.1]]),
+    measures: new Map([["hipHalfWidth", 0.125], ["shoulderHalfWidth", 0.25]]),
     resolve(pose) {
       observe();
       return K.indexResolvedBones(resolve(pose));

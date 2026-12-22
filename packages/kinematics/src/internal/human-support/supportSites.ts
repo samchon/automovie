@@ -1,32 +1,16 @@
-import type {
-  AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMovieMotionHumanBase as Base,
-} from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
 
-import { crawlGait } from "../floor-descent/crawlGait";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { crawlGait } from "../human-floor/crawlGait";
+import { coupledStance } from "../human-stance/coupledStance";
 import { crossedSurface } from "./crossedSurface";
-import { opensEntered } from "./opensEntered";
-import { readsStance } from "./readsStance";
 import { supportSite } from "./supportSite";
 
-/** The points of a measured sole. */
-const SOLE: readonly string[] = ["sole", "heel", "ball", "toe"];
-
-/** Name the measured sites of the performer that the support laws of an action read. */
 export function supportSites(action: IHumanAction): readonly string[] {
-  const { row: { performer, entryBase }, parts } = action;
   const names: Set<string> = new Set();
-  function pair(sites: readonly string[]): void {
-    for (const site of sites) names.add(site + "Left").add(site + "Right");
-  }
-  function own(side: AutoMovieHumanSide, sites: readonly string[]): void {
-    for (const site of sites) names.add(site + (side === "left" ? "Left" : "Right"));
-  }
   function visit(target: Target): void {
-    if (target.type === "site" && (target.entity ?? performer) === performer) names.add(target.site);
+    if (target.type === "site" && (target.entity ?? action.row.performer) === action.row.performer)
+      names.add(target.site);
     if (target.type === "offset" || target.type === "proportional" || target.type === "extended") visit(target.of);
     if (target.type === "turn") {
       visit(target.of);
@@ -37,80 +21,102 @@ export function supportSites(action: IHumanAction): readonly string[] {
       for (const ref of [target.toward, target.x?.from, target.y?.from, target.z?.from])
         if (ref) visit(ref);
   }
-  /** What a body enters with and what a later stance lets go. */
-  function entered(): void {
-    if (entryBase === "standing") pair(["sole"]);
-    if (entryBase === "seated") names.add("seat");
-    if (entryBase === "kneeling") pair(["knee"]);
-  }
-  for (const part of parts) {
-    if (entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
+  for (const part of action.parts) {
+    if (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
         (part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
           "type" in part.props.depth && part.props.depth.heels === "up") ||
-        (part.type === "reachArm" && part.props.recourse?.some((mode): boolean => mode === "lean" || mode === "lower"))))
-      pair(["ball", "heel", "toe"]);
-    if (part.type === "crawlDown" || part.type === "crawl" || part.type === "lieDown") {
-      names.add("seat");
-      pair(["palm", "knee", ...SOLE]);
+        (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower"))))
+      for (const side of ["Left", "Right"]) names.add("ball" + side).add("heel" + side).add("toe" + side);
+    if (part.type === "crawlDown" || part.type === "crawl") {
+      const gait = part.type === "crawl" ? crawlGait(part.props) : undefined;
+      const knees = gait?.knees ?? true;
+      const standing = part.type === "crawlDown" && action.row.entryBase === "standing";
+      for (const side of ["Left", "Right"]) {
+        // A tucked shin uses the articulated toe even during knee support.
+        names.add("palm" + side).add("toe" + side);
+        if (knees) names.add("knee" + side);
+        if (!knees || standing || gait?.riseToStand)
+          for (const site of ["heel", "ball", "sole"]) names.add(site + side);
+      }
     }
-    if (part.type === "crawl" && crawlGait(part.props).riseToStand) pair(SOLE);
     if (part.type === "bearPerson") {
       const { role, key, secondKey } = part.props;
       for (const contact of [key, secondKey]) {
         if (!contact) continue;
         if (role === "borne") {
           if (contact.rests) names.add(contact.rests);
-          for (const hold of contact.holds) {
-            // A hand locked on a bearer closes under the region that `at` names.
-            const region: AutoMovieHumanoidRegion | undefined = hold?.grips.type === "borne" ? hold.grips.region : hold?.grips.at;
-            if (region) names.add(region);
-          }
-          for (const near of contact.nearer ?? []) for (const region of near) if (region) names.add(region);
+          for (const hold of contact.holds) if (hold?.grips.type === "borne") names.add(hold.grips.region);
+          for (const pair of contact.nearer ?? []) for (const region of pair) if (region) names.add(region);
         } else {
           if (contact.on) names.add(contact.on);
           for (const region of contact.clings) if (region) names.add(region);
-          for (const hold of contact.holds) {
-            if (hold && hold.grips.type !== "borne") names.add(hold.grips.region);
-            if (hold?.place) names.add(hold.place.region);
-          }
         }
         const hands = role === "borne" ? contact.clings : contact.holds;
         if (hands[0]) names.add("palmLeft");
         if (hands[1]) names.add("palmRight");
       }
-      pair(["ball", "heel", "toe"]);
+      for (const side of ["Left", "Right"]) names.add("ball" + side).add("heel" + side).add("toe" + side);
     }
     if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
-      for (const side of part.props.require?.planted ?? []) own(side, ["ball"]);
-    if (part.type === "standUp" || part.type === "scoot") names.add("seat");
+      for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
+    if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
+    if (part.type === "standUp" || part.type === "scoot") {
+      names.add("seat").add("soleLeft").add("soleRight");
+      for (const suffix of ["Left", "Right"])
+        names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
+    }
     if (part.type === "reachLeg")
       for (const stage of part.props.stages) if (stage.type === "goal") visit(stage.goal.target);
-    if (part.type === "footBounce") own(part.props.side, ["heel", "ball", "toe"]);
-    if (readsStance(action, part)) pair(SOLE);
-    if (part.type === "footPlant" && part.props.target && readsStance(action, part)) visit(part.props.target);
-    else if (part.type === "footwork") for (const step of part.props.steps) visit(step.target);
-    else if (part.type === "support") {
-      const { contacts, stances, selfContacts, ends } = part.props;
-      for (const { effector, on } of selfContacts ?? []) {
-        const name: string | undefined = supportSite(effector);
+    if (part.type === "footBounce") {
+      const suffix = part.props.side === "left" ? "Left" : "Right";
+      names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
+    }
+    if (part.type === "stepShuffle" || part.type === "stepLunge" ||
+        (part.type === "travel" && (!!part.props.gait?.heels || !!part.props.gait?.bob?.mean)))
+      names.add("ballLeft").add("ballRight");
+    if (part.type === "footSlide" || (part.type === "footPlant" && !action.parts.some((p) => p.type === "ride"))) {
+      const point = part.type === "footSlide" ? part.props.part : part.props.point;
+      names.add((point ?? "sole") + (part.props.side === "left" ? "Left" : "Right"));
+      if (part.type === "footPlant" && part.props.target) visit(part.props.target);
+    } else if (part.type === "footwork") {
+      for (const step of part.props.steps) {
+        names.add((step.point ?? "ball") + (step.side === "left" ? "Left" : "Right"));
+        if (step.forefoot) names.add(step.side === "left" ? "toeLeft" : "toeRight");
+        visit(step.target);
+      }
+    } else if (part.type === "support") {
+      const { contacts, stances } = part.props;
+      const footprint: boolean = coupledStance(part.props) ||
+        (!!part.props.keys?.length && contacts?.some((c) => c.effector.type === "hand")) ||
+        (part.props.balance !== "free" && !!part.props.keys?.length) ||
+        (!!stances && part.props.ends === "standing" &&
+          (action.row.entryBase === "lying" || action.row.entryBase === "seated"));
+      for (const { effector, on } of part.props.selfContacts ?? []) {
+        const name = supportSite(effector);
         if (name) names.add(name);
         if ("type" in on && on.type === "site") visit(on);
       }
-      if (opensEntered(action, part)) entered();
-      if (ends === "standing" && entryBase !== "standing") {
-        // A rise from the floor may pass through any of these.
-        names.add("seat");
-        pair(["knee", "palm", ...SOLE]);
-      }
-      const crossing: boolean = crossedSurface(part) !== undefined;
-      const all: readonly Pick<Base.ISupportContact<string>, "effector" | "target">[] = stances
-        ? stances.flatMap((stance) => stance.contacts) : contacts;
-      for (const { effector, target } of all) {
+      const { row } = action;
+      const begins = (name?: string) => name === undefined ||
+        row.instants.some((i) => i.name === name && i.filmSecond === row.interval.start);
+      if (stances ? !begins(stances[0]?.time) : !contacts.some((c) => begins(c.start)))
+        names.add("soleLeft").add("soleRight");
+      const crossing = !!crossedSurface(part);
+      for (const { effector, target } of stances ? stances.flatMap((s) => s.contacts) : contacts) {
         const name: string | undefined = supportSite(effector, crossing);
         if (name) names.add(name);
-        if (!target || !("type" in target)) continue;
-        if (target.type !== "seat") visit(target);
-        else for (const { side, type } of target.contacts ?? []) if (type === "handhold") own(side, ["grip"]);
+        if (footprint && effector.type === "foot") {
+          const suffix: string = effector.side === "left" ? "Left" : "Right";
+          names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
+        }
+        if (target && "type" in target) {
+          if (target.type !== "seat") visit(target);
+          else for (const link of target.contacts ?? []) {
+            const side = link.side === "left" ? "Left" : "Right";
+            if (link.type === "handhold") names.add("grip" + side);
+            else names.add("ball" + side).add("heel" + side).add("toe" + side);
+          }
+        }
       }
     }
   }

@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanMeeting as Meeting,
+  IAutoMovieHumanLimbGoal,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -17,14 +18,9 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import { prepareBracedMeeting } from "./prepareBracedMeeting";
 
-// Roundoff from the two rotations and the circle intersection.
-const PRECISION: number = 32 * Number.EPSILON;
-const RADIUS: number = 0.05;
-const rotation = Q.identity();
-const origin = { position: { x: 0, y: 0, z: 0 }, rotation };
-
-/** Two right arms with 0.5 m forearms, their shoulders level with an elbow on the pad. */
-function setup(size: { width: number; depth: number }, a: { z: number; upper: number }, b: { z: number; upper: number }) {
+test("both wrists turn around the same stationary elbow line in either seek order", () => {
+  const rotation = Q.identity();
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation };
   const pad = { prop: "desk", point: "top" };
   const table = { id: pad.prop, frame: { position: { ...origin.position }, rotation }, fixed: true, points: {} };
   const meeting: Meeting.IShareArmWrestle = {
@@ -34,32 +30,187 @@ function setup(size: { width: number; depth: number }, a: { z: number; upper: nu
       { name: "second", subject: "b", side: "right" },
     ],
   };
-  function pose(upper: number): IAutoMovieResolvedBone[] {
-    const bones: IAutoMovieResolvedBone[] = [];
-    for (const [bone, y] of [["rightUpperArm", RADIUS], ["rightLowerArm", RADIUS - upper],
-      ["rightHand", RADIUS - upper - 0.5]] as const)
-      bones[Index[bone]] = { bone, localRotation: rotation, worldRotation: rotation, worldPosition: { x: 0, y, z: 0 } };
-    return bones;
-  }
-  const poses = { a: pose(a.upper), b: pose(b.upper) };
-  function rig(bones: IAutoMovieResolvedBone[]): IRig {
-    return {
-      skeleton: { id: "pair", bones: [] }, resolve: () => bones, parents: new Map(),
-      sites: new Map([["palmRight", { bone: "rightHand", frame: origin }]]),
-      measures: new Map([["forearmRadius", RADIUS]]),
-    };
-  }
+  // Upper arm and forearm are each 0.5 m. The shoulders are 1.5 m
+  // apart at pad height plus radius, leaving 0.25 m on each side.
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (const [bone, y] of [["rightUpperArm", 0.05], ["rightLowerArm", -0.45], ["rightHand", -0.95]] as const)
+    bones[Index[bone]] = { bone, localRotation: rotation, worldRotation: rotation, worldPosition: { x: 0, y, z: 0 } };
+  const rig: IRig = {
+    skeleton: { id: "pair", bones: [] }, resolve: () => bones, parents: new Map(),
+    sites: new Map([["palmRight", { bone: "rightHand", frame: origin }]]),
+    measures: new Map([["forearmRadius", 0.05]]),
+  };
   function actor(id: string): Reader.ISubject {
-    return { id, root: { position: { x: 0, y: 0, z: id === "a" ? a.z : b.z }, rotation },
-      bones: id === "a" ? poses.a : poses.b, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+    return { id, root: { position: { x: 0, y: 0, z: id === "a" ? -0.75 : 0.75 }, rotation },
+      bones, motion: null, placement: null, frames: [], clinical: null, polygon: null,
       velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [] };
   }
   const surface = {
-    id: pad.point, kind: "surface" as const, ...size, extent: null,
+    id: pad.point, kind: "surface" as const, width: 1, depth: 0.6, extent: null,
     frame: { translation: origin.position, rotation, scale: { x: 1, y: 1, z: 1 } },
   };
   const context: IGoalContext = {
-    actors: new Set(["a", "b"]), rigs: new Map([["a", rig(poses.a)], ["b", rig(poses.b)]]), base: actor,
+    actors: new Set(["a", "b"]), rigs: new Map([["a", rig], ["b", rig]]), base: actor,
+    declarations: new Map([[table.id, table]]), driven: new Map(), terminal: 4,
+    props: {
+      declarations: [table], sites: new Map([[table.id, new Map([[pad.point, origin]])]]),
+      participants: new Map([[table.id, { ...table, subject: table.id, affordances: [surface] }]]),
+    },
+  };
+  const pending = new Map<string, Map<string, IGoalTrack>>();
+  function bind(performer: string, role: string, degrees = 30) {
+    const row: Reader.IAction = {
+      performer, action: "hold", program: "hold", occurrence: { root: "hold", path: [], iterations: [] },
+      role, overlay: null, entry: 0, interval: { start: 0, end: 4 }, entryBase: "seated", exitBase: "seated",
+      defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+      instants: ["start", "set", "turn", "release", "end"].map((name, filmSecond) => ({ name, filmSecond })),
+    };
+    const palm = { type: "meeting", meeting, role } as const;
+    const elbow = { ...palm, contact: "elbow" } as const;
+    const hand = { type: "hand", side: "right", surface: "palm" } as const;
+    return prepareBracedMeeting(context, row, {
+      side: "right", back: "end",
+      brace: { start: "set", end: "release", goal: {
+        effector: { type: "elbow", side: "right" }, target: elbow, align: "frame",
+      } },
+      stages: [
+        { type: "goal", start: "set", touch: true, goal: { effector: hand, target: palm, align: "frame" } },
+        { type: "goal", start: "turn", end: "release", touch: true, goal: {
+          effector: hand, align: "frame", target: { type: "turn", of: palm,
+            from: { ...elbow, role: "first" }, to: { ...elbow, role: "second" }, degrees },
+        } },
+      ],
+    }, pending);
+  }
+  // Only one elbow loses its radius margin on each translated face.
+  // The opposite arm must reject the pair even if it binds first.
+  for (const shift of [-0.01, 0.01]) {
+    table.frame.position.z = shift;
+    assert.ok(!bind(shift > 0 ? "b" : "a", shift > 0 ? "second" : "first").success);
+    assert.equal(pending.size, 0);
+  }
+  table.frame.position.z = 0;
+  surface.width = 0;
+  assert.ok(!bind("a", "first").success);
+  // Both elbows and the initial wrists fit. The turn carries the
+  // wrist centre to x = -sqrt(3)/8, leaving less than a radius.
+  surface.width = 0.5;
+  assert.ok(!bind("b", "second").success);
+  // A smaller sweep fits the same face in the opposite direction.
+  assert.ok(bind("a", "first", -15).success);
+  assert.ok(bind("b", "second", -15).success);
+  surface.width = 1;
+  const second = bind("b", "second");
+  assert.ok(second.success);
+  assert.ok(!bind("b", "second").success);
+  const first = bind("a", "first");
+  assert.ok(first.success);
+  assert.equal(pending.size, 0);
+  // Roundoff from the two rotations and the circle intersection.
+  const precision: number = 32 * Number.EPSILON;
+  for (const filmSecond of [2, 1, 1.5, 2]) {
+    const a = first.value.at({ filmSecond }, actor("a"));
+    const b = second.value.at({ filmSecond }, actor("b"));
+    assert.ok(a.success && a.value && b.success && b.value);
+    assert.ok(vclose(a.value.point, b.value.point, precision));
+    assert.ok(vclose(a.value.bend, { x: 0, y: 0.05, z: -0.25 }, precision));
+    assert.ok(vclose(b.value.bend, { x: 0, y: 0.05, z: 0.25 }, precision));
+    assert.ok(nclose(V.distance(a.value.point, a.value.bend), 0.5, precision));
+    const pairs: [IGoalTrack, IAutoMovieHumanLimbGoal][] = [[first.value, a.value], [second.value, b.value]];
+    for (const [track, goal] of pairs) {
+      const played = bones.slice();
+      const elbow = Index.rightLowerArm;
+      const wrist = Index.rightHand;
+      played[elbow] = { ...bones[elbow]!, worldPosition: goal.bend };
+      played[wrist] = { ...bones[wrist]!, worldPosition: goal.point };
+      const subject = { ...actor(track.performer), root: origin, bones: played };
+      assert.ok(track.checkFit);
+      assert.equal(track.checkFit({ filmSecond }, subject), undefined);
+      played[wrist] = { ...played[wrist]!, worldPosition: { ...goal.point, y: 0.01 } };
+      assert.ok(track.checkFit({ filmSecond }, subject)?.length);
+      played[wrist] = { ...played[wrist]!, worldPosition: goal.point };
+      played[elbow] = { ...played[elbow]!, worldPosition: { ...goal.bend, z: 0.29 } };
+      assert.ok(track.checkFit({ filmSecond }, subject)?.length);
+      assert.equal(track.checkFit({ filmSecond: 0 }, subject), undefined);
+    }
+    if (filmSecond === 2) assert.ok(nclose(a.value.point.x, -Math.sqrt(3) / 8, precision));
+  }
+});
+
+test("coupled seated lean finds a common lift when independent least leans do not intersect", () => {
+  const rotation = Q.identity();
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation };
+  const pad = { prop: "desk", point: "top" };
+  const table = { id: pad.prop, frame: { position: { ...origin.position }, rotation }, fixed: true, points: {} };
+  const meeting: Meeting.IShareArmWrestle = {
+    kind: "armWrestle", over: origin.position, surface: pad, elbows: { first: pad, second: pad },
+    roles: [
+      { name: "first", subject: "a", side: "right" },
+      { name: "second", subject: "b", side: "right" },
+    ],
+  };
+  // Participant "a" leans forward via spine flexion: at share = 0 its shoulder
+  // is at z = -0.90 (d = 0.90, r = 0.50 => highA = 0.35 m), which admits "a"
+  // alone (|d - r| = 0.40 <= run) but misses participant "b"'s lift floor.
+  // Participant "b" has upper = 0.20, lower = 0.50 at z = 0.10 (d + r = 0.30
+  // => lowB = sqrt(0.5^2 - 0.3^2) + 0.05 = 0.45 m > 0.35 m).
+  // Independent least-lean picks share = 0 for "a" and fails; the coupled LM
+  // increases "a"'s spine flexion so highA rises above 0.45 m.
+  function makeRig(canLean: boolean): IRig {
+    const bonesAt = (spineFlex: number): IAutoMovieResolvedBone[] => {
+      const forwardShift: number = canLean ? 0.2 * (spineFlex / 40) : 0;
+      const upperLen: number = canLean ? 0.5 : 0.2;
+      const list: IAutoMovieResolvedBone[] = [];
+      for (const [bone, y] of [
+        ["rightUpperArm", 0.05],
+        ["rightLowerArm", 0.05 - upperLen],
+        ["rightHand", 0.05 - upperLen - 0.5],
+      ] as const)
+        list[Index[bone]] = {
+          bone,
+          localRotation: rotation,
+          worldRotation: rotation,
+          worldPosition: { x: 0, y, z: forwardShift },
+        };
+      return list;
+    };
+    return {
+      skeleton: {
+        id: canLean ? "leaner" : "fixed",
+        bones: canLean
+          ? [{
+              bone: "spine",
+              parent: null,
+              rest: { translation: origin.position, rotation, scale: { x: 1, y: 1, z: 1 } },
+              constraint: { flexion: { min: 0, max: 40 }, abduction: null, twist: null },
+            }]
+          : [],
+      },
+      resolve: (pose) => bonesAt(pose.joints.find((j) => j.bone === "spine")?.flexion ?? 0),
+      parents: new Map(),
+      sites: new Map([["palmRight", { bone: "rightHand", frame: origin }]]),
+      measures: new Map([["forearmRadius", 0.05]]),
+    };
+  }
+  const rigA = makeRig(true);
+  const rigB = makeRig(false);
+  const bonesA0 = rigA.resolve!({ skeleton: "leaner", root: null, joints: [] });
+  const bonesB0 = rigB.resolve!({ skeleton: "fixed", root: null, joints: [] });
+  function actor(id: string): Reader.ISubject {
+    return {
+      id,
+      root: { position: { x: 0, y: 0, z: id === "a" ? -0.9 : 0.1 }, rotation },
+      bones: id === "a" ? bonesA0 : bonesB0,
+      motion: null, placement: null, frames: [], clinical: null, polygon: null,
+      velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+    };
+  }
+  const surface = {
+    id: pad.point, kind: "surface" as const, width: 1.4, depth: 1.4, extent: null,
+    frame: { translation: origin.position, rotation, scale: { x: 1, y: 1, z: 1 } },
+  };
+  const context: IGoalContext = {
+    actors: new Set(["a", "b"]), rigs: new Map([["a", rigA], ["b", rigB]]), base: actor,
     declarations: new Map([[table.id, table]]), driven: new Map(), terminal: 4,
     props: {
       declarations: [table], sites: new Map([[table.id, new Map([[pad.point, origin]])]]),
@@ -86,108 +237,17 @@ function setup(size: { width: number; depth: number }, a: { z: number; upper: nu
         { type: "goal", start: "set", touch: true, goal: { effector: hand, target: palm, align: "frame" } },
         { type: "goal", start: "turn", end: "release", touch: true, goal: {
           effector: hand, align: "frame", target: { type: "turn", of: palm,
-            from: { ...elbow, role: "first" }, to: { ...elbow, role: "second" }, degrees: 30 },
+            from: { ...elbow, role: "first" }, to: { ...elbow, role: "second" }, degrees: 20 },
         } },
       ],
     }, pending);
   }
-  function pair() {
-    const second = bind("b", "second");
-    const first = bind("a", "first");
-    assert.ok(first.success && second.success);
-    return { a: first.value, b: second.value };
-  }
-  return { table, surface, pending, actor, bind, pair };
-}
-
-/** Shoulders 1.5 m apart, so each forearm covers 0.25 m and rises sqrt(3)/4 m. */
-function facing() {
-  return setup({ width: 1, depth: 0.6 }, { z: -0.75, upper: 0.5 }, { z: 0.75, upper: 0.5 });
-}
-
-test("both wrists turn around the same stationary elbow line in either seek order", () => {
-  const { actor, pair } = facing();
-  const { a, b } = pair();
-  for (const [filmSecond, degrees] of [[2, 30], [1, 0], [1.5, 15], [2, 30]] as const) {
-    const first = a.arm.at({ filmSecond }, actor("a"));
-    const second = b.arm.at({ filmSecond }, actor("b"));
-    assert.ok(first.success && first.value && second.success && second.value);
-    const angle: number = degrees * Math.PI / 180;
-    const rise: number = Math.sqrt(3) / 4;
-    const wrist = { x: -rise * Math.sin(angle), y: RADIUS + rise * Math.cos(angle), z: 0 };
-    for (const [goal, elbow, z] of [[first.value, a.elbow, -0.25], [second.value, b.elbow, 0.25]] as const) {
-      assert.equal(goal.reach, "exact");
-      assert.ok(goal.bend);
-      assert.ok(vclose(goal.point, wrist, PRECISION));
-      assert.ok(vclose(goal.bend, { x: 0, y: RADIUS, z }, PRECISION));
-      assert.ok(nclose(V.distance(goal.point, goal.bend), 0.5, PRECISION));
-      const pin = elbow.at({ filmSecond });
-      assert.ok(pin?.position);
-      assert.equal(pin.reach, "exact");
-      assert.ok(vclose(pin.position, goal.bend, PRECISION));
-    }
-  }
-});
-
-test("the first hand rises freely over the declared point and the second one holds it", () => {
-  const { actor, pair } = facing();
-  const { a, b } = pair();
-  const held = a.arm.terms!({ filmSecond: 1 })!;
-  assert.equal(held.on, null);
-  assert.equal(held.free.length, 1);
-  const { share, motions } = held.free[0]!;
-  assert.equal(share, 1);
-  const [raise] = motions;
-  // From the elbow line itself up to the forearm standing upright.
-  assert.ok(nclose(raise!.least, -Math.sqrt(3) / 4, PRECISION));
-  assert.ok(nclose(raise!.most, 0.5 - Math.sqrt(3) / 4, PRECISION));
-  const goal = a.arm.at({ filmSecond: 1 }, actor("a"));
-  assert.ok(goal.success && goal.value);
-  assert.ok(vclose(Q.rotateVector(goal.value.rotation!, raise!.axis), { x: 0, y: 1, z: 0 }, PRECISION));
-  assert.deepEqual(b.arm.terms!({ filmSecond: 1 }), { free: [], span: null, on: { performer: "a", bone: "rightHand" } });
-  assert.equal(b.arm.terms!({ filmSecond: 0.5 })!.on, null);
-  assert.equal(b.arm.terms!({ filmSecond: 5 }), null);
-});
-
-test("an elbow stands on its pad with its whole radius and slides only within it", () => {
-  // The face ends 0.3 m from its middle, so an elbow centre stays within 0.25 m of it.
-  for (const shift of [-0.01, 0, 0.01]) {
-    const { table, pair } = facing();
-    table.frame.position.z = shift;
-    const { a, b } = pair();
-    for (const [elbow, z] of [[a.elbow, Math.max(-0.25, shift - 0.25)], [b.elbow, Math.min(0.25, shift + 0.25)]] as const) {
-      const pin = elbow.at({ filmSecond: 1 });
-      assert.ok(pin?.position);
-      assert.ok(vclose(pin.position, { x: 0, y: RADIUS, z }, PRECISION));
-      const [across, along] = pin.terms!.free[0]!.motions;
-      assert.ok(nclose(across!.least, -0.45, PRECISION) && nclose(across!.most, 0.45, PRECISION));
-      assert.ok(nclose(z + along!.least, shift - 0.25, PRECISION) && nclose(z + along!.most, shift + 0.25, PRECISION));
-    }
-  }
-});
-
-test("the hands meet where the lower of two forearms brings them", () => {
-  // The shoulder of "a" stands far away, so its forearm leans 45 degrees and rises
-  // sqrt(1/8) m. The one of "b" is near and could stand almost upright.
-  const { actor, pair } = setup({ width: 1.4, depth: 1.4 }, { z: -0.9, upper: 0.5 }, { z: 0.1, upper: 0.2 });
-  const { a, b } = pair();
-  const lean: number = Math.sqrt(1 / 8);
-  for (const [limb, id, z] of [[a, "a", -lean], [b, "b", lean]] as const) {
-    const goal = limb.arm.at({ filmSecond: 1 }, actor(id));
-    assert.ok(goal.success && goal.value);
-    assert.ok(vclose(goal.value.point, { x: 0, y: RADIUS + lean, z: 0 }, PRECISION));
-    assert.ok(vclose(goal.value.bend, { x: 0, y: RADIUS, z }, PRECISION));
-  }
-});
-
-test("a face without width and a performer on both sides are refused", () => {
-  const { surface, pending, bind } = facing();
-  surface.width = 0;
-  assert.ok(!bind("a", "first").success);
-  assert.equal(pending.size, 0);
-  surface.width = 1;
-  assert.ok(bind("b", "second").success);
-  assert.ok(!bind("b", "second").success);
-  assert.ok(bind("a", "first").success);
-  assert.equal(pending.size, 0);
+  const first = bind("a", "first");
+  assert.ok(first.success, first.success ? undefined : JSON.stringify(first.errors));
+  const second = bind("b", "second");
+  assert.ok(second.success);
+  const sampleA = first.value.at({ filmSecond: 1 }, actor("a"));
+  assert.ok(sampleA.success && sampleA.value?.fitted);
+  const spineFlex = sampleA.value.fitted.pose.joints.find((j) => j.bone === "spine")?.flexion ?? 0;
+  assert.ok(spineFlex > 0);
 });

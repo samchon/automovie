@@ -6,25 +6,27 @@ import type {
   IAutoMovieMotionHumanPhasesTransport,
 } from "@automovie/interface";
 
-import { aimedPoint } from "./aimedPoint";
 import type { IAimedPoint } from "./IAimedPoint";
+import { humanSite } from "./humanSite";
 
-/** A hand approaching a place that the clock can measure at the opening of the action. */
+/** A hand approaching a named prop site, or a site of its own body, at the opening of the action. */
 export function aimedSite(
   length: Context.IData<IAutoMovieMotionHumanPhasesAimed | IAutoMovieMotionHumanPhasesTransport>,
 ): { point: IAimedPoint; socket: Model.IHumanoidSite["site"] | "leftHand" | "rightHand"; side: AutoMovieHumanSide } | undefined {
   const { reach } = length;
-  const grip = length.type === "aimed" && typeof length.target !== "number" ? length.target : undefined;
-  if (typeof reach === "number" || reach.type !== "effector" || reach.limb !== `${reach.side}Arm`) return undefined;
-  // The width of a grip is that of the very site the hand goes to.
-  if (grip && (grip.side !== reach.side || grip.target.type !== "site" || reach.target.type !== "site" ||
-      grip.target.entity !== reach.target.entity || grip.target.site !== reach.target.site || grip.target.along)) return undefined;
+  const target = length.type === "aimed" ? length.target : undefined;
+  if (typeof reach === "number" || reach.type !== "effector" ||
+      reach.target.type !== "site" || (reach.target.along ?? 0) !== 0 ||
+      reach.limb !== `${reach.side}Arm`) return undefined;
+  const { entity, site } = reach.target;
+  if (target !== undefined && typeof target !== "number" && (target.side !== reach.side || target.target.type !== "site" ||
+      target.target.entity !== entity || target.target.site !== site || (target.target.along ?? 0) !== 0)) return undefined;
   const { effector, side } = reach;
   if (effector && (effector.type !== "hand" || effector.side !== side)) return undefined;
   const surface = effector?.surface ?? "palm";
   // The wrist is the hand bone's origin. Every other surface has its own station.
   const socket = surface === "wrist" ? `${side}Hand` as const
     : `${surface}${side === "left" ? "Left" : "Right"}` as const;
-  const point: IAimedPoint | undefined = aimedPoint(reach.target);
-  return point && { point, socket, side };
+  if (entity) return { point: { type: "prop", entity, site }, socket, side };
+  return humanSite(site) ? { point: { type: "own", site }, socket, side } : undefined;
 }

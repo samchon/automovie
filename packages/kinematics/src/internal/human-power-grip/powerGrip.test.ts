@@ -1,6 +1,5 @@
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieGeometryFilmToleranceOperations as FilmTolerance,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
@@ -211,7 +210,7 @@ test("a closing hand measures a rigid target once and replays the aperture, hold
   }
   let reads = 0;
   const plan = bind();
-  assert.deepEqual(plan.refusals, []);
+  assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
   assert.equal(reads, 1);
   assert.deepEqual(plan.value.contacts.map(({ start, end }) => [start, end]), [[1, 2]]);
   const apply = plan.value.apply!;
@@ -222,21 +221,18 @@ test("a closing hand measures a rigid target once and replays the aperture, hold
   }
   assert.equal(angle(3), 0);
   assert.equal(angle(0.65), 10);
-  // The closing digit stops clear of the surface with less than film shows between them.
-  // At an angle the core passes the centre at 0.06 cos(angle), and the radii sum up to 0.03 m.
-  const between = 0.06 * Math.cos(angle(1) * Q.DEG2RAD) - 0.03;
-  assert.ok(between >= 0 && between < FilmTolerance.FILM_REFINEMENT, `${between}`);
+  assert.ok(nclose(angle(1), 60, 0.01));
   assert.equal(angle(0), 0);
   const held = angle(1);
   for (let i = 96; i >= 0; --i) assert.equal(angle(1 + i / 96), held);
   assert.equal(reads, 1);
   const changed = bind(0.4);
-  assert.deepEqual(changed.refusals, []);
+  assert.ok(changed.success);
   assert.equal(angle(0.4, changed.value.apply!), 10);
   assert.equal(angle(0.65), 10);
   for (const result of [bind(1), bind(undefined, 160), bind(undefined, 10, 0.08)]) {
-    assert.equal(result.refusals.length, 1);
-    assert.ok(["range", "reach"].includes(result.refusals[0]!.errors[0]!.kind));
+    assert.ok(!result.success);
+    assert.ok(["range", "reach"].includes(result.errors[0]!.kind));
   }
 });
 

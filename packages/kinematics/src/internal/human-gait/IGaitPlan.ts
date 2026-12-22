@@ -1,6 +1,5 @@
 import type { IGaitContact } from "./IGaitContact";
 import type { IGaitEvent } from "./IGaitEvent";
-import type { IGaitGuide } from "./IGaitGuide";
 import type { IGaitRoot } from "./IGaitRoot";
 
 /**
@@ -16,12 +15,12 @@ export interface IGaitPlan {
   contacts: readonly IGaitContact[];
 
   /**
-   * The root's reference path.
+   * The root's reference path, held at its ends outside the plan.
    *
    * A preference of the solve, never a constraint: the pose decides how low the
    * pelvis rides.
    */
-  guide: IGaitGuide;
+  guide: (second: number) => IGaitRoot;
 
   /** The root's reference at the plan's end, where the next action enters. */
   end: IGaitRoot;

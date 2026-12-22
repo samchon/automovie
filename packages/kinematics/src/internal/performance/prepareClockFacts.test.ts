@@ -23,7 +23,7 @@ test("a worn carrier publishes the opening and seat of the blade staged in it, n
   const seat = { type: "socket", carrier: "case", blade: "blade", mouth: "mouth", tip: "tip",
     handle: "handle", clearance: 0.25 } as const;
   const none = { held: undefined, worn: undefined, mounted: undefined, mate: undefined };
-  const row = { frame, allSites: false, fixed: false, travels: undefined };
+  const row = { frame, allSites: false, fixed: false };
   const sources: ReturnType<typeof clockSources> = {
     people: [], hinges: [], catches: [], animals: [], forces: undefined, props: [
       { ...row, id: "case", model: model("scabbard"), sites: ["mouth", "sheathEntry", "sheathSeat", "sheathSlide"],

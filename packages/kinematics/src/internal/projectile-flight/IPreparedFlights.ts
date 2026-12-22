@@ -3,8 +3,6 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import type { IHumanAction } from "../human-action/IHumanAction";
-
 export interface IPreparedFlights {
   readonly releases: ReadonlyMap<string, {
     readonly launch: IAutoMovieMotionPropLaunch;
@@ -17,7 +15,5 @@ export interface IPreparedFlights {
     readonly launch: IAutoMovieMotionPropLaunch;
   }[];
   readonly interactions: readonly Reader.IInteraction[];
-  /** The film second at which each receiver meets its prop, by the launch that is played. */
-  readonly meetings?: ReadonlyMap<NonNullable<IHumanAction["intercept"]>, number>;
   read(instant: Reader.IInstant): readonly Reader.IFlight[];
 }
