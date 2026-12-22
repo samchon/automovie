@@ -145,7 +145,7 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
         positions[3 * id + a]! -= reading.distance * n[a]!;
         normals[3 * id + a] = n[a]!;
       }
-      // Readings across an inlay's border stay below the distance, so one step falls short there.
+      // A blend is no exact distance, so one step may fall short.
       if (step === 3 || Math.abs(reading.distance) < 0.01 * unit) return reading;
     }
   };

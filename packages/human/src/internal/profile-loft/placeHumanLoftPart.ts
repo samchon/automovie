@@ -36,19 +36,11 @@ export function placeHumanLoftPart(
   });
   const rows: AutoMovieVector3Tuple[][] = symmetric === "along"
     ? [...drawn.slice(1).reverse().map((row) => row.map(reflect)), ...drawn] : drawn;
-  let trust: number[][] | undefined;
-  if (profiles.some((profile) => profile.trust)) {
-    const half: number[][] = profiles.map((profile) => {
-      const row: number[] = profile.trust ? [...profile.trust] : profile.points.map(() => 1);
-      return symmetric === "around" ? [...row, ...row.slice(1, -1).reverse()] : row;
-    });
-    trust = symmetric === "along" ? [...half.slice(1).reverse(), ...half] : half;
-  }
-  if (!ends) return { detail, rows, corners, trust };
+  if (!ends) return { detail, rows, corners };
   const end: AutoMovieVector3Tuple = put(tip(points.length - 2, 1), ends.end);
   if (symmetric !== "along" && !ends.start) throw new RangeError("A part that is not symmetric along its path needs a start.");
   const start: AutoMovieVector3Tuple = ends.start ? put(tip(0, 0), ends.start) : reflect(end);
-  return { detail, rows, corners, trust, start, end };
+  return { detail, rows, corners, start, end };
 }
 
 function reflect([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

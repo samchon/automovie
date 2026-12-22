@@ -24,19 +24,7 @@ export function buildHumanSurface(
     if (node.type === "pair") return {
       type: "union", radius: node.radius, children: [compose(node.child, false), compose(node.child, true)],
     };
-    if (node.type === "inlay") {
-      const [body, region, inlay] = node.children;
-      return { ...node, children: [compose(body, mirrored), compose(region, mirrored), compose(inlay, mirrored)] };
-    }
-    return {
-      ...node, children: node.type === "merge" ? pieces(node, mirrored) : node.children.map((child) => compose(child, mirrored)),
-    };
-  };
-  // All pieces of one skin merge at once. A nested merge would lose the trust of its pieces.
-  const pieces = (node: IHumanLoftPreset.INode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode[] => {
-    if (typeof node === "string" || node.type === "inlay") return [compose(node, mirrored)];
-    if (node.type === "pair") return [...(mirrored ? [] : pieces(node.child, false)), ...pieces(node.child, true)];
-    return node.type === "merge" ? node.children.flatMap((child) => pieces(child, mirrored)) : [compose(node, mirrored)];
+    return { ...node, children: node.children.map((child) => compose(child, mirrored)) };
   };
   const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(compose(assembly, false));
   // Millimetres left, up, forward become metres forward, up, right.

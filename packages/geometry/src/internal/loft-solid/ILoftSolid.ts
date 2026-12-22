@@ -1,5 +1,3 @@
-import type { ICubicKnotWeights } from "./ICubicKnotWeights";
-
 /** One lofted part, sampled for distance queries. */
 export interface ILoftSolid {
   readonly detail: number;
@@ -8,8 +6,6 @@ export interface ILoftSolid {
   readonly normals: Float64Array;
   /** Sketch number along the part and share around it, per vertex. */
   readonly charts: Float64Array;
-  /** Share with which each vertex counts in a merge. Absent: fully. */
-  readonly trust?: Float64Array;
   /** Sketches after which a ring comes back to the first. Zero for open lofts. */
   readonly period: number;
   readonly triangles: Int32Array;
@@ -26,15 +22,4 @@ export interface ILoftSolid {
    * Queries in it need no new test of their side.
    */
   readonly ball: Float64Array;
-  /** How rings read the sketches, for fitting. */
-  readonly rings: ILoftSolid.IRings;
-}
-
-export namespace ILoftSolid {
-  export interface IRings {
-    /** Sketch behind each weight of `along`. -1 and the count are the ends. */
-    readonly sequence: readonly { readonly row: number; readonly turned: boolean }[];
-    readonly along: ICubicKnotWeights;
-    readonly around: ICubicKnotWeights;
-  }
 }

@@ -5,11 +5,6 @@ export interface IHumanProfile {
   readonly plane: IHumanProfile.IAcross | IHumanProfile.IPlaced;
   /** Sketch points in millimetres from the plane's origin. */
   readonly points: readonly IHumanProfile.IPoint[];
-  /**
-   * How far each point counts, 0 to 1, where the part merges with others. Every
-   * point counts fully when absent.
-   */
-  readonly trust?: readonly number[];
 }
 
 export namespace IHumanProfile {

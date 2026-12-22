@@ -112,6 +112,27 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       expect(Math.abs(mesh.positions[v]!)).toBeGreaterThan(0.3);
   });
 
+  it("keeps a sketch round beside sketches with uneven steps", () => {
+    // The points of every other sketch crowd to one side of the same circle.
+    const levels: number[] = [-12, -8, -4, 0, 4, 8, 12];
+    const mesh: Assembly.IMesh = Assembly.mesh(part("post", {
+      detail: 0.8, start: [0, -13, 0], end: [0, 13, 0],
+      rows: levels.map((y, i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+        const even: number = Math.PI * j / 8;
+        const turn: number = i % 2 ? even : even + 0.7 * Math.sin(even);
+        return [10 * Math.cos(turn), y, 10 * Math.sin(turn)];
+      })),
+    }));
+    expect(open(mesh)).toBe(0);
+    let seen: number = 0;
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      if (Math.abs(Math.abs(mesh.positions[v + 1]!) - 4) > 0.2) continue;
+      seen++;
+      expect(Math.abs(Math.hypot(mesh.positions[v]!, mesh.positions[v + 2]!) - 10)).toBeLessThan(0.05);
+    }
+    expect(seen).toBeGreaterThan(40);
+  });
+
   it("turns sharply at the corners of a sketch and only there", () => {
     const square: [number, number][] = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
     const mesh: Assembly.IMesh = Assembly.mesh(part("post", {
@@ -143,20 +164,6 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       const [x, y, z] = [mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!];
       expect(Math.abs(Math.hypot(Math.hypot(x, z) - 10, y) - 3)).toBeLessThan(0.1);
     }
-  });
-
-  it("sets an inlay into a region of the body without a swelling", () => {
-    const children = [
-      part("body", ball([0, 0, 0], 10, 1.5)), part("region", ball([10, 0, 0], 5, 1.5)), part("inlay", ball([0, 0, 0], 10, 1.5)),
-    ] as const;
-    const mesh: Assembly.IMesh = Assembly.mesh({ type: "inlay", radius: 1, children });
-    expect(open(mesh)).toBe(0);
-    mesh.owners.forEach((owner, v) => {
-      const [x, y, z] = [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
-      expect(Math.abs(Math.hypot(x, y, z) - 10)).toBeLessThan(0.1);
-      const inside: number = 5 - Math.hypot(x - 10, y, z);
-      if (Math.abs(inside) > 0.2) expect(mesh.parts[owner]).toBe(inside > 0 ? "inlay" : "body");
-    });
   });
 
   it("closes the seam between coarse and fine parts", () => {

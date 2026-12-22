@@ -18,8 +18,8 @@ export namespace AutoMovieGeometryLoftAssembly {
   /** Closed triangle mesh with the part and the place on it of every vertex. */
   export type IMesh = ILoftMesh;
 
-  /** Tree of parts, unions, differences and inlays. */
-  export type INode = IPart | IBlend | IInlay;
+  /** Tree of parts, unions and differences. */
+  export type INode = IPart | IBlend;
 
   export interface IPart {
     readonly type: "part";
@@ -30,27 +30,11 @@ export namespace AutoMovieGeometryLoftAssembly {
   }
 
   export interface IBlend {
-    /**
-     * A difference takes every later child away from the first. A merge joins
-     * overlapping pieces of one surface by the trust of their sketches.
-     */
-    readonly type: "union" | "difference" | "merge";
-    /**
-     * Width of the round transition between children. Zero leaves an edge. In a
-     * merge, children whose distances differ by much more do not mix. It is
-     * never zero.
-     */
+    /** A difference takes every later child away from the first. */
+    readonly type: "union" | "difference";
+    /** Width of the round transition between children. Zero leaves an edge. */
     readonly radius: number;
     readonly children: readonly INode[];
-  }
-
-  /** A node that stands for another one inside a region. */
-  export interface IInlay {
-    readonly type: "inlay";
-    /** Width of the passage on either side of the region's border. */
-    readonly radius: number;
-    /** The body, the region it gives up and what stands there instead. */
-    readonly children: readonly [body: INode, region: INode, inlay: INode];
   }
 
   /** Loft every part, combine them and mesh the result once. */
@@ -58,10 +42,6 @@ export namespace AutoMovieGeometryLoftAssembly {
     // A part and its reflection share one loft.
     const solids: Map<ISketch, ILoftSolid> = new Map();
     const compose = (node: INode): ILoftComposition => {
-      if (node.type === "inlay") {
-        const [body, region, inlay] = node.children;
-        return { ...node, children: [compose(body), compose(region), compose(inlay)] };
-      }
       if (node.type !== "part") return { ...node, children: node.children.map(compose) };
       const { name, sketch, mirrored } = node;
       let solid: ILoftSolid | undefined = solids.get(sketch);

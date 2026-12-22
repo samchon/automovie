@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { AutoMovieGeometryPchip64 } from "../../geometry/curve/AutoMovieGeometryPchip64";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
@@ -35,7 +36,9 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
     Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-  // Knots follow the mean chords, the same for all curves of one direction.
+  // Knots through the sketches follow the mean chords. Around, every sketch
+  // keeps the knots of its own chords, so wide steps in one sketch do not bend
+  // the others. The mean chords count the common places.
   const stations: number[] = [0];
   for (let e = 1; e < sequence.length + (tips ? 0 : 1); ++e) {
     let mean: number = 0;
@@ -57,8 +60,9 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   ): [number, number][] => {
     const out: [number, number][] = [];
     for (let i = from; i < to; ++i) {
-      // A curve may turn a quarter between two sketch points.
-      const parts: number = Math.max(4, Math.ceil(size(i) / step));
+      // A curve may turn a quarter between two sketch points. Where they stand
+      // closer than the readings, half of an interval already follows it.
+      const parts: number = size(i) > step ? Math.max(4, Math.ceil(size(i) / step)) : 2;
       for (let k = 0; k < parts; ++k) out.push([i, k / parts]);
       // Both sides of a corner have their own normal there.
       if (breaks.includes((i + 1) % to)) out.push([i, 1]);
@@ -76,60 +80,69 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   );
   const along: ICubicKnotWeights = tips
     ? weighCubicKnots(stations, us) : weighCubicKnots(stations.slice(0, n), us, stations[n]!);
-  const around: ICubicKnotWeights = weighCubicKnots(phases.slice(0, m), vs, phases[m]!, corners);
 
   const wide: number = vs.length;
+  /** Places on one sketch and their slopes against the common phase. */
+  const outline = (e: number): { places: Float64Array; slopes: Float64Array } => {
+    const places: Float64Array = new Float64Array(3 * wide);
+    const slopes: Float64Array = new Float64Array(3 * wide);
+    const row: AutoMovieVector3Tuple[] = Array.from({ length: m }, (_, j) => point(e, j));
+    const own: number[] = [0];
+    row.forEach((p, j) => own.push(own[j]! + gap(p, row[(j + 1) % m]!)));
+    const length: number = own[m]!;
+    // An end is a single point, and points may meet.
+    if (length === 0) {
+      for (let c = 0; c < wide; ++c) places.set(row[0]!, 3 * c);
+      return { places, slopes };
+    }
+    for (let j = 1; j <= m; ++j) own[j] = Math.max(own[j]!, own[j - 1]! + 1e-9 * length);
+    const turns = (knots: readonly number[]): number[] =>
+      Array.from({ length: m + 5 }, (_, k) => knots[(k - 2 + m) % m]! + knots[m]! * Math.floor((k - 2) / m));
+    const passage: AutoMovieGeometryPchip64 = new AutoMovieGeometryPchip64(turns(phases), turns(own));
+    const rates: number[] = [];
+    const { value, slope } = weighCubicKnots(own.slice(0, m), vs.map(([j, share]): [number, number] => {
+      const phase: number = phases[j]! + share * (phases[j + 1]! - phases[j]!);
+      rates.push(passage.at(phase, true));
+      const reached: number = (passage.at(phase) - own[j]!) / (own[j + 1]! - own[j]!);
+      return [j, Math.min(1, Math.max(0, reached))];
+    }), own[m]!, corners);
+    for (let c = 0; c < wide; ++c)
+      for (let j = 0; j < m; ++j)
+        for (let a = 0; a < 3; ++a) {
+          places[3 * c + a]! += value[c]![j]! * row[j]![a]!;
+          slopes[3 * c + a]! += rates[c]! * slope[c]![j]! * row[j]![a]!;
+        }
+    return { places, slopes };
+  };
+  const outlines: ReturnType<typeof outline>[] = sequence.map((_, e) => outline(e));
   const first: number = tips ? 1 : 0;
   const count: number = us.length * wide + 2 * first;
   const positions: Float64Array = new Float64Array(3 * count);
   const normals: Float64Array = new Float64Array(3 * count);
   const charts: Float64Array = new Float64Array(2 * count);
-  // Trust runs straight between the sketch points. The tips have none.
-  const trust: Float64Array | undefined = sketch.trust && new Float64Array(count);
-  const trusted = (e: number, j: number): number => {
-    const { row } = sequence[e % sequence.length]!;
-    return row < 0 || row >= n ? 0 : sketch.trust![row]![j % m]!;
-  };
   if (tips) {
     positions.set(tips[0], 0);
     positions.set(tips[1], 3 * (count - 1));
     charts.set([-1, 0], 0);
     charts.set([n, 0], 2 * (count - 1));
   }
-  const spine: Float64Array = new Float64Array(3 * m);
-  const speed: Float64Array = new Float64Array(3 * m);
   for (let r = 0; r < us.length; ++r) {
-    spine.fill(0);
-    speed.fill(0);
     const station: number = sequence[us[r]![0]]!.row + us[r]![1];
-    for (let e = 0; e < sequence.length; ++e) {
-      const w: number = along.value[r]![e]!;
-      const d: number = along.slope[r]![e]!;
-      for (let j = 0; j < m; ++j) {
-        const p: AutoMovieVector3Tuple = point(e, j);
-        for (let a = 0; a < 3; ++a) {
-          spine[3 * j + a]! += w * p[a]!;
-          speed[3 * j + a]! += d * p[a]!;
-        }
-      }
-    }
     for (let c = 0; c < wide; ++c) {
       const id: number = first + r * wide + c;
       const [p, pu, pv] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-      for (let j = 0; j < m; ++j)
+      outlines.forEach(({ places, slopes }, e) => {
+        const w: number = along.value[r]![e]!;
+        const d: number = along.slope[r]![e]!;
         for (let a = 0; a < 3; ++a) {
-          p[a]! += around.value[c]![j]! * spine[3 * j + a]!;
-          pu[a]! += around.value[c]![j]! * speed[3 * j + a]!;
-          pv[a]! += around.slope[c]![j]! * spine[3 * j + a]!;
+          p[a]! += w * places[3 * c + a]!;
+          pu[a]! += d * places[3 * c + a]!;
+          pv[a]! += w * slopes[3 * c + a]!;
         }
+      });
       positions.set(p, 3 * id);
       const [j, share]: [number, number] = vs[c]!;
       charts.set([station, (phases[j]! + share * (phases[j + 1]! - phases[j]!)) / phases[m]!], 2 * id);
-      if (trust) {
-        const [e, f]: [number, number] = us[r]!;
-        trust[id] = (1 - f) * ((1 - share) * trusted(e, j) + share * trusted(e, j + 1))
-          + f * ((1 - share) * trusted(e + 1, j) + share * trusted(e + 1, j + 1));
-      }
       const normal: number[] = [
         pv[1]! * pu[2]! - pv[2]! * pu[1]!, pv[2]! * pu[0]! - pv[0]! * pu[2]!, pv[0]! * pu[1]! - pv[1]! * pu[0]!,
       ];
@@ -173,9 +186,8 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, triangles);
   return {
-    detail: sketch.detail, positions, normals, charts, ...(trust && { trust }), period: tips ? 0 : n, ...hierarchy,
+    detail: sketch.detail, positions, normals, charts, period: tips ? 0 : n, ...hierarchy,
     dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
     recent: new Int32Array(1), ball: new Float64Array(5),
-    rings: { sequence, along, around },
   };
 }

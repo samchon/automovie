@@ -18,28 +18,13 @@ export namespace IHumanLoftPreset {
     | "nasion" | "pronasale" | "subnasale" | "labraleSuperius" | "stomion" | "labraleInferius" | "sublabiale"
     | "pogonion" | "menton" | "cervical" | "endocanthion" | "exocanthion" | "cheilion" | "tragion" | "gonion";
 
-  /** A part by name, a join or cut, an inlay, or a node with its reflection. */
-  export type INode = string | IBlend | IInlay | IPair;
-
-  /** A node that stands for another one inside a region. */
-  export interface IInlay {
-    readonly type: "inlay";
-    /** Width of the passage on either side of the region's border. */
-    readonly radius: number;
-    readonly children: readonly [body: INode, region: INode, inlay: INode];
-  }
+  /** A part by name, a join or cut, or a node with its reflection. */
+  export type INode = string | IBlend | IPair;
 
   export interface IBlend {
-    /**
-     * A difference takes every later child away from the first. A merge joins
-     * overlapping pieces of one skin by the trust of their sketches.
-     */
-    readonly type: "union" | "difference" | "merge";
-    /**
-     * Width of the round transition in millimetres. Zero leaves an edge. In a
-     * merge, children whose distances differ by much more do not mix. It is
-     * never zero.
-     */
+    /** A difference takes every later child away from the first. */
+    readonly type: "union" | "difference";
+    /** Width of the round transition in millimetres. Zero leaves an edge. */
     readonly radius: number;
     readonly children: readonly INode[];
   }
