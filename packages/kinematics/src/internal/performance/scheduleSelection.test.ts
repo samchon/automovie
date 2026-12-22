@@ -239,6 +239,23 @@ test("paced transport measures entry travel once without needing a target apertu
   assert.equal(reads, 2);
 });
 
+test("a free movement without a pace takes the performer's, and two hands end with the later one", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (x: number) => ({ type: "world", transform: { ...frame, position: { ...frame.position, x } } }) as const;
+  const travel = (x: number) => ({ type: "transport", reach: { type: "frames", from: at(0), to: at(x) } }) as const;
+  const phases = [
+    { name: "raise", length: { type: "longest", of: [travel(1), travel(3)] } },
+    { name: "recover", length: { ...travel(2), pace: { amount: 1, seconds: 1 } } },
+  ] as const;
+  const a = call("a", { timing: { phases }, groups: { parts: [] } }, 0);
+  const paced = schedulePerformance(context, clock, ["a"], [{ ...a, transport: { amount: 2, seconds: 1 } }], []);
+  assert.ok(paced.success);
+  assert.equal(paced.value.actions[0]!.interval.end, 1.5 + 2);
+  const bare = schedulePerformance(context, clock, ["a"], [a], []);
+  assert.ok(!bare.success);
+  assert.equal(bare.errors[0]!.kind, "service");
+});
+
 test("a plain stand retains the opening reach once, but sway invalidates the stationary frame", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig = prepareBarRig({

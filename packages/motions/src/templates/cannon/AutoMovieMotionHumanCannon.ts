@@ -5,10 +5,12 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesAimed,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionManner,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { reachLength } from "../../internal/play/reachLength";
 import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -17,16 +19,15 @@ import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieM
 /** Five stations share one field gun. The compiler schedules each change of control. */
 export namespace AutoMovieMotionHumanCannon {
   type Play = AutoMovieMotionHumanAffordance.IPlay;
-  type ReachTiming = AutoMovieMotionHumanAffordance.ReachTiming;
 
   interface IStation {
     gun: string;
     socket?: string;
     hand: AutoMovieHumanSide;
     /** Seconds or steady pace from entry to the station site. Omit for compiler aimed timing. */
-    reach?: ReachTiming;
+    reach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to withdraw the hand. Omit to match `reach`. */
-    relax?: ReachTiming;
+    relax?: IAutoMovieMotionHumanReachTiming;
     manner?: IAutoMovieMotionManner;
     balance?: IAutoMovieMotionHumanBalance;
   }
@@ -67,7 +68,7 @@ export namespace AutoMovieMotionHumanCannon {
     charge: string;
     via?: string;
     /** Seconds or steady pace to carry the charge to the socket. Omit for compiler aimed timing. */
-    carry?: ReachTiming;
+    carry?: IAutoMovieMotionHumanReachTiming;
     /**
      * Seconds from seating to finger release. Omit for `releaseSeconds` or compiler grip timing.
      *
@@ -75,7 +76,7 @@ export namespace AutoMovieMotionHumanCannon {
      */
     placed?: number;
     /** Seconds or steady pace to withdraw the hand after releasing. Omit for compiler aimed timing. */
-    release?: ReachTiming;
+    release?: IAutoMovieMotionHumanReachTiming;
     /**
      * Measured approach setback distance before seating, metres.
      *
@@ -302,10 +303,10 @@ export namespace AutoMovieMotionHumanCannon {
       reach: { type: "effector", side: p.hand, limb: `${p.hand}Arm`, effector, target },
       target: 0,
     };
-    const approachLength: IAutoMovieMotionHumanPhases.Length = timedReach(p.reach, reach);
+    const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(p.reach, reach);
     const relaxLength: IAutoMovieMotionHumanPhases.Length = p.relax === undefined
       ? approachLength
-      : timedReach(p.relax, reach);
+      : reachLength(p.relax, reach);
     return {
       name,
       law: {
@@ -337,16 +338,6 @@ export namespace AutoMovieMotionHumanCannon {
         }] },
       },
     };
-  }
-
-  function timedReach(
-    authored: ReachTiming | undefined,
-    aimed: IAutoMovieMotionHumanPhasesAimed,
-  ): IAutoMovieMotionHumanPhases.Length {
-    if (authored === undefined) return aimed;
-    return typeof authored === "number"
-      ? authored
-      : { type: "transport", reach: aimed.reach, pace: authored };
   }
 
   export type CrewRole = "n1" | "n2" | "n3" | "gunner" | "n4";

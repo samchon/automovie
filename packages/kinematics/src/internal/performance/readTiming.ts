@@ -84,6 +84,10 @@ export function readTiming(
     performerBar,
     entry: () => performerEntry(call.performer),
     performerEntry,
+    get transport() {
+      return members.child(performerIndex.get(call.performer)!)!
+        .child("profile")?.child("style")?.child("transport")?.value;
+    },
   }));
   // The schedule only depends on the selected person's profile or seed.
   // Read the initial grips lazily, without projecting prop models or tracks.

@@ -4,29 +4,27 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanPhasesTransport,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachTiming,
 } from "@automovie/interface";
 
+import { reachLength } from "../../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../reach/AutoMovieMotionHumanReach";
 
 /** A gesture's preparation, stroke, hold and retraction on one clock. */
 export namespace AutoMovieMotionHumanGesture {
-  /** Explicit seconds or a steady pace over the compiler-measured reach. */
-  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
-
   export interface IPalmsTogether {
     kind: "palmsTogether";
     /** Position and orientation of the joined palms. */
     site: IAutoMovieMotionFrameTarget;
     /** Seconds the palms remain together. */
     hold: number;
-    /** Seconds or steady pace to bring the palms together. A free movement has no measured duration, so omission is refused. */
-    approach?: ReachTiming;
+    /** Seconds or steady pace to bring the palms together. Omit for the performer's `style.transport`. */
+    approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to retract the hands. Omit to match `approach`. */
-    retract?: ReachTiming;
+    retract?: IAutoMovieMotionHumanReachTiming;
   }
 
   export interface IFistPump {
@@ -41,10 +39,10 @@ export namespace AutoMovieMotionHumanGesture {
     hold: number;
     /** Authored placement and drop relative to the performer. */
     pump: IAutoMovieMotionHumanGesture.IParamsPump;
-    /** Seconds or steady pace to reach the top of the pump. A free movement has no measured duration, so omission is refused. */
-    approach?: ReachTiming;
+    /** Seconds or steady pace to reach the top of the pump. Omit for the performer's `style.transport`. */
+    approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to retract the arm. Omit to match `approach`. */
-    retract?: ReachTiming;
+    retract?: IAutoMovieMotionHumanReachTiming;
     /** Hand shape during the stroke; defaults to `"fist"`. */
     shape?: IAutoMovieMotionHumanHand.Shape;
   }
@@ -65,16 +63,10 @@ export namespace AutoMovieMotionHumanGesture {
         effector: { type: "hand", side: "left", surface: "palm" },
       },
     };
-    const resolve = (authored: ReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
-      authored === undefined
-        ? travel
-        : typeof authored === "number"
-          ? authored
-          : { ...travel, pace: authored };
-    const prepareLength: IAutoMovieMotionHumanPhases.Length = resolve(props.approach);
+    const prepareLength: IAutoMovieMotionHumanPhases.Length = reachLength(props.approach, travel);
     const retractLength: IAutoMovieMotionHumanPhases.Length = props.retract === undefined
       ? prepareLength
-      : resolve(props.retract);
+      : reachLength(props.retract, travel);
     return {
       clock: {
         phases: [
@@ -149,16 +141,10 @@ export namespace AutoMovieMotionHumanGesture {
         effector: goalTop.effector,
       },
     };
-    const resolve = (authored: ReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
-      authored === undefined
-        ? travel
-        : typeof authored === "number"
-          ? authored
-          : { ...travel, pace: authored };
-    const prepareLength: IAutoMovieMotionHumanPhases.Length = resolve(props.approach);
+    const prepareLength: IAutoMovieMotionHumanPhases.Length = reachLength(props.approach, travel);
     const retractLength: IAutoMovieMotionHumanPhases.Length = props.retract === undefined
       ? prepareLength
-      : resolve(props.retract);
+      : reachLength(props.retract, travel);
     const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = [
       { type: "goal", start: "strokeStart", goal: goalTop },
       { type: "stroke", start: "strokeStart", end: "strokeEnd", count, stroke: { type: "between", from: goalTop, to: goalBottom } },

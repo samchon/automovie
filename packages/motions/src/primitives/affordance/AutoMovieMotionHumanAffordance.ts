@@ -8,26 +8,24 @@ import type {
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesAimed,
-  IAutoMovieMotionHumanPhasesPaced,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRepeatBetween,
   IAutoMovieMotionHumanTravelLeaf,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { reachLength } from "../../internal/play/reachLength";
 import type { AutoMovieMotionHumanChainCore } from "../human/chain/AutoMovieMotionHumanChainCore";
 
 /** Reaches for a placed handle, mechanism or insertion socket. */
 export namespace AutoMovieMotionHumanAffordance {
   export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
-  /** Explicit seconds or a steady pace over the compiler-measured reach. */
-  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
-
   /** Take the named handle and follow its carrier without acquiring the door. */
   export function openDoor(
     props: Required<IAutoMovieMotionHumanTravelLeaf.IParams> & {
       /** Seconds or steady pace from entry to the handle. Omit for compiler aimed reach timing. */
-      reach?: ReachTiming;
+      reach?: IAutoMovieMotionHumanReachTiming;
     },
   ): IPlay {
     const { door, handle, duration, hand: side } = props;
@@ -52,7 +50,7 @@ export namespace AutoMovieMotionHumanAffordance {
       binding: {
         timing: {
           phases: [
-            { name: "reach", event: false, length: timedReach(props.reach, aimed) },
+            { name: "reach", event: false, length: reachLength(props.reach, aimed) },
             { name: "held", length: { type: "at", time: duration } },
           ],
         },
@@ -78,7 +76,7 @@ export namespace AutoMovieMotionHumanAffordance {
     depth?: number;
     withdraw: boolean;
     /** Seconds or steady pace from entry to the socket mouth. Omit for compiler aimed timing. */
-    reach?: ReachTiming;
+    reach?: IAutoMovieMotionHumanReachTiming;
     /**
      * Seconds for the insertion stroke. Omit for compiler operation timing.
      *
@@ -98,7 +96,7 @@ export namespace AutoMovieMotionHumanAffordance {
      */
     cycleSeconds?: number;
     /** Seconds or steady pace to withdraw the hand after the stroke. Omit to match `reach`. */
-    relax?: ReachTiming;
+    relax?: IAutoMovieMotionHumanReachTiming;
   }
 
   export interface IDrive extends Pick<IAutoMovieMotionHumanGrip.IDrive, "target" | "effector" | "mechanism"> {
@@ -106,7 +104,7 @@ export namespace AutoMovieMotionHumanAffordance {
     /** Close the hand around a handle before motion. Omit closure for a button. */
     grip: boolean;
     /** Seconds or steady pace from entry to the target. Omit for compiler aimed timing. */
-    reach?: ReachTiming;
+    reach?: IAutoMovieMotionHumanReachTiming;
     /**
      * Seconds to close the hand on the handle before driving. Omit for compiler grip timing.
      *
@@ -120,7 +118,7 @@ export namespace AutoMovieMotionHumanAffordance {
      */
     stroke?: number;
     /** Seconds or steady pace to withdraw the hand after releasing. Omit to match `reach`. */
-    relax?: ReachTiming;
+    relax?: IAutoMovieMotionHumanReachTiming;
   }
 
   /** Work an articulation or place a held tip in a socket. */
@@ -130,10 +128,10 @@ export namespace AutoMovieMotionHumanAffordance {
   }): IPlay {
     const { reach, stroke, parts } = props.type === "insert" ? insert(props) : drive(props);
     const grip = props.type === "drive" && props.grip;
-    const approachLength: IAutoMovieMotionHumanPhases.Length = timedReach(props.reach, reach);
+    const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(props.reach, reach);
     const relaxLength: IAutoMovieMotionHumanPhases.Length = props.relax === undefined
       ? approachLength
-      : timedReach(props.relax, reach);
+      : reachLength(props.relax, reach);
     const closureLength: IAutoMovieMotionHumanPhases.Length =
       props.type === "drive" && props.gripClosed !== undefined
         ? props.gripClosed
@@ -177,16 +175,6 @@ export namespace AutoMovieMotionHumanAffordance {
     reach: IAutoMovieMotionHumanPhasesAimed;
     stroke: IAutoMovieMotionHumanOperationLength;
     parts: readonly IAutoMovieMotionHumanOperand[];
-  }
-
-  function timedReach(
-    authored: ReachTiming | undefined,
-    aimed: IAutoMovieMotionHumanPhasesAimed,
-  ): IAutoMovieMotionHumanPhases.Length {
-    if (authored === undefined) return aimed;
-    return typeof authored === "number"
-      ? authored
-      : { type: "transport", reach: aimed.reach, pace: authored };
   }
 
   function drive({ target, effector, mechanism, grip }: IDrive): IOperation {

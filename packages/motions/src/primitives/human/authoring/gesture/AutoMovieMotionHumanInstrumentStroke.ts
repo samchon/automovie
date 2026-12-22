@@ -9,11 +9,13 @@ import type {
   IAutoMovieMotionHumanPartSided,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeat,
-  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanPhasesTransport,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { reachLength } from "../../../../internal/play/reachLength";
 
 /** Timed instrument contacts and conducting strokes. */
 export namespace AutoMovieMotionHumanInstrumentStroke {
@@ -169,14 +171,14 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
     rebound,
     recover,
   }: IAutoMovieMotionHumanInstrumentStroke.IStickStroke & {
-    /** Seconds or steady pace to raise the stick. A free movement has no measured duration, so omission is refused. */
-    raise?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
-    /** Seconds or steady pace to strike the surface. A free movement has no measured duration, so omission is refused. */
-    fall?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    /** Seconds or steady pace to raise the stick. Omit for the performer's `style.transport`. */
+    raise?: IAutoMovieMotionHumanReachTiming;
+    /** Seconds or steady pace to strike the surface. Omit for the performer's `style.transport`. */
+    fall?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to rebound to the raised height. Omit to match `fall`. */
-    rebound?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    rebound?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to return the arm. Omit to match `raise`. */
-    recover?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    recover?: IAutoMovieMotionHumanReachTiming;
   }): IAutoMovieMotionHumanTimedOperation<
     HumanStickPhase,
     IAutoMovieMotionHumanPartReachArm<HumanStickPhase | "end">
@@ -209,24 +211,15 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       type: "transport",
       reach: { type: "frames", from: raised, to: surface },
     };
-    const resolve = (
-      authored: number | IAutoMovieMotionHumanPhasesPaced.IPace | undefined,
-      base: IAutoMovieMotionHumanPhasesTransport,
-    ): IAutoMovieMotionHumanPhases.Length =>
-      authored === undefined
-        ? base
-        : typeof authored === "number"
-          ? authored
-          : { ...base, pace: authored };
-    const raiseLength: IAutoMovieMotionHumanPhases.Length = resolve(raise, travel);
-    const fallLength: IAutoMovieMotionHumanPhases.Length = resolve(fallTiming, fall);
+    const raiseLength: IAutoMovieMotionHumanPhases.Length = reachLength(raise, travel);
+    const fallLength: IAutoMovieMotionHumanPhases.Length = reachLength(fallTiming, fall);
     return {
       clock: {
         phases: [
           { name: "raise", length: raiseLength, event: false },
           { name: "ready", length: fallLength },
-          { name: "contact1", length: rebound === undefined ? fallLength : resolve(rebound, fall) },
-          { name: "recover", length: recover === undefined ? raiseLength : resolve(recover, travel) },
+          { name: "contact1", length: rebound === undefined ? fallLength : reachLength(rebound, fall) },
+          { name: "recover", length: recover === undefined ? raiseLength : reachLength(recover, travel) },
         ],
       },
       operation: {

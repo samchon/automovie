@@ -58,7 +58,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       visitReach(length.right, performer);
       return;
     }
-    if (length.type !== "aimed" && !(length.type === "transport" && length.pace)) return;
+    if (length.type === "longest") {
+      for (const option of length.of) visitReach(option, performer);
+      return;
+    }
+    if (length.type !== "aimed" && length.type !== "transport") return;
     const frames = aimedFrames(length);
     if (frames) {
       needPoint(frames.from, performer);

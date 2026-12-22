@@ -8,16 +8,20 @@ import type { IPhaseRequest } from "./IPhaseRequest";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
 import { attachmentAtEntry } from "./attachmentAtEntry";
+import { paceTransport } from "./paceTransport";
 import { rigSite } from "./retainedRigs";
 import { stationaryTake } from "./stationaryTake";
 
-/** Measure the distances of aimed reaches once, before keying the phase clock. */
+type Length = IPhaseRequest["sequence"]["phases"][number]["length"];
+
+/** Pace free movements and measure the distances of reaches once, before keying the phase clock. */
 export function measureAimedSites(
-  sequence: IPhaseRequest["sequence"],
+  authored: IPhaseRequest["sequence"],
   call: IPerformanceCall,
   start: number,
   selection?: IHumanSelection,
 ): IPhaseRequest["sequence"] {
+  const sequence = paceTransport(authored, () => call.transport);
   const { facts } = call;
   const base = call.action.overlay === undefined;
   const taken = base && call.ordinal === 1 && selection ? stationaryTake(selection) : undefined;
@@ -79,47 +83,43 @@ export function measureAimedSites(
     if (a.type === "prop") return b.type === "prop" && a.entity === b.entity && a.site === b.site;
     return b.type === "own" && a.site === b.site;
   }
-  let phases: IPhaseRequest["sequence"]["phases"][number][] | undefined;
   // An operation often returns along the same reach after its stroke.
   let previous: { point: IAimedPoint; socket: string; aperture?: number; reach: number } | undefined;
   let pair: { from: IAimedPoint; to: IAimedPoint; reach: number } | undefined;
-  for (let i = 0; i < sequence.phases.length; ++i) {
-    const phase = sequence.phases[i]!;
-    const { length } = phase;
-    if (!length || typeof length === "number" ||
-        (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
+  /** A reach whose ends cannot be placed keeps its goal for the phase clock to refuse. */
+  function measure(length: Length): Length {
+    if (typeof length === "number") return length;
+    // Two hands that travel together end with the later one.
+    if (length.type === "longest") return { ...length, of: length.of.map(measure) };
+    if (length.type !== "aimed" && !(length.type === "transport" && length.pace)) return length;
     const frames = aimedFrames(length);
     if (frames) {
       if (!pair || !same(pair.from, frames.from) || !same(pair.to, frames.to)) {
         let reach = rigid(frames.from, frames.to);
         if (reach === undefined) {
           const from = position(frames.from), to = from && position(frames.to);
-          if (!from || !to) continue;
+          if (!from || !to) return length;
           reach = V.distance(from, to);
         }
         pair = { ...frames, reach };
       }
-      phases ??= [...sequence.phases];
-      phases[i] = { ...phase, length: { ...length, reach: pair.reach } };
-      continue;
+      return { ...length, reach: pair.reach };
     }
     const aim = aimedSite(length);
-    if (!entered || !aim || taken === aim.side) continue;
+    if (!entered || !aim || taken === aim.side) return length;
     if (!previous || previous.socket !== aim.socket || !same(previous.point, aim.point)) {
       const target = aim.point.type === "prop" ? find(aim.point) : undefined;
       const to = target ? target.frame.position : position(aim.point);
       const from = to && own(aim.socket);
-      if (!from) continue;
+      if (!from) return length;
       previous = { point: aim.point, socket: aim.socket, aperture: target?.aperture, reach: V.distance(from, to) };
     }
-    let measured = length;
     if (length.type === "aimed" && typeof length.target !== "number") {
       const { aperture } = previous;
-      if (aperture === undefined || aperture <= 0) continue;
-      measured = { ...length, target: aperture };
+      return aperture === undefined || aperture <= 0 ? length
+        : { ...length, target: aperture, reach: previous.reach };
     }
-    phases ??= [...sequence.phases];
-    phases[i] = { ...phase, length: { ...measured, reach: previous.reach } };
+    return { ...length, reach: previous.reach };
   }
-  return phases ? { ...sequence, phases } : sequence;
+  return { ...sequence, phases: sequence.phases.map((phase) => ({ ...phase, length: measure(phase.length) })) };
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanEffort } from "../templates/interaction/IAutoMovieMotionHumanEffort";
+import type { IAutoMovieMotionHumanPhasesPaced } from "../timing/IAutoMovieMotionHumanPhasesPaced";
 import type { IAutoMovieMotionHumanPosturalMood } from "./IAutoMovieMotionHumanPosturalMood";
 import type { IAutoMovieMotionHumanStyleApplied } from "./IAutoMovieMotionHumanStyleApplied";
 import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHumanStyleInactive";
@@ -21,6 +22,7 @@ import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHuman
  * - `intensity`, `pace` and `variation` fill the same members of the
  *   `manner` of every action whose `manner` admits them
  *   (`IAutoMovieMotionManner`), each within that member's bounds.
+ * - `transport` times every free hand movement that states no pace of its own.
  *
  * `AutoMovieMotionStyleCompiler.reaches` in `@automovie/motions` reports which of
  * those preferences reach an action's parameters. The action still decides
@@ -92,6 +94,15 @@ export interface IAutoMovieMotionHumanStyle {
    * @maximum 1
    */
   variation?: number;
+
+  /**
+   * The pace of a free hand movement that states none: the metres a hand
+   * covers in the stated seconds on its way to no target, such as a return to
+   * the side after a gesture. The compiler applies it to the distance it
+   * measures. When absent, every free movement must state its own pace or
+   * duration.
+   */
+  transport?: IAutoMovieMotionHumanPhasesPaced.IPace;
 
   /**
    * How the character carries their body through the whole performance, whatever

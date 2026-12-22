@@ -5,9 +5,11 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
+import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
@@ -62,10 +64,16 @@ export namespace AutoMovieMotionHumanRest {
   export function rest(
     p: IAutoMovieMotionHumanRest.IParams & {
       hold: number;
-      /** Seconds to lower the arms before they go behind the back. `claspedBehind` is refused without it. */
-      lower?: number;
-      /** Seconds to reach the resting hand placement. Any place other than `side` is refused without it. */
-      approach?: number;
+      /**
+       * Seconds or steady pace to lower the arms before they go behind the back in `claspedBehind`. Omit for the
+       * performer's `style.transport`.
+       */
+      lower?: IAutoMovieMotionHumanReachTiming;
+      /**
+       * Seconds or steady pace to reach the resting place of the hands. Omit for the performer's `style.transport`. Two
+       * hands arrive with the later one.
+       */
+      approach?: IAutoMovieMotionHumanReachTiming;
       /** Seconds to wrap crossed hands inside `hold`. Omit for compiler grip closure timing. */
       close?: number;
     },
@@ -82,16 +90,18 @@ export namespace AutoMovieMotionHumanRest {
       if (place === "claspedBehind") {
         const hang = goal(side, "side", false);
         stages.push({ type: "goal", goal: hang, start: "lowered", end: "lowered" });
-        lower.push({
+        lower.push(reachLength(p.lower, {
           type: "transport",
           reach: AutoMovieMotionHumanReach.travel({ side, limb, target: hang.target, effector: hang.effector }),
-        });
-        approach.push({ type: "transport", reach: { type: "frames", from: hang.target, to: target.target } });
+        }));
+        approach.push(reachLength(p.approach, {
+          type: "transport", reach: { type: "frames", from: hang.target, to: target.target },
+        }));
       } else {
-        approach.push({
+        approach.push(reachLength(p.approach, {
           type: "transport",
           reach: AutoMovieMotionHumanReach.travel({ side, limb, target: target.target, effector: target.effector }),
-        });
+        }));
       }
       stages.push({ type: "goal", goal: target, start: "placed", end: "end" });
       if (place === "chinRest")
@@ -118,11 +128,11 @@ export namespace AutoMovieMotionHumanRest {
 
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     if (lower.length)
-      phases.push({ name: "lower", length: p.lower ?? { type: "longest", of: lower }, event: false });
+      phases.push({ name: "lower", length: { type: "longest", of: lower }, event: false });
     if (approach.length)
       phases.push({
         name: lower.length ? "lowered" : "approach", event: lower.length !== 0,
-        length: p.approach ?? { type: "longest", of: approach },
+        length: { type: "longest", of: approach },
       });
     if (crossed) {
       const lead: IAutoMovieMotionHumanPhases.Length = p.close ?? { type: "default", key: "grip.closure" };

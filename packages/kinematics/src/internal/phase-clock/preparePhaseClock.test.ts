@@ -167,6 +167,20 @@ test("a missing law, backward pin or duplicate alias cannot publish a phase cloc
       { start: 0 }).success);
 });
 
+test("a free movement without a pace is refused by its phase and by the style that could time it", () => {
+  const pace = { amount: 1, seconds: 1 };
+  for (const [length, path] of [
+    [{ type: "transport", reach: 1 }, []],
+    [{ type: "longest", of: [{ type: "transport", reach: 1, pace }, { type: "transport", reach: 1 }] }, ["of", 1]],
+  ] satisfies [Phases.Length, (string | number)[]][]) {
+    const result = preparePhaseClock({ phases: [{ name: "recover", length }] }, { start: 0 });
+    assert.ok(!result.success);
+    const [error] = result.errors;
+    assert.deepEqual(error!.segments, ["phases", 0, "length", ...path, "pace"]);
+    assert.match(error!.fix, /recover.*style\.transport/);
+  }
+});
+
 test("agreement caps compare original spans independent of cumulative rounding", () => {
   const result = preparePhaseClock({ phases: [
     { name: "open", length: 0.1 },

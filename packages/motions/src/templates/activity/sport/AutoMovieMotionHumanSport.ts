@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFlight,
@@ -26,11 +25,13 @@ import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanRacket,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRelayPass,
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCourt as Court } from "./AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
@@ -1078,10 +1079,10 @@ export namespace AutoMovieMotionHumanSport {
   /** Each runner names the actual passing hand and the same meeting second. */
   export type IRelay = IAutoMovieMotionHumanRelayPass.IParams & {
     hand: AutoMovieHumanSide;
-    /** Seconds or steady pace to extend the passing hand. A free movement has no measured duration, so omission is refused. */
-    approach?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    /** Seconds or steady pace to extend the passing hand. Omit for the performer's `style.transport`. */
+    approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to return the hand after the pass. Omit to match `approach`. */
-    back?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    back?: IAutoMovieMotionHumanReachTiming;
     /** Seconds both runners allow for the exchange after the pass instant. */
     hold: number;
     /** Authored live approach reaction delay in seconds when tracking the outgoing partner. */
@@ -1111,17 +1112,9 @@ export namespace AutoMovieMotionHumanSport {
         side, target, effector,
       },
     };
-    const resolveTravel = (
-      authored: number | IAutoMovieMotionHumanPhasesPaced.IPace | undefined,
-    ): IAutoMovieMotionHumanPhases.Length =>
-      authored === undefined
-        ? baseTravel
-        : typeof authored === "number"
-          ? authored
-          : { ...baseTravel, pace: authored };
-    const travel: IAutoMovieMotionHumanPhases.Length = resolveTravel(props.approach);
+    const travel: IAutoMovieMotionHumanPhases.Length = reachLength(props.approach, baseTravel);
     const backTravel: IAutoMovieMotionHumanPhases.Length =
-      props.back === undefined ? travel : resolveTravel(props.back);
+      props.back === undefined ? travel : reachLength(props.back, baseTravel);
     const pass: IAutoMovieMotionHumanOperand<string>[] = [
       Reach.arm({
         side, start: "reach", back: "end", recourse: [],

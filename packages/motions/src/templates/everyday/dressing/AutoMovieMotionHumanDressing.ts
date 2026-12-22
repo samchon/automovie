@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesPaced,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
+import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -15,8 +16,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 /** Action templates for dressing. */
 export namespace AutoMovieMotionHumanDressing {
   export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
-  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
 
   /**
    * Pinch the button or zip pull, drive its slider, then release and return.
@@ -29,9 +28,9 @@ export namespace AutoMovieMotionHumanDressing {
   export function fasten(
     p: IAutoMovieMotionHumanFasten & {
       /** Seconds or steady pace from entry to the fastener. Omit for compiler aimed timing. */
-      approach?: ReachTiming;
-      /** Seconds or steady pace to withdraw the hand after fastening. A free movement has no measured duration, so omission is refused. */
-      recover?: ReachTiming;
+      approach?: IAutoMovieMotionHumanReachTiming;
+      /** Seconds or steady pace to withdraw the hand after fastening. Omit for the performer's `style.transport`. */
+      recover?: IAutoMovieMotionHumanReachTiming;
     },
   ): IPlay {
     const { hand, duration, approach, recover, ...fixture } = p;
@@ -44,17 +43,15 @@ export namespace AutoMovieMotionHumanDressing {
     }
     function length(
       type: "aimed" | "transport",
-      authored: ReachTiming | undefined,
+      authored: IAutoMovieMotionHumanReachTiming | undefined,
     ): IAutoMovieMotionHumanPhases.Length {
       if (typeof authored === "number") return authored;
-      const pace: IAutoMovieMotionHumanPhasesPaced.IPace | undefined = authored;
       function travel(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
         const reach = AutoMovieMotionHumanReach.travel({
           side, limb: side === "left" ? "leftArm" : "rightArm", target,
           effector: { type: "hand", side, surface: "wrist" },
         });
-        if (pace !== undefined) return { type: "transport", reach, pace };
-        return type === "aimed" ? { type, reach, target: 0 } : { type, reach };
+        return reachLength(authored, type === "aimed" ? { type, reach, target: 0 } : { type, reach });
       }
       return hand === undefined
         ? { type: "sided", by, left: travel("left"), right: travel("right") }

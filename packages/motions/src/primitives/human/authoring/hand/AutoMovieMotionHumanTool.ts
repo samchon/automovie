@@ -6,22 +6,21 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionManner,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { reachLength } from "../../../../internal/play/reachLength";
+
 type Phase = "approach" | "ready" | "recover";
 type LongPhase = Phase | `${AutoMovieMotionHumanTool.IKey["name"]}${number}`;
 
 /** Repeated work with a tool the performer holds by its grip. */
 export namespace AutoMovieMotionHumanTool {
-  /** Explicit seconds or a steady pace over the compiler-measured tool travel. */
-  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
-
   /** One repeated stroke intent over the work mark. */
   export type StrokeIntent =
     | { type: "pivot"; angle: number; about?: "wrist" }
@@ -53,9 +52,9 @@ export namespace AutoMovieMotionHumanTool {
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
     /** Seconds or steady pace from entry to the first work mark. Omit for compiler aimed timing. */
-    approach?: ReachTiming;
-    /** Seconds or steady pace to return after the final cycle. A free movement has no measured duration, so omission is refused. */
-    recover?: ReachTiming;
+    approach?: IAutoMovieMotionHumanReachTiming;
+    /** Seconds or steady pace to return after the final cycle. Omit for the performer's `style.transport`. */
+    recover?: IAutoMovieMotionHumanReachTiming;
   }
 
   /** A shared stroke drives the work phase and its numbered contacts. */
@@ -88,22 +87,12 @@ export namespace AutoMovieMotionHumanTool {
             : { type: "trace", effector, path: props.stroke.path, frame: props.on };
     const face: IAutoMovieMotionFrameTarget = { type: "site", entity: props.prop, site };
     const travel = { type: "frames", from: face, to: goal.target } as const;
-    const approachLength: IAutoMovieMotionHumanPhases.Length = props.approach === undefined
-      ? { type: "aimed", reach: travel, target: 0 }
-      : typeof props.approach === "number"
-        ? props.approach
-        : { type: "transport", reach: travel, pace: props.approach };
-    const recoverLength: IAutoMovieMotionHumanPhases.Length = props.recover === undefined
-      ? { type: "transport", reach: travel }
-      : typeof props.recover === "number"
-        ? props.recover
-        : { type: "transport", reach: travel, pace: props.recover };
     return {
       clock: {
         phases: [
           {
             name: "approach",
-            length: approachLength,
+            length: reachLength(props.approach, { type: "aimed", reach: travel, target: 0 }),
             event: false,
           },
           {
@@ -125,7 +114,7 @@ export namespace AutoMovieMotionHumanTool {
           },
           {
             name: "recover",
-            length: recoverLength,
+            length: reachLength(props.recover, { type: "transport", reach: travel }),
           },
         ],
         ...(props.manner === undefined ? {} : { manner: props.manner }),
