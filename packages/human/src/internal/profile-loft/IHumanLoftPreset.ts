@@ -1,7 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanGirth } from "./IHumanGirth";
-import type { IHumanLoftBodies } from "./IHumanLoftBodies";
 import type { IHumanLoftPart } from "./IHumanLoftPart";
 
 /** Sketches of one person and how their lofts are joined and cut. */
@@ -12,8 +11,6 @@ export interface IHumanLoftPreset {
   readonly assembly: IHumanLoftPreset.INode;
   /** Sketches that take a person's girths. Without them every person has the drawn ones. */
   readonly girths?: readonly IHumanGirth[];
-  /** Other bodies at the same places. Without them every person has the drawn build. */
-  readonly bodies?: IHumanLoftBodies;
   /** Places on the finished skin of the head in the frame of the joints. */
   readonly landmarks: Readonly<Record<IHumanLoftPreset.Landmark, AutoMovieVector3Tuple>>;
   /** Landmarks that move to a person's own places. The others go with the skin round them. */

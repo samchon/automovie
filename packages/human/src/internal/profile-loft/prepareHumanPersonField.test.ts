@@ -140,7 +140,7 @@ test("the skin next to an eye keeps its distance to the eyeball on both sides", 
   }
 });
 
-test("the drawing stays as it is on its own skeleton without girths, places and bodies", (): void => {
+test("the drawing stays as it is on its own skeleton without girths and places", (): void => {
   const { places, ...bare } = preset;
   assert.ok(places);
   const carry = prepareHumanPersonField(bare, drawn, parameters);

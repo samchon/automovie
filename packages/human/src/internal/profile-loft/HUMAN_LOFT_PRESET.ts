@@ -33,10 +33,10 @@ import { HUMAN_LOFT_THUMB_NAIL } from "./preset/HUMAN_LOFT_THUMB_NAIL";
 import { HUMAN_LOFT_TRUNK } from "./preset/HUMAN_LOFT_TRUNK";
 
 /**
- * Sketches of one adult body in its rest posture: plane sections of one
- * reference mesh, faired to a few points each. They describe that single body
- * and no population. They stand on rig points, so another skeleton carries them
- * along. Parts with a reflection hold the left side only.
+ * Sketches of one adult body in its rest posture. These coordinates are the
+ * only source of the shape. They describe that single body and no population.
+ * They stand on rig points, so another skeleton carries them along. Parts with
+ * a reflection hold the left side only.
  */
 export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
   joints: {
