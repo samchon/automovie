@@ -10,6 +10,7 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieM
 import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanArmWrestle } from "../../body/IAutoMovieMotionHumanArmWrestle";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPhasesRanged } from "../../timing/IAutoMovieMotionHumanPhasesRanged";
@@ -135,15 +136,24 @@ export namespace IAutoMovieMotionHumanMeeting {
     amplitude?: number;
   }
 
-  /** A hand closed round a partner's same-side hand. */
+  /** A hand closed round a partner's hand. */
   export interface IClasp<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
     /** The partner's subject. */
     partner: string;
 
-    /** The same side on both performers. */
+    /** The performer's hand. */
     side: AutoMovieHumanSide;
+
+    /**
+     * The partner's hand. The same side when absent, as in a handshake; people
+     * who walk side by side join opposite ones.
+     */
+    partnerSide?: AutoMovieHumanSide;
+
+    /** How the fingers meet. The hand's grip alone shapes them when absent. */
+    fingers?: IAutoMovieMotionHumanHand.Joining;
 
     /** The instant the fingers are closed. */
     start: Instant;

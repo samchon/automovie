@@ -624,6 +624,15 @@ export namespace IAutoMovieMotionHumanBase {
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 
+    /**
+     * A gap the body passes through between two standing surfaces, such as two
+     * walls or two seated people. The compiler measures the body's width against
+     * the gap's and chooses how far the trunk turns and where the arms go. A gap
+     * too narrow for the turned body is refused with the missing width. The way
+     * is open when absent.
+     */
+    between?: IGapPassage;
+
     /** Explicit walking steps and closing contact on one regular clock. */
     steps?: IAutoMovieMotionHumanWalkParams.ISteps;
 
@@ -710,6 +719,24 @@ export namespace IAutoMovieMotionHumanBase {
      * from the start when absent.
      */
     from?: IAutoMovieMotionHumanGait.ApproachSide;
+  }
+
+  /** Two surfaces that face each other with the route running between them. */
+  export interface IGapPassage {
+    /**
+     * A point on the first surface. Its +Y leaves the surface toward the other
+     * one.
+     */
+    first: IAutoMovieMotionFrameTarget;
+
+    /** A point on the second surface, its +Y toward the first. */
+    second: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The shoulder that goes through first. The one that needs the smaller turn
+     * when absent.
+     */
+    lead?: AutoMovieHumanSide;
   }
 
   /** Twice the horizontal reach of the performer's arm, for a symmetric meeting. */

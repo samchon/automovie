@@ -17,6 +17,11 @@ describe("unplayedField", () => {
       [{ type: "support", props: { contacts: [{ effector: sole }], keys: [
         { time: "a", posture: upright, balance: "free" }] } }, ["keys", 0, "balance"]],
       [{ type: "trunkTurn", props: { start: "a", end: "b", by: { type: "yaw", degrees: 40 }, feet: "pivot" } }, ["feet"]],
+      [{ type: "handClose", props: { side: "left", start: "a", fingers: { type: "hooked", digits: ["little"] },
+        target: { type: "site", entity: "b", site: "palmRight" } } }, ["fingers"]],
+      [{ type: "travel", props: { start: "a", end: "b", target: { type: "root" },
+        between: { first: { type: "site", entity: "wall", site: "a" }, second: { type: "site", entity: "wall", site: "b" } } } },
+      ["between"]],
     ];
     for (const [part, path] of parts) assert.deepEqual(unplayedField(part), path);
   });
@@ -26,6 +31,8 @@ describe("unplayedField", () => {
       { type: "lieDown", props: { start: "a", route: [{ posture: "sitSide", time: "c", legs: "left" }] } },
       { type: "support", props: { contacts: [{ effector: sole }], keys: [{ time: "a", posture: upright }] } },
       { type: "trunkTurn", props: { start: "a", end: "b", by: { type: "yaw", degrees: 40 }, feet: "planted" } },
+      { type: "handClose", props: { side: "left", start: "a", target: { type: "site", entity: "b", site: "palmRight" } } },
+      { type: "travel", props: { start: "a", end: "b", target: { type: "root" } } },
     ];
     for (const part of parts) assert.equal(unplayedField(part), undefined);
   });

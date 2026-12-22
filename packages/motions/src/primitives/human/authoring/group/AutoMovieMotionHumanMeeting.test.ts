@@ -327,6 +327,11 @@ describe("AutoMovieMotionHumanMeeting", () => {
         target: { type: "site", entity: "b", site: "palmRight" },
       },
     });
+    const fingers = { type: "interlaced", first: { performer: "a", side: "right" } } as const;
+    const beside = Meeting.clasp<string>({ partner: "b", side: "right", partnerSide: "left", fingers, start: "contact" });
+    assert.deepEqual(beside.props, {
+      side: "right", start: "contact", fingers, target: { type: "site", entity: "b", site: "palmLeft" },
+    });
     const mesh = Meeting.mesh<string>({
       role: "lead",
       roles: [{ name: "lead", subject: "a" }, { name: "follow", subject: "b" }],

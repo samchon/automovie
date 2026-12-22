@@ -12,5 +12,7 @@ export interface IAutoMovieMotionHumanEffectorHead {
     | "templeLeft"
     | "templeRight"
     | "cheekLeft"
-    | "cheekRight";
+    | "cheekRight"
+    | "earLeft"
+    | "earRight";
 }
