@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMoviePose,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
@@ -15,7 +14,6 @@ export interface IArmTrack {
     opening: Reader.ISubject;
     closure: Reader.ISubject;
   };
-  readonly carry?: { start: number; end: number; opening: IAutoMoviePose; closure: IAutoMoviePose; collar?: boolean };
   readonly freeArm?: IGoalTrack["freeArm"];
   readonly base?: IGoalTrack["base"];
   readonly follows?: AutoMovieHumanSide;

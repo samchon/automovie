@@ -36,8 +36,6 @@ export interface IGoalTrack {
   pickup?(second: number, pose: IAutoMoviePose, root: Reader.ISubject["root"]): {
     pose: IAutoMoviePose; bones: IAutoMovieResolvedBones; goal: IAutoMovieHumanLimbGoal;
   };
-  /** When true, `pickup` owns its left limit at `end` (e.g., joint-space carry closure). */
-  readonly keepPickupEnd?: boolean;
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
   /** The seconds between start and end at which the limb comes to a stated place or leaves it. */

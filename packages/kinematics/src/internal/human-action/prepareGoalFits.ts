@@ -59,13 +59,13 @@ export function prepareGoalFits(
     const paths = tracks.some((track) => track.freeArm)
       ? new Array<ReturnType<typeof prepareFreeReach> | undefined>(tracks.length) : undefined;
     /**
-     * The movement of a free limb towards or from its goal. A free return or
-     * carry closure owns its left limit. An approach pickup instead hands its
-     * end to the incoming grip, which may carry new limits.
+     * The movement of a free limb towards or from its goal. A free return owns
+     * its left limit. An approach pickup instead hands its end to the incoming
+     * grip, which may carry new limits.
      */
     const travelling = (index: number, filmSecond: number) => {
       const track = tracks[index]!;
-      return filmSecond < track.end || !track.pickup || track.keepPickupEnd
+      return filmSecond < track.end || !track.pickup
         ? track.pickup ?? paths?.[index]?.(filmSecond) : undefined;
     };
     if (paths) {
