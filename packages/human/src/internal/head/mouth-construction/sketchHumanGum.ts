@@ -12,9 +12,8 @@ import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GING
  *
  * One sketch stands at the middle of every tooth and one at every contact. At
  * a tooth the margin meets the crown at its neck. Between two teeth the papilla
- * rises to 0.42 of the crown's height (Chu, Tarnow, Tan and Stappert 2009, Int J
- * Periodontics Restorative Dent 29:321-327, abstract read). Away from the teeth
- * the gum covers `HUMAN_MOUTH_PRIOR_GINGIVA` beyond the neck.
+ * rises to 0.42 of the crown's height. Away from the teeth the gum covers
+ * `HUMAN_MOUTH_PRIOR_GINGIVA` beyond the neck.
  *
  * ESTIMATE. The gum stands one millimetre outside the crown, the thickness of
  * free gingiva, and closes three millimetres behind the last molar. The two
@@ -22,6 +21,8 @@ import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GING
  * (`HUMAN_MOUTH_PRIOR_MUCOSA`) that the vestibule and the tongue keep.
  *
  * @param teeth Teeth of one jaw on the +Z side, from the midline back.
+ * @reference Chu, Tarnow, Tan and Stappert 2009, Int J Periodontics Restorative
+ *   Dent 29:321-327, abstract: the papilla's share of the crown's height.
  */
 export function sketchHumanGum(
   teeth: readonly IAutoMovieHumanToothPlacement[],

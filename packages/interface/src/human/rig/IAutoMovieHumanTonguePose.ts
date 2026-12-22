@@ -8,8 +8,7 @@
  */
 export interface IAutoMovieHumanTonguePose {
   /**
-   * The whole tongue slid forward past the incisors, `tongueOut` at 1, or
-   * drawn back, `tongueIn` at -1.
+   * The whole tongue slid forward past the incisors at 1, or drawn back at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -17,8 +16,8 @@ export interface IAutoMovieHumanTonguePose {
   protrusion?: number;
 
   /**
-   * The dorsum raised toward the palate, `tongueUp` at 1, or lowered to the
-   * floor of the mouth, `tongueDown` at -1.
+   * The dorsum raised toward the palate at 1, or lowered to the floor of the
+   * mouth at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -26,8 +25,7 @@ export interface IAutoMovieHumanTonguePose {
   height?: number;
 
   /**
-   * The whole tongue turned toward the person's left, `tongueLeft` at 1, or
-   * right, `tongueRight` at -1.
+   * The whole tongue turned toward the person's left at 1, or right at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -35,8 +33,7 @@ export interface IAutoMovieHumanTonguePose {
   lateral?: number;
 
   /**
-   * The tip raised toward the alveolar ridge, `tongueTipUp` at 1, or lowered,
-   * `tongueTipDown` at -1.
+   * The tip raised toward the alveolar ridge at 1, or lowered at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -44,8 +41,7 @@ export interface IAutoMovieHumanTonguePose {
   tipElevation?: number;
 
   /**
-   * The tip turned toward the person's left, `tongueTipLeft` at 1, or right,
-   * `tongueTipRight` at -1.
+   * The tip turned toward the person's left at 1, or right at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -53,8 +49,7 @@ export interface IAutoMovieHumanTonguePose {
   tipLateral?: number;
 
   /**
-   * The blade curled up and back, `tongueBendUp` at 1, or down and under,
-   * `tongueBendDown` at -1.
+   * The blade curled up and back at 1, or down and under at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -63,7 +58,7 @@ export interface IAutoMovieHumanTonguePose {
 
   /**
    * The tongue rolled about its long axis until the dorsum faces the person's
-   * left, `tongueTwistLeft` at 1, or right, `tongueTwistRight` at -1.
+   * left at 1, or right at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -71,8 +66,7 @@ export interface IAutoMovieHumanTonguePose {
   roll?: number;
 
   /**
-   * The margins spread, `tongueWide` at 1, or drawn together, `tongueNarrow`
-   * at -1.
+   * The margins spread at 1, or drawn together at -1.
    *
    * @minimum -1
    * @maximum 1
@@ -80,7 +74,7 @@ export interface IAutoMovieHumanTonguePose {
   width?: number;
 
   /**
-   * The dorsum pressed up against the palate, `tonguePress` at 1.
+   * The dorsum pressed up against the palate at 1.
    *
    * @minimum 0
    * @maximum 1

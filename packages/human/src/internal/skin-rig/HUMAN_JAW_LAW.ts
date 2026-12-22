@@ -3,17 +3,19 @@ import type { IHumanJawLaw } from "./IHumanJawLaw";
 /**
  * The jaw's opening, side shifts and protrusion at weight 1.
  *
- * Source: the lower teeth of MakeHuman's HM08 under the `faceunits01` targets
- * `jawOpen`, `jawLeft`, `jawRight` and `jawForward` (CC0).
- * Derived: `convertHumanFaceLaws` fits each target's rigid motion by Horn's
- * method. The opening leaves 0.40 mm, the others nothing. The pivot is the
- * opening's fixed point in the midsagittal plane, so an opening has no slide.
- * The side shifts are mirror images. The opening turns 20.7 degrees, two thirds
- * of a full opening: Ferrario et al. 2005 (doi:10.1016/j.archoralbio.2004.10.002)
- * measure 34 degrees in men and 32 in women.
+ * Derived: `convertHumanFaceLaws` fits the lower teeth's rigid motion under each
+ * target by Horn's method. The opening leaves 0.40 mm, the others nothing. The
+ * pivot is the opening's fixed point in the midsagittal plane, so an opening
+ * has no slide. The side shifts are mirror images. The opening turns 20.7
+ * degrees, two thirds of a full opening of 34 degrees in men and 32 in women.
  *
  * ESTIMATE: HM08's side shifts and protrusion do not turn the mandible. The
  * turn about the working condyle that accompanies a real side shift is absent.
+ *
+ * @reference MakeHuman HM08, `faceunits01` targets `jawOpen`, `jawLeft`,
+ *   `jawRight` and `jawForward`, CC0: the lower teeth's motion.
+ * @reference Ferrario et al. 2005, doi:10.1016/j.archoralbio.2004.10.002: the
+ *   full opening.
  */
 export const HUMAN_JAW_LAW: IHumanJawLaw = {
   incisor: [22.154, -69.124],

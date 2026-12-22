@@ -4,19 +4,17 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * Crown sketches by tooth kind, as shares of the crown's Wheeler width, depth
  * and height.
  *
- * Contact heights are measured: Stappert, Tarnow, Tan and Chu 2010, Int J
- * Periodontics Restorative Dent 30:471-477, Table 2, the middle of each
- * maxillary proximal contact area above the gingival zenith over the crown
- * length, both sides averaged: central incisor 0.61, lateral 0.57, canine
- * 0.53, first premolar 0.46. The incisor takes the central's and lateral's
- * mean, and the lower teeth their kind's upper value. No readable source gives
- * a molar height in this convention. Sarig, Vardimon, Sussan et al. 2015, Am J
- * Orthod Dentofacial Orthop 147:435-444, report that contacts lie farther
- * gingivally from incisor to first molar, which bounds the molar at or below
- * the premolar. The molar takes the premolar's height.
+ * Contact heights are measured: the middle of each maxillary proximal contact
+ * area above the gingival zenith over the crown length, both sides averaged:
+ * central incisor 0.61, lateral 0.57, canine 0.53, first premolar 0.46. The
+ * incisor takes the central's and lateral's mean, and the lower teeth their
+ * kind's upper value. No readable source gives a molar height in this
+ * convention. Contacts lie farther gingivally from incisor to first molar,
+ * which bounds the molar at or below the premolar. The molar takes the
+ * premolar's height.
  *
- * ESTIMATE. The outlines and the lean are drawn from the form that Gray 1918,
- * XI.2a, describes for each permanent crown, not from a measured crown. Their
+ * ESTIMATE. The outlines and the lean are drawn from a description of each
+ * permanent crown's form, not from a measured crown. Their
  * role is the visible shape and the room that the lips, the tongue and the
  * opposing teeth keep. Bounds: every crown reaches its whole Wheeler depth
  * between the neck and the contacts and its whole width at the contacts. No
@@ -24,6 +22,13 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * from the contacts to the edge. Labial and buccal faces are convex. The
  * lingual face of an incisor and a canine is hollow above its cingulum. The
  * lean turns the front crowns labially by less than 15 degrees.
+ *
+ * @reference Stappert, Tarnow, Tan and Chu 2010, Int J Periodontics Restorative
+ *   Dent 30:471-477, Table 2: the contact heights.
+ * @reference Sarig, Vardimon, Sussan et al. 2015, Am J Orthod Dentofacial Orthop
+ *   147:435-444: the order of the contacts from incisor to first molar.
+ * @reference H. Gray, Anatomy of the Human Body, 20th ed., 1918, section XI.2a:
+ *   the form of each permanent crown.
  */
 export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
   Record<"incisor" | "canine" | "premolar" | "molar", IHumanMouthCrownLaw>

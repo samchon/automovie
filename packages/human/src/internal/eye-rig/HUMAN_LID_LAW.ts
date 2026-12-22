@@ -6,16 +6,12 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  * and closing for the upper lid; abduction about +X; twist about +Y, toward
  * the model's left).
  *
- * Source: the lid margins of MakeHuman's HM08 under the `faceunits01` targets
- * `eyeBlink`, `eyeWide`, `eyeSquint` and `cheekSquint` (CC0).
  * Derived: `convertHumanFaceLaws` fits each margin's turn about its globe
  * centre by Horn's method, which leaves at most 1.35 mm. Both eyes agree. The
  * upper lid closes nearly alone, as it does in life.
  *
- * Source: the lids' vertical follow, J. V. P. Leite et al., Braz. J. Med. Biol.
- * Res. 39, 2006, 1651-1657, doi:10.1590/S0100-879X2006001200017. Over 40
- * degrees of gaze the upper margin moves 9.1 mm and the lower one 2.2 mm, alike
- * in both directions.
+ * Over 40 degrees of vertical gaze the upper margin moves 9.1 mm and the lower
+ * one 2.2 mm, alike in both directions.
  * Derived: `2 r cos(rest) sin(20 g)` on a globe of 12 mm gives the lower lid a
  * share `g` of 0.32.
  * ESTIMATE: the upper lid takes the whole turn. The formula gives 1.18, but the
@@ -25,6 +21,12 @@ import type { IHumanLidLaw } from "./IHumanLidLaw";
  * ESTIMATE: the sideways follow divides the turns HM08's margins make under
  * `eyeLookIn` and `eyeLookOut` by `HUMAN_EYE_TURN`, whose gaze HM08 does not
  * state. In and out agree within 0.001.
+ *
+ * @reference MakeHuman HM08, `faceunits01` targets `eyeBlink`, `eyeWide`,
+ *   `eyeSquint`, `cheekSquint`, `eyeLookIn` and `eyeLookOut`, CC0: the margins'
+ *   motion.
+ * @reference J. V. P. Leite et al., Braz. J. Med. Biol. Res. 39, 2006,
+ *   1651-1657, doi:10.1590/S0100-879X2006001200017: the vertical follow.
  */
 export const HUMAN_LID_LAW: IHumanLidLaw = {
   // The blink's closing sum, upper flexion less lower.
