@@ -1065,12 +1065,12 @@ export function prepareHumanJawTargets(
       : Math.max(0, Math.min(channel.flexion, Math.max(open.flexion, jaw.flexionLimit))) /
         open.flexion;
     if (movedCount === 0 && weight === 0) return;
-    const moved: Int32Array = movedBuf.subarray(0, movedCount);
-    if (movedCount > 1) moved.sort();
+    // The buffer serves the next channel too, so the target keeps a list of its own.
+    const moved: number[] = Array.from(movedBuf.subarray(0, movedCount).sort());
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
     if (onSubStage !== undefined) ++shapeCalls;
-    const stored: IHumanJawTargetShape = input.shape(shift, moved as unknown as readonly number[], {
+    const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
         const vOff: number = 3 * v;
         const w: number = bound[v]!;
