@@ -83,6 +83,7 @@ export namespace ConstructionRead {
   ): IAutoMovieSolidSurface {
     return {
       ...surface,
+      jet1: undefined,
       jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
         const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(1000 * u, v);
         if (!sampled.success) return sampled;

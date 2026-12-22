@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 /*
  * The turn between the outward normals of the result's two faces at a traced
@@ -28,13 +27,13 @@ export function createConstructionWidthsTurn(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(face);
+    | undefined = face.jet1;
   const readPartJet1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(curve.part);
+    | undefined = curve.part.jet1;
   const host: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
     readHostJet1 !== undefined
       ? readHostJet1(p.y, p.theta)

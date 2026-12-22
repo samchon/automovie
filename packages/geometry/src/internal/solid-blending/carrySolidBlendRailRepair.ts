@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
@@ -70,7 +69,7 @@ export function carrySolidBlendRailRepair(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(strip);
+    | undefined = strip.jet1;
   const jet1 = (
     u: number,
     c: number,
@@ -161,6 +160,7 @@ export function carrySolidBlendRailRepair(
   const surface: IAutoMovieSolidSurface = {
     ...strip,
     jet,
+    jet1,
     point: (u: number, v: number) => {
       const sampled: ReturnType<typeof jet1> = jet1(u, v);
       return sampled.success
@@ -174,7 +174,6 @@ export function carrySolidBlendRailRepair(
         : sampled;
     },
   };
-  solidSurfaceJet1.set(surface, jet1);
   return {
     success: true,
     value: surface,

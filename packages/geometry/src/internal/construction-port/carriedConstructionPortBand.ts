@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 export function carriedConstructionPortBand(
   band: IAutoMovieSolidSurface,
@@ -19,20 +18,20 @@ export function carriedConstructionPortBand(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(band);
+    | undefined = band.jet1;
   const readShaped1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(shaped);
+    | undefined = shaped.jet1;
   const readPlain1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(plain);
-  const surface: IAutoMovieSolidSurface = {
+    | undefined = plain.jet1;
+  return {
     ...band,
     jet: (u, c) => {
       const current = band.jet(u, c);
@@ -68,10 +67,7 @@ export function carriedConstructionPortBand(
         },
       };
     },
-  };
-  solidSurfaceJet1.set(
-    surface,
-    (
+    jet1: (
       u: number,
       c: number,
     ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -116,6 +112,5 @@ export function carriedConstructionPortBand(
         },
       };
     },
-  );
-  return surface;
+  };
 }

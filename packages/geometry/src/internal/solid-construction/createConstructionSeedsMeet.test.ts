@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 
@@ -70,10 +69,7 @@ describe("createConstructionSeedsMeet", () => {
         ++partJet2Calls;
         return { success: true, value: evalPart(u, phi) };
       },
-    };
-    solidSurfaceJet1.set(
-      partFast,
-      (
+      jet1: (
         u: number,
         phi: number,
       ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -82,7 +78,7 @@ describe("createConstructionSeedsMeet", () => {
         const j: IAutoMovieSolidSurface.IJet = evalPart(u, phi);
         return { success: true, value: { p: j.p, u: j.u, v: j.v } };
       },
-    );
+    };
 
     const hostFast: IAutoMovieSolidSurface = {
       name: "host-fast",
@@ -104,10 +100,7 @@ describe("createConstructionSeedsMeet", () => {
         ++hostJet2Calls;
         return { success: true, value: evalCurvedHost(y, theta) };
       },
-    };
-    solidSurfaceJet1.set(
-      hostFast,
-      (
+      jet1: (
         y: number,
         theta: number,
       ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -116,7 +109,7 @@ describe("createConstructionSeedsMeet", () => {
         const j: IAutoMovieSolidSurface.IJet = evalCurvedHost(y, theta);
         return { success: true, value: { p: j.p, u: j.u, v: j.v } };
       },
-    );
+    };
 
     const partRef: IAutoMovieSolidSurface = {
       name: "part-ref",

@@ -14,7 +14,6 @@ import type {
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
 
@@ -85,7 +84,7 @@ export function carriedConstructionSplitEdge(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(child);
+    | undefined = child.jet1;
 
   /** Read the child's rail point at a band clock with first derivative only (`D1`). */
   function edge1(

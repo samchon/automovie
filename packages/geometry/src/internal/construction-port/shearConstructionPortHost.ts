@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 
@@ -92,27 +91,7 @@ export function shearConstructionPortHost(
         },
       };
     },
-    point: (
-      u: number,
-      v: number,
-    ): IAutoMovieResult<
-      AutoMovieVector3Tuple,
-      IAutoMovieGeometryError,
-      null
-    > => {
-      const shifted: number = u + offset(v)[0];
-      return solidSurfacePoint(host, shifted, v);
-    },
-  };
-  const readHost1:
-    | ((
-        u: number,
-        v: number,
-      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(host);
-  solidSurfaceJet1.set(
-    surface,
-    (
+    jet1: (
       u: number,
       v: number,
     ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -121,7 +100,7 @@ export function shearConstructionPortHost(
         ISolidSurfaceJet1,
         IAutoMovieGeometryError,
         null
-      > = readHost1 !== undefined ? readHost1(u + c, v) : host.jet(u + c, v);
+      > = host.jet1 !== undefined ? host.jet1(u + c, v) : host.jet(u + c, v);
       if (!sampled.success) return sampled;
       const j: ISolidSurfaceJet1 = sampled.value;
       return {
@@ -136,7 +115,18 @@ export function shearConstructionPortHost(
         },
       };
     },
-  );
+    point: (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > => {
+      const shifted: number = u + offset(v)[0];
+      return solidSurfacePoint(host, shifted, v);
+    },
+  };
   return {
     surface,
     toHost: (point: readonly [number, number]): [number, number] => [

@@ -13,7 +13,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 import type { IPreparedConstructionSkinCut } from "./IPreparedConstructionSkinCut";
@@ -62,7 +61,7 @@ export function prepareConstructionSkinCut(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
 
   // Plane coefficients staged flat once, so each field reading reuses the
   // same lane arrays and work rows instead of mapping the planes anew; only

@@ -38,7 +38,9 @@ export namespace AutoMovieGeometrySolidBodyMerge {
     body: IAutoMovieSolidBody.IBody,
     input: IAutoMovieSolidBody.IMerge,
   ): IAutoMovieResult<IAutoMovieSolidBody.IMerged, IAutoMovieGeometryError> {
-    return solidBodyMergeMerge(body, input);
+    const merged = solidBodyMergeMerge(body, input);
+    const { blend, join, diagnostics } = merged.value;
+    return { ...merged, value: { blend, join, diagnostics } };
   }
 
   /**

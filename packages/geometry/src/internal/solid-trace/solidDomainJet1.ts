@@ -7,15 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
 /**
  * Read a surface's first-order chart jet `(p, u, v)` inside its station
- * domain, preferring the package-private `solidSurfaceJet1` fast path when
- * registered and returning fresh unaliased 3-tuples.
+ * domain, preferring the surface's own `jet1` when it states one and returning
+ * fresh unaliased 3-tuples.
  */
 export function solidDomainJet1(
   surface: IAutoMovieSolidSurface,
@@ -28,7 +27,7 @@ export function solidDomainJet1(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   if (readJet1 !== undefined) {
     const sampled: IAutoMovieResult<
       ISolidSurfaceJet1,

@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 export function solidMeshWriteOutward(
   surface: IAutoMovieSolidSurface,
@@ -19,7 +18,7 @@ export function solidMeshWriteOutward(
         station: number,
         phase: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   const jet: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
     readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
   if (!jet.success) return jet;

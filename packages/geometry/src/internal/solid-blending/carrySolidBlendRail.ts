@@ -8,7 +8,6 @@ import type {
 
 import { carrySurfaceConstructionSplitEdge } from "../construction-split/carrySurfaceConstructionSplitEdge";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
@@ -71,13 +70,13 @@ export function carrySolidBlendRail(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(parent);
+    | undefined = parent.jet1;
   const readPart1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(part);
+    | undefined = part.jet1;
   const firstJets: ISolidSurfaceJet1[] = [];
   const lastJets: ISolidSurfaceJet1[] = [];
   const widths: number[] = [];
@@ -182,7 +181,7 @@ export function carrySolidBlendRail(
           u: number,
           v: number,
         ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-      | undefined = solidSurfaceJet1.get(carried);
+      | undefined = carried.jet1;
     surface = {
       ...carried,
       jet: (u: number, c: number) => {
@@ -193,10 +192,7 @@ export function carrySolidBlendRail(
           return carrySolidBlendRailSplice(carried, b, u, c, 1 - s, -1, length);
         return carried.jet(u, c);
       },
-    };
-    solidSurfaceJet1.set(
-      surface,
-      (
+      jet1: (
         u: number,
         c: number,
       ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -217,7 +213,7 @@ export function carrySolidBlendRail(
           ? readCarried1(u, c)
           : carried.jet(u, c);
       },
-    );
+    };
   }
   return { success: true, value: {
     surface,

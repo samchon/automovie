@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
 import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2";
@@ -45,7 +44,7 @@ export function constructionContactPort(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(host);
+    | undefined = host.jet1;
   for (const p of points) {
     const sampled: IAutoMovieResult<
       ISolidSurfaceJet1,

@@ -8,7 +8,6 @@ import type {
 
 import type { IConstructionPortBandJet1 } from "../construction-port/IConstructionPortBandJet1";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
 import { smootherstepJet } from "../unit-step/smootherstepJet";
@@ -28,7 +27,7 @@ export function carrySolidBlendRailSplice1(
         station: number,
         phase: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(strip);
+    | undefined = strip.jet1;
   const base: IAutoMovieResult<
     ISolidSurfaceJet1,
     IAutoMovieGeometryError,

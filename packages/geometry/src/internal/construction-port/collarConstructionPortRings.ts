@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
@@ -100,7 +99,7 @@ export function collarConstructionPortRings(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(host);
+    | undefined = host.jet1;
   // The slit's two ends, where its sides turn into each other.
   const ends: AutoMovieVector3Tuple[] = [];
   for (const c of [Math.PI / 2, (3 * Math.PI) / 2]) {

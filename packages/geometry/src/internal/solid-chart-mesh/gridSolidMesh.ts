@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
@@ -115,7 +114,7 @@ export function gridSolidMesh(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   // George and Borouchaki (1998), Delaunay Triangulation and Meshing.
   // Accumulate the uniform metric in station then phase order.
   let first: number = 0;

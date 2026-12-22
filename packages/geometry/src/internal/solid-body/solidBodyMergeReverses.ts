@@ -6,18 +6,20 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
+import type { ISolidBodyReversal } from "./ISolidBodyReversal";
 
-/** Compare neighboring analytic normals on the mesh grid and its midpoints. */
+/**
+ * Compare neighboring analytic normals on the mesh grid and its midpoints, and
+ * hand out the grid read on the way.
+ */
 export function solidBodyMergeReverses(
   surface: IAutoMovieSolidSurface,
   length: number,
   rows: number,
   columns: number,
-  readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
-): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<ISolidBodyReversal, IAutoMovieGeometryError, null> {
   const { cross, dot, unit } = AutoMovieGeometrySolidVector;
   const layers: number = 2 * rows;
   const phases: number = 2 * columns;
@@ -25,14 +27,17 @@ export function solidBodyMergeReverses(
   // check, and only a complete, warning-free candidate can supply the grid.
   const stations: number[] = [];
   const angles: number[] = [];
-  let jets: ISolidSurfaceJet1[] | undefined =
-    readings === undefined ? undefined : [];
+  let jets: ISolidSurfaceJet1[] | null = [];
+  const folded: IAutoMovieResult<ISolidBodyReversal, IAutoMovieGeometryError, null> = {
+    success: true,
+    value: { reversed: true, readings: null },
+  };
   let previous: AutoMovieVector3Tuple[] = [];
   // The candidate restores the part-side direction, so check that end first.
   for (let row: number = layers; row >= 0; --row) {
     const current: AutoMovieVector3Tuple[] = [];
     const u: number = (length * row) / layers;
-    const drawRow: boolean = jets !== undefined && row % 2 === 0;
+    const drawRow: boolean = jets !== null && row % 2 === 0;
     if (drawRow) stations[row / 2] = u;
     for (let column: number = 0; column < phases; ++column) {
       const v: number = (2 * Math.PI * column) / phases;
@@ -42,9 +47,9 @@ export function solidBodyMergeReverses(
         v,
       );
       if (!jet.success) return jet;
-      if (jet.value === null) return { success: true, value: true };
-      if (drawRow && column % 2 === 0 && jets !== undefined) {
-        if (jet.warnings?.length) jets = undefined;
+      if (jet.value === null) return folded;
+      if (drawRow && column % 2 === 0 && jets !== null) {
+        if (jet.warnings?.length) jets = null;
         else {
           if (row === layers) angles[column / 2] = v;
           jets[(row / 2) * columns + column / 2] = jet.value;
@@ -58,14 +63,17 @@ export function solidBodyMergeReverses(
         (column > 0 && dot(normal, current[column - 1]!) <= 0) ||
         (row < layers && dot(normal, previous[column]!) <= 0)
       )
-        return { success: true, value: true };
+        return folded;
       current.push(normal);
     }
-    if (dot(current[0]!, current[phases - 1]!) <= 0)
-      return { success: true, value: true };
+    if (dot(current[0]!, current[phases - 1]!) <= 0) return folded;
     previous = current;
   }
-  if (jets !== undefined)
-    readings?.set(surface, { stations, phases: angles, jets });
-  return { success: true, value: false };
+  return {
+    success: true,
+    value: {
+      reversed: false,
+      readings: jets === null ? null : { stations, phases: angles, jets },
+    },
+  };
 }

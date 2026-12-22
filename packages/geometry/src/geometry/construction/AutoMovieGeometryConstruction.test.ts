@@ -2131,6 +2131,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
         if (part.name === "egg")
           assert.ok(touch({
               ...surface,
+              jet1: undefined,
               jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> =>
                 surface.jet(u, v + (20 * Math.PI) / 180),
             }).length !== 0, `${label} turned misses`);

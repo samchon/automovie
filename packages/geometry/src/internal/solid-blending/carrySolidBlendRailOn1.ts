@@ -7,7 +7,6 @@ import type {
 
 import type { ISplitEdgeLoopJet1 } from "../construction-split/ISplitEdgeLoopJet1";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 
 /** Compose the owner's first-order (`D1`) jet with the boundary's chart curve. */
@@ -20,7 +19,7 @@ export function carrySolidBlendRailOn1(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
+    | undefined = surface.jet1;
   const sampled: IAutoMovieResult<
     ISolidSurfaceJet1,
     IAutoMovieGeometryError,

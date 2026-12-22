@@ -4,7 +4,6 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionJoin, IAutoMovieSolid
 
 import { raiseSolidBlendGuide } from "./raiseSolidBlendGuide";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 describe("raiseSolidBlendGuide", () => {
@@ -63,7 +62,7 @@ describe("raiseSolidBlendGuide", () => {
     assert.equal(requireGeometryValue(raiseSolidBlendGuide(surface, blend(curve), guide([0, 1, 0], 0))), null);
   });
 
-  test("registers solidSurfaceJet1 with 0-ULP parity and caches mid-span evaluations per clock across rows", (): void => {
+  test("states a jet1 with 0-ULP parity and caches mid-span evaluations per clock across rows", (): void => {
     let d2Calls: number = 0;
     let d1Calls: number = 0;
     const tracked: IAutoMovieSolidSurface = {
@@ -84,7 +83,7 @@ describe("raiseSolidBlendGuide", () => {
         };
       },
     };
-    solidSurfaceJet1.set(tracked, (u: number, v: number) => {
+    tracked.jet1 = (u: number, v: number) => {
       ++d1Calls;
       return {
         success: true,
@@ -94,13 +93,12 @@ describe("raiseSolidBlendGuide", () => {
           v: [0, 0.25 * Math.cos(v), 1],
         },
       };
-    });
+    };
     const raised: IAutoMovieSolidSurface = requireGeometryValue(
       raiseSolidBlendGuide(tracked, blend(curve), guide([0, 1, 0], 0.3)),
     )!;
     assert.equal(d2Calls, 0);
-    const read1: ReturnType<typeof solidSurfaceJet1.get> =
-      solidSurfaceJet1.get(raised);
+    const read1: IAutoMovieSolidSurface["jet1"] = raised.jet1;
     assert.ok(read1 !== undefined);
     d1Calls = 0;
     const rows: readonly number[] = [1, 2, 3, 4, 6, 7, 8, 9];

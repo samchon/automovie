@@ -16,7 +16,6 @@ import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometry
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { solidDomainJet1 } from "./solidDomainJet1";
@@ -24,7 +23,7 @@ import { solidDomainJet1 } from "./solidDomainJet1";
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 describe("solidDomainJet1", (): void => {
-  test("uses registered solidSurfaceJet1 and matches solidDomainJet bitwise on (p, u, v)", (): void => {
+  test("uses the surface's jet1 and matches solidDomainJet bitwise on (p, u, v)", (): void => {
     const stations: number[] = [0, 25, 50, 75, 100];
     const outline = (
       tag: string,
@@ -69,7 +68,7 @@ describe("solidDomainJet1", (): void => {
     const surface: IAutoMovieSolidSurface = requireGeometryValue(
       solidChainSurface(chain),
     );
-    assert.ok(solidSurfaceJet1.get(surface) !== undefined);
+    assert.ok(surface.jet1 !== undefined);
 
     // Out-of-domain station returns null cleanly.
     const outside: IAutoMovieResult<

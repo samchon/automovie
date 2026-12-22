@@ -47,11 +47,11 @@ import { constructionSplitRealize } from "../construction-split/constructionSpli
 import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
 import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
+import type { ISolidBodyMerged } from "../solid-body/ISolidBodyMerged";
 import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
 import { solidBodyPublish } from "../solid-body/solidBodyPublish";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
-import { solidChainPointSources } from "../solid-join/solidChainPointSources";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
@@ -195,8 +195,8 @@ export function realizeConstruction(
    * The call's request, read once without changing construction admission.
    */
     const withSkin: boolean = selection?.skin ?? (props.skin !== false);
-    const gridReadings: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings> | undefined =
-    withSkin ? new WeakMap() : undefined;
+    // The grids the merges read on their blend faces; a face rolled back is never drawn.
+    const gridReadings: Map<IAutoMovieSolidSurface, ISolidGridReadings> = new Map();
     const bisectRings:
     | Map<IAutoMovieSolidSurface, Map<number, LoftStationRing>>
     | undefined =
@@ -396,15 +396,13 @@ export function realizeConstruction(
           (pole: IAutoMovieLoftChain["pole"]): number[] =>
             pole?.source === undefined ? [] : [pole.source.station],
         );
-      // A supplied loft may replace its point reader. Do not invoke a
-      // getter to decide whether it is safe to skip that callback.
-        const origin: ReturnType<typeof solidChainPointSources.get> =
-        bisectRings !== undefined && probes?.has(node.name) === true
-          ? solidChainPointSources.get(surface)
-          : undefined;
+      // The rings of the chain stand for the surface's points only when this
+      // call sealed the surface from the chain. A supplied loft or a chain
+      // with its own solid surface may report other points and findings.
+        const sealed: boolean = chain.solid === undefined &&
+          (resealed !== null || props.lofts?.has(part.value) !== true);
         const captureRings: Map<number, LoftStationRing> | undefined =
-        origin?.chain === chain &&
-        Object.getOwnPropertyDescriptor(surface, "point")?.value === origin.point
+        sealed && bisectRings !== undefined && probes?.has(node.name) === true
           ? new Map<number, LoftStationRing>()
           : undefined;
         const stations: ReturnType<typeof bisectLoftStations> =
@@ -749,12 +747,11 @@ export function realizeConstruction(
         mergeInput,
         profiler,
         { atlas, index },
-        gridReadings,
       );
       if (attempted.warnings !== undefined)
       for (const warning of attempted.warnings)
         report(node.name, "merge", warning.reason, [warning]);
-      const merged: IAutoMovieSolidBody.IMerged = attempted.value;
+      const merged: ISolidBodyMerged = attempted.value;
       if (merged.blend === null || merged.join === null) {
         if (
         node.contactPort !== undefined &&
@@ -834,6 +831,8 @@ export function realizeConstruction(
       const blendFace: number = body.faces.length - 1;
       state.faces.set(node.name, blendFace);
       state.blendSurfaces.push(body.faces[blendFace]!.surface);
+      if (withSkin && merged.readings !== null)
+        gridReadings.set(body.faces[blendFace]!.surface, merged.readings);
       trace?.sources.set(body.faces[blendFace]!.surface, node);
 
     // The blend's band, faired once the skin is drawn (`IAutoMovieConstructionJoin.fair`).

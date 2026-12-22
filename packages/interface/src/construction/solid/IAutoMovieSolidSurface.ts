@@ -32,6 +32,23 @@ export interface IAutoMovieSolidSurface {
   ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null>;
 
   /**
+   * The point and first partial derivatives alone, equal bit for bit to those
+   * of `jet` at the same chart point. A producer states it when it can skip the
+   * second derivatives; absent, first-order readers read `jet`. A surface that
+   * replaces `jet` states its own `jet1` or none.
+   *
+   * @param u First chart parameter.
+   * @param v Second chart parameter.
+   * @returns The surface's 1-jet there.
+   */
+  jet1?:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<IAutoMovieSolidSurface.IJet1, IAutoMovieGeometryError, null>)
+    | undefined;
+
+  /**
    * Actual Point0 where regular physical2 may be unavailable, such as a
    * retained collapsed tip.
    */
@@ -65,6 +82,18 @@ export interface IAutoMovieSolidSurface {
 
 /** Data and callback contracts shared by the SolidSurface operations. */
 export namespace IAutoMovieSolidSurface {
+  /** A surface's point and first partial derivatives, in the units of `IJet`. */
+  export interface IJet1 {
+    /** Point. */
+    readonly p: AutoMovieVector3Tuple;
+
+    /** First derivative in `u`. */
+    readonly u: AutoMovieVector3Tuple;
+
+    /** First derivative in `v`. */
+    readonly v: AutoMovieVector3Tuple;
+  }
+
   /**
    * A surface's point and partial derivatives at one chart point. The point is
    * in world mm; each derivative divides by its named parameter units.

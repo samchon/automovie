@@ -16,7 +16,6 @@ import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";
-import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 const n: number = 32;
 const start: number = 0.25;
@@ -159,10 +158,7 @@ describe("solidJoinClampCreate", () => {
             },
           };
         },
-      };
-      solidSurfaceJet1.set(
-        surface,
-        (
+        jet1: (
           u: number,
           v: number,
         ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -178,7 +174,7 @@ describe("solidJoinClampCreate", () => {
             },
           };
         },
-      );
+      };
       return surface;
     };
     const makePlane = (
@@ -198,10 +194,7 @@ describe("solidJoinClampCreate", () => {
             vv: [0, 0, 0],
           },
         }),
-      };
-      solidSurfaceJet1.set(
-        surface,
-        (
+        jet1: (
           u: number,
           v: number,
         ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
@@ -215,7 +208,7 @@ describe("solidJoinClampCreate", () => {
             },
           };
         },
-      );
+      };
       return surface;
     };
 

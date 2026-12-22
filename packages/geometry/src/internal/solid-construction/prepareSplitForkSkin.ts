@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
 import { PREPARE_SPLIT_FORK_SKIN_TURN } from "./PREPARE_SPLIT_FORK_SKIN_TURN";
@@ -114,10 +113,10 @@ export function prepareSplitForkSkin(
             u: number,
             v: number,
           ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-        | undefined = solidSurfaceJet1.get(surface);
-      const carriedSurface: IAutoMovieSolidSurface = replaceConstructionSurfaceJet(surface, jet);
-      solidSurfaceJet1.set(
-        carriedSurface,
+        | undefined = surface.jet1;
+      return replaceConstructionSurfaceJet(
+        surface,
+        jet,
         (
           u: number,
           v: number,
@@ -134,7 +133,6 @@ export function prepareSplitForkSkin(
           };
         },
       );
-      return carriedSurface;
     },
   } };
 }

@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_REACH } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_REACH";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailScalar } from "./CarrySolidBlendRailScalar";
@@ -43,7 +42,7 @@ export function carrySolidBlendRailSquare(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(owner);
+    | undefined = owner.jet1;
   for (let i: number = 0; i < count; ++i) {
     const p: readonly [number, number] = rail.at(i * step).p;
     const sample: IAutoMovieResult<

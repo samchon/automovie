@@ -26,7 +26,6 @@ import { AutoMovieGeometryViewLoft } from "../../../geometry/loft/AutoMovieGeome
 
 import { gridSolidMesh } from "../../solid-chart-mesh/gridSolidMesh";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
-import { solidSurfaceJet1 } from "../../solid-join/solidSurfaceJet1";
 import { solidMeshCreate } from "../../solid-mesh/solidMeshCreate";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
@@ -139,7 +138,7 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
     const surface: IAutoMovieSolidSurface = requireGeometryValue(
       solidChainSurface(chain),
     );
-    assert.ok(solidSurfaceJet1.get(surface) !== undefined);
+    assert.ok(surface.jet1 !== undefined);
     let fallbackJetCalls: number = 0;
     const unregistered: IAutoMovieSolidSurface = {
       name: surface.name,

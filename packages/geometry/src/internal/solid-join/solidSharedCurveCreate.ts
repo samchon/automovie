@@ -22,7 +22,6 @@ import { SOLID_SHARED_CURVE_GRID } from "./SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "./SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "./SOLID_SHARED_CURVE_STEPS";
 import { solidSharedCurveRefuseFoot } from "./solidSharedCurveRefuseFoot";
-import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
@@ -319,13 +318,13 @@ export function solidSharedCurveCreate(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(part);
+    | undefined = part.jet1;
   const readFaceJet1:
     | ((
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(face);
+    | undefined = face.jet1;
   const opened: IAutoMovieResult<
     ISolidSurfaceJet1,
     IAutoMovieGeometryError,

@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
@@ -140,13 +139,10 @@ export function roundSplitBandForks(
         u: number,
         v: number,
       ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-    | undefined = solidSurfaceJet1.get(surface);
-  const roundedSurface: IAutoMovieSolidSurface = replaceConstructionSurfaceJet(
+    | undefined = surface.jet1;
+  return replaceConstructionSurfaceJet(
     surface,
     jet,
-  );
-  solidSurfaceJet1.set(
-    roundedSurface,
     (
       u: number,
       v: number,
@@ -179,5 +175,4 @@ export function roundSplitBandForks(
       };
     },
   );
-  return roundedSurface;
 }

@@ -43,7 +43,6 @@ import { probeSolidMeshCorridor } from "../solid-chart-mesh/probeSolidMeshCorrid
 import { createConstructionSeedsNearest } from "../solid-construction/createConstructionSeedsNearest";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidJoinCompose } from "../solid-join/solidJoinCompose";
-import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
 
 import { solidMeshWriteOutward } from "../solid-mesh/solidMeshWriteOutward";
@@ -179,7 +178,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
     }
 
     assert.equal(
-      requireGeometryValue(solidBodyMergeReverses(hostSurface, 10, 4, 8)),
+      requireGeometryValue(solidBodyMergeReverses(hostSurface, 10, 4, 8)).reversed,
       false,
     );
   });
@@ -326,7 +325,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
             u: number,
             v: number,
           ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-        | undefined = solidSurfaceJet1.get(base);
+        | undefined = base.jet1;
       const state: ICountedSurface = {
         surface: undefined as unknown as IAutoMovieSolidSurface,
         d0: 0,
@@ -360,16 +359,13 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
             }),
       };
       if (baseJet1 !== undefined) {
-        solidSurfaceJet1.set(
-          wrapped,
-          (
-            u: number,
-            v: number,
-          ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
-            state.d1 += 1;
-            return baseJet1(u, v);
-          },
-        );
+        wrapped.jet1 = (
+          u: number,
+          v: number,
+        ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+          state.d1 += 1;
+          return baseJet1(u, v);
+        };
       }
       return {
         get surface(): IAutoMovieSolidSurface {
@@ -671,7 +667,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
           u: number,
           v: number,
         ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
-      | undefined = solidSurfaceJet1.get(lruSurface);
+      | undefined = lruSurface.jet1;
     assert.ok(lruJet1 !== undefined && lruSurface.point !== undefined);
 
     axisAtCalls = 0;

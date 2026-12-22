@@ -15,7 +15,7 @@ import { solidMeshFace } from "../solid-mesh/solidMeshFace";
 export function solidBodyDraw(
   body: IAutoMovieSolidBody.IBody,
   profiler?: IRealizationProfiler,
-  readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
+  readings?: ReadonlyMap<IAutoMovieSolidSurface, ISolidGridReadings>,
   appendOnly: boolean = false,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[][], IAutoMovieSolidMesh.IDrawError> {
   const open: IAutoMovieSolidMesh.IOpen[][] = [];
@@ -64,7 +64,6 @@ export function solidBodyDraw(
             (): ReturnType<typeof solidMeshFace> =>
               solidMeshFace(body.mesh, faceInput, profiler, sampled, cursor),
           );
-    if (sampled !== undefined) readings?.delete(f.surface);
     if (profiler !== undefined) {
       profiler.record.counters.meshFacesDrawn += 1;
       const entry: IRealizationFamilyProfile = profiler.family(f.surface.name);
