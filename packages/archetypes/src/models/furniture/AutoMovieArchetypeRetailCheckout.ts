@@ -165,8 +165,12 @@ export namespace AutoMovieArchetypeRetailCheckout {
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{
-    barcodeScanner: Readonly<Partial<Record<BarcodeScannerDimension, IAutoMovieModelBand>>>;
-    checkoutCounter: Readonly<Partial<Record<CheckoutCounterDimension, IAutoMovieModelBand>>>;
+    barcodeScanner: Readonly<
+      Partial<Record<BarcodeScannerDimension, IAutoMovieModelBand>>
+    >;
+    checkoutCounter: Readonly<
+      Partial<Record<CheckoutCounterDimension, IAutoMovieModelBand>>
+    >;
   }> = RETAIL_CHECKOUT_BANDS;
 
   /**
