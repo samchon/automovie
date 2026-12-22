@@ -452,7 +452,7 @@ ${parts.map(({ subject, id, role, act }) =>
         : "  props,"]),
     ...(hasCues ? ["  cues,"] : []),
     "};",
-    "const reader = readResult(compiler.motion.prepare(input));",
+    "const reader = readResult(compiler.motion.author.prepare(input));",
     "if (reader !== null) reader.read({ filmSecond: 0 });",
     "return errors.length === 0",
     "  ? { success: true as const, value: reader, warnings }",

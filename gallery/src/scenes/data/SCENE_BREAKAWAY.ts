@@ -28,7 +28,7 @@ export const SCENE_BREAKAWAY: IScene = SceneBuild.lazy(
   },
   (compiler) => {
     const floor: number = SceneArchetype.model(MAT, undefined, compiler).affordance("surface").frame.translation.y;
-    const fallResult = compiler.motion.freeFallTime(DROP);
+    const fallResult = compiler.motion.physics.freeFallTime(DROP);
     if (!fallResult.success)
       throw new Error(fallResult.errors.map((error) => error.reason).join("\n"));
     const fall: number = fallResult.value;

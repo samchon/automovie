@@ -19,7 +19,7 @@ export function certifyCamera(
   evidence: IAutoMoviePerformanceReader.IEvidence[],
 ): IAutoMovieCompilerVerdict {
   const { binding } = reader;
-  const { motion } = request;
+  const { query } = request.motion;
   const { shot } = binding;
   const placement: typeof shot.placement = shot.placement.type === "aim" ? shot.placement.origin : shot.placement;
   const radius: number = shot.clearance.radius;
@@ -63,7 +63,7 @@ export function certifyCamera(
   }
   for (const performer of [...binding.performers, ...binding.props]) {
     const window: IAutoMoviePerformanceReader.IWindow = { performance: reader.reader, performer, interval: { start, end } };
-    const bound: ReturnType<typeof motion.boundWindow> = motion.boundWindow(window);
+    const bound: ReturnType<typeof query.boundWindow> = query.boundWindow(window);
     if (!bound.success) {
       record(performer, { start, end }, unknown);
       continue;
@@ -73,7 +73,7 @@ export function certifyCamera(
       if ((["x", "y", "z"] as const).some((axis): boolean =>
         fixed[axis] + radius < min[axis] || fixed[axis] - radius > max[axis])) continue;
     }
-    const shapes: ReturnType<typeof motion.shapeWindow> = motion.shapeWindow(window);
+    const shapes: ReturnType<typeof query.shapeWindow> = query.shapeWindow(window);
     if (!shapes.success) {
       record(performer, { start, end }, unknown);
       continue;

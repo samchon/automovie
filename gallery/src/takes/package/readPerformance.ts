@@ -242,7 +242,7 @@ export namespace readPerformance {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
-      return session.motion.humanVerdicts(
+      return session.motion.audit.humanVerdicts(
         performance,
         { numerator: fps, denominator: 1 },
         interval,
@@ -262,7 +262,7 @@ export namespace readPerformance {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = session.motion.penetration(performance, request);
+      const result = session.motion.audit.penetration(performance, request);
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
@@ -280,7 +280,7 @@ export namespace readPerformance {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = session.motion.rigidGap(performance, request);
+      const result = session.motion.audit.rigidGap(performance, request);
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;
@@ -405,7 +405,7 @@ export namespace readPerformance {
       const humanoid = session.model.product(source, { type: "humanoid" });
       if (!humanoid.success)
         throw new Error(humanoid.errors.map((error) => error.reason).join("\n"));
-      const rig = session.motion.prepareRig({ skeleton: humanoid.value.skeleton });
+      const rig = session.motion.query.prepareRig({ skeleton: humanoid.value.skeleton });
       if (!rig.success)
         throw new Error(rig.errors.map((error) => error.reason).join("\n"));
       const rest = rig.value.read({

@@ -40,7 +40,7 @@ function actor(play: IHumanPlay, next?: IHumanPlay, cut?: IAutoMovieMotionPerfor
 }
 
 function perform(performer: IAutoMovieMotionPerformance.IPerformer, props: IAutoMovieMotionPerformance.IProp[] = []) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "standing", location, props, performers: [performer],
   }, {
     frames: ["leftFoot", "rightFoot", "leftLowerLeg", "leftUpperLeg"].map((bone) => ({

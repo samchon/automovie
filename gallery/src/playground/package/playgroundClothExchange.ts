@@ -32,7 +32,7 @@ export function playgroundClothExchange(
   let attempt;
   try {
     attempt = PlaygroundConstraintRefusal.located(
-      session.motion.prepareClothExchange({
+      session.motion.physics.prepareClothExchange({
         subject: cloth.subject,
         textile: {
           model: textile.model,

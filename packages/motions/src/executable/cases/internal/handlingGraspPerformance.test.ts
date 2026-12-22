@@ -50,7 +50,7 @@ test("the rehearsal and the loaded carry share the same actor, stance and route"
   assert.equal(handlingGraspPerformance.glass.transform.position.y, 0.095);
   assert.equal(handlingGraspPerformance.glass.radius, 0.035);
   // Survey tapes alone supply neither a registered hand nor its fingertip frames.
-  const result = motionSession().motion.prepare(loaded, handlingGraspVerdicts.demand);
+  const result = motionSession().motion.author.prepare(loaded, handlingGraspVerdicts.demand);
   assert.equal(result.success, false);
   assert.ok(result.errors.length > 0);
 });

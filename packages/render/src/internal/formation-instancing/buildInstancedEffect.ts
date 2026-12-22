@@ -19,10 +19,10 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
  * its scene and then releases it with `dispose`.
  */
 export function buildInstancedEffect(
-  motion: IAutoMovieCompilerMotion,
+  physics: Pick<IAutoMovieCompilerMotion["physics"], "effect">,
   effect: IAutoMovieCompiledEffect,
 ): IAutoMovieRenderEffectViewerObject {
-  const prepared: ReturnType<typeof motion.effect> = motion.effect(effect);
+  const prepared: ReturnType<typeof physics.effect> = physics.effect(effect);
   if (!prepared.success)
     throw new Error(`Cannot prepare effect "${effect.id}"`, { cause: prepared.errors });
   const reader = prepared.value;

@@ -4,7 +4,7 @@ import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 
-export function garment(input: Motion.IGarment): ReturnType<Motion["garment"]> {
+export function garment(input: Motion.IGarment): ReturnType<Motion["physics"]["garment"]> {
   const { samples, topology, subject, item, material, cut } = structuredClone(input);
   const { masses, particles, indices, flat, panels } = topology;
   if (!masses.length || !indices.length || indices.length % 3 ||

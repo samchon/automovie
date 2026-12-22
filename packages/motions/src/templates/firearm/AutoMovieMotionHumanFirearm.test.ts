@@ -132,7 +132,7 @@ function sightTarget(y: number, pitchDegrees = 0): IAutoMovieMotionFrameTarget {
 }
 
 function prepare(id: string, plays: readonly IHumanPlay[], props: readonly Prop[] = []): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -224,7 +224,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
         on: { bone: "hips", offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } },
       }), [pistolProp(true)]],
     ] as const) {
-      const result = motionSession().motion.prepare({
+      const result = motionSession().motion.author.prepare({
         type: "performance",
         id,
         location,

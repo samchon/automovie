@@ -26,7 +26,7 @@ function perform(
   const track = AutoMovieMotionHumanChain.subject("actor")
     .play({ ...entry, id: "entry", location })
     .play({ ...stretch, id: "stretch", location });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance", id: "stretch", location,
     performers: [{
       id: "actor", location,

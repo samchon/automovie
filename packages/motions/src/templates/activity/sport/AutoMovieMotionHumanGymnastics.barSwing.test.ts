@@ -62,6 +62,6 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
   }
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });

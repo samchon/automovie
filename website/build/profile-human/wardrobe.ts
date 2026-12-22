@@ -32,7 +32,7 @@ import {
 function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigidTransform {
   const compiler = createProfileCompiler();
   try {
-    const film = admitted(compiler.motion.prepare({
+    const film = admitted(compiler.motion.author.prepare({
       type: "performance",
       id: "profile-human-crown",
       location: profileEntityLocation,

@@ -54,7 +54,7 @@ export namespace FamilyCaseKit {
   ): IPrepared {
     const { source, bodies } = capturePerformance(stage);
     const ids = [...bodies.keys()];
-    const result = compiler.motion.prepare(source, request ?? {
+    const result = compiler.motion.author.prepare(source, request ?? {
       shapes: ids,
       keypoints: ids,
       polygon: ids,
@@ -74,13 +74,13 @@ export namespace FamilyCaseKit {
     stage: capturePerformance.IStage,
     request?: IAutoMoviePerformanceReader.IRequest,
   ): {
-    readonly result: ReturnType<AutoMovieCompiler["motion"]["prepare"]>;
+    readonly result: ReturnType<AutoMovieCompiler["motion"]["author"]["prepare"]>;
     readonly bodies: ReadonlyMap<string, IAutoMovieHumanInput>;
     readonly source: IAutoMovieMotionPerformance;
   } {
     const { source, bodies } = capturePerformance(stage);
     const ids = [...bodies.keys()];
-    const result = compiler.motion.prepare(source, request ?? {
+    const result = compiler.motion.author.prepare(source, request ?? {
       shapes: ids,
       keypoints: ids,
       polygon: ids,
@@ -174,7 +174,7 @@ export namespace FamilyCaseKit {
   export function partial(
     compiler: AutoMovieCompiler,
     name: string,
-    result: Extract<ReturnType<AutoMovieCompiler["motion"]["prepare"]>, { success: false }>,
+    result: Extract<ReturnType<AutoMovieCompiler["motion"]["author"]["prepare"]>, { success: false }>,
     bodies: ReadonlyMap<string, IAutoMovieHumanInput>,
   ): IMotionCaptureCase {
     const capture = declined(name, result);
@@ -215,7 +215,7 @@ export namespace FamilyCaseKit {
     bones: IAutoMovieCompilerMotion.IBoneExtent["bones"],
     at: IAutoMovieCompilerMotion.IBoneExtent["at"],
   ): number {
-    return requireValue(motion.boneExtent(reader, {
+    return requireValue(motion.audit.boneExtent(reader, {
       subject,
       bones,
       at,
@@ -254,7 +254,7 @@ export namespace FamilyCaseKit {
     interval: IAutoMovieMotionInterval,
     rate = DEFAULT_RATE,
   ): number {
-    return requireValue(motion.compareFrames(reader, {
+    return requireValue(motion.audit.compareFrames(reader, {
       first: { type: "joint", performer: subject, path: [bone] },
       second: target,
       measure: "distance",

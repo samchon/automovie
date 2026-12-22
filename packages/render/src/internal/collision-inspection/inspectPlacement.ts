@@ -4,5 +4,5 @@ import { statelessMotion } from "../compiler-services/statelessMotion";
 
 /** Keep the compiler alive through the complete observation of a placed surface. */
 export function inspectPlacement<T>(read: (inspection: IAutoMovieCompilerInspection) => T): T {
-  return read(statelessMotion().inspection);
+  return read(statelessMotion().audit.inspection);
 }

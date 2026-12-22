@@ -671,7 +671,7 @@ export namespace TakeCompute {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     let built: ReturnType<typeof PlaygroundPerformance.prepare>;
-    let audited: ReturnType<AutoMovieCompiler["motion"]["humanVerdicts"]>;
+    let audited: ReturnType<AutoMovieCompiler["motion"]["audit"]["humanVerdicts"]>;
     let prepared: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError>;
     try {
       built = PlaygroundPerformance.prepare(
@@ -691,7 +691,7 @@ export namespace TakeCompute {
       prepared = built.success
         ? { success: true, value: built.value.performance, warnings: built.warnings }
         : { success: false, value: built.value.performance, errors: built.errors, warnings: built.warnings };
-      audited = session.motion.humanVerdicts(
+      audited = session.motion.audit.humanVerdicts(
         prepared.value,
         { numerator: FILM_FPS, denominator: 1 },
       );

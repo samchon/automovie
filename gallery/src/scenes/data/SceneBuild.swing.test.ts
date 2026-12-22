@@ -15,7 +15,7 @@ describe("SceneBuild.swing", () => {
 
     const compiler = new AutoMovieCompiler();
     try {
-      const direct = compiler.motion.harmonicRelease({
+      const direct = compiler.motion.physics.harmonicRelease({
         hips,
         pivot,
         drop,

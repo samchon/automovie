@@ -49,7 +49,7 @@ export function createExportWalker() {
     return result.value;
   };
   const rest = modules();
-  const take = compiler.motion.prepare({
+  const take = compiler.motion.author.prepare({
     type: "performance", id: "sdk-human-export", location,
     performers: [{
       id: subject, location, seed: "sdk-human-export",

@@ -17,7 +17,7 @@ type Observation = Frame | { point: Vector; normal?: Vector };
 const UP: Vector = { x: 0, y: 1, z: 0 };
 const FORWARD: Vector = { x: 0, y: 0, z: 1 };
 
-export const compareFrames: Motion["compareFrames"] = (reader, { first, second, firstAt, at, measure, extremum }) => {
+export const compareFrames: Motion["audit"]["compareFrames"] = (reader, { first, second, firstAt, at, measure, extremum }) => {
   const prepared = comparisonFrames(reader, "motion.compareFrames", [["first", first], ["second", second]]);
   if (!prepared.success) return prepared;
   const { frame } = prepared.value;

@@ -59,7 +59,7 @@ describe("AutoMovieMotionHumanSlot", () => {
         },
       }]).actions;
       assert.ok(action?.program.type === "program");
-      const compiled = motionSession().motion.program(action.program);
+      const compiled = motionSession().motion.author.program(action.program);
       if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     }
   });
@@ -85,18 +85,18 @@ describe("AutoMovieMotionHumanSlot", () => {
         }]),
       ],
     };
-    const refusedClaim = motionSession().motion.prepare(gripOnly);
+    const refusedClaim = motionSession().motion.author.prepare(gripOnly);
     assert.equal(refusedClaim.success, false);
 
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "slot-station-frame",
       location,
       performers: [humanPerformer(location, "a", [heldPose("stand", 0.5)])],
     });
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    const stationFrame = compiler.motion.frame(
+    const stationFrame = compiler.motion.query.frame(
       prepared.value,
       "a",
       Slot.frame({ entity: "trolley", site: "handle", posture: "stand" }),

@@ -64,13 +64,13 @@ export function prepareShot(
   if (!cameraPlan.success) return cameraPlan;
   const evaluate: NonNullable<typeof cameraPlan.value> = cameraPlan.value;
   const window = { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) };
-  const source: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
+  const source: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = request.motion.author.prepare(performance, {
     ...(retainSource ? {} : { interval: window }),
     frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
     shapes: physical ? [...performers, ...props] : [],
   });
-  const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = source.success && retainSource ?
-    request.motion.prepare(source.value, { interval: window }) : source;
+  const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = source.success && retainSource ?
+    request.motion.author.prepare(source.value, { interval: window }) : source;
   if (!prepared.success) return { success: false, value: null, errors: prepared.errors.map((error) => ({
     ...refuse("film.window", "service", ["scene", "performance"], error.value,
       error.expected, error.reason, error.fix).errors[0]!,

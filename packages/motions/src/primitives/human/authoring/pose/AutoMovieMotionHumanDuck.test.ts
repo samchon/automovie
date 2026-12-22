@@ -70,10 +70,10 @@ describe("AutoMovieMotionHumanDuck", () => {
     };
     const [action] = performance.performers[0]!.actions;
     assert.ok(action?.program.type === "program");
-    const compiled = motionSession().motion.program(action.program);
+    const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     assert.equal(prepared.success, false);
     // The keep only certifies: the body standing still cannot clear an edge
     // at head height, so the compiler refuses the passage.

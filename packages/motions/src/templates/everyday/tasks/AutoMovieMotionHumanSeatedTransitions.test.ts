@@ -42,7 +42,7 @@ function fixture() {
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     return result.value;
   }
-  const rest = compiler.motion.prepare({
+  const rest = compiler.motion.author.prepare({
     type: "performance", id: "rest", location,
     performers: [humanPerformer(location, "a", [heldPose("origin", timing.hold)])],
   }, { frames: [{ type: "joint", performer: "a", path: ["leftFoot"] }] });
@@ -61,7 +61,7 @@ function perform(
   props: ReturnType<typeof fixture>, actor: IAutoMovieMotionPerformance.IPerformer,
   carriers: IAutoMovieMotionPerformance.IPerformer[] = [],
 ) {
-  return props.compiler.motion.prepare({
+  return props.compiler.motion.author.prepare({
     type: "performance", id: "seating", location, performers: [actor, ...carriers],
   }, { frames: [{ type: "joint", performer: "a", path: ["rightFoot"] }] });
 }
@@ -262,11 +262,11 @@ test("fixed and moving seats bear from first contact and a distant seat refuses"
   };
   const submitted = observed.replace([performance]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const first = observed.motion.prepare(performance.id);
+  const first = observed.motion.author.prepare(performance.id);
   if (!first.success) assert.fail(JSON.stringify(first.errors));
   assert.ok(work.some(({ type, name }) => type === "execute" && name === "motion.performance"));
   work.length = 0;
-  const second = observed.motion.prepare(performance.id);
+  const second = observed.motion.author.prepare(performance.id);
   if (!second.success) assert.fail(JSON.stringify(second.errors));
   assert.equal(work.filter(({ type, name }) => type === "execute" && name === "motion.performance").length, 0);
   assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));
@@ -295,7 +295,7 @@ test("sitCarried transfers both feet from the floor onto linked carrier footrest
   }));
   const registered = compiler.replace([boatModel.declaration]);
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
-  const result = success(compiler.motion.prepare({
+  const result = success(compiler.motion.author.prepare({
     type: "performance",
     id: "seating-footrests",
     location,

@@ -197,7 +197,7 @@ export function prepareImportedMotion(
 
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const adopted: ReturnType<IAutoMovieCompilerMotion["adopt"]> = compiler.motion.adopt({
+    const adopted: ReturnType<IAutoMovieCompilerMotion["author"]["adopt"]> = compiler.motion.author.adopt({
       clip: { ...take, tracks },
       sourceSkeleton: skeleton,
       mapping: mapping.filter(

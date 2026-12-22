@@ -89,13 +89,13 @@ function prepareExchange(input: IExchange): IAutoMoviePerformanceReader {
     receiver = receiver.play({
       id: "take", location,
       ...AutoMovieMotionHumanHandling.pickUp({
-        prop: propId, handle: receiverHandle, hand: "left", lift: 0.1,
+        prop: propId, handle: receiverHandle, hand: "left", lift: 0.1, gripClosed: 0.15,
       }),
     }).sync({ type: "join", after: [{ performer: giverId, action: "set-down" }] });
     if (widen) receiver = receiver.play(standWithCarton("result", resultHold, false));
   }
   const tracks = passage === "receiver-unavailable" ? [giver] : [giver, receiver];
-  const prepared = compiler.motion.prepare({
+  const prepared = compiler.motion.author.prepare({
     type: "performance", id: subject, location,
     performers: tracks.map(({ subject: id, actions }): IAutoMovieMotionPerformance.IPerformer => ({
       id, location, actions, seed: subject,
@@ -121,8 +121,8 @@ function prepareExchange(input: IExchange): IAutoMoviePerformanceReader {
 function prepareIndependentSetup(
   compiler: AutoMovieCompiler,
   body: IAutoMovieHumanInput,
-): ReturnType<typeof compiler.motion.prepare> {
-  return compiler.motion.prepare({
+): ReturnType<typeof compiler.motion.author.prepare> {
+  return compiler.motion.author.prepare({
     type: "performance", id: "independent-setup", location,
     performers: [{
       id: "extra", location, seed: "independent-setup",

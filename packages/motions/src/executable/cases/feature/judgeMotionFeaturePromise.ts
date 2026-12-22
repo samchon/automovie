@@ -37,7 +37,7 @@ export function judgeMotionFeaturePromise(
     measure: Motion.IFrameComparison["measure"], from?: number,
   ): (filmSecond: number) => number | string {
     return (filmSecond) => {
-      const result = motion.compareFrames(film, {
+      const result = motion.audit.compareFrames(film, {
         first: a, second: b, measure, at: { filmSecond },
         ...(from === undefined ? {} : { firstAt: { filmSecond: from } }),
       });
@@ -105,7 +105,7 @@ export function judgeMotionFeaturePromise(
       ));
     case "height":
       return judgeRange(name, "m", promise, times, (filmSecond) => {
-        const result = motion.boneExtent(film, {
+        const result = motion.audit.boneExtent(film, {
           subject, bones: promise.bones, at: { filmSecond }, along: { x: 0, y: 1, z: 0 },
         });
         return result.success ? result.value.min : JSON.stringify(result.errors);

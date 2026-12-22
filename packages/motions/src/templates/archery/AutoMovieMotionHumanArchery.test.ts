@@ -199,7 +199,7 @@ function prepare(
   props: readonly Prop[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
 ): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -268,7 +268,7 @@ describe("AutoMovieMotionHumanArchery", () => {
       ["quiver-no-timing", Archery.quiverDraw({ arrow: "arrow", bow: "bow", lift: 0.2 }), [bowProp(), arrowProp(false)]],
       ["nock-no-timing", Archery.nock({ bow: "bow", arrow: "arrow", hold: 0.15, release: 0.16 }), [bowProp(), arrowProp(true)]],
     ] as const) {
-      const result = motionSession().motion.prepare({
+      const result = motionSession().motion.author.prepare({
         type: "performance",
         id,
         location,

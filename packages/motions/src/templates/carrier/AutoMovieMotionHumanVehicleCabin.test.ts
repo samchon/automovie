@@ -25,7 +25,7 @@ for (const entity of ["car", "aircraft"] as const) {
     const location = {
       file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleCabin.test.ts", line: 30, column: 20,
     };
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance", location, id: "missing-cabin",
       performers: [humanPerformer(location, "driver", [play])],
     });

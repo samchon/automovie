@@ -35,7 +35,7 @@ test("both palms meet on one clock even after unequal prefixes", () => {
   for (const track of tracks) {
     const action = track.actions[1];
     assert.ok(action?.program.type === "program");
-    const result = compiler.motion.program(action.program);
+    const result = compiler.motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const actor = action.bindings[0];
     assert.ok(actor?.type === "human");
@@ -71,7 +71,7 @@ test("a staged miss follows a moving site without a touch demand", () => {
     Touch.blownKissSend({ ...timing, to: target })]) {
     const [action] = AutoMovieMotionHumanChain.subject("ada").play({ ...row, id: row.name, location }).actions;
     assert.ok(action?.program.type === "program");
-    const result = compiler.motion.program(action.program);
+    const result = compiler.motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 });

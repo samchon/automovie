@@ -448,7 +448,7 @@ test("empty shards and malformed JSONL lines fail aggregation with actionable di
   assert.ok(emptyText.includes("Empty shard files (16): motion-0.jsonl"));
 
   const validRow: IProfileRow = {
-    id: "compiler:bounce", motions: ["AutoMovieCompilerMotion.program"], index: 0, total: 2,
+    id: "compiler:bounce", motions: ["AutoMovieCompilerMotion.author.program"], index: 0, total: 2,
     revision: "rev-1", status: "measured", elapsedMs: 4, timing: {
       preparationMs: 2, samplingMs: 1, packingMs: null, frames: 35, durationSeconds: 1.4,
       msPerFrame: 1 / 35, preparationToFilm: 2 / 1400,
@@ -489,7 +489,7 @@ test("stray child stdout cannot corrupt the parent JSONL stream", async (): Prom
   const lines: string[] = [];
   await runProfile(`
     console.log("stray banner during startup");
-    process.send([{ id: "compiler:bounce", motions: ["AutoMovieCompilerMotion.program"] }]);
+    process.send([{ id: "compiler:bounce", motions: ["AutoMovieCompilerMotion.author.program"] }]);
     process.on("message", () => {
       console.log("stray log during case");
       process.send({ status: "refused", reason: "fixture", timing: null, elapsedMs: 1 });

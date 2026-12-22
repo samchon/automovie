@@ -121,7 +121,7 @@ export function compileMovement(
   const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
     if (roots.length > 0) admitted(compiler.replace(roots));
-    const program = admitted(compiler.motion.program(MOVEMENT_PROGRAM));
+    const program = admitted(compiler.motion.author.program(MOVEMENT_PROGRAM));
     const outputs: readonly IAutoMovieMotionOutput[] = admitted(
       program.bind(
         [{ type: "movement", name: "movement", value: movement }],
@@ -132,7 +132,7 @@ export function compileMovement(
     if (outcome?.type !== "movement")
       throw new Error("The movement program returned no movement output");
     if (!outcome.value.success && performance !== undefined)
-      admitted(compiler.motion.prepare(performance));
+      admitted(compiler.motion.author.prepare(performance));
     return admitted(outcome.value);
   } finally {
     compiler.close();

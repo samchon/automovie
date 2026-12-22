@@ -127,7 +127,7 @@ describe("AutoMovieMotionHumanBar", () => {
     for (const play of [elevated, plain]) {
       const [action] = humanPerformer(location, "a", [play]).actions;
       assert.ok(action?.program.type === "program");
-      const compiled = motionSession().motion.program(action.program);
+      const compiled = motionSession().motion.author.program(action.program);
       if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     }
   });
@@ -159,7 +159,7 @@ describe("AutoMovieMotionHumanBar", () => {
     for (const play of plays) {
       const [action] = humanPerformer(location, "a", [play]).actions;
       assert.ok(action?.program.type === "program");
-      const compiled = motionSession().motion.program(action.program);
+      const compiled = motionSession().motion.author.program(action.program);
       if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     }
   });

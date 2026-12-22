@@ -34,6 +34,6 @@ test("two bars keep the authored ictuses and the holder decides the tracing arm"
     binding: { timing: clock, groups: { arms: [operation] } },
   }).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });

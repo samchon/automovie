@@ -73,7 +73,7 @@ async function main(): Promise<void> {
 }
 
 async function qualify(compiler: AutoMovieCompiler): Promise<void> {
-  const inspection: IAutoMovieCompilerInspection = compiler.motion.inspection;
+  const inspection: IAutoMovieCompilerInspection = compiler.motion.audit.inspection;
   const selection: string = process.argv[2] ?? "";
   if (
     process.argv.length !== 3 ||

@@ -17,7 +17,7 @@ import { checkPickupTakes } from "./checkPickupTakes";
  *    single-seek decoding per instant across multiple figures.
  * 2. Direct shifted-floor detection, relative ROM failure (without live
  *    clinical fallback), duplicate/missing bone refusal, and single-read work
- *    counts through `compiler.motion.humanVerdicts(..., display)`.
+ *    counts through `compiler.motion.audit.humanVerdicts(..., display)`.
  */
 describe("checkHumanMotion displayedCast", () => {
   test("decodes canonical world bones, aliases hallux to toes, and drops display-only joints", () => {

@@ -60,14 +60,14 @@ export function inspectReferenceGrip(widened: number = 0.006): void {
         }),
       });
       const reader = requireValue(
-        compiler.motion.prepare(source, {
+        compiler.motion.author.prepare(source, {
           shapes: [subject],
           frames: [{ type: "site", performer: subject, path: ["palmRight"] }],
         }),
       );
       function inspect(width: number): IAutoMovieCompilerMotion.IPowerGrip {
         const grip = requireValue(
-          compiler.motion.powerGrip(reader, {
+          compiler.motion.audit.powerGrip(reader, {
             subject,
             side: "right",
             centre: CENTRE,

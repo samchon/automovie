@@ -37,12 +37,12 @@ export function* standCases(
         id: "stand", location, ...stand,
       })),
     });
-    const played = compiler.motion.prepare(source, { polygon: ids, keypoints: ids, shapes: ids });
+    const played = compiler.motion.author.prepare(source, { polygon: ids, keypoints: ids, shapes: ids });
     const reader = requireValue(played);
     const at = { filmSecond: reader.interval.end };
     // An unavailable sole socket must not hide the independent alignment readings.
-    const balance = compiler.motion.prepare(source, { keypoints: ids, shapes: ids, mass: ids });
-    const feet = compiler.motion.prepare(source, {
+    const balance = compiler.motion.author.prepare(source, { keypoints: ids, shapes: ids, mass: ids });
+    const feet = compiler.motion.author.prepare(source, {
       frames: ids.flatMap((performer) => soles.map((site): Reader.IFrameRequest =>
         ({ type: "site", performer, path: [site] }))),
     });
@@ -54,7 +54,7 @@ export function* standCases(
         measure: Motion.IFrameComparison["measure"], low: number, high: number,
         film: Reader,
       ): void {
-        const result = compiler.motion.compareFrames(film, { first, second, measure, at });
+        const result = compiler.motion.audit.compareFrames(film, { first, second, measure, at });
         verdicts.push({
           name: `${body.id} ${label}`,
           passed: result.success && result.value.value >= low && result.value.value <= high,

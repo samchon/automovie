@@ -220,7 +220,7 @@ function aimGoal(pitchDegrees: number): IAutoMovieMotionFrameTarget {
 }
 
 function prepare(id: string, plays: readonly IHumanPlay[], props: readonly Prop[]): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -338,7 +338,7 @@ describe("AutoMovieMotionHumanCrossbow", () => {
   });
 
   test("loadBolt refuses through IAutoMovieResult when the carry and withdrawal have no timing evidence", () => {
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance",
       id: "crossbow-load-bolt-no-timing",
       location,

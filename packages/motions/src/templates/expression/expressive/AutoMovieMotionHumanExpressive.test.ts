@@ -53,7 +53,7 @@ function prepare(
 ) {
   const actor = humanPerformer(location, "a", [play]);
   const props: IAutoMovieMotionPerformance.IProp[] = held === undefined ? [] : [coinProp(held)];
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "display", location, props,
     performers: [{
       ...actor,

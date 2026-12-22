@@ -61,7 +61,7 @@ export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballIm
   const session = compiler ?? new AutoMovieCompiler();
   try {
     const radius: number = stockBallRadius("baseball", session);
-    const pitchResult = session.motion.ballistic({
+    const pitchResult = session.motion.physics.ballistic({
       from: RELEASE,
       to: PLATE,
       speed: 14,
@@ -70,7 +70,7 @@ export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballIm
     if (!pitchResult.success)
       throw new Error(pitchResult.errors.map((error) => error.reason).join("\n"));
     const pitch = pitchResult.value;
-    const catchResult = session.motion.ballistic({
+    const catchResult = session.motion.physics.ballistic({
       from: PLATE,
       velocity: GROUND_DRIVE,
       time: GROUND_CATCH_TIME,

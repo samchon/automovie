@@ -98,7 +98,7 @@ function strike(
   const { motion } = compiler;
   const { stage, ball, frames, touch, launch } = ballStrikeCases.stage(compiler, body, name, stroke, equipment);
   const { source, bodies } = capturePerformance(stage);
-  const played = motion.prepare(source, { frames, shapes: ["a"], keypoints: ["a"], polygon: ["a"] });
+  const played = motion.author.prepare(source, { frames, shapes: ["a"], keypoints: ["a"], polygon: ["a"] });
   const reader = requireValue(played);
   const contact = readMotionFeatureInstant(reader, {
     type: "event", subject: "a", action: stroke === "kick" ? "kickBall" : stroke, event: "stroke",
@@ -110,7 +110,7 @@ function strike(
     name: string, request: Motion.IFrameComparison,
     judge: (value: number) => IMotionCaptureCase.IVerdict,
   ): void {
-    const result = motion.compareFrames(reader, request);
+    const result = motion.audit.compareFrames(reader, request);
     verdicts.push(result.success ? judge(result.value.value)
       : { name, passed: false, detail: JSON.stringify(result.errors) });
   }
@@ -194,7 +194,7 @@ export namespace ballStrikeCases {
       ({ type: "joint", performer: "a", path: [bone] });
     function entry(...requests: Reader.IFrameRequest[]) {
       const rehearsal = capturePerformance({ ...blocking, name: name + "-entry", composition: track });
-      const reader = requireValue(motion.prepare(rehearsal.source, { frames: requests }));
+      const reader = requireValue(motion.author.prepare(rehearsal.source, { frames: requests }));
       const sample = requireValue(reader.read({ filmSecond: reader.interval.start }));
       const performer = sample.performers.find((row) => row.id === "a");
       return requests.map((request) => {

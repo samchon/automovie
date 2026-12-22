@@ -47,7 +47,7 @@ function prepare(play: Tasks.IPlay, knit: boolean, held = true) {
   const working = tool("tool", "right");
   const { held: grip, ...loose } = working;
   assert.ok(grip);
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "work", location,
     props: [held ? working : loose, ...(knit ? [tool("resting", "left")] : [])],
     performers: [{

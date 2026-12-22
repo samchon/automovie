@@ -66,7 +66,7 @@ function admit<P extends string>(
     binding: { timing: { phases }, operands: { reach: operation } },
   }]).actions;
   assert.ok(action?.program.type === "program");
-  const compiled = session().motion.program(action.program);
+  const compiled = session().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 }
 

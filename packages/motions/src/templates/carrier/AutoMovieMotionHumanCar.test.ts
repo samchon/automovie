@@ -71,7 +71,7 @@ test("the driver sits through the specified aperture before the trailing foot en
       policy: {},
     },
   });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance",
     id: "boarding",
     location,

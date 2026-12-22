@@ -99,7 +99,7 @@ test("palms stay on the ledge until both feet can take the weight, and right foo
 
 test("terrain support refuses missing surfaces, invalid free limbs, standing slideOff and bad lift while reusing repeated compiles", () => {
   const compiler = motionSession();
-  const missingSurface = compiler.motion.prepare({
+  const missingSurface = compiler.motion.author.prepare({
     type: "performance", id: "missing-on", location,
     performers: [humanPerformer(location, "a", [
       Terrain.support({
@@ -112,7 +112,7 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
   });
   assert.equal(missingSurface.success, false);
 
-  const invalidFree = compiler.motion.prepare({
+  const invalidFree = compiler.motion.author.prepare({
     type: "performance", id: "invalid-free", location,
     performers: [humanPerformer(location, "a", [
       Terrain.support({
@@ -126,7 +126,7 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
   });
   assert.equal(invalidFree.success, false);
 
-  const standingSlideOff = compiler.motion.prepare({
+  const standingSlideOff = compiler.motion.author.prepare({
     type: "performance", id: "standing-slide-off", location,
     performers: [humanPerformer(location, "a", [
       Terrain.slideOff({
@@ -139,7 +139,7 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
   });
   assert.equal(standingSlideOff.success, false);
 
-  const zeroLiftScramble = compiler.motion.prepare({
+  const zeroLiftScramble = compiler.motion.author.prepare({
     type: "performance", id: "zero-lift-scramble", location,
     performers: [humanPerformer(location, "a", [
       Terrain.scramble({
@@ -172,11 +172,11 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
   };
   const submitted = observed.replace([performance]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const first = observed.motion.prepare(performance.id);
+  const first = observed.motion.author.prepare(performance.id);
   if (!first.success) assert.fail(JSON.stringify(first.errors));
   assert.ok(work.some(({ type, name }) => type === "execute" && name === "motion.performance"));
   work.length = 0;
-  const second = observed.motion.prepare(performance.id);
+  const second = observed.motion.author.prepare(performance.id);
   if (!second.success) assert.fail(JSON.stringify(second.errors));
   assert.equal(work.filter(({ type, name }) => type === "execute" && name === "motion.performance").length, 0);
   assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));

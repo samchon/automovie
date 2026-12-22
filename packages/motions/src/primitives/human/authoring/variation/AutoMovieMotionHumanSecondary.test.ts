@@ -54,11 +54,11 @@ describe("AutoMovieMotionHumanSecondary", () => {
         layers,
       }],
     });
-    const affectPrepared = motionSession().motion.prepare(standing([Secondary.affect([laugh])]));
+    const affectPrepared = motionSession().motion.author.prepare(standing([Secondary.affect([laugh])]));
     if (!affectPrepared.success) assert.fail(JSON.stringify(affectPrepared.errors));
     assert.equal(readPerformance(affectPrepared.value, 1.1).performers[0]!.id, "a");
 
-    const breathPrepared = motionSession().motion.prepare(standing([
+    const breathPrepared = motionSession().motion.author.prepare(standing([
       Secondary.breath({ rate: 15, exertion: [{ start: 0, end: 2.5, level: 1, recovery: 2 }] }),
     ]));
     if (!breathPrepared.success) assert.fail(JSON.stringify(breathPrepared.errors));
@@ -130,10 +130,10 @@ describe("AutoMovieMotionHumanSecondary", () => {
     const performance = moving(explicit);
     const action = performance.performers[0]!.actions[0]!;
     assert.ok(action.program.type === "program");
-    const compiled = motionSession().motion.program(action.program);
+    const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     function wrist(time: number): number {
       const sample = readPerformance(prepared.value!, time).performers[0]!;
@@ -145,12 +145,12 @@ describe("AutoMovieMotionHumanSecondary", () => {
     assert.equal(wrist(0.6), 0);
     assert.equal(wrist(2), 0);
     assert.equal(wrist(1.15), swung);
-    const undamped = motionSession().motion.prepare(moving(Secondary.follow({ ...explicit.props, damping: 0 })));
+    const undamped = motionSession().motion.author.prepare(moving(Secondary.follow({ ...explicit.props, damping: 0 })));
     if (!undamped.success) assert.fail(JSON.stringify(undamped.errors));
-    const invalid = motionSession().motion.prepare(moving(Secondary.follow({ ...explicit.props, frequency: 0, damping: -1 })));
+    const invalid = motionSession().motion.author.prepare(moving(Secondary.follow({ ...explicit.props, frequency: 0, damping: -1 })));
     assert.ok(!invalid.success);
     assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["props", "frequency"], ["props", "damping"]]);
-    const omitted = motionSession().motion.prepare(moving(defaulted));
+    const omitted = motionSession().motion.author.prepare(moving(defaulted));
     assert.ok(!omitted.success);
     assert.deepEqual(omitted.errors.map(({ kind, segments }) => [kind, segments]), [
       ["service", ["props", "frequency"]], ["service", ["props", "damping"]],

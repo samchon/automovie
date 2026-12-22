@@ -164,7 +164,7 @@ describe("AutoMovieMotionHumanBend", () => {
       },
     }]).actions;
     assert.ok(action?.program.type === "program");
-    const compiled = motionSession().motion.program(action.program);
+    const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   });
 });

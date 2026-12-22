@@ -137,8 +137,8 @@ describe("AutoMovieMotionHumanGroup", () => {
       performers: [humanPerformer(location, "s0", [])],
       cues: { wave: raised[0]!.passing, claps: claps[0]!.claps },
     };
-    const first = motionSession().motion.prepare(performance);
-    const second = motionSession().motion.prepare(performance);
+    const first = motionSession().motion.author.prepare(performance);
+    const second = motionSession().motion.author.prepare(performance);
     if (!first.success) assert.fail(JSON.stringify(first.errors));
     if (!second.success) assert.fail(JSON.stringify(second.errors));
     const waveCues = first.value.cues.filter((cue) => cue.track === "wave");
@@ -193,7 +193,7 @@ describe("AutoMovieMotionHumanGroup", () => {
       for (const [id, play] of [["ada", pair.helper], ["ben", pair.helped]] as const) {
         const [action] = humanPerformer(location, id, [play]).actions;
         assert.ok(action?.program.type === "program");
-        const compiled = motionSession().motion.program(action.program);
+        const compiled = motionSession().motion.author.program(action.program);
         if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
       }
     }
@@ -265,7 +265,7 @@ describe("AutoMovieMotionHumanGroup", () => {
     for (const play of [borne, bearing, reaction]) {
       const [action] = humanPerformer(location, "a", [play]).actions;
       assert.ok(action?.program.type === "program");
-      const compiled = motionSession().motion.program(action.program);
+      const compiled = motionSession().motion.author.program(action.program);
       if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     }
   });

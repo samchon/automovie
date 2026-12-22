@@ -13,7 +13,7 @@ export function samplePeak(
   at: Motion.IFrameComparison["at"],
   measure: (sample: Reader.ISample, instant: Reader.IInstant) => number | null,
   extremum: Motion.IFrameComparison["extremum"] = "maximum",
-): ReturnType<Motion["compareFrames"]> {
+): ReturnType<Motion["audit"]["compareFrames"]> {
   let peak: Motion.IPeak | undefined;
   const result = visitSamples(producer, reader, at, (sample, instant) => {
     const value = measure(sample, instant);

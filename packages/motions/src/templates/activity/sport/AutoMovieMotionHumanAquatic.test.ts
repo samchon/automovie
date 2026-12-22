@@ -184,7 +184,7 @@ function swim(
         policy: {},
       },
     });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance",
     id: "pool",
     location,

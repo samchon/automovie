@@ -99,7 +99,7 @@ test("a staged performance prepares as its declaration does, in a session that c
   {
     using compiler = new AutoMovieCompiler();
     const film = stage.compile(compiler);
-    const written = compiler.motion.prepare(stage.build());
+    const written = compiler.motion.author.prepare(stage.build());
     assert.ok(film.success && written.success);
     assert.deepEqual(film.value.interval, written.value.interval);
     assert.deepEqual(

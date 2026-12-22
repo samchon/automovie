@@ -33,7 +33,7 @@ function prepareTiming(
     id: "reach", location, name: "sequence",
     law: { type: "human", timing, base: { type: "entered", props: {} }, parts: [], policy: {} },
   });
-  return compiler.motion.prepare({
+  return compiler.motion.author.prepare({
     id: "score", type: "performance", location,
     ...(cues === undefined ? {} : { cues }),
     performers: [{

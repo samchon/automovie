@@ -25,7 +25,7 @@ function standPerformance(
   const submitted = compiler.replace([model.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   const location = { file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.binding.test.ts", line: 26, column: 18 };
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance", id: "standing-ensemble", location, cues,
     performers: subjects.map((id, x) => placedRig(location, id, model, 5, {
       position: { x, y: 0, z: 0 }, rotation: movementRig.ORIGIN.rotation,

@@ -6,7 +6,7 @@ import { describe, onTestFinished, test } from "vitest";
 function visemeChannelWeights(input: IAutoMovieHumanVisemeWeights): ReadonlyMap<string, number> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished((): void => compiler.close());
-  const result = compiler.motion.visemes(input);
+  const result = compiler.motion.author.visemes(input);
   assert.ok(result.success);
   return result.value;
 }

@@ -89,7 +89,7 @@ test("an instep kick keeps leg angles in range, clears the floor and launches th
     backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
   });
   const soles = ["heelRight", "ballRight", "toeRight", "soleRight"] as const;
-  const prepared = motion.prepare({
+  const prepared = motion.author.prepare({
     type: "performance", id: "instep-kick", location, props: [ball],
     performers: [humanPerformer(location, "a", [play])],
   }, {

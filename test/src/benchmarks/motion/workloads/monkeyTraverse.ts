@@ -82,7 +82,7 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     binding: { timing: { phases: [{ name: "hold", length: 0.35, fixed: true, event: false }] } },
   });
   function prepare(chain: AutoMovieMotionHumanChainCore, prop: IAutoMovieMotionPerformance.IProp = rope) {
-    const result = compiler.motion.prepare({
+    const result = compiler.motion.author.prepare({
       type: "performance", id: "monkey-traverse", location,
       performers: [{
         id: subject, location, seed: "monkey-traverse",
@@ -332,7 +332,7 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
         check(AutoMovieGeometryVector3.distance(at.position, worldJoint(nearby, bone).position) <= 0.005,
           `${bone} jumps within ${subframe} s of the join`);
     }
-    const continuity = compiler.motion.continuity(
+    const continuity = compiler.motion.audit.continuity(
       take,
       subject,
       { start: resumed.entry - 2 / 30, end: resumed.entry + 2 / 30 },

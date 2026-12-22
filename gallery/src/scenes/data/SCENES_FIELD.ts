@@ -217,6 +217,14 @@ const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
   joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
 };
 
+const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 180,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
+};
+
 const STANDING_GET_UP: {
   lead: "right";
   route: readonly [
@@ -351,7 +359,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         ...CHEST_MARK,
         z: CHEST_MARK.z - stockBallRadius("football", compiler),
       };
-      const nodResult = compiler.motion.ballistic({
+      const nodResult = compiler.motion.physics.ballistic({
         from: THROW_AT,
         to: nodTarget,
         speed: NOD_SPEED,
@@ -648,6 +656,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           foldSeconds: 0.7,
           invertSeconds: 1.0,
           folded: HANDSTAND_FOLDED,
+          inverted: HANDSTAND_INVERTED,
         }),
         act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),

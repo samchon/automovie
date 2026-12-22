@@ -81,7 +81,7 @@ export function* athleticsCases(
         }),
       });
       const { motion } = compiler;
-      const played = motion.prepare(source, {
+      const played = motion.author.prepare(source, {
         shapes: ["a"], keypoints: ["a"], polygon: ["a"], mass: ["a"],
       });
       const reader = requireValue(played);
@@ -112,7 +112,7 @@ export function* athleticsCases(
           const bone: AutoMovieHumanoidBone = `${side}${digit}Distal`;
           let worst = 0;
           for (let frame = 0; set + frame / RATE.numerator <= gun + 1e-9; ++frame) {
-            const extent = requireValue(motion.boneExtent(reader, {
+            const extent = requireValue(motion.audit.boneExtent(reader, {
               subject: "a", bones: [bone], along: { x: 0, y: 1, z: 0 },
               at: { filmSecond: set + frame / RATE.numerator },
             }));
@@ -122,10 +122,10 @@ export function* athleticsCases(
         }
       const centre: IAutoMovieCompilerMotion.ICenterOfMass = { type: "centerOfMass", performer: "a" };
       const line: IAutoMovieCompilerMotion.IPoint = { type: "point", point: { x: 0, y: 0, z: footLength } };
-      const minBehind = requireValue(motion.compareFrames(reader, {
+      const minBehind = requireValue(motion.audit.compareFrames(reader, {
         first: centre, second: line, measure: "depth", extremum: "minimum", at: sampling,
       })).value;
-      const maxBehind = requireValue(motion.compareFrames(reader, {
+      const maxBehind = requireValue(motion.audit.compareFrames(reader, {
         first: centre, second: line, measure: "depth", extremum: "maximum", at: sampling,
       })).value;
       const targetBehind = { female: 0.162, male: 0.229 }[sex];

@@ -32,7 +32,7 @@ function perform(
   let track = AutoMovieMotionHumanChain.subject("actor");
   for (const [index, play] of plays.entries())
     track = track.play({ ...play, location, id: `step${index}` });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance",
     id: "floor",
     location,

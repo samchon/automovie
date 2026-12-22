@@ -36,7 +36,7 @@ export function bindShot(
   }
   function resolve(bound: Parameters<typeof resolveBound>[2], path: (string | number)[]): IRatio | null {
     const before: number = errors.length;
-    const time: IRatio | null = resolveBound(request.motion, performance, bound, (findings): void => {
+    const time: IRatio | null = resolveBound(request.motion.query, performance, bound, (findings): void => {
       for (const failure of findings) {
         const finding = filmFinding("film.bind", "edit", path, bound, failure.expected, failure.reason, failure.fix);
         errors.push(failure.domain === "compiler" ? {
@@ -78,7 +78,7 @@ export function bindShot(
       // Valid positive shot interval.
     } else fault(["source"], shot.source, "Empty or reversed source.");
     for (const performer of subjects) {
-      const extent: ReturnType<IAutoMovieCompilerMotion["extent"]> = request.motion.extent(performance, performer);
+      const extent: ReturnType<IAutoMovieCompilerMotion["query"]["extent"]> = request.motion.query.extent(performance, performer);
       if (!extent.success || a < extent.value.start || b > extent.value.end)
         fault(["source"], performer ?? performance.id, "The requested source exceeds the available interval.");
     }

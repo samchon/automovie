@@ -20,7 +20,7 @@ export function handlingGraspClearance(
   interval: IAutoMovieMotionInterval,
   instants: readonly number[],
 ): IMotionCaptureCase.IVerdict[] {
-  const depths = motion.penetration(performance, {
+  const depths = motion.audit.penetration(performance, {
     subject: "a",
     bones: ["rightUpperArm", "rightLowerArm", "rightHand"],
     prop: "bottle",

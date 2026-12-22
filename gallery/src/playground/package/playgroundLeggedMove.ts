@@ -30,7 +30,7 @@ import { playMovement } from "./playMovement";
  * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose through
- * `compiler.motion.prepareEntityDraw`, its neck nodding, as an archetype
+ * `compiler.motion.query.prepareEntityDraw`, its neck nodding, as an archetype
  * re-posed with its contacts moved by the links their sites ride, so a rider
  * reads the saddle where the animal carries it. The ride's instants are the
  * plan's: the trajectory's and the footfalls'.
@@ -164,7 +164,7 @@ export namespace playgroundLeggedMove {
       if (!moved.success) return { ...moved, value: null };
       const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
       const drawn = PlaygroundConstraintRefusal.located(
-        session.motion.prepareEntityDraw(animal, plan),
+        session.motion.query.prepareEntityDraw(animal, plan),
         subject,
       );
       if (!drawn.success) return { ...drawn, value: null };

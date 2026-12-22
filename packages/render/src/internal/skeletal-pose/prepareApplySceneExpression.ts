@@ -27,11 +27,12 @@ import { writeExpressionWeights } from "./writeExpressionWeights";
  * {@link prepareRebindableApplyPose}.
  */
 export function prepareApplySceneExpression(
-  motion: Pick<IAutoMovieCompilerMotion, "expression">,
+  author: Pick<IAutoMovieCompilerMotion["author"], "expression">,
   target: IAutoMovieRenderModelObject,
 ): (
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
+  voiceEffort?: number,
 ) => void {
   const meshes: THREE.Mesh[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
@@ -58,12 +59,14 @@ export function prepareApplySceneExpression(
   return (
     expression: IAutoMovieExpression | null,
     visemes?: IAutoMovieHumanVisemeWeights,
+    voiceEffort?: number,
   ): void => {
     if (target.object !== boundObject) indexHierarchy(target.object);
 
-    const result: ReturnType<typeof motion.expression> = motion.expression({
+    const result: ReturnType<typeof author.expression> = author.expression({
       expression,
       ...(visemes === undefined ? {} : { visemes }),
+      ...(voiceEffort === undefined ? {} : { voiceEffort }),
       visemeTargets: target.visemeTargets === true,
       ...(target.facialChannels && { facialChannels: target.facialChannels }),
       ...(target.expressionJoints && { expressionJoints: target.expressionJoints }),

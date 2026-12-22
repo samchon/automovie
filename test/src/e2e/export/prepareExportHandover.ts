@@ -59,13 +59,13 @@ export function prepareExportHandover(
       chain: AutoMovieMotionHumanChain.subject("a").play(stand).play({
         id: "pickUp", location,
         ...AutoMovieMotionHumanHandling.pickUp({
-          prop: "bottle", handle: "body", hand: "right", lift: 0.1,
+          prop: "bottle", handle: "body", hand: "right", lift: 0.1, gripClosed: 0.15,
         }),
       }),
       playing: { id: "handOver", location, ...AutoMovieMotionHumanExchange.handOver(offer) },
     },
   ]);
-  const prepared = compiler.motion.prepare({
+  const prepared = compiler.motion.author.prepare({
     type: "performance", id: "handOver", location,
     performers: tracks.map(({ subject: id, actions }): IAutoMovieMotionPerformance.IPerformer => ({
       id, actions, location, seed: "handOver",

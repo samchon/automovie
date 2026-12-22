@@ -16,7 +16,7 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function response(kind: "supine" | "prone", depth: number) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "compression",
     props: [{ id: "press", location, frame: movementRig.ORIGIN, points: {} }],
     performers: [humanPerformer(location, "patient", [
@@ -87,7 +87,7 @@ describe("tasks hold infant plan", () => {
       }),
       ...(held ? { held: { subject: "a", side: "right" as const, site: "seat" } } : {}),
     });
-    return motionSession().motion.prepare({
+    return motionSession().motion.author.prepare({
       type: "performance", location, id: "cradle", props: [infant],
       performers: [humanPerformer(location, "a", [play])],
     }, { frames: [{ type: "joint", performer: "a", path: ["rightLowerArm"] }] });

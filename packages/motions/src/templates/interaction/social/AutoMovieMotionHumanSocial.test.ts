@@ -21,7 +21,7 @@ function admit(plays: readonly Play[]): void {
       location: { file: "AutoMovieMotionHumanSocial.test.ts", line: 17, column: 22 },
     }).actions;
     assert.ok(action?.program.type === "program");
-    const result = compiler.motion.program(action.program);
+    const result = compiler.motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 }

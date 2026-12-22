@@ -141,7 +141,7 @@ export function* householdPlacementCases(
           name, location, seed: "household", performers: [{ subject: "a", body }], composition, props: [prop],
         });
         const { motion } = compiler;
-        const played = motion.prepare(source, { shapes: ["a"], keypoints: ["a"], polygon: ["a"] });
+        const played = motion.author.prepare(source, { shapes: ["a"], keypoints: ["a"], polygon: ["a"] });
         const reader = requireValue(played);
         const verdicts = everydayVerdicts.standard({ motion, reader }, "a");
         const marks: [number, string][] = [];
@@ -151,7 +151,7 @@ export function* householdPlacementCases(
           });
           if (typeof time === "string") throw new Error(time);
           marks.push([time, "loaded"]);
-          const gap = requireValue(motion.compareFrames(reader, {
+          const gap = requireValue(motion.audit.compareFrames(reader, {
             first: { type: "root", entity: id }, second: { type: "point", point: basket },
             measure: "distance", at: { filmSecond: time },
           }));

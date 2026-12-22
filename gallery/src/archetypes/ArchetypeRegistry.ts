@@ -212,7 +212,7 @@ export namespace ArchetypeRegistry {
   /**
    * Build only the validated model declaration without running a compiler
    * session, for callers that hand the declaration directly to another compiler
-   * service (such as `compiler.motion.prepare`).
+   * service (such as `compiler.motion.author.prepare`).
    */
   export function declare(
     id: string,

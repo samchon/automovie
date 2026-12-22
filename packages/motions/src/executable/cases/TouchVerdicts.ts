@@ -168,7 +168,7 @@ export namespace TouchVerdicts {
     name: string,
     interval: IAutoMovieMotionInterval,
   ): IMotionCaptureCase.IVerdict {
-    const audit = motion.humanVerdicts(reader, { numerator: 24, denominator: 1 }, interval);
+    const audit = motion.audit.humanVerdicts(reader, { numerator: 24, denominator: 1 }, interval);
     return {
       name,
       passed: audit.success && audit.value.clean,

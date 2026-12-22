@@ -19,7 +19,7 @@ import { rigsOf } from "../performance/retainedRigs";
 import { bindPowerDigits } from "./bindPowerDigits";
 import { curlPowerDigit } from "./curlPowerDigit";
 
-export const powerGrip: Motion["powerGrip"] = (reader, request) => {
+export const powerGrip: Motion["audit"]["powerGrip"] = (reader, request) => {
   const { subject, side, centre, approach, axis, radius, width, step } = request;
   const errors: IAutoMovieCompilerFinding[] = [];
   function positive(key: "radius" | "width" | "step"): void {

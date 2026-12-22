@@ -119,12 +119,12 @@ export class AutoMoviePerformanceBuilder {
     };
   }
 
-  /** Prepare the staged performance for reading, as `compiler.motion.prepare` does. */
+  /** Prepare the staged performance for reading, as `compiler.motion.author.prepare` does. */
   public compile(
     compiler: AutoMovieCompiler,
-    request?: Parameters<AutoMovieCompilerMotion["prepare"]>[1],
-  ): ReturnType<AutoMovieCompilerMotion["prepare"]> {
-    return compiler.motion.prepare(this.build(), request);
+    request?: Parameters<AutoMovieCompilerMotion["author"]["prepare"]>[1],
+  ): ReturnType<AutoMovieCompilerMotion["author"]["prepare"]> {
+    return compiler.motion.author.prepare(this.build(), request);
   }
 }
 

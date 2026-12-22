@@ -40,7 +40,7 @@ export function checkSnapshotCamera(): void {
       [...models.values()].map((model) => model.declaration),
     );
     assert(submitted.success);
-    const built = compiler.motion.prepare(source, {
+    const built = compiler.motion.author.prepare(source, {
       keypoints: ["fay", "gil"],
       shapes: ["fay"],
     });
@@ -209,7 +209,7 @@ function prepareGripCheck(
       "the viewfinder reaches the nose bridge",
     );
     const instant: IAutoMoviePerformanceReader.IInstant = { filmSecond: seconds };
-    const gripGap = compiler.motion.rigidGap(performance, {
+    const gripGap = compiler.motion.audit.rigidGap(performance, {
       subject: "fay",
       bones: rightBones,
       prop: "camera",
@@ -217,7 +217,7 @@ function prepareGripCheck(
       instant,
     });
     assert(gripGap.success);
-    const supportGap = compiler.motion.rigidGap(performance, {
+    const supportGap = compiler.motion.audit.rigidGap(performance, {
       subject: "fay",
       bones: leftBones,
       prop: "camera",
@@ -225,7 +225,7 @@ function prepareGripCheck(
       instant,
     });
     assert(supportGap.success);
-    const rightOpposite = compiler.motion.rigidGap(performance, {
+    const rightOpposite = compiler.motion.audit.rigidGap(performance, {
       subject: "fay",
       bones: rightBones,
       prop: "camera",
@@ -233,7 +233,7 @@ function prepareGripCheck(
       instant,
     });
     assert(rightOpposite.success);
-    const leftOpposite = compiler.motion.rigidGap(performance, {
+    const leftOpposite = compiler.motion.audit.rigidGap(performance, {
       subject: "fay",
       bones: leftBones,
       prop: "camera",

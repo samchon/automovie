@@ -76,7 +76,7 @@ export function* throwCases(
           ],
         });
         const ids = ["a", "b"];
-        const played = compiler.motion.prepare(source, { frames: palms, shapes: ids, keypoints: ids, polygon: ids });
+        const played = compiler.motion.author.prepare(source, { frames: palms, shapes: ids, keypoints: ids, polygon: ids });
         const reader = requireValue(played);
         yield captureFigures(compiler, reader, cast, {
           ...observe(compiler.motion, reader, name, target), diagnostics: played.warnings ?? [],
@@ -126,14 +126,14 @@ function observe(
       during: { type: "at", instants: [{ type: "event", subject: "b", action: "catchObject", event: "held" }] },
     }, ["a", "b"]),
   ];
-  const actual = motion.compareFrames(reader, {
+  const actual = motion.audit.compareFrames(reader, {
     first: ball, second: { type: "point", point: target }, at: { filmSecond: contact }, measure: "distance",
   });
   const actualGate = "displayed ball reaches the target at contact";
   checks.push(actual.success
     ? everydayVerdicts.within(actualGate, actual.value.value, 0.01, "mm")
     : { name: actualGate, passed: false, detail: JSON.stringify(actual.errors) });
-  const planned = motion.release(reader, {
+  const planned = motion.audit.release(reader, {
     interaction: launch.id, incoming: { step: 1 / 480, until: contact, target },
   });
   const prediction = "displayed release reaches the target";
@@ -154,7 +154,7 @@ function observe(
   // Both extrema are required. A gap and an intrusion violate the same shell.
   for (const first of palms) {
     const distance = (at: Motion.IFrameComparison["at"], extremum: "minimum" | "maximum", when: string) => {
-      const result = motion.compareFrames(reader, { first, second: ball, measure: "distance", at, extremum });
+      const result = motion.audit.compareFrames(reader, { first, second: ball, measure: "distance", at, extremum });
       const gate = `${first.path[0]} on the ball ${when}`;
       checks.push(result.success
         ? everydayVerdicts.within(gate, Math.abs(result.value.value - RADIUS), 0.015, "mm")

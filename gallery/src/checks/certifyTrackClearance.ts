@@ -14,7 +14,7 @@ import { canonicalBoneOf, storedFigureToWorld } from "./readStoredFigure";
 
 /**
  * Certify that a decoded figure's colliders keep clear of fixed obstacles over
- * every interval between its stored keys through `compiler.motion.certifyTrackClearance`.
+ * every interval between its stored keys through `compiler.motion.audit.certifyTrackClearance`.
  */
 export namespace certifyTrackClearance {
   /** A fixed solid the figure must keep clear of. */
@@ -70,7 +70,7 @@ export namespace certifyTrackClearance {
     const owned = compiler === undefined;
     const session: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
     try {
-      const result = session.motion.certifyTrackClearance({
+      const result = session.motion.audit.certifyTrackClearance({
         track: input.track,
         group: input.group,
         segments: input.segments,

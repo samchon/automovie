@@ -15,7 +15,7 @@ for (const play of [
 ]) {
   test(play.name + " refuses an unstaged held prop", () => {
     const performer = humanPerformer(location, entry.performer, [play]);
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance", id: play.name, location, performers: [performer],
     });
     assert.ok(!result.success);
@@ -40,7 +40,7 @@ test("the load follows the walk until both hands release it on the table", () =>
   ];
   for (const action of humanPerformer(location, "porter", plays).actions) {
     assert.ok(action.program.type === "program");
-    const result = compiler.motion.program(action.program);
+    const result = compiler.motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
   const tray = plays[1]?.binding?.groups?.load?.[0];

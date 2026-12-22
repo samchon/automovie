@@ -59,7 +59,7 @@ function admit<P extends string>(
   };
   const action = performance.performers[0]!.actions[0]!;
   assert.ok(action.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
@@ -74,7 +74,7 @@ describe("AutoMovieMotionHumanFoot", () => {
       ],
     });
     const performance = admit(operation, phases, true);
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const parts = prepared.value.contacts.map(({ part }) => part).sort();
     assert.deepEqual(parts, ["leftFoot", "rightFoot"]);
@@ -99,7 +99,7 @@ describe("AutoMovieMotionHumanFoot", () => {
         }),
       });
       const performance = admit(operation, phases, true);
-      const prepared = motionSession().motion.prepare(performance, {
+      const prepared = motionSession().motion.author.prepare(performance, {
         frames: [
           { type: "site", performer: "a", path: ["soleLeft"] },
           { type: "site", performer: "a", path: ["soleRight"] },
@@ -156,7 +156,7 @@ describe("AutoMovieMotionHumanFoot", () => {
       fall: 0,
     });
     assert.equal(plant.type, "footPlant");
-    const planted = motionSession().motion.prepare(admit(plant, hold), {
+    const planted = motionSession().motion.author.prepare(admit(plant, hold), {
       frames: [{ type: "site", performer: "a", path: ["ballLeft"] }],
     });
     if (!planted.success) assert.fail(JSON.stringify(planted.errors));
@@ -170,7 +170,7 @@ describe("AutoMovieMotionHumanFoot", () => {
   test("keep retains the entry support", () => {
     const keep = Foot.keep<"hold" | "end">({ side: "left", end: "end" });
     assert.deepEqual(keep, { type: "footPlant", props: { side: "left", start: "start", end: "end", fall: 0 } });
-    const kept = motionSession().motion.prepare(admit(keep, hold));
+    const kept = motionSession().motion.author.prepare(admit(keep, hold));
     if (!kept.success) assert.fail(JSON.stringify(kept.errors));
     assert.ok(kept.value.contacts.some((c) => c.part === "leftFoot" && c.start === 0 && c.end === 1));
 
@@ -188,7 +188,7 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(rock.props.turns?.length, 4);
     assert.equal(rock.props.turns?.[1]?.rise, 15);
-    const rocked = motionSession().motion.prepare(admit(rock, rockPhases), {
+    const rocked = motionSession().motion.author.prepare(admit(rock, rockPhases), {
       frames: ["ballLeft", "heelLeft"].map((site) => ({ type: "site", performer: "a", path: [site] })),
     });
     if (!rocked.success) assert.fail(JSON.stringify(rocked.errors));
@@ -211,7 +211,7 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(pivot.props.turns?.[1]?.yaw, 20);
     assert.equal(pivot.props.turns?.[1]?.rise, 10);
-    const pivoted = motionSession().motion.prepare(admit(pivot, pivotPhases), {
+    const pivoted = motionSession().motion.author.prepare(admit(pivot, pivotPhases), {
       frames: ["ballLeft", "heelLeft"].map((site) => ({ type: "site", performer: "a", path: [site] })),
     });
     if (!pivoted.success) assert.fail(JSON.stringify(pivoted.errors));
@@ -244,7 +244,7 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(slide.type, "footSlide");
     const slidePerformance = admit(slide, hold);
-    const sliding = motionSession().motion.prepare(slidePerformance, {
+    const sliding = motionSession().motion.author.prepare(slidePerformance, {
       frames: [{ type: "site", performer: "a", path: ["soleLeft"] }],
     });
     if (!sliding.success) assert.fail(JSON.stringify(sliding.errors));
@@ -255,7 +255,7 @@ describe("AutoMovieMotionHumanFoot", () => {
     }
     assert.ok(sliding.value.contacts.some((c) => c.part === "leftFoot" && c.start === 0 && c.end === 1));
     const invalid = admit(Foot.slide({ ...slide.props, along: { x: 0, y: 0.01, z: 0 } }), hold);
-    assert.equal(motionSession().motion.prepare(invalid).success, false);
+    assert.equal(motionSession().motion.author.prepare(invalid).success, false);
 
   });
 
@@ -269,7 +269,7 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(bounce.type, "footBounce");
     const bouncePerformance = admit(bounce, hold);
-    assert.equal(motionSession().motion.prepare(bouncePerformance).success, false);
+    assert.equal(motionSession().motion.author.prepare(bouncePerformance).success, false);
 
     assert.equal(Foot.BEARING, 0.006);
     assert.ok(AutoMovieGeometryBoneIndex.leftFoot >= 0);

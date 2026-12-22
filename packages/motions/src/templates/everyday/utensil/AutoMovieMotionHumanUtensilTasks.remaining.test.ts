@@ -31,7 +31,7 @@ const crank: Tasks.IJackCrank = {
 };
 
 function refuseUnstaged(play: Tasks.IPlay, missing: readonly string[]): void {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "workshop", location,
     performers: [humanPerformer(location, "a", [play])],
   }, {});
@@ -83,7 +83,7 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     "kneel", "pickUp", "turnFastener", "putDown", "crankJack", "takeFromCarrier",
     "reseatWheel", "crankJack", "pickUp", "turnFastener", "putDown",
   ]);
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "service", location,
     performers: [{ ...humanPerformer(location, "a", []), actions: serviced.actions }],
   }, {});

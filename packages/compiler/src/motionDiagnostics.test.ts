@@ -50,7 +50,7 @@ test("keep reached parameter evidence and independent diagnostics after a droppe
     const invalid = scene(rest("before", 1), rest("middle", 3), after, {
       ...rest("dependent", 1), overlay: "middle",
     });
-    const report = compiler.motion.diagnose(invalid);
+    const report = compiler.motion.audit.diagnose(invalid);
     if (!report.success) assert.fail(JSON.stringify(report.errors));
     assert.deepEqual(report.value.map((row) => [row.action, row.outcome.success]), [
       ["before", true], ["middle", false], ["after", true], ["dependent", false],
@@ -63,13 +63,13 @@ test("keep reached parameter evidence and independent diagnostics after a droppe
     assert.ok(reason.sources.length);
     const dependent = report.value[3]!.outcome;
     assert.ok(!dependent.success && dependent.errors[0]!.firstDroppedAction === "middle");
-    const failed = compiler.motion.prepare(invalid);
+    const failed = compiler.motion.author.prepare(invalid);
     assert.ok(!failed.success);
     const issue = failed.errors[0]!;
     assert.deepEqual(issue.location, { subject: "actor", act: "pause", instance: 2, filmTime: 1 });
     assert.deepEqual(issue.segments.slice(0, 4), ["performers", 0, "actions", 1]);
     assert.ok(issue.fix.length);
-    assert.ok(compiler.motion.diagnose(scene(rest("fixed", 2))).success);
+    assert.ok(compiler.motion.audit.diagnose(scene(rest("fixed", 2))).success);
   } finally {
     compiler.close();
   }
@@ -85,7 +85,7 @@ test("diagnose preserves authored clocks and traces blocked joins to the origina
       join("transitive", "needs-bad"), { ...rest("absolute", 1), at: 7 },
       { ...rest("needs-transitive", 1), overlay: "transitive" },
       join("missing", "absent"), rest("another-bad", -1), rest("final", 1));
-    const report = compiler.motion.diagnose(invalid);
+    const report = compiler.motion.audit.diagnose(invalid);
     if (!report.success) assert.fail(JSON.stringify(report.errors));
     assert.deepEqual(report.value.map((row) => [row.ordinal, row.status]), [
       [0, "admitted"], [1, "infeasible"], [2, "blocked"], [3, "blocked"], [4, "admitted"],
@@ -100,7 +100,7 @@ test("diagnose preserves authored clocks and traces blocked joins to the origina
     assert.equal(report.value[4]!.outcome.value?.entry, 7);
     assert.equal(report.value[8]!.outcome.value?.entry, 8);
     assert.equal(report.value[7]!.findings[0]!.instance, 8);
-    assert.ok(!compiler.motion.prepare(invalid).success);
+    assert.ok(!compiler.motion.author.prepare(invalid).success);
   } finally {
     compiler.close();
   }
@@ -112,7 +112,7 @@ test("a forward join cannot turn its own implicit back edge into a fresh diagnos
     const invalid = scene({
       ...rest("loop", 1), at: { type: "join", after: [{ performer: "actor", action: "back" }] },
     }, rest("back", 1), { ...rest("outside", 1), at: 4 });
-    const report = compiler.motion.diagnose(invalid);
+    const report = compiler.motion.audit.diagnose(invalid);
     if (!report.success) assert.fail(JSON.stringify(report.errors));
     assert.deepEqual(report.value.map((row) => row.status), ["undecided", "blocked", "admitted"]);
     const cycle = report.value[0]!.outcome;
@@ -120,7 +120,7 @@ test("a forward join cannot turn its own implicit back edge into a fresh diagnos
     const back = report.value[1]!.outcome;
     assert.ok(!back.success && back.errors[0]!.firstDroppedAction === "loop");
     assert.equal(report.value[2]!.outcome.value?.entry, 4);
-    assert.ok(!compiler.motion.prepare(invalid).success);
+    assert.ok(!compiler.motion.author.prepare(invalid).success);
   } finally {
     compiler.close();
   }
@@ -129,18 +129,18 @@ test("a forward join cannot turn its own implicit back edge into a fresh diagnos
 test("report duplicate action anchors alongside structural errors and reject negative sway", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const duplicate = compiler.motion.prepare(scene(rest("same", 1), rest("same", 1)));
+    const duplicate = compiler.motion.author.prepare(scene(rest("same", 1), rest("same", 1)));
     assert.ok(!duplicate.success);
     assert.ok(duplicate.errors.some((e) => e.kind === "duplicate"));
     assert.ok(duplicate.errors.some((e) =>
       e.kind === "parameter" && "axis" in e && e.axis === "anchor" && e.value === "same"));
-    const invalid = compiler.motion.prepare(scene(rest("first", 1, -0.1)));
+    const invalid = compiler.motion.author.prepare(scene(rest("first", 1, -0.1)));
     assert.ok(!invalid.success && invalid.errors.some((e) =>
       e.kind === "parameter" && "axis" in e && e.axis === "sway" && e.value === -0.1));
-    const quiet = compiler.motion.prepare(scene(rest("quiet", 1, 0.03)));
+    const quiet = compiler.motion.author.prepare(scene(rest("quiet", 1, 0.03)));
     assert.ok(quiet.success && !quiet.warnings?.length,
       JSON.stringify(quiet.success ? quiet.warnings : quiet.errors));
-    const wide = compiler.motion.prepare(scene(rest("wide", 1, 0.4)));
+    const wide = compiler.motion.author.prepare(scene(rest("wide", 1, 0.4)));
     assert.ok(wide.success, wide.success ? undefined : JSON.stringify(wide.errors));
     const warning = wide.warnings?.[0];
     assert.ok(warning && warning.domain === "motion" && warning.severity === "warning" &&
@@ -163,25 +163,25 @@ test("reuse a refused schedule and publish current evidence until the clock chan
     const invalid = rest("middle", 3);
     const performance = scene(rest("before", 1), invalid, rest("after", 1));
     assert.ok(compiler.add(performance).success);
-    const first = compiler.motion.diagnose("scene");
+    const first = compiler.motion.audit.diagnose("scene");
     assert.ok(first.success && first.value[1]!.findings[0]!.value === 3);
     assert.deepEqual(placed.splice(0), ["before", "middle", "after"]);
-    assert.deepEqual(compiler.motion.diagnose("scene"), first);
+    assert.deepEqual(compiler.motion.audit.diagnose("scene"), first);
     assert.ok(compiler.add(program("unrelated")).success);
-    assert.deepEqual(compiler.motion.diagnose("scene"), first);
+    assert.deepEqual(compiler.motion.audit.diagnose("scene"), first);
     const moved = { ...invalid, location: { ...location, line: 19 } };
     assert.ok(compiler.update(scene(rest("before", 1), moved, rest("after", 1))).success);
-    const next = compiler.motion.diagnose("scene");
+    const next = compiler.motion.audit.diagnose("scene");
     assert.ok(next.success && next.value[1]!.findings[0]!.value === 3);
     assert.notDeepEqual(next.value[1]!.findings[0]!.sources, first.value[1]!.findings[0]!.sources);
     assert.deepEqual(placed, []);
     assert.ok(compiler.update(scene(rest("before", 1), rest("middle", 2), rest("after", 1))).success);
-    const repaired = compiler.motion.diagnose("scene");
+    const repaired = compiler.motion.audit.diagnose("scene");
     assert.ok(repaired.success && repaired.value.every((row) => row.outcome.success));
     assert.deepEqual(placed.splice(0), ["before", "middle", "after"]);
-    assert.equal(compiler.motion.extent("scene").value?.end, 4);
+    assert.equal(compiler.motion.query.extent("scene").value?.end, 4);
     assert.deepEqual(placed.splice(0), ["before", "middle", "after"]);
-    assert.ok(compiler.motion.eventWindow("scene", { start: 0, end: 4 }).success);
+    assert.ok(compiler.motion.query.eventWindow("scene", { start: 0, end: 4 }).success);
     assert.deepEqual(placed, []);
   } finally {
     compiler.close();

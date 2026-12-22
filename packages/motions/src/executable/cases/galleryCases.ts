@@ -29,7 +29,7 @@ export function galleryCases(): IMotionCaptureCase[] {
     const subject = captureBody("m-average", location);
     const bones = requireValue(compiler.model.product(subject, { type: "polygonBind" }));
     const humanoid = requireValue(compiler.model.product(subject, { type: "humanoid" }));
-    const rig = requireValue(compiler.motion.prepareRig({ skeleton: humanoid.skeleton }));
+    const rig = requireValue(compiler.motion.query.prepareRig({ skeleton: humanoid.skeleton }));
     const poses: IGalleryCasesPosesItem[] = [
       { label: "neutral", joints: {} },
       { label: "L sh flex 90", joints: { leftUpperArm: [90, 0, 0] } },
@@ -104,7 +104,7 @@ export function galleryCases(): IMotionCaptureCase[] {
           const item = captureBody(id, location);
           const itemBones = requireValue(compiler.model.product(item, { type: "polygonBind" }));
           const itemHumanoid = requireValue(compiler.model.product(item, { type: "humanoid" }));
-          const itemRig = requireValue(compiler.motion.prepareRig({ skeleton: itemHumanoid.skeleton }));
+          const itemRig = requireValue(compiler.motion.query.prepareRig({ skeleton: itemHumanoid.skeleton }));
           const neutral = requireValue(itemRig.read({
             pose: {
               ...galleryCaseZero({ skeleton: itemHumanoid.skeleton }, {}),

@@ -71,19 +71,19 @@ describe("runProductionPhysics", () => {
     try {
       const window = ballWindow(1);
       const input = takePerformance(window.end);
-      const result = compiler.motion.prepare({ ...input, simulations: [window] });
+      const result = compiler.motion.author.prepare({ ...input, simulations: [window] });
       assert.ok(result.success);
       assert.equal(result.value.simulations[0]!.duration, 0.1);
       assert.ok(result.value.read({ filmSecond: window.end }).success);
       const policy = window.subjects.ball!;
       const material = policy.materials![0]!;
-      const duplicate = compiler.motion.prepare({ ...input, simulations: [{
+      const duplicate = compiler.motion.author.prepare({ ...input, simulations: [{
         ...window, subjects: { ball: { ...policy, materials: [material, { ...material, restitution: 1 }] } },
       }] });
       assert.ok(!duplicate.success && duplicate.errors[0]!.kind === "body");
       assert.equal(duplicate.value?.simulations.length, 0);
       assert.ok(duplicate.value?.read({ filmSecond: 0.5 }).success);
-      const offGrid = compiler.motion.prepare({ ...input, simulations: [{ ...window, start: 1.01 }] });
+      const offGrid = compiler.motion.author.prepare({ ...input, simulations: [{ ...window, start: 1.01 }] });
       assert.ok(!offGrid.success && offGrid.errors[0]!.kind === "timing");
     } finally {
       compiler.close();
@@ -116,15 +116,15 @@ describe("runProductionPhysics", () => {
       const compiler: AutoMovieCompiler = new AutoMovieCompiler();
       let playback: IAutoMoviePhysicalPlayback;
       try {
-        const decoded: ReturnType<typeof compiler.motion.decodeSimulation> =
-          compiler.motion.decodeSimulation(
+        const decoded: ReturnType<typeof compiler.motion.physics.decodeSimulation> =
+          compiler.motion.physics.decodeSimulation(
             new Uint8Array(archive),
             manifest.identity,
             { maximumBytes: archive.length, maximumFrames: 4, maximumSegments: 1 },
           );
         assert(decoded.success);
         playback = decoded.value;
-        assert.equal(compiler.motion.decodeSimulation(
+        assert.equal(compiler.motion.physics.decodeSimulation(
           archive, "sha256:" + "0".repeat(64),
           { maximumBytes: archive.length, maximumFrames: 4, maximumSegments: 1 },
         ).success, false);

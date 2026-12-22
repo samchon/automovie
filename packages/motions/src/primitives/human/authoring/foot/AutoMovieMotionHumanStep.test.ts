@@ -62,7 +62,7 @@ function admit<P extends string>(
   };
   const action = performance.performers[0]!.actions[0]!;
   assert.ok(action.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
@@ -95,7 +95,7 @@ describe("AutoMovieMotionHumanStep", () => {
       { name: "trailContact", length: 0.2, fixed: true, event: false },
     ] as const;
     const performance = admit(over, phases, { props: [kerb] });
-    const prepared = motionSession().motion.prepare(performance, {
+    const prepared = motionSession().motion.author.prepare(performance, {
       frames: [
         { type: "site", performer: "a", path: ["soleLeft"] },
         { type: "site", performer: "a", path: ["soleRight"] },
@@ -126,7 +126,7 @@ describe("AutoMovieMotionHumanStep", () => {
         time: "land",
       });
       const performance = admit(operation, phases);
-      const prepared = motionSession().motion.prepare(performance, {
+      const prepared = motionSession().motion.author.prepare(performance, {
         frames: [
           { type: "site", performer: "a", path: ["soleLeft"] },
           { type: "site", performer: "a", path: ["soleRight"] },
@@ -155,7 +155,7 @@ describe("AutoMovieMotionHumanStep", () => {
     const performance = admit(operation, [
       { name: "walk", length: { type: "operation", operation }, fixed: true, event: false },
     ]);
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.equal(prepared.value.actions[0]?.exitBase, "standing");
     assert.ok(prepared.value.footfalls.length > 0);

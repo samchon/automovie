@@ -167,8 +167,8 @@ function judge(
     assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
     bodies.push(moved.value);
   }
-  const verdict: ReturnType<AutoMovieCompiler["motion"]["judge"]> =
-    compiler.motion.judge(bodies, condition);
+  const verdict: ReturnType<AutoMovieCompiler["motion"]["audit"]["judge"]> =
+    compiler.motion.audit.judge(bodies, condition);
   assert.ok(verdict.success, verdict.success ? undefined : JSON.stringify(verdict.errors));
   return verdict.value;
 }

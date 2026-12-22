@@ -30,7 +30,7 @@ export function playMovement(
     const submitted = compiler.replace(inputs.roots ?? []);
     if (!submitted.success) return { ...submitted, value: null };
     const warnings: IAutoMovieError[] = [...(submitted.warnings ?? [])];
-    const program = compiler.motion.program(playMovement.program);
+    const program = compiler.motion.author.program(playMovement.program);
     warnings.push(...(program.warnings ?? []));
     if (!program.success) return { ...program, warnings };
     const bound = program.value.bind([

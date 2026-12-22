@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerMotion as Motion, IAutoMoviePinStanceTargets } f
 import { constraintResult } from "../rig/constraintResult";
 import { preparePinLegs } from "./preparePinLegs";
 
-export function pinStance(input: IAutoMoviePinStanceTargets.IProps): ReturnType<Motion["pinStance"]> {
+export function pinStance(input: IAutoMoviePinStanceTargets.IProps): ReturnType<Motion["author"]["pinStance"]> {
   return constraintResult("$input", () => {
     const { times, resolved, openingTargets, tolerance } = input;
     if (times.length !== resolved.length || !Number.isFinite(tolerance) || tolerance < 0 ||

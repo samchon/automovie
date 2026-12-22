@@ -110,7 +110,7 @@ describe("PlaygroundObjects", (): void => {
           subject: PlaygroundBodies.source(person.body, person.subject),
         },
       }));
-      const prepared = compiler.motion.prepare({
+      const prepared = compiler.motion.author.prepare({
         type: "performance", id: "costumes", location: playMovement.location,
         performers: participants, props,
       });
@@ -304,7 +304,7 @@ describe("PlaygroundObjects", (): void => {
     try {
       const roots = compiler.replace([...result.value.models.values()].map((model) => model.declaration));
       assert.ok(roots.success);
-      const prepared = compiler.motion.prepare({
+      const prepared = compiler.motion.author.prepare({
         type: "performance", id: "missing-mouth", location: playMovement.location,
         performers: composition.performers.map((person) => ({
           id: person.subject, location: playMovement.location, actions: [],

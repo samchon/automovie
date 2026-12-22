@@ -39,7 +39,7 @@ export function createExportFollowedGarment() {
   const cloth: IAutoMovieIndexedSoftCloth = cape(subject);
   const steps: number = SECOND / cloth.solver.fixedStepDuration;
   assert.ok(Math.abs(steps - Math.round(steps)) <= 1e-9, `${steps} solver steps`);
-  const performance = compiler.motion.prepare({
+  const performance = compiler.motion.author.prepare({
     type: "performance", id: "export-followed-garment", location,
     performers: [{
       id: subject, location, seed: "export-followed-garment",

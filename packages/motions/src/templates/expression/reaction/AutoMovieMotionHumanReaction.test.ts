@@ -34,7 +34,7 @@ interface IStaging {
 
 function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
   const { body = M_AVERAGE, props, forces, frames } = staging;
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "reaction", location,
     ...(props === undefined ? {} : { props }),
     ...(forces === undefined ? {} : { forces }),
@@ -218,7 +218,7 @@ test("leanBack with recoil brakes from its impact angular velocity and steps cle
     ] } },
   });
   const session = motionSession();
-  const prepared = session.motion.prepare({
+  const prepared = session.motion.author.prepare({
     type: "performance", id: "recoil-lean", location,
     performers: [{
       ...humanPerformer(location, "a", [play]),

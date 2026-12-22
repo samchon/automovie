@@ -63,10 +63,10 @@ import { validateDemand } from "./validateDemand";
 type Selection = IAutoMovieCompilerSelection<"performance">;
 type Schedule = Omit<IPerformanceTiming, "tracks" | "humans" | "entities">;
 type Timing = IAutoMovieResult<Schedule, IAutoMovieCompilerFinding, Schedule | null>;
-type Methods = Pick<Motion, "stepOver" | "extent" | "instant" | "eventWindow" | "diagnose" | "branch" |
-  "playbackWindow" | "shapeWindow"> & {
+type Methods = Pick<Motion["query"], "extent" | "instant" | "eventWindow" | "playbackWindow" | "shapeWindow"> &
+  Pick<Motion["audit"], "stepOver" | "diagnose"> & Pick<Motion["author"], "branch"> & {
     prepare(source: Reader.ISource, demand?: Reader.IRequest, recording?: boolean): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
-    diagnostic: Motion["prepare"];
+    diagnostic: Motion["author"]["prepare"];
     performers(source: Reader.ISource): IAutoMovieResult<{
       readonly ids: readonly string[];
       readonly humans: readonly string[];
@@ -897,22 +897,29 @@ export function installPerformance(
         if (performer === undefined) return { success: true, value: result.value.interval };
         if (!result.value.performers.includes(performer)) return motionFailure("motion.extent", "reference",
           performer, "a declared performer", "The performer does not exist.");
-        const selected = result.value.actions.filter((row) => row.performer === performer);
+        const selected = [
+          ...result.value.actions.filter((row) => row.performer === performer).map((row) => row.interval),
+          ...result.value.speech?.filter((row) => row.performer === performer) ?? [],
+        ];
         return { success: true, value: selected.length === 0 ? { start: 0, end: 0 } : {
-          start: selected.reduce((t, row) => Math.min(t, row.interval.start), Infinity),
-          end: selected.reduce((t, row) => Math.max(t, row.interval.end), -Infinity),
+          start: selected.reduce((t, row) => Math.min(t, row.start), Infinity),
+          end: selected.reduce((t, row) => Math.max(t, row.end), -Infinity),
         } };
       },
       instant(source, cue) {
         const result: Timing = timing(source);
         if (!result.success) return { ...result, value: null };
+        if (cue.type === "speech" && typeof source !== "string" && "read" in source)
+          return motionFailure("motion.instant", "service", cue.line, "the performance that declares the line",
+            "A prepared reader keeps no spoken line. Ask for the cue by the performance itself.");
         const time: number | null = resolveInstant(result.value, cue);
         if (time !== null) return { success: true, value: time };
         const values: string[] = cue.type === "instant"
           ? result.value.actions.filter((row) => row.performer === cue.performer && row.action === cue.anchor)
             .flatMap((row) => row.instants.map((instant) => instant.name))
           : cue.type === "cue" ? result.value.cues.filter((row) => row.track === cue.track).map((row) => row.event)
-          : cue.type === "speech" ? []
+          : cue.type === "speech" ? result.value.speech?.filter((row) => row.performer === cue.performer)
+            .map((row) => row.speech.line) ?? []
           : result.value.interactions.filter((row) => row.kind === "hit" && row.target === cue.on).map((row) => row.id);
         const resultError = motionFailure("motion.instant", "reference", cue.type,
           "one resolved occurrence", "The cue is missing or ambiguous.");

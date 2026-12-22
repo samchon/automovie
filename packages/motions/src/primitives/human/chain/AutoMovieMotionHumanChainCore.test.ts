@@ -45,7 +45,7 @@ function play({ name, law, binding }: AutoMovieMotionHumanChainCore.IProps): IAu
 
 function prepare(
   ...tracks: readonly AutoMovieMotionHumanChainCore[]
-): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
+): ReturnType<AutoMovieCompiler["motion"]["author"]["prepare"]> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const performance: IAutoMovieMotionPerformance = {
@@ -66,7 +66,7 @@ function prepare(
       actions,
     })),
   };
-  return compiler.motion.prepare(performance);
+  return compiler.motion.author.prepare(performance);
 }
 
 function played(

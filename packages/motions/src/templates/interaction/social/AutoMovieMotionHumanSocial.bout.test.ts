@@ -27,7 +27,7 @@ test("the table supports each elbow through its own hand's finish", () => {
       location: { file: "AutoMovieMotionHumanSocial.bout.test.ts", line: 31, column: 22 },
     }).actions;
     assert.ok(action?.program.type === "program");
-    const result = compiler.motion.program(action.program);
+    const result = compiler.motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const reach = play.binding?.groups?.contact?.[0];
     assert.ok(reach?.type === "reachArm");

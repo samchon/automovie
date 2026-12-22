@@ -12,13 +12,11 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanCarrier,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanTerrain,
 } from "@automovie/motions";
@@ -62,7 +60,7 @@ function standingFrames(
   const compiler = createProfileCompiler();
   try {
     const human = PlaygroundBodies.source(bodyId, "a");
-    const film = admitted(compiler.motion.prepare({
+    const film = admitted(compiler.motion.author.prepare({
       type: "performance",
       id: `profile-sport-standing-${bodyId}`,
       location: profileEntityLocation,
@@ -180,28 +178,6 @@ function footwork(cases: HumanCases): void {
     ],
     settle: 0.5, lift: 0.05,
   }), () => []);
-  cases.set("carrierSupportTransfer", {
-    motions: ["carrierSupportTransfer"],
-    actionCount: 1,
-    prepare: () => {
-      const points = standingFrames("m1", [
-        "soleLeft", "soleRight", "heelLeft", "heelRight",
-      ]);
-      const heelInset: number = Math.max(
-        points.soleLeft!.z - points.heelLeft!.z,
-        points.soleRight!.z - points.heelRight!.z,
-      ) + 0.018;
-      const params: IAutoMovieMotionHumanSupportTransfer = {
-        from: { prop: "dock", surface: "top" },
-        to: { prop: "deck", surface: "top" },
-        landing: { x: 0, z: heelInset - 0.4 },
-        duration: 2.2,
-        lead: "left",
-        docking: "stationary",
-      };
-      return admitted(AutoMovieMotionHumanCarrier.supportTransfer(params));
-    },
-  });
   cases.set("lieOnSurface", {
     motions: ["seatedTransitionsSit", "lieOnSurface"],
     actionCount: 2,
@@ -297,7 +273,7 @@ function footwork(cases: HumanCases): void {
         });
       const compiler = createProfileCompiler();
       try {
-        const film = admitted(compiler.motion.prepare({
+        const film = admitted(compiler.motion.author.prepare({
           type: "performance",
           id: "profile-sport-slide-off",
           location: profileEntityLocation,

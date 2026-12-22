@@ -54,10 +54,10 @@ test("a separate session replays JSON recordings from cold and restored archives
       assert.ok(reader.replace([performance()]).success);
       const receipt = await writer.archive({ target: "performance", id: source.id }, storage);
       assert.equal(receipt.value?.type, expected);
-      const recorded = writer.motion.record(source.id, [{ numerator: 4, denominator: 1 }]);
+      const recorded = writer.motion.query.record(source.id, [{ numerator: 4, denominator: 1 }]);
       if (!recorded.success) assert.fail(JSON.stringify(recorded.errors));
       const transferred: Motion.IDecoded = JSON.parse(JSON.stringify(recorded.value.decoded[0]));
-      const replay = reader.motion.replay(source.id, transferred);
+      const replay = reader.motion.query.replay(source.id, transferred);
       if (!replay.success) assert.fail(JSON.stringify(replay.errors));
       for (const filmSecond of [1, 0, 0.5, 0]) {
         const sample = replay.value.read({ filmSecond });
@@ -65,7 +65,7 @@ test("a separate session replays JSON recordings from cold and restored archives
         assert.equal(sample.value.performers[0]!.root.position.x, 1);
       }
       transferred.tracks[0]!.frames[2]!.position.x += Number.EPSILON;
-      const altered = reader.motion.replay(source.id, transferred);
+      const altered = reader.motion.query.replay(source.id, transferred);
       assert.ok(!altered.success);
       assert.equal(altered.errors[0]!.kind, "reference");
       assert.equal(altered.errors[0]!.termination, "invalidInput");
@@ -74,14 +74,14 @@ test("a separate session replays JSON recordings from cold and restored archives
       // Canonical binary round-trip preserves exact recording data and passes replay.
       const encoded = AutoMovieCompiler.encode(recorded.value.decoded[0]);
       const binaryDecoded = AutoMovieCompiler.decode(encoded) as Motion.IDecoded;
-      const binaryReplay = reader.motion.replay(source.id, binaryDecoded);
+      const binaryReplay = reader.motion.query.replay(source.id, binaryDecoded);
       assert.ok(binaryReplay.success);
 
       // Editing the bound performance invalidates replay provenance cleanly with a witness.
       const moved = performance();
       (moved.performers[0]!.source as Extract<typeof moved.performers[number]["source"], { type: "spawn" }>).frame.position.x = 2;
       assert.ok(reader.replace([moved]).success);
-      const stale = reader.motion.replay(source.id, binaryDecoded);
+      const stale = reader.motion.query.replay(source.id, binaryDecoded);
       assert.ok(!stale.success);
       assert.equal(stale.errors[0]!.kind, "reference");
       assert.equal(stale.errors[0]!.witness?.task, "source.provenance");
@@ -96,13 +96,13 @@ test("replaying an immediate inline-source recording preserves declaration prove
   const compiler = new AutoMovieCompiler();
   try {
     const source = performance();
-    const recorded = compiler.motion.record(
+    const recorded = compiler.motion.query.record(
       source,
       [{ numerator: 4, denominator: 1 }],
       { keypoints: ["box"] },
     );
     if (!recorded.success) assert.fail(JSON.stringify(recorded.errors));
-    const replay = compiler.motion.replay(recorded.value, recorded.value.decoded[0]!);
+    const replay = compiler.motion.query.replay(recorded.value, recorded.value.decoded[0]!);
     if (!replay.success) assert.fail(JSON.stringify(replay.errors));
     const sample = replay.value.read({ filmSecond: 0.5 });
     assert.ok(sample.success);

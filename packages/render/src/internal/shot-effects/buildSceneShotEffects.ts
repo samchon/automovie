@@ -35,7 +35,7 @@ export function buildSceneShotEffects(
       for (const effect of declared.effects ?? []) {
         compiler ??= new AutoMovieCompiler();
         const built: IAutoMovieRenderEffectViewerObject =
-          buildInstancedEffect(compiler.motion, effect);
+          buildInstancedEffect(compiler.motion.physics, effect);
         retirements.push(built.dispose);
         built.object.visible = false;
         group.add(built.object);
@@ -45,7 +45,7 @@ export function buildSceneShotEffects(
       for (const feature of declared.waterFeatures ?? []) {
         compiler ??= new AutoMovieCompiler();
         water.push(
-          mountWaterFeature(compiler.motion, shot, feature, declared, group, retirements),
+          mountWaterFeature(compiler.motion.physics, shot, feature, declared, group, retirements),
         );
       }
       mounted.set(shot, { effects, water });

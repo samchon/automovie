@@ -50,7 +50,7 @@ function prepare(spacing: number) {
     },
     actions: chains[i]!.actions,
   }));
-  return compiler.motion.prepare({
+  return compiler.motion.author.prepare({
     type: "performance", id: "walk", location, performers: performers.reverse(),
   }, {
     frames: contacts.flatMap(([lead, performer, site]) => [

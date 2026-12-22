@@ -219,7 +219,7 @@ test("continuity refinement reads the decoded cast once per distinct midpoint", 
 
 test("one performer retains a measured support check and an unresolved contact cannot pass", () => {
   const still = take(() => person());
-  const result = audit(still).audit(still, rate);
+  const result = audit(still).check(still, rate);
   assert.ok(result.success);
   assert.deepEqual(result.value.map((c) => c.condition), [["human-balance", "a"]]);
   assert.equal(result.value[0]?.verdict.type, "sampled");
@@ -227,10 +227,10 @@ test("one performer retains a measured support check and an unresolved contact c
   const report = audit(still).humanVerdicts(still, rate);
   assert.ok(report.success && report.value.clean, JSON.stringify(report));
   const falling = take(() => person(2));
-  const unbalanced = audit(falling).audit(falling, rate);
+  const unbalanced = audit(falling).check(falling, rate);
   assert.ok(unbalanced.success && unbalanced.value[0]?.verdict.type === "violation");
   const unknown = take(() => person(), []);
-  const unresolved = audit(unknown).audit(unknown, rate);
+  const unresolved = audit(unknown).check(unknown, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
   const missing = audit(unknown).humanVerdicts(unknown, rate);
   assert.ok(missing.success && !missing.value.clean && missing.value.errors?.some((e) => e.axis === "balance"));
@@ -241,11 +241,11 @@ test("synchronized rests keep the measured feet before, between and after indepe
   const actions = spans.map((interval, i) => ({ ...action, action: "stand" + i, interval, entry: interval.start }));
   const contacts = actions.flatMap((row) => feet.map((c) => ({ ...c, action: row.action, ...row.interval })));
   const still = take(() => person(), contacts, actions);
-  const result = audit(still).audit(still, rate);
+  const result = audit(still).check(still, rate);
   assert.ok(result.success && result.value[0]?.verdict.type === "sampled", JSON.stringify(result));
   assert.ok(result.value[0].samples.includes(0.5));
   const gap = take(() => person(), contacts.slice(0, 2), actions);
-  const missing = audit(gap).audit(gap, rate);
+  const missing = audit(gap).check(gap, rate);
   assert.ok(missing.success && missing.value[0]?.verdict.type === "undecided");
 });
 
@@ -310,7 +310,7 @@ test("only an unplanted sole sliding inside the bearing band skates", () => {
 
 test("an instantaneous exchange samples the incoming capture point on the departing foot", () => {
   const reader = take(() => person(), [{ ...feet[0]!, end: 0.5 }, { ...feet[1]!, start: 0.5 }]);
-  const result = audit(reader).audit(reader, rate);
+  const result = audit(reader).check(reader, rate);
   assert.ok(result.success);
   assert.equal(result.value[0]!.verdict.type, "sampled");
   assert.deepEqual(result.value[0]!.samples, [0.5]);
@@ -433,7 +433,7 @@ test("terminal entrants, owner-local shape ids and changing geometry are sampled
     assert.ok(result.success && result.value.verdict.type === "violation");
     assert.equal(result.value.verdict.witness.filmTime, 1);
     assert.ok(result.value.evidence.some((e) => "filmSecond" in e.domain && e.domain.filmSecond === 1));
-    const report = motion.audit(reader, rate);
+    const report = motion.check(reader, rate);
     assert.ok(report.success && report.value.some((row) => row.verdict.type === "violation"));
     if (!entrant) {
       const open = motion.inspect(reader, request);
@@ -698,12 +698,12 @@ test("the capture secant restarts after a flight with no extrapolation across th
   const actor = (t: number) => person(t === 0.5 ? 10 : 0);
   const grid = { numerator: 4, denominator: 1 };
   const reader = take(actor, plants, [action], [{ start: 0.25, end: 0.75 }]);
-  const result = audit(reader).audit(reader, grid);
+  const result = audit(reader).check(reader, grid);
   assert.ok(result.success);
   assert.equal(result.value[0]?.verdict.type, "sampled");
   assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.75, 1]);
   const unknown = take(actor, plants);
-  const gap = audit(unknown).audit(unknown, grid);
+  const gap = audit(unknown).check(unknown, grid);
   assert.ok(gap.success && gap.value[0]?.verdict.type === "undecided");
 });
 
@@ -722,7 +722,7 @@ test("stationary suspension uses each displayed grip and its own load without a 
   const report = audit(offset).humanVerdicts(offset, rate);
   assert.ok(report.success && report.value.findings.some((f) => f.check === "statics" && f.value === 0.5));
   const absent = take(() => person(), grips.map(({ load, ...contact }) => contact));
-  const unresolved = audit(absent).audit(absent, rate);
+  const unresolved = audit(absent).check(absent, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
 });
 
@@ -736,13 +736,13 @@ test("closed action seams refine only sparse double support and measure the new 
     times.push(t);
     return person();
   }, plants);
-  const result = audit(reader).audit(reader, { numerator: 4, denominator: 1 });
+  const result = audit(reader).check(reader, { numerator: 4, denominator: 1 });
   assert.ok(result.success);
   assert.equal(result.value[0]?.verdict.type, "sampled");
   assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.515625, 0.53125]);
   assert.deepEqual(times, [0, 0.25, 0.5, 0.515625, 0.53125, 0.75, 1]);
   const moving = take((t) => person(t === 0.515625 ? 0.5 : 0), plants);
-  const violation = audit(moving).audit(moving, rate);
+  const violation = audit(moving).check(moving, rate);
   assert.ok(violation.success && violation.value[0]?.verdict.type === "violation");
 });
 
@@ -758,7 +758,7 @@ test("a short stand surrounded by overlapping windows needs two distinct interio
       times.push(t);
       return person();
     }, plants);
-    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    const result = audit(reader).check(reader, { numerator, denominator: 1 });
     assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
     assert.deepEqual(times, [0, 0.125, 0.25, 0.375, 0.5, 0.75, 0.875, 1]);
     assert.deepEqual(result.value[0].samples, [0, 0.125, 0.375, 0.5, 0.875, 1]);
@@ -772,7 +772,7 @@ test("an unrepresentable double support between shared endpoints cannot pass", (
     { ...foot, start: 0.5, end: next },
     { ...foot, start: next },
   ]));
-  const result = audit(reader).audit(reader, rate);
+  const result = audit(reader).check(reader, rate);
   assert.ok(result.success && result.value[0]?.verdict.type === "undecided");
 });
 
@@ -784,7 +784,7 @@ test("densifying the audit grid never scans inactive bearing windows again", () 
   const reader = take(() => person(), plants);
   function measure(numerator: number) {
     reads = 0;
-    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    const result = audit(reader).check(reader, { numerator, denominator: 1 });
     assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
     return reads;
   }
@@ -908,7 +908,7 @@ test("a momentary touch measures the secant over the foot that keeps bearing", (
   for (const at of [0, 0.5]) {
     const contacts = [feet[0]!, { ...feet[1]!, start: at, end: at }];
     const still = take(() => person(), contacts);
-    const steady = audit(still).audit(still, rate);
+    const steady = audit(still).check(still, rate);
     assert.ok(steady.success);
     assert.equal(steady.value[0]!.verdict.type, "sampled");
     assert.deepEqual(steady.value[0]!.samples, [at]);

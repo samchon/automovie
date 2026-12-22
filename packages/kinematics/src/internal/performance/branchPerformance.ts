@@ -20,9 +20,9 @@ export function branchPerformance(
   clock: ReturnType<typeof registerPhaseClock>,
   source: Reader,
   edit: Motion.IBranchEdit,
-): ReturnType<Motion["branch"]> {
+): ReturnType<Motion["author"]["branch"]> {
   const { after, savedSecond, suffix } = edit;
-  function refuse(field: keyof Motion.IBranchEdit, reason: string): ReturnType<Motion["branch"]> {
+  function refuse(field: keyof Motion.IBranchEdit, reason: string): ReturnType<Motion["author"]["branch"]> {
     return { ...motionFailure("motion.branch", "reference", null, "a complete retained cut", reason, [field]),
       value: source };
   }

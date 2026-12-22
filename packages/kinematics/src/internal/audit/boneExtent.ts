@@ -6,7 +6,7 @@ import { rigsOf } from "../performance/retainedRigs";
 import { samplePeak } from "./samplePeak";
 import { worldJoints } from "./worldJoints";
 
-export const boneExtent: Motion["boneExtent"] = (reader, { subject, bones, at, along }) => {
+export const boneExtent: Motion["audit"]["boneExtent"] = (reader, { subject, bones, at, along }) => {
   const length = V.length(along);
   if (!bones.length || !(length > 0 && Number.isFinite(length)))
     return motionFailure("motion.boneExtent", "range", subject, "selected bones and a world direction",

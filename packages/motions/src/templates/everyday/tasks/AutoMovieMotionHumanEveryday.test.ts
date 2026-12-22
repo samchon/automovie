@@ -26,7 +26,7 @@ function world(
 function admit(play: Everyday.IPlay): void {
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 }
 
@@ -46,7 +46,7 @@ test("a shoulder glance recruits the trunk while an ordinary look defaults to th
   assert.deepEqual(glance.binding?.timing?.names, { dwell: "settled" });
   admit(ordinary);
   admit(glance);
-  const prepared = motionSession().motion.prepare({
+  const prepared = motionSession().motion.author.prepare({
     type: "performance",
     id: "everyday-look-settled",
     location,
@@ -82,7 +82,7 @@ test("seatedHold shares one turn and return across trunk, gaze and tilt and refu
     play.binding?.groups?.layers?.map((op) => op.type),
     ["trunkTurn", "lookAt", "lookTilt"],
   );
-  const standing = motionSession().motion.prepare({
+  const standing = motionSession().motion.author.prepare({
     type: "performance",
     id: "seated-hold-from-standing",
     location,

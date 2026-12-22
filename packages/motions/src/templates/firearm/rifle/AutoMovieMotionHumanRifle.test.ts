@@ -148,7 +148,7 @@ function prepareSolo(
   props: readonly Prop[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
 ): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -313,7 +313,7 @@ describe("AutoMovieMotionHumanRifle", () => {
         })
         .sync({ type: "cue", track: "commands", event: "fire", index: 0 });
     }
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance",
       id: "rifle-volley",
       location,

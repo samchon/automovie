@@ -80,13 +80,13 @@ function buildVariation(
       name: `${seed}-${level}`, seed, location, props: [BALL], composition: delivery,
       performers: [{ subject: "a", body, proficiency: { type: "level", level } }],
     });
-    const played = motion.prepare(stage.source, { keypoints: ["a"], polygon: ["a"] });
+    const played = motion.author.prepare(stage.source, { keypoints: ["a"], polygon: ["a"] });
     const reader = requireValue(played);
     const event = throwDelivery.release(reader);
     const release = event.filmSecond;
-    const observed = motion.release(reader, { interaction: event.id });
+    const observed = motion.audit.release(reader, { interaction: event.id });
     const { elevation } = requireValue(observed);
-    const nearest = motion.compareFrames(reader, {
+    const nearest = motion.audit.compareFrames(reader, {
       first: { type: "root", entity: BALL.id }, second: { type: "point", point: target },
       measure: "distance", extremum: "minimum",
       at: { interval: { start: release, end: reader.interval.end }, rate: { numerator: 480, denominator: 1 } },
@@ -122,7 +122,7 @@ function buildVariation(
     level: (typeof LEVELS)[number],
     read: (t: ITake) => number,
     unit: "deg" | "s",
-  ): number => requireValue(motion.dispersion({ unit, values: takes[level].map(read) }));
+  ): number => requireValue(motion.audit.dispersion({ unit, values: takes[level].map(read) }));
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
   for (const [quantity, read, unit] of [
     ["release angle", (t: ITake): number => t.elevation, "deg"],

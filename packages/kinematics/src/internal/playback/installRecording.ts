@@ -215,7 +215,7 @@ function validateStructure(
 export function installRecording(
   request: Request,
   prepare: ReturnType<ReturnType<typeof installPerformance>>["prepare"],
-): Pick<Motion, "record" | "replay" | "encodeSimulation" | "decodeSimulation"> {
+): Pick<Motion["query"], "record" | "replay"> & Pick<Motion["physics"], "encodeSimulation" | "decodeSimulation"> {
   function provenanceOf(
     source: Reader.ISource,
     reader: Reader,
@@ -243,7 +243,7 @@ export function installRecording(
     });
   }
 
-  const record: Motion["record"] = (source, rates, demand) => {
+  const record: Motion["query"]["record"] = (source, rates, demand) => {
     const result = prepare(source, demand, true);
     if (!result.success) return { ...result, value: null };
     if (!result.value) return motionFailure("motion.record", "service", null, "a prepared reader", "No reader.");

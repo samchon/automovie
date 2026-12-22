@@ -26,7 +26,7 @@ function prepareExercise(
   const compiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const track = AutoMovieMotionHumanChain.subject("a").play({ ...play, id: "set", location });
-  return compiler.motion.prepare({
+  return compiler.motion.author.prepare({
     type: "performance", location, id: "exercise", props: [],
     performers: [{
       id: "a", location, actions: track.actions,

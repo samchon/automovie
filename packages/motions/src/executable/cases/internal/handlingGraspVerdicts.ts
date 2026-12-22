@@ -42,7 +42,7 @@ export function handlingGraspVerdicts(
   { up, down, closed, lifted, placed, target, glass }: IGrasp,
 ): IMotionCaptureCase.IVerdict[] {
   function peak(request: IAutoMovieCompilerMotion.IFrameComparison): IAutoMovieCompilerMotion.IPeak {
-    const result = motion.compareFrames(performance, request);
+    const result = motion.audit.compareFrames(performance, request);
     if (!result.success) throw new AggregateError(result.errors, "Cannot compare grasp frames.");
     return result.value;
   }
@@ -56,7 +56,7 @@ export function handlingGraspVerdicts(
   });
   const share = (aperture.filmSecond - up.start) / (closed - up.start);
   const gaps = DIGITS.map((bones) => {
-    const gap = motion.rigidGap(performance, {
+    const gap = motion.audit.rigidGap(performance, {
       subject: "a", prop: "bottle", shape: glass, bones, instant: { filmSecond: closed },
     });
     if (!gap.success) throw new AggregateError(gap.errors, "Cannot measure digit contact.");

@@ -109,7 +109,7 @@ function guard(name: "low" | "high", pose: IAutoMovieRigidTransform): Fencing.IP
 }
 
 function prepare(plays: readonly Fencing.IPlay[], prop: IAutoMovieMotionPerformance.IProp = sword) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "blade", location, props: [prop],
     performers: [humanPerformer(location, "a", plays)],
   }, { frames: [

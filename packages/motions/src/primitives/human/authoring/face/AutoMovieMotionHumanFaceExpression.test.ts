@@ -1,10 +1,12 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieExpressionRecipe,
+  IAutoMovieMotionFacialMixPolicy,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartExpression,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionSample,
+  IAutoMovieMotionSpeechLine,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -50,7 +52,7 @@ function performance(performer: IAutoMovieMotionPerformance.IPerformer): IAutoMo
 }
 
 function prepare(performer: IAutoMovieMotionPerformance.IPerformer): (second: number) => IAutoMovieMotionSample {
-  const prepared = motionSession().motion.prepare(performance(performer));
+  const prepared = motionSession().motion.author.prepare(performance(performer));
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   return (second) => readPerformance(prepared.value, second).performers[0]!.motion!;
 }
@@ -84,7 +86,7 @@ describe("AutoMovieMotionHumanFaceExpression", () => {
   });
 
   test("a performer whose actions show nothing carries no expression", () => {
-    const prepared = motionSession().motion.prepare(performance(humanPerformer(location, "a", [heldPose("hold", 1)])));
+    const prepared = motionSession().motion.author.prepare(performance(humanPerformer(location, "a", [heldPose("hold", 1)])));
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.equal(readPerformance(prepared.value, 0.5).performers[0]!.motion?.expression ?? null, null);
   });
@@ -104,7 +106,7 @@ describe("AutoMovieMotionHumanFaceExpression", () => {
   });
 
   test("two expressions that claim one channel at once are named in the finding", () => {
-    const prepared = motionSession().motion.prepare(performance(humanPerformer(location, "a", [visit([
+    const prepared = motionSession().motion.author.prepare(performance(humanPerformer(location, "a", [visit([
       shown,
       AutoMovieMotionHumanFaceExpression.expression({ face: { type: "envelope",
         target: { name: "smirk", bases: [], channels: { mouthSmileLeft: 0.3 } },
@@ -114,6 +116,48 @@ describe("AutoMovieMotionHumanFaceExpression", () => {
     const finding = prepared.errors.find((error) => error.domain === "compiler" && error.producer === "motion.face");
     assert.ok(finding, JSON.stringify(prepared.errors));
     assert.match(finding.reason, /mouthSmileLeft/);
+  });
+
+  test("a line opens the mouth of its speaker beside a smile, and the other nods on its word", () => {
+    const line: IAutoMovieMotionSpeechLine = {
+      line: "papa", fps: 20,
+      ranges: [
+        { viseme: "PP", startFrame: 0, endFrame: 4 },
+        { viseme: "aa", startFrame: 4, endFrame: 16 },
+        { viseme: "sil", startFrame: 16, endFrame: 20 },
+      ],
+      words: [{ text: "papa", startFrame: 0, endFrame: 16, stress: { frame: 10, strength: 1 } }],
+      phrases: [{ startFrame: 0, endFrame: 16, ending: "level" }],
+    };
+    const nod = heldPose("nod", 1);
+    const listener: IAutoMovieMotionPerformance.IPerformer = humanPerformer(location, "b", [nod]);
+    function compile(
+      face?: IAutoMovieMotionFacialMixPolicy,
+    ): ReturnType<ReturnType<typeof motionSession>["motion"]["author"]["prepare"]> {
+      const talk = visit([shown, { type: "speak", props: { start: "show", speech: line } }]);
+      return motionSession().motion.author.prepare({
+        type: "performance", id: "talk", location,
+        performers: [
+          { ...humanPerformer(location, "a", [talk]), ...(face ? { face } : {}) },
+          { ...listener, actions: listener.actions.map((action) => ({
+            ...action, at: { type: "speech", performer: "a", line: "papa", anchor: "stress" },
+          })) },
+        ],
+      });
+    }
+    const prepared = compile({ speechMouthAuthority: 1, emotionCarryThrough: 0.5, blendMode: "additive" });
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    assert.ok(Math.abs(prepared.value.actions.find((action) => action.performer === "b")!.interval.start - 2.5) < 1e-9);
+    const speaker = (second: number): IAutoMovieMotionSample =>
+      readPerformance(prepared.value, second).performers.find(({ id }) => id === "a")!.motion!;
+    assert.deepEqual(speaker(1).visemes, { sil: 1 });
+    assert.ok(speaker(2.1).visemes!.PP! > 0.9);
+    assert.ok(speaker(2.5).visemes!.aa! > 0.9);
+    assert.ok(weight(speaker(2.5), "mouthSmileLeft")! > 0);
+    // Without a policy nothing says how the smile and the vowel share the mouth.
+    const mute = compile();
+    assert.ok(!mute.success);
+    assert.ok(mute.errors.some((error) => error.domain === "compiler" && error.producer === "motion.face"), JSON.stringify(mute.errors));
   });
 
   test("composeFace nests the recipes and leaves the sum to the compiler", () => {

@@ -130,14 +130,14 @@ test("misses and hits emit each ordered stage warning once and keep silent stage
                     ? { ...result, warnings: [...(result.warnings ?? []), warning("adopt")] }
                     : result;
                 },
-                motion: {
+                motion: { query: {
                   record(...args) {
-                    const result: ReturnType<typeof session.motion.record> = session.motion.record(...args);
+                    const result: ReturnType<typeof session.motion.query.record> = session.motion.query.record(...args);
                     return stages.includes("record")
                       ? { ...result, warnings: [...(result.warnings ?? []), warning("record")] }
                       : result;
                   },
-                },
+                } },
               };
             },
           };

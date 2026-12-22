@@ -38,7 +38,7 @@ const LOCATION = {
  * Each case performs 32 repeats in a row of `wave` and `stopPalm` at novice
  * and elite performer proficiency, with `variation` 1 and 0 for each skill,
  * through the public compiler SDK. Dispersion and timing spread use
- * `motion.dispersion`. Target-grid place readback, reach-ahead variation and
+ * `motion.audit.dispersion`. Target-grid place readback, reach-ahead variation and
  * strike surface variation are reported explicitly as unsupported compiler
  * observations.
  */
@@ -135,15 +135,15 @@ function build(
       });
     }
     const hands = (run: IGesturesRun): IAutoMovieVector3[] => run.repeats.map((r) => r.hand);
-    const wide = requireValue(motion.dispersion({ unit: "m", values: hands(novice) }));
-    const narrow = requireValue(motion.dispersion({ unit: "m", values: hands(expert) }));
+    const wide = requireValue(motion.audit.dispersion({ unit: "m", values: hands(novice) }));
+    const narrow = requireValue(motion.audit.dispersion({ unit: "m", values: hands(expert) }));
     verdicts.push({
       name: `${kind} place dispersion ratio`,
       passed: wide > 0 && wide >= VARIATION_RATIO * narrow,
       detail: `${(1000 * wide).toFixed(1)} mm at proficiency 0, ${(1000 * narrow).toFixed(1)} mm at 1, ratio ${(wide / narrow).toFixed(2)}; bound ${VARIATION_RATIO}`,
     });
     const starts = (run: IGesturesRun): number =>
-      requireValue(motion.dispersion({ unit: "s", values: run.repeats.map((r) => r.prepare) }));
+      requireValue(motion.audit.dispersion({ unit: "s", values: run.repeats.map((r) => r.prepare) }));
     const noviceStartSpread = starts(novice);
     const eliteStartSpread = starts(expert);
     verdicts.push({
@@ -164,8 +164,8 @@ function build(
     metrics[kind] = {
       wide,
       narrow,
-      still: requireValue(motion.dispersion({ unit: "m", values: hands(stillNovice) })),
-      stillElite: requireValue(motion.dispersion({ unit: "m", values: hands(stillExpert) })),
+      still: requireValue(motion.audit.dispersion({ unit: "m", values: hands(stillNovice) })),
+      stillElite: requireValue(motion.audit.dispersion({ unit: "m", values: hands(stillExpert) })),
     };
     if (kind === "wave") {
       for (const [run, color] of [[novice, 0xe08030], [expert, 0x3c7ad0]] as const)
@@ -241,7 +241,7 @@ function gestures(
     performers: [{ subject: "a", body, proficiency: { type: "continuous", p: proficiency } }],
     composition: chain,
   });
-  const prepared = compiler.motion.prepare(source, {
+  const prepared = compiler.motion.author.prepare(source, {
     shapes: ["a"],
     keypoints: ["a"],
     polygon: ["a"],

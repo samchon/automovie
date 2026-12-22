@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerMotion as Motion, IAutoMovieResolveInput } from 
 import { constraintResult } from "../../rig/constraintResult";
 import { bindScene } from "./bindScene";
 
-export function prepareScene(input: Omit<IAutoMovieResolveInput, "seconds">): ReturnType<Motion["prepareScene"]> {
+export function prepareScene(input: Omit<IAutoMovieResolveInput, "seconds">): ReturnType<Motion["query"]["prepareScene"]> {
   return constraintResult("$input", () => {
     const resolve = bindScene(structuredClone(input));
     function read(time: number) {

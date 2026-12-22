@@ -30,7 +30,7 @@ test("finger acts text refuses taps on an unstaged touchscreen", () => {
   assert.deepEqual(left.props.keys.map((key) => key.time), ["tap1", "tap1Released", "tap1Lifted"]);
   assert.deepEqual(right.props.keys.map((key) => key.time), ["tap2", "tap2Released", "tap2Lifted"]);
   assert.equal(play.law.policy?.decisive, "tap2");
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "unstaged", location,
     performers: [humanPerformer(location, "typist", [play])],
   });

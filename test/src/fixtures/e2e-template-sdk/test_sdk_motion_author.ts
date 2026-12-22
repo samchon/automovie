@@ -119,7 +119,7 @@ export function test_sdk_motion_author(): void {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const started: number = performance.now();
-    const played: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input(), {
+    const played: ReturnType<typeof compiler.motion.author.prepare> = compiler.motion.author.prepare(input(), {
       shapes: ["a"], keypoints: ["a"], mass: ["a"],
       frames: [{ type: "display-site", performer: "a", path: ["indexTipRight"] }],
     });
@@ -142,8 +142,8 @@ export function test_sdk_motion_author(): void {
     assert.ok(Math.hypot(tip.x - bell.x, tip.y - bell.y, tip.z - bell.z) < 0.04);
     sdkAssertTake("an authored template and a specialized stand", compiler, take, ["a"], prepared);
 
-    const repeated: ReturnType<typeof compiler.motion.prepare> =
-      compiler.motion.prepare(input(0.3, "settle"));
+    const repeated: ReturnType<typeof compiler.motion.author.prepare> =
+      compiler.motion.author.prepare(input(0.3, "settle"));
     assert.ok(!repeated.success);
     assert.ok(repeated.errors.some((error) =>
       error.kind === "parameter" && "axis" in error &&
@@ -151,9 +151,9 @@ export function test_sdk_motion_author(): void {
     ), JSON.stringify(repeated.errors));
 
     const invalid: IAutoMovieMotionPerformance = input(5);
-    const outside: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(invalid);
+    const outside: ReturnType<typeof compiler.motion.author.prepare> = compiler.motion.author.prepare(invalid);
     assert.ok(!outside.success);
-    const report: ReturnType<typeof compiler.motion.diagnose> = compiler.motion.diagnose(invalid);
+    const report: ReturnType<typeof compiler.motion.audit.diagnose> = compiler.motion.audit.diagnose(invalid);
     if (!report.success) assert.fail(JSON.stringify(report.errors));
     const failed: IAutoMovieCompilerMotion.IOutcome | undefined = report.value.find((row) => row.action === "ring");
     assert.ok(failed && !failed.outcome.success);

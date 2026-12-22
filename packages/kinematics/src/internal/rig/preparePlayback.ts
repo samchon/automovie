@@ -13,7 +13,7 @@ import { prepareInterpolateKeys } from "../keyframes/motion-sampling/prepareInte
 import { prepareMotionSample } from "../keyframes/motion-sampling/prepareMotionSample";
 import { constraintResult } from "./constraintResult";
 
-export function preparePlayback(source: IAutoMovieMotion): ReturnType<Motion["preparePlayback"]> {
+export function preparePlayback(source: IAutoMovieMotion): ReturnType<Motion["query"]["preparePlayback"]> {
   return constraintResult("$input", () => {
     const motion = structuredClone(source);
     const keys = motion.keyframes;

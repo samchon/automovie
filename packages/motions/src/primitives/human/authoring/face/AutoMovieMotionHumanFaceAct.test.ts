@@ -50,7 +50,7 @@ function performance(performer: IAutoMovieMotionPerformance.IPerformer): IAutoMo
 }
 
 function prepare(performer: IAutoMovieMotionPerformance.IPerformer): (second: number) => IAutoMovieMotionSample {
-  const prepared = motionSession().motion.prepare(performance(performer));
+  const prepared = motionSession().motion.author.prepare(performance(performer));
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   return (second) => readPerformance(prepared.value, second).performers[0]!.motion!;
 }

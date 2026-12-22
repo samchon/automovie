@@ -66,7 +66,7 @@ function admitSingle<P extends string>(
   };
   const action = performance.performers[0]!.actions[0]!;
   assert.ok(action.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
@@ -127,7 +127,7 @@ describe("AutoMovieMotionHumanFlight", () => {
         }]),
       ],
     };
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const names = prepared.value.events.map(({ name }) => name);
     assert.ok(names.includes("takeoff"), names.join());
@@ -149,7 +149,7 @@ describe("AutoMovieMotionHumanFlight", () => {
       [{ name: "drop", length: { type: "operation", operation: fall }, fixed: true, event: false }],
       { x: 0, y: height, z: 0 },
     );
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.ok(Math.abs(prepared.value.interval.end - expectedSeconds) < 1e-6, `${prepared.value.interval.end} s`);
     const t: number = expectedSeconds / 2;
@@ -180,7 +180,7 @@ describe("AutoMovieMotionHumanFlight", () => {
     assert.equal(straight.props.shape, undefined);
     for (const operation of [rotated, straight]) {
       const performance = admitSingle(operation, [{ name: "air", length: { type: "operation", operation }, fixed: true }]);
-      const prepared = motionSession().motion.prepare(performance);
+      const prepared = motionSession().motion.author.prepare(performance);
       if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
       const { end } = prepared.value.interval;
       const root = (t: number) => readPerformance(prepared.value, t).performers[0]!.root;

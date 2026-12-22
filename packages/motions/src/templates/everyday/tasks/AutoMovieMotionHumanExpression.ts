@@ -11,6 +11,7 @@ import type {
 
 import { faceEnvelope } from "../../../internal/facial-expression/faceEnvelope";
 import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
+import type { ISpokenLine } from "../../../internal/facial-expression/ISpokenLine";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
@@ -28,6 +29,7 @@ export namespace AutoMovieMotionHumanExpression {
   function play(
     name: string, timing: Timing, decisive: string, cut: string,
     work: readonly Operation[], free: readonly AutoMovieHumanSide[],
+    face?: ISpokenLine["mix"],
   ): IPlay {
     return {
       name,
@@ -37,7 +39,8 @@ export namespace AutoMovieMotionHumanExpression {
         parts: [{ type: "inputs", name: "expression", over: ["base"] }],
         policy: {
           decisive,
-          interrupts: { any: [{ window: { start: cut, end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 }] },
+          ...(face === undefined ? {} : { face }),
+          interrupts: { any: [{ window: { start: cut, end: 1 }, kind: "inertialize", entry: 0 }] },
         },
       },
       binding: { timing, groups: { expression: work } },
@@ -100,6 +103,14 @@ export namespace AutoMovieMotionHumanExpression {
   export interface IVoiceFace {
     /** The face. Absent: none. */
     face?: IAutoMovieExpressionRecipe;
+
+    /** A line voiced from the first sound of the phrase. Absent: none. */
+    speech?: ISpokenLine;
+  }
+
+  /** The speak part of a voiced line, from the instant `start`. */
+  function speaking(speech: ISpokenLine | undefined, start: string): Operation[] {
+    return speech === undefined ? [] : [{ type: "speak", props: { start, speech: speech.line } }];
   }
 
   /** The pulses of a laugh with the face and the hand that go with it. */
@@ -116,7 +127,8 @@ export namespace AutoMovieMotionHumanExpression {
       ...work,
       ...faceOver(p.face, "voice", "recover"),
       ...handAt(p.hand, "voice", "recover"),
-    ], p.hand === undefined ? [] : [p.hand.side]);
+      ...speaking(p.speech, "voice"),
+    ], p.hand === undefined ? [] : [p.hand.side], p.speech?.mix);
   }
 
   /** The sobs, the face and the hands of a crying phrase. */
@@ -149,7 +161,8 @@ export namespace AutoMovieMotionHumanExpression {
         end: "release",
         ...(p.handAction === "wipeEyes" && p.tissue !== undefined ? { prop: p.tissue } : {}),
       })),
-    ], hands);
+      ...speaking(p.speech, "cover"),
+    ], hands, p.speech?.mix);
   }
 
   export type VocalKind = "scream" | "shout" | "callOut" | "sing";
@@ -183,7 +196,8 @@ export namespace AutoMovieMotionHumanExpression {
       ...hands.flatMap((side) => handAt(
         { side, region: side === "left" ? "cheekLeft" : "cheekRight" }, "voice", "recover",
       )),
-    ], hands);
+      ...speaking(p.speech, "voice"),
+    ], hands, p.speech?.mix);
   }
 
   export type PainSite = "head" | "chest" | "back" | "neck";

@@ -111,7 +111,7 @@ test("two carriers keep their individual grips on a single shared load", () => {
     const rearPlay: Tasks.ICarryWorkLoad = rearRoute === undefined
       ? p
       : { ...p, travelSeconds: undefined, route: rearRoute };
-    return motionSession().motion.prepare({
+    return motionSession().motion.author.prepare({
       type: "performance", location, id: "carry",
       props: [{ id: "plank", location, frame: departure, subject: model.declaration, points: {} }],
       performers: [
@@ -167,7 +167,7 @@ test("two carriers keep their individual grips on a single shared load", () => {
 });
 
 function reach(plays: IHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] = []) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "reach", props, performers: [humanPerformer(location, "a", plays)],
   }, { frames: ["leftUpperArm", "rightUpperArm", "leftHand", "rightHand"].map((bone) => ({
     type: "joint" as const, performer: "a", path: [bone] as const,
@@ -268,7 +268,7 @@ test("the casualty reads the moving press throughout the supported window", () =
   ]));
   const registered = compiler.replace([model.declaration]);
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
-  const rest = compiler.motion.prepare({
+  const rest = compiler.motion.author.prepare({
     type: "performance", location, id: "patient-entry", performers: [humanPerformer(location, "a", [lying])],
   }, { frames: [{ type: "site", performer: "a", path: ["sternum"] }] });
   if (!rest.success) assert.fail(JSON.stringify(rest.errors));
@@ -278,7 +278,7 @@ test("the casualty reads the moving press throughout the supported window", () =
   const frame = { position: { ...point, y: point.y + 0.025 * start }, rotation: IDENTITY };
   const press = placedRig(location, "press", model, end, frame);
   const response = Tasks.cprChestResponse({ by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25 });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance", location, id: "moving-press",
     performers: [humanPerformer(location, "a", [lying, response]), {
       ...press, actions: [{

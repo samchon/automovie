@@ -5,13 +5,13 @@ import { profileCompiledPause } from "./profileCompiledPause";
 export const profileCompilerFixtures = [
   {
     id: "compiler:bounce",
-    motions: ["AutoMovieCompilerMotion.program"],
+    motions: ["AutoMovieCompilerMotion.author.program"],
     prepare: profileCompiledBall,
     actionCount: undefined,
   },
   {
     id: "compiler:pause",
-    motions: ["AutoMovieCompilerMotion.prepare"],
+    motions: ["AutoMovieCompilerMotion.author.prepare"],
     prepare: profileCompiledPause,
     actionCount: 3,
   },

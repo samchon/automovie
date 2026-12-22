@@ -19,7 +19,7 @@ const film: IAutoMovieRenderFilm = {
   height: 400,
   create: async () => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    const clip: ReturnType<typeof compiler.motion.prepareClip> = compiler.motion.prepareClip({
+    const clip: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip({
       id: "obstruction", name: "obstruction", loop: "none", duration: 1.5,
       tracks: [{
         channel: { kind: "pointer", pointer: "/nodes/hoop.post/visible", valueType: "scalar" },

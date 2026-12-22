@@ -51,7 +51,7 @@ function resolver(
 ): (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const rig = compiler.motion.prepareRig({
+    const rig = compiler.motion.query.prepareRig({
       skeleton,
       jointAxes: AutoMovieGeometryHumanoidJointAxes,
       restFrames: AutoMovieHumanoidRestFrame,
@@ -72,7 +72,7 @@ function resolver(
 function sampler(motion: IAutoMovieMotion): (time: number) => IAutoMoviePose {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const clip = compiler.motion.preparePlayback(motion);
+    const clip = compiler.motion.query.preparePlayback(motion);
     assert.ok(clip.success);
     const reader = clip.value;
     return (time: number): IAutoMoviePose => {

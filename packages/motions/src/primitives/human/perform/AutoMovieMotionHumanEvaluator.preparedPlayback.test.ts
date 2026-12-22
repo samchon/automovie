@@ -98,7 +98,7 @@ function verifyPlayback(play: IHumanPlay, decisive: string): void {
       }],
     }],
   };
-  const result = compiler.motion.prepare(source);
+  const result = compiler.motion.author.prepare(source);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const reader: IAutoMoviePerformanceReader = result.value;
   const action = reader.actions[0]!;
@@ -119,6 +119,6 @@ function verifyPlayback(play: IHumanPlay, decisive: string): void {
   assert.notDeepEqual(initial, final);
   assert.deepEqual(read(first), initial);
   assert.deepEqual(read(last), final);
-  assert.throws(() => motionSession().motion.prepare(source), /fixed occurrence read during playback/u);
+  assert.throws(() => motionSession().motion.author.prepare(source), /fixed occurrence read during playback/u);
   assert.throws(() => JSON.stringify(source), /fixed occurrence read during playback/u);
 }

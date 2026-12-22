@@ -34,7 +34,7 @@ export namespace everydayVerdicts {
     subject: string,
   ): IMotionCaptureCase.IVerdict {
     const name = `${subject} ROM overshoot`;
-    const result = motion.rangePeak(reader, subject, { interval: reader.interval, rate });
+    const result = motion.audit.rangePeak(reader, subject, { interval: reader.interval, rate });
     return result.success
       ? within(name, result.value.value, 1e-6, "deg")
       : { name, passed: false, detail: JSON.stringify(result.errors) };
@@ -47,7 +47,7 @@ export namespace everydayVerdicts {
     ground?: "ground",
   ): IMotionCaptureCase.IVerdict[] {
     const { motion, reader } = playback;
-    const plants = motion.plantPeaks(reader, { subject, rate });
+    const plants = motion.audit.plantPeaks(reader, { subject, rate });
     const checks: IMotionCaptureCase.IVerdict[] = [];
     function record(name: string, peak: Motion.IPlantPeak): void {
       const verdict = within(name, peak.value, 0.005, "mm");
@@ -81,7 +81,7 @@ export namespace everydayVerdicts {
     subject: string,
     filmSecond: number,
   ): number {
-    return requireValue(motion.stabilityMargin(reader, {
+    return requireValue(motion.audit.stabilityMargin(reader, {
       subject, at: { filmSecond }, halfStep: 1 / 240, pendulumHipHeights: 1.34,
     }));
   }
@@ -102,7 +102,7 @@ export namespace everydayVerdicts {
       };
       for (const [start, stop] of [[reader.interval.start, strokeStart], [retract, end]] as const)
         for (let frame = 1; start + frame / rate.numerator <= stop; ++frame) {
-          const peak = requireValue(motion.compareFrames(reader, {
+          const peak = requireValue(motion.audit.compareFrames(reader, {
             first: joint, second: joint, measure: "distance",
             firstAt: { filmSecond: start + (frame - 1) / rate.numerator },
             at: { filmSecond: start + frame / rate.numerator },

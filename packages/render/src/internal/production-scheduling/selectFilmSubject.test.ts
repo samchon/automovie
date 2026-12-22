@@ -277,7 +277,7 @@ describe("selectFilmSubject", (): void => {
   test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished((): void => compiler.close());
-    const result: ReturnType<typeof compiler.motion.effects> = compiler.motion.effects({
+    const result: ReturnType<typeof compiler.motion.physics.effects> = compiler.motion.physics.effects({
       type: "shot",
       contract: {
         id: "pond",

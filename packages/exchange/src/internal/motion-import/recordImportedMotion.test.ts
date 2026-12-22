@@ -159,13 +159,13 @@ describe("imported motion receipts", (): void => {
       const compiler: AutoMovieCompiler = new AutoMovieCompiler();
       let result: IAutoMovieHumanoidRetargetResult;
       try {
-        result = compiler.motion.retarget({ source: prepared.source, motion: prepared.motion, target });
+        result = compiler.motion.author.retarget({ source: prepared.source, motion: prepared.motion, target });
         assert.ok(result.success, JSON.stringify(result));
-        const rig = compiler.motion.prepareRig({
+        const rig = compiler.motion.query.prepareRig({
           skeleton: target, jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: AutoMovieHumanoidRestFrame,
         });
         assert.ok(rig.success);
-        const clip = compiler.motion.preparePlayback(result.value.motion);
+        const clip = compiler.motion.query.preparePlayback(result.value.motion);
         assert.ok(clip.success);
         const start = clip.value.read(0);
         assert.ok(start.success);

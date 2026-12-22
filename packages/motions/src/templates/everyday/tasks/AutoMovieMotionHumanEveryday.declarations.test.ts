@@ -20,7 +20,7 @@ function occurrence(
     location: { file: "AutoMovieMotionHumanEveryday.declarations.test.ts", line: 17, column: 20 },
   }).actions;
   assert.ok(action?.program.type === "program");
-  const program = motionSession().motion.program(action.program);
+  const program = motionSession().motion.author.program(action.program);
   if (!program.success) assert.fail(JSON.stringify(program.errors));
   return action;
 }

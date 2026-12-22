@@ -62,7 +62,7 @@ test("hang holds both grips through the window and opens grip-preserving ledge c
   ]);
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });
 
@@ -97,7 +97,7 @@ test("shimmy releases and regrips the leading hand before the following hand lea
     );
     const [action] = humanPerformer(location, "a", [play]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 });
@@ -166,7 +166,7 @@ test("mantle and climbUp plant both feet before releasing the hands and declare 
     );
     const [action] = humanPerformer(location, "a", [play]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 });
@@ -178,6 +178,6 @@ test("dropDown shares the hang-release fall and landing recovery declaration wit
   assert.deepEqual(drop.law.base, { type: "entered", props: { require: { base: "hanging" } } });
   const [action] = humanPerformer(location, "a", [drop]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });

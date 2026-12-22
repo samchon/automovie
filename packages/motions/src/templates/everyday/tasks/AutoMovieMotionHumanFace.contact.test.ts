@@ -26,7 +26,7 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 
 function prepare(play: Face.IPlay, props: Prop[] = [], seed?: string) {
   const actor = humanPerformer(location, "a", [play]);
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "contact", props,
     performers: [seed === undefined ? actor : { ...actor, seed }],
   }, { frames: [{ type: "joint", performer: "a", path: ["rightHand"] }] });
@@ -97,7 +97,7 @@ function object(id: "cup" | "phone" | "bag"): Prop {
   const human: IAutoMovieHumanInput = analyticHuman({ id: "a-body", location });
   const length = compiler.model.product(human, { type: "bodyMeasure", name: "hand" });
   if (!length.success) assert.fail(JSON.stringify(length.errors));
-  const entry = compiler.motion.prepare({
+  const entry = compiler.motion.author.prepare({
     type: "performance", location, id: "entry", performers: [humanPerformer(location, "a", [heldPose("origin", 1)])],
   }, { frames: [
     { type: "joint", performer: "a", path: ["rightHand"] },

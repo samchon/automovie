@@ -20,7 +20,7 @@ const compiler = new Map(profileCompilerFixtures.flatMap(({ motions, prepare }) 
   motions.map((name) => [name, prepare] as const)));
 
 // Both archive operations share one recorded and replayed walk, as in the profile.
-const TRACKS: readonly string[] = ["AutoMovieCompilerMotion.record", "AutoMovieCompilerMotion.replay"];
+const TRACKS: readonly string[] = ["AutoMovieCompilerMotion.query.record", "AutoMovieCompilerMotion.query.replay"];
 
 for (const name of new Set([
   ...Object.keys(UNSTAGED_ENTITY_LAWS),

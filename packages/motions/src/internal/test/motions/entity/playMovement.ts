@@ -86,7 +86,7 @@ export function playPlacedMovement(
     models.map(({ declaration }) => declaration),
   );
   if (!submitted.success) return submitted;
-  const program: ReturnType<AutoMovieCompiler["motion"]["program"]> = compiler.motion.program({
+  const program: ReturnType<AutoMovieCompiler["motion"]["author"]["program"]> = compiler.motion.author.program({
     type: "program",
     id: "movement",
     location: { file: "playMovement.ts", line: 57, column: 5 },

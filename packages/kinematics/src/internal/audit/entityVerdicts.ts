@@ -25,7 +25,7 @@ export function entityVerdicts(
   rate: Rate,
   stances: readonly Entity.IStance[],
   ground: (x: number, z: number) => number,
-): ReturnType<Motion["humanVerdicts"]> {
+): ReturnType<Motion["audit"]["humanVerdicts"]> {
   const grid = auditTimes(reader, rate, reader.interval);
   const missing = (reason: string) => motionFailure("motion.entityVerdicts", "uncertain", subject,
     "posed colliders, links and declared effector sites over at least three observations", reason);

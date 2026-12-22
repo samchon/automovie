@@ -22,7 +22,7 @@ test("the carton rests at the mark before the fingers open and the next grip lif
       location: { file: "AutoMovieMotionHumanHandling.declarations.test.ts", line: 20, column: 22 },
     }).actions;
     assert.ok(action?.program.type === "program");
-    const plan = compiler.motion.program(action.program);
+    const plan = compiler.motion.author.program(action.program);
     if (!plan.success) assert.fail(JSON.stringify(plan.errors));
   }
   const placement = put.binding?.groups?.work?.[0];

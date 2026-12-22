@@ -33,21 +33,21 @@ export function seatedAnkleCrossVerdicts(
   const contact = FamilyCaseKit.event(reader, "ankleContact", subject, "crossAnkleOverKnee");
   const release = FamilyCaseKit.event(reader, "ankleRelease", subject, "crossAnkleOverKnee");
   const rate = { numerator: 120, denominator: 1 };
-  const bearingMiss = requireValue(motion.compareFrames(reader, {
+  const bearingMiss = requireValue(motion.audit.compareFrames(reader, {
     first: { type: "joint", performer: subject, path: [ankle] },
     second: { type: "joint", performer: subject, path: [knee] },
     measure: "horizontal",
     extremum: "maximum",
     at: { interval: { start: contact, end: release }, rate },
   })).value;
-  const rom = requireValue(motion.rangePeak(reader, subject, {
+  const rom = requireValue(motion.audit.rangePeak(reader, subject, {
     interval: action.interval,
     rate,
   })).value;
   let chairPenetration = 0;
   let legPenetration = 0;
   for (const shape of chairShapes) {
-    const depths = requireValue(motion.penetration(reader, {
+    const depths = requireValue(motion.audit.penetration(reader, {
       subject,
       bones: [hip, shin, ankle, toes],
       prop: chairId,
@@ -59,7 +59,7 @@ export function seatedAnkleCrossVerdicts(
     chairPenetration = Math.max(chairPenetration, depths.rigid);
     legPenetration = Math.max(legPenetration, depths.self);
   }
-  const audit = motion.humanVerdicts(reader, rate, action.interval);
+  const audit = motion.audit.humanVerdicts(reader, rate, action.interval);
   const mm = (distance: number): string => `${(distance * 1000).toFixed(2)} mm`;
   return [
     {

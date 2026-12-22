@@ -5,7 +5,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { retainedPropsOf } from "./retainedProps";
 import { rigsOf } from "./retainedRigs";
 
-export const frame: Motion["frame"] = (reader, subject, target, instant) => {
+export const frame: Motion["query"]["frame"] = (reader, subject, target, instant) => {
   const sample = reader.read(instant);
   if (!sample.success) return sample;
   const actor = sample.value.performers.find(({ id }) => id === subject);

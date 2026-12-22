@@ -57,7 +57,7 @@ function admit<P extends string>(
   };
   const action = performance.performers[0]!.actions[0]!;
   assert.ok(action.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
@@ -71,7 +71,7 @@ describe("AutoMovieMotionHumanBase", () => {
       Base.enteredStanding(),
       Base.stand(),
     ]) {
-      const prepared = motionSession().motion.prepare(admit(op, hold));
+      const prepared = motionSession().motion.author.prepare(admit(op, hold));
       if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
       const start = readPerformance(prepared.value, 0).performers[0]!.root.position;
       const end = readPerformance(prepared.value, 0.5).performers[0]!.root.position;
@@ -80,7 +80,7 @@ describe("AutoMovieMotionHumanBase", () => {
       );
     }
 
-    const refused = motionSession().motion.prepare(
+    const refused = motionSession().motion.author.prepare(
       admit(Base.entered({ require: Entry.base(["seated"]) }), hold),
     );
     assert.equal(refused.success, false);
@@ -97,8 +97,8 @@ describe("AutoMovieMotionHumanBase", () => {
       depth: 0.12,
     });
     const performance = admit(op, phases);
-    const first = motionSession().motion.prepare(performance);
-    const second = motionSession().motion.prepare(performance);
+    const first = motionSession().motion.author.prepare(performance);
+    const second = motionSession().motion.author.prepare(performance);
     if (!first.success) assert.fail(JSON.stringify(first.errors));
     if (!second.success) assert.fail(JSON.stringify(second.errors));
     const startY = readPerformance(first.value, 0).performers[0]!.root.position.y;
@@ -123,7 +123,7 @@ describe("AutoMovieMotionHumanBase", () => {
     const performance = admit(travel, [
       { name: "walk", length: Base.route(travel), fixed: true, event: false },
     ]);
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.equal(prepared.value.actions[0]?.exitBase, "standing");
     const end = readPerformance(prepared.value, prepared.value.interval.end).performers[0]!.root.position;

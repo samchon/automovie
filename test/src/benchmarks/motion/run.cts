@@ -964,7 +964,7 @@ function measureOfficeControl(
             ] },
           },
         });
-      return compiler.motion.prepare({
+      return compiler.motion.author.prepare({
         type: "performance", id: "office-40", location,
         performers: [{
           id: subject, location, seed: input.seed,
@@ -1498,7 +1498,7 @@ function measurePackedDisplay(
   const compiler = new engine.Compiler();
   const prepareState = measure(() => {
     try {
-      const prepared = compiler.motion.prepare({
+      const prepared = compiler.motion.author.prepare({
         type: "performance", id: workload, location, performers,
       }, { keypoints: performers.map(({ id }) => id) });
       if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));

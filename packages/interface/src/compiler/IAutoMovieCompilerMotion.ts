@@ -1,67 +1,32 @@
 import type {
   AutoMovieFacialControlChannel,
   AutoMovieHumanoidBone,
-  IAutoMovieClip,
-  IAutoMovieCompiledEffect,
-  IAutoMovieCompilerClothExchange,
-  IAutoMovieCompilerEntityDraw,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerGarmentInspection,
-  IAutoMovieCompilerHarmonicRelease,
-  IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
-  IAutoMovieCompilerSelection,
-  IAutoMovieCompilerTrackClearance,
   IAutoMovieCompilerVerdict,
-  IAutoMovieCompilerWaterPool,
   IAutoMovieConstraintError,
-  IAutoMovieConstraintValidation,
-  IAutoMovieEffectSample,
   IAutoMovieExpression,
   IAutoMovieExpressionJoint,
-  IAutoMovieFitHumanPhysicalStandingPose,
-  IAutoMovieFormationPoseTake,
-  IAutoMovieGait,
   IAutoMovieGarmentHistory,
   IAutoMovieGarmentTopology,
   IAutoMovieHumanVisemeWeights,
-  IAutoMovieHumanoidRetargetProps,
-  IAutoMovieHumanoidRetargetResult,
-  IAutoMovieImportedNodeMotionProps,
-  IAutoMovieInspectionDiagnostics,
   IAutoMovieJointAxes,
   IAutoMovieLookAt,
-  IAutoMovieLowerWaterFeature,
-  IAutoMovieMaterializeCompiledEffects,
-  IAutoMovieMotion,
-  IAutoMovieMotionCondition,
-  IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
-  IAutoMovieMotionDefinition,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionMoved,
   IAutoMovieMotionPerformance,
-  IAutoMovieMotionPlan,
   IAutoMovieMotionSample,
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalPlayback,
-  IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMoviePinStanceTargets,
   IAutoMoviePose,
   IAutoMovieProductionFrameRate,
   IAutoMovieResolvedBone,
-  IAutoMovieResolveInput,
-  IAutoMovieResolveOutput,
   IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -71,524 +36,28 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVisemeJoint,
-  IAutoMovieWaterFeatureFrame,
 } from "..";
 
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
+import type { IAutoMovieCompilerMotionAudit } from "./IAutoMovieCompilerMotionAudit";
+import type { IAutoMovieCompilerMotionAuthor } from "./IAutoMovieCompilerMotionAuthor";
+import type { IAutoMovieCompilerMotionPhysics } from "./IAutoMovieCompilerMotionPhysics";
+import type { IAutoMovieCompilerMotionQuery } from "./IAutoMovieCompilerMotionQuery";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
-/** Kinematics independent of a scene, camera or edit. */
-export interface IAutoMovieCompilerMotion
-  extends
-    IAutoMovieCompilerHarmonicRelease,
-    IAutoMovieCompilerEntityDraw,
-    IAutoMovieCompilerTrackClearance,
-    IAutoMovieCompilerClothExchange,
-    IAutoMovieCompilerGarmentInspection,
-    IAutoMovieCompilerWaterPool {
-  /** Measure independent world observations with the compiler's geometry queries. */
-  readonly inspection: IAutoMovieCompilerInspection;
+/** Kinematics independent of a scene, camera or edit, grouped by what a caller wants from it. */
+export interface IAutoMovieCompilerMotion {
+  /** Turn a declaration, a supplied clip or a pose into motion. */
+  readonly author: IAutoMovieCompilerMotionAuthor;
 
-  /** Prepare a skeleton and its expression bindings independently of any clip. */
-  prepareRig(
-    input: IAutoMovieCompilerMotion.IRig,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRigReader, IAutoMovieConstraintError, null>;
+  /** Read prepared motion: its instants and windows, a recording and what a rig shows. */
+  readonly query: IAutoMovieCompilerMotionQuery;
 
-  /** Bind a motion's own timeline and loop policy without a target skeleton. */
-  preparePlayback(
-    motion: IAutoMovieMotion,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerReader<
-      number,
-      IAutoMovieResult<IAutoMovieMotionSample, IAutoMovieConstraintError, null>
-    >,
-    IAutoMovieConstraintError,
-    null
-  >;
+  /** Judge and measure motion that was prepared or displayed. */
+  readonly audit: IAutoMovieCompilerMotionAudit;
 
-  /** Resolve facial channels for a morph-only target using the same rules as a rig read. */
-  expression(
-    input: IAutoMovieCompilerMotion.IExpression,
-  ): IAutoMovieResult<ReadonlyMap<string, number>, IAutoMovieConstraintError, null>;
-
-  /** Sum MPEG-4 viseme contributions by channel before display clamping for lip-sync measurement. */
-  visemes(
-    input: IAutoMovieHumanVisemeWeights,
-  ): IAutoMovieResult<ReadonlyMap<string, number>, IAutoMovieConstraintError, null>;
-
-  /**
-   * Bind local transforms, clips, limits and drivers once for repeated reads.
-   * Keep clamped violations and deferred drivers visible on each resolved frame.
-   */
-  prepareScene(
-    input: Omit<IAutoMovieResolveInput, "seconds">,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerReader<
-      number,
-      IAutoMovieResult<IAutoMovieResolveOutput, IAutoMovieConstraintError, null>
-    >,
-    IAutoMovieConstraintError,
-    null
-  >;
-
-  /**
-   * Bind a water feature to its domain. Reuse the domain step across views.
-   * Camera distance selects spray detail independently of the physical solve.
-   */
-  water(
-    input: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerReader<
-      Pick<IAutoMovieLowerWaterFeature.IProps, "time" | "cameraDistance">,
-      IAutoMovieResult<IAutoMovieWaterFeatureFrame, IAutoMovieCompilerFinding, null>
-    >,
-    IAutoMovieCompilerFinding,
-    null
-  >;
-
-  /** Resolve each cue against its owner and refuse missing or ambiguous recipes and zones. */
-  effects(
-    input: IAutoMovieMaterializeCompiledEffects.IProps,
-  ): IAutoMovieResult<readonly IAutoMovieCompiledEffect[], IAutoMovieCompilerFinding, null>;
-
-  /** Bind one compiled stream. Camera distance affects only the displayed particle subset. */
-  effect(
-    effect: IAutoMovieCompiledEffect,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerReader<
-      IAutoMovieCompilerMotion.IEffectTime,
-      IAutoMovieResult<IAutoMovieEffectSample, IAutoMovieCompilerFinding, null>
-    >,
-    IAutoMovieCompilerFinding,
-    null
-  >;
-
-  /**
-   * Solve the earliest drag-free launch to a world mark at a given speed, or
-   * read a known launch after a positive elapsed time. Gravity acts along -Y.
-   * The result gives the initial velocity in m/s, seconds and final position
-   * in metres. Refuse an unreachable target or an unrepresentable flight.
-   */
-  ballistic(
-    input: { from: IAutoMovieVector3 } & (
-      | { to: IAutoMovieVector3; speed: number; constraint: "total" | "horizontal" }
-      | { velocity: IAutoMovieVector3; time: number }
-    ),
-  ): IAutoMovieResult<{
-    time: number;
-    velocity: IAutoMovieVector3;
-    position: IAutoMovieVector3;
-  }, IAutoMovieConstraintError, null>;
-
-  /** Seconds to fall a finite nonnegative distance in metres from rest under standard gravity. */
-  freeFallTime(drop: number): IAutoMovieResult<number, IAutoMovieConstraintError, null>;
-
-  /** Pin each continuous stance run from parallel resolved frames and ground observations. */
-  pinStance(
-    input: IAutoMoviePinStanceTargets.IProps,
-  ): IAutoMovieResult<IAutoMoviePinStanceTargets.IResult, IAutoMovieConstraintError, null>;
-
-  /** Check authored pose channels and ranges against the supplied skeleton. */
-  validatePose(
-    pose: IAutoMoviePose,
-    skeleton: IAutoMovieSkeleton,
-  ): IAutoMovieConstraintValidation;
-
-  /**
-   * Fit world segment targets to a supported physical stance.
-   *
-   * Preserve measured residuals on refusal. The physical fit does not certify
-   * the source pose's clinical limits.
-   */
-  fitStanding(
-    input: IAutoMovieFitHumanPhysicalStandingPose.IInput,
-  ): IAutoMovieFitHumanPhysicalStandingPose.IResult;
-
-  /**
-   * Retain a supplied clip on its own clock.
-   *
-   * Admit durations, tracks and unique channel keys once. Each finite read
-   * follows the clip's declared loop and interpolation rules and returns
-   * detached channels in track order.
-   */
-  prepareClip(
-    clip: IAutoMovieClip,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IClipReader, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Sample one authored gait for the named skeleton.
-   *
-   * Require a positive integer sample count. Pose i is at phase i / samples.
-   * Exclude the repeated closing pose.
-   */
-  gait(
-    skeleton: string,
-    gait: IAutoMovieGait,
-    samples: number,
-  ): IAutoMovieResult<IAutoMovieFormationPoseTake, IAutoMovieCompilerFinding, null>;
-
-  /** Convert decoded node tracks to clinical motion under the supplied mapping and error bounds. */
-  adopt(
-    request: IAutoMovieImportedNodeMotionProps,
-  ): IAutoMovieResult<IAutoMovieMotion, IAutoMovieCompilerFinding, null>;
-
-  /** Retain a target-valid clip and its contact diagnostics if pinning fails. */
-  retarget(request: IAutoMovieHumanoidRetargetProps): IAutoMovieHumanoidRetargetResult;
-
-  /** A supplied program is local to the call. A string resolves a submitted id. */
-  program(
-    program: string | IAutoMovieMotionDefinition | IAutoMovieCompilerSelection<"program">,
-  ): IAutoMovieResult<IAutoMovieMotionPlan, IAutoMovieCompilerFinding, null>;
-
-  /** Film interval of one performer or the whole performance when omitted. */
-  extent(
-    performance: IAutoMoviePerformanceReader.ISource,
-    performerId?: string,
-  ): IAutoMovieResult<IAutoMovieMotionInterval, IAutoMovieCompilerFinding, null>;
-
-  /** Resolve either an action occurrence or a track cue, including unreferenced tracks. */
-  instant(
-    performance: IAutoMoviePerformanceReader.ISource,
-    cue: IAutoMovieMotionPerformance.ICue,
-  ): IAutoMovieResult<number, IAutoMovieCompilerMotion.IFinding, null>;
-
-  /**
-   * Prepare a full performance or selected tracks with their dependencies.
-   *
-   * On refusal a partial reader exposes only certified results, including
-   * each cue track's valid prefix. Never assign an instant to a dropped cue.
-   */
-  prepare(
-    performance: IAutoMoviePerformanceReader.ISource,
-    request?: IAutoMoviePerformanceReader.IRequest,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerMotion.IFinding, IAutoMoviePerformanceReader | null>;
-
-  /**
-   * Replace the tail at the compiled exit of a named action.
-   *
-   * Keep the original source and all samples before the join. Resolve new
-   * actions in the retained scope. Refuse an empty head, tail or replacement,
-   * a cut through coupled actions or a replacement that changes the prefix.
-   * Return the original reader alone if the source prepared but the edit failed.
-   */
-  branch(
-    source: IAutoMoviePerformanceReader.ISource,
-    edit: IAutoMovieCompilerMotion.IBranchEdit,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerMotion.IBranch,
-    IAutoMovieCompilerMotion.IFinding,
-    IAutoMoviePerformanceReader | null
-  >;
-
-  /** Inspect all independent actions, including those after a dropped action. */
-  diagnose(
-    performance: IAutoMoviePerformanceReader.ISource,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IOutcome[], IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Resolve a live action target into a world frame at a retained instant.
-   *
-   * The subject supplies implicit body references and measured limb lengths.
-   * Refuse an unsupported target, missing observations or an unreachable
-   * point. Preserve the orientation of the target's declared frame.
-   */
-  frame(
-    performance: IAutoMoviePerformanceReader,
-    subject: string,
-    target: IAutoMovieMotionFrameTarget,
-    instant: IAutoMoviePerformanceReader.IInstant,
-  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerFinding, null>;
-
-  /** Judge a condition on prepared movements or one performance. Refuse missing subjects. */
-  judge(
-    source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
-    condition: IAutoMovieMotionCondition,
-  ): IAutoMovieResult<IAutoMovieMotionConditionVerdict, IAutoMovieCompilerMotion.IFinding, null>;
-
-  /**
-   * Observe joint jumps and abrupt turns over a displayed interval in film seconds.
-   *
-   * Include both endpoints. Refuse missing observations. An empty finding list
-   * describes the sampled motion only.
-   */
-  continuity(
-    performance: IAutoMoviePerformanceReader,
-    subject: string,
-    interval: IAutoMovieMotionInterval,
-    rate: IAutoMovieProductionFrameRate,
-  ): IAutoMovieResult<readonly IAutoMovieMotionHumanVerdicts.IFinding[], IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Assess the displayed Human cast on the retained performance clock.
-   *
-   * Omit the interval for the complete performance. Preserve action and
-   * occurrence attribution, including partner checks. An unresolved bound
-   * cannot yield a clean report. Use continuity for a single joint-path audit.
-   *
-   * Supply a decoded cast to audit the placements shown during playback.
-   * The retained performance supplies the clock, rig and contact declarations.
-   * Reconstruct relative rotations from displayed parents and children.
-   * Refuse missing placements or unresolved constrained root rotations.
-   * Never substitute live poses or rates for missing display evidence.
-   */
-  humanVerdicts(
-    performance: IAutoMoviePerformanceReader,
-    rate: IAutoMovieProductionFrameRate,
-    interval?: IAutoMovieMotionInterval,
-    display?: IAutoMovieCompilerMotion.IDisplayedCast,
-  ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Project an existing report onto the film's performer paths and clock.
-   *
-   * Supply a report for the displayed interval. Subtract the performance
-   * second at the opening frame (zero by default) from timed findings.
-   * Preserve untimed findings and refuse missing paths without resampling.
-   */
-  humanInspection(
-    report: IAutoMovieMotionHumanVerdicts.IReport,
-    performers: readonly IAutoMovieMotionHumanVerdicts.IPerformer[],
-    start?: number,
-  ): IAutoMovieResult<
-    Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">,
-    IAutoMovieCompilerFinding,
-    null
-  >;
-
-  /**
-   * Measure sampled penetration of selected body segments.
-   *
-   * Split the interval into ceil(duration × frame rate) equal steps. Read
-   * both endpoints and each additional in-range instant once. Refuse missing
-   * colliders or poses. These maxima do not bound motion between samples.
-   */
-  penetration(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IPenetration,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IDepths, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Read the minimum signed gap to the prop across selected segments.
-   *
-   * Return metres, positive for separation and negative for penetration.
-   * Refuse unavailable shapes or frames. Skip self-collision work.
-   */
-  rigidGap(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IRigidGap,
-  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Observe a retained release and the requested independent measurements.
-   * Refuse missing or ambiguous releases and unavailable samples. A launch
-   * alone supplies no evidence of the preceding displayed movement.
-   */
-  release(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IReleaseRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRelease, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Return the root mean square distance from the arithmetic mean in the
-   * input unit. Give every observation equal weight and divide by the full
-   * count. A single observation or a constant series has zero dispersion.
-   * Refuse empty or mixed inputs and unrepresentable results.
-   */
-  dispersion(
-    request: IAutoMovieCompilerMotion.IDispersion,
-  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Compare two frames at one instant or on a regular sampling grid.
-   *
-   * Return the earliest sampled extremum. Refuse missing frames, including
-   * a missing orientation when the requested measurement depends on it.
-   */
-  compareFrames(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IFrameComparison,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Find interior peaks in the distances between paired world origins.
-   * A peak exceeds the preceding value and the threshold and is at least
-   * the following value. Keep the first sample of a plateau. Return an
-   * empty list when no sample qualifies. Order by time, then pair index.
-   */
-  distancePeaks(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IDistancePeaks,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IDistancePeak[], IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Return the greatest world distance per second between consecutive
-   * samples of the same frame origin, in m/s. Report the later sample's
-   * time and keep the earliest tie. Refuse a grid with no complete pair.
-   */
-  peakSpeed(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IPeakSpeed,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Close an isolated hand around a sphere using the retained subject's
-   * flat palm, phalanx capsules and joint limits. The wrist is free. This
-   * observation neither moves the subject nor establishes arm reachability.
-   * Refuse missing material or range evidence.
-   */
-  powerGrip(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IPowerGripRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPowerGrip, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Project the selected bones' physical shapes onto a world axis.
-   * Refuse an empty selection, missing colliders or unavailable poses.
-   */
-  boneExtent(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IBoneExtent,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IProjection, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Measure foot slip and deviation from the ground during declared plants.
-   *
-   * Start a grid at each plant opening and include the end only if on the
-   * grid. Use the declared pivot or select the lowest heel, ball or toe,
-   * retaining the earlier socket in that order for ties within one micrometre.
-   * Keep the earliest peak and refuse missing samples or a lost plant opening.
-   */
-  plantPeaks(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IPlantRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPlantPeaks, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Observe the displayed feet during a placed obstacle crossing.
-   *
-   * Divide each swing from toe-off to contact into ceil(duration × rate)
-   * equal intervals, including both exact endpoints. Read the three material
-   * sites on the posed foot at each instant. Refuse missing sites, incomplete
-   * swings and ambiguous actions. Samples cannot certify continuous clearance.
-   */
-  stepOver(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IStepOverRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IStepOver, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Measure the extrapolated centre of mass against the XZ convex hull of
-   * both feet's heel, ball and toe points. Return signed metres, positive
-   * inside. Use standard gravity and a centred difference of world positions.
-   * Refuse missing evidence, a discontinuous or incomplete sampling window,
-   * or a degenerate support hull.
-   */
-  stabilityMargin(
-    performance: IAutoMoviePerformanceReader,
-    request: IAutoMovieCompilerMotion.IStabilityRequest,
-  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
-
-  /**
-   * Read the largest sampled excess over the default Human joint limits.
-   *
-   * Keep the unrounded excess in degrees before applying any reporting
-   * tolerance. Return zero when all observed joints are within their limits.
-   * Break ties at the earliest sample and refuse missing pose evidence.
-   */
-  rangePeak(
-    performance: IAutoMoviePerformanceReader,
-    subject: string,
-    sampling: IAutoMovieCompilerMotion.ISampling,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
-
-  /** Bind externally recorded particles to panel charts without running a cloth solve. */
-  garment(
-    input: IAutoMovieCompilerMotion.IGarment,
-  ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieCompilerFinding, null>;
-
-  /** Assess the entire performance. Passing samples alone cannot establish a proof. */
-  audit(
-    performance: IAutoMoviePerformanceReader.ISource,
-    rate: IAutoMovieProductionFrameRate,
-  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.ICheck[], IAutoMovieCompilerFinding, null>;
-
-  /** Read only the selected tracks, their ancestors and interpolation support. */
-  playbackWindow(
-    window: IAutoMoviePerformanceReader.IWindow,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
-
-  /** Include corrected display geometry and its motion on the same interval. */
-  shapeWindow(
-    window: IAutoMoviePerformanceReader.IWindow,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
-  boundWindow(
-    window: IAutoMoviePerformanceReader.IWindow,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader.IBound, IAutoMovieCompilerFinding, null>;
-  eventWindow(
-    performance: IAutoMoviePerformanceReader.ISource,
-    interval: IAutoMovieMotionInterval,
-  ): IAutoMovieResult<readonly IAutoMoviePerformanceReader.IEvent[], IAutoMovieCompilerFinding, null>;
-  inspect(
-    performance: IAutoMoviePerformanceReader.ISource,
-    request: IAutoMoviePerformanceReader.IInspection,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader.IAssessment, IAutoMovieCompilerFinding, null>;
-
-  /** Reuse preparation across rates and include the exact terminal pose. */
-  record(
-    performance: IAutoMoviePerformanceReader.ISource,
-    rates: readonly IAutoMovieProductionFrameRate[],
-    request?: IAutoMoviePerformanceReader.IRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerMotion.IFinding, IAutoMovieCompilerMotion.IPreview | null>;
-
-  /**
-   * Simulate an independent physical scene and publish its playback archive.
-   *
-   * Apply the same identity, byte limit and partial failure rules as a
-   * performance window. Keep solver state private.
-   */
-  simulate(
-    input: IAutoMoviePhysicalSimulationInput.IInput,
-    maximumBytes: number,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerMotion.IArchive,
-    IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
-    IAutoMoviePhysicalSimulation.IPrefix | null
-  >;
-
-  /**
-   * Publish one complete physical window for solver-free playback.
-   *
-   * Select the zero-based index in simulations. Refuse missing or kinematic
-   * windows. Check the byte limit before allocating the archive. A completed
-   * frame prefix on failure cannot be published as an archive.
-   */
-  encodeSimulation(
-    performance: IAutoMoviePerformanceReader.ISource,
-    window: number,
-    maximumBytes: number,
-  ): IAutoMovieResult<
-    IAutoMovieCompilerMotion.IArchive,
-    IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
-    IAutoMoviePhysicalSimulation.IPrefix | null
-  >;
-
-  /**
-   * Admit an external physical playback archive.
-   *
-   * Check identity, protocol, integrity and limits before expanding records.
-   * The returned reader owns its bytes and needs no live simulation.
-   */
-  decodeSimulation(
-    bytes: Uint8Array,
-    identity: string,
-    limits: IAutoMovieCompilerMotion.IArchiveLimits,
-  ): IAutoMovieResult<IAutoMoviePhysicalPlayback, IAutoMoviePhysicalPlaybackError | IAutoMovieCompilerFinding<"stale">, null>;
-
-  /** Check coverage, source and track order, then reconstruct held props. */
-  replay(
-    recording: IAutoMovieCompilerMotion.IRecording | IAutoMoviePerformanceReader.ISource,
-    decoded: IAutoMovieCompilerMotion.IDecoded,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
+  /** Simulate bodies, cloth, water and effects, and solve flights in closed form. */
+  readonly physics: IAutoMovieCompilerMotionPhysics;
 }
 
 export declare namespace IAutoMovieCompilerMotion {
@@ -1053,6 +522,9 @@ export declare namespace IAutoMovieCompilerMotion {
     /** Null leaves the expression neutral before speech. */
     readonly expression: IAutoMovieExpression | null;
     readonly visemes?: IAutoMovieHumanVisemeWeights;
+
+    /** How far the jaw opens in the visemes, against conversation level. Absent: 1. */
+    readonly voiceEffort?: number;
   }
 
   /** One independent read. Unspecified bones start at the bound rest pose. */
@@ -1060,6 +532,9 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly pose: IAutoMoviePose;
     readonly expression?: IAutoMovieExpression | null;
     readonly visemes?: IAutoMovieHumanVisemeWeights;
+
+    /** How far the jaw opens in the visemes, against conversation level. Absent: 1. */
+    readonly voiceEffort?: number;
   }
 
   /** The applied pose and its matching geometry and facial outputs. */

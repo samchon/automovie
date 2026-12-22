@@ -8,7 +8,7 @@ import { frameTime } from "../edit-clock/frameTime";
 import { prepareFrameClock } from "../production-clock/prepareFrameClock";
 
 export function resolveBound(
-  motion: Pick<IAutoMovieCompilerMotion, "instant">,
+  query: Pick<IAutoMovieCompilerMotion["query"], "instant">,
   performance: IAutoMovieCompilerSelection<"performance">,
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotBound>,
   reject: (errors: readonly IAutoMovieCompilerMotion.IFinding[]) => void,
@@ -17,7 +17,7 @@ export function resolveBound(
     return Number.isSafeInteger(bound.frame) && bound.frame >= 0 && prepareFrameClock(bound.rate)
       ? frameTime(bound.frame, bound.rate) : null;
   if (bound.type === "second") return bound.seconds >= 0 ? exactSeconds(bound.seconds) : null;
-  const result: ReturnType<typeof motion.instant> = motion.instant(performance, bound);
+  const result: ReturnType<typeof query.instant> = query.instant(performance, bound);
   if (!result.success) {
     reject(result.errors);
     return null;

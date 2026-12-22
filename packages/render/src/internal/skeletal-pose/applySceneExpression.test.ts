@@ -55,14 +55,17 @@ describe("applySceneExpression", (): void => {
     assert.ok([...values.values()].every((weight: number): boolean => weight === 0));
   });
 
-  test("lets the dialogue mouth replace the channels it sets and keeps the rest", (): void => {
-    const values: Map<string, number> = sink(
-      { preset: "surprised", intensity: 1, blendshapes: null },
-      { aa: 0.25, sil: 0.75 },
-    );
-    // Surprise alone opens the jaw to 0.75; the mouth layer's aa sets 0.25.
-    close(values.get("jawOpen"), 0.25, "jaw");
-    close(values.get("browInnerUp"), 1, "brows");
+  test("lets the dialogue mouth take the jaw as far as it speaks and keeps the rest", (): void => {
+    function speak(visemes: IAutoMovieHumanVisemeWeights): Map<string, number> {
+      return sink({ preset: "surprised", intensity: 1, blendshapes: null }, visemes);
+    }
+    // Surprise alone opens the jaw to 0.75. A quarter of an aa takes a quarter
+    // of it and adds its own 0.25, so a line begins without a jump.
+    const quarter: Map<string, number> = speak({ aa: 0.25, sil: 0.75 });
+    close(quarter.get("jawOpen"), 0.75 * 0.75 + 0.25, "jaw");
+    close(quarter.get("browInnerUp"), 1, "brows");
+    close(speak({ sil: 1 }).get("jawOpen"), 0.75, "silent jaw");
+    close(speak({ PP: 1 }).get("jawOpen"), 0, "closed jaw");
   });
 
   test("weighs a model's own viseme targets and yields the channels of the joints its visemes own", (): void => {
@@ -286,12 +289,12 @@ describe("applySceneExpression", (): void => {
     onTestFinished(() => compiler.close());
     const a = buildCountedMesh(0);
     const b = buildCountedMesh(2);
-    const applyA = prepareApplySceneExpression(compiler.motion, {
+    const applyA = prepareApplySceneExpression(compiler.motion.author, {
       object: a.group,
       bones: new Map(),
       parts: new Map(),
     });
-    const applyB = prepareApplySceneExpression(compiler.motion, {
+    const applyB = prepareApplySceneExpression(compiler.motion.author, {
       object: b.group,
       bones: new Map(),
       parts: new Map(),
@@ -382,7 +385,7 @@ describe("applySceneExpression", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished((): void => compiler.close());
     const applyPrepared: ReturnType<typeof prepareApplySceneExpression> =
-      prepareApplySceneExpression(compiler.motion, model);
+      prepareApplySceneExpression(compiler.motion.author, model);
     assert.equal(sentinelVisits, 2);
 
     for (let frame: number = 0; frame < 25; ++frame) {
@@ -458,7 +461,7 @@ describe("applySceneExpression", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished((): void => compiler.close());
     const applyPrepared: ReturnType<typeof prepareApplySceneExpression> =
-      prepareApplySceneExpression(compiler.motion, model);
+      prepareApplySceneExpression(compiler.motion.author, model);
     assert.equal(sentinelAVisits, 1);
 
     const smileExpr: IAutoMovieExpression = {

@@ -31,7 +31,7 @@ test("a jumping side kick strikes at the top of its jump and lands when gravity 
     } } },
     preparation: push, followSeconds, follow: 0.04, absorb: 0.4,
   });
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "kick", location, performers: [humanPerformer(location, "a", [play])],
   });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
@@ -61,7 +61,7 @@ test.each(["left", "right"] as const)("the %s foot lands before the other leaves
       toward: { type: "heading", azimuth: 0 }, angle: 15, share: "spine",
     } },
   });
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "steps", location, performers: [humanPerformer(location, "a", [play])],
   }, { frames: [
     { type: "site", performer: "a", path: ["soleLeft"] },

@@ -137,7 +137,7 @@ export function combat(cases: HumanCases): void {
       });
       const compiler = createProfileCompiler();
       try {
-        const film = admitted(compiler.motion.prepare({
+        const film = admitted(compiler.motion.author.prepare({
           type: "performance",
           id: "profile-human-disarm",
           location: profileEntityLocation,
@@ -349,7 +349,7 @@ export function combat(cases: HumanCases): void {
       ]);
       const compiler = createProfileCompiler();
       try {
-        const film = admitted(compiler.motion.prepare({
+        const film = admitted(compiler.motion.author.prepare({
           type: "performance",
           id: "profile-human-handover",
           location: profileEntityLocation,

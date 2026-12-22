@@ -21,7 +21,7 @@ import { registerProgram } from "./registerProgram";
 export function installProgram(
   registry: Registry,
   clock: ReturnType<typeof registerPhaseClock>,
-): (request: Request) => Pick<Motion, "adopt" | "gait" | "retarget" | "program"> {
+): (request: Request) => Pick<Motion["author"], "adopt" | "gait" | "retarget" | "program"> {
   const resolve = registerProgram(registry);
   const gait = registry.register<Parameters<typeof sampleGait>[0], IAutoMovieFormationPoseTake, string, "content">({
     name: "motion.gait", keying: "content",
@@ -57,11 +57,11 @@ export function installProgram(
           function readPerformance(demand?: Reader.IRequest): Reader | undefined {
             if (options?.performance === undefined) return undefined;
             if (demand && !(typeof options.performance === "object" && "read" in options.performance)) {
-              const selected = request.motion.prepare(options.performance, demand);
+              const selected = request.motion.author.prepare(options.performance, demand);
               return selected.success ? selected.value : undefined;
             }
             if (performance) return performance;
-            const prepared = request.motion.prepare(options.performance);
+            const prepared = request.motion.author.prepare(options.performance);
             if (prepared.success) performance = prepared.value;
             return performance;
           }

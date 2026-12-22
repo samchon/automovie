@@ -13,7 +13,7 @@ type ScheduledError = Finding & Pick<IScheduleFinding, "act" | "instance" | "axi
 /** Group all findings at their authored action, keeping repeated output rows in order. */
 export function diagnoseActions(
   result: IAutoMovieResult<Schedule, Finding, Schedule | null>,
-): ReturnType<Motion["diagnose"]> {
+): ReturnType<Motion["audit"]["diagnose"]> {
   if (result.success && !result.value.calls.length) return { success: true, value: result.value.actions.map((row) => ({
     performer: row.performer, action: row.action, status: "admitted", findings: [], outcome: { success: true, value: row },
   })) };

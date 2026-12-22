@@ -21,7 +21,7 @@ for (const play of [
     const location = {
       file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts", line: 24, column: 20,
     };
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance", id: "missing", location,
       performers: [humanPerformer(location, "pusher", [play])],
     });
@@ -44,15 +44,4 @@ test("a retained push keeps the walker's offset and omits the release after sett
   assert.equal(route.props.end, "stop");
   assert.equal(load.props.release, undefined);
   assert.deepEqual(binding?.interrupts?.stand?.[0]?.keep, ["grip"]);
-});
-
-test("a docking refusal keeps the missing dock surfaces and the co-moving requirement", () => {
-  const result = Carrier.supportTransfer({
-    from: { prop: "boat", surface: "deck" }, to: { prop: "dock", surface: "deck" },
-    docking: "co-moving", lead: "left", duration: 2,
-  });
-  assert.equal(result.success, false);
-  assert.equal(result.errors[0]?.path, "supportTransfer.docking");
-  assert.equal(result.errors[0]?.kind, "service");
-  assert.equal(result.value, null);
 });

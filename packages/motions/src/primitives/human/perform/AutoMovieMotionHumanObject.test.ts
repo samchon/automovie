@@ -63,7 +63,7 @@ function standing(
     const submitted = compiler.replace([stand.declaration]);
     if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   }
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance",
     id: "stage",
     location,

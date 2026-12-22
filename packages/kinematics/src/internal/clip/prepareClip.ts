@@ -18,7 +18,7 @@ function cloneSampledChannels(
   return out;
 }
 
-export function prepareClip(clip: IAutoMovieClip): ReturnType<Motion["prepareClip"]> {
+export function prepareClip(clip: IAutoMovieClip): ReturnType<Motion["query"]["prepareClip"]> {
   let prepared: AutoMovieKinematicsSequence.ISampleClip;
   try {
     prepared = AutoMovieKinematicsSequence.prepareSampleClip(structuredClone(clip));

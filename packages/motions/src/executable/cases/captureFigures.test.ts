@@ -16,7 +16,7 @@ test("display uses the performer's polygon without demanding masses or joint eff
     type: "performance", id: "hold", location,
     performers: [{ ...performer, source: { ...performer.source, subject: body } }],
   };
-  const prepared = compiler.motion.prepare(performance, { polygon: ["a"] });
+  const prepared = compiler.motion.author.prepare(performance, { polygon: ["a"] });
   assert.ok(prepared.success, prepared.success ? "" : JSON.stringify(prepared.errors));
   const reader = prepared.value;
   const input = { name: "hold", times: [{ time: 0, label: "start" }] };

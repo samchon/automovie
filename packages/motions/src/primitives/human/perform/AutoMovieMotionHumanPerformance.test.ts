@@ -99,7 +99,7 @@ function indexedCloth(): IAutoMovieMotionIndexedCloth {
 describe("compiler performance reader", (): void => {
   test("reads a performer's root, motion pose, bones, clinical state and actions deterministically", (): void => {
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare(
+    const prepared = compiler.motion.author.prepare(
       {
         type: "performance",
         id: "placed-film",
@@ -127,7 +127,7 @@ describe("compiler performance reader", (): void => {
 
   test("publishes a held prop's custody interval and world frame", (): void => {
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "prop-custody",
       location,
@@ -163,7 +163,7 @@ describe("compiler performance reader", (): void => {
       frame: { position: { x: 0, y: 0, z: 1.5 }, rotation: ROTATION },
       fixed: true,
     });
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "thrown-ball",
       location,
@@ -222,7 +222,7 @@ describe("compiler performance reader", (): void => {
 
   test("returns rhythm bearing for held custody and resolves world and self target aims", (): void => {
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare(
+    const prepared = compiler.motion.author.prepare(
       {
         type: "performance",
         id: "bearing-and-aim",
@@ -258,7 +258,7 @@ describe("compiler performance reader", (): void => {
 
   test("solves soft particle positions, named rims and gripping hand loads", (): void => {
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "soft-cloth",
       location,

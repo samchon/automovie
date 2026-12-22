@@ -41,7 +41,7 @@ export function* everydayStepCases(
         name, location, seed: "everyday", performers: [{ subject: "a", body }], composition, props: [kerb],
       });
       const { motion } = compiler;
-      const played = motion.prepare(source, {
+      const played = motion.author.prepare(source, {
         polygon: ["a"], shapes: ["a"], keypoints: ["a"],
         frames: ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"].map(
           (site) => ({ type: "site" as const, performer: "a", path: [site] }),

@@ -77,13 +77,14 @@ describe("executable stance verdicts", () => {
     );
 
     const requests: IAutoMovieCompilerMotion.IFrameComparison[] = [];
-    const motion: Pick<IAutoMovieCompilerMotion, "compareFrames"> = {
+    const audit: Pick<IAutoMovieCompilerMotion["audit"], "compareFrames"> = {
       compareFrames: (_reader, request) => {
         requests.push(request);
         const value = request.extremum === "minimum" ? 88 : request.extremum === "maximum" ? 92 : 90;
         return { success: true, value: { value, filmSecond: 0 } };
       },
     };
+    const motion = { audit };
     const reader = shown as IAutoMoviePerformanceReader;
     const angle = StanceVerdicts.included(
       { motion, reader },

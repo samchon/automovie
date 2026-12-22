@@ -21,7 +21,7 @@ export namespace AutoMovieRenderEffect {
   ): IAutoMovieRenderEffectViewerObject {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      return buildInstancedEffectInternal(compiler.motion, effect);
+      return buildInstancedEffectInternal(compiler.motion.physics, effect);
     } finally {
       compiler.close();
     }

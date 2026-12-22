@@ -32,12 +32,12 @@ export async function runProductionPhysics(
     throw new Error("Input module must export createSimulation().");
   const input: AutoMovieHostPhysics.ISimulation = await producer.createSimulation();
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  let archive: ReturnType<IAutoMovieCompilerMotion["encodeSimulation"]>;
+  let archive: ReturnType<IAutoMovieCompilerMotion["physics"]["encodeSimulation"]>;
   try {
     const submitted: ReturnType<AutoMovieCompiler["replace"]> =
       compiler.replace(input.declarations);
     if (!submitted.success) return submitted;
-    archive = compiler.motion.encodeSimulation(
+    archive = compiler.motion.physics.encodeSimulation(
       input.performance,
       input.window,
       maximumBytes ?? 268_435_456,

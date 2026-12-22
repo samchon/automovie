@@ -65,7 +65,7 @@ function course(prop: Prop): Textile.ICourse {
 }
 
 function prepare(play: Textile.IPlay, props: Prop[]) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: play.name + "-case", location, props,
     performers: [humanPerformer(location, "a", [play])],
   }, {

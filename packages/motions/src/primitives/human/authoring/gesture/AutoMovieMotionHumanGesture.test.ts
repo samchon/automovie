@@ -81,7 +81,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       },
     ]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   });
 
@@ -147,7 +147,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
           ...action,
         });
         const site = side === "left" ? "palmLeft" : "palmRight";
-        const prepared = compiler.motion.prepare(
+        const prepared = compiler.motion.author.prepare(
           {
             type: "performance",
             id: `fist-pump-${label}-${side}`,
@@ -229,7 +229,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     });
     assert.equal(stroke.clock.phases[1]?.length, 0);
     const action = AutoMovieMotionHumanEveryday.gesture(stroke);
-    const prepared = motionSession().motion.prepare({
+    const prepared = motionSession().motion.author.prepare({
       type: "performance",
       id: "fist-pump-zero-count",
       location,

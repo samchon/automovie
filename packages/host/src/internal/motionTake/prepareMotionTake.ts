@@ -170,7 +170,7 @@ async function prepare(
     const source = parentCut.production.performance(parentCut.occurrence.entryId);
     warnings.push(...(source.warnings ?? []));
     if (!source.success) return { ...source, value: { cut: parentCut }, warnings };
-    const joined = previous.motion.branch(source.value, {
+    const joined = previous.motion.author.branch(source.value, {
       ...recipe.branch.edit,
       savedSecond: parentCut.occurrence.filmSecond,
     });

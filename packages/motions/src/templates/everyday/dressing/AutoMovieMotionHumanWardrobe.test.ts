@@ -45,7 +45,7 @@ function prepare(plays: IHumanPlay[], props: Prop[], partner?: number) {
   const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
   if (partner !== undefined && props.some((item) => item.id === "cuffs"))
     frames.push({ type: "site", performer: "b", path: ["wristLeft"] });
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "dressing", props, performers: [...actors, ...other],
   }, { frames });
 }
@@ -97,7 +97,7 @@ test("the jacket seats its wear socket at the neck on the selected hand's clock"
 });
 
 function headwear(item: "hat" | "glasses", side: AutoMovieHumanSide) {
-  const origin = motionSession().motion.prepare({
+  const origin = motionSession().motion.author.prepare({
     type: "performance", location, id: "origin",
     performers: [humanPerformer(location, "a", [heldPose("rest", 1)])],
   }, { frames: [

@@ -35,10 +35,10 @@ test("reuses one zero-capacity stateless compiler across repeated film, model an
   assert.ok(cropped.success);
   assert.equal(cropped.value.whole, false);
 
-  const expression = motionA.expression({
+  const expression = motionA.author.expression({
     expression: { preset: "happy", intensity: 0.5, blendshapes: null },
     visemeTargets: false,
   });
   assert.ok(expression.success);
-  assert.ok(motionB.inspection.scene !== undefined);
+  assert.ok(motionB.audit.inspection.scene !== undefined);
 });

@@ -36,7 +36,7 @@ function prepare(x: number) {
     },
     actions: chains[i]!.actions,
   }));
-  return compiler.motion.prepare({ type: "performance", id: "low", location, performers }, {
+  return compiler.motion.author.prepare({ type: "performance", id: "low", location, performers }, {
     frames: participants.map(({ performer }) => ({ type: "site", performer, path: ["palmRight"] } as const)),
   });
 }

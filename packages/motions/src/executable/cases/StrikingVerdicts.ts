@@ -88,7 +88,7 @@ export namespace StrikingVerdicts {
   }
 
   export function penetration(strike: IStrike): IMotionCaptureCase.IVerdict {
-    const audit = strike.motion.humanVerdicts(
+    const audit = strike.motion.audit.humanVerdicts(
       strike.reader,
       { numerator: 24, denominator: 1 },
       strike.action.interval,
@@ -105,7 +105,7 @@ export namespace StrikingVerdicts {
   }
 
   export function rangeOfMotion(strike: IStrike): IMotionCaptureCase.IVerdict {
-    const peakRom = strike.motion.rangePeak(strike.reader, strike.id, {
+    const peakRom = strike.motion.audit.rangePeak(strike.reader, strike.id, {
       interval: strike.action.interval,
       rate: { numerator: 48, denominator: 1 },
     });

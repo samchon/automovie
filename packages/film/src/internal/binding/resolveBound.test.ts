@@ -11,7 +11,7 @@ test("resolves each occurrence through the motion owner and preserves refusal al
     calls: ["walk"], iterations: [2, "last"], offset: 0.25 } as const;
   const errors: IAutoMovieCompilerMotion.IFinding[] = [];
   let second: number | null = 1;
-  const motion: Pick<IAutoMovieCompilerMotion, "instant"> = {
+  const query: Pick<IAutoMovieCompilerMotion["query"], "instant"> = {
     instant(source, bound) {
       assert.equal(source, selection);
       assert.deepEqual(bound, cue);
@@ -24,7 +24,7 @@ test("resolves each occurrence through the motion owner and preserves refusal al
     },
   };
   function read(): ReturnType<typeof resolveBound> {
-    return resolveBound(motion, selection, cue, (found): void => { errors.push(...found); });
+    return resolveBound(query, selection, cue, (found): void => { errors.push(...found); });
   }
   assert.equal(displayTime(read()!), 1);
   second = 2;

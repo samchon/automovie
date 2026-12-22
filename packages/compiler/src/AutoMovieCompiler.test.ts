@@ -87,7 +87,7 @@ test("open independent entries and retain a source across a refused batch and li
   assert.ok(!compiler.model.product("box", { type: "restExtent" }).success);
   assert.equal(width(other.model), 4);
   compiler.close();
-  const expired: ReturnType<IAutoMovieCompilerMotion["program"]> = pin.motion.program(program("late"));
+  const expired: ReturnType<IAutoMovieCompilerMotion["author"]["program"]> = pin.motion.author.program(program("late"));
   assert.ok(!expired.success);
   assert.equal(expired.errors[0].kind, "stale");
 });
@@ -279,8 +279,8 @@ test("request environment, motion and film independently through the public root
     type: "environment", id: "empty", entries: [], location: program("empty").location,
   }).success);
   assert.ok(!compiler.environment.compile("empty").success);
-  assert.ok(compiler.motion.program(program("local")).success);
-  assert.ok(!compiler.motion.program("local").success);
+  assert.ok(compiler.motion.author.program(program("local")).success);
+  assert.ok(!compiler.motion.author.program("local").success);
   const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
   const rate: ReturnType<typeof clock.rate> = clock.rate([48000, 2002]);
   assert.ok(rate.success);
@@ -330,22 +330,22 @@ test("the request-scoped observer sees only actual placements with completion ti
   }
   try {
     assert.ok(compiler.add(scene(1)).success);
-    const first = compiler.motion.prepare("scene");
+    const first = compiler.motion.author.prepare("scene");
     assert.ok(first.success);
     assert.equal(first.value.interval.end, 1);
     check(1);
     assert.ok(compiler.add(program("other")).success);
-    assert.ok(compiler.motion.prepare("scene").success);
+    assert.ok(compiler.motion.author.prepare("scene").success);
     assert.ok(first.value.read({ filmSecond: 0.5 }).success);
     check(0);
     assert.ok(compiler.update(scene(2, 1)).success);
-    const refused = compiler.motion.prepare("scene");
+    const refused = compiler.motion.author.prepare("scene");
     assert.ok(!refused.success && refused.errors.some((issue) => issue.kind === "timing"));
     check(1);
-    assert.ok(!compiler.motion.prepare("scene").success);
+    assert.ok(!compiler.motion.author.prepare("scene").success);
     check(0);
     assert.ok(compiler.update(scene(2)).success);
-    const updated = compiler.motion.prepare("scene");
+    const updated = compiler.motion.author.prepare("scene");
     assert.ok(updated.success);
     assert.equal(updated.value.interval.end, 2);
     assert.equal(first.value.interval.end, 1);
@@ -385,7 +385,7 @@ test("rebind an archived performance in another session and retain readers after
     const receipt: Awaited<ReturnType<AutoMovieCompiler["archive"]>> =
       await compiler.archive({ target: "performance", id: "empty" }, storage);
     assert.equal(receipt.value?.type, expected);
-    const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = compiler.motion.prepare("empty");
+    const prepared: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = compiler.motion.author.prepare("empty");
     assert.ok(prepared.success);
     readers.push(prepared.value);
     assert.ok(compiler.remove("performance", "empty").success);
@@ -423,7 +423,7 @@ test("model and motion leave the film registry untouched until first film use", 
   assert.equal(session.database.store.queries.size, 0);
   session.database.submit("scene", [box(), program("p")]);
   assert.equal(width(view.model), 1);
-  assert.ok(view.motion.program("p").success);
+  assert.ok(view.motion.author.program("p").success);
   assert.equal(installs, 0);
   assert.deepEqual([...session.database.store.queries.keys(), ...executions]
     .filter((name: string): boolean => /^(film|human)[./]/u.test(name)), []);
@@ -514,7 +514,7 @@ test("motion binding locates a refused window at each inline performance use", a
   try {
     for (const line of [7, 21, 7]) {
       const location = program("empty", undefined, line).location;
-      const result = motion.prepare({ type: "performance", id: "empty", location, performers: [] },
+      const result = motion.author.prepare({ type: "performance", id: "empty", location, performers: [] },
         { interval: { start: 0, end: 1 } });
       assert.ok(!result.success);
       const error = result.errors[0];
@@ -536,10 +536,10 @@ test("standalone motion and film readers outlive their own compiler sessions", a
     assert.equal(motion.replace([{
       type: "performance", id: "empty", location: program("empty").location, performers: [],
     }]).value, true);
-    const performance = motion.prepare("empty");
+    const performance = motion.author.prepare("empty");
     assert.ok(performance.success);
     motion.close();
-    const stale = motion.prepare("empty");
+    const stale = motion.author.prepare("empty");
     assert.ok(!stale.success);
     assert.equal(stale.errors[0].kind, "stale");
     assert.ok(performance.value.read({ filmSecond: 0 }).success);
@@ -589,7 +589,7 @@ test("root family instances share one lazy registry and borrow their entry lifet
     model.close();
     assert.equal(placedWidth(environment), 4);
     assert.ok(!other.model.compile("box").success);
-    assert.ok(motion.program("wait").success);
+    assert.ok(motion.author.program("wait").success);
     assert.ok(queries.has("motion.program"));
     assert.ok(![...queries.keys()].some((name: string): boolean => name.startsWith("film.")));
     assert.ok(film.prepare("film").success);

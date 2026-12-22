@@ -9,7 +9,7 @@ import { rigsOf } from "../performance/retainedRigs";
 import { humanSignature } from "./humanSignature";
 import { soleContact } from "./soleContact";
 
-export const plantPeaks: Motion["plantPeaks"] = (reader, { subject, rate }) => {
+export const plantPeaks: Motion["audit"]["plantPeaks"] = (reader, { subject, rate }) => {
   const invalid = (reason: string) => motionFailure("motion.plantPeaks", "range", subject,
     "complete plant windows and a representable positive sampling rate", reason);
   const missing = (reason: string) => motionFailure("motion.plantPeaks", "reference", subject,

@@ -37,7 +37,7 @@ export function checkMotionFeatureCase(
       };
     const reader = requireValue(played);
     const cast = performers.map(({ subject }) => subject);
-    const audit = stage.entry.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
+    const audit = stage.entry.motion.audit.humanVerdicts(reader, { numerator: 24, denominator: 1 });
     const report = audit.success ? audit.value : undefined;
     return captureFigures(stage.entry, reader, stage.bodies, {
       name,

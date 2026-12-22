@@ -42,7 +42,7 @@ test("ladder and tree climbs bind one climb operand over the authored duration",
     ]);
     const [action] = humanPerformer(location, "a", [play]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 });
@@ -69,6 +69,6 @@ test("dropFromBranch requires a hanging entry, times the fall from Flight.fall a
 
   const [action] = humanPerformer(location, "a", [drop]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });

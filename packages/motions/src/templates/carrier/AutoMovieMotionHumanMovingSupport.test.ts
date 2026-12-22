@@ -10,7 +10,7 @@ const location = {
 };
 
 function missingDeck(action: ReturnType<typeof Deck.ride>): void {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "no-deck", location,
     performers: [humanPerformer(location, "passenger", [action])],
   });
