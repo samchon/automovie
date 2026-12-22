@@ -46,7 +46,7 @@ export function declareHumanFilmTrousers(
             at: { x: 0, y: tape.waistHeight, z: 0 },
             garment: {
               ...AutoMovieArchetypeTrousers.draft(LOCATION, {
-                density: TWILL.density,
+                density: TWILL.density, pockets: { front: true, back: true },
                 waist: quarters(tape.waist / 4), waistEase: quarters(Math.PI / 2 * CLEARANCE),
                 seat: quarters(tape.hip / 4), seatEase: quarters(0.01),
                 crotch: { front: tape.crotchFront, back: tape.crotchBack },

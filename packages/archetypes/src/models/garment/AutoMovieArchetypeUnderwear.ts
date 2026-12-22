@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeUnderwear {
   /** Both regions required to show an opaque sports set in a capture. */
   export const COVERAGE: IAutoMovieGarmentStretchSet["coverage"] = UNDERWEAR_COVERAGE;
 
-  /** The sports set worn when no underwear is chosen. */
+  /** A sports set of a bra and boxer briefs. */
   export const SPORTS: Readonly<IAutoMovieHumanUnderwear> = {
     top: "bra",
     bottom: "boxerBriefs",
@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypeUnderwear {
   export function draft(
     location: IAutoMovieCompilerLocation,
     params: IParams,
-    underwear: IAutoMovieHumanUnderwear = SPORTS,
+    underwear: IAutoMovieHumanUnderwear,
   ): IAutoMovieGarmentStretchSet {
     return declareUnderwear(location, params, underwear);
   }

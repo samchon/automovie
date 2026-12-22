@@ -258,9 +258,7 @@ function piece(
     },
     points: [
       ...trouserPoints(params, side, face),
-      ...(params.pockets?.[face] === false
-        ? []
-        : trouserPockets(params, side, face)),
+      ...(params.pockets[face] ? trouserPockets(params, side, face) : []),
     ],
     runs: [
       // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as

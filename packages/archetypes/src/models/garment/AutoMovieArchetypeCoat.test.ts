@@ -11,7 +11,7 @@ function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
 
 /** A hip-length coat over a 1.0 m chest, without the collar its kind has. */
 const TORSO: AutoMovieArchetypeCoat.IBase = {
-  left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.28, passage: 0.22 },
+  left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.28, passage: 0.22, lowered: 0, forward: 0 },
   chest: quarters(0.25),
   chestEase: quarters(0.03),
   hip: quarters(0.23),

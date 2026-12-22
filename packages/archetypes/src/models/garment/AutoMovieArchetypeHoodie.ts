@@ -45,12 +45,11 @@ export namespace AutoMovieArchetypeHoodie {
     /** Absent: the hood has no drawstrings. */
     readonly strings?: IStrings;
     /**
-     * Put the hoodie on with the hood around the head. The cut is the same.
-     * Otherwise the hood starts behind the back and hangs from the neck.
-     *
-     * @default false
+     * Whether the hoodie is put on with the hood around the head. The cut is
+     * the same. When false the hood starts behind the back and hangs from the
+     * neck.
      */
-    readonly hoodUp?: boolean;
+    readonly hoodUp: boolean;
   }
 
   /** A hoodie whose front is sewn together. */
@@ -65,7 +64,7 @@ export namespace AutoMovieArchetypeHoodie {
     readonly stations: readonly number[];
   }
 
-  /** Positive cut dimensions. The right side defaults to a mirror of the left. */
+  /** Positive cut dimensions. Without a right side it mirrors the left. */
   export type IParams = IPullover | IZipUp;
 
   /**

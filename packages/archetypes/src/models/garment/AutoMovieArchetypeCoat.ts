@@ -66,8 +66,7 @@ export namespace AutoMovieArchetypeCoat {
     readonly pocket: IPocket;
     /**
      * Close the front with a zipper, whose lowest tooth is the first station.
-     *
-     * @default false
+     * Absent or false: it has buttons.
      */
     readonly zip?: boolean;
     /** Absent: the coat has no belt. Its dressing fastens it as the closure `belt`. */
@@ -92,7 +91,7 @@ export namespace AutoMovieArchetypeCoat {
     readonly collar: AutoMovieArchetypeShirt.ICollar;
   }
 
-  /** Positive cut dimensions. The right side defaults to a mirror of the left. */
+  /** Positive cut dimensions. Without a right side it mirrors the left. */
   export type IParams = ITailored | ICardigan | ICasualJacket;
 
   /**

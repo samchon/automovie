@@ -231,7 +231,7 @@ function figures(
           value: {
             type: "product", values: [
               side === "left" ? 1 : -1,
-              below(90, 1, s.lowered ?? 0),
+              below(90, 1, s.lowered),
             ],
           },
         },
@@ -338,11 +338,11 @@ function pieces(
       y: 0,
       z: GARMENT_STAND.sleeve[face],
     },
-    turn: { x: -(s.forward ?? 0), y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
+    turn: { x: -s.forward, y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
     around: `${side}Arm` as const,
   });
   // What a bent arm does not take of the sleeve's length starts above the shoulder.
-  const slack: number = s.length - (s.reach ?? s.length);
+  const slack: number = s.reach === undefined ? 0 : s.length - s.reach;
   const curve = { segments, allowance: seam };
   const front = shirtNeck(params, s.shoulder, "front", style.lapped === "lapel" ? lap : 0);
   const half: IAutoMovieGarmentDeclaration.Coordinate = figure(
@@ -356,7 +356,8 @@ function pieces(
     of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
   });
   const wrist: IAutoMovieGarmentDeclaration.Coordinate = above(0);
-  const roll: number = (s.rolled ?? 0) - band;
+  // A roll within the cuff folds the cuff and leaves the sleeve whole.
+  const past: number | undefined = s.rolled !== undefined && s.rolled > band ? s.rolled - band : undefined;
   // A height on the side seam, shares of the narrowest level's and the
   // underarm's.
   const height = (
@@ -506,14 +507,14 @@ function pieces(
             { type: "point", id: "wrist", x: 0, y: wrist },
             { type: "point", id: "wristInner", x: half, y: wrist },
             // Where a sleeve that is rolled past its cuff folds.
-            ...(roll > 0
+            ...(past !== undefined
               ? ([
-                  { type: "point", id: "rollOuter", x: 0, y: above(roll) },
+                  { type: "point", id: "rollOuter", x: 0, y: above(past) },
                   {
                     type: "meet",
                     id: "rollInner",
                     a: ["wristInner", `${face}.underarm`],
-                    b: ["rollOuter", { x: half, y: above(roll) }],
+                    b: ["rollOuter", { x: half, y: above(past) }],
                   },
                 ] as const)
               : []),

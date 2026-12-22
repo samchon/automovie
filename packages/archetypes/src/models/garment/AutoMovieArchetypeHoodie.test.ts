@@ -11,7 +11,7 @@ function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
 
 /** A wide-necked hoodie over a 1.0 m chest, for a head 0.57 m round. */
 const TORSO: AutoMovieArchetypeHoodie.IBase = {
-  left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.24, passage: 0.22 },
+  left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.24, passage: 0.22, lowered: 0, forward: 0 },
   chest: quarters(0.25),
   chestEase: quarters(0.03),
   hip: quarters(0.23),
@@ -30,6 +30,7 @@ const TORSO: AutoMovieArchetypeHoodie.IBase = {
   segments: 8,
   head: 0.57,
   pocket: { level: 0.08, height: 0.2, width: 0.3, top: 0.2 },
+  hoodUp: false,
 };
 
 const PULLOVER: AutoMovieArchetypeHoodie.IPullover = { ...TORSO, kind: "pullover" };

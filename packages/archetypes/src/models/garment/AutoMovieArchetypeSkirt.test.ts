@@ -31,6 +31,7 @@ function draft(
     lowAngle: 0,
     density: 0.2,
     spacing: 0.06,
+    allowances: { seam: 0, hem: 0, waist: 0 },
     ...change,
   };
 }
@@ -63,6 +64,7 @@ const STYLE: AutoMovieArchetypeSkirt.IStyle = {
   lowAngle: 0,
   density: 0.2,
   spacing: 0.06,
+  allowances: { seam: 0, hem: 0, waist: 0 },
 };
 
 /** The fields a refusal names, in the order it names them. */

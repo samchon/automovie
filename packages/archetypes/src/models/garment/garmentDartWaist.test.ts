@@ -70,6 +70,7 @@ describe("the waist beside a dart", (): void => {
   for (const centre of [0.06, 0.08])
     it(`keeps the eased waist and the stated intake of trousers with the dart at ${centre}`, (): void => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/garmentDartWaist.test.ts", line: 72, column: 30 }, {
+        pockets: { front: true, back: true },
         density: 0.22658,
         waist: even(WAIST),
         waistEase: even(0),

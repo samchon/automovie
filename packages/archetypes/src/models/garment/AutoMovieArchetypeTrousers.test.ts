@@ -27,6 +27,7 @@ const leg: AutoMovieArchetypeTrousers.ILeg = {
 /** A plain pair of trousers cut for a 0.76 m waist and a 0.92 m seat. */
 const params: AutoMovieArchetypeTrousers.IParams = {
   density: 0.2,
+  pockets: { front: true, back: true },
   waist: even(0.19),
   waistEase: even(0),
   seat: even(0.23),
@@ -111,13 +112,13 @@ describe("AutoMovieArchetypeTrousers", (): void => {
 
   it("names where hands take the waistband, the hems and the pockets it has", (): void => {
     const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
-    const sites = (pockets?: AutoMovieArchetypeTrousers.IPockets): string[] => {
+    const sites = (pockets: AutoMovieArchetypeTrousers.IPockets): string[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 115, column: 30 }, { ...params, pockets }));
       assert.ok(cut.success, JSON.stringify(cut));
       return cut.value.sites.map(({ id }) => id).sort();
     };
-    assert.deepEqual(sites(), [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort());
-    assert.deepEqual(sites({ front: false }), [...plain, "pocketBackLeft", "pocketBackRight"].sort());
+    assert.deepEqual(sites({ front: true, back: true }), [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort());
+    assert.deepEqual(sites({ front: false, back: true }), [...plain, "pocketBackLeft", "pocketBackRight"].sort());
     assert.deepEqual(sites({ front: false, back: false }), plain);
   });
 });

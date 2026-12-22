@@ -61,7 +61,7 @@ export function declareSkirt(
   ): IAutoMovieGarmentDeclaration.Coordinate =>
     typeof value === "number" ? value : { at: 0, plus: { [figure]: 1 } };
   const { length, hipDrop, density, spacing } = draft;
-  const { seam, hem, waist } = draft.allowances ?? { seam: 0, hem: 0, waist: 0 };
+  const { seam, hem, waist } = draft.allowances;
   const quarters = {
     front: { left: draft.frontLeft, right: draft.frontRight },
     back: { left: draft.backLeft, right: draft.backRight },

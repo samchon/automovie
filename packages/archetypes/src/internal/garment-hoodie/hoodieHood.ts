@@ -14,7 +14,7 @@ const SIDES = ["left", "right"] as const;
 export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
   const closed: boolean = params.kind === "pullover";
   const neck: readonly string[] = ["placket", "front", "back"];
-  const up: boolean = params.hoodUp ?? false;
+  const up: boolean = params.hoodUp;
   const strings = params.strings && hoodString(params.strings, up);
   return {
     figures: [

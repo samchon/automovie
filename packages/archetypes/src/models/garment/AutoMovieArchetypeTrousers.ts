@@ -78,23 +78,15 @@ export namespace AutoMovieArchetypeTrousers {
 
   /** The pairs of pockets, each named by its mouths. */
   export interface IPockets {
-    /**
-     * Slanted mouths from the waistband to the side of the full seat.
-     *
-     * @default true
-     */
-    readonly front?: boolean;
-    /**
-     * Level mouths behind the seat.
-     *
-     * @default true
-     */
-    readonly back?: boolean;
+    /** Slanted mouths from the waistband to the side of the full seat. */
+    readonly front: boolean;
+    /** Level mouths behind the seat. */
+    readonly back: boolean;
   }
 
   export interface IParams {
-    /** Pockets a hand can go into. Absent: both pairs. */
-    readonly pockets?: IPockets;
+    /** Pockets a hand can go into. */
+    readonly pockets: IPockets;
     /**
      * Areal density of the cloth in kg/m².
      *

@@ -51,7 +51,7 @@ function shirtCut(cuff: number = 0.28): IAutoMovieGarmentCut {
     backRight: 0.02,
   };
   const garment = Shirt.draft(profileEntityLocation, {
-    left: { shoulder: 0.2, arm: 0.28, ease: 0.06, length: 0.6, cuff, passage: 0.22 },
+    left: { shoulder: 0.2, arm: 0.28, ease: 0.06, length: 0.6, cuff, passage: 0.22, lowered: 0, forward: 0 },
     chest: quarters,
     chestEase: ease,
     hip: quarters,
@@ -80,7 +80,7 @@ function zipHoodieCut(): IAutoMovieGarmentCut {
   });
   return garmentCut(Hoodie.draft(profileEntityLocation, {
     kind: "zipUp",
-    left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.24, passage: 0.22 },
+    left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.24, passage: 0.22, lowered: 0, forward: 0 },
     chest: quarters(0.25),
     chestEase: quarters(0.03),
     hip: quarters(0.23),
@@ -99,6 +99,7 @@ function zipHoodieCut(): IAutoMovieGarmentCut {
     segments: 8,
     head: 0.57,
     pocket: { level: 0.08, height: 0.2, width: 0.3, top: 0.2 },
+    hoodUp: false,
     stations: [0.125, 0.25, 0.375],
   }));
 }

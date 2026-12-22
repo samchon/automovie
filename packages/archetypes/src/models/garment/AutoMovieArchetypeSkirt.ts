@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeSkirt {
     readonly lowAngle: number;
     readonly density: number;
     readonly spacing: number;
-    readonly allowances?: IAllowances;
+    readonly allowances: IAllowances;
     /** Absent: no pockets. */
     readonly pockets?: IPockets;
     /**
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeSkirt {
     readonly density: number;
     /** Widest step of the cloth's mesh along the grain and across it. */
     readonly spacing: number;
-    readonly allowances?: IAllowances;
+    readonly allowances: IAllowances;
     /** Absent: no pockets. */
     readonly pockets?: IPockets;
   }

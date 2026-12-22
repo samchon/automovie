@@ -57,20 +57,20 @@ export namespace AutoMovieArchetypeShirt {
     /** Circumference of the largest circular section that must clear the cuff. */
     readonly passage: number;
     /**
-     * Degrees the arm hangs below level in the pose the shirt is put on in. Zero,
-     * the default, is a level arm.
+     * Degrees the arm hangs below level in the pose the shirt is put on in. Zero
+     * is a level arm.
      */
-    readonly lowered?: number;
+    readonly lowered: number;
     /**
      * Degrees the arm reaches before the body in that pose. The sleeve starts flat
      * before and behind that line, so a bent arm is met best by the line to the
-     * middle of its forearm. Zero, the default, is an arm out to the side.
+     * middle of its forearm. Zero is an arm out to the side.
      */
-    readonly forward?: number;
+    readonly forward: number;
     /**
      * Straight distance from the shoulder's tip to where the cuff ends in that pose,
      * shorter than `length` on a bent arm. The sleeve starts drawn up by the rest.
-     * Absent: `length`.
+     * Absent: the arm is straight and the cuff ends at `length`.
      */
     readonly reach?: number;
     /**
@@ -88,16 +88,15 @@ export namespace AutoMovieArchetypeShirt {
     readonly leafWidth: number;
   }
 
-  /** Positive cut dimensions. The right side defaults to a mirror of the left. */
+  /** Positive cut dimensions. Without a right side it mirrors the left. */
   export interface IParams {
     readonly left: ISide;
     readonly right?: ISide;
     /** Absent: the neckline stays open, without a collar. */
     readonly collar?: ICollar;
     /**
-     * Sew a patch pocket to the left chest, half as deep as the armhole.
-     *
-     * @default false
+     * Sew a patch pocket to the left chest, half as deep as the armhole. Absent
+     * or false: no pocket.
      */
     readonly breastPocket?: boolean;
     /** Skin arcs at the chest, level with the armhole base. */

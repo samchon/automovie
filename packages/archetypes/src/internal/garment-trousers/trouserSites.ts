@@ -22,7 +22,7 @@ export function trouserSites(
   waistband: string,
 ): readonly IAutoMovieGarmentSite[] {
   const { rise, band, depth } = params;
-  const { front = true, back = true } = params.pockets ?? {};
+  const { front, back } = params.pockets;
   return [
     {
       type: "ledge",

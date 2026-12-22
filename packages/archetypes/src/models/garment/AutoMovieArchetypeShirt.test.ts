@@ -26,6 +26,8 @@ function params(
       length: 0.62,
       cuff: 0.24,
       passage: 0.22,
+      lowered: 0,
+      forward: 0,
     },
     chest: quarters(1.0 / 4),
     chestEase: quarters(0.02),
