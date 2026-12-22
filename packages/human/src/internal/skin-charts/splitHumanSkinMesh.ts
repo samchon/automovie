@@ -7,12 +7,13 @@ import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuff
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
+import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
 
 /**
  * Give a prepared skin the vertices and texture coordinates of its unwrapping.
  *
  * Every attribute of a copy comes from its source vertex: position, normal,
- * weights, contact region, physical identity and morph deltas. The surface, its
+ * weights, pose correction, contact region, physical identity and morph deltas. The surface, its
  * triangle order and its pose are therefore unchanged. The prepared mesh is not
  * written, and arrays keep the type they were prepared in.
  *
@@ -155,6 +156,9 @@ export function splitHumanSkinMesh(
       ...mesh.skin,
       boneIndices: gather(mesh.skin.boneIndices, mesh.skin.influences ?? 4),
       weights: gather(mesh.skin.weights, mesh.skin.influences ?? 4),
+      ...(mesh.skin.correctives === undefined ? {} : {
+        correctives: carryHumanSkinCorrectives(mesh.skin.correctives, sources),
+      }),
     },
     ...(mesh.targets === undefined ? {} : { targets: mesh.targets.map(target) }),
     ...(mesh.contact === undefined ? {} : {

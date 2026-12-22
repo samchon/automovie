@@ -8,6 +8,7 @@ import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuff
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanPrunedMesh } from "./IHumanPrunedMesh";
+import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
 
 /**
  * Atomically prune vertices from a prepared skin mesh while keeping its rig,
@@ -118,6 +119,9 @@ export function pruneHumanSkinMeshVertices(
             mesh.skin.weights,
             mesh.skin.influences ?? 4,
           ),
+          ...(mesh.skin.correctives === undefined ? {} : {
+            correctives: carryHumanSkinCorrectives(mesh.skin.correctives, retainedVertices),
+          }),
         };
 
   const prunedTargets: IAutoMovieMeshMorphTarget[] | undefined =
