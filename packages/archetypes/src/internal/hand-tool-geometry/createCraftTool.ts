@@ -1,15 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { difference } from "../authored-measures/difference";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 
 type Dimension = AutoMovieArchetypeCraftTool.Dimension;
 
 /**
  * A slender hand tool along `+Z`, its butt on the origin: an artist's
- * paintbrush, a conductor's baton, a sewing needle or a knitting needle.
+ * paintbrush, a conductor's baton, a sewing needle, a knitting needle or a
+ * sculptor's loop tool.
  *
- * Its tip touches over the shaft's own square end.
+ * Its tip touches over the shaft's own square end, or a loop tool's over the far
+ * side of its wire loop.
  */
 export function createCraftTool(
   params: AutoMovieArchetypeCraftTool.IParams,
@@ -25,9 +28,15 @@ export function createCraftTool(
     figures: Readonly<Record<Dimension, number>>;
   } => ({ figures: { length, radius, mass } });
   const { kind } = params;
-  const { grip } = CRAFT_TOOL_SIZES[kind];
+  const { grip, loop } = CRAFT_TOOL_SIZES[kind];
   const length = { dimension: "length" } as const;
   const radius = { dimension: "radius" } as const;
+  // The wire's outer edge lies at the tool's length, its centre line on the
+  // shaft's end.
+  const middle =
+    loop === undefined
+      ? undefined
+      : difference<Dimension>(length, loop.radius + loop.wire);
   return {
     type: "model",
     location: params.location,
@@ -44,6 +53,7 @@ export function createCraftTool(
             baton: figures(CRAFT_TOOL_SIZES.baton),
             needle: figures(CRAFT_TOOL_SIZES.needle),
             knittingNeedle: figures(CRAFT_TOOL_SIZES.knittingNeedle),
+            loopTool: figures(CRAFT_TOOL_SIZES.loopTool),
           },
         },
       },
@@ -55,10 +65,43 @@ export function createCraftTool(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { z: length } },
+          to: {
+            part: null,
+            offset: {
+              z:
+                loop === undefined || middle === undefined
+                  ? length
+                  : difference<Dimension>(middle, loop.radius),
+            },
+          },
         },
       },
+      ...(loop === undefined
+        ? []
+        : [
+            {
+              id: "loop",
+              shape: {
+                type: "torus" as const,
+                radius: loop.radius,
+                tube: loop.wire,
+              },
+              // Authored: steel wire on a wooden shaft.
+              density: 11,
+              color: "#b9bec4",
+            },
+          ]),
     ],
+    ...(middle === undefined
+      ? {}
+      : {
+          connections: [
+            {
+              parent: { part: null, offset: { z: middle } },
+              child: { part: "loop" },
+            },
+          ],
+        }),
     sites: [
       {
         id: "grip",
@@ -77,7 +120,7 @@ export function createCraftTool(
         id: "tip",
         kind: "socket",
         at: { part: null, offset: { z: length } },
-        radius,
+        radius: loop === undefined ? radius : loop.wire,
       },
       ...(kind === "knittingNeedle"
         ? [

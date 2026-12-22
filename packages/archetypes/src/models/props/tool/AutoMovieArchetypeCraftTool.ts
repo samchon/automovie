@@ -10,13 +10,15 @@ import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraf
 export namespace AutoMovieArchetypeCraftTool {
   /**
    * A slender hand tool worked by its tip: an artist's paintbrush, a
-   * conductor's baton, a sewing needle or a knitting needle.
+   * conductor's baton, a sewing needle, a knitting needle or a sculptor's loop
+   * tool.
    *
    * The tool runs along `+Z` from its butt at the origin to its tip at its
    * length. `grip` is where the hand holds it, a power grip round a baton's
    * bulb at the butt, a precision grip elsewhere; `tip` is its working point, a
    * brush's bristles, a baton's point, a needle's point, touching over the
-   * rod's end of the shaft's radius (`radius`); `stitch` is the flat just
+   * rod's end of the shaft's radius (`radius`), or the far side of a loop tool's
+   * wire loop, which lies level; `stitch` is the flat just
    * behind a knitting needle's tip where a stitch sits, the surface the other
    * needle's tip enters, facing `+Y`.
    *
@@ -33,14 +35,20 @@ export namespace AutoMovieArchetypeCraftTool {
   }
 
   /**
-   * The four tools:
+   * The five tools:
    *
    * - `paintbrush`: an artist's long-handled paintbrush.
    * - `baton`: a conductor's baton.
    * - `needle`: a hand-sewing needle.
    * - `knittingNeedle`: a straight knitting needle.
+   * - `loopTool`: a sculptor's tool that shaves clay with a wire loop.
    */
-  export type Kind = "paintbrush" | "baton" | "needle" | "knittingNeedle";
+  export type Kind =
+    | "paintbrush"
+    | "baton"
+    | "needle"
+    | "knittingNeedle"
+    | "loopTool";
 
   /** Every kind. */
   export const KINDS: readonly Kind[] = CRAFT_TOOL_KINDS;
@@ -51,11 +59,12 @@ export namespace AutoMovieArchetypeCraftTool {
    *
    * - `grip`: the held run from the butt, framed at its middle with `+Y` down and
    *   `+X` along `+Z`: a power grip round a baton's bulb, 4 cm long, or a
-   *   precision grip on a paintbrush (12 cm), a needle (1 cm) or a knitting
-   *   needle (10 cm). The hand closes round the shaft's diameter.
+   *   precision grip on a paintbrush or a loop tool (12 cm), a needle (1 cm) or a
+   *   knitting needle (10 cm). The hand closes round the shaft's diameter.
    * - `tip`: the working point at the shaft's end, an unrotated socket that
    *   touches over a disc of the shaft's `radius`: a brush's bristles, a
-   *   baton's point or a needle's point.
+   *   baton's point or a needle's point. On a loop tool it is the loop's far
+   *   side, with the wire's radius.
    * - `stitch`: a knitting needle's flat 2 cm behind its tip, on the shaft's `+Y`
    *   side, where a stitch sits and the other needle's tip enters, an unrotated
    *   surface 1 cm along `X` by 3 cm along `Z`. Only a knitting needle has it.
@@ -90,5 +99,17 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** The tool's mass, kilograms. */
     mass: number;
+
+    /** The wire loop at the shaft's end; none when absent. */
+    loop?: ILoop;
+  }
+
+  /** A loop tool's wire. */
+  export interface ILoop {
+    /** Radius of the circle the wire's centre follows, metres. */
+    radius: number;
+
+    /** The wire's own radius, metres. */
+    wire: number;
   }
 }

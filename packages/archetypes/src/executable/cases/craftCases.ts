@@ -110,6 +110,7 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   "craft-paintbrush": craft("paintbrush"),
   "craft-baton": craft("baton"),
   "craft-needle": craft("needle"),
+  "craft-loop-tool": craft("loopTool"),
   "craft-knitting-needle": craft(
     "knittingNeedle",
     // The facade states the stitch flat 2 cm behind the tip.

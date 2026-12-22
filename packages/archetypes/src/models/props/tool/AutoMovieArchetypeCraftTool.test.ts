@@ -75,8 +75,10 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
         `${kind} grip runs from the butt`,
       );
       const tip = tool.affordances.find(({ id }) => id === "tip")!;
+      // A loop tool cuts with its thin wire, not with the shaft's end.
+      const touch: number = kind === "loopTool" ? 0.001 : radius;
       assert.ok(
-        tip.radius !== undefined && Math.abs(tip.radius - radius) <= 1e-12,
+        tip.radius !== undefined && Math.abs(tip.radius - touch) <= 1e-12,
         `${kind} tip disc`,
       );
     }
