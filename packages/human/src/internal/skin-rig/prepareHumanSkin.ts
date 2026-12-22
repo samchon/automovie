@@ -284,8 +284,8 @@ export function prepareHumanSkin(
   // rims can share one of those cells when the mouth closes. Use the engine's
   // nanometre topology for physical aliases, jaw weights and facial motion
   // to keep the two sides of the fissure independent.
-  // The conic realization shares indices across actual seams. Two retained
-  // rows at the same place can be opposite sides of a closed aperture.
+  // A registered surface shares indices across actual seams. Two of its rows
+  // at the same place can be opposite sides of a closed aperture.
   let shared: Int32Array | undefined;
   if (registered) {
     shared = new Int32Array(vertexCount);
@@ -298,7 +298,7 @@ export function prepareHumanSkin(
     owners: mesh.owners,
     coordinates: mesh.coordinates,
     coincident: micro,
-    head: paletteIndex.get("head")!,
+    slots: paletteIndex,
   });
   lap("weights");
 

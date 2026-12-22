@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type { AutoMovieSkinJoint, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -16,7 +16,7 @@ test("surfaces on the skull and every seam copy of theirs bind to the head", ():
     owners,
     coordinates: [0, 1, 2, 3, 4, 5, 6, 0, 1].flatMap((owner: number): number[] => [owner, 0, 0]),
     coincident: Int32Array.of(0, 1, 2, 3, 4, 5, 6, 7, 7),
-    head: 5,
+    slots: new Map([["head", 5]]),
   });
   const anchored: number[] = [1, 2, 3, 4, 5, 7, 8];
   for (let v: number = 0; v < 9; ++v) {
@@ -24,6 +24,23 @@ test("surfaces on the skull and every seam copy of theirs bind to the head", ():
     assert.deepEqual(weights.slice(4 * v, 4 * v + 4), [bound ? 1 : 0, 0, 0, 0], `Vertex ${v}`);
     if (bound) assert.equal(boneIndices[4 * v], 5);
   }
+});
+
+test("a nail follows the last bone of its digit and the skin beside it stays free", (): void => {
+  const slots: Map<AutoMovieSkinJoint, number> = new Map([
+    ["leftThumbDistal", 1], ["rightLittleDistal", 2], ["leftToes", 3],
+  ]);
+  const { boneIndices, weights } = anchorHumanSkinRows({
+    owners: ["finger.left.thumb.nail", "finger.right.pinky.nail", "toe.left.4.nail", "finger.left.thumb", "toe.left.4"],
+    coordinates: [0, 1, 2, 3, 4].flatMap((owner: number): number[] => [owner, 0, 0]),
+    coincident: Int32Array.of(0, 1, 2, 3, 4),
+    slots,
+  });
+  assert.deepEqual([0, 4, 8].map((i: number): number => boneIndices[i]!), [1, 2, 3]);
+  assert.deepEqual([0, 4, 8, 12, 16].map((i: number): number => weights[i]!), [1, 1, 1, 0, 0]);
+  assert.throws(() => anchorHumanSkinRows({
+    owners: ["toe.right.1.nail"], coordinates: [0, 0, 0], coincident: Int32Array.of(0), slots,
+  }), /rightToes/u);
 });
 
 test("only the lining below the occlusal plane changes from the head to the jaw", (): void => {
