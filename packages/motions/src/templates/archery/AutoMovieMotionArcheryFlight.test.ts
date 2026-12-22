@@ -31,7 +31,7 @@ test("archery flight prepare stops the arrow in the first target it strikes", ()
         origin,
         velocity: { x: 0, y: 0, z: 20 },
         start: 0,
-        duration: 1,
+        end: 1,
         length: 0.78,
         roll: { x: 0, y: 0, z: 0, w: 1 },
         embed: AutoMovieMotionProjectile.EMBED.arrow,

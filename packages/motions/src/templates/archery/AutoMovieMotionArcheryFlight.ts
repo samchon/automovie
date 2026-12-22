@@ -39,12 +39,8 @@ export namespace AutoMovieMotionArcheryFlight {
     /** The film second it leaves. */
     readonly start: number;
 
-    /**
-     * The longest it flies, seconds.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly duration: number;
+    /** The last film second it is followed, after `start`. */
+    readonly end: number;
 
     /**
      * From the nock to the point that strikes, metres.
@@ -108,7 +104,7 @@ export namespace AutoMovieMotionArcheryFlight {
       ...(flight.carrierVelocity === undefined ? {} : { carrier: flight.carrierVelocity }),
       ...(flight.targets === undefined ? {} : { targets: flight.targets }),
       ...(flight.floor === undefined ? {} : { floor: flight.floor }),
-      end: flight.start + flight.duration,
+      end: flight.end,
     });
   }
 }

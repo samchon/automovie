@@ -45,6 +45,7 @@ export namespace AutoMovieMotionHumanPlay {
       joints: { [`${p.side}LowerArm`]: [flexion, 0, 0] },
     });
     const pumps = ["pump1", "pump2", "pump3"];
+    const peak = { type: "split", of: p.beat, lead: p.rise, exact: true, take: "rest" } as const;
     const shown = digits(p.signs[p.sign]);
     return {
       name: "rockPaperScissors",
@@ -61,7 +62,7 @@ export namespace AutoMovieMotionHumanPlay {
           { name: "ready", length: p.beat, fixed: true },
           ...pumps.flatMap((name) => [
             { name, length: p.rise, fixed: true },
-            { name: name + "Peak", length: p.beat - p.rise, fixed: true },
+            { name: name + "Peak", length: peak, fixed: true },
           ]),
           { name: "show", length: p.beat, fixed: true },
           { name: "reveal", length: p.hold, fixed: true },

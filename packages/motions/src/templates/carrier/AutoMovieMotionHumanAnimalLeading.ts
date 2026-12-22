@@ -17,7 +17,10 @@ export namespace AutoMovieMotionHumanAnimalLeading {
         timing: {
           phases: [
             { name: "approach", length: transition, fixed: true, event: false },
-            { name: "grip", length: duration - 2 * transition, fixed: true },
+            { name: "grip", length: {
+              type: "split", lead: transition, exact: true, take: "rest",
+              of: { type: "split", of: duration, lead: transition, exact: true, take: "rest" },
+            }, fixed: true },
             { name: "release", length: transition, fixed: true },
           ],
         },

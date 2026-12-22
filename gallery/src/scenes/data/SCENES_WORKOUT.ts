@@ -1365,7 +1365,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rise: 0.8,
           lower: 0.9,
           recover: 1.5,
-          loweredAngle: 30,
+          loweredPitch: -60,
           hold: 0.3,
         }),
         lungeExercise("right", 2, 1.5, 1),

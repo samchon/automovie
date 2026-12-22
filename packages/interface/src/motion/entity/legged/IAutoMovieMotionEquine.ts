@@ -219,8 +219,12 @@ export namespace IAutoMovieMotionEquine {
     /** The film second it lies. */
     start: number;
 
-    /** The film second it stands, after `start`. */
-    end: number;
+    /**
+     * Seconds it takes to stand.
+     *
+     * @exclusiveMinimum 0
+     */
+    rise: number;
 
     /** The side it lies on; its chest when absent. */
     side?: "left" | "right";

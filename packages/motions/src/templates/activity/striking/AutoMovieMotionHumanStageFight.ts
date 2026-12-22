@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanStageFight {
       ...effector, target: props.target, shape: "point",
       ...(props.delay === undefined ? {} : { delay: props.delay }),
       repeat: {
-        count: props.count, cycleSeconds: props.hold / props.count,
+        count: props.count,
         stroke: { type: "between", from: { effector, target: props.target }, to: { effector, target: props.away } },
       },
     }] });

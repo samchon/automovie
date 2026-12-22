@@ -169,7 +169,7 @@ describe("AutoMovieMotionHumanFaceAct", () => {
     }
   });
 
-  test("asymmetry keeps the leading side whole and scales the opposite by spillover", () => {
+  test("asymmetry keeps the leading side whole and departs from it on the opposite", () => {
     const paired: IAutoMovieExpressionRecipe = {
       name: "paired",
       bases: [],
@@ -177,7 +177,7 @@ describe("AutoMovieMotionHumanFaceAct", () => {
     };
     for (const side of ["left", "right"] as const) {
       const parts = AutoMovieMotionHumanFaceAct.asymmetry({
-        target: paired, intensity: 1, side, spillover: 0.2, ...ENVELOPE,
+        target: paired, intensity: 1, side, opposite: -0.8, ...ENVELOPE,
       });
       const read = prepare(humanPerformer(location, "a", [visit([...parts])]));
       const leading = side === "left" ? "mouthSmileLeft" : "mouthSmileRight";
@@ -199,7 +199,7 @@ describe("AutoMovieMotionHumanFaceAct", () => {
       channels: { browDownLeft: 0.3, browDownRight: 0.3 },
     };
     const parts = AutoMovieMotionHumanFaceAct.asymmetry({
-      target: paired, intensity: 1, side: "left", spillover: 0.1, counter, ...ENVELOPE,
+      target: paired, intensity: 1, side: "left", opposite: -0.9, counter, ...ENVELOPE,
     });
     const read = prepare(humanPerformer(location, "a", [visit([...parts])]));
     assert.ok(Math.abs(weight(read(2.5), "browDownRight")! - 0.3) < 1e-9);

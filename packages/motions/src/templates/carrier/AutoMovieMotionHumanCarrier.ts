@@ -62,7 +62,10 @@ export namespace AutoMovieMotionHumanCarrier {
         timing: {
           phases: [
             { name: "reach", length: p.transition, fixed: true },
-            { name: "held", length: p.duration - 2 * p.transition, fixed: true },
+            { name: "held", length: {
+              type: "split", lead: p.transition, exact: true, take: "rest",
+              of: { type: "split", of: p.duration, lead: p.transition, exact: true, take: "rest" },
+            }, fixed: true },
             { name: "letGo", length: p.transition, fixed: true },
           ],
           names: { held: "handlesOn", letGo: "handlesOff" },

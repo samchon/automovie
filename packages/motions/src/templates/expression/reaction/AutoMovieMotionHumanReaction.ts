@@ -270,9 +270,9 @@ export namespace AutoMovieMotionHumanReaction {
 
   /** Reach the protective peak over `rise` seconds and return over `recover` seconds. */
   export function flinch(props: IFlinch): IAutoMovieMotionHumanPlay {
-    const { target, rise, recover, lean, shift, duck, intensity = 1 } = props;
+    const { target, rise, recover, lean, shift, duck, intensity } = props;
     const window = {
-      start: "start", end: "end",
+      start: "start", end: "end", ...(intensity === undefined ? {} : { peak: intensity }),
       rise: { start: "start", end: "stroke" },
       fall: { start: "relax", end: "end" },
     };
@@ -287,12 +287,12 @@ export namespace AutoMovieMotionHumanReaction {
       ],
     }, [
       { type: "trunkLean", props: {
-        ...window, share: "hips", angle: lean * intensity, shift: shift * intensity,
+        ...window, share: "hips", angle: lean, shift,
         toward: target === undefined
           ? { type: "heading", azimuth: 180 }
           : { type: "target", target: AutoMovieMotionHumanFrame.of({ target }), away: true },
       } },
-      { type: "add", props: { ...window, angles: { neck: [duck * intensity, 0, 0] } } },
+      { type: "add", props: { ...window, angles: { neck: [duck, 0, 0] } } },
       cover("left", props.left),
       cover("right", props.right),
     ], {
@@ -353,17 +353,17 @@ export namespace AutoMovieMotionHumanReaction {
 
   /** Yield on the entered support and keep both arms in their entered roles. */
   export function give(props: IGive): IAutoMovieMotionHumanPlay {
-    const { rise, hold, recover, intensity = 1 } = props;
+    const { rise, hold, recover, intensity } = props;
     const target = props.target === undefined ? undefined : AutoMovieMotionHumanFrame.of({ target: props.target });
     const away: boolean = props.way === "away";
     const window = {
-      start: "start", end: "end",
+      start: "start", end: "end", ...(intensity === undefined ? {} : { peak: intensity }),
       rise: { start: "start", end: "stroke" },
       fall: { start: "relax", end: "end" },
     };
     const layer: IAutoMovieMotionHumanOperand = props.part === "trunk"
       ? { type: "trunkLean", props: {
-          ...window, share: "hips", angle: props.lean * intensity, shift: props.shift * intensity,
+          ...window, share: "hips", angle: props.lean, shift: props.shift,
           ...(props.recoil && { recoil: props.recoil.speed }),
           toward: target === undefined
             ? { type: "heading", azimuth: away ? 180 : 0 }
@@ -386,7 +386,7 @@ export namespace AutoMovieMotionHumanReaction {
 
     function turn(head: IHead, toward: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       return { type: "lookTilt", props: {
-        ...window, toward, yaw: head.yaw * intensity, roll: head.roll * intensity,
+        ...window, toward, yaw: head.yaw, roll: head.roll,
       } };
     }
   }

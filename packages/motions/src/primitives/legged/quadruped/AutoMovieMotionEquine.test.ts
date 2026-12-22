@@ -89,7 +89,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
       });
     },
   ],
-  ["rise", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, end: 1, side: "left" })],
+  ["rise", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, rise: 1, side: "left" })],
   ["kneel", () => AutoMovieMotionEquine.kneel(phases())],
   ["lie", () => AutoMovieMotionEquine.lie({ ...phases(), side: "left" })],
   ["lift", () => AutoMovieMotionEquine.lift({ ...limbed(), fold: [-20, 35, 50, 0] })],
@@ -109,6 +109,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
         ...AutoMovieMotionEquine.TWITCH,
         at: TARGET,
         start: 0,
+        end: 1,
         duration: 1,
         amplitude: 0.01,
       }),
@@ -228,15 +229,6 @@ const FACE_ACTS: readonly ActCase[] = [
   [
     "threaten",
     () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, turns: { neck: [0, 10, 0], head: [-5, 0, 0] } }),
-  ],
-  [
-    "respond",
-    () => {
-      return AutoMovieMotionEquineFace.respond({
-        ...horseSubject(), cue: 0, latency: 0.2, entry: 0.2, hold: 0.8, exit: 0.2, pinned,
-        turns: { neck: [0, 10, 0], head: [-5, 0, 0] },
-      });
-    },
   ],
 ];
 

@@ -137,14 +137,14 @@ export namespace AutoMovieMotionHumanMat {
     hold?: number;
     lower: number;
     recover: number;
-    /** Lowered trunk elevation above horizontal, in degrees. */
-    loweredAngle: number;
+    /** Pitch of the lowered trunk in degrees: 0 upright, -90 level on the back. */
+    loweredPitch: number;
   }
 
   /** Keep the upper back on the edge until the last descent ends. */
   export function hipThrust(props: IHipThrust): IAutoMovieMotionHumanPlay {
     const low: IAutoMovieMotionHumanPose.IBodyShape = {
-      pitch: props.loweredAngle - 90, joints: {},
+      pitch: props.loweredPitch, joints: {},
     };
     const high: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: -90,
@@ -603,8 +603,8 @@ export namespace AutoMovieMotionHumanMat {
     const enterPhases: readonly IPhase[] = transfer === undefined
       ? [{ name: "enter", length: props.enter }]
       : [
-          { name: "enter", length: props.enter / 2, event: false },
-          { name: "palms", length: props.enter / 2, event: false },
+          { name: "enter", length: { type: "part", of: props.enter, share: 0.5 }, event: false },
+          { name: "palms", length: { type: "part", of: props.enter, share: 0.5 }, event: false },
         ];
     const enteredStances: readonly IAutoMovieMotionHumanPartSupport.IStance<string>[] =
       transfer === undefined ? stances : [{ time: "palms", contacts: transfer }, ...stances];

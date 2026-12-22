@@ -214,7 +214,7 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
           origin: { x: 0, y: 1.5, z: -length },
           velocity: { type: "speed", point: targetPoint, speed: 55 },
           start: 0,
-          duration: 2.0,
+          end: 2,
           length,
           embed: 0.04,
           roll: origin.rotation,

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPartStepLocomote,
   IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesSplit,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanAidWalk,
@@ -491,7 +492,10 @@ function declareAidStation(
       { name: lift, length: brace.advance, fixed: true, event: false },
       { name: plant, length: brace.settle, fixed: true },
       { name: load, length: brace.lead, fixed: true },
-      { name: trail, length: duration - brace.advance - brace.settle - brace.lead, fixed: true, event: false },
+      {
+        name: trail, fixed: true, event: false,
+        length: after(after(after(duration, brace.advance), brace.settle), brace.lead),
+      },
     );
   } else {
     const { plantAt, stepAt, trailAt } = station;
@@ -500,12 +504,20 @@ function declareAidStation(
     const second = walker ? stepAt : plantAt;
     phases.push(
       { name: lift, length: first, fixed: true, event: false },
-      { name: walker ? plant : step, length: second - first, fixed: true, event: walker },
-      { name: walker ? step : plant, length: trailAt - second, fixed: true, event: !walker },
-      { name: trail, length: duration - trailAt, fixed: true, event: false },
+      { name: walker ? plant : step, length: after(second, first), fixed: true, event: walker },
+      { name: walker ? step : plant, length: after(trailAt, second), fixed: true, event: !walker },
+      { name: trail, length: after(duration, trailAt), fixed: true, event: false },
     );
   }
   if (rest !== undefined && station.pause !== undefined)
     phases.push({ name: rest, length: station.pause, fixed: true });
   return { lift, lead, plant, trail, rest, phases };
+
+  /** What is left of a stretch once its leading part has passed. */
+  function after(
+    of: IAutoMovieMotionHumanPhasesSplit["of"],
+    passed: number,
+  ): IAutoMovieMotionHumanPhasesSplit {
+    return { type: "split", of, lead: passed, exact: true, take: "rest" };
+  }
 }

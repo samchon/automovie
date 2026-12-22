@@ -35,7 +35,12 @@ export namespace AutoMovieMotionHumanWorkout {
   /** Both soles clear the whole driven loop from first takeoff through last landing. */
   export function jumpRope(props: IRope): IAutoMovieMotionHumanPlay {
     const { count, period, flight, enter, prop, rotation } = props;
-    const stance: number = (period - flight) / 2;
+    // The feet bear for the rest of a turn, half of it before the flight and half after.
+    const stance: IAutoMovieMotionHumanPhases.Length = {
+      type: "part", share: 0.5,
+      of: { type: "split", of: period, lead: flight, exact: true, take: "rest" },
+    };
+    const air: IAutoMovieMotionHumanPhases.Length = { type: "part", of: flight, share: 0.5 };
     const feet = [
       { effector: { type: "foot", side: "left" } },
       { effector: { type: "foot", side: "right" } },
@@ -57,8 +62,8 @@ export namespace AutoMovieMotionHumanWorkout {
         timing: { phases: [
           { name: "acquire", length: enter, fixed: true },
           { name: "turn", length: stance, fixed: true },
-          { name: "takeoff", length: flight / 2, fixed: true },
-          { name: "ropeUnder", length: flight / 2, fixed: true },
+          { name: "takeoff", length: air, fixed: true },
+          { name: "ropeUnder", length: air, fixed: true },
           { name: "landed", length: stance, fixed: true },
         ] },
         groups: {
@@ -563,12 +568,13 @@ export namespace AutoMovieMotionHumanWorkout {
     const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [];
     const flights: IAutoMovieMotionHumanBase.ISupportFlight<string>[] = [];
     const opposite = (s: AutoMovieHumanSide): AutoMovieHumanSide => (s === "left" ? "right" : "left");
+    const half = (of: number): IAutoMovieMotionHumanPhases.Length => ({ type: "part", of, share: 0.5 });
 
     if (props.kind === "splitSquat") {
       const trail: AutoMovieHumanSide = opposite(props.side);
       phases.push(
-        { name: "prepare", length: props.enter / 2, event: false },
-        { name: "stepOut", length: props.enter / 2, event: false },
+        { name: "prepare", length: half(props.enter), event: false },
+        { name: "stepOut", length: half(props.enter), event: false },
       );
       contacts.push(
         { effector: { type: "foot", side: props.side }, start: "start", end: "stepOut" },
@@ -601,8 +607,8 @@ export namespace AutoMovieMotionHumanWorkout {
         );
       }
       phases.push(
-        { name: "release", length: props.release / 2 },
-        { name: "settle", length: props.release / 2, event: false },
+        { name: "release", length: half(props.release) },
+        { name: "settle", length: half(props.release), event: false },
       );
       keys.push(
         { time: "release", posture: props.rest, stop: true },
@@ -691,8 +697,8 @@ export namespace AutoMovieMotionHumanWorkout {
         { effector: { type: "foot", side: "right" }, target: props.wide.right },
       ] as const;
       phases.push(
-        { name: "prepare", length: props.enter / 2, fixed: true, event: false },
-        { name: "dipOut", length: props.enter / 2, fixed: true, event: false },
+        { name: "prepare", length: half(props.enter), fixed: true, event: false },
+        { name: "dipOut", length: half(props.enter), fixed: true, event: false },
       );
       stances.push({ time: "start", contacts: bothFeet });
       keys.push(
@@ -708,11 +714,11 @@ export namespace AutoMovieMotionHumanWorkout {
         const top = `top${i}`;
         phases.push(
           { name: takeoffOut, length: props.flight, fixed: true },
-          { name: landOut, length: props.bounce / 2, fixed: true },
-          { name: bot, length: props.bounce / 2, fixed: true },
+          { name: landOut, length: half(props.bounce), fixed: true },
+          { name: bot, length: half(props.bounce), fixed: true },
           { name: takeoffIn, length: props.flight, fixed: true },
-          { name: landIn, length: props.pause / 2, fixed: true },
-          { name: top, length: props.pause / 2, fixed: true },
+          { name: landIn, length: half(props.pause), fixed: true },
+          { name: top, length: half(props.pause), fixed: true },
         );
         stances.push(
           { time: takeoffOut, contacts: [] },

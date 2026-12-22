@@ -75,13 +75,6 @@ export namespace AutoMovieMotionEquineFace {
     });
   }
 
-  /** A threat timed from the other horse's response cue. */
-  export function respond(
-    props: Omit<IThreat, "start"> & { cue: number; latency: number },
-  ): IAutoMovieMotionMovementLeggedAct {
-    return threaten({ ...props, start: props.cue + props.latency });
-  }
-
   export interface IThreat extends AutoMovieMotionLegged.IAct {
     turns: IAutoMovieMotionEquine.IThreat["turns"];
     pinned: Required<IEars>;

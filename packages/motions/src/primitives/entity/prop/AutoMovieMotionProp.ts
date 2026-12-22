@@ -175,8 +175,11 @@ export namespace AutoMovieMotionProp {
   /** The playing surface, the released ball and the loose targets. */
   export type IDeck = Omit<
     IAutoMovieMotionHumanPrecisionDeck,
-    "maximumSteps" | "floorBounds"
-  >;
+    "duration" | "maximumSteps" | "floorBounds"
+  > & {
+    /** The last film second of the result, after `release`. */
+    end: number;
+  };
 
   /** A delivery and the standing bodies to watch. */
   export interface IToppled {
@@ -401,7 +404,7 @@ export namespace AutoMovieMotionProp {
    * the green.
    */
   export function bake(props: IDeck): IAutoMovieMotionMovementRigid {
-    const { release, duration, surface, ball, targets, floor } = props;
+    const { release, end, surface, ball, targets, floor } = props;
     return {
       type: "rigid",
       bodies: [
@@ -410,7 +413,7 @@ export namespace AutoMovieMotionProp {
         ...targets.map(placed),
       ],
       planes: [level(floor)],
-      end: release + duration,
+      end,
     };
 
     function placed(

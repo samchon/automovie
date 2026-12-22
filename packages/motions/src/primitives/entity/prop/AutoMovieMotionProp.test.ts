@@ -181,7 +181,7 @@ function deckMovement(): IAutoMovieMotionMovementRigid {
   const pin = solid("pin", { x: 0, y: pinHalf.y, z: 0.4 }, { ...shape, id: "pin", kind: "hull", points }, moments(pinHalf));
   return AutoMovieMotionProp.bake({
     release: 0,
-    duration: 1,
+    end: 1,
     surface,
     ball: ballRigid,
     targets: [pin],

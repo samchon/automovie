@@ -323,9 +323,10 @@ export namespace AutoMovieMotionHumanStrike {
       phases: [
         { name: "launch", length: preparation, fixed: true },
         { name: "chamber", length: transfer ?? delivery, fixed: true },
-        ...(transfer === undefined ? [] : [
-          { name: "rearLift", length: delivery - transfer, fixed: true, event: false },
-        ]),
+        ...(transfer === undefined ? [] : [{
+          name: "rearLift", fixed: true, event: false,
+          length: { type: "split", of: delivery, lead: transfer, exact: true, take: "rest" },
+        } as const]),
         { name: "impact", length: followSeconds, fixed: true },
         { name: "through", length: recovery, fixed: true },
       ],

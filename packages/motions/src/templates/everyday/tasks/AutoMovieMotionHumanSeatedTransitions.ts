@@ -181,10 +181,17 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
 
   /** Keep the ball planted and mark the first peak half a beat after entry. */
   export function seatedHeelBounce(p: IAutoMovieMotionHumanSeatedHeelBounce): IAutoMovieMotionHumanPlay {
+    const pace = { amount: p.cadence, seconds: 1 };
+    const lift = { type: "paced", amount: 0.5, pace } as const;
     return seated("seatedHeelBounce", {
       phases: [
-        { name: "lift", length: 0.5 / p.cadence, fixed: true, event: false },
-        { name: "heelPeak", length: { type: "at", time: p.count / p.cadence } },
+        { name: "lift", length: lift, fixed: true, event: false },
+        {
+          name: "heelPeak", fixed: true,
+          length: {
+            type: "split", of: { type: "paced", amount: p.count, pace }, lead: lift, exact: true, take: "rest",
+          },
+        },
       ],
       names: { end: "heelDown" },
     }, AutoMovieMotionHumanFoot.bounce({

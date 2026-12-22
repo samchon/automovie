@@ -314,13 +314,14 @@ export namespace AutoMovieMotionHumanSport {
         rise: { start: "start", end: "ready" }, fall: { start: "impact", end: "end" },
       }));
     phases.push({ name: "impact", length: props.followSeconds, fixed: true });
+    const after = { type: "split", take: "rest", exact: true } as const;
     if (props.kind === "golfPutt")
-      phases.push({ name: "through", length: props.recovery - props.followSeconds, fixed: true });
+      phases.push({ name: "through", length: { ...after, of: props.recovery, lead: props.followSeconds }, fixed: true });
     else {
       const { backswing, finish, finishAfter } = props.turn;
       phases.push(
-        { name: "through", length: finishAfter - props.followSeconds, fixed: true },
-        { name: "finish", length: props.recovery - finishAfter, fixed: true },
+        { name: "through", length: { ...after, of: finishAfter, lead: props.followSeconds }, fixed: true },
+        { name: "finish", length: { ...after, of: props.recovery, lead: finishAfter }, fixed: true },
       );
       swing.push(
         Trunk.turn({
@@ -427,7 +428,8 @@ export namespace AutoMovieMotionHumanSport {
       const side = which === "front" ? front : rear;
       // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting
       // measured from the bound performer's hip-to-ankle leg length (thigh + shank).
-      const behind = which === "front" ? 0.6 : 0.6 + 0.45;
+      // The front block stands 0.6 leg lengths behind the line and the rear one 0.45 further.
+      const behind = which === "front" ? 0.6 : 1.05;
       return {
         type: "proportional", of: line,
         x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
@@ -481,8 +483,8 @@ export namespace AutoMovieMotionHumanSport {
     if (props.drive !== undefined) {
       phases.push(
         { name: "gun", length: props.reaction, fixed: true },
-        { name: "release", length: props.rearOff - props.reaction },
-        { name: "rearBlockOff", length: props.drive - props.rearOff },
+        { name: "release", length: { type: "split", of: props.rearOff, lead: props.reaction, exact: true, take: "rest" } },
+        { name: "rearBlockOff", length: { type: "split", of: props.drive, lead: props.rearOff, exact: true, take: "rest" } },
       );
       keys.push({ ...set, time: "release" }, { time: "end", posture: props.exit });
     }
@@ -678,11 +680,11 @@ export namespace AutoMovieMotionHumanSport {
     props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & { hand: AutoMovieHumanSide },
   ): IAutoMovieMotionHumanPlay {
     // Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2.
-    const swing = 0.26;
+    const swing = { type: "split", of: props.impact, lead: 0.26, exact: true } as const;
     return ballContact("forehand", props, {
       phases: [
-        { name: "ready", length: props.impact - swing, fixed: true },
-        { name: "strokeStart", length: swing, fixed: true },
+        { name: "ready", length: { ...swing, take: "rest" }, fixed: true },
+        { name: "strokeStart", length: { ...swing, take: "lead" }, fixed: true },
         { name: "stroke", length: 0.065, fixed: true },
         { name: "strokeEnd", length: props.recovery, fixed: true },
       ],

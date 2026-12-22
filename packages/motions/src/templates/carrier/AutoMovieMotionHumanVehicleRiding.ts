@@ -50,7 +50,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
         switchAt: "switch", ...(props.mode === "dismount" && { stance: props.stance }) },
     }), [
       { name: "transfer", length: props.switchAt, fixed: true },
-      { name: "switch", length: props.seconds - props.switchAt, fixed: true },
+      { name: "switch", length: { type: "at", time: props.seconds }, fixed: true },
     ], "switch");
   }
 
@@ -349,7 +349,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     };
     return carried("rideSeated", ride, [
       { name: "riding", length: p.approach, fixed: true },
-      { name: "gripsHeld", length: p.duration - p.approach, fixed: true },
+      { name: "gripsHeld", length: { type: "at", time: p.duration }, fixed: true },
     ], "riding", grips(targets, "gripsHeld"));
   }
 

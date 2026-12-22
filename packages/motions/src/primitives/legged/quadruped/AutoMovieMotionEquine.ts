@@ -361,7 +361,7 @@ export namespace AutoMovieMotionEquine {
       table: props.table,
       ground: props.ground,
       start: props.start,
-      spans: [{ type: "length", seconds: props.end - props.start }],
+      spans: [{ type: "length", seconds: props.rise }],
       keys:
         props.side === undefined
           ? [
@@ -590,15 +590,18 @@ export namespace AutoMovieMotionEquine {
    * 2).
    */
   export function twitch(
-    props: IPlaced<IAutoMovieMotionEquine.ITwitch>,
+    props: IPlaced<IAutoMovieMotionEquine.ITwitch> & {
+      /** The last film second it stands, no sooner than the skin lies still. */
+      end: number;
+    },
   ): IAutoMovieMotionMovementLeggedPose {
-    const { at, offset, start, rise, duration, amplitude, ...subject } = props;
+    const { at, offset, start, end, rise, duration, amplitude, ...subject } = props;
     return {
       type: "leggedPose",
       ...subject,
       keys: [
         { time: start, posture: "stand", stop: true },
-        { time: start + duration, posture: "stand", stop: true },
+        { time: end, posture: "stand", stop: true },
       ],
       twitches: [{ at, offset, start, rise, duration, amplitude }],
     };

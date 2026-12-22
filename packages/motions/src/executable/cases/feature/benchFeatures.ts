@@ -47,7 +47,7 @@ export function benchFeatures(input?: IPressEquipment): readonly IMotionFeatureC
           rise: 1,
           lower: 1,
           recover: 2,
-          loweredAngle: 30,
+          loweredPitch: -60,
         }),
       }),
       promises: [

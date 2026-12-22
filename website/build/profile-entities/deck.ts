@@ -126,7 +126,7 @@ function stageLane(compiler: ReturnType<typeof createProfileCompiler>, target: T
   }
   const delivery: IAutoMovieMotionMovementRigid = AutoMovieMotionProp.bake({
     release: 0,
-    duration: 1,
+    end: 1,
     surface,
     ball,
     targets,

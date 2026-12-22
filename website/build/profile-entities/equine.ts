@@ -293,7 +293,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquine.rest({ ...horsePhases(s), side: "left", forward: 0.05 }),
   ),
   "AutoMovieMotionEquine.rise": horseAct((s) =>
-    AutoMovieMotionEquine.rise({ ...s, start: 0, end: 1, side: "left" }),
+    AutoMovieMotionEquine.rise({ ...s, start: 0, rise: 1, side: "left" }),
   ),
   "AutoMovieMotionEquine.setBack": horseAct((s) =>
     AutoMovieMotionEquine.setBack({ ...horsePhases(s), pitch: 20 }),
@@ -344,7 +344,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     const horse = horseWalk("horse");
     const moved = compileMovement(
       AutoMovieMotionEquine.twitch({
-        ...horse.subject, ...AutoMovieMotionEquine.TWITCH, at: TARGET, start: 0, duration: 1, amplitude: 0.01,
+        ...horse.subject, ...AutoMovieMotionEquine.TWITCH, at: TARGET, start: 0, end: 1, duration: 1, amplitude: 0.01,
       }),
       [horse.model],
     );
@@ -373,18 +373,6 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   ),
   "AutoMovieMotionEquineFace.muzzle": horseAct((s) =>
     AutoMovieMotionEquineFace.muzzle({ ...horsePhases(s), point: { x: 0.12, y: 1.5, z: 1.42 } }),
-  ),
-  "AutoMovieMotionEquineFace.respond": horseAct((s) =>
-    AutoMovieMotionEquineFace.respond({
-      ...s,
-      cue: 0,
-      latency: 0.2,
-      entry: 0.2,
-      hold: 0.8,
-      exit: 0.2,
-      pinned: PINNED,
-      turns: { neck: [0, 10, 0], head: [-5, 0, 0] },
-    }),
   ),
   "AutoMovieMotionEquineFace.threaten": horseAct((s) =>
     AutoMovieMotionEquineFace.threaten({

@@ -207,14 +207,14 @@ export namespace AutoMovieMotionHumanFaceAct {
     readonly side: AutoMovieHumanSide;
 
     /**
-     * The share of the dominant side's weight that shows on the opposite side,
-     * from 0 to 1. An authored choice; at most 0.25 keeps the dominant side at
-     * four times the opposite.
+     * How the opposite side departs from the leading side's weight, from -1,
+     * which shows nothing there, to 0, which shows as much. An authored choice;
+     * at most -0.75 keeps the leading side at four times the opposite.
      *
-     * @minimum 0
-     * @maximum 1
+     * @minimum -1
+     * @maximum 0
      */
-    readonly spillover: number;
+    readonly opposite: number;
 
     /**
      * A compensating movement shown over the same instants on the opposite
@@ -230,23 +230,22 @@ export namespace AutoMovieMotionHumanFaceAct {
   }
 
   /**
-   * Show an expression on one side with an authored share spilling to the other.
+   * Show an expression on one side and an authored part of it on the other.
    *
-   * The dominant side keeps the expression's weight; the opposite side is
-   * scaled to `spillover` of it through the part's asymmetry. A counter recipe
-   * follows on the opposite side alone.
+   * The leading side keeps the expression's weight; the opposite side departs
+   * from it by `opposite`. A counter recipe follows on the opposite side alone.
    *
-   * @param props The expression, its share, the leading side, the spillover, the
-   *   counter movement and the four instants.
+   * @param props The expression, its share, the leading side, the opposite
+   *   side's departure, the counter movement and the four instants.
    * @returns The leading part, followed by the counter part when one is given.
    */
   export function asymmetry<Instant extends string>(
     props: IAsymmetry<Instant>,
   ): readonly IAutoMovieMotionHumanPartExpression<Instant>[] {
-    const { side, spillover, counter, ...rest } = props;
+    const { side, opposite, counter, ...rest } = props;
     const leading: IAutoMovieFacialAsymmetry = side === "left"
-      ? { left: 0, right: spillover - 1 }
-      : { left: spillover - 1, right: 0 };
+      ? { left: 0, right: opposite }
+      : { left: opposite, right: 0 };
     const parts: IAutoMovieMotionHumanPartExpression<Instant>[] = [
       express({ ...rest, asymmetry: leading }),
     ];
@@ -467,7 +466,8 @@ export namespace AutoMovieMotionHumanFaceAct {
     if (props.kind === "gulp") {
       const [first, second, peak, beforeLast, last] = props.times;
       parts.push(AutoMovieMotionHumanPose.add<Instant>({
-        angles: { head: [GULP_HEAD_DIP * props.intensity, 0, 0] },
+        angles: { head: [GULP_HEAD_DIP, 0, 0] },
+        peak: props.intensity,
         start: first,
         end: last,
         rise: { start: second, end: peak },

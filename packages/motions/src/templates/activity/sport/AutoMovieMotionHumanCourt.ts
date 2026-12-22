@@ -225,6 +225,7 @@ export namespace AutoMovieMotionHumanCourt {
   export function dribble(props: IDribble): IAutoMovieMotionHumanPlay {
     const { hand: side, count, ball, period, contact, palm, stroke } = props;
     const pushes = Array.from({ length: count }, (_, index) => index + 1);
+    const away = { type: "split", of: period, lead: contact, exact: true, take: "rest" } as const;
     function ride(lowered: number): Goal {
       return {
         effector: { type: "hand", side, surface: "palm" },
@@ -233,10 +234,10 @@ export namespace AutoMovieMotionHumanCourt {
           type: "offset",
           of: {
             type: "proportional", of: { type: "root" },
-            x: { metres: palm.x }, y: { shares: { hipHeight: 1 }, metres: palm.y - lowered },
+            x: { metres: palm.x }, y: { shares: { hipHeight: 1 }, metres: palm.y },
             z: { metres: palm.z },
           },
-          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } },
+          transform: { position: { x: 0, y: -lowered, z: 0 },rotation: { x: 0, y: 0, z: 1, w: 0 } },
         },
         align: "frame", track: "live",
       };
@@ -253,10 +254,10 @@ export namespace AutoMovieMotionHumanCourt {
       },
       binding: {
         timing: { phases: [
-          { name: "gather", length: period - contact, fixed: true, event: false },
+          { name: "gather", length: away, fixed: true, event: false },
           ...pushes.flatMap((i) => [
             { name: "push" + i, length: contact, fixed: true },
-            { name: "release" + i, length: period - contact, fixed: true },
+            { name: "release" + i, length: away, fixed: true },
           ]),
           { name: "held", length: contact, fixed: true },
         ] },
@@ -425,7 +426,7 @@ export namespace AutoMovieMotionHumanCourt {
   export function rebound(props: IRebound): IAutoMovieMotionHumanPlay {
     const { arms } = props;
     return jump("rebound", "rebound", props, "both", "grab", [
-      ["flight", props.grab], ["grab", 1 - props.grab],
+      ["flight", props.grab], ["grab", { after: props.grab }],
     ], arms === "yield" ? [] : SIDES.flatMap((side) => [
       AutoMovieMotionHumanReach.arm({
         side, recourse: [],
@@ -485,7 +486,7 @@ function jump(
   props: AutoMovieMotionHumanCourt.IJump,
   feet: AutoMovieHumanSide | "both",
   decisive: "release" | "grab",
-  air: readonly (readonly [string, number])[],
+  air: readonly (readonly [string, number | { after: number }])[],
   actions: readonly Operand[],
   yields: boolean,
 ): IAutoMovieMotionHumanPlay {
@@ -493,6 +494,7 @@ function jump(
   const flight = AutoMovieMotionHumanFlight.arc({
     start: "flight", end: "touchdown", launch, landing: "feet",
   });
+  const whole = { type: "operation", operation: flight } as const;
   return {
     name,
     law: {
@@ -520,7 +522,12 @@ function jump(
           { name: "gather", length: gather },
           ...air.map(([phase, share]): IAutoMovieMotionHumanPhases.IPhase => ({
             name: phase, fixed: true, event: phase !== "flight",
-            length: { type: "part", of: { type: "operation", operation: flight }, share },
+            length: typeof share === "number"
+              ? { type: "part", of: whole, share }
+              : {
+                  type: "split", of: whole, exact: true, take: "rest",
+                  lead: { type: "part", of: whole, share: share.after },
+                },
           })),
           { name: "touchdown", length: recover, event: false },
         ],
