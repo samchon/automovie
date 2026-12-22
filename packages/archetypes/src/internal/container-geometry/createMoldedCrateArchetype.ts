@@ -27,7 +27,7 @@ export function createMoldedCrateArchetype(
   params: AutoMovieArchetypeMoldedCrate.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeMoldedCrate.Affordance,
+  "inside",
   AutoMovieArchetypeMoldedCrate.Dimension
 > {
   const width = { dimension: "width" } as const;

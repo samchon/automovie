@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { addMoldedCrateLifts } from "../../../internal/container-geometry/addMoldedCrateLifts";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
     AutoMovieArchetypeMoldedCrate.Affordance,
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
-    return createMoldedCrateArchetype(params, seed);
+    return addMoldedCrateLifts(createMoldedCrateArchetype(params, seed));
   }
 
   /**
@@ -34,8 +35,18 @@ export namespace AutoMovieArchetypeMoldedCrate {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** Upward `inside` rectangle supported by the crate floor within its walls. */
-  export type Affordance = "inside";
+  /**
+   * `inside` is the upward rectangle supported by the crate floor within its
+   * walls. `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
+   * `rearRightLift` are hook grips under the side rims, left `+X`, front `+Z`,
+   * the hand closing along `+Z`.
+   */
+  export type Affordance =
+    | "inside"
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "rearLeftLift"
+    | "rearRightLift";
 
   /**
    * Optional scene ID and finite outside dimensions and mass within the

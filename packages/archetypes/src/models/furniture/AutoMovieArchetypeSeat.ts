@@ -6,6 +6,7 @@ import type {
 import { CREATE_SEAT_UNITS } from "../../internal/seat-geometry/CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "../../internal/seat-geometry/SEAT_BANDS";
 import { addSeatArticulations } from "../../internal/seat-geometry/addSeatArticulations";
+import { addSeatLifts } from "../../internal/seat-geometry/addSeatLifts";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
@@ -38,7 +39,10 @@ export namespace AutoMovieArchetypeSeat {
     AutoMovieArchetypeSeat.Affordance,
     AutoMovieArchetypeSeat.Dimension
   > {
-    return addSeatArticulations(createSeat(params, seed), params);
+    return addSeatLifts(
+      addSeatArticulations(createSeat(params, seed), params),
+      params,
+    );
   }
 
   /**
@@ -104,8 +108,15 @@ export namespace AutoMovieArchetypeSeat {
    *   diagonally out of the corner.
    * - `backTopDrape`: on the sofa and armchair, the top face of the back, `+Y`
    *   up, where an arm lies.
+   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: on the
+   *   armchair, sofa and benches, hook grips under the corners to carry the
+   *   seat between people, left `+X`, front `+Z`.
    */
   export type Affordance =
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "rearLeftLift"
+    | "rearRightLift"
     | "seat"
     | "back"
     | "grip"

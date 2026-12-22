@@ -8,6 +8,7 @@ import { TABLE_LEG_RADIUS } from "../../internal/table-geometry/TABLE_LEG_RADIUS
 import { TABLE_PUPIL_TOP } from "../../internal/table-geometry/TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "../../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../../internal/table-geometry/TABLE_UNITS";
+import { addTableContacts } from "../../internal/table-geometry/addTableContacts";
 import { createTableArchetype } from "../../internal/table-geometry/createTableArchetype";
 
 /** Creates tables and counters with named work surfaces and edges. */
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeTable {
     AutoMovieArchetypeTable.Affordance,
     AutoMovieArchetypeTable.Dimension
   > {
-    return createTableArchetype(params, seed);
+    return addTableContacts(createTableArchetype(params, seed), params);
   }
 
   /**
@@ -177,8 +178,17 @@ export namespace AutoMovieArchetypeTable {
    * - `stack`: the same top as a face an object is set down on.
    * - `front`, `back`, `left`, `right`: the top's edges on `+Z`, `-Z`, `+X` and
    *   `-X`, each facing out.
+   * - `perchEdge`: the front edge as a seat to perch on, facing `+Z`.
+   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   *   grips under the corners of a table on legs (dining, desk, coffee,
+   *   workbench, pupil desk) to carry it between people, left `+X`, front `+Z`.
    */
   export type Affordance =
+    | "perchEdge"
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "rearLeftLift"
+    | "rearRightLift"
     | "top"
     | "stack"
     | "front"

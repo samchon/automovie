@@ -67,12 +67,16 @@ export namespace AutoMovieArchetypeStairs {
    * `step1` through `step<steps>` are ledges facing `-Z`, with the last at the
    * first edge of the landing. `landing` covers the level top. `leftRail` and
    * `rightRail`, when present, are sloped bars on `+X` and `-X`.
+   * `leftHandrail` and `rightHandrail` are the same bars as the line a hand
+   * glides along, from one tread before the first nosing to the landing.
    */
   export type Affordance =
     | `step${number}`
     | "landing"
     | "leftRail"
-    | "rightRail";
+    | "rightRail"
+    | "leftHandrail"
+    | "rightHandrail";
 
   /**
    * Measurements that determine the model's flight and handrails.

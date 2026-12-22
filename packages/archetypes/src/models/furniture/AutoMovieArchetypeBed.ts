@@ -7,6 +7,7 @@ import type {
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
+import { addBedLifts } from "../../internal/bed-geometry/addBedLifts";
 import { createBedArchetype } from "../../internal/bed-geometry/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeBed {
     AutoMovieArchetypeBed.Affordance,
     AutoMovieArchetypeBed.Dimension
   > {
-    return createBedArchetype(params, seed);
+    return addBedLifts(createBedArchetype(params, seed), params);
   }
 
   /** Resolves each saved bed kind to the named factory that builds it. */
@@ -169,9 +170,15 @@ export namespace AutoMovieArchetypeBed {
    * the lower mattress. `leftSide` and `rightSide` frame its long edges on `+X`
    * and `-X`. A crib has no side seats. Hospital beds and cribs expose
    * `leftRail` and `rightRail` at their side bars. A bunk adds the `upper`
-   * mattress surface and the continuous `-X` `guard`.
+   * mattress surface and the continuous `-X` `guard`. A platform bed and a
+   * loose mattress add `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
+   * `rearRightLift`, hook grips under the corners, left `+X`, front `+Z`.
    */
   export type Affordance =
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "rearLeftLift"
+    | "rearRightLift"
     | "surface"
     | "leftSide"
     | "rightSide"

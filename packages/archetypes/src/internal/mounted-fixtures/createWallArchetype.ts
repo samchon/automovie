@@ -94,6 +94,13 @@ export function createWallArchetype(
               width: length,
               depth: thickness,
             },
+            {
+              id: "perchEdge" as const,
+              kind: "seat" as const,
+              at: { part: null, offset: { y: height, z: front } },
+              width: length,
+              depth: thickness,
+            },
           ]
         : []),
     ],
