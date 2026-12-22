@@ -4,15 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
-import { boxPart } from "../device-parts/boxPart";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { cardPart } from "../device-parts/cardPart";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
-import { mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { roundedOutline } from "../device-parts/roundedOutline";
 
 type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
 
+/** Lays a plate drawn upright level, its outline's `+Y` toward `+Z`. */
+const LEVEL = { x: 90 } as const;
+
 /**
  * A card lying flat with its chip face up and chip end toward `-X`, its
- * magnetic stripe along the far edge of the underside.
+ * magnetic stripe along the far edge of the underside. The chip and the stripe
+ * lie flush in the two laminates, so the card is as thick as stated everywhere.
  */
 export function declarePaymentCard(
   params: AutoMovieArchetypePaymentHardware.IParams,
@@ -21,13 +29,23 @@ export function declarePaymentCard(
   AutoMovieArchetypePaymentHardware.Affordance,
   Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const mass = { dimension: "mass" } as const;
-  const film = mul(0.1, thickness);
-  const stripe = mul(0.16, height);
-  const stripeZ = mul(-0.25, height);
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const thickness = quantity<Dimension>("thickness");
+  const film = scaled(0.1, thickness);
+  const card = roundedOutline(width, height, scaled(0.06, height));
+  const chip = rectangleOutline(scaled(0.14, width), scaled(0.2, height), {
+    x: scaled(-0.28, width),
+    y: 0,
+  });
+  const stripeWidth = scaled(0.98, width);
+  const stripeHeight = scaled(0.2, height);
+  const stripe = rectangleOutline(stripeWidth, stripeHeight, {
+    x: 0,
+    y: scaled(-0.3, height),
+  });
+  const front = { y: scaled(0.95, thickness) };
+  const back = { y: scaled(0.05, thickness) };
   return {
     type: "model",
     location: params.location,
@@ -36,14 +54,18 @@ export function declarePaymentCard(
     draw,
     stands: true,
     parts: [
-      boxPart("card", width, thickness, height, "#2f4f8f"),
-      boxPart("chip", mul(0.14, width), film, mul(0.2, height), "#d4b25c"),
-      boxPart("magstripe", width, film, stripe, "#17171a"),
+      cardPart("card", width, height, scaled(0.8, thickness), "#2f4f8f"),
+      extrudedPart("front", card, film, "#35589e", [chip]),
+      extrudedPart("chip", chip, film, "#d4b25c"),
+      extrudedPart("back", card, film, "#35589e", [stripe]),
+      extrudedPart("magstripe", stripe, film, "#17171a"),
     ],
     connections: [
-      placeAt("card", {}, { y: "min" }),
-      placeAt("chip", { x: mul(-0.28, width), y: thickness }, { y: "min" }),
-      placeAt("magstripe", { z: stripeZ }, { y: "max" }),
+      placeAt("card", { y: scaled(0.5, thickness) }, undefined, LEVEL),
+      placeAt("front", front, undefined, LEVEL),
+      placeAt("chip", front, undefined, LEVEL),
+      placeAt("back", back, undefined, LEVEL),
+      placeAt("magstripe", back, undefined, LEVEL),
     ],
     sites: [
       {
@@ -52,11 +74,13 @@ export function declarePaymentCard(
         symmetry: "none",
         at: {
           part: "card",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          align: { x: "max" },
+          axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
         aperture: thickness,
-        length: height,
+        length: scaled(0.8, height),
       },
       {
         id: "chipEnd",
@@ -65,6 +89,7 @@ export function declarePaymentCard(
         at: {
           part: "card",
           align: { x: "min" },
+          axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
@@ -73,27 +98,26 @@ export function declarePaymentCard(
         kind: "surface",
         direction: "normal",
         at: {
-          part: "magstripe",
-          align: { y: "min" },
+          part: null,
+          offset: { z: scaled(-0.3, height) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width,
-        depth: stripe,
+        width: stripeWidth,
+        depth: stripeHeight,
       },
       {
         id: "tapFace",
         kind: "surface",
         direction: "normal",
         at: {
-          part: "card",
-          align: { y: "max" },
-          offset: { x: sub(0, mul(0.05, width)) },
+          part: null,
+          offset: { y: thickness },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         width,
         depth: height,
       },
     ],
-    physics: { mass, material: "plastic" },
+    physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }

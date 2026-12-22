@@ -73,9 +73,7 @@ export namespace AutoMovieArchetypePresentationTools {
   > = { whiteboardMarker: {}, boardEraser: {}, laserPointer: {} };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     whiteboardMarker: {
       length: 0.11,
       diameter: 0.018,
@@ -97,5 +95,7 @@ export namespace AutoMovieArchetypePresentationTools {
       buttonTravel: 0.001,
       mass: 0.05,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

@@ -86,13 +86,16 @@ export namespace AutoMovieArchetypePaymentHardware {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { paymentCard: {}, cardTerminal: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /**
+   * One size of each kind, in metres and kilograms. The card's three sizes are
+   * those ISO/IEC 7810 gives an ID-1 card
+   * (https://www.iso.org/standard/31432.html); the rest is authored, not
+   * measured.
+   */
+  export const REFERENCE = {
     paymentCard: {
       width: 0.0856,
-      height: 0.054,
+      height: 0.05398,
       thickness: 0.00076,
       mass: 0.005,
     },
@@ -106,5 +109,7 @@ export namespace AutoMovieArchetypePaymentHardware {
       slotWidth: 0.062,
       mass: 0.35,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

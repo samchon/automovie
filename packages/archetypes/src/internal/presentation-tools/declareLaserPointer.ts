@@ -4,15 +4,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { mul, sub } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 
+/** Turns a round part's own `+Y` to the model's `+X`. */
+const LYING = { z: -90 } as const;
+
 /**
- * A pen laser lying along `+X`, emitting from that end, with a thumb button on
- * top that presses down.
+ * A pen laser lying along `+X`, its lens set back in the open nose at that end,
+ * with a thumb button on top that presses down.
  */
 export function declareLaserPointer(
   params: AutoMovieArchetypePresentationTools.IParams,
@@ -21,13 +27,13 @@ export function declareLaserPointer(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const buttonDiameter = { dimension: "buttonDiameter" } as const;
-  const buttonTravel = { dimension: "buttonTravel" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = mul(0.5, diameter);
-  const front = mul(0.5, length);
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const buttonTravel = quantity<Dimension>("buttonTravel");
+  const radius = scaled(0.5, diameter);
+  const nose = scaled(0.3, diameter);
+  const front = scaled(0.5, length);
+  const noseX = difference(front, nose);
   return {
     type: "model",
     location: params.location,
@@ -36,14 +42,25 @@ export function declareLaserPointer(
     draw,
     stands: true,
     parts: [
-      roundPart("body", radius, length, "#2a2c31"),
-      roundPart("lens", mul(0.35, diameter), mul(0.1, diameter), "#8b1a1a"),
-      roundPart("thumbKey", mul(0.5, buttonDiameter), mul(2, buttonTravel), "#c9ccd0"),
+      roundPart("body", radius, difference(length, nose), "#2a2c31"),
+      roundPart("nose", radius, nose, "#8a8f96", scaled(0.5, radius)),
+      roundPart("lens", scaled(0.5, radius), scaled(0.4, nose), "#8b1a1a"),
+      roundPart(
+        "thumbKey",
+        scaled(0.5, quantity<Dimension>("buttonDiameter")),
+        sum(scaled(0.2, radius), scaled(2, buttonTravel)),
+        "#c9ccd0",
+      ),
     ],
     connections: [
-      placeAt("body", { x: sub(0, front) }, undefined, { z: -90 }),
-      placeAt("lens", { x: front }, undefined, { z: -90 }),
-      placeAt("thumbKey", { x: mul(0.25, length), y: sub(radius, buttonTravel) }),
+      placeAt("body", { x: scaled(-1, front) }, undefined, LYING),
+      placeAt("nose", { x: noseX }, undefined, LYING),
+      placeAt("lens", { x: noseX }, undefined, LYING),
+      placeAt(
+        "thumbKey",
+        { x: scaled(0.2, length), y: sum(radius, scaled(1.5, buttonTravel)) },
+        { y: "max" },
+      ),
     ],
     joints: [
       {
@@ -72,7 +89,7 @@ export function declareLaserPointer(
         },
         grip: "precision",
         aperture: diameter,
-        length: mul(0.5, length),
+        length: scaled(0.5, length),
       },
       {
         id: "emitterAxis",
@@ -86,6 +103,6 @@ export function declareLaserPointer(
         },
       },
     ],
-    physics: { mass, material: "aluminium" },
+    physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }
