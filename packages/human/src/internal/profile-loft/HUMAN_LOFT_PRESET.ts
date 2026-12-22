@@ -3,13 +3,13 @@ import { HUMAN_LOFT_ARM } from "./preset/HUMAN_LOFT_ARM";
 import { HUMAN_LOFT_BIGTOE } from "./preset/HUMAN_LOFT_BIGTOE";
 import { HUMAN_LOFT_BIGTOE_NAIL } from "./preset/HUMAN_LOFT_BIGTOE_NAIL";
 import { HUMAN_LOFT_EAR } from "./preset/HUMAN_LOFT_EAR";
-import { HUMAN_LOFT_EAR_TOP } from "./preset/HUMAN_LOFT_EAR_TOP";
 import { HUMAN_LOFT_GLOBE } from "./preset/HUMAN_LOFT_GLOBE";
 import { HUMAN_LOFT_HEAD } from "./preset/HUMAN_LOFT_HEAD";
 import { HUMAN_LOFT_INDEX } from "./preset/HUMAN_LOFT_INDEX";
 import { HUMAN_LOFT_INDEXTOE } from "./preset/HUMAN_LOFT_INDEXTOE";
 import { HUMAN_LOFT_INDEXTOE_NAIL } from "./preset/HUMAN_LOFT_INDEXTOE_NAIL";
 import { HUMAN_LOFT_INDEX_NAIL } from "./preset/HUMAN_LOFT_INDEX_NAIL";
+import { HUMAN_LOFT_INDEX_WEB } from "./preset/HUMAN_LOFT_INDEX_WEB";
 import { HUMAN_LOFT_LEG } from "./preset/HUMAN_LOFT_LEG";
 import { HUMAN_LOFT_LIDS } from "./preset/HUMAN_LOFT_LIDS";
 import { HUMAN_LOFT_LIPS } from "./preset/HUMAN_LOFT_LIPS";
@@ -20,6 +20,7 @@ import { HUMAN_LOFT_MIDDLE } from "./preset/HUMAN_LOFT_MIDDLE";
 import { HUMAN_LOFT_MIDDLETOE } from "./preset/HUMAN_LOFT_MIDDLETOE";
 import { HUMAN_LOFT_MIDDLETOE_NAIL } from "./preset/HUMAN_LOFT_MIDDLETOE_NAIL";
 import { HUMAN_LOFT_MIDDLE_NAIL } from "./preset/HUMAN_LOFT_MIDDLE_NAIL";
+import { HUMAN_LOFT_MIDDLE_WEB } from "./preset/HUMAN_LOFT_MIDDLE_WEB";
 import { HUMAN_LOFT_NOSTRIL } from "./preset/HUMAN_LOFT_NOSTRIL";
 import { HUMAN_LOFT_PINKY } from "./preset/HUMAN_LOFT_PINKY";
 import { HUMAN_LOFT_PINKY_NAIL } from "./preset/HUMAN_LOFT_PINKY_NAIL";
@@ -27,8 +28,10 @@ import { HUMAN_LOFT_RING } from "./preset/HUMAN_LOFT_RING";
 import { HUMAN_LOFT_RINGTOE } from "./preset/HUMAN_LOFT_RINGTOE";
 import { HUMAN_LOFT_RINGTOE_NAIL } from "./preset/HUMAN_LOFT_RINGTOE_NAIL";
 import { HUMAN_LOFT_RING_NAIL } from "./preset/HUMAN_LOFT_RING_NAIL";
+import { HUMAN_LOFT_RING_WEB } from "./preset/HUMAN_LOFT_RING_WEB";
 import { HUMAN_LOFT_THUMB } from "./preset/HUMAN_LOFT_THUMB";
 import { HUMAN_LOFT_THUMB_NAIL } from "./preset/HUMAN_LOFT_THUMB_NAIL";
+import { HUMAN_LOFT_THUMB_WEB } from "./preset/HUMAN_LOFT_THUMB_WEB";
 import { HUMAN_LOFT_TRUNK } from "./preset/HUMAN_LOFT_TRUNK";
 
 /**
@@ -116,11 +119,11 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     bigtoe: HUMAN_LOFT_BIGTOE,
     bigtoeNail: HUMAN_LOFT_BIGTOE_NAIL,
     ear: HUMAN_LOFT_EAR,
-    earTop: HUMAN_LOFT_EAR_TOP,
     globe: HUMAN_LOFT_GLOBE,
     head: HUMAN_LOFT_HEAD,
     index: HUMAN_LOFT_INDEX,
     indexNail: HUMAN_LOFT_INDEX_NAIL,
+    indexWeb: HUMAN_LOFT_INDEX_WEB,
     indextoe: HUMAN_LOFT_INDEXTOE,
     indextoeNail: HUMAN_LOFT_INDEXTOE_NAIL,
     leg: HUMAN_LOFT_LEG,
@@ -131,6 +134,7 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     littletoeNail: HUMAN_LOFT_LITTLETOE_NAIL,
     middle: HUMAN_LOFT_MIDDLE,
     middleNail: HUMAN_LOFT_MIDDLE_NAIL,
+    middleWeb: HUMAN_LOFT_MIDDLE_WEB,
     middletoe: HUMAN_LOFT_MIDDLETOE,
     middletoeNail: HUMAN_LOFT_MIDDLETOE_NAIL,
     nostril: HUMAN_LOFT_NOSTRIL,
@@ -138,10 +142,12 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     pinkyNail: HUMAN_LOFT_PINKY_NAIL,
     ring: HUMAN_LOFT_RING,
     ringNail: HUMAN_LOFT_RING_NAIL,
+    ringWeb: HUMAN_LOFT_RING_WEB,
     ringtoe: HUMAN_LOFT_RINGTOE,
     ringtoeNail: HUMAN_LOFT_RINGTOE_NAIL,
     thumb: HUMAN_LOFT_THUMB,
     thumbNail: HUMAN_LOFT_THUMB_NAIL,
+    thumbWeb: HUMAN_LOFT_THUMB_WEB,
     trunk: HUMAN_LOFT_TRUNK,
   },
   // Skins join within the finest cell of the coarser one. A narrower join lies
@@ -159,13 +165,7 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
               "head",
               {
                 type: "pair", radius: 0,
-                child: {
-                  type: "union", radius: 1.4,
-                  children: [
-                    "ear",
-                    "earTop",
-                  ],
-                },
+                child: "ear",
               },
               "lips",
               {
@@ -231,6 +231,11 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
                     "pinkyNail",
                   ],
                 },
+                // The skin between two fingers is drawn here alone. The fingers end inside.
+                "thumbWeb",
+                "indexWeb",
+                "middleWeb",
+                "ringWeb",
               ],
             },
           ],

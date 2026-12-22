@@ -49,7 +49,7 @@ const SIMPLER: readonly (readonly [string, number | undefined])[] = [
   ["simple.", undefined], ["eighth.", 1 / 8], ["quarter.", 1 / 4], ["half.", 1 / 2],
 ];
 
-const HEAD: readonly string[] = ["head", "ear", "earTop", "lids", "globe", "nostril", "lips", "lipSlit"];
+const HEAD: readonly string[] = ["head", "ear", "lids", "globe", "nostril", "lips", "lipSlit"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 

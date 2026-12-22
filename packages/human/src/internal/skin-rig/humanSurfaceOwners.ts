@@ -33,7 +33,7 @@ export function humanSurfaceOwners(parts: readonly string[]): string[] {
 /** Owner of each part. The side of a paired part stands at the asterisk. */
 const NAMES: Readonly<Record<string, string>> = {
   trunk: "trunk", crotch: "trunk.crotch", head: "head.mass", nose: "nose", noseTip: "nose.tip", lips: "lips", lids: "eyelid.*",
-  ear: "auricle.*", earTop: "auricle.*.rim", earFloor: "auricle.*.floor", earFold: "auricle.*.fold",
+  ear: "auricle.*", earFloor: "auricle.*.floor", earFold: "auricle.*.fold",
   globe: "eye.pocket", nostril: "nose.nostril.*", lipSlit: "mouth.slit", "mouth.sac": "mouth.sac",
   arm: "arm.*", armpit: "arm.*.pit",
   thumbWeb: "arm.*.web.1", indexWeb: "arm.*.web.2", middleWeb: "arm.*.web.3", ringWeb: "arm.*.web.4",
