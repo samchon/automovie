@@ -214,6 +214,27 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
       move(new Float64Array(count), 0);
     }
 
+    function toward(root: IAutoMovieRigidTransform, list: readonly IAutoMovieJointPose[], out: Float64Array): void {
+      const given = new Map(list.map((joint) => [joint.bone, joint]));
+      out[0] = root.position.x - base[0]!; out[1] = root.position.y - base[1]!; out[2] = root.position.z - base[2]!;
+      const { x, y, z, w } = root.rotation;
+      logarithm(Float64Array.of(x, y, z, w), 0, base, 3, out, 3);
+      const other: Float64Array = new Float64Array(4);
+      for (const { bone, index, compose, neutral, active, ball, from } of movable) {
+        const joint = given.get(bone);
+        const goal = CLINICAL.map((axis) => joint?.[axis] ?? (active.includes(axis) ? neutral[axis] : null));
+        if (ball) {
+          compose(other, 0, goal[0]!, goal[1]!, goal[2]!);
+          logarithm(other, 0, reference, index * 4, out, from);
+        } else for (const [i, axis] of active.entries()) {
+          const place: number = CLINICAL.indexOf(axis);
+          const by: number = goal[place]! - entered[index * 3 + place]!;
+          out[from + i] = by - 360 * Math.round(by / 360);
+        }
+      }
+      for (let i: number = 0; i < count; ++i) out[i]! /= scales[i]!;
+    }
+
     function move(values: Float64Array, start: number): void {
       for (let i: number = 0; i < count; ++i) change[i] = values[start + i]! * scales[i]!;
       let px: number = base[0]! + change[0]!, py: number = base[1]! + change[1]!, pz: number = base[2]! + change[2]!;
@@ -424,7 +445,7 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
         rotation: { x: world[at + 3]!, y: world[at + 4]!, z: world[at + 5]!, w: world[at + 6]! } };
     }
     return {
-      world, refer, move, pointSlope, turnSlope, centreSlope, range, rangeSlope, frame,
+      world, refer, toward, move, pointSlope, turnSlope, centreSlope, range, rangeSlope, frame,
       point(bone, local) {
         const at: number = indices.get(bone)! * 7;
         rotate(world, at + 3, local.x, local.y, local.z, slot);
@@ -448,7 +469,8 @@ export function prepareArticulatedBody(props: IArticulatedBodyProps): IArticulat
       },
     };
   }
-  return { count, bones: ordered.map(({ bone }) => bone), scales: Float64Array.from(scales), variables, ranges, open };
+  return { count, bones: ordered.map(({ bone }) => bone), scales: Float64Array.from(scales), variables,
+    turns: [3, ...movable.flatMap(({ ball, from }) => ball ? [from] : [])], ranges, open };
 }
 
 /** The ceiling of an axis, raised by flexion where the joint couples them. */
@@ -487,6 +509,15 @@ function exponential(x: number, y: number, z: number, out: Float64Array): void {
   const angle: number = Math.hypot(x, y, z);
   const scale: number = angle === 0 ? 0.5 : Math.sin(angle / 2) / angle;
   out[0] = x * scale; out[1] = y * scale; out[2] = z * scale; out[3] = Math.cos(angle / 2);
+}
+/** The rotation vector, in degrees, that turns `b` into `a` the short way. */
+function logarithm(a: Float64Array, i: number, b: Float64Array, j: number, out: Float64Array, k: number): void {
+  const turn: Float64Array = new Float64Array(4);
+  product(a, i, Float64Array.of(-b[j]!, -b[j + 1]!, -b[j + 2]!, b[j + 3]!), 0, turn, 0);
+  const sine: number = Math.hypot(turn[0]!, turn[1]!, turn[2]!);
+  const angle: number = 2 * Math.atan2(sine, Math.abs(turn[3]!)) / RADIAN;
+  const scale: number = sine === 0 ? 0 : (turn[3]! < 0 ? -angle : angle) / sine;
+  out[k] = turn[0]! * scale; out[k + 1] = turn[1]! * scale; out[k + 2] = turn[2]! * scale;
 }
 /**
  * One column of the left Jacobian of a rotation vector: the turn in space that

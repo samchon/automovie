@@ -24,6 +24,12 @@ export interface IArticulatedBody {
     readonly bone: AutoMovieHumanoidBone | null;
     readonly axis: 0 | 1 | 2;
   }[];
+  /**
+   * The first of every three variables that form a rotation vector: the root's
+   * and those of a joint limited by swing and twist. Every other variable adds
+   * to its clinical angle.
+   */
+  readonly turns: readonly number[];
   /** The limits of one pose, each at or below zero where it holds, in degrees. */
   readonly ranges: readonly {
     readonly bone: AutoMovieHumanoidBone;
@@ -41,6 +47,8 @@ export namespace IArticulatedBody {
     readonly world: Float64Array;
     /** Set the reference that a zero change shows. */
     refer(root: IAutoMovieRigidTransform, joints: readonly IAutoMovieJointPose[]): void;
+    /** Write the change that takes the reference to another pose. */
+    toward(root: IAutoMovieRigidTransform, joints: readonly IAutoMovieJointPose[], change: Float64Array): void;
     /** Show the reference changed by `count` variables of `change` from `from`. */
     move(change: Float64Array, from: number): void;
     /** World place of a point of a bone. */

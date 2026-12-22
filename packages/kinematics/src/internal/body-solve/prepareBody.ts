@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { BODY_LIMBS } from "./BODY_LIMBS";
+import { prepareBodyClearance } from "./prepareBodyClearance";
 
 /** The joints of the whole body. Fingers, eyes and the jaw move after it. */
 const MOVABLE: ReadonlySet<Bone> = new Set<Bone>([
@@ -50,6 +51,7 @@ export function prepareBody(skeleton: IAutoMovieSkeleton, segments: IAutoMovieMo
   }));
   return {
     body, stride, changing,
+    clearance: prepareBodyClearance(body, { segments, parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])) }),
     /** Drop the turns about axes that a joint does not have. */
     admit(joints: readonly IAutoMovieJointPose[]): IAutoMovieJointPose[] {
       return joints.map((joint) => {

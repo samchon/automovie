@@ -14,6 +14,8 @@ import type { prepareGroupContacts } from "../group-contacts/prepareGroupContact
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFace } from "../human-face/prepareFace";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
+import type { prepareAdditions } from "../human-layers/prepareAdditions";
+import { prepareHumanLayers } from "../human-layers/prepareHumanLayers";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -94,6 +96,16 @@ export function bindKinematicReader(
     const face = prepareFace(source, timing.interval);
     if (!face.success) return face;
     faces.set(source.performer, face.value);
+  }
+  const layered = new Map<string, Pick<prepareAdditions.IProps, "layers" | "led">>();
+  for (const [performer, { led, ...worn }] of snapshot.additions ?? []) {
+    const built = prepareHumanLayers({ performer, ...worn, interval: timing.interval });
+    if (!built.success) return built;
+    if (!built.value.length) continue;
+    if (!measured?.(performer))
+      return motionFailure("motion.layer", "service", performer, "a measured human body",
+        `The body of ${performer} has no measured mass to carry a layer.`, ["performers", performer, "layers"]);
+    layered.set(performer, { layers: built.value, led });
   }
   const offsets = groups?.offsets;
   type Fits = ReadonlyMap<string, ApplyGoals>;
@@ -472,13 +484,13 @@ export function bindKinematicReader(
       }
     }
   }
-  /** Let the whole body answer for what the limbs of these goals cannot reach alone. */
-  function settle(goals: Fits, performers: readonly string[]): Fits {
-    return prepareBodyFits({ fits: goals, performers, rigs, actions: timing.actions, contacts,
+  /** Let the whole body answer for what the limbs of these goals cannot reach alone, and for these layers. */
+  function settle(goals: Fits, performers: readonly string[], layers: typeof layered): Fits {
+    return prepareBodyFits({ fits: goals, performers, layers, rigs, actions: timing.actions, contacts,
       interval: timing.interval, material: (id) => measured?.(id) ?? null,
       read: (id, instant) => base(id, instant, goals) ?? null });
   }
-  fits = settle(fits, plans.flatMap(({ id, limbed }) => limbed ? [id] : []));
+  fits = settle(fits, plans.flatMap(({ id, limbed }) => limbed ? [id] : []), layered);
   if (pending.size || swing) {
     const fingers = new Set<string>();
     for (const { row, parts } of timing.humans ?? [])
@@ -624,7 +636,8 @@ export function bindKinematicReader(
         [...apply.check?.(instant, subject) ?? [], ...previous?.check?.(instant, subject) ?? []],
     }));
   }
-  const combined = new Map([...fits, ...settle(caught, [])]);
+  // The fits underneath already wear the layers.
+  const combined = new Map([...fits, ...settle(caught, [], new Map())]);
   // Custody survives the catch. The public contact ledger belongs to the
   // base action active on each interval, including later settled actions.
   const published = [...contacts];

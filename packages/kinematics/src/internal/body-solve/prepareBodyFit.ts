@@ -1,47 +1,57 @@
-import { AutoMovieGeometryJointRomOperations as Rom } from "@automovie/geometry";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import { limbFindings } from "../human-action/limbFindings";
+import type { prepareAdditions } from "../human-layers/prepareAdditions";
 import type { IRig } from "../performance/retainedRigs";
+import { FRAMES } from "./FRAMES";
+import type { IBodyDemand } from "./IBodyDemand";
+import type { IBodyDrift } from "./IBodyDrift";
+import type { IBodyInstant } from "./IBodyInstant";
 import type { IBodyMaterial } from "./IBodyMaterial";
 import type { IBodyMoment } from "./IBodyMoment";
+import type { IBodyRefusal } from "./IBodyRefusal";
 import { prepareBody } from "./prepareBody";
 import { prepareBodyChange } from "./prepareBodyChange";
 import { prepareBodyDemand } from "./prepareBodyDemand";
+import { prepareBodyJump } from "./prepareBodyJump";
 import { prepareBodyMove } from "./prepareBodyMove";
 import { prepareBodyRows } from "./prepareBodyRows";
+import { prepareReferenceBreaks } from "./prepareReferenceBreaks";
 
-/** The rate at which film shows a pose, frames a second. */
-const FRAMES: number = 24;
+/** Seconds between two readings of the reference that give its rate. */
+const BESIDE: number = 0.001;
 
 /**
- * Prepare one performer's whole body to answer for what its limbs alone cannot.
+ * Prepare one performer's whole body to answer for what its limbs alone cannot,
+ * and for what the layers add to it.
  *
  * @param props.read The reference at an instant, null where it has no pose.
  * @param props.loose Whether a limb travels in joint angles at an instant.
  * @param props.events The seconds at which something begins or ends.
- * @param props.material The measured body, read only when the reference misses a limit.
+ * @param props.added What the performer's layers add, null without one.
+ * @param props.material The measured body, null for one without a measure.
  * @returns The pose that keeps every limit at an instant, or null when the
- *   reference keeps them all or the body has no measure.
+ *   reference keeps them all without a layer or the body has no measure. The
+ *   refusal says which limits oppose each other where no pose keeps them all.
  */
 export function prepareBodyFit(props: {
   readonly rig: IRig;
   readonly contacts: readonly Reader.IContact[];
   readonly interval: IAutoMovieMotionInterval;
   readonly events: readonly number[];
+  readonly added: prepareAdditions.IOutput | null;
   material(): IBodyMaterial | null;
   loose(limb: AutoMovieHumanLimb, instant: Reader.IInstant): boolean;
   read(instant: Reader.IInstant): Reader.ISubject | null;
-}): ((subject: Reader.ISubject, instant: Reader.IInstant) => Reader.ISubject) | null {
-  const { rig, contacts, interval: { start, end }, loose, read } = props;
+}): (((subject: Reader.ISubject, instant: Reader.IInstant) => Reader.ISubject) & { readonly refusal: IBodyRefusal | null }) | null {
+  const { rig, contacts, interval: { start, end }, added, loose, read } = props;
   const events = new Set([start, end, ...props.events.filter((time) => start < time && time < end)]);
   const times = new Set(events);
   for (let frame: number = Math.ceil(start * FRAMES); frame / FRAMES < end; ++frame) times.add(frame / FRAMES);
-  const seen: { time: number; event: boolean; instant: Reader.IInstant; subject: Reader.ISubject }[] = [];
+  const seen: IBodyInstant[] = [];
   for (const time of [...times].sort((a, b) => a - b)) {
     const event: boolean = events.has(time);
     const sides: readonly Reader.IInstant[] = !event ? [{ filmSecond: time }] : [
@@ -50,41 +60,54 @@ export function prepareBodyFit(props: {
     ];
     for (const instant of sides) {
       const subject: Reader.ISubject | null = read(instant);
-      if (subject?.bones && subject.motion) seen.push({ time, event, instant, subject });
+      if (subject?.bones && subject.motion) seen.push({ time, event, left: instant.side === "left", instant, subject });
     }
   }
-  if (!seen.some(({ subject }) => subject.limbs.some((limb) => limbFindings(limb).length))) return null;
-  const material: IBodyMaterial | null = props.material();
+  const material: IBodyMaterial | null = seen.length ? props.material() : null;
   if (!material) return null;
 
+  const { instants, broken } = prepareReferenceBreaks(seen, read);
   const tools = prepareBody(rig.skeleton!, material.segments);
-  const demand = prepareBodyDemand({ rig, body: tools, contacts, soles: material.soles, terminal: end });
+  const demand = prepareBodyDemand({ rig, body: tools, contacts, soles: material.soles, terminal: end, added });
   const ask = (subject: Reader.ISubject, instant: Reader.IInstant) =>
     demand(subject, instant, (limb) => loose(limb, instant));
   const move = prepareBodyMove(rig, tools);
-  const moments: IBodyMoment[] = seen.map(({ time, event, instant, subject }) => {
+  const jumped = prepareBodyJump(tools.body);
+  const pieces: readonly number[] = instants.flatMap(({ time, event }) => event ? [time] : []);
+  /** The reference beside an instant, on the side where nothing begins or ends in between. */
+  function drift(time: number, left: boolean): IBodyDrift | null {
+    const seconds: number = left || pieces.some((event) => time < event && event <= time + BESIDE) ? -BESIDE : BESIDE;
+    const subject: Reader.ISubject | null = read({ filmSecond: time + seconds });
+    if (!subject?.bones || !subject.motion) return null;
+    const { root, joints } = ask(subject, { filmSecond: time + seconds });
+    return { root, joints, seconds };
+  }
+  const rows = (wanted: IBodyDemand, time: number, left: boolean) =>
+    prepareBodyRows(tools, wanted, wanted.support?.standing ? drift(time, left) : null);
+  const moments: IBodyMoment[] = [];
+  for (const { time, event, left, instant, subject } of instants) {
     const wanted = ask(subject, instant);
-    return { time, event, subject, demand: wanted, rows: prepareBodyRows(tools.body, wanted) };
-  });
-  const curve = prepareBodyChange({
-    body: tools.body, stride: tools.stride, moments,
-    miss(moment, change, rate) {
-      moment.rows.read(change, 0);
-      const { subject, missed } = move(moment.subject, moment.demand, change, rate);
-      let most: number = Math.max(moment.rows.excess(), missed);
-      for (const { contacts: touched, limits } of subject.limbs) {
-        for (const { errorMetres, boundMetres } of touched)
-          if (boundMetres !== null && errorMetres > boundMetres) most = Math.max(most, errorMetres / boundMetres);
-        for (const { excessDegrees } of limits) most = Math.max(most, excessDegrees / Rom.ROM_TOLERANCE);
-      }
-      return most;
+    const before: IBodyMoment | undefined = moments[moments.length - 1];
+    moments.push({ time, event, left, demand: wanted,
+      jump: before?.time === time ? jumped(before.demand, wanted) : null,
+      rows: rows(wanted, time, left) });
+  }
+  const found = prepareBodyChange({
+    body: tools.body, stride: tools.stride, moments, broken,
+    between(time) {
+      const subject: Reader.ISubject | null = read({ filmSecond: time });
+      if (!subject?.bones || !subject.motion) return null;
+      const wanted = ask(subject, { filmSecond: time });
+      return { time, event: false, left: false, jump: null, demand: wanted, rows: rows(wanted, time, false) };
     },
   });
+  if (!found && !added) return null;
   const change: Float64Array = new Float64Array(tools.body.count);
   const rate: Float64Array = new Float64Array(tools.body.count);
-  return (subject, instant) => {
+  return Object.assign((subject: Reader.ISubject, instant: Reader.IInstant): Reader.ISubject => {
     if (!subject.bones || !subject.motion) return subject;
-    curve(instant.filmSecond, change, rate);
-    return move(subject, ask(subject, instant), change, rate).subject;
-  };
+    const { filmSecond, side } = instant;
+    found?.curve(filmSecond, side === "left" || (side === undefined && filmSecond === end), change, rate);
+    return move(subject, ask(subject, instant), change, rate);
+  }, { refusal: found?.refusal ?? null });
 }

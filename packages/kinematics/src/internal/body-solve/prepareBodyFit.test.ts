@@ -9,6 +9,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanoidBone as Bone,
   IAutoMovieBone,
   IAutoMovieJointPose,
@@ -24,6 +25,7 @@ import { describe, it } from "vitest";
 
 import { limbFindings } from "../human-action/limbFindings";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import type { prepareAdditions } from "../human-layers/prepareAdditions";
 import type { IRig } from "../performance/retainedRigs";
 import type { IBodyMaterial } from "./IBodyMaterial";
 import { prepareBodyFit } from "./prepareBodyFit";
@@ -77,20 +79,35 @@ const CONTACTS: readonly Reader.IContact[] = (["leftFoot", "rightFoot"] as const
 }));
 
 /** The left hand asked for a place, given in the frame of the feet, by the goal alone. */
-function asked(local: Vector): Reader.ISubject {
+function asked(local: Vector, bend: Vector = { x: 0.5, y: 0.6, z: -0.2 }): Reader.ISubject {
   const bones = resolve(STAND);
   const fitted = prepareLimbFit(RIG, "leftArm", true)!(ROOT, STAND, bones, {
-    point: place(local), reach: "exact", bend: place({ x: 0.5, y: 0.6, z: -0.2 }) }, "reach");
+    point: place(local), reach: "exact", bend: place(bend) }, "reach");
   assert.ok(fitted.success);
   return { id: "a", root: ROOT, placement: null, motion: { pose: fitted.value.pose, expression: null },
     bones: fitted.value.bones, limbs: [fitted.value.observation], polygon: null, clinical: null, frames: [],
     velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, travel: [], layers: [], coverage: null,
     surfaces: [], bindings: [] };
 }
-const solve = (read: (second: number) => Vector, material: IBodyMaterial | null = MATERIAL) => prepareBodyFit({
-  rig: RIG, contacts: CONTACTS, interval: { start: 0, end: 4 }, events: [1, 3], loose: () => false,
-  material: () => material, read: ({ filmSecond }) => asked(read(filmSecond)),
-});
+/** Also the right hand, resting where its joints put it. */
+function accompanied(local: Vector): Reader.ISubject {
+  const subject = asked(local);
+  const rested = prepareLimbFit(RIG, "rightArm", true)!(ROOT, subject.motion!.pose, subject.bones!, {
+    point: place({ x: -0.25, y: 0.95, z: 0.2 }), reach: "exact", bend: place({ x: -0.5, y: 0.9, z: -0.4 }) }, "reach");
+  assert.ok(rested.success);
+  return { ...subject, motion: { pose: rested.value.pose, expression: null }, bones: rested.value.bones,
+    limbs: [...subject.limbs, rested.value.observation] };
+}
+const solveRead = (read: (instant: Reader.IInstant) => Reader.ISubject, options: {
+  readonly events?: readonly number[]; readonly material?: IBodyMaterial | null; readonly loose?: AutoMovieHumanLimb;
+  readonly added?: prepareAdditions.IOutput } = {}) =>
+  prepareBodyFit({
+    rig: RIG, contacts: CONTACTS, interval: { start: 0, end: 4 }, events: options.events ?? [1, 3],
+    loose: (limb) => limb === options.loose, added: options.added ?? null,
+    material: () => options.material === undefined ? MATERIAL : options.material, read,
+  });
+const solve = (read: (second: number) => Vector, material: IBodyMaterial | null = MATERIAL) =>
+  solveRead(({ filmSecond }) => asked(read(filmSecond)), { material });
 const world = (subject: Reader.ISubject, bone: Bone): Frame =>
   Rigid.prepareCompose(subject.root)(Rigid.bone(subject.bones![Index[bone]]!));
 const centre = (subject: Reader.ISubject): Vector => {
@@ -142,12 +159,113 @@ describe("prepareBodyFit", () => {
     for (let k: number = 0; k < 400; ++k) assert.ok(Math.abs(shift((k + 1) / 100) - shift(k / 100)) < 0.01, `${k}`);
   });
 
+  it("bends an arm that cannot bend as asked to the nearest side that it can", () => {
+    const bends: readonly Vector[] = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: 0.2 + 0.5 * Math.cos(k * Math.PI / 4),
+      y: 1.2 + 0.5 * Math.sin(k * Math.PI / 4), z: 0.2 }));
+    const turns: number[] = bends.map((bend) => {
+      const [limb] = asked(near, bend).limbs as [Reader.ILimb];
+      assert.deepEqual(limbFindings(limb), []);
+      return limb.swivel;
+    });
+    assert.ok(turns.some((turn) => turn === 0) && turns.some((turn) => Math.abs(turn) > 10), `${turns}`);
+  });
+
   it("comes as near as it can to a place out of reach, where the finding remains", () => {
     const beyond: Vector = { x: 0.2, y: 1.2, z: 2.5 };
     const move = solve(() => beyond)!;
     const stated = asked(beyond), posed = move(stated, { filmSecond: 2 });
     assert.ok(posed.limbs[0]!.positionErrorMetres < stated.limbs[0]!.positionErrorMetres);
     assert.ok(posed.limbs.flatMap(limbFindings).length);
+  });
+
+  it("keeps a goal that jumps on either side of its jump, with little of the jump in the trunk", () => {
+    const next: Vector = V.add(far, { x: 0, y: 0.02, z: 0 });
+    const read = ({ filmSecond, side }: Reader.IInstant): Reader.ISubject =>
+      asked(filmSecond < 2 || (filmSecond === 2 && side === "left") ? far : next);
+    const move = solveRead(read, { events: [2] })!;
+    assert.ok(move);
+    const [before, after] = (["left", "right"] as const).map((side) => {
+      const instant = { filmSecond: 2, side };
+      return move(read(instant), instant);
+    }) as [Reader.ISubject, Reader.ISubject];
+    assert.ok(V.distance(world(before, "leftHand").position, place(far)) <= Film.FILM_REFINEMENT);
+    assert.ok(V.distance(world(after, "leftHand").position, place(next)) <= Film.FILM_REFINEMENT);
+    const jump: number = V.distance(world(before, "chest").position, world(after, "chest").position);
+    assert.ok(jump < 0.01, `${jump}`);
+  });
+
+  it("asks a limb that travels in joint angles for no place", () => {
+    const stated = accompanied(far);
+    const move = solveRead(() => stated, { loose: "rightArm" })!;
+    assert.ok(move);
+    const [reaching, travelling] = move(stated, { filmSecond: 1 }).limbs as [Reader.ILimb, Reader.ILimb];
+    assert.ok(reaching.positionErrorMetres <= Film.FILM_REFINEMENT);
+    assert.ok(V.distance(travelling.actual.position, stated.limbs[1]!.actual.position) > Film.FILM_REFINEMENT);
+    assert.deepEqual(limbFindings(travelling), []);
+  });
+
+  it("adds a layer to the trunk and the fingers while the feet and a grip stay where they are", () => {
+    const stated = asked(near);
+    const added: prepareAdditions.IOutput = { times: [0, 4], at: (second) => {
+      const swell: number = Math.sin(second * Math.PI / 4) ** 2;
+      return { pelvis: { x: 0.015 * swell, y: -0.01 * swell, z: 0 }, joints: new Map([
+        ["chest", { flexion: 8 * swell, abduction: 0, twist: 0 }],
+        ["leftIndexProximal", { flexion: 5 * swell, abduction: 0, twist: 0 }]] as const) };
+    } };
+    const move = solveRead(() => stated, { added })!;
+    assert.ok(move);
+    const posed = move(stated, { filmSecond: 2 });
+    assert.deepEqual(posed.limbs.flatMap(limbFindings), []);
+    const turned: number = Q.angle(world(posed, "chest").rotation, world(stated, "chest").rotation) / Q.DEG2RAD;
+    assert.ok(turned > 5 && turned < 11, `${turned}`);
+    for (const bone of ["leftFoot", "rightFoot", "leftHand"] as const)
+      assert.ok(V.distance(world(posed, bone).position, world(stated, bone).position) <= Film.FILM_REFINEMENT, bone);
+    assert.equal(posed.motion!.pose.joints.find(({ bone }) => bone === "leftIndexProximal")!.flexion, 5);
+  });
+
+  it("draws the chest back from a hand that is asked for a place inside it", () => {
+    const CHEST: Vector = { x: 0, y: 0.1, z: 0 };
+    const ball = (radius: number, position: Vector) =>
+      ({ kind: "sphere", id: "ball", material: "flesh", transform: { position, rotation: Q.identity() }, radius });
+    const segments = { ...SEGMENTS, segments: SEGMENTS.segments.map((item) => ({ ...item,
+      shapes: item.bone === "chest" ? [ball(0.13, CHEST)] : item.bone === "leftHand" ? [ball(0.04, { x: 0, y: 0, z: 0 })] : [] })),
+    } as unknown as IAutoMovieModelProducts.IHumanSegments;
+    const apart = (subject: Reader.ISubject): number =>
+      V.distance(world(subject, "leftHand").position, Rigid.preparePoint(world(subject, "chest"))(CHEST)) - 0.17;
+    const inside: Vector = { x: 0, y: 1.3, z: 0.15 };
+    const stated = asked(inside);
+    assert.ok(apart(stated) < -Film.FILM_SELF, `${apart(stated)}`);
+    const move = solve(() => inside, { ...MATERIAL, segments })!;
+    assert.ok(move);
+    const posed = move(stated, { filmSecond: 2 });
+    assert.ok(apart(posed) > -Film.FILM_SELF, `${apart(posed)}`);
+    assert.deepEqual(posed.limbs.flatMap(limbFindings), []);
+  });
+
+  it("carries an elbow across a jump of the reference that no event names", () => {
+    const bends = [{ x: 0.5, y: 0.6, z: -0.2 }, { x: 0.6, y: 1.3, z: 0 }] as const;
+    const read = ({ filmSecond }: Reader.IInstant): Reader.ISubject => asked(near, bends[filmSecond < 2.013 ? 0 : 1]);
+    const elbow = (subject: Reader.ISubject): Vector => world(subject, "leftLowerArm").position;
+    const instants = [{ filmSecond: 2.013 - 1e-6 }, { filmSecond: 2.013 + 1e-6 }] as const;
+    const parted = (subjects: readonly Reader.ISubject[]): number => V.distance(elbow(subjects[0]!), elbow(subjects[1]!));
+    assert.ok(parted(instants.map(read)) > 0.05);
+    const move = solveRead(read)!;
+    assert.ok(move);
+    const posed = instants.map((instant) => move(read(instant), instant));
+    assert.ok(parted(posed) < Film.FILM_SITE, `${parted(posed)}`);
+    for (const subject of posed) assert.deepEqual(subject.limbs.flatMap(limbFindings), []);
+  });
+
+  it("leans into a quick reach no faster than the feet can hold", () => {
+    const at = (second: number): Vector => V.prepareLerp(near, far)(Math.min(1, Math.max(0, (second - 1) / 0.4)));
+    const move = solve(at)!;
+    assert.ok(move);
+    const posed = (filmSecond: number): Vector => centre(move(asked(at(filmSecond)), { filmSecond }));
+    for (let frame: number = 1; frame < 95; ++frame) {
+      const before = posed(frame / 24 - 0.001), after = posed(frame / 24 + 0.001);
+      const { x, z } = V.addScaled(after, V.subtract(after, before), Math.sqrt(after.y / 9.80665) / 0.002);
+      assert.ok(Math.abs(x) <= 0.127 && z >= -0.063 && z <= 0.193, `${frame}: ${x}, ${z}`);
+    }
   });
 
   it("gives the same bits for the same reference", () => {

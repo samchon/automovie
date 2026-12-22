@@ -270,7 +270,7 @@ export function prepareConstrainedDescent(problem: IConstrainedProblem) {
       while (largest(gradient) > STATIONARY) {
         if (trials === budget) {
           problem.read(point);
-          return end("undecided");
+          return end(violation() <= FEASIBLE ? "solved" : "undecided");
         }
         ++trials;
         for (const [block, from] of diagonal.entries()) {

@@ -30,6 +30,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { prepareNearestSwivel } from "../body-solve/prepareNearestSwivel";
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
@@ -57,6 +58,7 @@ function decoder(item: IAutoMovieBone, human: boolean) {
   }
   return {
     axes, constraint, undo, admit,
+    joint: { bone, axes, frame: basis, constraint, rest: rest.rotation },
     axis: V.scale(axes.flexion, basis?.flexion?.sign ?? 1),
     hinge: !!constraint?.flexion && !constraint.abduction,
     decode(parent: Rotation, world: Rotation, limits: Reader.ILimit[]): IAutoMovieJointPose {
@@ -69,9 +71,9 @@ function decoder(item: IAutoMovieBone, human: boolean) {
 /**
  * Fit the two links, convert to the rig's clinical convention and measure the displayed FK.
  *
- * A reference states where the goal itself puts the limb. It neither searches
- * for a bend within the joints' ranges nor refuses one outside them, because the
- * whole body answers for what the limb alone cannot do.
+ * A reference states where the goal itself puts the limb. An arm takes the bend
+ * within its ranges that is nearest the authored one. Nothing outside a range is
+ * refused, because the whole body answers for what the limb alone cannot do.
  */
 export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: boolean = false) {
   const resolve = rig.resolve;
@@ -102,6 +104,8 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
     V.length(V.cross(wrist, axis)) <= coaxial;
   const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, Humanoid.HUMANOID_REST_FRAMES[end]) : null;
   const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
+  const nearest = reference && arm && b.hinge ? prepareNearestSwivel({ carry: transfer ? sense : null,
+    upper: a.joint, lower: b.joint, hand: c.joint }) : null;
   function prepareChain() {
     const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((item) =>
       item.bone === upper ? { ...item, constraint: a.constraint } :
@@ -170,9 +174,16 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb, reference: b
         twistRadians: 0, weight: 1 }) : solver;
       if (!solution.success) return motionFailure("motion.fit", "parameter", solution.type,
         "a finite, nondegenerate limb and pole", "The goal has no resolved bend plane.", [limb, "bend"]);
-      const proximal = Q.multiply(solution.upper, start.worldRotation);
-      const distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
+      let proximal = Q.multiply(solution.upper, start.worldRotation);
+      let distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
       const target = goal.rotation && Q.multiply(inverse, goal.rotation);
+      if (nearest) {
+        const ray = V.normalize(solution.end);
+        swivel = nearest({ parent, upper: proximal, lower: distal, axis: ray, hand: target ?? null });
+        const turn = Q.prepareAxisAngle(ray)(swivel);
+        proximal = Q.multiply(turn, proximal);
+        distal = Q.multiply(turn, distal);
+      }
       joints.set(upper, a.decode(parent, proximal, limits));
       const prior = joints.get(lower);
       if (target && split && solution.hingeDegrees !== undefined && (prior?.abduction ?? 0) === 0) {

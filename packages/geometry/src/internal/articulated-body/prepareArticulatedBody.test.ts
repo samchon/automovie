@@ -92,6 +92,16 @@ describe("prepareArticulatedBody", () => {
     }
   });
 
+  it("reads back the change that takes the reference to a pose", () => {
+    const pose = body.open();
+    pose.refer(ROOT, POSE);
+    const change = changes(0.2);
+    pose.move(change, 0);
+    const found: Float64Array = new Float64Array(body.count);
+    pose.toward(pose.root(), pose.joints(), found);
+    for (const [i, value] of change.entries()) near(found[i]!, value, 1e-9, `variable ${i}`);
+  });
+
   it("weighs a joint by the mass it carries", () => {
     const scale = (bone: AutoMovieHumanoidBone): number =>
       body.scales[body.variables.findIndex((variable) => variable.bone === bone)]!;

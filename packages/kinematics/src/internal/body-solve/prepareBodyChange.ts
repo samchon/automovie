@@ -5,12 +5,34 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 
+import type { BodyCurve } from "./BodyCurve";
+import { bodyRefusal } from "./bodyRefusal";
+import { FRAMES } from "./FRAMES";
+import type { IBodyGroup } from "./IBodyGroup";
+import type { IBodyRefusal } from "./IBodyRefusal";
 import type { IBodyMoment } from "./IBodyMoment";
+import { peakShare } from "./peakShare";
+import { prepareJumpLink } from "./prepareJumpLink";
 
 /** The trials that one solve may spend. */
 const BUDGET: number = 200;
-/** Share of a limit that an instant may miss, so that those between two of them still keep it. */
+/** Share of a limit that an instant may miss before the change is solved there. */
 const MARGIN: number = 0.5;
+/** Seconds between two instants below which film shows nothing more. */
+const FINEST: number = 1 / (32 * FRAMES);
+
+/** A time at which the change is solved, and where a jump begins a new piece of it. */
+interface IKey {
+  readonly time: number;
+  /** From the reference here to the reference before the jump. */
+  readonly jump: Float64Array | null;
+}
+
+/** An instant and the share that each of its limits takes under the curve found last. */
+interface IChecked {
+  readonly moment: IBodyMoment;
+  shares: Float64Array;
+}
 
 /**
  * Prepare the least change over time that keeps every limit of a performance.
@@ -22,89 +44,204 @@ const MARGIN: number = 0.5;
  * instant between them that still misses a limit becomes a key of the next solve,
  * which starts from the curve found so far.
  *
- * Inserting the worst instant and solving again follows the exchange method for
- * semi-infinite programs (Hettich and Kortanek, SIAM Review 35, 1993).
+ * The instants themselves are no finer than the motion needs. Where the curvature
+ * of a limit says that it peaks past its bound between two instants, the one
+ * halfway between them is read as well.
  *
- * @param props.moments The instants to keep, increasing in time. Both sides of a
- *   jump may share one time.
- * @param props.miss How far a moment misses its limits under a change, one where
- *   it stops being acceptable.
- * @returns The curve. Where no change keeps every limit it is the one that misses
- *   them least.
+ * Where the reference itself jumps, the change has a value on either side that
+ * takes the jump back, since a body never jumps.
+ *
+ * Inserting the worst instant and solving again follows the exchange method for
+ * semi-infinite programs (Hettich and Kortanek, SIAM Review 35, 1993). The rows
+ * at a key ask for slightly more than the limit, which lets the exchange end
+ * (Mitsos, Global optimization of semi-infinite programs via restriction of the
+ * right-hand side, Optimization 60, 2011). How much more only decides how many
+ * keys it takes. The limit itself is checked on the curve, at every instant.
+ *
+ * @param props.moments The first instants to keep, increasing in time, the left
+ *   limit of a time before the right one.
+ * @param props.between Read an instant between two of them, null where the
+ *   reference has no pose.
+ * @param props.broken Whether film would show a jump of the reference.
+ * @returns The curve, or null where the reference keeps every limit. Where no
+ *   change keeps them all it is the one that misses them least, with the refusal
+ *   that says why.
  */
 export function prepareBodyChange(props: {
   readonly body: Solve.IArticulatedBody;
   readonly stride: number;
   readonly moments: readonly IBodyMoment[];
-  miss(moment: IBodyMoment, change: Float64Array, rate: Float64Array): number;
-}): ReturnType<typeof Curve.prepareMonotonePath> {
-  const { body, stride, moments, miss } = props;
+  readonly broken: boolean;
+  between(time: number): IBodyMoment | null;
+}): { readonly curve: BodyCurve; readonly refusal: IBodyRefusal | null } | null {
+  const { body, stride, moments, broken, between } = props;
   const { count } = body;
   const change: Float64Array = new Float64Array(count);
   const rate: Float64Array = new Float64Array(count);
   const pace: number = Math.sqrt(stride / V.length(Gravity.down()));
+  const jumps = new Map(moments.flatMap(({ time, jump }) => jump ? [[time, jump] as const] : []));
   const keyed = new Set<number>(moments.flatMap(({ time, event }) => event ? [time] : []));
   if (!keyed.size) for (const { time } of [moments[0]!, moments[moments.length - 1]!]) keyed.add(time);
-  let curve: ReturnType<typeof Curve.prepareMonotonePath> | null = null;
+  let checked: IChecked[] = moments.map((moment) => ({ moment, shares: new Float64Array(0) }));
+  let curve: BodyCurve = (_time, _left, change, rate) => {
+    change.fill(0);
+    rate.fill(0);
+  };
+  if (!broken && !passed()) return null;
   for (;;) {
-    const times: number[] = [...keyed].sort((a, b) => a - b);
-    const start: Float64Array = new Float64Array(times.length * count);
-    if (curve) for (const [k, time] of times.entries()) {
-      curve(time, change, rate);
+    const keys: IKey[] = [...keyed].sort((a, b) => a - b).flatMap((time): IKey[] => {
+      const jump = jumps.get(time);
+      return jump ? [{ time, jump: null }, { time, jump }] : [{ time, jump: null }];
+    });
+    const start: Float64Array = new Float64Array(keys.length * count);
+    for (const [k, { time, jump }] of keys.entries()) {
+      curve(time, !jump, change, rate);
       start.set(change, k * count);
     }
-    const { point, termination } = solve(times, start);
-    curve = Curve.prepareMonotonePath(times, point, count);
-    if (termination !== "solved") return curve;
-    // The worst instant that each span between two keys still misses.
-    const worst = new Map<number, { time: number; miss: number }>();
-    let span: number = 0;
-    for (const moment of moments) {
-      while (span + 1 < times.length && times[span + 1]! <= moment.time) ++span;
-      if (keyed.has(moment.time)) continue;
-      curve(moment.time, change, rate);
-      const missed: number = miss(moment, change, rate);
-      if (missed > Math.max(MARGIN, worst.get(span)?.miss ?? 0)) worst.set(span, { time: moment.time, miss: missed });
+    const { point, refusal } = solve(keys, start);
+    curve = connect(keys, point);
+    if (refusal) return { curve, refusal };
+    // Parts that a solve pushed together are watched by the next one.
+    let touched: boolean = false;
+    for (const item of checked) {
+      item.shares = share(item.moment);
+      if (keyed.has(item.moment.time) && item.moment.rows.apart.touch()) touched = true;
     }
-    if (!worst.size) return curve;
-    for (const { time } of worst.values()) keyed.add(time);
+    if (touched) continue;
+    let missed: readonly number[] = worst(keys);
+    while (!missed.length) {
+      if (!refine()) return { curve, refusal: null };
+      missed = worst(keys);
+    }
+    for (const time of missed) keyed.add(time);
   }
 
-  function solve(times: readonly number[], start: Float64Array): Solve.IConstrainedOutcome {
-    const blocks = new Map(times.map((time, k) => [time, k]));
-    const rows = moments.flatMap((moment) => {
-      const block: number | undefined = blocks.get(moment.time);
-      return block === undefined ? [] : [{ block, ...moment.rows }];
+  /** Whether the reference alone passes a limit at any time. */
+  function passed(): boolean {
+    for (const item of checked) item.shares = share(item.moment);
+    do if (checked.some(({ shares }) => shares.some((value) => value > 1))) return true;
+    while (refine());
+    return false;
+  }
+  function share({ time, left, rows }: IBodyMoment): Float64Array {
+    curve(time, left, change, rate);
+    return rows.shares(change, rate);
+  }
+  /** Read the instants between those already read where a limit may be passed, and tell whether there are any. */
+  function refine(): boolean {
+    const added: IChecked[] = passing();
+    for (const item of added) item.shares = share(item.moment);
+    checked = [...checked, ...added].sort((a, b) => a.moment.time - b.moment.time ||
+      Number(b.moment.left) - Number(a.moment.left));
+    return added.length > 0;
+  }
+  /** The instant of each span between two keys that misses its limits most. */
+  function worst(keys: readonly IKey[]): number[] {
+    const times = new Map<number, { time: number; miss: number }>();
+    let span: number = 0;
+    for (const [i, { moment: { time }, shares }] of checked.entries()) {
+      while (span + 1 < keys.length && keys[span + 1]!.time <= time) ++span;
+      const miss: number = shares.reduce((most, value) => Math.max(most, value), 0);
+      if (!keyed.has(time)) {
+        if (miss > Math.max(MARGIN, times.get(span)?.miss ?? 0)) times.set(span, { time, miss });
+        continue;
+      }
+      // The rate at a key is read from the keys around it. A miss there asks for nearer ones.
+      if (miss > 1) for (const [near, beside] of [[checked[i - 1], span - 1], [checked[i + 1], span]] as const)
+        if (near && !keyed.has(near.moment.time) && !times.has(beside)) times.set(beside, { time: near.moment.time, miss: 0 });
+    }
+    return [...times.values()].map(({ time }) => time);
+  }
+  /** The instants halfway between two where a limit is passed. */
+  function passing(): IChecked[] {
+    return checked.flatMap(({ moment }, i) => {
+      const next: IBodyMoment | undefined = checked[i + 1]?.moment;
+      if (!next || next.time - moment.time < FINEST) return [];
+      const at = (k: number) => ({ time: checked[k]!.moment.time, shares: checked[k]!.shares });
+      const before = i > 0 && checked[i - 1]!.moment.time < moment.time ? at(i - 1) : null;
+      const after = i + 2 < checked.length && checked[i + 2]!.moment.time > next.time ? at(i + 2) : null;
+      if (peakShare([before, at(i), at(i + 1), after]) <= 1) return [];
+      const read: IBodyMoment | null = between((moment.time + next.time) / 2);
+      return read ? [{ moment: read, shares: new Float64Array(0) }] : [];
+    });
+  }
+  /** The curve through solved keys, one piece from jump to jump. */
+  function connect(keys: readonly IKey[], point: Float64Array): BodyCurve {
+    const firsts: number[] = keys.flatMap(({ jump }, k) => k === 0 || jump ? [k] : []);
+    const pieces = firsts.map((first, i) => {
+      const last: number = firsts[i + 1] ?? keys.length;
+      return { from: keys[first]!.time, read: Curve.prepareMonotonePath(
+        keys.slice(first, last).map(({ time }) => time), point.slice(first * count, last * count), count) };
+    });
+    return (time, left, value, slope) => {
+      let piece = pieces[0]!;
+      for (const next of pieces) if (next.from < time || (next.from === time && !left)) piece = next;
+      piece.read(time, value, slope);
+    };
+  }
+  function solve(keys: readonly IKey[], start: Float64Array): { readonly point: Float64Array; readonly refusal: IBodyRefusal | null } {
+    const lefts = new Map<number, number>(), rights = new Map<number, number>();
+    for (const [k, { time, jump }] of keys.entries()) {
+      if (!jump) lefts.set(time, k);
+      rights.set(time, k);
+    }
+    const rows = checked.flatMap(({ moment }): IBodyGroup[] => {
+      const block: number | undefined = (moment.left ? lefts : rights).get(moment.time);
+      if (block === undefined) return [];
+      const { time } = moment;
+      const { group, read, slope, name, apart, capture } = moment.rows;
+      const at: number = block * count;
+      read(start, at);
+      apart.approach();
+      // These read the pose that the rows before them moved.
+      const clear = apart.rows();
+      const before: number = block > 0 && !keys[block]!.jump ? block - 1 : block;
+      const after: number = keys[block + 1] && !keys[block + 1]!.jump ? block + 1 : block;
+      const kept = capture?.rows({ at, before: before * count, after: after * count,
+        seconds: keys[after]!.time - keys[before]!.time });
+      return [
+        { blocks: [block], group, time, name, read: (point) => read(point, at), slope },
+        { blocks: [block], time, ...clear },
+        ...kept ? [{ ...kept, time, name: () => "balance" }] : [],
+      ];
     });
     // A key stands for the time halfway to its neighbours.
-    const reach: number[] = times.map((time, k) =>
-      ((times[k + 1] ?? time) - (times[k - 1] ?? time)) / (2 * pace) || 1);
+    const reach: number[] = keys.map(({ time }, k) =>
+      ((keys[k + 1]?.time ?? time) - (keys[k - 1]?.time ?? time)) / (2 * pace) || 1);
     const most: number = Math.max(...reach);
-    const links: Solve.IConstrainedGroup[] = times.slice(1).map((time, k) => {
-      const weight: number = Math.sqrt(pace / (time - times[k]!) / most);
-      const slopes: Float64Array = new Float64Array(count * 2 * count);
-      for (let i: number = 0; i < count; ++i) {
-        slopes[i * 2 * count + i] = -weight;
-        slopes[i * 2 * count + count + i] = weight;
-      }
-      return { blocks: [k, k + 1], kinds: new Uint8Array(count).fill(Solve.ConstrainedRow.preferred),
-        values: new Float64Array(count), slopes };
+    const links = keys.slice(1).map(({ time, jump }, k): IBodyGroup => {
+      const span: number = jump ? 1 / FRAMES : Math.max(FINEST, time - keys[k]!.time);
+      const weight: number = Math.sqrt(pace / span / most);
+      const { group, read, slope } = jump ? prepareJumpLink(body, jump, weight) : linked(weight);
+      return { blocks: [k, k + 1], group, time, slope, read: (point) => read(point, k * count, (k + 1) * count),
+        name: (row) => `${body.variables[row % count]!.bone ?? "root"}.jump` };
     });
+    const all: readonly IBodyGroup[] = [...rows, ...links];
     const problem: Solve.IConstrainedProblem = {
-      sizes: times.map(() => count), weights: reach.map((value) => value / most),
-      groups: [...rows.map(({ group, block }) => ({ ...group, blocks: [block] })), ...links],
+      sizes: keys.map(() => count), weights: reach.map((value) => value / most),
+      groups: all.map(({ group, blocks }) => ({ ...group, blocks })),
       read(point) {
-        for (const { block, read } of rows) read(point, block * count);
-        for (const { blocks: [a, b], values, slopes } of links) {
-          const weight: number = slopes[count]!;
-          for (let i: number = 0; i < count; ++i)
-            values[i] = weight * (point[b! * count + i]! - point[a! * count + i]!);
-        }
+        for (const { read } of all) read(point);
       },
       slope() {
-        for (const { slope } of rows) slope();
+        for (const { slope } of all) slope();
       },
     };
-    return Solve.prepareConstrainedDescent(problem)(start, BUDGET);
+    const outcome: Solve.IConstrainedOutcome = Solve.prepareConstrainedDescent(problem)(start, BUDGET);
+    return { point: outcome.point, refusal: outcome.termination === "solved" ? null : bodyRefusal(outcome, all) };
+  }
+  /** The rows that weigh the rate of the change between two keys. */
+  function linked(weight: number) {
+    const values: Float64Array = new Float64Array(count);
+    const slopes: Float64Array = new Float64Array(count * 2 * count);
+    for (let i: number = 0; i < count; ++i) {
+      slopes[i * 2 * count + i] = -weight;
+      slopes[i * 2 * count + count + i] = weight;
+    }
+    return { group: { kinds: new Uint8Array(count).fill(Solve.ConstrainedRow.preferred), values, slopes },
+      read(point: Float64Array, before: number, after: number): void {
+        for (let i: number = 0; i < count; ++i) values[i] = weight * (point[after + i]! - point[before + i]!);
+      },
+      slope(): void {} };
   }
 }
