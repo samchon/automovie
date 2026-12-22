@@ -3,7 +3,6 @@ import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget }
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMAN_LASH_LAW } from "../eyelashes/HUMAN_LASH_LAW";
 import type { IHumanLashRoot } from "../eyelashes/IHumanLashRoot";
 import type { IHumanLashRow } from "../eyelashes/IHumanLashRow";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
@@ -54,24 +53,19 @@ function rigid(): (readonly [number, number])[][] {
 /** Two lashes on the middle edge, a quarter and three quarters along it. */
 function lashes(): IHumanLashSet {
   const roots: IHumanLashRoot[] = [0.25, 0.75].map((weight: number, order: number): IHumanLashRoot => ({
-    side: "left", row: "upper", order, arc: 0.004 * (1 + weight),
-    edge: [0, 1, 2, 3], weight, shelf: 5, posterior: [5, 6], posteriorWeight: weight,
-    away: 1, length: 0.01, lift: 0.4, curl: 0.8, fan: 0.1, radius: 0.00005,
+    side: "left", row: "upper", order, corners: [1, 2, 5], weights: [1 - weight, weight, 0],
+    // The triangle's axes are +Z, -X and -Y; the shaft bends upwards as it runs ahead.
+    path: Float64Array.of(0, 0, 0, 0, -0.004, -0.001, 0.001, -0.007, -0.005),
+    length: 0.01, radius: 0.00005,
   }));
-  const row: IHumanLashRow = {
-    side: "left", row: "upper", law: HUMAN_LASH_LAW.upper, margin: 0.012, span: [0.004, 0.008],
-    central: 2, longest: 0.01, roots,
-  };
+  const row: IHumanLashRow = { side: "left", row: "upper", roots };
   const empty: IHumanLashRow = { ...row, row: "lower", roots: [] };
-  const segments: number = HUMAN_LASH_LAW.segments;
   return {
-    side: "left", color: "black", length: 10, rows: [row, empty], count: 2, segments,
-    vertices: Uint32Array.from([0, 1, 2, 3, 5, 6]),
+    side: "left", color: "black", length: 10, rows: [row, empty], count: 2, segments: 2,
+    vertices: Uint32Array.of(1, 2, 5),
     sample(positions: ArrayLike<number>): IHumanLashShafts {
-      const shafts: IHumanLashShafts = {
-        points: new Float64Array(6 * (segments + 1)), planes: new Float64Array(12),
-      };
-      sampleHumanLashShafts([row, empty], segments, positions, shafts);
+      const shafts: IHumanLashShafts = { points: new Float64Array(18) };
+      sampleHumanLashShafts([row, empty], positions, shafts);
       return shafts;
     },
   };

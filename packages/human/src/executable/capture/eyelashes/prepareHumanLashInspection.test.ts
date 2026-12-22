@@ -64,29 +64,24 @@ function globe(): IHumanLashObstacle {
   return { positions, indices };
 }
 
-/** One upper root on ciliary edge 1-2 and one lower root on edge 2-3, both at its middle. */
+/** One upper root on margin edge 1-2 and one lower root on edge 2-3, both at its middle. */
 function set(): IHumanLashSet {
   function root(row: "upper" | "lower", first: number): IHumanLashRoot {
     return {
-      side: "right", row, order: 0, arc: 0.002 * first + 0.001,
-      edge: [first - 1, first, first + 1, first + 2], weight: 0.5,
-      shelf: 5 + first + 1, posterior: [5 + first, 5 + first + 1], posteriorWeight: 0.5,
-      away: row === "upper" ? 1 : -1,
-      length: 0.01, lift: 0, curl: 0, fan: 0,
+      side: "right", row, order: 0,
+      corners: [first, first + 1, 5 + first + 1], weights: [0.5, 0.5, 0],
+      length: 0.01, path: new Float64Array(9),
       radius: HUMAN_LASH_LAW[row].diameter / 2,
     };
   }
   function row(lash: IHumanLashRoot): IHumanLashRow {
-    return {
-      side: "right", row: lash.row, law: HUMAN_LASH_LAW[lash.row], margin: 0.008,
-      span: [0, 0.008], central: 1, longest: lash.length, roots: [lash],
-    };
+    return { side: "right", row: lash.row, roots: [lash] };
   }
   return {
     side: "right", color: "black", length: 10,
     rows: [row(root("upper", 1)), row(root("lower", 2))],
     count: 2, segments: 2,
-    vertices: Uint32Array.of(0, 1, 2, 3, 4, 6, 7, 8),
+    vertices: Uint32Array.of(1, 2, 3, 7, 8),
     sample(): IHumanLashShafts {
       throw new Error("Inspection reads drawn shafts only.");
     },
@@ -94,7 +89,7 @@ function set(): IHumanLashSet {
 }
 
 function shafts(upper: AutoMovieVector3Tuple[], lower: AutoMovieVector3Tuple[]): IHumanLashShafts {
-  return { points: Float64Array.from([...upper, ...lower].flat()), planes: new Float64Array(12) };
+  return { points: Float64Array.from([...upper, ...lower].flat()) };
 }
 
 const UPPER: AutoMovieVector3Tuple[] = [[0.012, 0, 0.029], [0.016, 0.002, 0.029], [0.019, 0.006, 0.029]];
@@ -109,7 +104,6 @@ test("lashes leaving their lids apart clear the lids, the globe and each other",
   assert.equal(clear.side, "right");
   assert.equal(clear.lashes, 2);
   assert.ok(nclose(clear.attachment, 0, 1e-15));
-  assert.ok(nclose(clear.tangent, 0, 1e-12) && nclose(clear.plane, 0, 1e-12));
   assert.equal(clear.lidCrossings, 0);
   assert.equal(clear.globeCrossings, 0);
   // The nearest shaft points are the roots, 12.04 mm from the centre.
@@ -122,13 +116,12 @@ test("lashes leaving their lids apart clear the lids, the globe and each other",
   assert.equal(bare.globeCrossings, null);
   assert.equal(bare.globeClearance, null);
 
-  // A root 0.1 mm off its edge, and a margin bent out of the shelf plane at its next vertex.
+  // A root 0.1 mm off its follicle, and a margin that left both roots behind by half a corner's 1 mm.
   const lifted: AutoMovieVector3Tuple[] = [[0.012, 0.0001, 0.029], UPPER[1]!, UPPER[2]!];
   assert.ok(nclose(measure(set(), lids(), shafts(lifted, LOWER)).attachment, 1e-4, 1e-15));
   const bent: number[] = lids();
   bent[3 * 3 + 1] = 0.001;
-  const turned: IHumanLashMeasurement = measure(set(), bent, shafts(UPPER, LOWER));
-  assert.ok(turned.tangent > 0.1 && turned.plane > 0.1);
+  assert.ok(nclose(measure(set(), bent, shafts(UPPER, LOWER)).attachment, 5e-4, 1e-15));
 });
 
 test("a shaft curling back through its lid or into the globe is counted once per piece", (): void => {

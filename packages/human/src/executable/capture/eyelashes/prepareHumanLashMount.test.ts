@@ -194,7 +194,7 @@ test("mounted lashes follow the skinned lids of a turned head and release on dis
       const exact: IHumanLashShafts = drawn.set.sample(skin.bodyMesh.positions);
       for (let i: number = 0; i < exact.points.length; ++i)
         assert.ok(Math.abs(drawn.shafts.points[i]! - exact.points[i]!) <= 1e-7);
-      return { points: drawn.shafts.points.slice(), planes: drawn.shafts.planes.slice() };
+      return { points: drawn.shafts.points.slice() };
     });
     const corners: Float32Array[] = lashes(instance).map(
       (mesh: THREE.Mesh): Float32Array => Float32Array.from(mesh.geometry.getAttribute("position").array),

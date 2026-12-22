@@ -1,18 +1,16 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanEyelash,
   IAutoMovieMesh,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashLaw } from "./IHumanLashLaw";
-import type { IHumanLashMargins } from "./IHumanLashMargins";
 import type { IHumanLashOutcome } from "./IHumanLashOutcome";
 import type { IHumanLashProfile } from "./IHumanLashProfile";
 import type { IHumanLashRoot } from "./IHumanLashRoot";
@@ -21,7 +19,6 @@ import type { IHumanLashSet } from "./IHumanLashSet";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
 import type { IHumanLashSkin } from "./IHumanLashSkin";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
-import { deriveHumanLashMargins } from "./deriveHumanLashMargins";
 import { prepareHumanLashRow } from "./prepareHumanLashRow";
 import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
 
@@ -50,7 +47,7 @@ export function prepareHumanEyelashes(
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanLashSurface | undefined;
-  let margins: IHumanLashMargins | undefined;
+  let margins: IHumanLidBoundaries["margins"] | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
   return (pair?: IAutoMovieHumanAppearance["lashPair"]): IHumanLashOutcome => {
@@ -136,44 +133,54 @@ export function prepareHumanEyelashes(
   }
 
   function place(side: "left" | "right", length: number): IPlaced | IUnplaced {
-    const { positions }: IHumanLashSurface = read();
+    const skinned: IHumanLashSurface = read();
+    const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
-      margins =
-        deriveHumanLashMargins(read(), { left: centre("leftEye"), right: centre("rightEye") });
+      ({ margins } = deriveHumanLidMargins(skinned, skinned.lidMargins));
       if (profile) ++profile.margins;
     }
-    const eye: IHumanLashMargins.ISide = margins[side];
-    if (!eye.success)
-      return { success: false, length, diagnostics: eye.diagnostics };
-    const faults: IHumanLashDiagnostic[] = [];
-    const upper: IHumanLashRow | null = prepareHumanLashRow(
-      eye.upper,
-      positions,
-      law,
-      length / 1000,
-      faults,
-    );
-    const lower: IHumanLashRow | null = prepareHumanLashRow(
-      eye.lower,
-      positions,
-      law,
-      length / 1000,
-      faults,
-    );
+    const lids: readonly [readonly number[], readonly number[]] | undefined =
+      margins.get(side === "right" ? 1 : -1);
+    if (lids === undefined)
+      return {
+        success: false, length, diagnostics: [{
+          side, row: null, path: `$skin.eyelid.${side}`, vertex: null, reason: "the eye has no lid margins",
+        }],
+      };
+    // The margins run toward the wearer's right.
+    const [first, second]: number[][] = lids.map((path: readonly number[]): number[] =>
+      side === "right" ? [...path] : [...path].reverse());
+    function height(path: readonly number[]): number {
+      return path.reduce((sum: number, vertex: number): number => sum + positions[3 * vertex + 1]!, 0) / path.length;
+    }
+    const raised: boolean = height(first!) > height(second!);
+    const upper: IHumanLashRow | null =
+      prepareHumanLashRow(skinned, raised ? first! : second!, side, "upper", law);
+    const lower: IHumanLashRow | null =
+      prepareHumanLashRow(skinned, raised ? second! : first!, side, "lower", law);
     if (profile) profile.rows += 2;
     if (upper === null || lower === null)
-      return { success: false, length, diagnostics: faults };
+      return {
+        success: false, length, diagnostics: ([["upper", upper], ["lower", lower]] as const)
+          .filter(([, grown]: readonly ["upper" | "lower", IHumanLashRow | null]): boolean => grown === null)
+          .map(([row]: readonly ["upper" | "lower", IHumanLashRow | null]): IHumanLashDiagnostic => ({
+            side, row, path: `$skin.eyelid.${side}.${row}`, vertex: null,
+            reason: "the lid margin is shorter than its lash-free ends",
+          })),
+      };
+    // One scale sets the longest upper lash and keeps every ratio of the law.
+    const scale: number = length / 1000 /
+      Math.max(...upper.roots.map((root: IHumanLashRoot): number => root.length));
+    for (const root of [...upper.roots, ...lower.roots]) {
+      root.length *= scale;
+      root.path.forEach((value: number, at: number): void => {
+        root.path[at] = value * scale;
+      });
+    }
     const rows: readonly [IHumanLashRow, IHumanLashRow] = [upper, lower];
     const all: readonly IHumanLashRoot[] = [...upper.roots, ...lower.roots];
-    const used: Set<number> = new Set();
-    for (const root of all) {
-      for (const vertex of root.edge) used.add(vertex);
-      for (const vertex of root.posterior) used.add(vertex);
-      for (const vertex of root.front ?? []) used.add(vertex);
-      used.add(root.shelf);
-    }
-    const segments: number = law.segments;
-    const points: number = 3 * (segments + 1) * all.length;
+    const used: Set<number> = new Set(all.flatMap((root: IHumanLashRoot): readonly number[] => root.corners));
+    const points: number = 3 * (law.segments + 1) * all.length;
     return {
       success: true,
       length,
@@ -188,27 +195,13 @@ export function prepareHumanEyelashes(
           throw new Error("Lash sampling needs the skin generation it was bound to");
         const shafts: IHumanLashShafts = out ?? {
           points: new Float64Array(points),
-          planes: new Float64Array(6 * all.length),
         };
-        if (
-          shafts.points.length !== points || shafts.planes.length !== 6 * all.length
-        )
+        if (shafts.points.length !== points)
           throw new RangeError("Lash buffers do not match the set");
-        sampleHumanLashShafts(rows, segments, current, shafts);
+        sampleHumanLashShafts(rows, current, shafts);
         return shafts;
       },
     };
-  }
-
-  function centre(
-    bone: "leftEye" | "rightEye",
-  ): AutoMovieVector3Tuple | undefined {
-    const frames: IAutoMovieResolvedBone[] = skin.restBones.filter(
-      (frame: IAutoMovieResolvedBone): boolean => frame.bone === bone,
-    );
-    if (frames.length !== 1) return undefined;
-    const { x, y, z }: IAutoMovieVector3 = frames[0]!.worldPosition;
-    return [x, y, z];
   }
 }
 

@@ -16,8 +16,8 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
 /**
  * Bind one side's lashes to the body's own joints and shapes.
  *
- * A whole shaft takes the binding of its root, which lies on an edge of the lid
- * margin.
+ * A whole shaft takes the binding of its root, which lies on a triangle of the
+ * lid margin.
  *
  * @param body Prepared skinned body the set is bound to.
  * @param set Lashes of one side.
@@ -37,7 +37,7 @@ export function bindHumanLashes(
     roots: set.rows.flatMap((row: IHumanLashRow): IHumanAttachment["roots"] =>
       row.roots.map((root: IHumanLashRoot): IHumanAttachment["roots"][number] => ({
         count,
-        shares: [[root.edge[1], 1 - root.weight], [root.edge[2], root.weight]],
+        shares: root.corners.map((corner: number, k: number): [number, number] => [corner, root.weights[k]!]),
       }))),
     uvs: draw.uvs,
     indices: draw.indices,

@@ -8,7 +8,7 @@ export interface IHumanLashDiagnostic {
 
   /**
    * The faulty input or derived quantity, such as
-   * `$input.lashPair.left.length` or `$skin.eyelid.right.upper.anterior`.
+   * `$input.lashPair.left.length` or `$skin.eyelid.right.upper`.
    */
   path: string;
 

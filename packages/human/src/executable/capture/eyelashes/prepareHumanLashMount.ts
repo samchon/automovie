@@ -117,7 +117,6 @@ export function prepareHumanLashMount(
           object,
           shafts: {
             points: new Float64Array(3 * (set.segments + 1) * set.count),
-            planes: new Float64Array(6 * set.count),
           },
         });
       }

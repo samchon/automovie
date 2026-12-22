@@ -30,10 +30,10 @@ export interface IHumanLashSet {
   /** Lashes in both rows. */
   count: number;
 
-  /** Circular-arc pieces per shaft. */
+  /** Straight pieces per shaft. */
   segments: number;
 
-  /** The body vertices the roots bind, including each shelf corner, ascending. */
+  /** The body vertices the roots bind, ascending. */
   vertices: Uint32Array;
 
   /**

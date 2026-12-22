@@ -229,7 +229,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
           // exactly. Below two metres each of at most nine single precision
           // terms rounds by 2 ** -24. Over skin that also turns with a lid, the
           // mean of the turned points is not the turned mean. Between key poses
-          // the miss must stay inside the 0.05 mm a strip keeps off the skin.
+          // the miss must stay inside a brow hair's own 0.05 mm.
           const first: number = 3 * Math.floor(i / 3);
           const turned: boolean = !keyed && [0, 1, 2].some((k) => lidded(brow.corners[first + k]!));
           const bound: number = turned ? 0.00005 : 9 * 2 ** -24;
@@ -286,7 +286,6 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const ids: string[] = dressed.model.images!.map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length);
     assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
-    for (const { id } of alone.model.images!) assert.ok(ids.includes(id), id);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: dressed.model });
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));

@@ -25,7 +25,7 @@ import type { IHumanLashObstacle } from "./IHumanLashObstacle";
  * within `LID_REACH` of its globe centre, selected once. Each measurement
  * reads the current positions of those triangles, so it follows blinks,
  * correctives and head motion. Shaft pieces are cast against them through
- * the core ray caster; the first piece starts on its own ciliary edge, so a
+ * the core ray caster; the first piece starts on its own skin triangle, so a
  * hit within `ROOT_CONTACT` of the root is the root itself. Upper and lower
  * shafts are compared piece by piece at root radius after a box screen.
  *
@@ -91,27 +91,12 @@ export function prepareHumanLashInspection(
     ];
     const frame: Float64Array = new Float64Array(12);
     let attachment: number = 0;
-    let tangent: number = 0;
-    let plane: number = 0;
     roots.forEach((root: IHumanLashRoot, lash: number): void => {
-      const a: IAutoMovieVector3 = vertex(positions, root.edge[1]);
-      const b: IAutoMovieVector3 = vertex(positions, root.edge[2]);
-      const c: IAutoMovieVector3 = vertex(positions, root.shelf);
       const start: number = 3 * rings * lash;
-      attachment = Math.max(attachment, AutoMovieGeometryMath.preparePointSegmentDistance(a, b)({
-        x: points[start]!, y: points[start + 1]!, z: points[start + 2]!,
-      }));
-      if (!(readHumanLashFrame(positions, root, frame) > 0))
-        throw new Error(`The ${root.side} ${root.row} lash ${root.order} has a degenerate posed margin`);
-      const e: IAutoMovieVector3 = unit({ x: b.x - a.x, y: b.y - a.y, z: b.z - a.z });
-      const n: IAutoMovieVector3 = unit(cross(
-        { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z },
-        { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z },
+      readHumanLashFrame(positions, root, frame);
+      attachment = Math.max(attachment, Math.hypot(
+        points[start]! - frame[0]!, points[start + 1]! - frame[1]!, points[start + 2]! - frame[2]!,
       ));
-      const along: number = frame[3]! * e.x + frame[4]! * e.y + frame[5]! * e.z;
-      const off: number = frame[3]! * n.x + frame[4]! * n.y + frame[5]! * n.z;
-      tangent = Math.max(tangent, Math.acos(Math.min(1, Math.max(-1, along))));
-      plane = Math.max(plane, Math.asin(Math.min(1, Math.abs(off))));
     });
     const lidCrossings: number = crossings(
       caster(positions, lids[set.side]),
@@ -129,8 +114,6 @@ export function prepareHumanLashInspection(
       side: set.side,
       lashes: set.count,
       attachment,
-      tangent,
-      plane,
       lidCrossings,
       globeCrossings,
       globeClearance,
@@ -263,33 +246,6 @@ const LID_REACH: number = 0.03;
  * far below a lash radius and far above binary64 roundoff at a metre.
  */
 const ROOT_CONTACT: number = 1e-9;
-
-function vertex(
-  positions: ArrayLike<number>,
-  index: number,
-): IAutoMovieVector3 {
-  return {
-    x: positions[3 * index]!,
-    y: positions[3 * index + 1]!,
-    z: positions[3 * index + 2]!,
-  };
-}
-
-function cross(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return {
-    x: a.y * b.z - a.z * b.y,
-    y: a.z * b.x - a.x * b.z,
-    z: a.x * b.y - a.y * b.x,
-  };
-}
-
-function unit(v: IAutoMovieVector3): IAutoMovieVector3 {
-  const length: number = Math.hypot(v.x, v.y, v.z);
-  if (!(length > 0 &&
-    Number.isFinite(length)))
-    throw new Error("Degenerate posed lash margin triangle");
-  return { x: v.x / length, y: v.y / length, z: v.z / length };
-}
 
 /** A ray caster over the current corners of the given triangles, or null for none. */
 function caster(
