@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRomTolerance as ROM_TOLERANCE,
   AutoMovieGeometryTransform as T,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -331,7 +332,7 @@ test("raw maximum preserves sub-tolerance evidence and the report grades ROM ind
   const excess = report.value.findings.find((row) => row.check === "range");
   assert.equal(excess?.instance, 2);
   assert.equal(excess?.time, 0.5);
-  assert.equal(excess?.limit, 0.01);
+  assert.equal(excess?.limit, ROM_TOLERANCE);
   assert.ok(!motion.humanVerdicts(reader, rate, { start: -1, end: 1 }).success);
 });
 
