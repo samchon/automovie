@@ -25,13 +25,15 @@ const Z: Vector = { x: 0, y: 0, z: 1 };
 /** The attitude in which the ball is really thrown. The catches were placed for the identity. */
 const PLAYED: Frame["rotation"] = about({ x: 0, y: 1, z: 0 }, 30);
 
-/** Each palm faces the ball between them, with the ball's centre at a height of one metre. */
-const BONES = K.indexResolvedBones(([["left", -1], ["right", 1]] as const).flatMap(([side, x]) => {
+const SIDES = [["left", -1], ["right", 1]] as const;
+
+/** The posed hands stand ten micrometres farther out than the arms are to hold them, as a solve may leave them. */
+const BONES = K.indexResolvedBones(SIDES.flatMap(([side, x]) => {
   const rotation = about(Z, 90 * x);
   return [
     { bone: `${side}LowerArm`, localRotation: rotation, worldRotation: rotation, worldPosition: { x, y: 1, z: 0 } } as const,
     { bone: `${side}Hand`, localRotation: rotation, worldRotation: rotation,
-      worldPosition: { x: x * SPHERE.radius, y: 1, z: 0 } } as const,
+      worldPosition: { x: x * (SPHERE.radius + 1e-5), y: 1, z: 0 } } as const,
   ];
 }));
 const RIG: IRig = { parents: new Map(), sites: new Map([
@@ -57,16 +59,33 @@ function pass(performer: string, from: string, thrown: number): { humans: IHuman
   };
 }
 
-const READER: Reader = preparePerformanceReader({
-  actions: [], cues: [], interactions: [], contacts: [], events: [], simulations: [], custody: [],
-}, { start: 0, end: 6 }, ({ filmSecond }) => ({ success: true, value: {
-  filmSecond, shapes: [], inHand: [], effects: [], groupContacts: [], flights: [],
-  performers: ["b", "c"].map((id): Reader.ISubject => ({
-    id, root: { position: { x: 0, y: 0, z: filmSecond }, rotation: Q.identity() }, bones: BONES,
-    motion: null, placement: null, frames: [], clinical: null, polygon: null, velocity: null,
-    angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
-  })),
-} }), undefined, undefined, undefined, new Map([["b", RIG], ["c", RIG]]));
+/**
+ * Two people who walk along z with the ball between their palms, its centre at a height of one metre.
+ *
+ * @param gap How far each palm is to stay from the ball, in metres.
+ * @param turned By how many degrees the grip is turned about the normal of the palm at a second.
+ * @param reach How firmly the arms hold their places.
+ */
+function read(gap: number = 0, turned: (second: number) => number = () => 0, reach: Reader.ILimb["reach"] = "exact"): Reader {
+  return preparePerformanceReader({
+    actions: [], cues: [], interactions: [], contacts: [], events: [], simulations: [], custody: [],
+  }, { start: 0, end: 6 }, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, shapes: [], inHand: [], effects: [], groupContacts: [], flights: [],
+    performers: ["b", "c"].map((id): Reader.ISubject => ({
+      id, root: { position: { x: 0, y: 0, z: filmSecond }, rotation: Q.identity() }, bones: BONES,
+      motion: null, placement: null, frames: [], clinical: null, polygon: null, velocity: null,
+      angularVelocity: null, travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+      limbs: SIDES.map(([side, x]): Reader.ILimb => {
+        const goal: Frame = { position: { x: x * (SPHERE.radius + gap), y: 1, z: filmSecond },
+          rotation: Q.multiply(about(Z, 90 * x), about({ x: 0, y: 1, z: 0 }, turned(filmSecond))) };
+        return { limb: `${side}Arm`, action: "pass", reach, branch: 0, swivel: 0, twist: null, requested: goal,
+          actual: { ...goal, position: { ...goal.position, x: x * (SPHERE.radius + 1e-5) } },
+          positionErrorMetres: 1e-5, orientationErrorDegrees: 0, contacts: [], limits: [] };
+      }),
+    })),
+  } }), undefined, undefined, undefined, new Map([["b", RIG], ["c", RIG]]));
+}
+const READER: Reader = read();
 
 const FIRST = { row: { performer: "a" } as Reader.IAction, prop: "ball", time: 2, frame: { ...ORIGIN, rotation: PLAYED } };
 
@@ -85,6 +104,21 @@ describe("pairedReleases", () => {
         assert.ok(vclose(Rigid.preparePoint(mark.ball)(SPHERE.centre), { x: 0, y: 1, z: mark.time }, 1e-12));
       }
     }
+  });
+
+  it("measures the grip where the arms are to hold it, to the rounding of the numbers and no farther", () => {
+    const { humans, arms } = pass("b", "a", 2);
+    const kind = (reader: Reader): string | null => {
+      const result = pairedReleases(humans, reader, arms, [FIRST]);
+      return result.success ? null : result.errors[0]!.kind;
+    };
+    assert.equal(kind(read(1e-9)), null);
+    // A tenth of a micrometre already is a gap, and a grip that turns is another grip.
+    for (const gap of [1e-7, 1e-3, -1e-3]) assert.equal(kind(read(gap)), "reach");
+    for (const degrees of [1e-5, 1, 5]) assert.equal(kind(read(0, (second) => second < 3 ? 0 : degrees)), "reach");
+    // The same turn at both instants is one grip.
+    assert.equal(kind(read(0, () => 5)), null);
+    for (const reach of ["along", "toward"] as const) assert.equal(kind(read(0, () => 0, reach)), "reference");
   });
 
   it("refuses a ball that no release of this performance has thrown", () => {

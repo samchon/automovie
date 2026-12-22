@@ -1,4 +1,4 @@
-import { nclose, vclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryHumanoidJointAxes,
@@ -22,6 +22,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { release } from "../audit/release";
+import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareGoalFits } from "../human-action/prepareGoalFits";
 import type { IInstantWait } from "../performance/IInstantWait";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
@@ -291,7 +292,9 @@ test("a launch-relative delay closes only the stated grip on the oriented handle
     assert.ok(vclose(goal.value.point, { x: 0, y: 1, z: 1.75 }, 0));
   }
 });
-test("the actual release clocks one receiver and transfers the ball at the right limit", () => {
+
+/** One hand throws the ball at two seconds, and the schedule places its catch in both palms of another performer. */
+function delivery() {
   const { actor, rig } = prefix();
   const row: Reader.IAction = {
     performer: "a", action: "delivery", program: "serve", role: null, overlay: null,
@@ -316,7 +319,7 @@ test("the actual release clocks one receiver and transfers the ball at the right
     performers: [giver, actor], rigs: new Map([["a", hand], ["b", rig]]),
     plans: [prepareRootTracks(giver, [], [], snapshot.timing.interval, [], hand),
       prepareRootTracks(actor, [], [], snapshot.timing.interval, [], rig)],
-    pending: new Set<never>(), simulations: [], recording: false, domains: false,
+    pending: new Set<IHumanAction.Part>(), simulations: [], recording: false, domains: false,
     props: { declarations: declared.props, sites: new Map([["ball", new Map([["handle", origin]])]]),
       bodies: new Map([["ball", { body: null, sphere: launch.sphere }]]) },
   };
@@ -337,7 +340,11 @@ test("the actual release clocks one receiver and transfers the ball at the right
   }], []);
   assert.ok(schedule.success);
   assert.deepEqual(schedule.value.waits, []);
-  const catchRow = schedule.value.humans![0]!;
+  return { rig, row, declared, source, context, clock, catchRow: schedule.value.humans![0]! };
+}
+
+test("the actual release clocks one receiver and transfers the ball at the right limit", () => {
+  const { rig, row, declared, source, context, clock, catchRow } = delivery();
   assert.equal(catchRow.row.decisive, 2.5);
   assert.equal(catchRow.row.interval.end, 2.625);
   assert.deepEqual(catchRow.row.instants.filter((i) => ["caught", "secured", "held"].includes(i.name))
@@ -509,6 +516,86 @@ test("the actual release clocks one receiver and transfers the ball at the right
   const changed = { ...source, props: { ...source.props, bodies: new Map([["ball",
     { body: null, sphere: { ...launch.sphere!, radius: 0.25 } }]]) } };
   assert.equal(bindKinematicReader(full, {}, changed).success, false);
+});
+
+test("a ball is caught in both palms, carried between them and thrown on without a gap or a turn", () => {
+  const { rig, row, declared, source, catchRow } = delivery();
+  const velocity: Vector = { x: 0, y: 1, z: -2 };
+  /** @param out How far the left palm is to stay from the ball. @param turned Degrees by which it turns on the ball at the throw. */
+  function pass(out: number = 0, turned: number = 0) {
+    const arm = (side: "left" | "right"): IHumanAction.Part => {
+      const x: number = side === "left" ? -1 : 1;
+      const goal = (y: number, z: number, about: number) => ({
+        effector: { type: "hand" as const, side },
+        target: { type: "world" as const, transform: {
+          position: { x: x * launch.sphere!.radius - (side === "left" ? out : 0), y, z },
+          rotation: Q.multiply(Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90 * x), Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(about)),
+        } },
+      });
+      return { type: "reachArm", props: { side, back: "end", stages: [
+        { type: "goal", start: "ready", goal: goal(0.875, 1.9375, 0) },
+        { type: "goal", start: "go", goal: goal(1.0625, 1.8125, side === "left" ? turned : 0) },
+      ] } };
+    };
+    const arms: IHumanAction.Part[] = [arm("left"), arm("right")];
+    const thrower: IHumanAction = {
+      row: { ...catchRow.row, action: "pass", entry: 2.625, interval: { start: 2.625, end: 3 }, events: [], decisive: 2.875,
+        instants: [{ name: "ready", filmSecond: 2.75 }, { name: "go", filmSecond: 2.875 }, { name: "end", filmSecond: 3 }] },
+      parts: [...arms, { type: "custodyLaunch", props: {
+        time: "go", sides: ["left", "right"], prop: "ball", holding: true, aim: { type: "velocity", velocity } } }],
+    };
+    return bindKinematicReader({ ...declared, releaseOnly: false, timing: { ...snapshot.timing,
+      actions: [row, catchRow.row, thrower.row], humans: [...declared.timing.humans!, catchRow, thrower],
+    } }, { performers: ["b"], keypoints: ["b"] }, { ...source, pending: new Set(arms) });
+  }
+  const played = pass();
+  assert.ok(played.success, played.success ? undefined : JSON.stringify(played.errors));
+  const reader = played.value;
+  assert.deepEqual(reader.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]),
+    [["a", 0, 2], ["b", 2.5, 2.875]]);
+  /** The ball, and its centre seen from each palm. */
+  function grip(instant: Reader.IInstant) {
+    const sample = reader.read(instant);
+    const ball = reader.prop("ball", instant);
+    assert.ok(sample.success && ball.success);
+    const [holder] = sample.value.performers;
+    return { ball: ball.value, flights: sample.value.flights, centre: Rigid.preparePoint(ball.value)(launch.sphere!.centre),
+      palms: ["palmLeft", "palmRight"].map((site) => {
+        const palm: Frame = Rigid.prepareCompose(holder!.root)(rigSite(rig, holder!.bones!, site)!);
+        return { palm, facing: Rigid.preparePoint(palm)({ x: 0, y: launch.sphere!.radius, z: 0 }) };
+      }) };
+  }
+  // Metre-scale forward kinematics and rigid frame products.
+  const tolerance: number = 1e-12;
+  // Through the give, the carry to the first mark and the stroke, up to the release.
+  const held = [
+    { filmSecond: 2.5, side: "right" }, { filmSecond: 2.5625 }, { filmSecond: 2.625, side: "left" }, { filmSecond: 2.625, side: "right" },
+    { filmSecond: 2.6875 }, { filmSecond: 2.75, side: "left" }, { filmSecond: 2.75, side: "right" }, { filmSecond: 2.8125 },
+    { filmSecond: 2.875, side: "left" },
+  ] as const;
+  for (const instant of held) {
+    const { ball, centre, palms, flights } = grip(instant);
+    assert.equal(flights.length, 0);
+    assert.ok(qclose(ball.rotation, turn, tolerance));
+    for (const { facing } of palms) assert.ok(vclose(facing, centre, tolerance), JSON.stringify([instant, facing, centre]));
+  }
+  // The hands take the ball where it flies, and bring it to the places that the throw states.
+  assert.ok(vclose(grip(held[0]).centre, { x: 0, y: 1, z: 1.75 }, tolerance));
+  assert.ok(vclose(grip({ filmSecond: 2.75 }).centre, { x: 0, y: 0.875, z: 1.9375 }, tolerance));
+  const before = grip({ filmSecond: 2.875, side: "left" }), after = grip({ filmSecond: 2.875, side: "right" });
+  assert.ok(vclose(before.centre, { x: 0, y: 1.0625, z: 1.8125 }, tolerance));
+  assert.ok(vclose(after.ball.position, before.ball.position, tolerance));
+  assert.ok(vclose(after.flights[0]!.state.velocity, velocity, tolerance));
+  for (const [i, { palm }] of after.palms.entries()) assert.ok(vclose(palm.position, before.palms[i]!.palm.position, tolerance));
+  const flying = grip({ filmSecond: 3 });
+  assert.ok(vclose(flying.ball.position, { x: 0, y: before.ball.position.y + 1 / 8 - Gravity.STANDARD / 128,
+    z: before.ball.position.z - 1 / 4 }, tolerance));
+  assert.ok(qclose(flying.ball.rotation, turn, tolerance));
+  // A palm off the ball by a micrometre, or one that turns on it, would need another grip.
+  for (const bad of [pass(1e-6), pass(1e-3), pass(0, 1)]) {
+    assert.ok(!bad.success);
+    assert.deepEqual([bad.errors[0]!.producer, bad.errors[0]!.kind], ["motion.intercept", "reach"]);
+  }
 });
 
 test("release prefixes preserve call ordinals and refuse missing, ambiguous or recursive sources", () => {

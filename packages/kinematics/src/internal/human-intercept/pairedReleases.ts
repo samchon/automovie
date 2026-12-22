@@ -1,19 +1,20 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
-import { rigsOf, rigSite } from "../performance/retainedRigs";
+import { type IRig, rigsOf, rigSite } from "../performance/retainedRigs";
 import type { IRelease } from "../projectile-flight/IRelease";
 import type { IPairedRelease } from "./IPairedRelease";
 
@@ -74,25 +75,25 @@ export function pairedReleases(
       const sample = reader.read({ filmSecond });
       if (!sample.success) return sample;
       const actor = sample.value.performers.find((item) => item.id === performer);
-      const site = (name: string) => actor?.bones && rigSite(rig, actor.bones, name);
-      const l = site("palmLeft"), r = site("palmRight");
-      const le = site("leftLowerArm"), re = site("rightLowerArm");
-      if (!actor || !l || !r || !le || !re)
-        return motionFailure("motion.intercept", "reference", performer, "two posed palms and elbows",
+      const elbow = (name: string) => actor?.bones && rigSite(rig, actor.bones, name);
+      const left = actor && statedPalm(rig, actor, "left"), right = actor && statedPalm(rig, actor, "right");
+      const le = elbow("leftLowerArm"), re = elbow("rightLowerArm");
+      if (!actor || !left || !right || !le || !re)
+        return motionFailure("motion.intercept", "reference", performer, "two stated palms and posed elbows",
           "The passing arm has no registered material frame.");
       const world = Rigid.prepareCompose(actor.root);
-      const left = world(l), right = world(r);
       const centre = V.prepareLerp(left.position, right.position)(0.5);
       for (const side of ["left", "right"] as const) {
         const palm = side === "left" ? left : right;
         const fromPalm = Rigid.preparePoint(palm)({ x: 0, y: sphere.radius, z: 0 });
         const prior = marks[0]?.[side];
-        // The body holds a palm to the ball within the film's tolerance of a
-        // contact site. A wider gap or another grip needs a new registration.
-        if (V.distance(centre, fromPalm) > Film.FILM_SITE || (prior &&
-          Q.angle(prior.rotation, palm.rotation) > Film.FILM_SITE_ATTITUDE * Q.DEG2RAD))
+        const tangent = { x: 0, y: 0, z: 1 };
+        // Nanometre-scale roundoff in the stated frames is admissible. A real
+        // gap or a change of grip requires a new registration.
+        if (V.distance(centre, fromPalm) > 1e-8 || (prior && V.distance(
+          Q.rotateVector(prior.rotation, tangent), Q.rotateVector(palm.rotation, tangent)) > 1e-8))
           return motionFailure("motion.intercept", "reach", prop, "opposed palms tangent to the ball",
-            "The two fitted palms do not register the same sphere.");
+            "The two stated palms do not register the same sphere.");
       }
       marks.push({ time: filmSecond, ball: { position: V.subtract(centre, offset), rotation },
         left, right, leftPole: world(le), rightPole: world(re) });
@@ -100,4 +101,17 @@ export function pairedReleases(
     result.set(release.event.id, { row, props, time, prop, frame: marks[1]!.ball, marks });
   }
   return { success: true, value: result };
+}
+
+/**
+ * Where the arm of a body is to hold its palm, null for an arm without an exact place.
+ *
+ * The posed palm misses that place by what the body solve leaves. Two such
+ * misses would look like a gap between the hands and the ball.
+ */
+function statedPalm(rig: IRig, { limbs }: Reader.ISubject, side: AutoMovieHumanSide): Frame | null {
+  const goal = limbs.find(({ limb }) => limb === `${side}Arm`);
+  const palm = rig.sites.get(side === "left" ? "palmLeft" : "palmRight");
+  return goal?.reach === "exact" && goal.orientationErrorDegrees !== null && palm?.bone === `${side}Hand`
+    ? Rigid.prepareCompose(goal.requested)(palm.frame) : null;
 }
