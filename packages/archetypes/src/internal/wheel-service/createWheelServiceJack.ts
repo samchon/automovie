@@ -56,11 +56,7 @@ export function createWheelServiceJack(
     ]),
     {
       id: "rack",
-      size: [
-        0.044,
-        size.radius - size.carrierDrop - saddleThickness - rackBottom,
-        0.044,
-      ],
+      size: [0.044, size.rackLength, 0.044],
       on: { part: null, offset: { y: rackBottom } },
       by: { y: "min" },
       ...STEEL,
