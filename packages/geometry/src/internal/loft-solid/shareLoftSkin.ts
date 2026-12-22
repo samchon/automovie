@@ -1,6 +1,6 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
-import { boundLoftSolid } from "./boundLoftSolid";
+import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { readLoftSolid } from "./readLoftSolid";
 
 /** Surfaces closer than half a cell of the finer part are one skin to the mesh that is cut from them. */
@@ -46,9 +46,9 @@ function measureHolds(part: ILoftComposition.IPart, added: readonly ILoftComposi
     for (const other of added) {
       if (other === part) continue;
       const cell: number = Math.min(solid.detail, other.solid.detail);
-      const px: number = other.mirrored ? -x : x;
-      if (boundLoftSolid(other.solid, 0, px, y, z) >= (least * cell) ** 2) continue;
-      least = Math.min(least, readLoftSolid({ solid: other.solid, root: 0 }, px, y, z).distance / cell);
+      const reading: ILoftSolidReading | null =
+        readLoftSolid({ solid: other.solid, root: 0 }, other.mirrored ? -x : x, y, z, least * cell);
+      if (reading) least = Math.min(least, reading.distance / cell);
     }
     return least;
   };

@@ -357,9 +357,11 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
     owners.push(owner);
     charts.push(...chart);
   };
-  // Only the vertices on a crease moved after they landed.
+  // The planes beside a round ridge meet beyond it, so the vertices on a crease
+  // land once more.
   const shaped: ILoftComposition.IReading["parts"][number][] = landed.map((reading, id) =>
-    (creased[id] ? look(id) : reading).parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a)));
+    (creased[id] ? land(id) : reading).parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a)));
+  reflect();
   for (const { part, reading } of shaped) own(names.indexOf(part.name), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
   // that is its own reflection has another place there.

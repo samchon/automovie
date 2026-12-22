@@ -17,7 +17,7 @@ export function readLoftComposition(
     const reading: ILoftSolidReading | null = readLoftSolid(tree, px, y, z, limit);
     if (!reading || reading.distance >= limit) return null;
     if (tree.mirrored) reading.normal[0] *= -1;
-    return { distance: reading.distance, parts: [{ part: tree, weight: 1, reading }] };
+    return { distance: reading.distance, hold: readHold(tree, reading), parts: [{ part: tree, weight: 1, reading }] };
   }
   const { radius, children } = tree;
   if (tree.type === "union") {
@@ -36,7 +36,7 @@ export function readLoftComposition(
     const reach: number = radius - result.distance;
     if (reach <= 0) continue;
     const cut: ILoftComposition.IReading | null = readLoftComposition(child, x, y, z, reach);
-    if (cut) result = negate(blendLoftReadings(negate(result), cut, radius));
+    if (cut) result = { ...negate(blendLoftReadings(negate(result), cut, radius, false)), hold: result.hold };
   }
   return result;
 }
@@ -44,6 +44,11 @@ export function readLoftComposition(
 function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {
   return {
     distance: -reading.distance,
+    hold: reading.hold,
     parts: reading.parts.map((entry) => ({ ...entry, weight: -entry.weight })),
   };
+}
+
+function readHold({ holds }: ILoftComposition.IPart, { vertices, shares }: ILoftSolidReading): number {
+  return holds ? vertices.reduce((sum, v, i) => sum + shares[i]! * holds[v]!, 0) : 1;
 }
