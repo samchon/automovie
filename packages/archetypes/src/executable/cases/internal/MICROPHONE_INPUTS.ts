@@ -1,3 +1,6 @@
+import { DESK_STAND_REFERENCE } from "../../../internal/microphone/DESK_STAND_REFERENCE";
+import { LAVALIER_REFERENCE } from "../../../internal/microphone/LAVALIER_REFERENCE";
+
 /** Synthetic construction inputs in metres for microphone specimens. */
 export const MICROPHONE_INPUTS = {
   handheld: { kind: "handheld" },
@@ -11,4 +14,6 @@ export const MICROPHONE_INPUTS = {
     clip: 0.04,
     clipWidth: 0.03,
   },
+  lavalier: { kind: "lavalier", ...LAVALIER_REFERENCE },
+  deskStand: { kind: "deskStand", ...DESK_STAND_REFERENCE },
 } as const;

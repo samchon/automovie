@@ -1,6 +1,7 @@
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { clickPenCases } from "../clickPenCases";
 import { laptopCases } from "../laptopCases";
+import { microphoneCases } from "../microphoneCases";
 import { phoneCases } from "../phoneCases";
 import { stylusCases } from "../stylusCases";
 
@@ -8,6 +9,7 @@ import { stylusCases } from "../stylusCases";
 export const devicesTopicCases: Readonly<Record<string, IArchetypeCase>> = {
   ...clickPenCases,
   ...laptopCases,
+  ...microphoneCases,
   ...phoneCases,
   ...stylusCases,
 };
