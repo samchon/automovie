@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
-import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
+import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 
 /**
  * Wheel No. 1 about its nave, its axis along X: a disc of the tire's width, a
@@ -20,8 +20,8 @@ export function declareFieldGunWheel(
   side: 1 | -1,
 ): IAutoMovieModelDeclaration {
   const { wheel, tyre, arm, spokes, wheelMass } = FIELD_GUN_CARRIAGE;
-  const spoke: number = FIELD_GUN_ESTIMATES.spoke * tyre;
-  const nave: number = 0.5 * tyre * FIELD_GUN_ESTIMATES.naveLength;
+  const spoke: number = FIELD_GUN_SHARES.spoke * tyre;
+  const nave: number = 0.5 * tyre * FIELD_GUN_SHARES.naveLength;
   const color: string = "#6b5a3e";
   return {
     type: "model",
@@ -51,7 +51,7 @@ export function declareFieldGunWheel(
           color,
           shape: {
             type: "strut",
-            radius: 0.5 * arm * FIELD_GUN_ESTIMATES.nave,
+            radius: 0.5 * arm * FIELD_GUN_SHARES.nave,
             from: { part: null },
             to: { part: null, offset: { x: half.x } },
           },

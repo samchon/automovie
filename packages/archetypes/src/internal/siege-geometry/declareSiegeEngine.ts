@@ -10,7 +10,7 @@ import type {
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
+import { SIEGE_ARM_SIZES } from "./SIEGE_ARM_SIZES";
 import { SIEGE_CORD_RADIUS } from "./SIEGE_CORD_RADIUS";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
@@ -52,13 +52,13 @@ export function declareSiegeEngine(
   const reach: Quantity = dim("reach");
   const winchRadius: Quantity = dim("winchRadius");
   const winchRatio: Quantity = dim("winchRatio");
-  const { post, beam, box, pin, winch } = SIEGE_ARM_ESTIMATES;
+  const { post, beam, box, pin, winch } = SIEGE_ARM_SIZES;
   const wood: string = "#6b5a3e";
   const iron: string = "#5a5a5a";
   const cord: string = "#645139";
   const hung: boolean = kind === "trebuchet";
-  const { butt, tip: radius } = SIEGE_ARM_ESTIMATES.arm[kind];
-  const shaft: number = SIEGE_ARM_ESTIMATES.shaft[kind];
+  const { butt, tip: radius } = SIEGE_ARM_SIZES.arm[kind];
+  const shaft: number = SIEGE_ARM_SIZES.shaft[kind];
   // The cradle is as wide as the arm's tip and a sixth of that thick.
   const section: number = 2 * radius;
   const board: number = section / 6;

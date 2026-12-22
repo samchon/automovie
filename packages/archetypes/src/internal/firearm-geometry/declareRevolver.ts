@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_SIZES } from "../stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
@@ -33,7 +33,7 @@ export function declareRevolver(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
+  const e: typeof HANDGUN_ACTIONS_SIZES = HANDGUN_ACTIONS_SIZES;
   const color: string = "#2c2f33";
   const height: Quantity = { dimension: "height" };
   const width: Quantity = { dimension: "width" };

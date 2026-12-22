@@ -11,9 +11,9 @@
  * - `handspike`: the share of the trail handspike's read 53 in that stands
  *   behind the trail's end where the hands take it; its seat in the trail's
  *   rings is not given (searched: the 1861 Ordnance Manual's handspike table
- *   and Plate 2, Gibbon; records-cannon.md).
+ *   and Plate 2, Gibbon).
  */
-export const FIELD_GUN_ESTIMATES: Readonly<
+export const FIELD_GUN_SHARES: Readonly<
   Record<
     "cascabel" | "stockDepth" | "spoke" | "nave" | "naveLength" | "handspike",
     number

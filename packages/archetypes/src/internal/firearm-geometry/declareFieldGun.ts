@@ -10,7 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
-import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
+import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
 import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
@@ -40,9 +40,9 @@ export function declareFieldGun(
   const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;
   const ring: number = FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.trunnionToFace;
   const width: number = FIELD_GUN_CARRIAGE.plates;
-  const depth: number = FIELD_GUN_ESTIMATES.stockDepth * width;
+  const depth: number = FIELD_GUN_SHARES.stockDepth * width;
   const handspike: number =
-    FIELD_GUN_ESTIMATES.handspike * FIELD_GUN_SERVICE.handspike;
+    FIELD_GUN_SHARES.handspike * FIELD_GUN_SERVICE.handspike;
   const contact = {
     part: null,
     offset: { z: -FIELD_GUN_CARRIAGE.trailContact },

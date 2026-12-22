@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_SIZES } from "../stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareHandgunHold } from "./declareHandgunHold";
@@ -28,7 +28,7 @@ export function declareFlintlockPistol(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
+  const e: typeof HANDGUN_ACTIONS_SIZES = HANDGUN_ACTIONS_SIZES;
   const wood: string = "#6b4a2f";
   const length: Quantity = { dimension: "length" };
   const barrel: Quantity = { dimension: "barrel" };

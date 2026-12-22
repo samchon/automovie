@@ -24,7 +24,7 @@
  *   of its rear end, metres.
  * - `sight`: the sights above the barrel's line, metres.
  */
-export const HANDGUN_ACTIONS_ESTIMATES = {
+export const HANDGUN_ACTIONS_SIZES = {
   bore: 0.015,
   spur: 0.045,
   chamber: 0.012,

@@ -12,7 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { BIN_ESTIMATES } from "./BIN_ESTIMATES";
+import { BIN_SIZES } from "./BIN_SIZES";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
 type Quantity =
@@ -37,7 +37,7 @@ export function declareBin(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
   const wheeled: boolean = kind === "wheelieBin";
-  const { bar, lid } = BIN_ESTIMATES;
+  const { bar, lid } = BIN_SIZES;
   const green: string = "#2f6b3a";
   const width: Quantity = dim("width");
   const depth: Quantity = dim("depth");

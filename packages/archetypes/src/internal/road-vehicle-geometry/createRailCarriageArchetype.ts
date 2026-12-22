@@ -16,7 +16,7 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
-import { RAIL_CARRIAGE_ESTIMATES } from "./RAIL_CARRIAGE_ESTIMATES";
+import { RAIL_CARRIAGE_SIZES } from "./RAIL_CARRIAGE_SIZES";
 import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
 import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
@@ -26,9 +26,10 @@ type RailBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, RailDimension>;
 
 const { FOOT, INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const { coupler, doorHeight, wall, threshold, seatDepth, seatBack }:
-  typeof RAIL_CARRIAGE_ESTIMATES = RAIL_CARRIAGE_ESTIMATES;
+  typeof RAIL_CARRIAGE_SIZES = RAIL_CARRIAGE_SIZES;
 
 const DARK = { color: "#363d46" };
+/** Glazing, with its authored density against the body's, which is 1. */
 const GLASS = { color: "#526d7e", density: 0.4 };
 const SEAT = { color: "#326878" };
 const STEEL = { color: "#bfc8ce", surface: "steel" } as const;

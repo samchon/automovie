@@ -1,4 +1,4 @@
-import type { ILongGunLockEstimates } from "./ILongGunLockEstimates";
+import type { ILongGunLockSizes } from "./ILongGunLockSizes";
 
 /**
  * Authored places, sizes and angles of the long guns' mechanisms.
@@ -14,7 +14,7 @@ import type { ILongGunLockEstimates } from "./ILongGunLockEstimates";
  *   end's drop, the lever's and the hammer's radius, the hammer's pivot above
  *   the line and behind the breech, and its spur's rise and lean, metres.
  */
-export const LONG_GUN_LOCK_ESTIMATES: Readonly<ILongGunLockEstimates> = {
+export const LONG_GUN_LOCK_SIZES: Readonly<ILongGunLockSizes> = {
   rod: { radius: 0.0055, below: 0.022, pipe: 0.1, ring: 0.01, band: 0.008 },
   bolt: {
     reach: 0.06,

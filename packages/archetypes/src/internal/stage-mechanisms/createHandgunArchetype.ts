@@ -10,7 +10,7 @@ import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
 import { declareFlintlockPistol } from "../firearm-geometry/declareFlintlockPistol";
 import { declarePistol } from "../firearm-geometry/declarePistol";
 import { declareRevolver } from "../firearm-geometry/declareRevolver";
-import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_SIZES } from "./HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
 import { HANDGUN_SIGHTS } from "./HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
@@ -178,7 +178,7 @@ export function createHandgunArchetype(
                       sightRadius: {
                         operator: "+",
                         left: { dimension: "barrel" },
-                        right: HANDGUN_ACTIONS_ESTIMATES.cylinder,
+                        right: HANDGUN_ACTIONS_SIZES.cylinder,
                       },
                     },
                     ...rejectSights,

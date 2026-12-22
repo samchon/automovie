@@ -16,7 +16,7 @@ import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_OARS_AFT } from "./BOAT_OARS_AFT";
 import { BOAT_OARS_HEIGHT } from "./BOAT_OARS_HEIGHT";
 import { BOAT_RECIPE_CANOE } from "./BOAT_RECIPE_CANOE";
-import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";
+import { BOAT_RECIPE_SIZES } from "./BOAT_RECIPE_SIZES";
 import { BOAT_RECIPE_LAUNCH } from "./BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
 import { BOAT_RECIPE_RAIL } from "./BOAT_RECIPE_RAIL";
@@ -65,7 +65,7 @@ export function declareBoat(
   id: string | undefined,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { bottom, middle, floor, post, plank, transom, seat, ledge } =
-    BOAT_RECIPE_ESTIMATES;
+    BOAT_RECIPE_SIZES;
   const beam: Expr = { dimension: "beam" };
   const length: Expr = { dimension: "length" };
   const depth: Expr = { dimension: "depth" };

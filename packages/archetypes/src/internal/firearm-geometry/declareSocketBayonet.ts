@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
-import { STAGE_BAYONET_ESTIMATES } from "../stage-prop-geometry/STAGE_BAYONET_ESTIMATES";
+import { STAGE_BAYONET_SIZES } from "../stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { STAGE_BAYONET_MASS } from "../stage-prop-geometry/STAGE_BAYONET_MASS";
 import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
 
@@ -20,7 +20,7 @@ export function declareSocketBayonet(
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
 > {
-  const { blade, socket, crank, width, wall, gap } = STAGE_BAYONET_ESTIMATES;
+  const { blade, socket, crank, width, wall, gap } = STAGE_BAYONET_SIZES;
   const bore: number = LONG_GUN_BARREL_RADIUS + gap;
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;

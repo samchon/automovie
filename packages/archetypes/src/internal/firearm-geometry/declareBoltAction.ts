@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
+import { LONG_GUN_LOCK_SIZES } from "../stage-mechanisms/LONG_GUN_LOCK_SIZES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**
@@ -12,7 +12,7 @@ export function declareBoltAction(): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Dimension
 > {
   const { reach, stroke, lift, radius, handle, body, knob, well } =
-    LONG_GUN_LOCK_ESTIMATES.bolt;
+    LONG_GUN_LOCK_SIZES.bolt;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const root: number = knob - stroke - body;

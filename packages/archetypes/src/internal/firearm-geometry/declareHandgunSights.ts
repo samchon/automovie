@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_SIZES } from "../stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
 type Quantity =
@@ -33,7 +33,7 @@ export function declareHandgunSights(
     axes: "model",
     facing: { out: { x: 0, y: 1, z: 0 } },
   } as const;
-  const y: number = HANDGUN_ACTIONS_ESTIMATES.sight;
+  const y: number = HANDGUN_ACTIONS_SIZES.sight;
   return [
     {
       id: "sight",

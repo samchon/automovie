@@ -8,7 +8,7 @@ import type {
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
+import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
 type Quantity =
@@ -28,7 +28,7 @@ export function declareSwivelGun(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { swivel, tube, vent } = CANNON_PIECES_ESTIMATES;
+  const { swivel, tube, vent } = CANNON_PIECES_SIZES;
   const iron: string = "#3f4246";
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));

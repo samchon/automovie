@@ -1,5 +1,5 @@
 /** Authored sizes of a ramrod and its pipes. */
-export interface ILongGunLockEstimatesRod {
+export interface ILongGunLockSizesRod {
   radius: number;
   below: number;
   pipe: number;

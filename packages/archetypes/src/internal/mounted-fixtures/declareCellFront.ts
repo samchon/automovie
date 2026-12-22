@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
-import { CELL_FRONT_ESTIMATES } from "./CELL_FRONT_ESTIMATES";
+import { CELL_FRONT_SIZES } from "./CELL_FRONT_SIZES";
 
 type Dimension = AutoMovieArchetypeCellFront.Dimension;
 type Quantity =
@@ -69,7 +69,7 @@ export function declareCellFront(
     surface: "steel",
     shape: {
       type: "plate",
-      width: CELL_FRONT_ESTIMATES.flat,
+      width: CELL_FRONT_SIZES.flat,
       thickness: flat,
       from: face("first", "min", -1),
       to: face("last", "max", 1),

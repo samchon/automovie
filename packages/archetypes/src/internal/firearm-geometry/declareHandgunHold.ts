@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_SIZES } from "../stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 type Dimension = AutoMovieArchetypeHandgun.Dimension;
@@ -22,7 +22,7 @@ export function declareHandgunHold(
   height: Quantity,
   color: string,
 ): IFirearmMechanism<"grip" | "trigger", Dimension> {
-  const { grip, density, trigger } = HANDGUN_ACTIONS_ESTIMATES;
+  const { grip, density, trigger } = HANDGUN_ACTIONS_SIZES;
   const gripDepth: Quantity = { dimension: "gripDepth" };
   return {
     parts: [

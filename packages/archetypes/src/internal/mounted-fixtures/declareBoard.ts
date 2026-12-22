@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
-import { BOARD_ESTIMATES } from "./BOARD_ESTIMATES";
+import { BOARD_TRAY } from "./BOARD_TRAY";
 import { BOARD_NAMES } from "./BOARD_NAMES";
 
 type Dimension = AutoMovieArchetypeBoard.Dimension;
@@ -49,7 +49,7 @@ export function declareBoard(
               shape: {
                 type: "box" as const,
                 width,
-                height: BOARD_ESTIMATES.lip,
+                height: BOARD_TRAY.lip,
                 depth: { dimension: "tray" as const },
               },
             },

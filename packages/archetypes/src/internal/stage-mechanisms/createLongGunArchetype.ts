@@ -12,7 +12,7 @@ import { declareLeverAction } from "../firearm-geometry/declareLeverAction";
 import { declareLongGun } from "../firearm-geometry/declareLongGun";
 import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
-import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
 
@@ -171,7 +171,7 @@ export function createLongGunArchetype(
   const { kind } = params;
   const barrel: Quantity = { dimension: "barrel" };
   const length: Quantity = { dimension: "length" };
-  const front: number = LONG_GUN_LOCK_ESTIMATES.rod.pipe;
+  const front: number = LONG_GUN_LOCK_SIZES.rod.pipe;
   const step: Quantity = {
     operator: "/",
     left: { operator: "-", left: barrel, right: front },

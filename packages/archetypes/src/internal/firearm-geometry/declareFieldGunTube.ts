@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
+import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 
 /**
@@ -44,7 +44,7 @@ export function declareFieldGunTube(
         color,
         shape: {
           type: "strut",
-          radius: FIELD_GUN_ESTIMATES.cascabel * breech,
+          radius: FIELD_GUN_SHARES.cascabel * breech,
           from: { part: null, offset: { z: -end } },
           // Up to the base ring, where the breech starts.
           to: { part: "breech", align: { y: "min" } },

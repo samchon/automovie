@@ -1,7 +1,7 @@
-import type { IRailCarriageEstimates } from "./IRailCarriageEstimates";
+import type { IRailCarriageSizes } from "./IRailCarriageSizes";
 
 /** Authored thicknesses and interior sizes of the rail carriage. */
-export const RAIL_CARRIAGE_ESTIMATES: Readonly<IRailCarriageEstimates> = {
+export const RAIL_CARRIAGE_SIZES: Readonly<IRailCarriageSizes> = {
   coupler: 0.35,
   doorHeight: 2.03,
   wall: 0.04,

@@ -1,4 +1,4 @@
-import type { ICannonPiecesEstimates } from "./ICannonPiecesEstimates";
+import type { ICannonPiecesSizes } from "./ICannonPiecesSizes";
 
 /*
  * The naval gun, the mortar and the swivel gun, built on their read figures: a
@@ -27,7 +27,7 @@ import type { ICannonPiecesEstimates } from "./ICannonPiecesEstimates";
  *   their spread, metres, its tilt either way, degrees, and the tiller's
  *   length, metres.
  */
-export const CANNON_PIECES_ESTIMATES: Readonly<ICannonPiecesEstimates> = {
+export const CANNON_PIECES_SIZES: Readonly<ICannonPiecesSizes> = {
   tube: 2,
   trunnion: 0.1,
   carriage: { length: 1.8, width: 0.9, height: 0.6, trucks: 0.7 },

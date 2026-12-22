@@ -1,5 +1,5 @@
 /** Authored sizes of a Land Pattern socket bayonet, metres. */
-export const STAGE_BAYONET_ESTIMATES = {
+export const STAGE_BAYONET_SIZES = {
   /** From the shoulder to the tip. */
   blade: 0.43,
 

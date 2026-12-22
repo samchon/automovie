@@ -1,5 +1,5 @@
 /** Authored thicknesses and interior sizes of the rail carriage, metres. */
-export interface IRailCarriageEstimates {
+export interface IRailCarriageSizes {
   /** The coupler's reach beyond each end. */
   coupler: number;
 

@@ -1,5 +1,5 @@
 /** Authored sizes of a naval gun's carriage. */
-export interface ICannonPiecesEstimatesCarriage {
+export interface ICannonPiecesSizesCarriage {
   length: number;
   width: number;
   height: number;

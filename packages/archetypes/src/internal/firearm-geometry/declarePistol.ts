@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+import { HANDGUN_ACTIONS_SIZES } from "../stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_RACK } from "../stage-mechanisms/HANDGUN_RACK";
 import { declareHandgunHold } from "./declareHandgunHold";
@@ -27,7 +27,7 @@ export function declarePistol(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const { slide } = HANDGUN_ACTIONS_ESTIMATES;
+  const { slide } = HANDGUN_ACTIONS_SIZES;
   const steel: string = "#2c2f33";
   const width: Quantity = { dimension: "width" };
   const hold = declareHandgunHold(

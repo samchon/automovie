@@ -1,5 +1,5 @@
 /** Authored sizes of a bolt action. */
-export interface ILongGunLockEstimatesBolt {
+export interface ILongGunLockSizesBolt {
   reach: number;
   stroke: number;
   lift: number;

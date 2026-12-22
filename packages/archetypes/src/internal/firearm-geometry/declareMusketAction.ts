@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_LOCK_BAYONET_APPROACH } from "../stage-mechanisms/LONG_GUN_LOCK_BAYONET_APPROACH";
-import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
+import { LONG_GUN_LOCK_SIZES } from "../stage-mechanisms/LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
@@ -24,7 +24,7 @@ type Quantity =
 export function declareMusketAction(
   step: Quantity,
 ): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
-  const { radius, below, pipe, ring, band } = LONG_GUN_LOCK_ESTIMATES.rod;
+  const { radius, below, pipe, ring, band } = LONG_GUN_LOCK_SIZES.rod;
   const barrel: Quantity = { dimension: "barrel" };
   const lock = declareFlintlock<Dimension>();
   const muzzle = {

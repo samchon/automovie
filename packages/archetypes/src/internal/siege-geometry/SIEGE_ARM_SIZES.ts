@@ -6,7 +6,7 @@
  * at the end of its long arm (`tip`); `shaft` is the axle's and the
  * counterweight pin's radius.
  */
-export const SIEGE_ARM_ESTIMATES = {
+export const SIEGE_ARM_SIZES = {
   post: 0.25,
   beam: 0.3,
   box: 1,

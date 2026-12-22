@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMov
  * - `ledge`: the bow's and the stern's step along the boat, metres, centred
  *   half of it inside the end.
  */
-export const BOAT_RECIPE_ESTIMATES: Readonly<AutoMovieArchetypeBoat.IEstimates> = {
+export const BOAT_RECIPE_SIZES: Readonly<AutoMovieArchetypeBoat.ISizes> = {
   bottom: 0.03,
   middle: 0.25,
   floor: { beam: 0.5, length: 0.6, thickness: 0.02 },

@@ -1,5 +1,5 @@
 /** Authored sizes of a lever action. */
-export interface ILongGunLockEstimatesLever {
+export interface ILongGunLockSizesLever {
   swing: number;
   hammer: number;
   loop: number;

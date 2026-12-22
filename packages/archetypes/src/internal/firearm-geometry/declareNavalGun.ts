@@ -8,7 +8,7 @@ import type {
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
+import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
 type Quantity =
@@ -29,7 +29,7 @@ export function declareNavalGun(
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const { carriage, tube, trunnion, vent, elevation, depression } =
-    CANNON_PIECES_ESTIMATES;
+    CANNON_PIECES_SIZES;
   const wood: string = "#6b5a3e";
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));

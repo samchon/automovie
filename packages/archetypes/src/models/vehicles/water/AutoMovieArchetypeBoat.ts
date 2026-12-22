@@ -7,7 +7,7 @@ import type {
 
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
-import { BOAT_RECIPE_ESTIMATES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_ESTIMATES";
+import { BOAT_RECIPE_SIZES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_SIZES";
 import { BOAT_RECIPE_LAUNCH } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
 import { BOAT_RECIPE_RAIL } from "../../../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeBoat {
   export const TRANSOM: number = BOAT_RECIPE_TRANSOM;
 
   /** Authored construction sizes of the hulls. */
-  export const ESTIMATES: Readonly<IEstimates> = BOAT_RECIPE_ESTIMATES;
+  export const SIZES: Readonly<ISizes> = BOAT_RECIPE_SIZES;
 
   /** Authored height of the oar's pivot above the gunwale, metres. */
   export const LOCK: number = BOAT_RECIPE_LOCK;
@@ -272,8 +272,8 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOAT_BANDS;
 
-  /** The floorboards' size, `floor` of `ESTIMATES`. */
-  export interface IEstimatesFloor {
+  /** The floorboards' size, `floor` of `SIZES`. */
+  export interface ISizesFloor {
     /** The floorboards' width as a share of the beam. */
     beam: number;
 
@@ -314,8 +314,8 @@ export namespace AutoMovieArchetypeBoat {
     below: number;
   }
 
-  /** The hull's construction sizes, the shape of `ESTIMATES`. */
-  export interface IEstimates {
+  /** The hull's construction sizes, the shape of `SIZES`. */
+  export interface ISizes {
     /** The bottom board's thickness, metres. */
     bottom: number;
 
@@ -323,7 +323,7 @@ export namespace AutoMovieArchetypeBoat {
     middle: number;
 
     /** The floorboards' shares of the beam and length and their thickness. */
-    floor: Readonly<IEstimatesFloor>;
+    floor: Readonly<ISizesFloor>;
 
     /** The stem's and a canoe's sternpost's square section, metres. */
     post: number;

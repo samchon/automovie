@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
+import { LONG_GUN_LOCK_SIZES } from "../stage-mechanisms/LONG_GUN_LOCK_SIZES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 type Dimension = AutoMovieArchetypeLongGun.Dimension;
@@ -18,7 +18,7 @@ export function declareLeverAction(): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   Dimension
 > {
-  const { lever } = LONG_GUN_LOCK_ESTIMATES;
+  const { lever } = LONG_GUN_LOCK_SIZES;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const pull: Quantity = { dimension: "lengthOfPull" };
