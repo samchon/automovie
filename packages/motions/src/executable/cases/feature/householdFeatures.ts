@@ -282,7 +282,7 @@ function taken(lift: number, handle: string = "grip"): AutoMovieMotionHumanChain
     .play({
       id: "pickUp",
       location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 283, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right", lift }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right", lift, gripClosed: 0.15 }),
     });
 }
 

@@ -96,7 +96,7 @@ export function* householdPlacementCases(
         const taken = AutoMovieMotionHumanChain.subject("a").play({
           id: "stand", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         }).play({
-          id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ prop: id, handle: cradle ? "seat" : "grip", hand: "right", lift }),
+          id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ prop: id, handle: cradle ? "seat" : "grip", hand: "right", lift, gripClosed: 0.15 }),
         });
         const asset = requireValue(compiler.model.prepare(model, laundry || cradle
           ? { tables: ["solids"], sites: [] }

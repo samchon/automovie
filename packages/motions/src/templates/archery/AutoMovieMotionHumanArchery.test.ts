@@ -222,7 +222,7 @@ describe("AutoMovieMotionHumanArchery", () => {
   test("quiverDraw takes the arrow in the free hand while keeping the bow", () => {
     const reader = prepare(
       "archery-quiver-draw",
-      [Archery.quiverDraw({ arrow: "arrow", bow: "bow", carry: CARRY, ...QUIVER_DRAW_TIMING })],
+      [Archery.quiverDraw({ arrow: "arrow", bow: "bow", lift: 0.2, carry: CARRY, ...QUIVER_DRAW_TIMING })],
       [bowProp(), arrowProp(false)],
     );
     const drawn = cue(reader, "quiverDraw", "drawn");
@@ -263,10 +263,10 @@ describe("AutoMovieMotionHumanArchery", () => {
       item.counterpart === "arrow" && item.start <= gripClosed && item.end >= drawn));
   });
 
-  test("quiverDraw and nock refuse through IAutoMovieResult when required timing evidence is omitted", () => {
+  test("quiverDraw and nock refuse through IAutoMovieResult when their travel has no timing evidence", () => {
     for (const [id, play, props] of [
-      ["quiver-no-timing", Archery.quiverDraw({ arrow: "arrow", bow: "bow" }), [bowProp(), arrowProp(false)]],
-      ["nock-no-release", Archery.nock({ bow: "bow", arrow: "arrow", duration: 0.4, hold: 0.15 }), [bowProp(), arrowProp(true)]],
+      ["quiver-no-timing", Archery.quiverDraw({ arrow: "arrow", bow: "bow", lift: 0.2 }), [bowProp(), arrowProp(false)]],
+      ["nock-no-timing", Archery.nock({ bow: "bow", arrow: "arrow", hold: 0.15, release: 0.16 }), [bowProp(), arrowProp(true)]],
     ] as const) {
       const result = motionSession().motion.prepare({
         type: "performance",

@@ -52,11 +52,11 @@ export namespace AutoMovieMotionHumanCrossbow {
      */
     carry?: number;
     /**
-     * Seconds from seating the bolt until the hand releases. Omit for compiler grip timing.
+     * Seconds from seating the bolt to open fingers.
      *
      * @minimum 0
      */
-    placed?: number;
+    releaseSeconds: number;
     /**
      * Seconds to withdraw the hand after releasing the bolt. Omit for compiler aimed timing.
      *
@@ -161,7 +161,7 @@ export namespace AutoMovieMotionHumanCrossbow {
         type: "socket", prop: p.bolt, hand: p.hand,
         onto: { prop: p.crossbow, point: "nock", via: "nock" },
         ...(p.carry === undefined ? {} : { carry: p.carry }),
-        ...(p.placed === undefined ? {} : { placed: p.placed }),
+        releaseSeconds: p.releaseSeconds,
         ...(p.release === undefined ? {} : { release: p.release }),
         ...(p.setback === undefined ? {} : { setback: p.setback }),
         ...(p.retreat === undefined ? {} : { retreat: p.retreat }),

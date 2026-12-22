@@ -35,7 +35,7 @@ test("the same moving door site controls the reach and grip", () => {
     id: "open", location: door.location,
   }).actions;
   assert.ok(action?.program.type === "program");
-  const program = compiler.motion.program(action.program);
+  const program = compiler.motion.author.program(action.program);
   if (!program.success) assert.fail(JSON.stringify(program.errors));
   const [actor] = action.bindings;
   assert.ok(actor?.type === "human");
@@ -73,7 +73,6 @@ test("affordance declarations honor explicit reach pace, gripClosed, stroke and 
     target: { type: "site", entity: "panel", site: "knob" },
     effector: { type: "hand", side: "right", surface: "grip" },
     mechanism: { type: "turn", angle: 90 },
-    grip: true,
     reach: pace,
     gripClosed: 0.14,
     stroke: 0.6,

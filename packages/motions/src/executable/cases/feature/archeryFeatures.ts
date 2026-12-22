@@ -255,6 +255,7 @@ const QUIVER_DRAW_CARRY: IAutoMovieMotionFrameTarget = {
 const QUIVER_DRAW_STAGE = {
   reach: 0.35,
   gripClosed: 0.12,
+  lift: 0.12,
   liftOff: 0.3,
   carry: QUIVER_DRAW_CARRY,
 } as const;

@@ -84,6 +84,7 @@ test("handling putDownAperture refuses an unstaged receptacle", (): void => {
     prop: "sword",
     hand: "right",
     onto: { prop: "scabbard", aperture: "mouth", point: "seat" },
+    releaseSeconds: 0.2, retreat: 0.05,
   });
   const prepared = motionSession().motion.prepare({
     type: "performance",

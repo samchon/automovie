@@ -376,7 +376,7 @@ export function toolUtensilCases(
         chain = chain.play({
           id: `pickUp-${index}`,
           location: LOCATION,
-          ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift, gripClosed: 0.15 }),
         });
       const { motion, reader, bodies, warnings } = FamilyCaseKit.perform(compiler, {
         name,

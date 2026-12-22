@@ -125,7 +125,7 @@ export namespace AutoMovieMotionHumanScene {
       hand: AutoMovieHumanSide;
       lift: number;
       pickUp?: Pick<Handling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted" | "carry">;
-      putDown?: Pick<Handling.IPutDown, "carry" | "placed" | "release" | "setback" | "retreat" | "releaseSeconds">;
+      putDown: Pick<Handling.IPutDown, "carry" | "release" | "setback" | "retreat" | "releaseSeconds">;
     },
     anchor = "putDown",
   ): Chain {

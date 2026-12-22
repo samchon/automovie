@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   ): AutoMovieMotionHumanChainCore {
     const { wrench, hand, wheel, stations } = p;
     const take: IPlay = AutoMovieMotionHumanHandling.pickUp({
-      prop: wrench.site.entity, handle: wrench.grip, hand, lift: wrench.lift,
+      prop: wrench.site.entity, handle: wrench.grip, hand, lift: wrench.lift, gripClosed: wrench.gripClosed,
     });
     const rest: IPlay = AutoMovieMotionHumanHandling.putDown({
       ...wrench.rest, type: "world", prop: wrench.site.entity, hand,
@@ -747,9 +747,16 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   interface IWheelServiceWrench {
     /** Vertical pick-up travel in metres at the storage location. */
     lift: number;
+    /**
+     * Seconds the closed grip loads before each lift.
+     *
+     * @minimum 0
+     */
+    gripClosed: number;
     site: IAutoMovieMotionFrameTargetSite & { entity: string };
     grip: string;
-    rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">;
+    rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">
+      & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds">;
   }
 
   /** The authored approach stations for the jack and wheel. */

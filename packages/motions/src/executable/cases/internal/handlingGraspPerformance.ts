@@ -39,7 +39,7 @@ export function handlingGraspPerformance(
     track = track.play({
       id: "pickUp", location,
       ...AutoMovieMotionHumanHandling.pickUp({
-        prop: "bottle", handle: "handle", hand: "right", lift: marks.lift,
+        prop: "bottle", handle: "handle", hand: "right", lift: marks.lift, gripClosed: 0.15,
       }),
     });
   track = track.play({
@@ -55,7 +55,7 @@ export function handlingGraspPerformance(
     track = track.play({
       id: "putDown", location,
       ...AutoMovieMotionHumanHandling.putDown({
-        prop: "bottle", to: marks.target, yaw: 0, hand: "right",
+        prop: "bottle", to: marks.target, yaw: 0, hand: "right", releaseSeconds: 0.2,
       }),
     }).play({ id: "rest", location, ...stand });
   return {

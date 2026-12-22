@@ -69,12 +69,6 @@ export namespace AutoMovieMotionHumanCannon {
     via?: string;
     /** Seconds or steady pace to carry the charge to the socket. Omit for compiler aimed timing. */
     carry?: IAutoMovieMotionHumanReachTiming;
-    /**
-     * Seconds from seating to finger release. Omit for `releaseSeconds` or compiler grip timing.
-     *
-     * @minimum 0
-     */
-    placed?: number;
     /** Seconds or steady pace to withdraw the hand after releasing. Omit for compiler aimed timing. */
     release?: IAutoMovieMotionHumanReachTiming;
     /**
@@ -90,11 +84,11 @@ export namespace AutoMovieMotionHumanCannon {
      */
     retreat?: number;
     /**
-     * Seconds from placement to open fingers. Omit for compiler grip timing.
+     * Seconds from placement to open fingers.
      *
      * @minimum 0
      */
-    releaseSeconds?: number;
+    releaseSeconds: number;
   }
 
   export interface IPrimePrick extends IStation {
@@ -149,11 +143,11 @@ export namespace AutoMovieMotionHumanCannon {
     /** Signed screw turn in degrees. */
     turn: number;
     /**
-     * Seconds to close the grip on the screw handle before turning. Omit for compiler grip timing.
+     * Seconds to close the grip on the screw handle before turning.
      *
      * @minimum 0
      */
-    gripClosed?: number;
+    gripClosed: number;
     /**
      * Seconds to turn the elevating screw. Omit for compiler operation timing.
      *
@@ -178,11 +172,11 @@ export namespace AutoMovieMotionHumanCannon {
     /** Metres from entry. Omit to pull to the toggle stop. */
     travel?: number;
     /**
-     * Seconds to close the grip on the lanyard toggle before pulling. Omit for compiler grip timing.
+     * Seconds to close the grip on the lanyard toggle before pulling.
      *
      * @minimum 0
      */
-    gripClosed?: number;
+    gripClosed: number;
     /**
      * Seconds to draw the lanyard toggle. Omit for compiler operation timing.
      *
@@ -227,11 +221,10 @@ export namespace AutoMovieMotionHumanCannon {
       type: "socket", prop: p.charge, hand: p.hand,
       onto: { prop: p.gun, point: p.socket ?? "muzzle", ...(p.via === undefined ? {} : { via: p.via }) },
       ...(p.carry === undefined ? {} : { carry: p.carry }),
-      ...(p.placed === undefined ? {} : { placed: p.placed }),
       ...(p.release === undefined ? {} : { release: p.release }),
       ...(p.setback === undefined ? {} : { setback: p.setback }),
       ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
-      ...(p.releaseSeconds === undefined ? {} : { releaseSeconds: p.releaseSeconds }),
+      releaseSeconds: p.releaseSeconds,
     });
     return {
       ...place, name: "load",
@@ -279,11 +272,10 @@ export namespace AutoMovieMotionHumanCannon {
   ): Play {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
-        type: "drive", grip: true, mechanism,
+        type: "drive", mechanism, gripClosed: p.gripClosed,
         target: { type: "site", entity: p.gun, site: p.socket ?? site },
         effector: { type: "hand", side: p.hand, surface: "grip" },
         ...(p.reach === undefined ? {} : { reach: p.reach }),
-        ...(p.gripClosed === undefined ? {} : { gripClosed: p.gripClosed }),
         ...(p.stroke === undefined ? {} : { stroke: p.stroke }),
         ...(p.relax === undefined ? {} : { relax: p.relax }),
         ...(p.manner === undefined ? {} : { manner: p.manner }),

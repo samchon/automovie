@@ -26,7 +26,10 @@ export namespace AutoMovieMotionHumanExchange {
 
   export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
 
-  /** Both calls take one description of the transfer and the same meeting frames. */
+  /**
+   * Both calls take one description of the transfer and the same meeting frames.
+   * Both hands hold the prop for the meeting's `dwell` before the giver lets go.
+   */
   export interface IHandover {
     giver: string;
     receiver: string;
@@ -42,12 +45,6 @@ export namespace AutoMovieMotionHumanExchange {
     approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace for each role's release. Omit to match `approach`. */
     release?: IAutoMovieMotionHumanReachTiming;
-    /**
-     * Minimum two-hand overlap during a transfer, seconds. Omit for compiler handover timing.
-     *
-     * @minimum 0
-     */
-    overlap?: number;
   }
 
   /** Offer the held object. A withdrawal or decline retains its grip. */
@@ -86,8 +83,6 @@ export namespace AutoMovieMotionHumanExchange {
       const releaseLength: IAutoMovieMotionHumanPhases.Length = props.release === undefined
         ? approachLength
         : travel(props.release);
-      const overlapLength: IAutoMovieMotionHumanPhases.Length =
-        props.overlap ?? { type: "default", key: "handover.overlap" };
       return {
         action: part === "giver" ? "handOver" : "receive",
         props: {
@@ -95,10 +90,7 @@ export namespace AutoMovieMotionHumanExchange {
             { name: "approach", length: approachLength, event: false },
             {
               name: "contact", still: true, event: false,
-              length: outcome === "withdraw" ? 0 : outcome === "decline" ? meeting.dwell : {
-                type: "longest",
-                of: [meeting.dwell, overlapLength],
-              },
+              length: outcome === "withdraw" ? 0 : meeting.dwell,
             },
             { name: "release", length: releaseLength, event: part === "giver" && outcome === "transfer" },
           ],

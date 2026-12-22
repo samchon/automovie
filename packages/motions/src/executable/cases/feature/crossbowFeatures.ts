@@ -19,7 +19,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 interface ICrossbowStage {
   bolt?: IAutoMovieModelDeclaration;
   pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed">;
-  loadBolt?: Pick<AutoMovieMotionHumanCrossbow.ILoadBolt, "carry" | "placed" | "release" | "setback" | "retreat">;
+  loadBolt?: Pick<AutoMovieMotionHumanCrossbow.ILoadBolt, "carry" | "releaseSeconds" | "release" | "setback" | "retreat">;
   aim?: Omit<AutoMovieMotionHumanCrossbow.IAim, "crossbow">;
   shoot?: Omit<Extract<AutoMovieMotionHumanCrossbow.IShoot, { bolt?: never }>, "crossbow">;
   spanStirrup?: Omit<AutoMovieMotionHumanCrossbow.ISpanStirrup, "crossbow">;
@@ -281,7 +281,7 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 const PICK_UP_TIMING = { reach: 0.35, gripClosed: 0 } as const;
 
-const LOAD_BOLT_TIMING = { carry: 0.45, placed: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
+const LOAD_BOLT_TIMING = { carry: 0.45, releaseSeconds: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
 
 function aimGoal(pitchDegrees: number): IAutoMovieMotionFrameTarget {
   return {

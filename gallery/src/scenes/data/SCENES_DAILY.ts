@@ -615,7 +615,6 @@ export const SCENES_DAILY: readonly IScene[] = [
           target: { type: "site", entity: "switch", site: "press" },
           effector: { type: "hand", side: "right", surface: "indexTip" },
           mechanism: { type: "press", travel: 0.003 },
-          grip: false,
           reach: 0.35,
           stroke: 0.15,
           relax: 0.35,

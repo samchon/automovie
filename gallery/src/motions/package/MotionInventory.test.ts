@@ -95,10 +95,11 @@ describe("MotionInventory.templates", () => {
   });
 
   test("putDown binds the playing that carries the grasp demand", () => {
-    const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right" } = {
+    const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right"; releaseSeconds: number } = {
       type: "world",
       prop: "cup",
       hand: "left",
+      releaseSeconds: 0.2,
       to: { x: 0, y: 0.8, z: 0.3 },
     };
     const bound = MotionInventory.templates.get("putDown")?.bind(placement);

@@ -26,7 +26,6 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
     target: { type: "site" as const, entity, site: "press" },
     effector: { type: "hand" as const, side, surface: "indexTip" as const },
     mechanism: { type: "press" as const, travel: BUTTON_TRAVEL },
-    grip: false,
     reach: 0.35,
     stroke: 0.15,
     relax: 0.35,

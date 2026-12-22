@@ -77,7 +77,6 @@ function washerDoor(
     target: { type: "site", entity: "washer", site: "doorHandle" },
     effector: { type: "hand", side: hand, surface: "grip" },
     mechanism: { type: "swing", angle: swing },
-    grip: true,
     reach: 0.35,
     gripClosed: 0.14,
     stroke: 0.55,

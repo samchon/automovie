@@ -193,7 +193,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
         prop: "gun",
         hand: "right",
         carry: 0.4,
-        placed: 0.16,
+        releaseSeconds: 0.16,
         release: 0.35,
         setback: 0.05,
         retreat: 0.05,
@@ -214,12 +214,13 @@ describe("AutoMovieMotionHumanFirearm", () => {
     assert.ok(reader.custody.some((entry) => entry.prop === "gun" && entry.bone === "hips"));
   });
 
-  test("draw and holster refuse through IAutoMovieResult when phase durations are omitted", () => {
+  test("draw and holster refuse through IAutoMovieResult when their travel has no timing evidence", () => {
     for (const [id, play, props] of [
       ["firearm-draw-no-timing", Firearm.draw({ prop: "gun", hand: "right", lift: 0.15 }), [pistolProp(false)]],
       ["firearm-holster-no-timing", Firearm.holster({
         prop: "gun",
         hand: "right",
+        releaseSeconds: 0.16,
         on: { bone: "hips", offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } },
       }), [pistolProp(true)]],
     ] as const) {

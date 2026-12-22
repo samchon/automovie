@@ -437,7 +437,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "loadBolt",
     performers: [person("a", "m1", 0, 0, 0, [
       act("pickUp", { prop: "bolt", handle: "nockGrip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right", carry: 0.45, placed: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
+      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
     ])],
     objects: [
       { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98, { triggerTravel: 0.004 }), fixed: true },

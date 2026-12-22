@@ -95,7 +95,7 @@ export function* householdWorkCases(
     c.play({
       id: `pickUp-${prop}`,
       location: LOCATION,
-      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift, gripClosed: 0.15 }),
     });
   const crossing: IAutoMovieVector3 = { x: 0, y: m.shoulderHeight - m.upperArm, z: 0.5 };
   const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -182,6 +182,7 @@ export function* householdWorkCases(
                   handle: "grip",
                   hand: "right",
                   lift: spec.lift,
+                  gripClosed: 0.15,
                   use: { tip: "tip", line: "forearm" },
                 }),
               })
@@ -324,6 +325,7 @@ export function* householdWorkCases(
                   handle: "grip",
                   hand: "left",
                   lift: spec.lift,
+                  gripClosed: 0.15,
                   use: { tip: "tip", line: "forearm" },
                 }),
               })
@@ -335,6 +337,7 @@ export function* householdWorkCases(
                   handle: "grip",
                   hand: "right",
                   lift: spec.lift,
+                  gripClosed: 0.15,
                   use: { tip: "tip", line: "forearm" },
                 }),
               })

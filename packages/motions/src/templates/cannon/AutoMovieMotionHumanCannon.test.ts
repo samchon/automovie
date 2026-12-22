@@ -587,7 +587,7 @@ describe("AutoMovieMotionHumanCannon", () => {
       location,
       props: [gunProp()],
       performers: [humanPerformer(location, "a", [
-        Cannon.pullLanyard({ gun: "gun", hand: "right" }),
+        Cannon.pullLanyard({ gun: "gun", hand: "right", gripClosed: 0.14 }),
       ], stand)],
     });
     assert.equal(omitted.success, false);

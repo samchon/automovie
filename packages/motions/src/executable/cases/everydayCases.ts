@@ -176,10 +176,10 @@ export function* everydayCases(
         const rested = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
           const places: readonly (IAutoMovieMotionHumanRest.IParams & {
             right: IAutoMovieMotionHumanRest.Place;
-          })[] = [
+          } & AutoMovieMotionHumanRest.IClosing)[] = [
             { left: "pocket", right: "pocket" },
             { left: "hip", right: "hip" },
-            { left: "crossed", right: "crossed" },
+            { left: "crossed", right: "crossed", close: 0.15 },
             { left: "claspedFront", right: "claspedFront" },
             { left: "claspedBehind", right: "claspedBehind" },
             { left: "behindHead", right: "behindHead" },

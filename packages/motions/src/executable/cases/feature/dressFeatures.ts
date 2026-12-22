@@ -202,7 +202,7 @@ function putOn(spec: IDressCaseSpec, stage: IStage) {
       id: "pickUp",
       location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 202, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({
-        prop: "item", handle: "hold", hand: "right", lift: pickup,
+        prop: "item", handle: "hold", hand: "right", lift: pickup, gripClosed: 0.15,
         use: { tip: "wear", line: "worn", at: { region: spec.wornRegion }, round: spec.round },
       }),
     })

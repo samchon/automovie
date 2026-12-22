@@ -14,7 +14,7 @@ test("the carton rests at the mark before the fingers open and the next grip lif
     type: "world", prop: "carton", hand: "left", to, releaseSeconds: 0.2,
   });
   const take = AutoMovieMotionHumanHandling.pickUp({
-    prop: "carton", handle: "right", hand: "left", lift: 0.1,
+    prop: "carton", handle: "right", hand: "left", lift: 0.1, gripClosed: 0.15,
   });
   for (const [subject, play] of [["giver", put], ["receiver", take]] as const) {
     const [action] = AutoMovieMotionHumanChain.subject(subject).play({
@@ -42,12 +42,12 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   assert.deepEqual(lift.goal.target.transform.position, { x: 0, y: 0.1, z: 0 });
   assert.equal(lift.goal.track, "frozen");
   assert.deepEqual(take.binding?.timing?.phases[1], {
-    name: "gripClosed", length: { type: "default", key: "grip.load" }, still: true,
+    name: "gripClosed", length: 0.15, still: true,
   });
 
   const carry = { type: "world", transform: { position: { x: 0.2, y: 1.05, z: 0.35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
   const timedPut = AutoMovieMotionHumanHandling.putDown({
-    type: "world", prop: "carton", hand: "left", to, carry: 0.45, placed: 0.18, release: 0.35,
+    type: "world", prop: "carton", hand: "left", to, carry: 0.45, releaseSeconds: 0.18, release: 0.35,
   });
   assert.deepEqual(timedPut.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
     ["carry", 0.45], ["placed", 0.18], ["release", 0.35],

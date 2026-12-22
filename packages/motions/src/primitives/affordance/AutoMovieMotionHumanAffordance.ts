@@ -101,12 +101,11 @@ export namespace AutoMovieMotionHumanAffordance {
 
   export interface IDrive extends Pick<IAutoMovieMotionHumanGrip.IDrive, "target" | "effector" | "mechanism"> {
     type: "drive";
-    /** Close the hand around a handle before motion. Omit closure for a button. */
-    grip: boolean;
     /** Seconds or steady pace from entry to the target. Omit for compiler aimed timing. */
     reach?: IAutoMovieMotionHumanReachTiming;
     /**
-     * Seconds to close the hand on the handle before driving. Omit for compiler grip timing.
+     * Seconds to close the hand around a handle before driving. Omit to press
+     * without a grip, as on a button.
      *
      * @minimum 0
      */
@@ -127,15 +126,11 @@ export namespace AutoMovieMotionHumanAffordance {
     balance?: NonNullable<IPlay["binding"]>["balance"];
   }): IPlay {
     const { reach, stroke, parts } = props.type === "insert" ? insert(props) : drive(props);
-    const grip = props.type === "drive" && props.grip;
+    const gripClosed: number | undefined = props.type === "drive" ? props.gripClosed : undefined;
     const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(props.reach, reach);
     const relaxLength: IAutoMovieMotionHumanPhases.Length = props.relax === undefined
       ? approachLength
       : reachLength(props.relax, reach);
-    const closureLength: IAutoMovieMotionHumanPhases.Length =
-      props.type === "drive" && props.gripClosed !== undefined
-        ? props.gripClosed
-        : { type: "default", key: "grip.closure" };
     const cuts: readonly IAutoMovieMotionHumanInterruptRow[] = [
       { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
     ];
@@ -153,14 +148,14 @@ export namespace AutoMovieMotionHumanAffordance {
         timing: {
           phases: [
             { name: "reach", length: approachLength, event: false },
-            ...(grip ? [{
-              name: "ready", length: closureLength, still: true,
-            } as const] : []),
+            ...(gripClosed === undefined ? [] : [{
+              name: "ready", length: gripClosed, still: true,
+            } as const]),
             { name: "strokeStart", length: props.stroke ?? stroke },
             { name: "relax", length: relaxLength },
           ],
           names: {
-            ...(grip ? {} : { strokeStart: ["ready"] }),
+            ...(gripClosed === undefined ? { strokeStart: ["ready"] } : {}),
             relax: ["strokeEnd", "stroke"],
           },
           ...(props.manner === undefined ? {} : { manner: props.manner }),
@@ -177,13 +172,13 @@ export namespace AutoMovieMotionHumanAffordance {
     parts: readonly IAutoMovieMotionHumanOperand[];
   }
 
-  function drive({ target, effector, mechanism, grip }: IDrive): IOperation {
+  function drive({ target, effector, mechanism, gripClosed }: IDrive): IOperation {
     const side = effector.side;
     return {
       reach: {
         type: "aimed",
         reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target, effector },
-        target: grip ? { type: "grip", target, side, mechanism: mechanism.type } : 0,
+        target: gripClosed === undefined ? 0 : { type: "grip", target, side, mechanism: mechanism.type },
       },
       stroke: {
         type: "operation",

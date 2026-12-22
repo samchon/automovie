@@ -214,7 +214,6 @@ function handingOver(
     meeting: stage.handoverMeeting ?? DEFAULT_HANDOVER_MEETING,
     approach: 0.45,
     release: 0.45,
-    overlap: 0.25,
   };
   return AutoMovieMotionHumanChain.together([
     {

@@ -93,7 +93,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     .play({
       id: "place-keeper", location,
       ...AutoMovieMotionHumanHandling.putDown({
-        type: "world", prop: retained.id, hand: "right", to: retainedMark,
+        type: "world", prop: retained.id, hand: "right", to: retainedMark, releaseSeconds: 0.2,
       }),
     });
   const performance = film(
@@ -340,7 +340,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
       .play({
         id: "peel", location,
         ...AutoMovieMotionHumanHandling.putDown({
-          type: "world", prop: stackTop.id, hand: "left", to: peelMark,
+          type: "world", prop: stackTop.id, hand: "left", to: peelMark, releaseSeconds: 0.2,
         }),
       }).actions,
     [tabletop, selected, stackTop],
@@ -361,7 +361,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   ): AutoMovieMotionHumanChainCore {
     return chain.play({
       id: "take-" + prop.id, location,
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: prop.id, handle: "grip", hand: side, lift }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: prop.id, handle: "grip", hand: side, lift, gripClosed: 0.15 }),
     });
   }
 

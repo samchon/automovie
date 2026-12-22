@@ -56,12 +56,13 @@ export namespace AutoMovieMotionHumanArchery {
     site?: string;
 
     /**
-     * How far the arrow is lifted clear, metres, at least 0; the compiler lift
-     * height when absent.
+     * How far the arrow is lifted clear along the quiver's socket, metres.
+     * Without a quiver a lifted arrow goes to `carry`. 0 leaves the arrow where
+     * the hand took it.
      *
      * @minimum 0
      */
-    lift?: number;
+    lift: number;
 
     /**
      * Authored carry target frame reached at `drawn` when no quiver is named.
@@ -78,8 +79,8 @@ export namespace AutoMovieMotionHumanArchery {
     reach?: number;
 
     /**
-     * Seconds to load the closed grip on the arrow before lifting.
-     * Omit for compiler grip timing.
+     * Seconds the closed grip loads on the arrow before the lift. Omit for no
+     * wait.
      *
      * @minimum 0
      */
@@ -114,20 +115,18 @@ export namespace AutoMovieMotionHumanArchery {
     duration?: number;
 
     /**
-     * Seconds the arrow is held on the string before the hand opens, at least
-     * 0; the compiler grip load timing when absent.
+     * Seconds the arrow is held on the string before the hand opens.
      *
      * @minimum 0
      */
-    hold?: number;
+    hold: number;
 
     /**
-     * Seconds from release until the drawing hand relaxes, at least 0; the
-     * compiler grip opening timing when absent.
+     * Seconds from release until the drawing hand is relaxed.
      *
      * @minimum 0
      */
-    release?: number;
+    release: number;
   }
 
   /** A held bow raised to the line of aim and drawn. */
@@ -208,10 +207,7 @@ export namespace AutoMovieMotionHumanArchery {
             : {
                 type: "proportional",
                 of: { type: "site", entity: quiver, site: "socket" },
-                y:
-                  lift === undefined
-                    ? { metres: 1, factor: { type: "default", key: "lift.height" } }
-                    : { metres: lift },
+                y: { metres: lift },
               };
         return {
           decisive: "gripClosed",
@@ -233,7 +229,7 @@ export namespace AutoMovieMotionHumanArchery {
               },
               {
                 name: "gripClosed",
-                length: p.gripClosed ?? { type: "default", key: "grip.load" },
+                length: p.gripClosed ?? 0,
                 still: true,
               },
               ...(lifted
@@ -324,12 +320,12 @@ export namespace AutoMovieMotionHumanArchery {
               },
               {
                 name: "nocked",
-                length: hold ?? { type: "default", key: "grip.load" },
+                length: hold,
                 fixed: true,
               },
               {
                 name: "release",
-                length: release ?? { type: "default", key: "grip.open" },
+                length: release,
                 fixed: true,
               },
             ],

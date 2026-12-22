@@ -313,7 +313,7 @@ describe("AutoMovieMotionHumanCrossbow", () => {
         bolt: "bolt",
         hand: "right",
         carry: 0.45,
-        placed: 0.16,
+        releaseSeconds: 0.16,
         release: 0.35,
         setback: 0.04,
         retreat: 0.04,
@@ -337,7 +337,7 @@ describe("AutoMovieMotionHumanCrossbow", () => {
     );
   });
 
-  test("loadBolt refuses through IAutoMovieResult when explicit phase timing is omitted", () => {
+  test("loadBolt refuses through IAutoMovieResult when the carry and withdrawal have no timing evidence", () => {
     const result = motionSession().motion.prepare({
       type: "performance",
       id: "crossbow-load-bolt-no-timing",
@@ -345,7 +345,7 @@ describe("AutoMovieMotionHumanCrossbow", () => {
       props: [crossbowProp(REST_FRAME, false), boltProp()],
       performers: [humanPerformer(location, "a", [
         heldPose("stand", 0.3),
-        Crossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+        Crossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right", releaseSeconds: 0.16 }),
       ])],
     });
     assert.equal(result.success, false);
