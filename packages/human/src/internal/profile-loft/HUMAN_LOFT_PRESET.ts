@@ -1,5 +1,6 @@
 import type { IHumanLoftPreset } from "./IHumanLoftPreset";
 import { HUMAN_LOFT_ARM } from "./preset/HUMAN_LOFT_ARM";
+import { HUMAN_LOFT_ARMPIT } from "./preset/HUMAN_LOFT_ARMPIT";
 import { HUMAN_LOFT_BIGTOE } from "./preset/HUMAN_LOFT_BIGTOE";
 import { HUMAN_LOFT_BIGTOE_NAIL } from "./preset/HUMAN_LOFT_BIGTOE_NAIL";
 import { HUMAN_LOFT_EAR } from "./preset/HUMAN_LOFT_EAR";
@@ -116,6 +117,7 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
   },
   parts: {
     arm: HUMAN_LOFT_ARM,
+    armpit: HUMAN_LOFT_ARMPIT,
     bigtoe: HUMAN_LOFT_BIGTOE,
     bigtoeNail: HUMAN_LOFT_BIGTOE_NAIL,
     ear: HUMAN_LOFT_EAR,
@@ -160,27 +162,33 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
         type: "difference", radius: 0.4,
         children: [
           {
-            type: "union", radius: 2.8,
+            // The rim of the nostril is round. The other cuts are sharp.
+            type: "difference", radius: 1,
             children: [
-              "head",
               {
-                type: "pair", radius: 0,
-                child: "ear",
+                type: "union", radius: 2.8,
+                children: [
+                  "head",
+                  {
+                    type: "pair", radius: 0,
+                    child: "ear",
+                  },
+                  "lips",
+                  {
+                    type: "pair", radius: 0,
+                    child: "lids",
+                  },
+                ],
               },
-              "lips",
               {
                 type: "pair", radius: 0,
-                child: "lids",
+                child: "nostril",
               },
             ],
           },
           {
             type: "pair", radius: 0,
             child: "globe",
-          },
-          {
-            type: "pair", radius: 0,
-            child: "nostril",
           },
           "lipSlit",
           // Drawn from the size of the mouth where the surface is built.
@@ -193,39 +201,41 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
           type: "union", radius: 5.6,
           children: [
             "arm",
+            // The skin in the fold between the arm and the trunk is drawn here alone.
+            "armpit",
             {
               type: "union", radius: 2.8,
               children: [
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "thumb",
                     "thumbNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "index",
                     "indexNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "middle",
                     "middleNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "ring",
                     "ringNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "pinky",
                     "pinkyNail",
@@ -251,35 +261,35 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
               type: "union", radius: 2.8,
               children: [
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "bigtoe",
                     "bigtoeNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "indextoe",
                     "indextoeNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "middletoe",
                     "middletoeNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "ringtoe",
                     "ringtoeNail",
                   ],
                 },
                 {
-                  type: "union", radius: 0.2,
+                  type: "union", radius: 1,
                   children: [
                     "littletoe",
                     "littletoeNail",
