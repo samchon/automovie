@@ -11,7 +11,7 @@ After changing the scaffold, a shared skill or `pnpm-workspace.yaml`, run `pnpm 
 
 ## Shared skills
 
-Follow the [shared skill rules](../prompting/structure.md#shared-skills). Ship a repository skill file or folder through an empty `$<name>` placeholder at the same path under the scaffold's `.agents/skills`.
+Follow the [shared skill rules](../prompting/structure.md#shared-skills) and [installed guidance](../../../packages/cli/.agents/skills/guidance/SKILL.md). Ship a repository skill file or folder through an empty `$<name>` placeholder at the same path under the scaffold's `.agents/skills`.
 
 ## References
 

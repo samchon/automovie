@@ -10,7 +10,7 @@ Build from whole form to local detail, attaching details to the coarser form.
 
 ## Representation
 
-<!-- @reference IAutoMovieRevolveProfile and revolveProfile. -->
+<!-- @reference IAutoMovieRevolveProfile and IAutoMovieModelShapeRevolution. -->
 
 Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Before adding a control, identify the required degree of freedom missing under the existing constraints.
 

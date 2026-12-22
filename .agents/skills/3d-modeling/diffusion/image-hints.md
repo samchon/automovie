@@ -27,7 +27,7 @@ Glass, mirrors, hair and thin wires reconstruct poorly, so give such a subject a
 
 <!-- @reference [Meshy's character guide](https://help.meshy.ai/en/articles/16102152-fix-character-pose-face-and-hand-issues-in-meshy) explains how pose and hand visibility affect reconstruction and rigging. -->
 
-Keep the limbs apart and remove large props before rigging. Use the target skeleton's A-pose or T-pose.
+Keep the limbs apart and remove props that occlude the body or fuse with the limbs before rigging. Use the target skeleton's A-pose or T-pose.
 
 ## Several views
 

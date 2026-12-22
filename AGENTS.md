@@ -47,7 +47,7 @@ Directors, writers and reviewers pursue perfection. Each inspects the work first
 
 ## Skills
 
-Read skills as [skill structure](.agents/skills/prompting/structure.md#portals-and-resources) directs, before starting work and again when the scope changes.
+Read skills as [skill structure](.agents/skills/prompting/structure.md#reading-skills) directs, before starting work and again when the scope changes.
 
 | Skill | Use when |
 | --- | --- |
