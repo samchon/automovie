@@ -118,6 +118,11 @@ export namespace AutoMovieArchetypeBag {
    *   closed bag or over the front pocket of a tote.
    * - `wearBack`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
+   * - `leftStrapOpening`, `rightStrapOpening`: with `wear`, the opening between
+   *   each strap and the back panel, an aperture whose `+Y` points toward the
+   *   strap along `-Z` and whose `+Z` points sideways away from the bag's
+   *   middle, the way an arm goes through; its width runs along the strap and
+   *   its height is `strapClearance`.
    */
   export type Affordance =
     | "handle"
@@ -137,7 +142,9 @@ export namespace AutoMovieArchetypeBag {
     | "zipPull"
     | "wearBack"
     | "leftShoulderLoop"
-    | "rightShoulderLoop";
+    | "rightShoulderLoop"
+    | "leftStrapOpening"
+    | "rightStrapOpening";
 
   /**
    * The free dimensions, metres unless stated:
@@ -145,6 +152,8 @@ export namespace AutoMovieArchetypeBag {
    * - `width`, `height`, `depth`: the body along `+X`, `+Y` and `+Z`.
    * - `handleDrop`: the top of a tote's or a handbag's handles above its body.
    * - `strapDrop`: the top of a tote's shoulder strap above its body.
+   * - `strapClearance`: the gap a worn backpack's straps leave before its back
+   *   panel, given in `wear`.
    * - `pullHeight`: a suitcase's pull bar above the floor when drawn out.
    * - `handleDiameter`: a suitcase's, a briefcase's, a toolbox's, a duffel's or a
    *   handbag's handle bar, or a tote's or a backpack's handle and strap
@@ -160,6 +169,7 @@ export namespace AutoMovieArchetypeBag {
     | "depth"
     | "handleDrop"
     | "strapDrop"
+    | "strapClearance"
     | "pullHeight"
     | "handleDiameter"
     | "mass"
@@ -202,8 +212,11 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the backpack. */
     kind: "backpack";
 
-    /** Adds the back panel and shoulder-loop sites a wearer takes. */
-    wear?: boolean;
+    /**
+     * Stands the shoulder straps off the back panel and adds the places a
+     * wearer takes. Without it the straps lie flat on the panel.
+     */
+    wear?: IWear;
 
     /** Adds a zip track across the top with a sliding pull. */
     zip?: IZip;
@@ -250,6 +263,12 @@ export namespace AutoMovieArchetypeBag {
 
     /** Never present: only a suitcase has a pull height. */
     pull?: never;
+  }
+
+  /** How a worn backpack's straps stand, metres. */
+  export interface IWear {
+    /** The clear gap between each strap and the back panel, for an arm. */
+    strapClearance: number;
   }
 
   /** A suitcase's wheels, metres. */
@@ -324,7 +343,10 @@ export namespace AutoMovieArchetypeBag {
   interface ISharedParams
     extends Partial<
       Record<
-        Exclude<Dimension, "wheelDiameter" | "wheelWidth" | "zipPullLength">,
+        Exclude<
+          Dimension,
+          "strapClearance" | "wheelDiameter" | "wheelWidth" | "zipPullLength"
+        >,
         number
       >
     > {

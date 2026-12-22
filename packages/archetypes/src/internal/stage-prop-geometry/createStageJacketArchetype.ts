@@ -26,6 +26,12 @@ const COLLAR = 0.036;
 const STOP = 0.01;
 
 /**
+ * How far from the back's middle each shoulder is pinched, a share of the
+ * jacket's width. Authored.
+ */
+const SHOULDER_SEAM = 0.4;
+
+/**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
  * middle open, hung below two square sleeves. A zipper stands in the opening and
  * a round handle at each collar edge.
@@ -402,6 +408,19 @@ export function createStageJacketArchetype(
               },
               width: scaled(0.5, frontWidth),
               height: POCKET_MOUTH,
+            },
+            {
+              id: `shoulderSeam${suffix}`,
+              kind: "handle",
+              symmetry: "none",
+              at: {
+                part: "back",
+                align: { y: "max", z: "min" },
+                offset: { x: scaled(SHOULDER_SEAM * sign, width) },
+                facing: { out: { x: 0, y: 0, z: -1 }, along },
+              },
+              grip: "precision",
+              aperture: wall,
             },
           ];
         },

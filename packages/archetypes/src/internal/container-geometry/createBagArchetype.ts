@@ -70,7 +70,7 @@ export function createBagArchetype(
     ...(zip === undefined
       ? []
       : [kind === "tote" ? declareTotePocket() : declareBagZip()]),
-    ...(params.kind === "backpack" && params.wear === true
+    ...(params.kind === "backpack" && params.wear !== undefined
       ? [declareBagWear()]
       : []),
   );
@@ -129,6 +129,8 @@ function drawBag(
     fixed.wheelDiameter = wheels.diameter;
     fixed.wheelWidth = wheels.width;
   }
+  const wear = params.kind === "backpack" ? params.wear : undefined;
+  if (wear !== undefined) fixed.strapClearance = wear.strapClearance;
   const { zip } = params;
   if (zip !== undefined) fixed.zipPullLength = zip.pullLength;
 
@@ -192,6 +194,9 @@ function drawBag(
     if (wheels !== undefined) {
       limits.wheelDiameter = authoredLimit("m", "Author-supplied wheel diameter");
       limits.wheelWidth = authoredLimit("m", "Author-supplied wheel width");
+    }
+    if (wear !== undefined) {
+      limits.strapClearance = authoredLimit("m", "Author-supplied strap clearance");
     }
     if (zip !== undefined) {
       limits.zipPullLength = authoredLimit("m", "Author-supplied pull length");
@@ -293,7 +298,10 @@ function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
     case "backpack":
       return join(
         declareCarry("handle", 0.03, 0.08, bar),
-        declareShoulderStraps(bar),
+        declareShoulderStraps(
+          bar,
+          params.wear === undefined ? undefined : dim("strapClearance"),
+        ),
       );
     case "handbag":
       return declareCarry(
@@ -400,13 +408,16 @@ function declareBagHoist(): IBagFittings {
 }
 
 /**
- * The places a backpack is worn at: the back panel and a loop at the top of
- * each shoulder strap, the wearer facing `-Z`.
+ * The places a backpack is worn at: the back panel, a loop at the top of each
+ * shoulder strap and the opening an arm passes between the strap and the panel,
+ * the wearer facing `-Z`. An arm goes through each opening away from the bag's
+ * middle.
  */
 function declareBagWear(): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
+  const clearance: Quantity = dim("strapClearance");
   const high: Quantity = scaled(0.95, dim("height"));
-  const behind: Quantity = scaled(-1, radius);
+  const behind: Quantity = scaled(-1, sum(clearance, radius));
   return {
     parts: [],
     connections: [],
@@ -445,6 +456,37 @@ function declareBagWear(): IBagFittings {
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
           },
           aperture: dim("handleDiameter"),
+        }),
+      ),
+      ...[
+        { id: "leftStrapOpening" as const, x: scaled(-0.25, dim("width")), up: 1 },
+        { id: "rightStrapOpening" as const, x: scaled(0.25, dim("width")), up: -1 },
+      ].map(
+        (
+          opening,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance>,
+          Dimension
+        > => ({
+          id: opening.id,
+          kind: "aperture",
+          at: {
+            part: "body",
+            align: { y: "min", z: "min" },
+            offset: {
+              x: opening.x,
+              y: scaled(0.55, dim("height")),
+              z: scaled(-0.5, clearance),
+            },
+            axes: "model",
+            facing: {
+              out: { x: 0, y: 0, z: -1 },
+              along: { x: 0, y: opening.up, z: 0 },
+            },
+          },
+          // The joins at the strap's two ends each take a quarter of a webbing.
+          width: difference(scaled(0.8, dim("height")), radius),
+          height: clearance,
         }),
       ),
     ],
@@ -599,45 +641,64 @@ function declareToteWalls(
 
 /**
  * A backpack's two straps up its back. The wearer faces `-Z`, so the wearer's
- * left is `-X`.
+ * left is `-X`. Straps given a clearance stand that far off the back panel on a
+ * join at each end; straps without one lie flat on it.
  */
-function declareShoulderStraps(radius: Quantity): IBagFittings {
+function declareShoulderStraps(
+  radius: Quantity,
+  clearance: Quantity | undefined,
+): IBagFittings {
   const straps = [
     { id: "strap-left", site: "leftStrap", x: scaled(-0.25, dim("width")) },
     { id: "strap-right", site: "rightStrap", x: scaled(0.25, dim("width")) },
   ] as const;
   const low: Quantity = scaled(0.15, dim("height"));
   const high: Quantity = scaled(0.95, dim("height"));
-  const behind: Quantity = scaled(-1, radius);
+  const behind: Quantity = scaled(
+    -1,
+    clearance === undefined ? radius : sum(clearance, radius),
+  );
+  const back = { part: "body", align: { y: "min", z: "min" } } as const;
+  const ends = [
+    { id: "low", y: low },
+    { id: "high", y: high },
+  ] as const;
   return {
-    parts: straps.map(
+    parts: straps.flatMap(
       (
         strap,
       ): IAutoMovieModelDeclaration.INode<
         IAutoMovieModelElement,
         Dimension
-      > => {
-        const back = {
-          part: "body",
-          align: { y: "min", z: "min" },
-        } as const;
-        return {
+      >[] => [
+        {
           id: strap.id,
           shape: {
             type: "strut",
             radius,
-            from: {
-              ...back,
-              offset: { x: strap.x, y: low, z: behind },
-            },
-            to: {
-              ...back,
-              offset: { x: strap.x, y: high, z: behind },
-            },
+            from: { ...back, offset: { x: strap.x, y: low, z: behind } },
+            to: { ...back, offset: { x: strap.x, y: high, z: behind } },
           },
           color: WEBBING,
-        };
-      },
+        },
+        ...(clearance === undefined ? [] : ends).map(
+          (
+            end,
+          ): IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelElement,
+            Dimension
+          > => ({
+            id: `${strap.id}-join-${end.id}`,
+            shape: {
+              type: "strut",
+              radius: scaled(0.5, radius),
+              from: { ...back, offset: { x: strap.x, y: end.y } },
+              to: { ...back, offset: { x: strap.x, y: end.y, z: behind } },
+            },
+            color: WEBBING,
+          }),
+        ),
+      ],
     ),
     connections: [],
     joints: [],

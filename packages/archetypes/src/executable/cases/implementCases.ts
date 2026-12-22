@@ -506,6 +506,22 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
       apart(null, "leftSleeveOpening", "x", { least: 0.01 }),
       apart(null, "rightSleeveOpening", "x", { most: -0.01 }),
+      apart("shoulderSeamRight", "shoulderSeamLeft", "x", {
+        equals: { read: { type: "dimension", id: "width" }, times: 0.8 },
+      }),
+      ...(["shoulderSeamLeft", "shoulderSeamRight"] as const).flatMap(
+        (seam): IArchetypePromise[] => [
+          apart(null, seam, "y", {
+            equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },
+          }),
+          {
+            name: `${seam} faces out behind the wearer`,
+            read: { type: "angle", from: { site: seam, axis: "y" }, to: "z" },
+            equals: 180,
+            within: 1e-6,
+          },
+        ],
+      ),
     ],
   },
 };

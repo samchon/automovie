@@ -50,6 +50,10 @@ export namespace AutoMovieArchetypeStageJacket {
    * - `pocketLeft`, `pocketRight`: a mouth half a front panel wide at the same
    *   height, toward the side seam. The panel is solid, so a hand rests at the
    *   mouth and has no bag to enter.
+   * - `shoulderSeamLeft`, `shoulderSeamRight`: the top edge of the back panel two
+   *   fifths of the jacket's width from its middle, on `+X` and `-X`, pinched
+   *   from behind with `+Y` out along `-Z`, so two hands hold the jacket up for
+   *   its wearer.
    */
   export type Affordance =
     | "leftSleeveOpening"
@@ -65,7 +69,9 @@ export namespace AutoMovieArchetypeStageJacket {
     | "frontEdgeLeft"
     | "frontEdgeRight"
     | "pocketLeft"
-    | "pocketRight";
+    | "pocketRight"
+    | "shoulderSeamLeft"
+    | "shoulderSeamRight";
 
   /** Torso, sleeves and zipper travel in metres, complete mass in kilograms. */
   export type Dimension =

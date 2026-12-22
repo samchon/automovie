@@ -10,4 +10,4 @@ Every size of the panels, sleeves and zip path is given by the author, and const
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The panels hang from the sleeves' depth to the hem, each sleeve keeps its clear width down to its exit, and the pull travels its stated way and no farther. Zipper stops that would pass the hem are refused.
+The panels hang from the sleeves' depth to the hem, each sleeve keeps its clear width down to its exit, the pull travels its stated way and no farther, and the two shoulder places lie on the back panel's top edge, four fifths of the width apart. Zipper stops that would pass the hem are refused.

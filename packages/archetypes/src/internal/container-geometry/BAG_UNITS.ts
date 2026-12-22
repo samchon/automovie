@@ -11,6 +11,7 @@ export const BAG_UNITS: Readonly<
   depth: "m",
   handleDrop: "m",
   strapDrop: "m",
+  strapClearance: "m",
   pullHeight: "m",
   handleDiameter: "m",
   mass: "kg",
