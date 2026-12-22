@@ -135,9 +135,6 @@ export function prepareHandStage(
           "The slab freedom bias lies outside its turn bounds.", [action, stage.start, "freedom"]);
       } else spinBias = Math.min(Math.max(0, spinFrom), spinTo);
     }
-    // A grip chosen for its use turns the hand from the start.
-    const solved: number | undefined = context.solvedSpins?.get(stage);
-    if (solved !== undefined) spinBias = Math.min(Math.max(solved, spinFrom), spinTo);
   }
   if ((bound === undefined || (bound >= 0 && bound < Infinity)) &&
       (delay === undefined || (delay >= 0 && delay < Infinity))) {

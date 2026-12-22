@@ -109,14 +109,14 @@ test("both wrists turn around the same stationary elbow line in either seek orde
   // Roundoff from the two rotations and the circle intersection.
   const precision: number = 32 * Number.EPSILON;
   for (const filmSecond of [2, 1, 1.5, 2]) {
-    const a = first.value.at({ filmSecond }, actor("a"));
-    const b = second.value.at({ filmSecond }, actor("b"));
+    const a = first.value.arm.at({ filmSecond }, actor("a"));
+    const b = second.value.arm.at({ filmSecond }, actor("b"));
     assert.ok(a.success && a.value && b.success && b.value);
     assert.ok(vclose(a.value.point, b.value.point, precision));
     assert.ok(vclose(a.value.bend, { x: 0, y: 0.05, z: -0.25 }, precision));
     assert.ok(vclose(b.value.bend, { x: 0, y: 0.05, z: 0.25 }, precision));
     assert.ok(nclose(V.distance(a.value.point, a.value.bend), 0.5, precision));
-    const pairs: [IGoalTrack, IAutoMovieHumanLimbGoal][] = [[first.value, a.value], [second.value, b.value]];
+    const pairs: [IGoalTrack, IAutoMovieHumanLimbGoal][] = [[first.value.arm, a.value], [second.value.arm, b.value]];
     for (const [track, goal] of pairs) {
       const played = bones.slice();
       const elbow = Index.rightLowerArm;
@@ -246,7 +246,7 @@ test("coupled seated lean finds a common lift when independent least leans do no
   assert.ok(first.success, first.success ? undefined : JSON.stringify(first.errors));
   const second = bind("b", "second");
   assert.ok(second.success);
-  const sampleA = first.value.at({ filmSecond: 1 }, actor("a"));
+  const sampleA = first.value.arm.at({ filmSecond: 1 }, actor("a"));
   assert.ok(sampleA.success && sampleA.value?.fitted);
   const spineFlex = sampleA.value.fitted.pose.joints.find((j) => j.bone === "spine")?.flexion ?? 0;
   assert.ok(spineFlex > 0);

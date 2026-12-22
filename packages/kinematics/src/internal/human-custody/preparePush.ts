@@ -14,9 +14,11 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
+import type { IGripWindow } from "./IGripWindow";
 import type { IPushPath } from "./IPushPath";
+import { gripFreedom } from "./gripFreedom";
 import { prepareApproach } from "./prepareApproach";
-import { selectLiftGrip } from "./selectLiftGrip";
+import { selectGrip } from "./selectGrip";
 
 /** Couple both handles and the carrier to the same horizontal travel coordinate. */
 export function preparePush(
@@ -92,27 +94,19 @@ export function preparePush(
     const socket = rig.sites.get((palm ? "palm" : "grip") + (side === "left" ? "Left" : "Right"));
     if (!local || !socket) return motionFailure("motion.custody", "reference", site,
       "a measured handle and hand", "The contact has no material frame.");
-    const surface = props.participants?.get(carrier)?.affordances?.find((item) => item.id === site);
-    const diameter = !palm && surface?.symmetry === "round" ? surface.aperture : undefined;
-    const selected = selectLiftGrip(context, rig, side, owner, socket.frame, local, keys, false, diameter,
-      palm || surface?.symmetry === "none");
-    if (rig.human && selected.status === "missingEvidence") {
-      return motionFailure("motion.custody", "reference", selected.target, "complete articulated bones for handle wrap",
-        selected.reason);
-    }
-    if (rig.human && selected.status === "undecided") {
-      const relative = (pose: Frame, root: Frame) => Rigid.prepareRelative(root)(Rigid.prepareCompose(pose)(local)).position;
-      const point = (v: Frame["position"]) => [v.x, v.y, v.z].map((n) => n.toFixed(3)).join(", ");
-      return motionFailure("motion.custody", "reach", site, "one wrap throughout travel",
-        `The ${side} arm cannot maintain the handle at (${point(relative(entry, owner.root))}) to (${point(relative(arrival, final.root))}) m in the actor frame (${selected.reason}).`);
-    }
-    const handle = selected.status === "admitted" ? selected.handle : local;
+    const chosen = palm ? { success: true as const, value: { local } }
+      : selectGrip({ context, rig, owner, side, prop: carrier, site, handle: local, keys, middle: false });
+    if (!chosen.success) return chosen;
+    const handle = chosen.value.local;
+    const grip: IGripWindow = { side, site, ...chosen.value, start, end: release };
+    const terms = { free: gripFreedom(performer, carrier, grip, 1), span: null, on: null };
     if (set < start) {
       const approach = prepareApproach(context, side, set, start, Rigid.prepareCompose(entry)(handle), owner,
-        selected.status === "admitted" ? selected.poses[0] : undefined);
+        undefined, terms);
       if (!approach.success) return approach;
     }
     context.arms.push({ performer, action, side, start, end: release, site: palm ? "palm" : undefined,
+      terms: () => terms,
       at: ({ filmSecond }) => Rigid.prepareCompose(at(filmSecond))(handle) });
     contacts.push({ performer, action, part: `${side}Hand`, start, end: release, counterpart: carrier,
       ...(palm ? { kind: "bear" as const, load: 0 } : { kind: "grip" as const }),

@@ -8,19 +8,10 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import { BodyRow } from "./BodyRow";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyDrift } from "./IBodyDrift";
+import type { IBodyStep } from "./IBodyStep";
 
 /** Metres by which a solved capture point stays inside, for the curve between two solved instants. */
 const INSET: number = 0.005;
-
-/** The change at one instant, and the keys around it from which its rate is read. */
-interface IStep {
-  /** First variable of the instant, of the key before it and of the key after it. */
-  readonly at: number;
-  readonly before: number;
-  readonly after: number;
-  /** Seconds between those two keys, zero where the change stands alone. */
-  readonly seconds: number;
-}
 
 /**
  * Prepare the rows that keep a body standing on both feet from having to step.
@@ -61,7 +52,7 @@ export function prepareBodyCapture(
     share: (change: Float64Array, rate: Float64Array): number =>
       (Math.max(...outside(change, 0, rate)) + INSET) / INSET,
     /** The rows at a key, over its own block and those of the keys around it. */
-    rows({ at, before, after, seconds }: IStep) {
+    rows({ at, before, after, seconds }: IBodyStep) {
       const sources: readonly number[] = [...new Set([before, at, after])];
       const width: number = sources.length * count;
       const values: Float64Array = new Float64Array(edges.length);

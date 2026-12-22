@@ -139,10 +139,11 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         visit(goal.target, row.performer);
         if (windup?.target) visit(windup.target, row.performer);
         if (bend?.type === "pole") visit(bend.target, row.performer);
-        if (row.performer === id && limb) {
-          const side = limb.startsWith("left") ? "left" : "right";
+        if (row.performer === id) {
+          const side = limb?.startsWith("left") ? "left" : "right";
           const { effector } = goal;
-          if (!effector) sites.add((limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right"));
+          if (!effector) sites.add(limb
+            ? (limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right") : "forehead");
           else if (effector.type === "held") sites.add(handSite(side, "grip"));
           else {
             const site = effectorSite(effector, side);

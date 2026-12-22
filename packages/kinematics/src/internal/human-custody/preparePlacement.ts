@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -12,25 +11,27 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
+import type { IGripWindow } from "./IGripWindow";
 import type { IHold } from "./IHold";
+import { gripFreedom } from "./gripFreedom";
 import { heldFrame } from "./heldFrame";
 import { appendPlacementKeys } from "./appendPlacementKeys";
-import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
+import { prepareJoin } from "./prepareJoin";
 import { prepareRigidPath } from "./prepareRigidPath";
-import { selectLiftGrip } from "./selectLiftGrip";
-import { handleWraps } from "./handleWraps";
+import { regripEntered } from "./regripEntered";
+import { selectGrip } from "./selectGrip";
+import { stagedSpans } from "./stagedSpans";
 
 interface IPlacement extends IFrameKey {
   readonly mount?: { carrier: string; site: string; frame: Frame };
-  readonly refinedLocal?: Frame;
 }
 
+/** Bring a held prop to its place, let go of it there and draw the hands back. */
 export function preparePlacement(
   context: ICustodyAction,
   hold: IHold,
@@ -47,8 +48,7 @@ export function preparePlacement(
     // Ordered placement clock.
   } else return motionFailure("motion.custody", "timing", prop,
     "an ordered approach, settlement, release and withdrawal", "The placement clock is incomplete or reversed.");
-  const leadIndex = hold.grips.findIndex((g) => g.side === side && g.start <= start);
-  const lead = leadIndex >= 0 ? hold.grips[leadIndex] : undefined;
+  const lead = hold.grips.find((g) => g.side === side && g.start <= start);
   const enteredSupport = support && hold.grips.find((g) =>
     g.side === support.side && g.site === support.site && g.start <= start);
   const joiningSupport = support && !enteredSupport && support.side !== side &&
@@ -113,9 +113,9 @@ export function preparePlacement(
   if (via !== undefined && !site) return motionFailure("motion.custody", "reference", via,
     "a measured placement site", "The held prop has no such socket.");
   if (slab) {
-    // Project the entered site rotation onto the allowed spins, or apply the
-    // coupled slab yaw solved during grasp preparation when present. Keeping
-    // the site's position fixed preserves an off-centre contact after yaw.
+    // The face may lie at any turn about its normal, so the prop keeps the turn
+    // that it comes with. The site stays where it is, which preserves an
+    // off-centre contact.
     const axis = Q.rotateVector(slab.of?.type === "world" ? slab.of.transform.rotation : landing.rotation, slab.normal);
     const length = V.length(axis);
     // Detect overflow in vector length arithmetic.
@@ -123,161 +123,39 @@ export function preparePlacement(
       // Valid nonzero slab normal.
     } else return motionFailure("motion.custody", "parameter", prop, "a nonzero finite slab normal",
       "The resting face has no rotation axis.");
-    const coupledYaw = context.solvedSpins?.get(request);
-    if (coupledYaw !== undefined) {
-      const turnAxis = Q.prepareAxisAngle(V.scale(axis, 1 / length));
-      landing = { ...landing, rotation: Q.multiply(turnAxis(coupledYaw), landing.rotation) };
-    } else {
-      const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
-      const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
-      if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
-    }
+    const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
+    const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
+    if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
   }
   const pose: Frame = site ? Rigid.prepareParent(site)(landing) : landing;
   const direction = Q.rotateVector(landing.rotation, request.approach ?? { x: 0, y: -1, z: 0 });
-  let refinedLocal: Frame | undefined;
-  if (!hold.paths.length && hold.grips.length === 1 && !support && !request.stages?.length &&
-      props.declarations.find((item) => item.id === prop)?.held !== undefined) {
-    const affordance = props.participants?.get(prop)?.affordances?.find((s) => s.id === lead.site);
-    const rig = rigs.get(row.performer);
-    const gripSite = rig?.sites.get(side === "left" ? "gripLeft" : "gripRight");
-    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
-    const atLand = base(row.performer, { filmSecond: time });
-    const elbowIndex = Index[`${side}LowerArm`];
-    const middle = atLand?.bones?.[elbowIndex];
-    if (affordance?.kind === "handle" && affordance.symmetry !== "none" &&
-        rig?.skeleton && gripSite && fit && atLand?.bones && middle) {
-      const parent = Rigid.prepareParent(gripSite.frame);
-      const landPose = atLand.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
-      const bend = Rigid.preparePoint(atLand.root)(middle.worldPosition);
-      // Setback and withdrawal are independent. The hand must keep its
-      // attachment attitude through the latter even after a direct approach.
-      const offset = (distance: number): Frame => ({
-        position: V.subtract(pose.position, V.scale(direction, distance)), rotation: pose.rotation,
-      });
-      const shoulderPos = atLand.bones[Index[`${side}UpperArm`]]?.worldPosition;
-      const elbowStepLimit = shoulderPos ? 0.25 * V.distance(shoulderPos, middle.worldPosition) : Infinity;
-      // Both spans run on the same line. Sample outwards from the landing
-      // and include both endpoints, even when only one span is nonzero.
-      const checkPoses: Frame[] = [pose];
-      const hand = atLand.bones[Index[`${side}Hand`]];
-      const reach = shoulderPos && hand ? V.distance(shoulderPos, middle.worldPosition) +
-        V.distance(middle.worldPosition, hand.worldPosition) : 0;
-      let previous = 0;
-      for (const distance of [Math.min(setback, retreat), Math.max(setback, retreat)]) {
-        if (distance === previous) continue;
-        const span = distance - previous;
-        const count = elbowStepLimit > 0 && distance <= 2 * reach
-          ? Math.max(1, Math.ceil(span / elbowStepLimit)) : 1;
-        for (let i = 1; i < count; ++i) checkPoses.push(offset(previous + span * (i / count)));
-        checkPoses.push(offset(distance));
-        previous = distance;
-      }
-      const fitsCandidate = (local: Frame): boolean => {
-        let prevElbow: Frame["position"] | undefined;
-        for (const frame of checkPoses) {
-          const wrist = parent(Rigid.prepareCompose(frame)(local));
-          const solved = fit(atLand.root, landPose, atLand.bones!, { point: wrist.position, rotation: wrist.rotation,
-            bend, reach: "exact", contact: gripSite.frame.position }, row.action);
-          if (!solved.success) return false;
-          const cur = solved.value.bones[elbowIndex]?.worldPosition;
-          if (cur) {
-            const worldElbow = Rigid.preparePoint(atLand.root)(cur);
-            if (prevElbow && V.distance(prevElbow, worldElbow) > elbowStepLimit) return false;
-            prevElbow = worldElbow;
-          }
-        }
-        return true;
-      };
-      if (!fitsCandidate(lead.local)) {
-        let candidates: Frame[];
-        if (affordance.symmetry === "round") {
-          const shoulder = atLand.bones[Index[`${side}UpperArm`]];
-          const worldHandle = Rigid.prepareCompose(pose)(lead.local);
-          const aim = shoulder ? Rigid.prepareRelative(worldHandle)({
-            position: Rigid.preparePoint(atLand.root)(shoulder.worldPosition), rotation: atLand.root.rotation,
-          }).position : { x: 0, y: 1, z: 0 };
-          const baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
-          const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-          candidates = [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90].map((deg) => ({
-            position: lead.local.position, rotation: Q.multiply(lead.local.rotation, roll(deg)),
-          }));
-        } else if (affordance.symmetry === "half") {
-          candidates = [
-            { position: lead.local.position, rotation: Q.multiply(lead.local.rotation, { x: 1, y: 0, z: 0, w: 0 }) },
-            ...handleWraps(side, lead.local),
-          ];
-        } else {
-          // An unprofiled station supplies a centre and face, without a
-          // shaft to roll around. Oppose that face at the measured centre.
-          candidates = handleWraps(side, lead.local, {
-            world: Rigid.prepareCompose(pose)(lead.local), elbow: bend,
-          });
-        }
-        for (const candidate of candidates) {
-          if (fitsCandidate(candidate)) {
-            hold.grips[leadIndex] = { ...lead, local: candidate };
-            refinedLocal = candidate;
-            entry = heldFrame(hold, owner, start, rigs) ?? entry;
-            break;
-          }
-        }
-      }
-    }
-  }
+  const regripped = regripEntered(context, hold, owner, [{ time, pose }]);
+  if (!regripped.success) return regripped;
+  if (regripped.value) entry = heldFrame(hold, owner, start, rigs)!;
   const stages = prepareHeldStages(context, owner, prop, entry, start, request.stages);
   if (!stages.success) return stages;
   const path = appendPlacementKeys("motion.custody", stages.value, time, pose, direction, setback);
   if (!path.success) return path;
+  // The last stretch runs along the direction of approach, down to the place itself.
+  const inserted: number = setback > 0 ? stages.value.at(-2)!.time : time;
   if (release > time) stages.value.push({ time: release, pose });
   if (joiningSupport && support) {
     const raw = props.sites.get(prop)?.get(support.site);
     const rig = rigs.get(row.performer);
-    const supportSocket = rig?.sites.get(support.side === "left" ? "gripLeft" : "gripRight");
-    if (!raw || !rig || !supportSocket || supportSocket.bone !== `${support.side}Hand`)
+    const socket = rig?.sites.get(support.side === "left" ? "gripLeft" : "gripRight");
+    if (!raw || !rig || !socket || socket.bone !== `${support.side}Hand`)
       return motionFailure("motion.custody", "reference", support.site,
         "an oriented supporting handle on the prop", "The supporting handle or grip socket is missing.");
-    const affordance = props.participants?.get(prop)?.affordances?.find((s) => s.id === support.site);
-    const opposed = affordance?.kind === "handle" && affordance.symmetry === "none";
-    const choice = opposed
-      ? selectLiftGrip(context, rig, support.side, owner, supportSocket.frame, raw, stages.value, false, undefined, true)
-      : undefined;
-    if (choice?.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve)
-      return motionFailure("motion.custody", "reference", choice.target, "complete bones for supporting grip",
-        choice.reason, ["support", "site"]);
-    if (choice?.status === "undecided" && rig.human && rig.skeleton && rig.resolve)
-      return motionFailure("motion.custody", "reach", support.site, "a supporting grip throughout placement",
-        `No opposed grip reaches the supporting handle (${choice.reason}).`, ["support", "site"]);
-    const supportHandle = choice?.status === "admitted" ? choice.handle : raw;
-    const approached = prepareApproach(context, support.side, row.entry, start,
-      Rigid.prepareCompose(entry)(supportHandle), owner, choice?.status === "admitted" ? choice.poses[0] : undefined);
-    if (!approached.success) return approached;
-    hold.grips.push({ side: support.side, site: support.site, local: supportHandle, start, end: release });
+    const choice = selectGrip({ context, rig, owner, side: support.side, prop, site: support.site, handle: raw,
+      keys: stages.value, middle: false });
+    if (!choice.success) return choice;
+    const joining: IGripWindow = { side: support.side, site: support.site, ...choice.value, start, end: release };
+    const joined = prepareJoin(context, prop, hold.grips[0]!, joining, row.entry);
+    if (!joined.success) return joined;
+    hold.grips.push(joining);
   }
-  let carry: IHold["paths"][number]["carry"];
-  if (!hold.paths.length && !request.stages?.length && !support && hold.grips.length === 1 && setback > 0 && stages.value.length >= 3) {
-    const rig = rigs.get(row.performer);
-    const gripSite = rig?.sites.get(side === "left" ? "gripLeft" : "gripRight");
-    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
-    const setbackKey = stages.value[1]!;
-    const atSetback = base(row.performer, { filmSecond: setbackKey.time });
-    const middle = atSetback?.bones?.[Index[`${side}LowerArm`]];
-    const activeLead = hold.grips[leadIndex]!;
-    if (rig?.skeleton && gripSite && fit && atSetback?.bones && middle && setbackKey.time > start) {
-      const wrist = Rigid.prepareParent(gripSite.frame)(Rigid.prepareCompose(setbackKey.pose)(activeLead.local));
-      const solved = fit(atSetback.root, atSetback.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-        atSetback.bones, { point: wrist.position, rotation: wrist.rotation,
-          bend: Rigid.preparePoint(atSetback.root)(middle.worldPosition), reach: "exact",
-          contact: gripSite.frame.position }, row.action);
-      if (solved.success)
-        carry = {
-          start, end: setbackKey.time,
-          opening: owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-          closure: solved.value.pose,
-        };
-    }
-  }
-  const moved = prepareHoldPath(hold, row, stages.value, false, base, carry);
+  const moved = prepareHoldPath(hold, row, stages.value, false, base,
+    [...stagedSpans(request.stages, times), { start: inserted, end: release }]);
   if (!moved.success) return moved;
   if (retreat > 0 && release === end) return motionFailure("motion.custody", "timing", request.end,
     "positive time to withdraw", "The hand cannot retreat instantaneously.");
@@ -287,11 +165,13 @@ export function preparePlacement(
       const to: Frame = { position: V.subtract(from.position, V.scale(direction, retreat)), rotation: from.rotation };
       const read = prepareRigidPath([{ time: release, pose: from }, { time: end, pose: to }])!;
       arms.push({ performer: row.performer, side: grip.side, action: row.action,
-        start: release, end, at: (instant) => read(instant.filmSecond) });
+        start: release, end, kept: [{ start: release, end: release }], at: (instant) => read(instant.filmSecond),
+        // The hand draws back in the attitude that it held the prop in.
+        terms: () => ({ free: gripFreedom(row.performer, prop, grip, 1), span: null, on: null }) });
     }
   }
   const mount = target.type === "mount" ? {
     carrier: target.entity, site: target.site, frame: Rigid.prepareRelative(landing)(pose),
   } : undefined;
-  return { success: true, value: { time: release, pose, mount, refinedLocal } };
+  return { success: true, value: { time: release, pose, mount } };
 }

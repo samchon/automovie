@@ -149,8 +149,8 @@ export function prepareSnapshot(
     if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
     for (const { binding } of ("anchors" in domain ? domain.anchors : undefined) ?? []) {
       if (!binding) continue;
-      if (binding.kind !== "node") domainActors.add(binding.actor);
-      else if (!propIds.has(binding.node)) dependencies.add(binding.node);
+      if (binding.kind === "actor-bone") domainActors.add(binding.actor);
+      else if (binding.kind === "node" && !propIds.has(binding.node)) dependencies.add(binding.node);
     }
     for (const collider of domain.colliders ?? [])
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);

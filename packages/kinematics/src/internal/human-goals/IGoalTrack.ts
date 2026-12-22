@@ -40,8 +40,8 @@ export interface IGoalTrack {
   readonly keepPickupEnd?: boolean;
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
-  /** Resolve a follower grip's fixed local attachment once from the live lead arm poses. */
-  resolveFollow?(leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined): void;
+  /** The seconds between start and end at which the limb comes to a stated place or leaves it. */
+  readonly keys?: readonly number[];
   /** An extended reach solves the shoulder girdle as well as the arm. */
   readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */

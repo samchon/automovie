@@ -7,13 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { spokenBy } from "../human-speech/spokenBy";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPerformanceTiming } from "../performance/IPerformanceTiming";
-import { resolveInstant } from "../performance/resolveInstant";
 import type { IInterruptionRows } from "./IInterruptionRows";
 import { admitInterruption } from "./admitInterruption";
+import { cueSecond } from "./cueSecond";
 
 export function cutAction(
   context: Context,
@@ -37,16 +36,12 @@ export function cutAction(
     if (until.type === "proximity")
       return motionFailure("motion.schedule", "service", call.action.id, "a witnessed proximity crossing",
         "The placement has no geometric crossing time.", ["until"]);
-    const self: boolean = until.type === "instant" && until.performer === call.performer &&
-      until.anchor === call.action.id;
-    const time: number | null = self
-      ? resolveInstant({ ...prior, actions: rows }, until, (row) => { selected = row; })
-      : resolveInstant(until.type === "speech"
-        ? { ...prior, speech: [...[...placed.values()].flatMap(spokenBy), ...prior.speech ?? []] } : prior, until);
-    if (time === null)
+    const cue: ReturnType<typeof cueSecond> = cueSecond(call, until, rows, prior, placed);
+    if (!cue)
       return motionFailure("motion.schedule", "reference", until.type === "instant" ? until.name : until.type,
         "one resolved occurrence and instant", "The cut cue is missing or ambiguous.", ["until"]);
-    cut = time;
+    cut = cue.second;
+    selected = cue.row;
   }
   if (!(cut >= start && cut <= end))
     return motionFailure("motion.schedule", "timing", cut, `a cut in [${start}, ${end}] film seconds`,

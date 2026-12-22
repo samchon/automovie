@@ -2,208 +2,164 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
-  AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import { closeHand } from "../finger-closure/closeHand";
+import type { IClosingHand } from "../finger-closure/IClosingHand";
+import type { IClosingObstacle } from "../finger-closure/IClosingObstacle";
+import type { IHandClosure } from "../finger-closure/IHandClosure";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import type { IGoalContext } from "../human-goals/IGoalContext";
-import type { bindPowerDigits } from "../human-power-grip/bindPowerDigits";
-import { curlPowerDigit } from "../human-power-grip/curlPowerDigit";
+import type { TraceEntry } from "../human-trace/TraceEntry";
 import { motionFailure } from "../motion/motionFailure";
 import { digitChains } from "./digitChains";
+import { gripObstacle } from "./gripObstacle";
+import { HAND_APERTURE_PEAK } from "./HAND_APERTURE_PEAK";
 import { handPreset } from "./handPreset";
 import type { prepareHandKeys } from "./prepareHandKeys";
 
-/** Fit in the displayed wrist frame once, then carry only angle curves into playback. */
-export function prepareClosure(
-  context: IGoalContext,
-  row: Reader.IAction,
-  part: Extract<IHumanAction.Part, { type: "handClose" }>,
-  times: ReadonlyMap<string, number>,
-  start: number,
-  entered: readonly IAutoMovieJointPose[],
-  bound: ReturnType<typeof bindPowerDigits>,
-  contacts: Reader.IContact[],
-): ReturnType<typeof prepareHandKeys> {
-  if (!bound.success) return bound;
+type Angles = IAutoMovieMotionHumanPosture["joints"];
+
+/**
+ * Prepare an authored closing of a hand on a named thing.
+ *
+ * The fingers close once, where the hand is on the thing at the closing instant,
+ * and stay as they are until the release. Before it the hand opens to the
+ * aperture that the author gives, or to the open hand of the same grip, which it
+ * passes again as it lets go.
+ *
+ * @param props.start When the fingers begin to move, in film seconds.
+ * @param props.entered The joints with which the hand enters.
+ * @param props.contacts The contacts of the hands, to which this adds the grip.
+ * @param props.read A performer with the fingers prepared so far.
+ * @param props.rests Whether the fingers of another hand rest at the closing instant.
+ */
+export function prepareClosure(props: {
+  readonly context: IGoalContext;
+  readonly row: Reader.IAction;
+  readonly part: Extract<IHumanAction.Part, { type: "handClose" }>;
+  readonly times: ReadonlyMap<string, number>;
+  readonly start: number;
+  readonly entered: readonly IAutoMovieJointPose[];
+  readonly hand: IClosingHand;
+  readonly contacts: Reader.IContact[];
+  readonly read: TraceEntry;
+  rests(performer: string, side: AutoMovieHumanSide, second: number): boolean;
+}): ReturnType<typeof prepareHandKeys> {
+  const { context, row, part, times, start, entered, hand, contacts, read, rests } = props;
   const { performer, action } = row;
   const { side, target, open, end } = part.props;
-  const close = times.get(part.props.start), terminal = times.get("end");
-  const release = end === undefined ? terminal : times.get(end);
-  const aperture = part.approach ?? open;
+  const close: number | undefined = times.get(part.props.start);
+  const terminal: number | undefined = times.get("end");
+  const release: number | undefined = end === undefined ? terminal : times.get(end);
   if (close === undefined || terminal === undefined || release === undefined || start > close ||
-      (aperture && start === close) || close > release || release > terminal || (part.approach && open))
+      ((part.approach ?? open) && start === close) || close > release || release > terminal || (part.approach && open))
     return motionFailure("motion.hand", "timing", action, "one ordered approach, grasp and release",
       "The closure has incompatible boundaries or apertures.", [action, side]);
+
   const instant: Reader.IInstant = { filmSecond: close, side: close === row.interval.end ? "left" : "right" };
-  const read = context.traceEntry ?? context.base;
   const owner = read(performer, instant);
   if (owner && "success" in owner) return owner;
-  const hand = owner?.bones?.[Index[`${side}Hand`]];
-  if (!owner || !hand) return motionFailure("motion.hand", "reference", performer,
+  const bone = owner?.bones?.[Index[`${side}Hand`]];
+  if (!owner || !bone) return motionFailure("motion.hand", "reference", performer,
     "a fitted wrist at closure", "The closing pose is unavailable.", [action, side]);
-  const wrist = Rigid.prepareCompose(owner.root)(Rigid.bone(hand));
-  const id = target.entity ?? performer;
+  const id: string = target.entity ?? performer;
   const rig = context.rigs.get(id);
   const prop = context.props.participants?.get(id);
   const site = prop?.affordances?.find((item) => item.id === target.site);
-  const grip = part.props.grip ?? site?.grip ?? "power";
-  if (grip === "precision" || grip === "lateral" || target.along || context.props.drives?.has(id))
-    return motionFailure("motion.hand", "service", target.site, "a rigid power or hook grasp",
-      "The grasp requires a different opposition or articulated target.", [action, "target"]);
-  const distances: Physics.SegmentDistance[] = [];
-  let support: Reader.IContact["support"];
-  if (rig) {
-    const other = id === performer ? owner : read(id, instant);
-    if (other && "success" in other) return other;
-    const carrier = rig.sites.get(target.site)?.bone;
-    const bone = carrier && other?.bones?.[Index[carrier]];
-    const geometry = rig.geometry ?? rig.segments ?? rig.profile;
-    if (!carrier || !bone || !other || !geometry || (id === performer && carrier === `${side}Hand`))
-      return motionFailure("motion.hand", "reference", target.site, "a separate measured contact segment",
-        "The requested partner site has no physical carrier.", [action, "target"]);
-    support = { kind: "person", subject: id, type: "bone", bone: carrier };
-    const world = Rigid.prepareCompose(other.root);
-    const forearm = carrier === "leftHand" ? "leftLowerArm" : carrier === "rightHand" ? "rightLowerArm" : undefined;
-    const handIndex = Index[`${side}Hand`];
-    const addPartnerShapes = (
-      otherPose: Reader.ISubject,
-      mapFrame: (frame: ReturnType<typeof world>) => ReturnType<typeof world>,
-    ): void => {
-      if (!otherPose.bones) return;
-      const otherWorld = Rigid.prepareCompose(otherPose.root);
-      for (const segment of geometry.segments) {
-        if (segment.bone !== carrier && segment.bone !== forearm) continue;
-        const posed = segment.bone === carrier
-          ? otherPose.bones[Index[carrier]]
-          : forearm ? otherPose.bones[Index[forearm]] : undefined;
-        if (!posed) continue;
-        const frame = mapFrame(otherWorld(Rigid.bone(posed)));
-        for (const shape of segment.shapes) distances.push(Physics.preparePhysicalShapeSegmentDistance(shape)(frame));
-      }
-    };
-    addPartnerShapes(other, (frame) => frame);
-    if (release > close) {
-      const toCloseWrist = Rigid.prepareCompose(wrist);
-      const samples = 8;
-      for (let k = 1; k <= samples; ++k) {
-        const t = close + (release - close) * (k / samples);
-        const sampleInstant: Reader.IInstant = k === samples
-          ? { filmSecond: t, side: "left" }
-          : { filmSecond: t };
-        const ownerAtT = read(performer, sampleInstant);
-        if (!ownerAtT || "success" in ownerAtT) continue;
-        const handAtT = ownerAtT.bones?.[handIndex];
-        if (!handAtT) continue;
-        const otherAtT = id === performer ? ownerAtT : read(id, sampleInstant);
-        if (!otherAtT || "success" in otherAtT || !otherAtT.bones) continue;
-        const wristAtT = Rigid.prepareCompose(ownerAtT.root)(Rigid.bone(handAtT));
-        const relative = Rigid.prepareRelative(wristAtT);
-        addPartnerShapes(otherAtT, (frame) => toCloseWrist(relative(frame)));
-      }
-    }
-  } else {
-    const frame = prop?.fixed ? prop.frame : context.props.carrier?.(id, undefined, instant);
-    if (frame && (site || prop?.points[target.site]))
-      for (const shape of prop?.shapes ?? []) distances.push(Physics.preparePhysicalShapeSegmentDistance(shape)(frame));
-    support = { kind: "prop", subject: id, point: target.site, carries: false };
-  }
-  if (!distances.length) return motionFailure("motion.hand", "reference", target.site, "placed contact solids",
-    "The grasp target has no measured collision shapes.", [action, "target"]);
-  const distance: Physics.SegmentDistance = (a, b) => {
-    let gap = Infinity;
-    for (const read of distances) gap = Math.min(gap, read(a, b));
-    return gap;
-  };
-  type Angles = IAutoMovieMotionHumanPosture["joints"];
+  const carrier: AutoMovieHumanoidBone | undefined = rig?.sites.get(target.site)?.bone;
+  if (rig ? !carrier || (id === performer && carrier === `${side}Hand`) : !site && !prop?.points[target.site])
+    return motionFailure("motion.hand", "reference", target.site, "a site apart from the closing hand",
+      "The grasp target has no physical carrier.", [action, "target"]);
+  const other = rig && id !== performer ? read(id, instant) : owner;
+  if (other && "success" in other) return other;
+  const thing: IClosingObstacle | null = gripObstacle({
+    context, hand, performer, id, site: target.site, instant,
+    wrist: Rigid.prepareCompose(owner.root)(Rigid.bone(bone)),
+    read: () => other,
+    rests: (partner, of) => rests(partner, of, close),
+  });
+  if (!thing) return motionFailure("motion.hand", "reach", target.site, "a solid within the reach of the fingers",
+    "The hand closes on nothing at its place.", [action, "target"]);
+  const closure: IHandClosure = closeHand(hand, part.props.grip ?? site?.grip ?? "power", thing);
+  if (Math.abs(closure.gap!) > Film.FILM_SITE) return motionFailure("motion.hand", "reach", closure.gap,
+    "a grasp within site tolerance", closure.gap! < 0 ? "The fingers penetrate the target." : "The fingers cannot reach the target.",
+    [action, side]);
+
   const chain = digitChains(side);
-  const opened = part.approach?.joints ?? (open && handPreset(chain, open.shape ?? "flat"));
-  const bones = Object.values(chain).flat();
-  if (opened && Object.keys(opened).some((name) => !bones.some((bone) => bone === name)))
+  const bones: readonly AutoMovieHumanoidBone[] = Object.values(chain).flat();
+  const authored: Angles | undefined = part.approach?.joints ?? (open?.shape && handPreset(chain, open.shape));
+  if (authored && Object.keys(authored).some((name) => !bones.some((item) => item === name)))
     return motionFailure("motion.hand", "reference", side, "only this hand's digits",
       "The aperture prescribes a different chain.", [action, side, "approach"]);
-  const closed: Angles = {};
-  const oppose = rig !== undefined && id !== performer &&
-    target.site === (side === "left" ? "palmLeft" : "palmRight") && !part.approach && !open?.shape;
-  const thumb = `${side}ThumbMetacarpal` as const;
-  const skeleton = context.rigs.get(performer)!.skeleton!;
-  let nearest = Infinity;
-  for (const [digit, links] of bound.value) {
-    for (const { record, clamp } of links) {
-      const angles = opened?.[record.bone];
-      if (!angles) continue;
-      const [flexion, abduction, twist] = angles;
-      const admitted = clamp({ bone: record.bone, flexion, abduction, twist });
-      if (admitted.flexion !== flexion || admitted.abduction !== abduction || admitted.twist !== twist)
-        return motionFailure("motion.hand", "range", record.bone, "an admissible digit aperture",
-          "The aperture exceeds a joint limit.", [action, side, "approach", record.bone]);
-    }
-    if (grip === "hook" && digit === "Thumb") continue;
-    const fit = curlPowerDigit(skeleton.id, links, wrist, distance, Film.FILM_REFINEMENT_ANGLE,
-      digit === "Thumb" && oppose ? (open ? "clasp" : true) : false);
-    if (!fit) return motionFailure("motion.hand", "range", digit, "admissible flexion",
-      "No representable closure within this chain's range.", [action, side, digit]);
-    nearest = Math.min(nearest, fit.gap);
-    for (const joint of fit.joints) closed[joint.bone] = [joint.flexion, joint.abduction, joint.twist];
+  for (const { links } of hand.digits.values()) for (const { bone: link, clamp } of links) {
+    const angles = authored?.[link];
+    if (!angles) continue;
+    const [flexion, abduction, twist] = angles;
+    const admitted: IAutoMovieJointPose = clamp({ bone: link, flexion, abduction, twist });
+    if (admitted.flexion !== flexion || admitted.abduction !== abduction || admitted.twist !== twist)
+      return motionFailure("motion.hand", "range", link, "an admissible digit aperture",
+        "The aperture exceeds a joint limit.", [action, side, "approach", link]);
   }
-  if (Math.abs(nearest) > Film.FILM_SITE) return motionFailure("motion.hand", "reach", nearest, "a grasp within site tolerance",
-    nearest < 0 ? "The fingers penetrate the target." : "The fingers cannot reach the target.", [action, side]);
+  const closed: Angles = anglesOf(closure.closed);
+  const aperture: Angles | undefined = authored ?? (open && anglesOf(closure.open));
+  let peak: number = HAND_APERTURE_PEAK;
+  if (aperture) {
+    const defaults = row.defaults.filter((item) => item.key === "grip.preshapePeak");
+    for (const { key, unit, value, source } of defaults) {
+      if (unit !== "" || typeof value !== "number" || value <= 0 || value >= 1 || source.type === "provisional" ||
+          !(source.type === "cited" ? source.citation : source.formula).trim() || value !== defaults[0]!.value)
+        return motionFailure("motion.hand", "range", key, "one sourced fraction inside the approach",
+          "The peak aperture is not defined unambiguously.", [action, side, key]);
+      peak = value;
+    }
+  }
+
   const instants: Reader.IAnchor[] = [];
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = [];
   function key(filmSecond: number, joints: Angles): void {
-    const time = String(instants.length);
+    const time: string = String(instants.length);
     instants.push({ name: time, filmSecond });
     keys.push({ time, stop: true, posture: {
       root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints,
     } });
   }
   if (start < close) key(start, {});
-  // Jeannerod 1984, J Mot Behav 16(3):235. Maximum aperture at 60–70%
-  // of transport. Preserve the original grip.preshapePeak band centre.
-  let parting: number | undefined;
-  if (opened) {
-    let peak: number | undefined;
-    for (const item of row.defaults) {
-      if (item.key !== "grip.preshapePeak") continue;
-      if (item.unit === "" && typeof item.value === "number" && item.value > 0 && item.value < 1 &&
-          item.source.type !== "provisional" &&
-          (item.source.type === "cited" ? item.source.citation : item.source.formula).trim() &&
-          (peak === undefined || item.value === peak)) {
-        peak = item.value;
-      } else return motionFailure("motion.hand", "range", item.key, "one sourced fraction inside the approach",
-        "The peak aperture is not defined unambiguously.", [action, side, item.key]);
-    }
-    // Open the web before the palms meet and retain it until the fingers
-    // separate. Explicitly keyed hand shapes keep their authored aperture.
-    const fraction = peak ?? 0.65;
-    if (oppose && closed[thumb]) {
-      key(start + (close - start) * fraction, { ...opened, [thumb]: closed[thumb] });
-      if (terminal > release) parting = terminal - (terminal - release) * fraction;
-    } else key(start + (close - start) * fraction, opened);
-  }
+  if (aperture) key(start + (close - start) * peak, aperture);
   key(close, closed);
   if (release > close) key(release, closed);
-  if (parting !== undefined) key(parting, { [thumb]: closed[thumb]! });
+  if (aperture && !authored && terminal > release) key(terminal - (terminal - release) * peak, aperture);
   if (terminal > release) key(terminal, {});
   const track = poseKeys({ instants }, { frame: "entry", channels: [`${side}Hand`], keys },
-    owner.root, entered, Object.values(chain).flat(), Sampling.prepareMinimumJerk());
+    owner.root, entered, bones, Sampling.prepareMinimumJerk());
   // Detect division overflow in digit rate computation.
   if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", action, "distinct representable digit keys",
       "The aperture or closure collapses on this clock.", [action, side]);
-  if (close < row.interval.end) contacts.push({ performer, action, counterpart: id, start: close,
-    end: Math.min(row.interval.end, release), part: `${side}Hand`, kind: "grip", support, load: 0 });
-  // The hold has identical stopped endpoints. Keep one immutable sample
-  // instead of evaluating every digit curve for each intervening frame.
+  if (close < row.interval.end) contacts.push({
+    performer, action, counterpart: id, start: close, end: Math.min(row.interval.end, release),
+    part: `${side}Hand`, kind: "grip", load: 0,
+    support: carrier ? { kind: "person", subject: id, type: "bone", bone: carrier }
+      : { kind: "prop", subject: id, point: target.site, carries: false },
+  });
+  // The hold has the same stopped pose at both ends, so one sample serves all of it.
   const held = track.read(close, false);
   return { success: true, value: { ...track, read: (time, left) =>
     close <= time && time <= release ? held : track.read(time, left) } };
+}
+
+function anglesOf(joints: readonly IAutoMovieJointPose[]): Angles {
+  const angles: Angles = {};
+  for (const { bone, flexion, abduction, twist } of joints) angles[bone] = [flexion ?? 0, abduction ?? 0, twist ?? 0];
+  return angles;
 }

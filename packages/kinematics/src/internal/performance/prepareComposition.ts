@@ -21,6 +21,8 @@ import { prepareVoiceClock } from "../human-score/prepareVoiceClock";
 import { prepareForceClock } from "../human-force/prepareForceClock";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
+import type { IClosedLoop } from "../human-cycles/IClosedLoop";
+import { closeLoop } from "../human-cycles/closeLoop";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { followTravelClock } from "../human-travel/followTravelClock";
 import { locomoteToRoute } from "../human-travel/locomoteToRoute";
@@ -79,6 +81,7 @@ export function prepareComposition(
   shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
   selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
+  readonly opening?: IClosedLoop["opening"];
   readonly eventSides?: IHumanAction["eventSides"];
   readonly aerial?: IAerialClock;
   readonly force?: IHumanAction["force"];
@@ -96,9 +99,8 @@ export function prepareComposition(
     if (chosen.value !== input.binding) input = { ...input, binding: chosen.value };
   }
   const { binding } = input;
-  for (const field of ["loop", "mirror"] as const)
-    if (binding?.[field]) return motionFailure("motion.action", "service", field, "a field the engine plays",
-      `The binding has an unsupported "${field}".`, ["binding", field]);
+  if (binding?.mirror) return motionFailure("motion.action", "service", "mirror", "a field the engine plays",
+    `The binding has an unsupported "mirror".`, ["binding", "mirror"]);
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
     : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
@@ -902,7 +904,9 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: bindToolAxis(resolved), eventSides: eventSides.length ? eventSides : undefined,
+  const closed = binding?.loop ? closeLoop(resolved, phases.value.instants, binding.loop) : undefined;
+  if (closed && !closed.success) return closed;
+  return { success: true, value: { parts: bindToolAxis(closed?.value.parts ?? resolved), opening: closed?.value.opening, eventSides: eventSides.length ? eventSides : undefined,
     score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };

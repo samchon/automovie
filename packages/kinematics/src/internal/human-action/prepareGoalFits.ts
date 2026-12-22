@@ -56,7 +56,7 @@ export function prepareGoalFits(
       fits.set(limb, fit);
     }
     const previous = new Map<AutoMovieHumanLimb, IGoalTrack>();
-    const paths = tracks.some((track) => track.freeArm || track.resolveFollow)
+    const paths = tracks.some((track) => track.freeArm)
       ? new Array<ReturnType<typeof prepareFreeReach> | undefined>(tracks.length) : undefined;
     /**
      * The movement of a free limb towards or from its goal. A free return or
@@ -74,7 +74,7 @@ export function prepareGoalFits(
         const prior = track.freeArm?.guard && previous.get(track.limb);
         previous.set(track.limb, track);
         const guard = prior && prior.end === track.start && prior.freeArm?.release === prior.end ? prior : undefined;
-        if (!track.freeArm && !track.resolveFollow) continue;
+        if (!track.freeArm) continue;
         let boundTrack = track;
         if (track.follows) {
           const leadLimb = track.follows;
@@ -107,12 +107,10 @@ export function prepareGoalFits(
               }
               return subject;
             };
-            track.resolveFollow?.(leadAt);
-            if (track.freeArm) boundTrack = { ...track, freeArm: { ...track.freeArm, base: leadAt } };
+            boundTrack = { ...track, freeArm: { ...track.freeArm, base: leadAt } };
           }
         }
-        if (boundTrack.freeArm)
-          paths[index] = prepareFreeReach(boundTrack, rig, fits.get(track.limb)!, guard);
+        paths[index] = prepareFreeReach(boundTrack, rig, fits.get(track.limb)!, guard);
       }
     }
     /** The one track of a limb that an instant may read, two where they meet at an instantaneous goal. */
@@ -191,7 +189,7 @@ export function prepareGoalFits(
     const spans = paths?.every((path, i) => path?.spans && !tracks[i]!.pickup)
       ? paths.flatMap((path) => path!.spans!) : undefined;
     result.set(id, Object.assign(fit, {
-      times: [...new Set(tracks.flatMap(({ start, end, freeArm }) => [start, end, ...(freeArm
+      times: [...new Set(tracks.flatMap(({ start, end, keys, freeArm }) => [start, end, ...keys ?? [], ...(freeArm
         ? [freeArm.arrival, freeArm.release, ...(freeArm.stages ?? []).flatMap((stage) => [stage.start, stage.end])]
         : [])]))],
       loose: (limb: AutoMovieHumanLimb, instant: Reader.IInstant): boolean =>

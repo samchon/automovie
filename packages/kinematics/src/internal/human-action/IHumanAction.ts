@@ -28,6 +28,12 @@ export interface IHumanAction {
     /** A solved approach depends on a prefix. A pinned one verifies the named flight at binding. */
     readonly release?: NonNullable<IClockFacts["releases"]>[number];
   };
+  /**
+   * Where the first key of a further pass of a loop puts the root, in the frame
+   * the pass is entered in. The pass takes it out of the place it enters at, as
+   * `IClosedLoop.opening` says. Absent, it enters at the root's own place.
+   */
+  readonly opening?: IAutoMovieRigidTransform;
   readonly barEntry?: IAutoMovieRigidTransform;
   readonly standingEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];

@@ -35,7 +35,7 @@ export function scheduleSpokenBreaths(
   }
   return groups.map((group, i) => {
     const opening: number = group[0]!.start;
-    const start: number = Math.max(opening - INSPIRATION_SECONDS, groups[i - 1]?.at(-1)!.end ?? -Infinity);
+    const start: number = Math.max(opening - INSPIRATION_SECONDS, groups[i - 1]?.at(-1)?.end ?? -Infinity);
     const voiced: number = group.reduce((sum, phrase) => sum + phrase.end - phrase.start, 0);
     const taken: number = Math.min(breathDemand.DEEPEST, Math.max(depth(start), VOICED * voiced));
     return {

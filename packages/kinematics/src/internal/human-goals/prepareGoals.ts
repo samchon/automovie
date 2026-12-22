@@ -5,6 +5,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFreeReach } from "../human-action/prepareFreeReach";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
@@ -45,8 +46,7 @@ export function prepareGoals(
   locators?: IGoalContext["locators"],
   traceEntry?: IGoalContext["traceEntry"],
   carriedDrives?: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[],
-  refineInitialGrip?: IGoalContext["refineInitialGrip"],
-  solvedSpins?: IGoalContext["solvedSpins"],
+  holding?: Pick<IGoalContext, "grip" | "regrip">,
 ): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
@@ -64,7 +64,7 @@ export function prepareGoals(
         ? "Multiple alternatives require a coupled feasibility solve."
         : "The limbs have no shared alternative.", ["alternatives", group]);
   const context: IGoalContext = {
-    actors, props, rigs, base, driven, custody, solvedSpins, refineInitialGrip, locators, traceEntry, terminal: snapshot.timing.interval.end,
+    actors, props, rigs, base, driven, custody, grip: holding?.grip, regrip: holding?.regrip, locators, traceEntry, terminal: snapshot.timing.interval.end,
     declarations: new Map(props.declarations.map((prop) => [prop.id, prop])),
   };
   const meetings = prepareMeetings(context, actions);
@@ -74,6 +74,7 @@ export function prepareGoals(
   if (!links.success) return links;
   const arms: IGoalTrack[] = [...links.value.arms];
   const contacts: Reader.IContact[] = [...(links.value.contacts ?? [])];
+  const pins: IBodyPin[] = [];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const braced = new Map<string, Map<string, IGoalTrack>>();
@@ -194,7 +195,7 @@ export function prepareGoals(
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "gripOn" && part.props.target.entity &&
         rigs.get(part.props.target.entity)?.human && part.props.target.entity !== row.performer) {
-      const result = preparePartnerGrip(context, meetings.value, row, part.props, actions);
+      const result = preparePartnerGrip(context, row, part.props);
       if (!result.success) return result;
       arms.push(result.value.arm);
       contacts.push(result.value.contact);
@@ -279,7 +280,8 @@ export function prepareGoals(
       if (part.props.brace?.goal.target.type === "meeting") {
         const track = prepareBracedMeeting(context, row, part.props, braced);
         if (!track.success) return track;
-        arms.push(track.value);
+        arms.push(track.value.arm);
+        pins.push(track.value.elbow);
         consumed.add(part);
         continue;
       }
@@ -406,5 +408,5 @@ export function prepareGoals(
       }
     }
   }
-  return { success: true, value: { arms, contacts, consumed } };
+  return { success: true, value: { arms, contacts, pins, consumed } };
 }
