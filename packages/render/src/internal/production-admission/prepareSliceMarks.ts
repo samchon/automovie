@@ -18,19 +18,22 @@ export function prepareSliceMarks(
 ): NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> {
   const { scene, slices } = production;
   if (slices === undefined) return others;
+  const meshes: ReturnType<typeof prepareSliceMeshes> = prepareSliceMeshes(
+    scene,
+    new Set(slices.flatMap(({ layers }) => layers.map(({ pattern }): string => pattern))),
+  );
   return (asks, report) => {
     const read: ReturnType<typeof others> = others(asks, report);
     const asked: readonly IAutoMovieRenderFilmProduction.ISlice[] = slices.filter(({ layers }) =>
       asks("slice-crossing") || layers.some(({ layer }) => asks(`slice/${layer}`)));
     if (asked.length === 0) return read;
-    const meshes: ReturnType<typeof prepareSliceMeshes> = prepareSliceMeshes(
-      scene,
-      new Set(asked.flatMap(({ layers }) => layers.map(({ pattern }): string => pattern))),
-    );
+    const patterns: ReadonlySet<string> =
+      new Set(asked.flatMap(({ layers }) => layers.map(({ pattern }): string => pattern)));
     return (seconds: number): readonly IAutoMovieMark[] => {
       scene.updateMatrixWorld();
+      const selected: ReturnType<typeof meshes> = meshes();
       const surfaces: Map<string, ReturnType<typeof readSliceSurface>> = new Map();
-      for (const [pattern, selected] of meshes()) surfaces.set(pattern, readSliceSurface(selected));
+      for (const pattern of patterns) surfaces.set(pattern, readSliceSurface(selected.get(pattern)!));
       return [
         ...read(seconds),
         ...asked.flatMap(({ path, height, layers }) => markGarmentSlice({

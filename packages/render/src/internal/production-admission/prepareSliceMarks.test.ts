@@ -48,10 +48,12 @@ describe("prepareSliceMarks", (): void => {
     assert.deepEqual(crossings(), []);
   });
 
-  test("matches paths once until the scene changes and shares a pattern between cuts", (): void => {
+  test("traverses the scene once, follows its changes and shares a pattern between cuts", (): void => {
     const { scene, hero } = outfit();
     const patterns: ReadonlySet<string> = new Set(["hero/body", "soft:**"]);
     const select: ReturnType<typeof prepareSliceMeshes> = prepareSliceMeshes(scene, patterns);
+    const traverse: THREE.Scene["traverse"] = scene.traverse;
+    scene.traverse = (): void => assert.fail("The mounted scene was traversed again");
     const first: ReturnType<typeof select> = select();
     const [body, coat] = [hero.children[0]!, scene.children[1]!];
     assert.deepEqual([...first], [["hero/body", [body]], ["soft:**", [coat]]]);
@@ -64,11 +66,21 @@ describe("prepareSliceMarks", (): void => {
     assert.deepEqual(select().get("soft:**"), [coat, hat]);
     scene.remove(hat);
     assert.deepEqual(select().get("soft:**"), [coat]);
-    // The same objects in the same order, one of them under another parent.
-    scene.add(hero, body);
-    select();
+    scene.add(body);
+    assert.deepEqual(select().get("hero/body"), []);
     hero.add(body);
     assert.deepEqual(select().get("hero/body"), [body]);
+    // What joins a group after the group itself is followed too, until the group leaves.
+    const rack: THREE.Group = new THREE.Group();
+    scene.add(rack);
+    rack.add(hat);
+    assert.deepEqual(select().get("soft:**"), [coat, hat]);
+    scene.remove(rack);
+    const kept: ReturnType<typeof select> = select();
+    assert.deepEqual(kept.get("soft:**"), [coat]);
+    rack.remove(hat);
+    assert.equal(select(), kept);
+    scene.traverse = traverse;
 
     let vertices: number = 0;
     const mesh: THREE.Mesh = body as THREE.Mesh;

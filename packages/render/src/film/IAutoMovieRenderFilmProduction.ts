@@ -332,8 +332,8 @@ export namespace IAutoMovieRenderFilmProduction {
 
     /**
      * Production seconds from one choice of the levels to the next, counted from
-     * the start of each play. A level holds between two choices, so `lookahead`
-     * must reach at least this far for an approach to be met in time.
+     * the start of each play. A level holds between two choices, so an interval
+     * longer than `lookahead` is refused.
      */
     readonly interval: number;
 

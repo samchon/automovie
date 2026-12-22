@@ -23,10 +23,11 @@ interface IDressed {
 /**
  * Prepare the garments of one play, each wearer at the level its second takes.
  *
- * A choice depends on the ones before it, so all of them are made here once, on
- * a clock that starts with the play and does not know the delivery's frame rate.
- * A choice reads only the camera and the positions of the full cloth. Showing a
- * second then looks its choice up and reads the chosen surfaces.
+ * A choice depends on the ones before it. Each is made once, on a clock that
+ * starts with the play and does not know the delivery's frame rate, when a
+ * second at or after it is first shown. A choice reads only the camera and the
+ * positions of the full cloth. Any other second looks its choice up and reads
+ * the chosen surfaces.
  */
 export function preparePlayCloth(
   props: IFilmClothProps,
@@ -37,6 +38,10 @@ export function preparePlayCloth(
   const { interval } = garments;
   if (!(interval > 0))
     throw new Error(`The garment levels need a positive interval between choices, not ${interval}`);
+  if (interval > garments.detail.lookahead)
+    throw new Error(
+      `The garment levels look ${garments.detail.lookahead} s ahead, which does not reach the next choice after ${interval} s`,
+    );
   const levels: Record<string, readonly IAutoMovieGarmentDetail.ILevel[]> = {};
   const dressed: IDressed[] = garments.wearers(entryId).map((wearer): IDressed => {
     if (wearer.levels.length === 0 || Object.hasOwn(levels, wearer.actor))
@@ -64,7 +69,8 @@ export function preparePlayCloth(
   const chosen: number[][] = [];
   const last: number = Math.floor((activeEnd - activeStart) / interval);
   let previous: IAutoMovieGarmentDetail.IState | null = null;
-  for (let step: number = 0; step <= last; ++step) {
+  function choose(): void {
+    const step: number = chosen.length;
     const seconds: number = activeStart + step * interval;
     const second: number = filmSecond(seconds);
     const { state }: IAutoMovieGarmentDetail.IPlan = plan({
@@ -83,6 +89,7 @@ export function preparePlayCloth(
 
   return (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] => {
     const step: number = Math.min(last, Math.max(0, Math.floor((seconds - activeStart) / interval)));
+    while (chosen.length <= step) choose();
     const second: number = filmSecond(seconds);
     return dressed.flatMap(({ wearer, opened }, i): readonly IAutoMovieRenderSoftPropFrame[] => {
       const level: number = chosen[step]![i]!;

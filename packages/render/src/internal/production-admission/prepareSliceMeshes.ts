@@ -9,41 +9,42 @@ import { isMesh } from "../three-kinds/isMesh";
 /**
  * Select the single meshes of each path pattern, shown or hidden.
  *
- * A call compares the scene's objects and their parents with the preceding call
- * and matches paths again only when one of them has changed.
+ * The scene is traversed here once. Afterwards its objects report what joins or
+ * leaves them, and paths are matched again only after such a change.
  */
 export function prepareSliceMeshes(
   scene: THREE.Scene,
   patterns: ReadonlySet<string>,
 ): () => ReadonlyMap<string, readonly THREE.Mesh[]> {
-  const objects: THREE.Object3D[] = [];
-  const parents: (THREE.Object3D | null)[] = [];
-  let selected: ReadonlyMap<string, readonly THREE.Mesh[]> | undefined;
-  return () => {
-    let count: number = 0;
-    let changed: boolean = selected === undefined;
-    scene.traverse((object: THREE.Object3D): void => {
-      if (objects[count] !== object || parents[count] !== object.parent) {
-        changed = true;
-        objects[count] = object;
-        parents[count] = object.parent;
-      }
-      ++count;
+  const matchers: [string, ReturnType<typeof prepareInspectionPathMatcher>][] =
+    [...patterns].map((pattern) => [pattern, prepareInspectionPathMatcher(pattern)]);
+  const meshes: Set<THREE.Mesh> = new Set();
+  let selected: ReadonlyMap<string, readonly THREE.Mesh[]> | null = null;
+
+  function join({ child }: { readonly child: THREE.Object3D }): void {
+    selected = null;
+    child.traverse((object: THREE.Object3D): void => {
+      object.addEventListener("childadded", join);
+      object.addEventListener("childremoved", leave);
+      if (isMesh(object) && !isBatchedMesh(object) && !isInstancedMesh(object)) meshes.add(object);
     });
-    if (objects.length !== count) {
-      changed = true;
-      objects.length = count;
-      parents.length = count;
-    }
-    if (selected !== undefined && !changed) return selected;
-    const meshes: { path: string; mesh: THREE.Mesh }[] = objects.flatMap((object: THREE.Object3D) =>
-      isMesh(object) && !isBatchedMesh(object) && !isInstancedMesh(object)
-        ? [{ path: inspectionPathOfImplementation(scene, object), mesh: object }]
-        : []);
-    selected = new Map([...patterns].map((pattern: string): [string, THREE.Mesh[]] => {
-      const matches: ReturnType<typeof prepareInspectionPathMatcher> = prepareInspectionPathMatcher(pattern);
-      return [pattern, meshes.filter(({ path }) => matches(path)).map(({ mesh }) => mesh)];
-    }));
+  }
+  function leave({ child }: { readonly child: THREE.Object3D }): void {
+    selected = null;
+    child.traverse((object: THREE.Object3D): void => {
+      object.removeEventListener("childadded", join);
+      object.removeEventListener("childremoved", leave);
+      if (isMesh(object)) meshes.delete(object);
+    });
+  }
+  join({ child: scene });
+
+  return () => {
+    if (selected !== null) return selected;
+    const rows: { path: string; mesh: THREE.Mesh }[] = [...meshes].map((mesh: THREE.Mesh) =>
+      ({ path: inspectionPathOfImplementation(scene, mesh), mesh }));
+    selected = new Map(matchers.map(([pattern, matches]): [string, THREE.Mesh[]] =>
+      [pattern, rows.filter(({ path }) => matches(path)).map(({ mesh }) => mesh)]));
     return selected;
   };
 }

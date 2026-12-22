@@ -68,7 +68,7 @@ function mount(source: IAutoMovieProductionReader): {
     },
   });
   const garments: IAutoMovieRenderFilmProduction.IGarments = {
-    detail: { pixels: 1, lookahead: 0, promotions: 1, demotion: { seconds: 0.5, share: 0.5 } },
+    detail: { pixels: 1, lookahead: 0.125, promotions: 1, demotion: { seconds: 0.5, share: 0.5 } },
     interval: 0.125,
     wearers: (entryId: string) => [{
       actor: "hero",
@@ -126,13 +126,15 @@ describe("prepareFilmCloth", (): void => {
     assert.deepEqual([change(48), change(120)], [change(24), change(24)]);
   });
 
-  test("reads no whole shot for a late seek and only the shown surface for the next one", (): void => {
+  test("reads no whole shot and makes each choice once, up to the latest second shown", (): void => {
     const { read, reads } = mount(createTestProduction([{ shot: "a", duration: 4 }]));
-    read(3.5);
-    // One choice every eighth of a second from 0 to 4 s, both included.
-    assert.deepEqual(reads, { shots: 0, cameras: 33, positions: 33, surfaces: 1 });
+    // One choice every eighth of a second from 0 s to the shown one, both included.
     read(0.5);
-    assert.deepEqual(reads, { shots: 0, cameras: 33, positions: 33, surfaces: 2 });
+    assert.deepEqual(reads, { shots: 0, cameras: 5, positions: 5, surfaces: 1 });
+    read(3.5);
+    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 2 });
+    read(0.5);
+    assert.deepEqual(reads, { shots: 0, cameras: 29, positions: 29, surfaces: 3 });
   });
 
   test("reads the surface at the exact second within its choice's level, and at the film's end", (): void => {
@@ -153,12 +155,12 @@ describe("prepareFilmCloth", (): void => {
     assert.throws(() => read(2.25, { shot: "a", time: 7 }), /No play of shot "a"/u);
   });
 
-  test("refuses a wearer without a level and an interval that never advances", (): void => {
+  test("refuses a wearer without a level and an interval that stands still or outruns the lookahead", (): void => {
     const refuse = (interval: number): (() => unknown) => {
       const read = prepareFilmCloth({
         production: createTestProduction([{ shot: "a", duration: 1 }]), crop: undefined, height: 720,
         garments: {
-          detail: { pixels: 1, lookahead: 0, promotions: 1, demotion: { seconds: 1, share: 1 } },
+          detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 1 } },
           interval,
           wearers: () => [{ actor: "hero", positions: () => [], levels: [] }],
         },
@@ -167,5 +169,6 @@ describe("prepareFilmCloth", (): void => {
     };
     assert.throws(refuse(0.5), /at least one garment level/u);
     assert.throws(refuse(0), /positive interval/u);
+    assert.throws(refuse(0.625), /does not reach the next choice/u);
   });
 });

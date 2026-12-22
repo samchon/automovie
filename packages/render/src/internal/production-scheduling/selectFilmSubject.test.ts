@@ -163,7 +163,7 @@ describe("selectFilmSubject", (): void => {
       mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null },
     });
     const garments: IAutoMovieRenderFilmProduction.IGarments = {
-      detail: { pixels: 1, lookahead: 0, promotions: 1, demotion: { seconds: 1, share: 0.5 } },
+      detail: { pixels: 1, lookahead: 0.5, promotions: 1, demotion: { seconds: 1, share: 0.5 } },
       interval: 0.5,
       wearers: () => [{
         actor: "hero",
