@@ -6,9 +6,12 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { poseKeys } from "../human-action/poseKeys";
 import { reflectDeclaration } from "./reflectDeclaration";
 
 type Law = Parameters<typeof reflectDeclaration>[0];
+type Keyed = Extract<IHumanAction.Part, { type: "poseKeys" }>;
 
 const law: Law = {
   type: "human", timing: { type: "sequence", props: { phases: [{ name: "leftFirst", length: 1 }] } },
@@ -79,6 +82,33 @@ test("a posture keyed from the entry reflects and one keyed in the world keeps i
     ...posture, root: { x: 0.3, y: 0.9, z: 0.1 }, yaw: 25,
     limbs: { rightArm: { point: { x: 0.5, y: 1, z: 0.4 }, bend: { x: 1, y: 0, z: 0 } } },
   } }] } });
+});
+
+test("a mirrored turn plays the reflected motion at every instant", () => {
+  const instants = [{ name: "start", filmSecond: 0 }, { name: "mid", filmSecond: 0.4 }, { name: "end", filmSecond: 1 }];
+  function key(time: string, x: number, yaw: number, roll: number, bend: number): Keyed["props"]["keys"][number] {
+    return { time, posture: { root: { x, y: 0, z: bend / 100 }, yaw, pitch: 4, roll, limbs: {},
+      joints: { spine: [bend, bend / 2, yaw / 3], leftUpperArm: [bend, 12, 7] } } };
+  }
+  const stated: Keyed = { type: "poseKeys", props: { frame: "entry",
+    keys: [key("start", 0, 0, 0, 0), key("mid", 0.2, 35, 6, 20), key("end", -0.1, 80, -3, 10)] } };
+  const entry = { position: { x: 0, y: 0, z: 0 }, rotation: still };
+  const played = poseKeys({ instants }, stated.props, entry, [], ["spine", "leftUpperArm"])!;
+  const mirrored = poseKeys({ instants }, (image(stated) as Keyed).props, entry, [], ["spine", "rightUpperArm"])!;
+  for (let i = 0; i <= 50; ++i) {
+    const a = played.read(i / 50, false), b = mirrored.read(i / 50, false);
+    assert.ok(a.frame && b.frame);
+    // Across the plane x = 0, a point changes the sign of x and a rotation those of its y and z.
+    const { position: p, rotation: q } = a.frame;
+    assert.ok(Math.hypot(b.frame.position.x + p.x, b.frame.position.y - p.y, b.frame.position.z - p.z) < 1e-9);
+    assert.ok(Math.hypot(b.frame.rotation.x - q.x, b.frame.rotation.y + q.y, b.frame.rotation.z + q.z,
+      b.frame.rotation.w - q.w) < 1e-9);
+    const [spine, arm] = a.joints, [otherSpine, otherArm] = b.joints;
+    assert.ok(Math.hypot(otherSpine!.flexion! - spine!.flexion!, otherSpine!.abduction! + spine!.abduction!,
+      otherSpine!.twist! + spine!.twist!) < 1e-9);
+    assert.ok(Math.hypot(otherArm!.flexion! - arm!.flexion!, otherArm!.abduction! - arm!.abduction!,
+      otherArm!.twist! - arm!.twist!) < 1e-9);
+  }
 });
 
 test("a side its contract leaves to a default is stated on the other side", () => {
