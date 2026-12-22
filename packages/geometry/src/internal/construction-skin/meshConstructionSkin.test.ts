@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidBody, IAutoMovieSolidMesh } from "@automovie/interface";
+import type { IAutoMovieSolidBody, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { meshConstructionSkin } from "./meshConstructionSkin";
 
 describe("meshConstructionSkin", () => {
   const owner = (name: string): IAutoMovieSolidMesh.IOwner => ({
     name,
+    surface: {
+      name,
+      orientation: 1,
+      jet: (): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
+        success: true,
+        value: { p: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] },
+      }),
+    },
     point: () => ({ success: true, value: [0, 0, 0] }),
   });
   const body: IAutoMovieSolidBody.IBody = {

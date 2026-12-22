@@ -51,6 +51,9 @@ export namespace IAutoMovieSolidMesh {
     /** The surface's name. */
     name: string;
 
+    /** The surface that evaluates this owner's vertices. */
+    readonly surface: IAutoMovieSolidSurface;
+
     /** Read a point in the owner's native chart, returning world millimetres. */
     point(
       a: number,

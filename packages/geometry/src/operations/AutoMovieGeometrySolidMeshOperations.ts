@@ -1,6 +1,5 @@
 import type { ISolidMeshIncidenceHalfedge as internalISolidMeshIncidenceHalfedge } from "../internal/solid-mesh/ISolidMeshIncidenceHalfedge";
 import type { ISolidMeshIncidenceState as internalISolidMeshIncidenceState } from "../internal/solid-mesh/ISolidMeshIncidenceState";
-import { SOLID_MESH_AUTHORITIES as internalSOLID_MESH_AUTHORITIES } from "../internal/solid-mesh/SOLID_MESH_AUTHORITIES";
 import { solidMeshConstraintsImages as internalSolidMeshConstraintsImages } from "../internal/solid-mesh/solidMeshConstraintsImages";
 import { solidMeshConstraintsMidpoint as internalSolidMeshConstraintsMidpoint } from "../internal/solid-mesh/solidMeshConstraintsMidpoint";
 import { solidMeshConstraintsSplit as internalSolidMeshConstraintsSplit } from "../internal/solid-mesh/solidMeshConstraintsSplit";
@@ -21,7 +20,6 @@ import { solidMeshWriteVertex as internalSolidMeshWriteVertex } from "../interna
 export namespace AutoMovieGeometrySolidMeshOperations {
   export type ISolidMeshIncidenceHalfedge = internalISolidMeshIncidenceHalfedge;
   export type ISolidMeshIncidenceState = internalISolidMeshIncidenceState;
-  export const SOLID_MESH_AUTHORITIES = internalSOLID_MESH_AUTHORITIES;
   export const solidMeshConstraintsImages = internalSolidMeshConstraintsImages;
   export const solidMeshConstraintsMidpoint = internalSolidMeshConstraintsMidpoint;
   export const solidMeshConstraintsSplit = internalSolidMeshConstraintsSplit;

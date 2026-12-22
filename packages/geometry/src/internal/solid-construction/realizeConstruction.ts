@@ -1,7 +1,6 @@
 import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type {
   AutoMovieVector3Tuple,
@@ -86,7 +85,6 @@ import { tracedConstructionWidths } from "./tracedConstructionWidths";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
-const SOLID_MESH_AUTHORITIES = AutoMovieGeometrySolidMeshOperations.SOLID_MESH_AUTHORITIES;
 const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 type IConstructionSourceSlot = AutoMovieGeometrySolidConstructionOperations.IConstructionSourceSlot;
@@ -216,11 +214,7 @@ export function realizeConstruction(
       ? props.onMesh
       : undefined;
     const trace: IConstructionVertexTrace | undefined = selection?.trace ??
-    (observe === undefined ? undefined : { authorities: [], sources: new WeakMap(), boundary: new Map() });
-    if (trace !== undefined)
-    Object.defineProperty(body.mesh, SOLID_MESH_AUTHORITIES, {
-      value: trace.authorities, enumerable: false,
-    });
+    (observe === undefined ? undefined : { sources: new Map(), boundary: new Map() });
     const seedGrids: Map<IAutoMovieSolidSurface, IConstructionSeedGrid> =
     new Map();
     const state: IAutoMovieConstructionState.IState = {
@@ -1418,7 +1412,9 @@ export function realizeConstruction(
     }
     if (trace !== undefined) {
       trace.read =
-      prepareConstructionVertexReader(emitted, published, records.surfaces, trace);
+      prepareConstructionVertexReader(
+        emitted, published, records.surfaces, body.mesh.owners, trace.sources,
+      );
       if (observe !== undefined)
       observe(emitted, prepareConstructionTriangleReader(emitted, trace.read));
     }

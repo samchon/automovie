@@ -8,7 +8,6 @@ import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
 
 import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
 
-const SOLID_MESH_AUTHORITIES = AutoMovieGeometrySolidMeshOperations.SOLID_MESH_AUTHORITIES;
 const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
 const solidMeshWriteVertex = AutoMovieGeometrySolidMeshOperations.solidMeshWriteVertex;
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
@@ -107,8 +106,7 @@ describe("restoreConstructionState", () => {
     function finish(retry: boolean) {
       const [body, state] = grown();
       const mesh = solidMeshCreate();
-      const authorities: IAutoMovieSolidSurface[] = [];
-      Object.defineProperty(mesh, SOLID_MESH_AUTHORITIES, { value: authorities, enumerable: false });
+      const evaluators = (): string[] => mesh.owners.map((owner) => owner.surface.name);
       body.mesh = mesh;
       const host: number = solidMeshWriteOwner(mesh, surface("host"));
       solidMeshWriteOwner(mesh, surface("empty"));
@@ -132,15 +130,15 @@ describe("restoreConstructionState", () => {
         assert.equal(solidMeshIncidence(mesh)[1], 5);
         state.diagnostics.push({ node: "inner", contract: "seam", detail: "duplicate" });
         restoreConstructionState(body, state, inner);
-        assert.deepEqual(authorities.map(({ name }) => name), ["host", "empty", "discarded"]);
+        assert.deepEqual(evaluators(), ["host", "empty", "discarded"]);
         assert.equal(body.faces[0]!.cycles[0]!.chart[0]![0], -70);
         assert.deepEqual(mesh.indices, [1, 2, 3, 2, 1, 4]);
         state.diagnostics.push({ node: "outer", contract: "join", detail: "rejected" });
         restoreConstructionState(body, state, outer);
-        assert.deepEqual(authorities.map(({ name }) => name), ["host", "empty"]);
+        assert.deepEqual(evaluators(), ["host", "empty"]);
       }
       const kept = solidMeshWriteOwner(mesh, surface("replacement"));
-      assert.deepEqual(authorities.map(({ name }) => name), ["host", "empty", "replacement"]);
+      assert.deepEqual(evaluators(), ["host", "empty", "replacement"]);
       const far = solidMeshWriteVertex(mesh, [1, 1, 0], kept, 5, 0);
       const copy = solidMeshWriteVertex(mesh, [0, 0, 0], kept, 6, 1);
       // No intermediate read of the ledger after either restore. The final
