@@ -29,8 +29,6 @@ import { solveBodyKeys } from "./solveBodyKeys";
  *   solve of its Newton solver. Here all solves of a key share it.
  */
 const BUDGET: number = 100;
-/** The bytes that ten seconds of two bodies may take, which one solve must not pass alone. */
-const LARGEST: number = 200e6;
 /** Seconds between two instants below which film shows nothing more. */
 const FINEST: number = 1 / (32 * FRAMES);
 /**
@@ -290,16 +288,10 @@ export function prepareBodyChange(props: {
     for (;;) {
       const problem: IBodyPlan = plan();
       const steps: number = group.reduce((least, { spent }) => Math.min(least, BUDGET - spent), BUDGET);
-      const result = solveBodyKeys({ actors, freedoms, plan: problem, pace, steps: Math.max(0, steps), largest: LARGEST,
+      const result = solveBodyKeys({ actors, freedoms, plan: problem, pace, steps: Math.max(0, steps),
         held: (source) => held.get(source) ?? null });
-      effort.bytes = Math.max(effort.bytes, result.bytes);
-      if (result.type === "large") {
-        for (const site of group) measure(site);
-        return { kept: false, refuse: () => ({ violation: Infinity, held: [], refusal: { termination: "exhausted", witness: {
-          task: `${actors.length} joined bodies at ${problem.readings.length} instants`, iterations: 0,
-          measured: result.bytes / 1e6, bound: LARGEST / 1e6, unit: "MB" } } }) };
-      }
       const { outcome, groups, values } = result;
+      effort.bytes = Math.max(effort.bytes, result.bytes);
       ++effort.solves;
       effort.steps += outcome.steps;
       effort.eliminated += outcome.steps * problem.keys.length;

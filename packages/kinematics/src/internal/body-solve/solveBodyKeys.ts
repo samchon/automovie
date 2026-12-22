@@ -22,7 +22,6 @@ const CHOICE: number = Math.sqrt(Number.EPSILON);
  * @param props.plan The keys. They begin at their start.
  * @param props.pace The time constant of the bodies in seconds.
  * @param props.steps The Newton steps that it may take.
- * @param props.largest The bytes that it may take. A larger one is not begun.
  * @param props.held What an earlier solve found for a source.
  */
 export function solveBodyKeys(props: {
@@ -31,10 +30,9 @@ export function solveBodyKeys(props: {
   readonly plan: IBodyPlan;
   readonly pace: number;
   readonly steps: number;
-  readonly largest: number;
   held(source: IBodySource): Solve.IConstrainedHeld | null;
 }): solveBodyKeys.IResult {
-  const { actors, freedoms, plan: { keys, readings, links, free }, pace, largest, held } = props;
+  const { actors, freedoms, plan: { keys, readings, links, free }, pace, held } = props;
   const offsets: readonly number[] = actors.map((_, a) => actors.slice(0, a).reduce((sum, { body }) => sum + body.count, 0));
   const width: number = actors.reduce((sum, { body }) => sum + body.count, 0);
   const change: Float64Array = new Float64Array(width), moving: Float64Array = new Float64Array(width);
@@ -114,8 +112,6 @@ export function solveBodyKeys(props: {
   };
   const seams = keys.flatMap(({ site: { jumps, time } }, key) => !jumps || keys[key - 1]?.site !== keys[key]!.site ? []
     : moved.map((a) => ({ a, time, key, jump: jumps[a] })));
-  const bytes: number = weigh();
-  if (bytes > largest) return { type: "large", bytes };
 
   const joined = [...links.flatMap((item) => moved.map((a) => linked(item, a))), ...seams.map(({ a, time, key, jump }) => {
     const { body } = actors[a]!;
@@ -173,7 +169,7 @@ export function solveBodyKeys(props: {
       for (const item of joined) item.slope();
     },
   })({ point, held: groups.map(({ source, group }) => source && resume(source, group.values.length)) }, props.steps);
-  return { type: "solved", outcome, groups, values, distances, bytes };
+  return { outcome, groups, values, distances, bytes: weigh() };
 
   function own(key: number, a: number): Float64Array {
     return values[key]!.subarray(offsets[a]!, offsets[a]! + actors[a]!.body.count);
@@ -237,17 +233,14 @@ export function solveBodyKeys(props: {
 
 /** Companion types of {@link solveBodyKeys}. */
 export namespace solveBodyKeys {
-  export type IResult =
-    | { readonly type: "large"; readonly bytes: number }
-    | ISolved;
-  export interface ISolved {
-    readonly type: "solved";
+  export interface IResult {
     readonly outcome: Solve.IConstrainedOutcome;
     /** The rows as the outcome left them, in the order of what it holds. */
     readonly groups: readonly IBodyGroup[];
     /** The change of each key, and its distance from the base. */
     readonly values: readonly Float64Array[];
     readonly distances: readonly Float64Array[];
+    /** What the rows and the joined system took. It is told, and bounds nothing. */
     readonly bytes: number;
   }
 }
