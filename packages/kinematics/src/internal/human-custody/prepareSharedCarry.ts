@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -27,10 +26,18 @@ import { prepareRigidPath } from "./prepareRigidPath";
 import { regripEntered } from "./regripEntered";
 import { selectGrip } from "./selectGrip";
 
-/** Whether two statements of one place agree as closely as the film checks a contact. */
-function same(a: Frame, b: Frame): boolean {
-  return V.distance(a.position, b.position) <= Film.FILM_SITE &&
-    Q.angle(a.rotation, b.rotation) <= Film.FILM_SITE_ATTITUDE * Q.DEG2RAD;
+/** What the rounding of a few rigid products may change in metres or radians, a nanometre. */
+const ROUNDING: number = 1e-9;
+
+/**
+ * Whether two statements name one place.
+ *
+ * @param measured Whether either one went through the frame of a body or a prop,
+ *   whose products round. Numbers in the world have to be equal.
+ */
+function same(a: Frame, b: Frame, measured: boolean): boolean {
+  return (measured ? V.distance(a.position, b.position) <= ROUNDING : V.equals(a.position, b.position)) &&
+    Q.angle(a.rotation, b.rotation) <= ROUNDING;
 }
 
 /** Blend two rigid places. */
@@ -118,6 +125,7 @@ export function prepareSharedCarry(context: ICustodyAction, state: {
 
   // The way of the load, as each performer states it.
   let keys: IFrameKey[] = [];
+  const measured = new Set<number>();
   for (const [index, { row: own, part }] of roles.entries()) {
     const times = new Map(own.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const { frame, path, orientation } = part.props;
@@ -134,6 +142,7 @@ export function prepareSharedCarry(context: ICustodyAction, state: {
       let pose: Frame;
       if (frame.type === "world" && !("type" in key.pose)) pose = Rigid.prepareCompose(frame.transform)(key.pose);
       else {
+        measured.add(i);
         const owner = base(own.performer, { filmSecond: time });
         if (!owner) return motionFailure("motion.custody", "reference", key.time, "a performer at the key",
           "The path frame cannot be read.", ["path", i]);
@@ -142,9 +151,9 @@ export function prepareSharedCarry(context: ICustodyAction, state: {
         pose = "type" in key.pose ? read.value : Rigid.prepareCompose(read.value)(key.pose);
       }
       // Rounding of unit quaternions is all that may tilt a level key.
-      if (orientation === "upright" && Math.hypot(pose.rotation.x, pose.rotation.z) > 1e-9)
+      if (orientation === "upright" && Math.hypot(pose.rotation.x, pose.rotation.z) > ROUNDING)
         return motionFailure("motion.custody", "conflict", prop, "a level load", "The key tilts an upright load.", ["path", i]);
-      if (index && (time !== keys[i]!.time || !same(pose, keys[i]!.pose)))
+      if (index && (time !== keys[i]!.time || !same(pose, keys[i]!.pose, measured.has(i))))
         return motionFailure("motion.custody", "conflict", prop, "one continuous world trajectory",
           "The key contradicts another carrier.", ["path", i]);
       stated.push({ time, pose });
@@ -157,7 +166,7 @@ export function prepareSharedCarry(context: ICustodyAction, state: {
     const regripped = regripEntered(context, hold, carrier!, keys);
     if (!regripped.success) return regripped;
     keys = [{ time: from, pose: heldFrame(hold, carrier!, from, rigs)! }, ...keys];
-  } else if (!same(first.pose, entry))
+  } else if (!same(first.pose, entry, !!hold || measured.has(0)))
     return motionFailure("motion.custody", "conflict", prop, "one continuous world trajectory",
       "The first key is not where the load is.", ["path", 0]);
   else keys = [{ time: first.time, pose: entry }, ...keys.slice(1)];
@@ -267,9 +276,9 @@ export function prepareSharedCarry(context: ICustodyAction, state: {
     if (goesOn) {
       const { local, free, since, start: opened } = goesOn.grip;
       const at: number = Rigid.prepareRelative(raw)(local).position.x;
-      if (along !== undefined && Math.abs(at - along) > Film.FILM_SITE)
+      if (along !== undefined && Math.abs(at - along) > ROUNDING)
         return motionFailure("motion.custody", "conflict", along, `the hand where it already holds ${site}`,
-          `The hand holds the site ${at.toFixed(3)} m along it and does not slide.`, ["holders", i, "along"]);
+          `The hand holds the site ${at} m along it and does not slide.`, ["holders", i, "along"]);
       taken.push({ side, site, local, free, since: since ?? opened, start, end });
       continue;
     }

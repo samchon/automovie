@@ -27,6 +27,8 @@ import { prepareCustody } from "./prepareCustody";
 import { prepareCarrySocket } from "./prepareCarrySocket";
 import { transverseGrip } from "./transverseGrip";
 
+type Shared = Extract<IHumanAction.Part, { type: "custodyShare" }>["props"];
+
 function frame(x: number, y: number, z: number): Frame {
   return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
@@ -526,6 +528,41 @@ test("a shared world path binds each station once regardless of performer order"
   for (const participants of [[first], [first, carry("b", frame(1, 2, 1))]]) {
     const bad = prepare(participants, props, bodies);
     assert.ok(!bad.success && bad.errors.some((finding) => finding.kind === "conflict"));
+  }
+});
+
+test("carriers state one path to the last digit in the world, and to rounding through their own frames", () => {
+  const bodies = new Map([...rigs, ["b", rigs.get("a")!]]);
+  const share = (frame: Shared["frame"], start: Frame, end: Frame): IHumanAction.Part => ({ type: "custodyShare", props: {
+    prop: "box", frame,
+    holders: [
+      { subject: "a", side: "left", site: "L", start: "start" }, { subject: "b", side: "right", site: "R", start: "start" },
+    ],
+    path: [{ time: "start", pose: start }, { time: "end", pose: end }],
+  } });
+  const carried = (first: IHumanAction.Part, second: IHumanAction.Part) => prepare((["a", "b"] as const).map((performer, i) => {
+    const result = action("carry", 0, 8, [i ? second : first]);
+    return { ...result, row: { ...result.row, performer } };
+  }), props, bodies);
+  const world: Shared["frame"] = { type: "world", transform: origin }, root: Shared["frame"] = { type: "root" };
+  const stated = share(world, frame(0, 1, 1), frame(0, 2, 1));
+  assert.ok(carried(stated, stated).success);
+  // The root has gone one metre along z by the end.
+  const own = share(root, frame(0, 1, 1), frame(0, 2, 0));
+  assert.ok(carried(own, own).success);
+  assert.ok(carried(stated, own).success);
+  assert.ok(carried(stated, share(root, frame(0, 1, 1), frame(0, 2 + 1e-12, 0))).success);
+  for (const [first, second] of [
+    [stated, share(world, frame(0, 1, 1), frame(0, 2 + 1e-12, 1))],
+    [stated, share(world, frame(0, 1, 1), frame(0, 2.001, 1))],
+    [stated, share(world, frame(0, 1, 1), { ...frame(0, 2, 1), rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(1) })],
+    [own, share(root, frame(0, 1, 1), frame(0, 2 + 1e-6, 0))],
+    // Both agree with each other, but the load does not rest there.
+    [share(world, frame(0, 1.001, 1), frame(0, 2, 1)), share(world, frame(0, 1.001, 1), frame(0, 2, 1))],
+  ] as const) {
+    const bad = carried(first, second);
+    assert.ok(!bad.success);
+    assert.deepEqual([bad.errors[0]!.kind, bad.errors[0]!.expected], ["conflict", "one continuous world trajectory"]);
   }
 });
 
