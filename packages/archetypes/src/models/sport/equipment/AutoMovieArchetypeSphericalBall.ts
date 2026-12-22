@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeSphericalBall {
    * it. Select a sport for size, mass and finish.
    *
    * @param params The sport profile, identifier and dimensions fixed within
-   *   their bands. Omission selects football.
+   *   their bands.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

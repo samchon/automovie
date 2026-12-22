@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeOvalBall {
    * highest point at top.
    *
    * @param params The sport profile, identifier and dimensions fixed within
-   *   their bands. Omission selects rugby.
+   *   their bands.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */

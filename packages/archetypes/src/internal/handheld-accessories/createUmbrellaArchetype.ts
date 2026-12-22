@@ -45,7 +45,7 @@ export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
-  const open: boolean = params.open === true;
+  const open: boolean = params.open;
   const form: Form = open ? declareCanopy() : declareFurled();
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const fixed: Partial<Record<string, number>> = {};

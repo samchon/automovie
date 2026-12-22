@@ -221,9 +221,9 @@ export namespace AutoMovieArchetypeCart {
   };
 
   /**
-   * What each kind's tyres are made of and on what ground they rest: a
-   * wheelbarrow's pneumatic tyre on concrete, a wagon's iron tyres on stone.
-   * The other kinds state no material, so their friction is unknown.
+   * What each kind's tyres are made of: a wheelbarrow's pneumatic tyre of
+   * rubber, a wagon's iron tyres, which rest on stone. The other kinds state no
+   * material, so their friction is unknown.
    */
   export const RESTS: Readonly<Record<Kind, IRestsEntry>> = {
     trolley: {},
@@ -920,7 +920,7 @@ export namespace AutoMovieArchetypeCart {
     /** The tyre material the kind rests on; its friction is unknown when absent. */
     rests?: AutoMovieModelMaterial;
 
-    /** The ground it rests on; concrete when absent. */
+    /** The ground it rests on; absent, the scene's support decides it. */
     ground?: AutoMovieModelMaterial;
   }
 }

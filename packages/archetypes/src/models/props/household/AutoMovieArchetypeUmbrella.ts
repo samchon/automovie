@@ -89,8 +89,8 @@ export namespace AutoMovieArchetypeUmbrella {
     /** Handle grip diameter, metres. */
     gripDiameter: number;
 
-    /** Whether the canopy is open; closed when absent. */
-    open?: boolean;
+    /** Whether the canopy is open; furled otherwise. */
+    open: boolean;
 
     /** BLUNT's model; drawn from the seed when absent. */
     model?: Model;

@@ -82,6 +82,7 @@ export const canopyCases: Readonly<Record<string, IArchetypeCase>> = {
           line: 79,
           column: 7,
         },
+        open: false,
         model: "classic",
         ...ACCESSORY_INPUTS.umbrella,
       }),

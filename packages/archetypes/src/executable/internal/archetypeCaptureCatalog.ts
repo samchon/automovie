@@ -307,6 +307,7 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 256,
             column: 19,
           },
+          open: false,
           model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
         }),

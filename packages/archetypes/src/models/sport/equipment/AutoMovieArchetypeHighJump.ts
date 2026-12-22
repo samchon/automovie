@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeHighJump {
    * `+Y` up out of the box. The landing area is its own archetype
    * (`AutoMovieArchetypeLandingMat`), placed beyond the bar on `+Z`.
    *
-   * @param params The kind, `highJump` when absent, and any dimension the
+   * @param params The kind, and any dimension the
    *   author fixes; `height` is the bar's.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.

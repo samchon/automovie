@@ -25,6 +25,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
             {
               location: LOCATION,
               model,
+              open: false,
               ...ACCESSORY_INPUTS.umbrella,
             },
             2,
@@ -46,6 +47,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         AutoMovieArchetypeUmbrella.create({
           location: LOCATION,
           model: "classic",
+          open: false,
           gripDiameter: 0.035,
         }),
       ),
@@ -65,6 +67,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
       AutoMovieArchetypeUmbrella.create({
         location: LOCATION,
         model: "classic",
+        open: false,
         gripDiameter: 0,
       }),
     );
@@ -80,6 +83,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         AutoMovieArchetypeUmbrella.create({
           location: LOCATION,
           model: "classic",
+          open: false,
           ...ACCESSORY_INPUTS.umbrella,
         }),
       ),

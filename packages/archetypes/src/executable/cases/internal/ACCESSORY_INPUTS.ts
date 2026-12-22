@@ -32,7 +32,7 @@ export const ACCESSORY_INPUTS = {
   } satisfies Omit<AutoMovieArchetypeSnorkel.IParams, "location" | "id">,
   umbrella: {
     gripDiameter: 0.035,
-  } satisfies Omit<AutoMovieArchetypeUmbrella.IParams, "location" | "id">,
+  } satisfies Omit<AutoMovieArchetypeUmbrella.IParams, "location" | "id" | "open">,
   food: {
     bread: {
       kind: "bread",
