@@ -63,7 +63,11 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         });
       },
       promises: [
-        { type: "order", instants: ["hanging"] },
+        // The rim is taken by a pull-up, and the held hang follows it.
+        {
+          type: "order",
+          instants: ["top1", "hanging"],
+        },
         ...HANDS.map(
           (part): IMotionFeaturePromise => ({
             type: "contact",

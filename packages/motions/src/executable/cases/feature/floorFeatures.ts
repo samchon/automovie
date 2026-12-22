@@ -76,7 +76,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         promises: [
           {
             type: "height",
-            bones: ["hips", "spine", "chest", "upperChest"],
+            bones: TRUNK,
             during: { type: "at", instants: ["settled"] },
             minimum: -0.01,
             maximum: 0.015,
@@ -295,8 +295,8 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           });
         },
         promises: [
-          { type: "order", instants: ["rolling", "rolled", "settled"] },
-          TRUNK_ON_FLOOR,
+          { type: "order", instants: ["rolling", "rolled", settledBy("logRoll")] },
+          trunkOnFloor("logRoll"),
           // An odd count of half turns leaves the chest toward the floor, an
           // even one toward the ceiling, as it lay before the roll.
           chestFaces(halfTurns % 2 === 1 ? "down" : "up", "rolled"),
@@ -317,7 +317,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         });
       },
       promises: [
-        { type: "order", instants: ["rolling", "rolled", "settled"] },
+        { type: "order", instants: ["rolling", "rolled", settledBy("logRoll")] },
         {
           type: "meet",
           a: { type: "joint", bone: "hips" },
@@ -347,9 +347,9 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           });
         },
         promises: [
-          { type: "order", instants: [to, "settled"] },
-          ...(to === "lateralLeft" ? [] : [TRUNK_ON_FLOOR]),
-          ...(to === "prone" ? [chestFaces("down", "settled")] : []),
+          { type: "order", instants: [to, settledBy("turnOver")] },
+          ...(to === "lateralLeft" ? [] : [trunkOnFloor("turnOver")]),
+          ...(to === "prone" ? [chestFaces("down", settledBy("turnOver"))] : []),
           { type: "end", base: "lying" },
         ],
       }),
@@ -364,7 +364,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
  */
 function chestFaces(
   side: "down" | "up",
-  instant: string,
+  instant: IMotionFeatureCase.Instant,
 ): IMotionFeaturePromise {
   return {
     type: "aim",
@@ -473,14 +473,30 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   body: BODY,
 };
 
+/**
+ * The arrival of one action. Lying down publishes its own `settled` first, so
+ * a bare name would read the lie instead of the action under test.
+ */
+function settledBy(action: "logRoll" | "turnOver"): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event: "settled", action };
+}
+
+/**
+ * The trunk segments with colliders. The chest segment covers the whole rib
+ * cage, so the upper chest has none of its own to observe.
+ */
+const TRUNK: ["hips", "spine", "chest"] = ["hips", "spine", "chest"];
+
 /** The trunk lies on the floor once the body settles, as `lieDown` promises. */
-const TRUNK_ON_FLOOR: IMotionFeaturePromise = {
-  type: "height",
-  bones: ["hips", "spine", "chest", "upperChest"],
-  during: { type: "at", instants: ["settled"] },
-  minimum: -0.01,
-  maximum: 0.015,
-};
+function trunkOnFloor(action: "logRoll" | "turnOver"): IMotionFeaturePromise {
+  return {
+    type: "height",
+    bones: TRUNK,
+    during: { type: "at", instants: [settledBy(action)] },
+    minimum: -0.01,
+    maximum: 0.015,
+  };
+}
 
 /** A floor point a metre to the performer's left, where a log roll ends. */
 const ROLL_TO: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
