@@ -15,9 +15,30 @@ test("every part takes one owner per side and an unknown or one-sided part is re
     ["trunk", "eye.pocket.mirror", "eye.pocket", "toe.left.1", "toe.right.1", "toe.left.1.nail", "toe.right.1.nail"],
   );
   assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.sac", "mouth.sac"]);
+  assert.deepEqual(
+    humanSurfaceOwners(["head", "ear", "ear.right", "earTop", "earTop.right", "earScalp", "earScalp.right"]),
+    ["head.mass", "auricle.left", "auricle.right", "auricle.left", "auricle.right", "head.mass", "head.mass"],
+  );
   assert.throws(() => humanSurfaceOwners(["tail"]), /tail/u);
+  assert.throws(() => humanSurfaceOwners(["earScalp"]), /earScalp/u);
   assert.throws(() => humanSurfaceOwners(["arm"]), /arm/u);
   assert.throws(() => humanSurfaceOwners(["trunk", "trunk.right"]), /trunk/u);
+});
+
+test("every part of a whole body has an owner", (): void => {
+  const digits: string[] = [
+    "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
+  ];
+  const pairs: string[] = [
+    "ear", "earTop", "earScalp", "lids", "globe", "nostril", "arm", "leg",
+    ...digits, ...digits.map((digit) => `${digit}Nail`),
+  ];
+  const parts: string[] = [
+    "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
+  ];
+  const owners: string[] = humanSurfaceOwners(parts);
+  // The mouth's two parts, the two of each ear and the scalp of both sides join an owner.
+  assert.equal(new Set(owners).size, parts.length - 1 - 2 - 2);
 });
 
 test("a finished surface keeps its geometry and seats one globe in each pocket", (): void => {
@@ -41,11 +62,11 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
 
   const size: number = 24;
   const { positions, indices } = createHumanClosedGrid(size);
-  const parts: string[] = ["head", "globe", "globe.right", "lipSlit"];
+  const parts: string[] = ["head", "globe", "globe.right", "lipSlit", "mouth.sac"];
   const owners: Int32Array = new Int32Array(size * size);
   for (let v = 0; v < owners.length; ++v) {
     const [row, column] = [Math.floor(v / size), v % size];
-    if (column >= 3 && column < 9) owners[v] = row >= 2 && row < 7 ? 1 : row >= 9 && row < 14 ? 2 : row >= 16 && row < 21 ? 3 : 0;
+    if (column >= 3 && column < 9) owners[v] = row >= 2 && row < 7 ? 1 : row >= 9 && row < 14 ? 2 : row >= 16 && row < 21 ? (row < 18 ? 3 : 4) : 0;
     if (owners[v] !== 1 && owners[v] !== 2) continue;
     // The pockets lie on spheres around the eye joints.
     const [x, y, z] = owners[v] === 1 ? joints.leftEye! : joints.rightEye!;
@@ -61,6 +82,10 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   });
   assert.equal(built.mesh.positions, positions);
   assert.equal(built.mesh.indices, indices);
+  // Both parts of the mouth carry the number of its one owner.
+  assert.equal(new Set(built.mesh.owners).size, built.mesh.owners.length);
+  for (const row of [17, 19])
+    assert.equal(built.mesh.owners[built.mesh.coordinates[3 * (row * size + 5)]!], "mouth.sac");
   assert.deepEqual([...built.mesh.coordinates.subarray(1, 3)], [0.25, Math.PI / 2]);
   const { eyePieces, faceLandmarks, revision, contact } = built.options;
   assert.deepEqual([revision, contact], ["synthetic", false]);

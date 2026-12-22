@@ -38,10 +38,13 @@ export function registerHumanSurface(input: {
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, preset, joints, skeleton, bind, sex, feet, options } = input;
   const { positions, indices, charts } = surface;
-  const owners: string[] = humanSurfaceOwners(surface.parts);
+  // The rig finds an owner by its name, so the parts of one owner share its number.
+  const names: string[] = humanSurfaceOwners(surface.parts);
+  const owners: string[] = [...new Set(names)];
+  const numbers: number[] = names.map((name) => owners.indexOf(name));
   const drawn: Float64Array = new Float64Array(positions.length);
   for (let v = 0; v < surface.owners.length; ++v) {
-    drawn[3 * v] = surface.owners[v]!;
+    drawn[3 * v] = numbers[surface.owners[v]!]!;
     drawn[3 * v + 1] = charts[2 * v]!;
     drawn[3 * v + 2] = 2 * Math.PI * charts[2 * v + 1]!;
   }
