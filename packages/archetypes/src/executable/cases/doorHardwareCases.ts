@@ -52,7 +52,12 @@ const plate = (
 /** The knock panel begins past the lock and the lever at the latch edge. */
 const knockPanelClears = (parts: readonly string[]): IArchetypePromise => ({
   name: "the knock panel stays clear of the hardware",
-  read: { type: "siteExtent", site: "knockPanel", along: "x", end: "min" },
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { site: "knockPanel", u: 0 },
+    along: "x",
+  },
   least: { read: { type: "extent", parts, along: "x", end: "max" } },
 });
 
