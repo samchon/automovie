@@ -360,21 +360,41 @@ export function declareDoor(
       },
     });
   }
+  // Across the face from the hinges' edge until the first plane that touches a
+  // piece of hardware, so whatever reaches farthest from the latch ends it.
+  const hingeEdge = {
+    part: "leaf",
+    align: { x: side.hinge, z: "max" },
+  } as const;
+  const hardwareEdge = {
+    part: "leaf",
+    cast: {
+      from: hingeEdge,
+      toward: { x: -side.sign, y: 0, z: 0 },
+      stop: [
+        ...(turns ? ["pull-stem", "pull-grip"] : ["pull-bar"]),
+        ...(deadbolt === undefined ? [] : ["deadbolt-cylinder"]),
+      ].map((part) => ({
+        plane: {
+          part,
+          farthest: inward,
+          axes: "model" as const,
+          facing: { out: inward, along: UP },
+        },
+      })),
+    },
+  };
   sites.push({
     id: "knockPanel",
     kind: "surface",
     at: {
-      part: "leaf",
-      align: { z: "max" },
+      ...hingeEdge,
+      // Midway between the two edges.
+      spread: { index: 1, count: 3, to: hardwareEdge },
       facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
     },
-    // The largest middle stretch of the face that the hardware leaves free.
-    cover: {
-      clear: [
-        ...(turns ? ["pull-stem", "pull-grip"] : ["pull-bar"]),
-        ...(deadbolt === undefined ? [] : ["deadbolt-cylinder"]),
-      ],
-    },
+    width: { between: [hingeEdge, hardwareEdge] },
+    depth: height,
   });
 
   return {

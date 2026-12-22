@@ -106,8 +106,9 @@ export namespace AutoMovieArchetypeDoor {
    *   `knob` articulation whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
    * - `knockPanel`: the exterior `+Z` face over the leaf's whole height, a surface
-   *   a hand knocks on, clear of the hardware and the lock at the latch edge. The
-   *   caller picks the height that suits whoever knocks.
+   *   a hand knocks on. It runs from the hinges' edge to the hardware or lock
+   *   that reaches farthest from the latch edge. The caller picks the height that
+   *   suits whoever knocks.
    */
   export type Affordance =
     | "hinge"

@@ -163,6 +163,29 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       knockPanelClears(["deadbolt-cylinder", "pull-stem", "pull-grip"]),
     ],
   },
+  // An authored knob; no product was measured for it.
+  "door-hardware-knob": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        {
+          location: { file: FILE, line: 30, column: 3 },
+          hardware: "knob",
+          grip: 0.055,
+          projection: 0.065,
+          latchTurn: 45,
+        },
+        31,
+      ),
+    promises: [knockPanelClears(["pull-stem", "pull-grip"])],
+  },
+  "door-hardware-sliding": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        { location: { file: FILE, line: 30, column: 3 }, kind: "sliding" },
+        31,
+      ),
+    promises: [knockPanelClears(["pull-bar"])],
+  },
   "door-hardware-lock-open": {
     create: () => lever(),
     state: { hinge: 70 },
