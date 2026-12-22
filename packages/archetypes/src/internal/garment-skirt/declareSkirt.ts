@@ -9,7 +9,9 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { ISkirtDraft } from "./ISkirtDraft";
+import { skirtPockets } from "./skirtPockets";
 import { skirtPoints } from "./skirtPoints";
+import { skirtSites } from "./skirtSites";
 import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
 import { skirtTop } from "./skirtTop";
 
@@ -148,6 +150,9 @@ export function declareSkirt(
           },
           ...skirtPoints(length, face, plus, 1),
           ...skirtPoints(length, face, minus, -1),
+          ...(draft.pockets?.[face] === undefined
+            ? []
+            : SIDES.flatMap((side) => skirtPockets(face, side))),
         ],
         runs: [
           // The waist, 162, which a dart splits as `designs/charlie/src/back.mjs`
@@ -313,8 +318,23 @@ export function declareSkirt(
       },
     ],
     holds: [{ opening: "waist" }],
+    sites: skirtSites(draft.pockets),
     limits: [
       ...limits,
+      ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
+        const pocket: number | undefined = draft.pockets?.[face];
+        return pocket === undefined
+          ? []
+          : [
+              {
+                path: `pockets.${face}`,
+                value: pocket,
+                above: 0,
+                below: length,
+                reason: "a pocket goes in, and ends above the hem",
+              },
+            ];
+      }),
       ...garmentLimits("", draft, ["length", "flare", "density", "spacing"], {
         above: 0,
         reason: "a measure is positive",

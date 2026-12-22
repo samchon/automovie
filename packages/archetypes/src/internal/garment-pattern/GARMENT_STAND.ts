@@ -12,6 +12,15 @@ export const GARMENT_STAND = {
   /** Sleeve halves before and behind the arm (`sleeves.py`, `Sleeve`). */
   sleeve: { front: 0.15, back: -0.15 },
 
+  /** A band round the neck before and behind it (`collars.py`, `Turtle`). */
+  collar: { front: 0.1, back: -0.1 },
+
+  /** A lapel before the front it is sewn to (`collars.py`, `SimpleLapel`). */
+  lapel: 0.35,
+
+  /** A hood above the shoulders (`collars.py`, `Hood2Panels`). */
+  hood: 0.1,
+
   /** A cuff beyond its sleeve (`sleeves.py`, `place_by_interface`). */
   cuff: 0.02,
 

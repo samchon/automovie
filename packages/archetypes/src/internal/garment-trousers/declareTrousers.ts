@@ -11,7 +11,9 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { trouserFigures } from "./trouserFigures";
+import { trouserPockets } from "./trouserPockets";
 import { trouserPoints } from "./trouserPoints";
+import { trouserSites } from "./trouserSites";
 
 type Face = "front" | "back";
 type Side = "left" | "right";
@@ -182,6 +184,7 @@ export function declareTrousers(
       opening: `${side}.cuff`,
       girth: params[side].passage,
     })),
+    sites: trouserSites(params, waistRuns(params, "left", "front").at(-1)!),
     limits: [
       ...limits(params),
       ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
@@ -252,7 +255,12 @@ function piece(
       },
       turn: { y: face === "front" ? 0 : 180 },
     },
-    points: trouserPoints(params, side, face),
+    points: [
+      ...trouserPoints(params, side, face),
+      ...(params.pockets?.[face] === false
+        ? []
+        : trouserPockets(params, side, face)),
+    ],
     runs: [
       // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as
       // `designs/charlie/src/back.mjs` "Shape waist" draws it: two curves that leave

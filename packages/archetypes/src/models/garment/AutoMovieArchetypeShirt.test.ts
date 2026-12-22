@@ -84,6 +84,20 @@ describe("AutoMovieArchetypeShirt", (): void => {
     );
   });
 
+  it("names where hands take its cuffs, and its collar and pocket if it has them", (): void => {
+    const cuffs: string[] = ["leftCuffButton", "leftCuffEdge", "rightCuffButton", "rightCuffEdge"];
+    const sites = (change: Partial<AutoMovieArchetypeShirt.IParams>): string[] => {
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 90, column: 30 }, params(change)));
+      assert.ok(cut.success, JSON.stringify(cut));
+      return cut.value.sites.map(({ id }) => id).sort();
+    };
+    assert.deepEqual(sites({}), cuffs);
+    assert.deepEqual(
+      sites({ collar: { standHeight: 0.03, leafWidth: 0.05 }, breastPocket: true }),
+      [...cuffs, "collarBack", "collarLeft", "collarRight", "pocketOpeningLeft", "topButton"].sort(),
+    );
+  });
+
   it("refuses measures that cannot be a shirt", (): void => {
     const refused: [string, Partial<AutoMovieArchetypeShirt.IParams>][] = [
       ["a negative torso", { torso: -0.7 }],
@@ -93,7 +107,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
       ["a single segment", { segments: 1 }],
     ];
     for (const [name, change] of refused) {
-      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 96, column: 30 }, params(change)));
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 111, column: 30 }, params(change)));
       assert.ok(!cut.success, name);
     }
   });

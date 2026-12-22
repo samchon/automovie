@@ -63,10 +63,26 @@ export namespace AutoMovieArchetypeShirt {
     readonly lowered?: number;
   }
 
+  /** A collar of a standing band and the leaf that turns down over it. */
+  export interface ICollar {
+    /** Seam at the neck to the fold. */
+    readonly standHeight: number;
+    /** Fold to the leaf's free edge. */
+    readonly leafWidth: number;
+  }
+
   /** Positive cut dimensions. The right side defaults to a mirror of the left. */
   export interface IParams {
     readonly left: ISide;
     readonly right?: ISide;
+    /** Absent: the neckline stays open, without a collar. */
+    readonly collar?: ICollar;
+    /**
+     * Give the left chest a pocket.
+     *
+     * @default false
+     */
+    readonly breastPocket?: boolean;
     /** Skin arcs at the chest, level with the armhole base. */
     readonly chest: string | IQuarters;
     /** Signed addition to each chest arc. */
@@ -138,6 +154,10 @@ export namespace AutoMovieArchetypeShirt {
    * one cap between them, as long as the armhole it is set in.
    *
    * A support places the shirt by the point midway between its shoulder tips.
+   *
+   * Hands find the sites `leftCuffEdge`, `rightCuffEdge`, `leftCuffButton` and
+   * `rightCuffButton`, with a collar `collarLeft`, `collarRight`, `collarBack`
+   * and `topButton`, and with a chest pocket `pocketOpeningLeft`.
    *
    * @param params The wearer's measures with the shirt's signed ease.
    * @returns The shirt pieces, seam constraints and closures for the cut.

@@ -49,6 +49,8 @@ export namespace AutoMovieArchetypeSkirt {
     readonly density: number;
     readonly spacing: number;
     readonly allowances?: IAllowances;
+    /** Absent: no pockets. */
+    readonly pockets?: IPockets;
     /**
      * Additional controlling sections between band and hem. The widest governs
      * each quarter's hip, and a skirt that is still too narrow at another is
@@ -68,6 +70,14 @@ export namespace AutoMovieArchetypeSkirt {
     readonly seam: number;
     readonly hem: number;
     readonly waist: number;
+  }
+
+  /** How deep a hand goes into each pair of pockets. A pair without it is absent. */
+  export interface IPockets {
+    /** Slanted mouths from the waist to the side of the hip. */
+    readonly front?: number;
+    /** Level mouths behind the hip. */
+    readonly back?: number;
   }
 
   /** The same flare applies to both banks of each join. */
@@ -102,11 +112,17 @@ export namespace AutoMovieArchetypeSkirt {
     /** Widest step of the cloth's mesh along the grain and across it. */
     readonly spacing: number;
     readonly allowances?: IAllowances;
+    /** Absent: no pockets. */
+    readonly pockets?: IPockets;
   }
 
   /**
    * Declare a skirt from its finished arcs. Its waist is the opening a support
    * holds, whether a hanger or a wearer.
+   *
+   * Hands find the sites `waistbandFront`, `hemLeft` and `hemRight`, and with
+   * pockets `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
+   * `pocketBackRight`.
    *
    * @param input The finished arcs of each quarter and the style's measures.
    * @returns The panel and dart declarations for the cut.

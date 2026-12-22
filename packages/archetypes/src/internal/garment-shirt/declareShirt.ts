@@ -14,9 +14,12 @@ import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
+import type { IShirtStyle } from "./IShirtStyle";
 import { shirtArmhole } from "./shirtArmhole";
 import { shirtCap } from "./shirtCap";
 import { shirtNeck } from "./shirtNeck";
+import { shirtPocket } from "./shirtPocket";
+import { shirtStyle } from "./shirtStyle";
 import { shirtWidths } from "./shirtWidths";
 
 type Face = "front" | "back";
@@ -38,45 +41,62 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
  * The pieces follow FreeSewing's shirt, `designs/simon` on `designs/brian` of
  * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock), whose lines the steps
  * name. Its sleeve lies here in two halves along its centre line.
+ *
+ * @param style What the garment has besides, that of a shirt by default.
  */
 export function declareShirt(
   location: IAutoMovieCompilerLocation,
   params: Shirt.IParams,
+  style: IShirtStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {
+  const { name, neck, closed } = style;
   return {
     type: "garment",
     location,
-    id: "shirt",
-    name: "shirt",
+    id: name,
+    name,
     density: params.density,
     spacing: params.spacing,
-    figures: figures(params),
-    pieces: SIDES.flatMap((side) => pieces(params, side)),
-    // The height of each cap, which starts at the block's share of the girth
-    // and keeps the underarm above the cuff.
-    unknowns: SIDES.map((side) => ({
-      id: `${side}.cap`,
-      from: `${side}.capStart`,
-      below: `${side}.sleeveLength`,
-    })),
-    // The cap grows until it is as long as its armhole, `brian/src/sleevecap.mjs`
-    // 10-23 and 135-141.
-    solve: SIDES.map((side) => ({
-      unknowns: [`${side}.cap`],
-      lengths: [
-        {
-          runs: FACES.flatMap((face) =>
-            CAP.map((run) => ({ piece: `${side}.${face}.sleeve`, run })),
-          ),
-          equals: {
+    figures: [...figures(params), ...(neck?.figures ?? [])],
+    pieces: [
+      ...SIDES.flatMap((side) => pieces(params, side, style)),
+      ...(neck?.pieces ?? []),
+    ],
+    unknowns: [
+      // The height of each cap, which starts at the block's share of the girth
+      // and keeps the underarm above the cuff.
+      ...SIDES.map((side) => ({
+        id: `${side}.cap`,
+        from: `${side}.capStart`,
+        below: `${side}.sleeveLength`,
+      })),
+      ...(neck?.unknowns ?? []),
+    ],
+    solve: [
+      // The cap grows until it is as long as its armhole, `brian/src/sleevecap.mjs`
+      // 10-23 and 135-141.
+      ...SIDES.map((side) => ({
+        unknowns: [`${side}.cap`],
+        lengths: [
+          {
             runs: FACES.flatMap((face) =>
-              ARMHOLE.map((run) => ({ piece: `${side}.${face}`, run })),
+              CAP.map((run) => ({ piece: `${side}.${face}.sleeve`, run })),
             ),
+            equals: {
+              runs: FACES.flatMap((face) =>
+                ARMHOLE.map((run) => ({ piece: `${side}.${face}`, run })),
+              ),
+            },
           },
-        },
-      ],
-    })),
+        ],
+      })),
+      ...(neck?.solve ?? []),
+    ],
     seams: [
+      ...(closed
+        ? [sewRuns("front", "left.placket", "right.placket", ["front"])]
+        : []),
+      ...(neck?.seams ?? []),
       sewRuns("back", "left.back", "right.back", ["centre"]),
       ...SIDES.flatMap((side) => [
         sewRuns(
@@ -104,17 +124,23 @@ export function declareShirt(
         ),
       ]),
     ],
-    closures: params.stations.map((y, i) => ({
-      id: `placket.${i}`,
-      left: { panel: "left.placket", point: { x: 0, y } },
-      right: { panel: "right.placket", point: { x: 0, y } },
-    })),
+    closures: [
+      ...params.stations.map((y, i) => ({
+        id: `placket.${i}`,
+        left: { panel: "left.placket", point: { x: 0, y } },
+        right: { panel: "right.placket", point: { x: 0, y } },
+      })),
+      ...(neck?.closures ?? []),
+    ],
+    sites: [...style.sites, ...(neck?.sites ?? [])],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: (params[side] ?? params.left).passage,
     })),
     limits: [
       ...limits(params),
+      ...(neck?.limits ?? []),
+      ...(style.limits ?? []),
       // The side seam is drawn through the narrowest level alone.
       ...SIDES.flatMap((side) =>
         params.levels.map((_, i): IAutoMovieGarmentLimit => {
@@ -252,8 +278,12 @@ function sewArmhole(side: Side): IAutoMovieGarmentSeam {
 function pieces(
   params: Shirt.IParams,
   side: Side,
+  style: IShirtStyle,
 ): IAutoMovieGarmentDeclaration.IPiece[] {
   const { depth, placket, band, segments } = params;
+  // The neck and the front edges are open unless something is sewn to them.
+  const neckline = style.neck === undefined ? { opening: "neck" } : {};
+  const edge = style.closed ? {} : { opening: `${side}.placket` };
   const { seam, neck, hem, cuff: rim } = params.allowance;
   const s: Shirt.ISide = params[side] ?? params.left;
   const out: number = side === "left" ? 1 : -1;
@@ -312,14 +342,14 @@ function pieces(
           along: front.curve,
           segments,
           allowance: neck,
-          opening: "neck",
+          ...neckline,
         },
         {
           id: "front",
           from: "neckline",
           through: [...params.stations].reverse().map((y) => ({ x: 0, y })),
           allowance: seam,
-          opening: `${side}.placket`,
+          ...edge,
         },
       ],
     },
@@ -345,6 +375,9 @@ function pieces(
           points: [
             ...collar.points,
             ...shirtArmhole({ side, face, depth }),
+            ...(params.breastPocket && id === "left.front"
+              ? shirtPocket()
+              : []),
           ],
           runs: [
             {
@@ -410,7 +443,7 @@ function pieces(
               along: collar.curve,
               segments,
               allowance: neck,
-              opening: "neck",
+              ...neckline,
             },
             {
               id: "centre",

@@ -76,7 +76,25 @@ export namespace AutoMovieArchetypeTrousers {
     readonly hem: number;
   }
 
+  /** The pairs of pockets, each named by its mouths. */
+  export interface IPockets {
+    /**
+     * Slanted mouths from the waistband to the side of the full seat.
+     *
+     * @default true
+     */
+    readonly front?: boolean;
+    /**
+     * Level mouths behind the seat.
+     *
+     * @default true
+     */
+    readonly back?: boolean;
+  }
+
   export interface IParams {
+    /** Pockets a hand can go into. Absent: both pairs. */
+    readonly pockets?: IPockets;
     /**
      * Areal density in kg/m². Defaults to unit density.
      *
@@ -139,6 +157,10 @@ export namespace AutoMovieArchetypeTrousers {
    * it. The back takes more of the leg's girth than the front, and both of its
    * seams are as long as the front's. A dart adds its intake to the cut waist, so
    * the sewn waist keeps the arcs.
+   *
+   * Hands find the sites `waistbandFront`, `hemLeft`, `hemRight` and the pockets
+   * `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
+   * `pocketBackRight`.
    *
    * @param params The wearer's measures with the trousers' signed ease.
    * @returns The four quarters, darts and seam constraints for the cut.
