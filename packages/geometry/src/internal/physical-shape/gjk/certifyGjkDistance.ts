@@ -65,6 +65,7 @@ export function certifyGjkDistance<Point>(
   arithmetic: GjkEnclosure,
   aCoords?: Float64Array,
   bCoords?: Float64Array,
+  workspaceSlot?: { value: unknown },
 ): AutoMovieGeometryPhysicsGjkTypes.IBound {
   if (aCoords !== undefined && bCoords !== undefined) {
     return certifyExactCoords(
@@ -74,6 +75,7 @@ export function certifyGjkDistance<Point>(
       floor,
       seed,
       arithmetic,
+      workspaceSlot,
     );
   }
   let lower: number = -Infinity;
@@ -344,6 +346,7 @@ function certifyExactCoords(
   floor: number | undefined,
   seed: IAutoMovieVector3 | undefined,
   arithmetic: GjkEnclosure,
+  workspaceSlot?: { value: unknown },
 ): AutoMovieGeometryPhysicsGjkTypes.IBound {
   const radiusLo: number = radius[0];
   const radiusHi: number = radius[1];
@@ -471,7 +474,20 @@ function certifyExactCoords(
       : { lower, upper };
   }
 
-  const work: IExactCertifyWorkspace = createExactCertifyWorkspace();
+  let work: IExactCertifyWorkspace;
+  if (workspaceSlot !== undefined) {
+    if (workspaceSlot.value === undefined)
+      workspaceSlot.value = createExactCertifyWorkspace();
+    work = workspaceSlot.value as IExactCertifyWorkspace;
+    const reused: IGjkSimplex = work.simplex;
+    reused.count = 0;
+    reused.keptCount = 0;
+    reused.closestX = 0;
+    reused.closestY = 0;
+    reused.closestZ = 0;
+  } else {
+    work = createExactCertifyWorkspace();
+  }
   const simplex: IGjkSimplex = work.simplex;
   const probeA: Float64Array = work.probeA;
   const probeB: Float64Array = work.probeB;
