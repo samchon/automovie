@@ -210,7 +210,7 @@ describe("prepareBodyFit", () => {
     const turned = (subject: Reader.ISubject): number =>
       Q.angle(world(subject, "chest").rotation, world(stated, "chest").rotation) / Q.DEG2RAD;
     const forced: number = turned(solveRead(() => stated)!(stated, { filmSecond: 1 }));
-    const move = solveRead(() => stated, { terms: { span: null, free: [{ id: "palm", share: 1, motions: [
+    const move = solveRead(() => stated, { terms: { span: null, on: null, free: [{ id: "palm", share: 1, motions: [
       { type: "turn", axis: palm, point, least: -180, most: 180 }] }] } })!;
     const poses = [0, 1, 2.4].map((filmSecond) => world(move(stated, { filmSecond }), "leftHand"));
     const held: Vector = Rigid.preparePoint({ position: hand.position, rotation })(point);

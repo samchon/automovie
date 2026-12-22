@@ -38,7 +38,7 @@ const PARTS: Readonly<Record<Reader.IContact["part"],
 };
 const ORIGIN: Vector = { x: 0, y: 0, z: 0 };
 /** A hold that gives in nothing and takes the whole limb. */
-const FIRM: IBodyTerms = { free: [], span: null };
+const FIRM: IBodyTerms = { free: [], span: null, on: null };
 
 /**
  * Prepare the reading of what a body holds on to at an instant.

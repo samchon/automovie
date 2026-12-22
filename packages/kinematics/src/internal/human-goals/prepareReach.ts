@@ -489,7 +489,7 @@ export function prepareReach(
       const from = i ? prepared[i - 1]!.end : start;
       const to = i < prepared.length ? prepared[i]!.start : back!;
       const u = share((t - from) / (to - from));
-      return { free: [...gift(i - 1, 1 - u), ...gift(i, u)], span: null };
+      return { free: [...gift(i - 1, 1 - u), ...gift(i, u)], span: null, on: null };
     },
     freeArm: free || aimedHeld || keyed || returning ? { arrival: enter, release: leave, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
       digits: thumbBones,
