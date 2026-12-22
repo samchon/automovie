@@ -19,6 +19,7 @@ describe("materialTextureSlots", (): void => {
     assert.deepEqual(
       slots({
         id: "m",
+        specularIntensityTexture: "shine",
         thicknessTexture: "thick",
         normalTexture: "normal",
         baseColorTexture: "albedo",
@@ -34,6 +35,7 @@ describe("materialTextureSlots", (): void => {
         [".normalTexture", "linear"],
         [".emissiveTexture", "srgb"],
         [".thicknessTexture", "linear"],
+        [".specularIntensityTexture", "linear"],
         [".anisotropy.texture", "linear"],
         [".overlays[0].baseColorTexture", "srgb"],
         [".overlays[1].normalTexture", "linear"],

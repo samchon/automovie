@@ -358,6 +358,9 @@ export function prepareGltfAsset(
       const thickness: IGltfTextureInfo | undefined = volume?.thicknessTexture;
       if (thickness)
         preserve([...location, "thicknessTexture"], "texture", `/textures/${thickness.index}`);
+      const shine: IGltfTextureInfo | undefined = surface.extensions?.KHR_materials_specular?.specularTexture;
+      if (shine)
+        preserve([...location, "specularIntensityTexture"], "texture", `/textures/${shine.index}`);
       const direction: IGltfTextureInfo | undefined = surface.extensions?.KHR_materials_anisotropy?.anisotropyTexture;
       if (direction)
         preserve([...location, "anisotropy", "texture"], "texture", `/textures/${direction.index}`);

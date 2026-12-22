@@ -1,5 +1,6 @@
 import type { IGltfAnisotropy } from "./IGltfAnisotropy";
 import type { IGltfSheen } from "./IGltfSheen";
+import type { IGltfSpecular } from "./IGltfSpecular";
 import type { IGltfVolume } from "./IGltfVolume";
 
 /** Non-neutral surface properties requiring recipient support. */
@@ -11,7 +12,7 @@ export interface IGltfMaterialExtensions {
   /** Coat strength with the default smooth interface. */
   KHR_materials_clearcoat?: Record<"clearcoatFactor", number>;
   /** Specular intensity with neutral white color. */
-  KHR_materials_specular?: Record<"specularFactor", number>;
+  KHR_materials_specular?: IGltfSpecular;
   /** Microfiber lobe. */
   KHR_materials_sheen?: IGltfSheen;
   /** Direction in the UV tangent frame. */

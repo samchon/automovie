@@ -207,6 +207,7 @@ const BLACK: IAutoMovieMaterial.ISheen["color"] = { r: 0, g: 0, b: 0, a: null, h
 test.each<IInertCase>([
   { extensions: [], lobe: { thickness: 0.25, thicknessTexture: "tile" } },
   { extensions: ["KHR_materials_transmission"], lobe: { transmission: 0.5, thickness: 0, thicknessTexture: "tile" } },
+  { extensions: ["KHR_materials_specular"], lobe: { specularIntensity: 0, specularIntensityTexture: "tile" } },
   { extensions: [], lobe: { anisotropy: { strength: 0, rotationDeg: 30, texture: "tile" } } },
   { extensions: [], lobe: { sheen: { color: BLACK, roughness: 0.5 } } },
 ])("omits an invisible lobe %# without UVs, images or recipient support", async (
@@ -253,6 +254,24 @@ test("requires UVs and recipient support for each visible lobe", async (): Promi
   assert.equal(asset.textures[volume.thicknessTexture!.index]!.source, 0);
   // A quarter turn in radians; the degree product rounds once before division.
   assert.ok(nclose(material.extensions!.KHR_materials_anisotropy!.anisotropyRotation, Math.PI / 2, 1e-15));
+  await validate(asset);
+});
+
+test("requires UVs and recipient support for a specular map at the neutral strength", async (): Promise<void> => {
+  const model: IAutoMovieModel = tiled();
+  model.materials[0]!.specularIntensityTexture = "tile";
+  const flat: ISurface = surface([model], ["KHR_materials_specular"]);
+  assert.equal(flat.bind(model, "mat-1", false), -1);
+  assert.match(flat.errors[0]!.reason, /UV/u);
+  const refused: ISurface = surface([model]);
+  assert.equal(refused.bind(model, "mat-1", true), -1);
+  assert.ok(refused.errors[0]!.reason.includes("KHR_materials_specular"));
+  const { asset, bind, errors }: ISurface = surface([model], ["KHR_materials_specular"]);
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", true)]!;
+  assert.equal(errors.length, 0);
+  const specular: NonNullable<IGltfMaterial["extensions"]>["KHR_materials_specular"] = material.extensions!.KHR_materials_specular!;
+  assert.equal(specular.specularFactor, 1);
+  assert.equal(asset.textures[specular.specularTexture!.index]!.source, 0);
   await validate(asset);
 });
 

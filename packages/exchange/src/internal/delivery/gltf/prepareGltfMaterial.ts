@@ -31,7 +31,8 @@ import type { IGltfTextureInfo } from "./IGltfTextureInfo";
  * the recipient: anisotropy at zero strength, sheen with a black tint, and a
  * volume without both positive transmission and thickness. With zero thickness
  * the source and glTF are both thin-walled, so the thickness map and
- * attenuation multiply a zero path. An omitted lobe's texture needs no UVs and
+ * attenuation multiply a zero path. A specular map multiplies the specular
+ * strength, so it is omitted at zero strength. An omitted lobe's texture needs no UVs and
  * loads no image. A refused material is reported once and stays refused for
  * every later part that cites it.
  */
@@ -63,13 +64,17 @@ export function prepareGltfMaterial(
       (material?.thickness ??
       0) > 0;
     const directed: boolean = (material?.anisotropy?.strength ?? 0) > 0;
+    const shine: AutoMovieTextureBinding | null | undefined =
+      material?.specularIntensity === 0
+        ? undefined
+        : material?.specularIntensityTexture;
     if (!hasUvs && (material?.baseColorTexture || material?.metallicRoughnessTexture
       || material?.emissiveTexture || material?.occlusionTexture || material?.normalTexture
-      || (volume && material?.thicknessTexture) || directed))
+      || (volume && material?.thicknessTexture) || shine || directed))
       return refuse(id, "The selected geometry has no UV coordinates.");
     const cached: number | undefined = materials.get(material);
     if (cached !== undefined) return cached;
-    const index: number = convert(model, id, material, volume, directed);
+    const index: number = convert(model, id, material, volume, directed, shine);
     materials.set(material, index);
     return index;
   };
@@ -80,6 +85,7 @@ export function prepareGltfMaterial(
     material: IAutoMovieMaterial | null,
     volume: boolean,
     directed: boolean,
+    shine: AutoMovieTextureBinding | null | undefined,
   ): number {
     if (material && (material.detailNormalTexture
       || material.subsurfaceRadius || material.procedural || material.wear
@@ -94,12 +100,12 @@ export function prepareGltfMaterial(
       lobes.KHR_materials_ior = { ior: material.ior };
     if (material?.clearcoat)
       lobes.KHR_materials_clearcoat = { clearcoatFactor: material.clearcoat };
-    if (
-      material?.specularIntensity !== undefined &&
-      material.specularIntensity !== 1
-    )
-      lobes.KHR_materials_specular =
-        { specularFactor: material.specularIntensity };
+    const specularFactor: number = material?.specularIntensity ?? 1;
+    if (specularFactor !== 1 || shine)
+      lobes.KHR_materials_specular = {
+        specularFactor,
+        specularTexture: bindTexture(model, shine, "linear"),
+      };
     const sheen: IAutoMovieMaterial.ISheen | undefined = material?.sheen;
     if (sheen && Math.max(sheen.color.r, sheen.color.g, sheen.color.b) > 0)
       lobes.KHR_materials_sheen = {

@@ -165,6 +165,11 @@ export function buildRenderMaterial(
         "linear",
         resolveTexture,
       );
+      std.specularIntensityMap = resolveMaterialTexture(
+        material.specularIntensityTexture,
+        "linear",
+        resolveTexture,
+      );
       std.anisotropyMap = resolveMaterialTexture(
         material.anisotropy?.texture,
         "linear",

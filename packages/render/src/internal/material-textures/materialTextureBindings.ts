@@ -6,8 +6,8 @@ import type {
 
 /**
  * Every texture binding one material declares, in slot order, then the
- * thickness and anisotropy maps, then each overlay's colour and normal map,
- * nulls dropped.
+ * thickness, specular intensity and anisotropy maps, then each overlay's colour
+ * and normal map, nulls dropped.
  */
 export function materialTextureBindings(
   material: IAutoMovieMaterial,
@@ -20,6 +20,7 @@ export function materialTextureBindings(
     material.occlusionTexture,
     material.emissiveTexture,
     material.thicknessTexture,
+    material.specularIntensityTexture,
     material.anisotropy?.texture,
     ...(material.overlays ?? []).flatMap(
       (

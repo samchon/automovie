@@ -98,6 +98,27 @@ describe("buildRenderMaterial", (): void => {
     }
   });
 
+  test("scales the specular strength by the alpha of its linear map", (): void => {
+    const shine: THREE.Texture = new THREE.Texture();
+    const requests: IAutoMovieTextureReference[] = [];
+    const nails: THREE.MeshPhysicalMaterial = buildRenderMaterial({
+      ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null,
+      specularIntensity: 0.5, specularIntensityTexture: "shine",
+    }, (entry: IAutoMovieTextureReference): THREE.Texture => {
+      requests.push(entry);
+      return shine;
+    });
+    try {
+      assert.deepEqual(requests, [{ asset: "shine", texCoord: 0, colorSpace: "linear" }]);
+      assert.equal(nails.specularIntensity, 0.5);
+      assert.equal(nails.specularIntensityMap, shine);
+      assert.equal(nails.roughnessMap, null);
+    } finally {
+      nails.dispose();
+      shine.dispose();
+    }
+  });
+
   test("binds no texture map without a resolver", (): void => {
     const rendered: THREE.MeshPhysicalMaterial = buildRenderMaterial(material);
     try {

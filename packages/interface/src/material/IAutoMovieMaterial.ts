@@ -189,6 +189,13 @@ export interface IAutoMovieMaterial {
   specularIntensity?: number;
 
   /**
+   * Linear texture whose alpha channel, `[0, 1]`, multiplies
+   * {@link specularIntensity} per texel, so parts of one surface can reflect
+   * more than others. It never raises the strength above `specularIntensity`.
+   */
+  specularIntensityTexture?: AutoMovieTextureBinding | null;
+
+  /**
    * Nonnegative finite RGB radius parameters in metres for the viewer's
    * direct-diffuse subsurface approximation. Screen-space normal curvature and
    * a shared Gaussian-response lookup modify diffuse lighting; this does not
