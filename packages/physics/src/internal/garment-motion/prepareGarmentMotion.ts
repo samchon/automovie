@@ -91,7 +91,7 @@ export function prepareGarmentMotion(props: {
   const system = prepareGarmentSystem(still);
   const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add: system.add });
   const relaxation = prepareGarmentRelaxation({
-    increment, system, contacts, potential, still, activation: GARMENT_ACTIVATION, interval,
+    increment, system, contacts, potential, masses, still, activation: GARMENT_ACTIVATION, interval,
   });
   const { goal } = relaxation;
   const velocities: Float64Array = new Float64Array(size);

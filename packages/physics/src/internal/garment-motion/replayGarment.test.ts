@@ -1,4 +1,9 @@
 import { nclose } from "@automovie/config";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentTopology,
@@ -255,6 +260,60 @@ function free(steps: number, anchors: IAutoMovieSoftBodyBoundarySample["anchors"
   return Array.from({ length: steps + 1 }, (_, step) => ({ step, capsules: [], anchors }));
 }
 
+/** Stiffness of a hold's spring in particle masses per squared step, as `pinGarmentParticles` has it. */
+const SPRING: number = 100;
+
+/**
+ * Farthest that the only hold of a cloth above the ground gives way at the last frame.
+ *
+ * The inner forces of the cloth cancel and the ground only pushes, so the hold bears at most the weight of
+ * the cloth and the force of its mean acceleration. The solve leaves a contact open by a thousandth of
+ * the longest way of a step, which counts as so much more way of the whole cloth.
+ */
+function lag(masses: readonly number[], held: number, frames: readonly Float64Array[], dt: number): number {
+  const total: number = masses.reduce((a, b) => a + b, 0);
+  const [now, last, prior] = [frames.at(-1)!, frames.at(-2)!, frames.at(-3)!];
+  const height = (frame: Float64Array): number => masses.reduce((sum, mass, i) => sum + mass * frame[3 * i + 1]!, 0) / total;
+  const way: number = Math.max(...masses.map((_, i) =>
+    Math.hypot(...[0, 1, 2].map((axis) => now[3 * i + axis]! - last[3 * i + axis]!))));
+  return total / (SPRING * masses[held]!) *
+    (9.80665 * dt * dt + height(now) - 2 * height(last) + height(prior) + 0.001 * way);
+}
+
+/**
+ * Farthest that a hold gives way to the cloth around it at a frame, by the balance of the held particle.
+ *
+ * A face pulls a corner by at most its stress times half the opposite side. The stress is the modulus times the
+ * Green strain `(F'F - 1) / 2` of the face, times its stretch. A step ends on a strain that is exact to one
+ * percent, which is added. The particle's weight and acceleration do the rest.
+ */
+function give(
+  { topology: { flat, indices, particles, masses }, fabric: { warp, weft } }: Motion.IWorn,
+  held: number, frames: readonly Float64Array[], step: number, dt: number,
+): number {
+  const at = (frame: Float64Array, particle: number) =>
+    ({ x: frame[3 * particle]!, y: frame[3 * particle + 1]!, z: frame[3 * particle + 2]! });
+  const frame: Float64Array = frames[step]!;
+  let pull: number = 0;
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const corners: number[] = indices.slice(i, i + 3);
+    const own: number = corners.findIndex((corner) => particles[corner] === held);
+    if (own < 0) continue;
+    const [o, a, b] = [0, 1, 2].map((k) => corners[(own + k) % 3]!);
+    const [p, q] = [a!, b!].map((one) => ({ x: flat[one]!.x - flat[o!]!.x, y: flat[one]!.y - flat[o!]!.y }));
+    const [P, Q] = [a!, b!].map((one) => V.subtract(at(frame, particles[one]!), at(frame, held)));
+    const area: number = p!.x * q!.y - p!.y * q!.x;
+    const across = V.scale(V.addScaled(V.scale(P!, q!.y), Q!, -p!.y), 1 / area);
+    const along = V.scale(V.addScaled(V.scale(Q!, p!.x), P!, -q!.x), 1 / area);
+    const strain: number = 0.01 + Math.hypot(V.dot(across, across) - 1, V.dot(along, along) - 1,
+      Math.SQRT2 * V.dot(across, along)) / 2;
+    pull += Math.max(warp, weft) * strain * Math.sqrt(1 + 2 * strain) * Math.hypot(p!.x - q!.x, p!.y - q!.y) / 2;
+  }
+  const [last, prior] = [frames[Math.max(0, step - 1)]!, frames[Math.max(0, step - 2)]!];
+  const turn: number = V.length(V.addScaled(V.add(at(frame, held), at(prior, held)), at(last, held), -2));
+  return ((pull / masses[held]! + 9.80665) * dt * dt + turn) / SPRING;
+}
+
 /** The square with other colliders and room for more steps. */
 function beside(cloth: ReturnType<typeof squares>, colliders: IAutoMovieMotionIndexedCloth["colliders"], maxSteps: number = 20): ReturnType<typeof squares> {
   return { ...cloth, domain: { ...cloth.domain, colliders, solver: { ...cloth.domain.solver, maxSteps } } };
@@ -305,7 +364,7 @@ describe("replayGarment through cuts", () => {
     for (const particle of left) assert.ok(last[3 * particle + 1]! > -SIDE, `${last[3 * particle + 1]}`);
     // At least the fall from rest over the time since the cut.
     const time: number = DT * (steps - 4);
-    assert.ok(Math.max(...beyond) < -9.80665 * time * time / 2 * 0.9 + SIDE, `${beyond}`);
+    assert.ok(Math.max(...beyond) < -9.80665 * time * time / 2 * 0.9 + SIDE, JSON.stringify(beyond));
     assert.ok(rims.size === 0);
     assert.equal(topology.rims.length, 2);
     assert.ok(topology.rims.every(({ names }) => names.includes("cut/slit")));
@@ -320,6 +379,128 @@ describe("replayGarment through cuts", () => {
   });
 });
 
+describe("replayGarment around two legs", () => {
+  const [ROUND, TALL, LEG, SHOE]: [number, number, number, number] = [24, 6, 0.04, 0.05];
+  const LENGTH: number = 0.4;
+
+  /** A closed skirt about two legs that hang from the hips, each with a shoe at its end. */
+  function skirt(): ReturnType<typeof squares> {
+    const base = sleeve(LEG);
+    const flat: { x: number; y: number }[] = [];
+    const particles: number[] = [];
+    const indices: number[] = [];
+    const rest: number[] = [];
+    // An ellipse of cloth, wide enough for the legs side by side and drawn a little apart.
+    const ring = Array.from({ length: ROUND }, (_, i) => {
+      const angle: number = -2 * Math.PI * i / ROUND;
+      return { x: 0.2 * Math.cos(angle), z: 0.13 * Math.sin(angle) };
+    });
+    const stations: number[] = [0];
+    for (let i: number = 0; i < ROUND; ++i) {
+      const [a, b] = [ring[i]!, ring[(i + 1) % ROUND]!];
+      stations.push(stations[i]! + Math.hypot(a.x - b.x, a.z - b.z));
+    }
+    for (let row: number = 0; row <= TALL; ++row)
+      for (let i: number = 0; i <= ROUND; ++i) {
+        const y: number = LENGTH * row / TALL;
+        flat.push({ x: stations[i]!, y });
+        particles.push(row * ROUND + i % ROUND);
+        if (i === ROUND) continue;
+        rest.push(ring[i]!.x, y - LENGTH, ring[i]!.z);
+        if (row === TALL) continue;
+        const a: number = row * (ROUND + 1) + i;
+        const b: number = a + ROUND + 1;
+        indices.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    const count: number = rest.length / 3;
+    const topology: IAutoMovieGarmentTopology = { ...base.worn.topology, flat, particles, indices, panels: flat.map(() => "sheet"),
+      masses: Array.from({ length: count }, () => fabric.density * stations[ROUND]! * LENGTH / count) };
+    const capsule = (radius: number, halfLength: number, y: number, z: number) => ({ id: String(radius), material: "",
+      kind: "capsule" as const, radius, halfLength, transform: { position: { x: 0, y, z }, rotation: upright } });
+    return {
+      domain: { ...base.domain, rest, mass: [...topology.masses], indices: indices.map((i) => particles[i]!), rims: {},
+        solver: { ...base.domain.solver, maxSteps: 40 },
+        anchors: Array.from({ length: ROUND }, (_, i) => {
+          const particle: number = TALL * ROUND + i;
+          return { id: String(i), particle, position: { x: rest[3 * particle]!, y: 0, z: rest[3 * particle + 2]! } };
+        }) },
+      worn: { ...base.worn, topology, approach: [], frames: [], solids: [
+        { id: "hips", parent: null, shapes: [] },
+        ...["leftLeg", "rightLeg"].map((id) => ({ id, parent: "hips",
+          shapes: [capsule(LEG, 0.16, -0.2, 0), { ...capsule(SHOE, 0.02, -0.38, 0.02), id: "shoe" }] })),
+      ] },
+    };
+  }
+
+  /** The legs swung about the hips by an angle each, in opposite directions along Z. */
+  function stride(angle: number): IAutoMovieRigidTransform[] {
+    return [0, 1, -1].map((side) => ({ position: { x: 0.1 * side, y: 0, z: 0 },
+      rotation: { x: -Math.sin(side * angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) } }));
+  }
+
+  it("never lets a shoe through the hem between two clear strides, and leaves the waist where it is", () => {
+    const { domain, worn } = skirt();
+    const steps: number = 30;
+    // From one stride to the opposite one, past both legs side by side.
+    const angles: number[] = Array.from({ length: steps + 1 }, (_, step) => 0.3 * Math.cos(Math.PI * step / steps));
+    const boundaries = free(steps, domain.anchors.map(({ particle, position }) => ({ particle, position: position! })));
+    const result = replayGarment(domain, boundaries, { ...worn, frames: angles.map(stride),
+      approach: Array.from({ length: 7 }, (_, i) => stride(angles[0]! * i / 6)) });
+    assert.ok(result.success, JSON.stringify(result));
+    const { frames } = result.value;
+    let left: boolean = false;
+    for (const [step, frame] of frames.entries()) {
+      const pose = stride(angles[step]!);
+      for (const [i, { shapes }] of worn.solids.entries()) for (const shape of shapes) {
+        const distance = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(pose[i]!);
+        for (let k: number = 0; k < domain.indices.length; ++k) {
+          const [a, b] = [domain.indices[k]!, domain.indices[k % 3 === 2 ? k - 2 : k + 1]!]
+            .map((particle) => ({ x: frame[3 * particle]!, y: frame[3 * particle + 1]!, z: frame[3 * particle + 2]! }));
+          // The solver's mesh lies around the round shape, so the shape is at least as far as the mesh.
+          assert.ok(distance(a!, b!) > worn.clearance,`${step} ${worn.solids[i]!.id}/${shape.id}: ${distance(a!, b!)}`);
+        }
+      }
+      for (const { particle, position } of domain.anchors) {
+        const away: number = Math.hypot(frame[3 * particle]! - position!.x, frame[3 * particle + 1]! - position!.y,
+          frame[3 * particle + 2]! - position!.z);
+        const most: number = give(worn, particle, frames, step, DT);
+        assert.ok(away < most, `${step} ${particle}: ${away} ${most}`);
+      }
+      // The hem stays one loop about both shoes and the middle between them, seen from above.
+      const shoes = [1, 2].map((leg) => Rigid.preparePoint(pose[leg]!)(worn.solids[leg]!.shapes[1]!.transform.position));
+      for (const { x, z } of [...shoes, V.mean(shoes)]) {
+        let turn: number = 0;
+        for (let i: number = 0; i < ROUND; ++i) {
+          const [a, b] = [i, (i + 1) % ROUND].map((particle) => [frame[3 * particle]! - x, frame[3 * particle + 2]! - z] as const);
+          turn += Math.atan2(a![0] * b![1] - a![1] * b![0], a![0] * b![0] + a![1] * b![1]);
+        }
+        assert.equal(Math.round(turn / (2 * Math.PI)), -1, `${step}: ${x} ${z}`);
+      }
+      // None of it is drawn into the space between them. A loop pulled taut about both shoes lies on their convex
+      // hull, and a contact only pushes outward, so a point of the hem inside the hull was drawn in. The hull is
+      // every ball of the shoes' radius about the lines from one shoe's axis to the other's at one height.
+      const axes = [1, 2].map((leg) => {
+        const { shapes: [, shoe] } = worn.solids[leg]!;
+        assert.ok(shoe?.kind === "capsule");
+        const place = Rigid.preparePoint(pose[leg]!);
+        const { position } = shoe.transform;
+        return [-1, 1].map((end) => place({ ...position, y: position.y + end * shoe.halfLength }));
+      });
+      const within = (share: number): number => Math.min(1, Math.max(0, share));
+      for (let i: number = 0; i < ROUND; ++i) {
+        const point = { x: frame[3 * i]!, y: frame[3 * i + 1]!, z: frame[3 * i + 2]! };
+        const [a, b] = axes.map(([low, high]) => V.addScaled(low!, V.subtract(high!, low!), within((point.y - low!.y) / (high!.y - low!.y))));
+        const across = V.subtract(b!, a!);
+        const near = V.addScaled(a!, across, within(V.dot(V.subtract(point, a!), across) / V.dot(across, across)));
+        assert.ok(V.distance(point, near) > SHOE, `${step} ${i}: ${V.distance(point, near)}`);
+      }
+      for (let i: number = 0; i < ROUND; ++i) left ||=Math.abs(frame[3 * i + 2]! - domain.rest[3 * i + 2]!) > 0.01;
+    }
+    // The strides are wide enough to move the hem at all.
+    assert.ok(left);
+  });
+});
+
 describe("replayGarment at rest", () => {
   it("lies on the ground without any drift until a hold moves it", () => {
     const steps: number = 40;
@@ -331,7 +512,9 @@ describe("replayGarment at rest", () => {
     const { frames } = solve(cloth, boundaries);
     for (let step: number = pulled - 8; step < pulled; ++step) assert.deepEqual(frames[step], frames[pulled - 1]);
     for (let i: number = 1; i < frames[0]!.length; i += 3) assert.ok(frames[pulled - 1]![i]! > 0.0005);
-    assert.ok(nclose(frames.at(-1)![1]!, 0.001 + 0.004 * (steps - pulled), 1e-9));
+    const below: number = 0.001 + 0.004 * (steps - pulled) - frames.at(-1)![1]!;
+    const most: number = lag(cloth.domain.mass, 0, frames, 0.05);
+    assert.ok(below > 0 && below <= most, `${below} ${most}`);
     assert.ok(frames.at(-1)![3 * (CORNERS - 1) + 1]! > 0.0005);
   });
 });

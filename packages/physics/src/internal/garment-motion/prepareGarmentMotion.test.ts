@@ -119,6 +119,27 @@ describe("prepareGarmentMotion", () => {
       assert.ok(nclose(gap, CLEARANCE + GARMENT_ACTIVATION, GARMENT_ACTIVATION), `${gap}`);
     assert.deepEqual(lift(), first);
   });
+
+  it("falls freely from the step in which a plate drops away under it", () => {
+    const [low, high] = [-0.2, 0.3];
+    const motion = sheet(CLEARANCE + 1.5 * GARMENT_ACTIVATION, [{ clearance: CLEARANCE, indices: [0, 1, 2, 0, 2, 3],
+      positions: [low, 0, low, low, 0, high, high, 0, high, high, 0, low] }]);
+    for (let step: number = 1; step <= 20; ++step) assert.ok(motion.advance({ pins: [] }).done);
+    let before: number[] = heights(motion);
+    let speeds: number[] = before.map((_, i) => motion.velocities[3 * i + 1]!);
+    for (const speed of speeds) assert.ok(nclose(speed, 0, 0.01), `${speed}`);
+    for (let step: number = 1; step <= 5; ++step) {
+      for (let i: number = 1; i < motion.goal.length; i += 3) motion.goal[i] = -0.02 * step;
+      assert.ok(motion.advance({ pins: [] }).done);
+      const now: number[] = heights(motion);
+      const next: number[] = now.map((y, i) => (y - before[i]!) / INTERVAL);
+      // A contact that held the sheet back would take a part of its weight away. The solver may leave a contact open
+      // by a thousandth of the way and of the activation, here 6e-6 m or 6e-4 m/s, a third of the two percent.
+      for (const [i, speed] of next.entries())
+        assert.ok(nclose(speed - speeds[i]!, -GRAVITY * INTERVAL, 0.02 * GRAVITY * INTERVAL), `${step}: ${speed - speeds[i]!}`);
+      [before, speeds] = [now, next];
+    }
+  });
 });
 
 describe("meshGarmentBody", () => {

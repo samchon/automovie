@@ -16,6 +16,12 @@ import type { prepareGarmentSystem } from "./prepareGarmentSystem";
  */
 const ROUNDS: number = 50;
 
+/**
+ * Tolerance of an open pair's distance, relative to its way and to the contact range, which is
+ * the scale of the distances. Boyd et al. (2011), section 3.3.1, name it as a reasonable value.
+ */
+const RELATIVE: number = 1e-3;
+
 /** One pair held apart by a linear constraint on its distance to contact range. */
 interface IConstraint extends IGarmentLoad {
   readonly offset: number;
@@ -27,7 +33,15 @@ interface IConstraint extends IGarmentLoad {
   kept: boolean;
   /** False for nearly parallel edges, whose normal turns at any motion. Their end points still have pairs. */
   steady: boolean;
+  /** Whether the pair carries nothing and lies apart at the start of a solve. */
+  open: boolean;
+  /** Whether the pair has lost its load in this step. */
+  eased: boolean;
+  /** Whether it pressed again after that, and so keeps the cloth's stiffness until the step ends. */
+  settled: boolean;
   /** Force that opens the pair by a metre while the other vertices rest, times the squared interval. */
+  firm: number;
+  /** Penalty per metre, times the squared interval. */
   stiffness: number;
   /** Load before the last solve, which a shortened step returns to. */
   prior: number;
@@ -63,8 +77,15 @@ interface IConstraint extends IGarmentLoad {
  *   the alternating direction method of multipliers of Boyd et al., "Distributed
  *   Optimization and Statistical Learning via the Alternating Direction Method of
  *   Multipliers" (2011), section 3, moves the loads between them.
- * - A pair is as stiff as the cloth itself against opening it, read from the tangent's
- *   diagonal blocks. The source weighs it by a chosen multiple of its mass.
+ * - A pair that presses is as stiff as the cloth itself against opening it, read from the
+ *   tangent's diagonal blocks. The source weighs every pair by a chosen multiple of its
+ *   mass. A pair that lies apart is weighed by its mass here too: its aim follows the
+ *   distance only as fast as the penalty lets the vertices go, and the stiffness of the
+ *   cloth would hold two free pieces together. Boyd et al., section 3.4.2, give each
+ *   constraint its own penalty. By section 3.4.1 the penalties have to become fixed after
+ *   finitely many changes, so a pair that lost its load and presses again keeps the
+ *   cloth's stiffness until the step ends. A step does not end on the solve in which a
+ *   pressing pair first opens, which had it held by the stiffer penalty.
  * - The caller says how exact a step has to be. The source ends once the clear pose has
  *   left a chosen share of all ways, or bounds a speed. A buckled cloth has many folds
  *   of nearly the same energy and creeps between them for hundreds of solves, which a
@@ -79,6 +100,8 @@ export function prepareGarmentRelaxation(props: {
   system: ReturnType<typeof prepareGarmentSystem>;
   contacts: IGarmentContacts;
   potential: Fabric.IPotential;
+  /** Kilograms per cloth particle. */
+  masses: readonly number[];
   /** Marks each particle that something holds with 1. */
   still: Uint8Array;
   activation: number;
@@ -113,7 +136,7 @@ export function prepareGarmentRelaxation(props: {
     linear: number | null;
   };
 } {
-  const { increment, system, contacts, potential, still, activation, interval } = props;
+  const { increment, system, contacts, potential, masses, still, activation, interval } = props;
   const { resolution } = potential;
   const count: number = still.length;
   const size: number = 3 * count;
@@ -137,6 +160,8 @@ export function prepareGarmentRelaxation(props: {
   /** Diagonal blocks of the tangent without the pairs, and their inverses. */
   const blocks: Float64Array = new Float64Array(9 * count);
   const compliances: Float64Array = new Float64Array(9 * count);
+  /** Open pairs of each particle. */
+  const crowds: Int32Array = new Int32Array(count);
   const vectors: Float64Array = new Float64Array(9);
   const gradient: Float64Array = new Float64Array(9);
   const scratch: Float64Array = new Float64Array(18);
@@ -165,9 +190,11 @@ export function prepareGarmentRelaxation(props: {
         one.constant += slope * ((at < size ? 0 : goal[at - size]!) - contacts.positions[at]!);
       }
   }
-  /** Take how the current tangent answers a push along the pair's slope. */
+  /** Take how the current tangent, and the mass alone, answer a push along the pair's slope. */
   function weigh(one: IConstraint): void {
     let sum: number = 0;
+    let free: number = 0;
+    let crowd: number = 1;
     for (let i: number = 0; i < 4; ++i) {
       const v: number = one.vertices[i]!;
       if (v >= count || still[v]) continue;
@@ -175,9 +202,13 @@ export function prepareGarmentRelaxation(props: {
         let way: number = 0;
         for (let b: number = 0; b < 3; ++b) way += compliances[9 * v + 3 * a + b]! * one.slope[3 * i + b]!;
         sum += way * one.slope[3 * i + a]!;
+        free += one.slope[3 * i + a]! ** 2 / masses[v]!;
       }
+      crowd = Math.max(crowd, crowds[v]!);
     }
-    one.stiffness = 1 / sum;
+    one.firm = 1 / sum;
+    // All open pairs of a particle together weigh no more than the particle.
+    one.stiffness = one.open ? 1 / (free * crowd) : one.firm;
   }
   /** The part of the pair's linear form that a cloth pose or way adds. */
   function apply({ vertices, slope }: IConstraint, xyz: Float64Array): number {
@@ -202,6 +233,12 @@ export function prepareGarmentRelaxation(props: {
     increment.stiffen(terms, true);
     system.readDiagonal(blocks);
     invert(blocks, compliances, still);
+    crowds.fill(0);
+    for (const one of active) {
+      if (one.eased && one.multiplier > 0) one.settled = true;
+      one.open = !one.settled && one.multiplier === 0 && one.constant + apply(one, cloth) > 0;
+      if (one.open && one.steady) for (const v of one.vertices) if (v < count) ++crowds[v]!;
+    }
     for (const one of active) {
       weigh(one);
       if (!one.steady) continue;
@@ -259,8 +296,9 @@ export function prepareGarmentRelaxation(props: {
         one.multiplier = Math.max(0, load - one.value) * stiffness;
         one.slack = Math.max(0, one.value - load);
         one.next = one.slack + one.multiplier / stiffness;
-        if (balanced && stiffness / 2 * ((one.value - one.slack) ** 2 + (one.slack - slack) ** 2) >
-            square * finest(one)) balanced = false;
+        const more: number = Math.abs(one.slack - slack);
+        if (balanced && (one.firm / 2 * ((one.value - one.slack) ** 2 + (one.open ? 0 : more * more)) >
+            square * finest(one) || (one.open && more > RELATIVE * (activation + Math.abs(one.value - one.start))))) balanced = false;
       }
       if (balanced) return { linear, balanced };
     }
@@ -289,7 +327,7 @@ export function prepareGarmentRelaxation(props: {
     }
     const one: IConstraint = {
       edges, vertices, offset, parallel, multiplier: 0, member: true, kept: false, steady: true,
-      slope: new Float64Array(12), prior: 0, stiffness: 0,
+      slope: new Float64Array(12), prior: 0, open: false, eased: false, settled: false, firm: 0, stiffness: 0,
       constant: 0, start: 0, value: 0, aim: 0, slack: 0, next: 0,
     };
     active.push(one);
@@ -313,6 +351,16 @@ export function prepareGarmentRelaxation(props: {
         most = Math.max(most, sum);
       }
     return most;
+  }
+  /** Mark each pressing pair that the last solve opened. Return whether one of them never had before. */
+  function ease(): boolean {
+    let first: boolean = false;
+    for (const one of active) {
+      if (one.open || one.eased || !one.steady || one.multiplier > 0 || one.slack === 0) continue;
+      one.eased = true;
+      first = true;
+    }
+    return first;
   }
   /** Let each pair leave that carries nothing and lies beyond its vertices' way. */
   function release(): void {
@@ -363,6 +411,8 @@ export function prepareGarmentRelaxation(props: {
     places.clear();
     for (const one of active) {
       one.kept = false;
+      one.eased = false;
+      one.settled = false;
       const place: number = one.vertices[0] * total + one.vertices[2];
       const list: IConstraint[] | undefined = places.get(place);
       if (list) list.push(one);
@@ -398,10 +448,11 @@ export function prepareGarmentRelaxation(props: {
         for (const one of active) one.multiplier = one.prior;
         continue;
       }
+      const opened: boolean = ease();
       release();
       progress.share = follow();
       if (progress.share === 1) arrived = true;
-      if (arrived && settles(pose, solution, balanced) &&
+      if (arrived && !opened && settles(pose, solution, balanced) &&
           (progress.share === 1 || settles(solution, clear, balanced))) return finish(true);
     }
     return finish(false);

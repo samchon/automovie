@@ -114,7 +114,7 @@ export function prepareGarmentDescent(props: {
   const { clear, add, solve, reuseSolve } = system;
   const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add });
   const travel = prepareGarmentRelaxation({
-    increment, system, contacts, potential, still, activation, interval,
+    increment, system, contacts, potential, masses, still, activation, interval,
   });
   const { free } = increment;
   const before: Float64Array = new Float64Array(size);

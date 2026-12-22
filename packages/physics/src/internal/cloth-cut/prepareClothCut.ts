@@ -347,8 +347,9 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
         lips.push({ face: [particles[a]!, particles[b]!, particles[c]!], parted: ends });
     }
     const indices: number[] = [...faces];
+    // Only the connectivity counts. A sewn particle has a flat place on each panel, so each gets one of its own here.
     const pieces = measureSoftDomainPieces({
-      id: "cut", mass: masses, indices: indices.map((i) => particles[i]!), rest: new Array<number>(3 * count).fill(0),
+      id: "cut", mass: masses, indices: indices.map((i) => particles[i]!), rest: masses.flatMap((_, i) => [i, 0, 0]),
     });
     const made: readonly IClothParent[] = parents;
     parents = [];
