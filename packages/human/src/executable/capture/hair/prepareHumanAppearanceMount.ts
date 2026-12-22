@@ -28,7 +28,7 @@ import { prepareHumanHairMount } from "./prepareHumanHairMount";
  * matrix, so a head-weighted scalp vertex and its hair agree in every pose,
  * including the pose at mounting. Brows read the drawn skin at each `update`.
  * One mount may hold an instance at a time. A later change of the instance's
- * rest shape retires the mount, because its guides and brow strips sample the
+ * rest shape retires the mount, because its hair and brows grow on the
  * prepared rest skin; contact, which copies the pieces it writes, does not.
  *
  * @param skin Immutable prepared rest skin the instance was built from.
@@ -78,7 +78,7 @@ export function prepareHumanAppearanceMount(
     head,
     inverse.clone().multiply(bind),
   );
-  const brow: IHumanBrowProfile = { margins: 0, lines: 0, strips: 0 };
+  const brow: IHumanBrowProfile = { margins: 0, lines: 0, hairs: 0 };
   const readBrows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
     skin,
     brow,

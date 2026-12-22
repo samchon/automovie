@@ -8,21 +8,21 @@ import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
 import type { IHumanBrowSet } from "./IHumanBrowSet";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
-import type { IHumanBrowStrips } from "./IHumanBrowStrips";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
 import { fitHumanBrowLine } from "./fitHumanBrowLine";
-import { prepareHumanBrowStrips } from "./prepareHumanBrowStrips";
+import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
 
 /**
  * Grow authored brows on one immutable prepared skin.
  *
- * Each brow is a set of hair cards that the corners of its eye place, and the
- * skin itself is left alone. The reader keeps each side's last strips, so an edit of one
- * side rebuilds only that side, and a colour or density edit rebuilds none.
+ * The corners of an eye place its brow, which grows hair by hair, and the
+ * skin itself is left alone. The reader keeps each side's last hairs, so an edit of one
+ * side rebuilds only that side, and a colour edit rebuilds none.
  *
  * @param skin Immutable prepared skin.
  * @param profile Counters to raise as work is done.
@@ -71,7 +71,7 @@ export function prepareHumanBrowAppearance(
     appearance: IAutoMovieHumanBrowAppearance,
   ) => IHumanBrowSet | undefined {
     let line: IHumanBrowLine | undefined;
-    let strips: { readonly thickness: number; readonly value: IHumanBrowStrips } | undefined;
+    let hairs: { readonly thickness: number; readonly density: number; readonly value: IHumanBrowHairs } | undefined;
     let last: IHumanBrowSet | undefined;
     return (
       appearance: IAutoMovieHumanBrowAppearance,
@@ -93,18 +93,19 @@ export function prepareHumanBrowAppearance(
         line = fitHumanBrowLine(skin, surface, boundaries, side);
         if (profile) ++profile.lines;
       }
-      if (strips?.thickness !== thickness) {
-        strips = {
+      if (hairs?.thickness !== thickness || hairs.density !== density) {
+        hairs = {
           thickness,
-          value: prepareHumanBrowStrips(
-            surface, bodyMesh.targets ?? [], line, side, thickness,
+          density,
+          value: prepareHumanBrowHairs(
+            surface, line, side, thickness, density,
           ),
         };
         last = undefined;
-        if (profile) ++profile.strips;
+        if (profile) ++profile.hairs;
       }
-      if (last === undefined || last.color !== appearance.color || last.density !== density)
-        last = { ...strips.value, side, color: appearance.color, density };
+      if (last === undefined || last.color !== appearance.color)
+        last = { ...hairs.value, side, color: appearance.color };
       return last;
     };
   }

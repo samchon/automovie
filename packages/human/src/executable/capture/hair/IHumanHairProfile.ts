@@ -1,7 +1,7 @@
 /** Cumulative scalp work and current residency of one mount. */
 export interface IHumanHairProfile {
   /**
-   * Cuts sampled, each indexing the cranial wall once.
+   * Cuts grown, each indexing the cranial wall once.
    *
    * @minimum 0
    */
@@ -21,20 +21,6 @@ export interface IHumanHairProfile {
    * @minimum 0
    */
   readonly guides: number;
-
-  /**
-   * Retained raw RGBA bytes of the card images, without their mip levels.
-   *
-   * @minimum 0
-   */
-  readonly atlasBytes: number;
-
-  /**
-   * Lifetime card bakes, one for white strands and one per grey seed.
-   *
-   * @minimum 0
-   */
-  readonly coverageBuilds: number;
 
   /**
    * Resident tinted surfaces.

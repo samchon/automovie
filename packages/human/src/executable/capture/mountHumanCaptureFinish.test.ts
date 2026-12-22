@@ -24,8 +24,8 @@ function layers(calls: unknown[][], refused: boolean): Pick<IHumanDressedMounts,
       update: (): void => { calls.push(["hair.update"]); },
       dispose: (): void => { calls.push(["hair.dispose"]); },
       profile: {
-        hair: { cuts: 1, bytes: 0, guides: 0, atlasBytes: 0, coverageBuilds: 0, materials: 0 },
-        brow: { margins: 2, lines: 0, strips: 0 },
+        hair: { cuts: 1, bytes: 0, guides: 0, materials: 0 },
+        brow: { margins: 2, lines: 0, hairs: 0 },
       },
     }),
     lashes: (): IHumanLashMount => ({

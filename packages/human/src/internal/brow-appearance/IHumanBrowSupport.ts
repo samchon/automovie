@@ -1,6 +1,6 @@
-/** Rest skin under each strip vertex, and where the vertex stands over it. */
+/** Rest skin under each ribbon vertex, and where the vertex stands over it. */
 export interface IHumanBrowSupport {
-  /** Body vertices of the supporting triangle, three per strip vertex. */
+  /** Body vertices of the supporting triangle, three per ribbon vertex. */
   readonly corners: Uint32Array;
 
   /** Barycentric weights of those corners. */

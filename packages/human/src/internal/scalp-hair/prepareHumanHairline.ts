@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
-import type { IHumanScalpTrace } from "../hair-surface/IHumanScalpTrace";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { HUMAN_HAIRLINE } from "./HUMAN_HAIRLINE";
 import type { IHumanHairline } from "./IHumanHairline";
@@ -27,21 +26,18 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  * in the band that `generate_procedural_groom` in the same project's
  * procedural_corpus.py gives a widow's peak.
  *
- * The source also roots hair on the upper neck. This hair rides the head alone,
- * so a meridian ends where the traced head does.
- *
  * @param skin Rest skin, +X forward and +Y up.
  * @param shape Hairline with a sourced boundary.
  * @param eyes Height of the scalp's equator, in metres. The canonical head
  *   places it midway between chin and vertex.
- * @returns Polar angle of the hairline from +Y at each azimuth, radians, given
- *   the head the meridian runs over.
+ * @returns Height of a point of the head over the hairline, metres, negative
+ *   outside it.
  */
 export function prepareHumanHairline(
   skin: IHumanHairlineSkin,
   shape: "bellShaped" | "mShaped" | "round",
   eyes?: number,
-): (azimuth: number, trace: IHumanScalpTrace) => number {
+): (point: AutoMovieVector3Tuple) => number {
   const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped" ? "mShaped" : "round"];
   const { centre, half, ear }: IFrame = frameHead(skin);
   const bell: number = shape === "bellShaped" ? BELL / half[1] : 0;
@@ -78,29 +74,7 @@ export function prepareHumanHairline(
     return zn - floor * (1 - sideburn) - Math.min(floor, bottom) * sideburn;
   }
 
-  const found: Map<number, number> = new Map();
-  return (azimuth: number, trace: IHumanScalpTrace): number => {
-    const known: number | undefined = found.get(azimuth);
-    if (known !== undefined) return known;
-    function haired(polar: number): boolean {
-      const point: AutoMovieVector3Tuple | null = trace(azimuth, polar);
-      return point !== null && rise(point) >= EDGE;
-    }
-    let inner: number = 0;
-    let outer: number = STRIDE;
-    while (outer < Math.PI && haired(outer)) {
-      inner = outer;
-      outer += STRIDE;
-    }
-    if (inner === 0) throw new Error("The head has no scalp at its crown.");
-    while (outer - inner > 1e-6) {
-      const middle: number = (inner + outer) / 2;
-      if (haired(middle)) inner = middle;
-      else outer = middle;
-    }
-    found.set(azimuth, inner);
-    return inner;
-  };
+  return (point: AutoMovieVector3Tuple): number => half[1] * (rise(point) - EDGE);
 }
 
 /** The head's box and its ears in that box. */
@@ -234,9 +208,6 @@ const BELL: number = 0.02;
  * and its `build_canonical_scalp_map` admits it from 0.35.
  */
 const EDGE: number = 0.065 * Math.log(0.35 / 0.65);
-
-/** Search step along a meridian, a degree: 1.5 mm of skin, under every zone. */
-const STRIDE: number = Math.PI / 180;
 
 /** The head joint and the joints it carries. */
 const HEAD: RegExp = /^(head|jaw|tongue\w*|(left|right)(Eye|UpperLid|LowerLid))$/u;

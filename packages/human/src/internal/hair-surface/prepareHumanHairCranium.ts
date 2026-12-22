@@ -14,10 +14,10 @@ import type { IHumanHairCranium } from "./IHumanHairCranium";
 import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
 /**
- * Index the head, ears and neck once for draping.
+ * Index the head, ears and neck once for the hair on them.
  *
- * Every triangle that reaches above the neck's base joint takes part, so hair
- * also clears the ears. The eye centres give the height of the centre, and the
+ * Every triangle that reaches above the neck's base joint takes part, the ears
+ * included. The eye centres give the height of the centre, and the
  * skin met fore, aft and to each side at that height gives its place and the
  * two half widths. The vertex is the highest point of the head wall.
  *
@@ -117,46 +117,5 @@ export function prepareHumanHairCranium(
     radius(direction: AutoMovieVector3Tuple): number | null {
       return caster.nearestDetailed(centre, direction, Infinity)?.distance ?? null;
     },
-    obstruct(
-      from: AutoMovieVector3Tuple,
-      to: AutoMovieVector3Tuple,
-    ): AutoMovieVector3Tuple | null {
-      const dx: number = to[0] - from[0];
-      const dy: number = to[1] - from[1];
-      const dz: number = to[2] - from[2];
-      const length: number = Math.hypot(dx, dy, dz);
-      if (length === 0) return null;
-      const along: AutoMovieVector3Tuple = [dx / length, dy / length, dz / length];
-      // A step leaving the skin crosses the back of its own root triangle.
-      const entry: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(
-        from, along, length, 0, FRONT_ONLY,
-      );
-      if (entry === null) return null;
-      const px: number = from[0] + entry.distance * along[0];
-      const py: number = from[1] + entry.distance * along[1];
-      const pz: number = from[2] + entry.distance * along[2];
-      const rx: number = px - centre[0];
-      const ry: number = py - centre[1];
-      const rz: number = pz - centre[2];
-      const rLen: number = Math.hypot(rx, ry, rz);
-      if (rLen === 0) return [px, py, pz];
-      const outward: AutoMovieVector3Tuple = [rx / rLen, ry / rLen, rz / rLen];
-      const point: AutoMovieVector3Tuple = [px, py, pz];
-      // The nearest back face outward is where the entered solid ends.
-      const exit: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(
-        point, outward, Infinity, 0, BACK_ONLY,
-      );
-      return exit === null
-        ? point
-        : [px + exit.distance * outward[0], py + exit.distance * outward[1], pz + exit.distance * outward[2]];
-    },
   };
 }
-
-const FRONT_ONLY: { readonly acceptTriangle: (_: number, front: boolean) => boolean } = {
-  acceptTriangle: (_: number, front: boolean): boolean => front,
-};
-
-const BACK_ONLY: { readonly acceptTriangle: (_: number, front: boolean) => boolean } = {
-  acceptTriangle: (_: number, front: boolean): boolean => !front,
-};

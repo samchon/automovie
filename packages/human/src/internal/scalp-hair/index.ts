@@ -4,7 +4,6 @@ export type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 export type { IHumanScalpHair } from "./IHumanScalpHair";
 export { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 export { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
-export { orderHumanHairGuides } from "./orderHumanHairGuides";
 export { prepareHumanHeadHair } from "./prepareHumanHeadHair";
 export { readHumanHairDetail } from "./readHumanHairDetail";
 export { widenHumanHair } from "./widenHumanHair";

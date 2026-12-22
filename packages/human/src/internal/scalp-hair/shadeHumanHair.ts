@@ -1,0 +1,117 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanHairShade } from "./IHumanHairShade";
+import type { IHumanHairStrands } from "./IHumanHairStrands";
+
+/**
+ * Bake how much light reaches every point of a cut through the hair over it.
+ *
+ * Ported from `densityGrid` in Humanoit's src/hair-studio/locks/optics.js and
+ * `bakeStrandLight` in its strand-light.js at 7c9c898 (MIT). Each hair leaves
+ * its length in a grid of 5 mm cells. A cone from every point outward and up
+ * then sums the hair it crosses at five widening distances. The slope of the
+ * same grid tilts the light at the edge of a lock.
+ *
+ * The source reads the grid in a shader for lights that move. Here the sky's
+ * part is baked, because an asset carries it to every renderer.
+ *
+ * @param strands Hair of the cut.
+ * @param centre Middle of the head, figure metres.
+ */
+export function shadeHumanHair(
+  strands: IHumanHairStrands,
+  centre: AutoMovieVector3Tuple,
+): IHumanHairShade {
+  const { positions, points, count }: IHumanHairStrands = strands;
+  const low: number[] = [Infinity, Infinity, Infinity];
+  const high: number[] = [-Infinity, -Infinity, -Infinity];
+  for (let i: number = 0; i < positions.length; ++i) {
+    low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
+    high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
+  }
+  const cell: number = Math.max(
+    0.005, Math.max(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) / 96,
+  );
+  const [w, h, l]: number[] = low.map((from: number, k: number): number =>
+    Math.ceil((high[k]! - from) / cell) + 4);
+  const [ox, oy, oz]: number[] = low.map((from: number): number => from - cell);
+  const plane: number = w! * h!;
+  const data: Float32Array = new Float32Array(plane * l!);
+  const scale: number = 1 / cell;
+  // The source's 20,000 hairs carry this width of shadow each.
+  const extinction: number = 0.000055 * 20_000 / count;
+  for (let i: number = 0; i < count; ++i)
+    for (let k: number = 1; k < points; ++k) {
+      const at: number = 3 * (points * i + k);
+      const x: number = (positions[at - 3]! - ox!) * scale;
+      const y: number = (positions[at - 2]! - oy!) * scale;
+      const z: number = (positions[at - 1]! - oz!) * scale;
+      const dx: number = (positions[at]! - ox!) * scale - x;
+      const dy: number = (positions[at + 1]! - oy!) * scale - y;
+      const dz: number = (positions[at + 2]! - oz!) * scale - z;
+      const length: number = Math.hypot(dx, dy, dz);
+      const steps: number = Math.ceil(length);
+      const amount: number = length * extinction * scale / steps;
+      for (let s: number = 0; s < steps; ++s) {
+        const t: number = (s + 0.5) / steps;
+        const a: number = x + t * dx;
+        const b: number = y + t * dy;
+        const c: number = z + t * dz;
+        const base: number = Math.floor(a) + w! * Math.floor(b) + plane * Math.floor(c);
+        const u: number = a - Math.floor(a);
+        const v: number = b - Math.floor(b);
+        const f: number = c - Math.floor(c);
+        for (let corner: number = 0; corner < 8; ++corner)
+          data[base + (corner & 1) + (corner & 2 ? w! : 0) + (corner & 4 ? plane : 0)]! += amount *
+            (corner & 1 ? u : 1 - u) * (corner & 2 ? v : 1 - v) * (corner & 4 ? f : 1 - f);
+      }
+    }
+
+  function sample(x: number, y: number, z: number): number {
+    if (x <= 0 || y <= 0 || z <= 0 || x >= w! - 1 || y >= h! - 1 || z >= l! - 1) return 0;
+    const base: number = Math.floor(x) + w! * Math.floor(y) + plane * Math.floor(z);
+    const u: number = x - Math.floor(x);
+    const v: number = y - Math.floor(y);
+    const f: number = z - Math.floor(z);
+    const near: number = (1 - v) * (data[base]! * (1 - u) + data[base + 1]! * u) +
+      v * (data[base + w!]! * (1 - u) + data[base + w! + 1]! * u);
+    const far: number = (1 - v) * (data[base + plane]! * (1 - u) + data[base + plane + 1]! * u) +
+      v * (data[base + plane + w!]! * (1 - u) + data[base + plane + w! + 1]! * u);
+    return near * (1 - f) + far * f;
+  }
+
+  const sky: Float32Array = new Float32Array(count * points);
+  const tilts: Float32Array = new Float32Array(3 * count * points);
+  for (let i: number = 0; i < sky.length; ++i) {
+    const px: number = positions[3 * i]!;
+    const py: number = positions[3 * i + 1]!;
+    const pz: number = positions[3 * i + 2]!;
+    const x: number = (px - ox!) * scale;
+    const y: number = (py - oy!) * scale;
+    const z: number = (pz - oz!) * scale;
+    const rx: number = px - centre[0];
+    const ry: number = Math.max(0, py - centre[1]);
+    const rz: number = pz - centre[2];
+    const up: number = ry + 0.55 * Math.hypot(rx, ry, rz) + 1e-7;
+    const norm: number = Math.hypot(rx, up, rz);
+    const dx: number = rx / norm;
+    const dy: number = up / norm;
+    const dz: number = rz / norm;
+    let depth: number = 0;
+    for (let ring: number = 0; ring < CONE.length; ring += 2) {
+      const reach: number = CONE[ring + 1]!;
+      depth += CONE[ring]! * sample(x + reach * dx, y + reach * dy, z + reach * dz);
+    }
+    sky[i] = Math.exp(-1.9 * STRENGTH * depth);
+    tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
+    tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
+    tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
+  }
+  return { sky, tilts };
+}
+
+/** Weight and distance in cells of each ring of the cone. */
+const CONE: readonly number[] = [0.56, 0.32, 1, 1.12, 1.38, 2.35, 1.84, 3.9, 2.25, 6];
+
+/** Default depth of the source's shadow. */
+const STRENGTH: number = 0.65;

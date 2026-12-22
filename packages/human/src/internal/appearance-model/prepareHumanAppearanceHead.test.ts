@@ -21,7 +21,6 @@ import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
-import { allotHumanHairCards } from "../scalp-hair/allotHumanHairCards";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
@@ -71,70 +70,44 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     { length: 100, curl: "II" }, { length: 100, curl: "III" }, { length: 100, curl: "IV" },
   ] satisfies Partial<IAutoMovieHumanScalpHair>[])("wears %j outside the head", (edit): void => {
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
-    const cards: ReturnType<typeof allotHumanHairCards> = allotHumanHairCards({ ...CROP, ...edit });
-    assert.equal(hair.guides, cards.count + cards.base.count);
-    assert.deepEqual(
-      prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.create().positions,
-      hair.create().positions,
-    );
+    const { count, points, positions }: IHumanScalpHair["strands"] = hair.strands;
+    assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
+    assert.equal(hair.create().positions.length, 2 * positions.length);
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
-    const { points, starts }: IHumanScalpHair["strands"] = hair.strands;
+    const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
     let inside: number = 0;
-    let crossings: number = 0;
-    let steps: number = 0;
     let deepest: number = 0;
-    const folded: string[] = [];
-    for (let guide: number = 0; guide < hair.guides; ++guide)
-      for (let k: number = starts[guide]! + 1; k < starts[guide + 1]!; ++k) {
-        if (cranium.obstruct(
-          [points[3 * k - 3]!, points[3 * k - 2]!, points[3 * k - 1]!],
-          [points[3 * k]!, points[3 * k + 1]!, points[3 * k + 2]!],
-        ) !== null) ++crossings;
-        if (k > starts[guide]! + 1) {
-          const last: AutoMovieVector3Tuple = difference(
-            points, k - 1, [points[3 * k - 6]!, points[3 * k - 5]!, points[3 * k - 4]!]);
-          const next: AutoMovieVector3Tuple = difference(
-            points, k, [points[3 * k - 3]!, points[3 * k - 2]!, points[3 * k - 1]!]);
-          const turn: number = (last[0] * next[0] + last[1] * next[1] + last[2] * next[2]) /
-            (Math.hypot(...last) * Math.hypot(...next));
-          // any-hair refuses a card whose guide turns this far at one point.
-          if (turn <= 0.02)
-            folded.push(`guide ${guide} step ${k - starts[guide]!} of ${starts[guide + 1]! - starts[guide]! - 1} at ` +
-              `${difference(points, k - 1, cranium.centre).map((value) => (1000 * value).toFixed(1))} mm, ` +
-              `steps of ${(1000 * Math.hypot(...last)).toFixed(2)} and ${(1000 * Math.hypot(...next)).toFixed(2)} mm`);
-        }
-        const ray: AutoMovieVector3Tuple = difference(points, k, cranium.centre);
+    // The order is shuffled, so the leading hairs cover the whole head.
+    const checked: number = Math.min(count, 4000);
+    for (let i: number = 0; i < checked; ++i) {
+      let reach: number = 0;
+      for (let k: number = 1; k < points; ++k) {
+        const at: number = i * points + k;
+        reach += Math.hypot(...difference(positions, at,
+          [positions[3 * at - 3]!, positions[3 * at - 2]!, positions[3 * at - 1]!]));
+        const ray: AutoMovieVector3Tuple = difference(positions, at, cranium.centre);
         const away: number = Math.hypot(...ray);
         const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
-        ++steps;
-        if (skull === null || away >= skull - 1e-9) continue;
+        if (skull === null || away >= skull) continue;
         ++inside;
         deepest = Math.max(deepest, skull - away);
       }
+      // A wave and a gathering lock lengthen a hair by a few hundredths.
+      if (!("style" in edit) || edit.style !== "bob")
+        assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
+    }
     assert.equal(
       inside, 0,
-      `${name}: ${inside} of ${steps} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
-    );
-    assert.equal(crossings, 0, `${name}: ${crossings} of ${steps} segments enter the skin.`);
-    // A wide curl can catch on an ear. Elsewhere on the head no guide folds.
-    const caught: Set<string> = new Set(folded.map((text) => text.split(" step")[0]!));
-    assert.ok(caught.size <= 0.01 * hair.guides, `${name}: ${caught.size} guides fold: ${folded.join("; ")}.`);
-    if (!("curl" in edit))
-      assert.equal(caught.size, 0, folded.join("; "));
-    assert.equal(
-      hair.create().positions.length / 6,
-      points.length / 3 - [...caught].reduce((sum, text) => {
-        const guide: number = Number(text.slice("guide ".length));
-        return sum + starts[guide + 1]! - starts[guide]!;
-      }, 0),
-      `${name}: every guide but a folded one carries a card`,
+      `${name}: ${inside} of ${checked * (points - 1)} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
     );
   }, 300_000);
 
   test.each(["round", "mShaped", "bellShaped"] as const)("roots a %s line around the face and both ears", (hairline): void => {
-    const { points, starts }: IHumanScalpHair["strands"] = prepareHumanHeadHair(skin, { ...CROP, hairline })!.strands;
-    const roots: AutoMovieVector3Tuple[] = Array.from(starts.slice(0, -1), (at) =>
-      [points[3 * at]!, points[3 * at + 1]!, points[3 * at + 2]!]);
+    const { count, points, positions: way }: IHumanScalpHair["strands"] =
+      prepareHumanHeadHair(skin, { ...CROP, hairline })!.strands;
+    // Thinned to a few thousand, which still mark the line within a millimetre or two.
+    const roots: AutoMovieVector3Tuple[] = Array.from({ length: Math.min(count, 8000) }, (_: unknown, i: number) =>
+      [way[3 * points * i]!, way[3 * points * i + 1]!, way[3 * points * i + 2]!]);
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
     const { positions }: IAutoMovieMesh = viewPreparedMesh(skin.bodyMesh);
     for (const side of ["left", "right"] as const) {

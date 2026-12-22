@@ -1,26 +1,29 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 
 /** One rest-space cut. The caller owns the meshes and their head transform. */
 export interface IHumanScalpHair {
-  /** Source shape and hairline identity for bind checks at placement. */
+  /** Source shape identity for bind checks at placement. */
   readonly generation: object;
 
   /**
-   * Number of sampled roots.
+   * Number of hairs.
    *
    * @type uint32
    * @minimum 1
    */
   readonly guides: number;
 
-  /** Guides of the cut, one card each. */
+  /** Hairs of the cut, one ribbon each. */
   readonly strands: IHumanHairStrands;
 
   /**
-   * Emit independent cutout cards in figure metres without another surface
-   * query. Reject a replaced source generation.
+   * Emit an independent mesh of the ribbons in figure metres without another
+   * surface query.
+   *
+   * @param blend Pigmented strands of a mixture, null for a single colour.
    */
-  readonly create: () => IAutoMovieMesh;
+  readonly create: (blend?: IHumanHairBlend | null) => IAutoMovieMesh;
 }

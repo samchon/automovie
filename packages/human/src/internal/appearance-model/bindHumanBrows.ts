@@ -10,9 +10,9 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
 /**
  * Bind one side's brow to the body's own joints and shapes.
  *
- * Every vertex of a strip takes the binding of the skin point under it. The skin
- * under the lower strips turns a little with the lids. Between corners that turn
- * by different shares, one averaged binding leaves the skin, so the strips also
+ * Every vertex of a hair takes the binding of the skin point under it. The skin
+ * under the lower hairs turns a little with the lids. Between corners that turn
+ * by different shares, one averaged binding leaves the skin, so the hairs also
  * meet it at the lids' key poses.
  *
  * @param body Prepared skinned body the set is bound to.
