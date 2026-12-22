@@ -4,7 +4,7 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type { IAutoMovieJointPose, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
 import { aerialMassHistory } from "../human-aerial/aerialMassHistory";
 import { prepareAerialTurn } from "../human-aerial/prepareAerialTurn";
@@ -29,7 +29,17 @@ export function prepareInversionFlight(
     const u = rest.share((time - start) / duration);
     return { joints: model.unpack(from.x.map((value, i) => value + (to.x[i]! - value) * u)) };
   }
-  const history = aerialMassHistory(input.rig, input.joints, { times, read }, start, end);
+  const initialJoints = model.unpack(from.x), finalJoints = model.unpack(to.x);
+  function jointRates(time: number): IAutoMovieJointPose[] {
+    const rate = rest.rate((time - start) / duration) / duration;
+    return initialJoints.map((joint, i) => ({
+      bone: joint.bone,
+      flexion: ((finalJoints[i]!.flexion ?? 0) - (joint.flexion ?? 0)) * rate,
+      abduction: ((finalJoints[i]!.abduction ?? 0) - (joint.abduction ?? 0)) * rate,
+      twist: ((finalJoints[i]!.twist ?? 0) - (joint.twist ?? 0)) * rate,
+    }));
+  }
+  const history = aerialMassHistory(input.rig, input.joints, { read, jointRates }, end);
   const release = history?.(start), landing = history?.(end);
   if (!history || !release || !landing) return undefined;
   const gravity = { x: 0, y: -Gravity.STANDARD, z: 0 };
