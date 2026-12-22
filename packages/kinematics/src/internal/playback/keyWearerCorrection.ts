@@ -14,14 +14,15 @@ import type { IAutoMovieRigidTransform as Frame } from "@automovie/interface";
  * @param frames World frames of the bones at each step.
  * @param solve `XYZ` offsets of the skin's vertices for one set of frames.
  * @param tolerance Metres by which an offset may miss.
- * @returns Reader of the offsets at a step. Its buffer is valid until the next one.
+ * @returns Reader of the offsets at a step, the same to the bit while the pose stays the
+ * same. Its buffer is valid until the next one.
  */
 export function keyWearerCorrection(
   frames: readonly (readonly Frame[])[],
   solve: (frames: readonly Frame[]) => Float64Array,
   tolerance: number,
 ): (step: number) => Float64Array {
-  const at = (step: number): readonly Frame[] => {
+  const read = (step: number): readonly Frame[] => {
     const low: number = Math.floor(step);
     const from: readonly Frame[] = frames[low]!;
     if (step === low) return from;
@@ -33,12 +34,16 @@ export function keyWearerCorrection(
       };
     });
   };
-  const keys = Keys.select(
-    frames.map((row) => Float64Array.from(row.flatMap(({ position: p, rotation: q }) => [p.x, p.y, p.z, q.x, q.y, q.z, q.w]))),
-    (step) => solve(at(step)), miss, tolerance,
-  );
+  const poses: Float64Array[] = frames.map((row) =>
+    Float64Array.from(row.flatMap(({ position: p, rotation: q }) => [p.x, p.y, p.z, q.x, q.y, q.z, q.w])));
+  const keys = Keys.select(poses, (step) => solve(read(step)), miss, tolerance);
+  /** The step from which each step's pose has stood. Cloth sleeps only on a skin that does not move at all. */
+  const since: number[] = [0];
+  for (let step: number = 1; step < poses.length; ++step)
+    since.push(poses[step]!.every((x, k) => x === poses[step - 1]![k]) ? since[step - 1]! : step);
   const mixed: Float64Array = new Float64Array(keys[0]!.value.length);
-  return (step) => {
+  return (at) => {
+    const step: number = since[at]!;
     const next: number = keys.findIndex(({ pose }) => pose >= step);
     const to = keys[next]!;
     if (to.pose === step) return to.value;

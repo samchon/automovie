@@ -43,6 +43,13 @@ test("a swinging limb keeps its correction within the tolerance at every step", 
   }
 });
 
+test("a skin does not move at all once its wearer stands, wherever the keys lie", () => {
+  const frames: Frame[][] = Array.from({ length: 60 }, (_, i) => bend(Math.min(i, 12) * 0.001));
+  const at = keyWearerCorrection(frames, correct, TOLERANCE);
+  const standing: Float64Array = at(12).slice();
+  for (let step: number = 13; step < 60; ++step) assert.deepEqual(at(step), standing);
+});
+
 test("a single step is corrected once", () => {
   assert.deepEqual(keyWearerCorrection([bend(0.7)], correct, TOLERANCE)(0), correct(bend(0.7)));
 });
