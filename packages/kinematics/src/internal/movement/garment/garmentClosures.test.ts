@@ -224,7 +224,9 @@ describe("garmentClosures", () => {
       { type: "button", id: "placket.1", start: interval, end: 3 * interval, grip: "left", brace: "right", close: false, aperture: 0.004 },
     ] }, keys);
     assert.ok(replayed.success, JSON.stringify(replayed));
-    const gaps: number[] = replayed.value.map(({ positions }) =>
+    const { keys: solved } = replayed.value;
+    assert.deepEqual(replayed.value.solved?.input.worn?.fastened, []);
+    const gaps: number[] = solved.map(({ positions }) =>
       Math.hypot(...[0, 1, 2].map((axis) => positions[3 + axis]! - positions[27 + axis]!)));
     const shut = (gap: number): boolean => gap > thickness && gap < thickness + 0.002;
     assert.ok(gaps.slice(0, 3).every(shut), JSON.stringify(gaps));

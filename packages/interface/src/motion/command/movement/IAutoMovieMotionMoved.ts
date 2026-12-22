@@ -2,9 +2,11 @@ import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieFluidSpraySample } from "../../../fluid/IAutoMovieFluidSpraySample";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
 import type { IAutoMovieMesh } from "../../../model/IAutoMovieMesh";
 import type { IAutoMovieModelPart } from "../../../model/IAutoMovieModelPart";
 import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
+import type { IAutoMoviePerformanceReader } from "../../IAutoMoviePerformanceReader";
 import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionHumanSheath } from "../../human/templates/interaction/IAutoMovieMotionHumanSheath";
 
@@ -33,6 +35,20 @@ export interface IAutoMovieMotionMoved {
    * the movement drives none.
    */
   readonly cloth?: (t: number) => IAutoMovieMotionMoved.ICloth;
+
+  /**
+   * The driven cloth with every edge that its cuts make, whose particles `cloth`
+   * places. Absent when nothing cuts it, and the declared cut still describes it.
+   */
+  readonly clothTopology?: IAutoMovieGarmentTopology;
+
+  /**
+   * The performance that staged a worked garment, showing it as it was worked and
+   * every garment over it resting on it there. Draw and measure the garments of the
+   * wearer from it: the staged performance still shows them as they lay before.
+   * Absent when the movement works no garment.
+   */
+  readonly performance?: IAutoMoviePerformanceReader;
 
   /** The round cord drawn through its guides. Absent for movements without a line or hitch. */
   readonly line?: IAutoMovieMotionMoved.ILine;

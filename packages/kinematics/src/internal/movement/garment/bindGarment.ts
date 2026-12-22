@@ -1,8 +1,11 @@
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieConstraintError,
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentTopology,
+  IAutoMovieMotionError,
+  IAutoMovieMotionMoved,
   IAutoMovieMotionMovementClothClosure as Closure,
   IAutoMovieMotionMovementClothDressing as Dressing,
   IAutoMovieMotionMovementOutput,
@@ -17,13 +20,19 @@ import { routeIndex } from "../routeIndex";
 import type { IGarmentKey } from "./IGarmentKey";
 import { closeGarment } from "./closeGarment";
 import { dressGarment } from "./dressGarment";
+import { playBranch } from "./playBranch";
 
-/** Keep the staged material's native clock, inserting the authored events before checking contacts. */
+/**
+ * Keep the staged material's native clock, inserting the authored events before checking contacts.
+ *
+ * @param complete The whole performance, which shows the worked garment.
+ */
 export function bindGarment(
   model: Pick<IAutoMovieCompilerModel, "product">,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<Closure | Dressing>,
   reader: Reader,
+  complete: () => Reader | undefined = () => reader,
 ): IAutoMovieMotionMovementOutput["value"] {
   function fail(axis: string, value: unknown, reason: string): IAutoMovieMotionMovementOutput["value"] {
     return { success: false, value: null, errors: [movementFinding(occurrence, axis, value, reason)] };
@@ -36,10 +45,6 @@ export function bindGarment(
   const cloth = soft?.type === "clothFollow" ? soft.cloth : soft;
   if (!cloth || (cloth.type !== "indexed-cloth" && cloth.type !== "layer"))
     return fail("garment", subject, "Select a staged garment with indexed particles.");
-  // The garments over it were solved on its staged cloth and would not follow the worked one.
-  for (const [over, { below }] of props?.materials ?? [])
-    if (input && below.some(({ id }) => id === input.domain.id))
-      return fail("garment", subject, `Work the garment before ${over} is worn over it, or take ${over} off.`);
   let topology: IAutoMovieGarmentTopology;
   let closures: readonly IAutoMovieGarmentClosure[] = [];
   if ("type" in movement.topology) {
@@ -86,25 +91,39 @@ export function bindGarment(
       times.add(span.time);
     }
   }
+  const cuts: boolean = !!input?.worn?.cuts?.length;
+  if (cuts && movement.type === "clothDressing")
+    return fail("item", subject, "Dress in cloth that stays whole. A cut can open the cuff that a limb passes.");
   const keys: IGarmentKey[] = [];
   for (const time of [...times].sort((a, b) => a - b)) {
     const result = reader.soft(subject, { filmSecond: time });
     if (!result.success) return result;
-    if (result.value.length !== 3 * topology.masses.length)
+    // The particles that a cut made come after those of the sewn cloth.
+    if (cuts ? result.value.length < 3 * topology.masses.length : result.value.length !== 3 * topology.masses.length)
       return fail("garment", subject, "The material history must retain every physical particle in cut order.");
     keys.push({ time, step: stepAt(time), positions: result.value });
   }
   const solved = movement.type === "clothClosure"
     ? closeGarment(reader, movement, topology, closures, keys, material)
     : dressGarment(reader, movement, topology, keys, soft?.type === "clothFollow" ? soft.wearer : undefined);
-  if (!solved.success) return { success: false, value: null, errors: solved.errors.map((error) =>
-    error.domain === "motion" ? {
-      ...movementFinding(occurrence, error.axis, error.value, error.reason, error.kind),
-      expected: error.expected, fix: error.fix, location: error.location,
-    } : { ...error, segments: [...occurrence.path, error.path], sources: [], iterations: occurrence.iterations }) };
-  const frames = solved.value;
-  return { success: true, value: { bodies: [], cloth(time) {
+  if (!solved.success) return refuse(solved.errors);
+  const played = playBranch(complete() ?? reader, subject, solved.value);
+  if (!played.success) return refuse(played.errors);
+  return { success: true, value: { bodies: [], cloth: show(solved.value.keys), performance: played.value } };
+
+  function refuse(errors: readonly (IAutoMovieConstraintError | IAutoMovieMotionError)[]): IAutoMovieMotionMovementOutput["value"] {
+    return { success: false, value: null, errors: errors.map((error) =>
+      error.domain === "motion" ? {
+        ...movementFinding(occurrence, error.axis, error.value, error.reason, error.kind),
+        expected: error.expected, fix: error.fix, location: error.location,
+      } : { ...error, segments: [...occurrence.path, error.path], sources: [], iterations: occurrence.iterations }) };
+  }
+}
+
+/** Read the last of a garment's keys at or before each film second. */
+function show(frames: readonly IGarmentKey[]): (time: number) => IAutoMovieMotionMoved.ICloth {
+  return (time) => {
     const key = frames[routeIndex(frames, time, (row) => row.time)]!;
     return { step: key.step, positions: [...key.positions] };
-  } } };
+  };
 }

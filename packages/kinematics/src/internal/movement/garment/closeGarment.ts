@@ -12,6 +12,7 @@ import type {
 
 import { gripFrame } from "../../human-custody/gripFrame";
 import { rigsOf } from "../../performance/retainedRigs";
+import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
 import { closureError } from "./closureError";
 import type { ICommand, IState } from "./contracts";
@@ -33,7 +34,7 @@ export function closeGarment(
   declared: readonly IAutoMovieGarmentClosure[],
   initial: readonly IGarmentKey[],
   source?: Parameters<typeof replayBranch>[0],
-): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IGarmentBranch, IAutoMovieConstraintError, null> {
   const { strokes, performer, mechanism } = movement;
   const sites: IAutoMovieGarmentClosure[] = [];
   for (const site of movement.sites) {
@@ -49,7 +50,7 @@ export function closeGarment(
     return closureError("strokes", performer, "ordered nonoverlapping strokes with distinct hands");
   const replay = source && replayClosures(source, bound.value, movement, initial);
   if (replay && !replay.success) return replay;
-  const keys = replay?.value ?? initial;
+  const { keys, solved } = replay?.value ?? { keys: initial, solved: null };
   const rigs = rigsOf(reader);
   function hands(filmSecond: number) {
     const sample = reader.read({ filmSecond });
@@ -112,5 +113,5 @@ export function closeGarment(
     }
     frames.push({ ...key, positions: Array.from(projected) });
   }
-  return { success: true, value: frames };
+  return { success: true, value: { keys: frames, solved } };
 }

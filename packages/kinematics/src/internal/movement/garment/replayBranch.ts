@@ -2,7 +2,9 @@ import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieSoftBodyBou
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
 import type { IRetainedProps } from "../../performance/retainedProps/IRetainedProps";
+import type { IReplayInput } from "../../playback/IReplayInput";
 import { integrateReplay } from "../../playback/integrateReplay";
+import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
 
 /**
@@ -12,17 +14,22 @@ import type { IGarmentKey } from "./IGarmentKey";
  * @param fastened Closures that stay shut throughout, instead of the staged ones.
  */
 export function replayBranch(
-  { input, below }: NonNullable<ReturnType<NonNullable<IRetainedProps["materials"]>["get"]>>,
+  source: NonNullable<ReturnType<NonNullable<IRetainedProps["materials"]>["get"]>>,
   schedule: Boundary[],
-  keys: readonly IGarmentKey[],
+  keys: readonly Pick<IGarmentKey, "step" | "time">[],
   fastened?: readonly string[],
-): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieConstraintError, null> {
-  const { domain, worn } = input;
-  const result = integrateReplay({
+): IAutoMovieResult<IGarmentBranch & { readonly solved: IGarmentBranch.ISolved }, IAutoMovieConstraintError, null> {
+  const { input: { domain, worn, under }, below } = source;
+  const input: IReplayInput = {
     domain, boundaries: schedule,
-    worn: worn && { ...worn, frames: worn.frames.slice(0, schedule.length), ...(fastened && { fastened }) },
-  }, below);
+    ...(worn && { worn: { ...worn, frames: worn.frames.slice(0, schedule.length), ...(fastened && { fastened }) } }),
+    ...(under && { under }),
+  };
+  const result = integrateReplay(input, below);
   if (!result.success) return result;
   const replay = Soft.bindReplay(domain, result.value);
-  return { success: true, value: keys.map(({ step, time }) => ({ step, time, positions: replay.positions(time) })) };
+  return { success: true, value: {
+    keys: keys.map(({ step, time }) => ({ step, time, positions: replay.positions(time) })),
+    solved: { input, below, history: result.value },
+  } };
 }

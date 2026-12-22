@@ -34,8 +34,9 @@ export function closureState(
   ): IAutoMovieResult<Closures.IFrame, IAutoMovieConstraintError, null> {
     if (duration <= 0)
       return closureError("duration", duration, "a positive step in seconds");
-    if (input.length !== size)
-      return closureError("positions", input.length, `${size} physical coordinates`);
+    // Particles that a cut made come after those of the sewn cloth, and no closure holds one.
+    if (input.length < size)
+      return closureError("positions", input.length, `${size} physical coordinates or more`);
     const positions: Float64Array = Float64Array.from(input);
     function point(index: number, rows: ArrayLike<number> = positions): IAutoMovieVector3 {
       return V.create(

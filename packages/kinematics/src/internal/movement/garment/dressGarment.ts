@@ -19,6 +19,7 @@ import { resolveFrame } from "../../human-action/resolveFrame";
 import { motionFailure } from "../../motion/motionFailure";
 import { retainedPropsOf } from "../../performance/retainedProps";
 import { rigSite, rigsOf } from "../../performance/retainedRigs";
+import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
 import { checkGarmentPassage } from "./checkGarmentPassage";
 import { dressingFailure } from "./dressingFailure";
@@ -36,7 +37,7 @@ export function dressGarment(
   mesh: IAutoMovieGarmentTopology,
   keys: readonly IGarmentKey[],
   owner?: string,
-): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieMotionError, null> {
+): IAutoMovieResult<IGarmentBranch, IAutoMovieMotionError, null> {
   const { supports, garment, passages, item } = movement;
   const order: Dressing.Owner[] = ["hanger", "grip", "wearer", "grip", "hanger"];
   if (supports.length !== order.length || supports[0]!.start !== 0 || supports[4]!.end !== reader.interval.end)
@@ -133,7 +134,7 @@ export function dressGarment(
   }
   const prepared = material && replayDressing(material, keys, supports, particles, targets);
   if (prepared && !prepared.success) return prepared;
-  const frames = prepared?.value ?? keys;
+  const { keys: frames, solved } = prepared?.value ?? { keys, solved: null };
   const prior: Vector[] = [];
   for (const [i, { time, positions }] of frames.entries()) {
     for (const [j, support] of supports.entries()) {
@@ -160,5 +161,5 @@ export function dressGarment(
       if (failure) return failure;
     }
   }
-  return { success: true, value: frames };
+  return { success: true, value: { keys: frames, solved } };
 }

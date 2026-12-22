@@ -60,8 +60,9 @@ export function prepareFollowedCloth(
   if (!history.success) return { success: false, value: null, errors: history.errors.map((cause) =>
     ({ ...cause, sources: [], segments: [...occurrence.path, "cloth", cause.path], iterations: occurrence.iterations })) };
   const stepAt = Soft.prepareSoftBodyStepAt(domain);
-  const replay = Soft.bindReplay(domain, history.value);
-  return { success: true, value: { bodies: [], cloth(time) {
+  const cut = "cut" in history.value ? history.value.cut : undefined;
+  const replay = Soft.bindReplay(cut?.domain ?? domain, history.value);
+  return { success: true, value: { bodies: [], ...(cut && { clothTopology: cut.topology }), cloth(time) {
     const t: number = Math.min(end, Math.max(start, time));
     return { step: stepAt(t), positions: replay.positions(t) };
   } } };

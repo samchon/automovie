@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
 import { dressingFailure } from "./dressingFailure";
 import { replayBranch } from "./replayBranch";
@@ -21,7 +22,7 @@ export function replayDressing(
   supports: readonly Dressing.ISupport[],
   particles: readonly number[],
   targets: readonly (readonly Vector[])[],
-): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieMotionError, null> {
+): IAutoMovieResult<IGarmentBranch, IAutoMovieMotionError, null> {
   const { boundaries, domain } = source.input;
   const fixed = new Set(domain.anchors.map((pin) => pin.particle));
   const schedule: Boundary[] = [];
@@ -41,7 +42,7 @@ export function replayDressing(
     }
     schedule.push({ ...boundary, anchors });
   }
-  if (!changed) return { success: true, value: keys };
+  if (!changed) return { success: true, value: { keys, solved: null } };
   const result = replayBranch(source, schedule, keys);
   return result.success ? { success: true, value: result.value }
     : dressingFailure("supports", domain.id, result.errors[0]!.reason);

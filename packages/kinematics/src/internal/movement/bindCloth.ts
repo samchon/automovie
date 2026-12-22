@@ -12,7 +12,12 @@ import { bindGarment } from "./garment/bindGarment";
 import { prepareCapsuleExchange } from "./prepareCapsuleExchange";
 import { prepareFollowedCloth } from "./prepareFollowedCloth";
 
-/** Resolve a cloth movement in the scope of its declaring program. */
+/**
+ * Resolve a cloth movement in the scope of its declaring program.
+ *
+ * @param complete The whole performance, where the supplied one holds only what the
+ * movement reads. A worked garment is shown in it.
+ */
 export function bindCloth(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
@@ -20,6 +25,7 @@ export function bindCloth(
     type: "rigid" | "clothFollow" | "clothClosure" | "clothDressing";
   }>,
   performance?: IAutoMoviePerformanceReader,
+  complete?: () => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
   function unavailable(axis: string, value: string, reason: string): IAutoMovieMotionMovementOutput {
     return { type: "movement", occurrence, value: { success: false, value: null,
@@ -36,7 +42,7 @@ export function bindCloth(
     case "clothDressing":
     case "clothClosure":
       if (performance) return { type: "movement", occurrence,
-        value: bindGarment(request.model, occurrence, movement, performance) };
+        value: bindGarment(request.model, occurrence, movement, performance, complete) };
       return unavailable("performance", movement.type,
         "Supply a performance containing the garment's material history and posed participants.");
   }

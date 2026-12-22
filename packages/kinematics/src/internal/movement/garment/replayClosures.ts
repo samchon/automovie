@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IState } from "./contracts";
+import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
 import { replayBranch } from "./replayBranch";
 
@@ -23,7 +24,7 @@ export function replayClosures(
   { track, engaged, travel: begun }: Pick<IState, "track" | "engaged" | "travel">,
   movement: Pick<Closure, "strokes" | "mechanism">,
   keys: readonly IGarmentKey[],
-): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IGarmentBranch, IAutoMovieConstraintError, null> {
   const { domain, boundaries, worn } = source.input;
   const { strokes, mechanism } = movement;
   const held = new Set<string>(engaged);
@@ -57,7 +58,9 @@ export function replayClosures(
     active = true;
     schedule.push({ ...boundary, joins });
   }
-  if (!active) return { success: true, value: keys };
+  // A closure that a late stroke shuts after the last step still shows in the keys.
+  if (!active && !strokes.some((stroke) => stroke.type === "button" ? stroke.close : stroke.type === "zip" && stroke.travel > 0))
+    return { success: true, value: { keys, solved: null } };
   return replayBranch(source, schedule, keys,
     worn?.fastened?.filter((id) => !track.some((pair) => pair.id === id)));
 }

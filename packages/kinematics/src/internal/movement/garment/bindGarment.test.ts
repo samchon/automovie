@@ -11,12 +11,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../../performance/preparePerformanceReader";
-import { type IRetainedProps, retainedPropsOf } from "../../performance/retainedProps";
+import { retainedPropsOf } from "../../performance/retainedProps";
 import { prepareMaterials } from "../../playback/prepareMaterials";
 import type { Rigs } from "../../performance/retainedRigs";
 import { bindGarment } from "./bindGarment";
-
-type Material = NonNullable<ReturnType<NonNullable<IRetainedProps["materials"]>["get"]>>;
 
 const occurrence = { root: "wardrobe", path: ["change"], iterations: [1] };
 const model = { product(): never { assert.fail("The cut has already been sewn."); } };
@@ -121,17 +119,19 @@ test("engaging the button pulls both surrounding panels without changing the sou
   assert.equal(at(0.75).step, 0);
   assert.equal(at(12).step, 12);
   assert.equal(staged.value.soft("coat", { filmSecond: 1 }).value![5], -0.004);
-  // A cape that was solved over the coat would keep resting on the coat as it was.
-  const materials = retainedPropsOf(staged.value)!.materials as Map<string, Material>;
-  const coat = materials.get("coat")!;
-  const { indices, rest } = (coat.input.domain as IAutoMovieMotionIndexedCloth);
-  materials.set("cape", { input: { ...coat.input, domain: { ...coat.input.domain, id: "cape" } }, below: [{
-    id: "coat", indices, thickness: 0.001, start: rest,
-    history: { approach: [], frames: [], forces: [], rims: new Map() },
-  }] });
-  const covered = bindGarment(model, occurrence, movement, staged.value);
-  assert.ok(!covered.success);
-  assert.match(covered.errors[0]!.reason, /cape/);
+  // The performance that comes back shows the worked panels, and a button shut between two steps at once.
+  const { performance } = result.value;
+  assert.ok(performance);
+  for (const filmSecond of [0.5, 0.75, 1]) {
+    const shown = performance.soft("coat", { filmSecond });
+    assert.ok(shown.success);
+    assert.deepEqual(shown.value, at(filmSecond).positions);
+  }
+  const drawn = performance.read({ filmSecond: 1 });
+  assert.ok(drawn.success);
+  const coats = drawn.value.effects.flatMap((row) => row.type === "cloth" && row.subject === "coat" ? [row.surface] : []);
+  assert.equal(coats.length, 1);
+  assert.equal(coats[0]!.mesh.positions[5], at(1).positions[5]);
 });
 
 for (const garment of ["shirt", "trousers"] as const) test(garment + " requires both oriented passages and continuous supports", () => {
