@@ -62,6 +62,16 @@ export namespace AutoMoviePhysicsGarmentFabric {
       xyz: Float64Array,
       block: (row: number, column: number, values: Float64Array) => void,
     ) => boolean;
+    /**
+     * Optional sparse positive semidefinite tangent preconditioner retaining
+     * exact membrane blocks and diagonal bending blocks when bending stiffness
+     * is negligible relative to membrane stiffness, avoiding 2-ring fill in
+     * sparse factorization while exact energy and gradient remain unchanged.
+     */
+    readonly preconditioner?: (
+      xyz: Float64Array,
+      block: (row: number, column: number, values: Float64Array) => void,
+    ) => boolean;
   }
 
   export interface IStep {

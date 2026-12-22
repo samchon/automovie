@@ -1,45 +1,53 @@
 import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeature";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 
-const BLOCK_TRIS: number = 64;
-const SUPER_BLOCKS: number = 8;
-const VOX_X: number = 16;
-const VOX_Y: number = 32;
-const VOX_Z: number = 16;
-const NUM_CELLS: number = VOX_X * VOX_Y * VOX_Z;
-const MAX_FEATURE_CELLS: number = 64;
+const LEAF_SIZE: number = 8;
+const ROI_PAD: number = 0.35;
 
-interface IClothGrid {
+interface IBvh {
   readonly count: number;
-  readonly bounds: Float64Array;
-  readonly cellBoxes: Uint8Array;
-  readonly cellCounts: Int32Array;
-  readonly cellOffsets: Int32Array;
-  readonly cellWrite: Int32Array;
-  entries: Int32Array;
-  readonly overflow: Int32Array;
-  overflowCount: number;
-  readonly queryMark: Uint32Array;
-  queryGen: number;
+  readonly nodeBounds: Float64Array;
+  readonly nodeLeft: Int32Array;
+  readonly nodeRight: Int32Array;
+}
+
+interface IRoiIndex {
+  readonly full: boolean;
+  readonly minX: number;
+  readonly minY: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly maxZ: number;
+  readonly faceBvh: IBvh;
+  readonly triVerts: Uint32Array;
+  readonly triBounds: Float64Array;
+  readonly triNorm: Float64Array;
+  readonly triClear: Float64Array;
+  readonly vertBvh: IBvh;
+  readonly vertIds: Int32Array;
+  readonly vertCoords: Float64Array;
+  readonly vertClear: Float64Array;
+  readonly edgeBvh: IBvh;
+  readonly edgeVerts: Int32Array;
+  readonly edgeBounds: Float64Array;
+  readonly edgeMid: Float64Array;
+  readonly edgeDir: Float64Array;
+  readonly edgeLenSq: Float64Array;
+  readonly edgeClear: Float64Array;
 }
 
 /**
- * Zero-rebuild two-level stationary obstacle traversal for high-resolution
- * wearer skins (millions of triangles).
+ * ROI-pruned Morton-sorted static BVH traversal for high-resolution stationary
+ * wearer skins.
  *
- * Level 1 stores packed obstacle triangle indices and a 2-level block AABB
- * hierarchy (64-triangle blocks grouped into 512-triangle super-blocks), built
- * once in `O(T)` time with zero per-triangle JS arrays.
- *
- * On each `visit`, builds reusable L1-resident `16 x 32 x 16` CSR spatial grids
- * over the tiny cloth feature sets (`freePoints`, `freeFaces`, `looseEdges`,
- * padded by `outer`) plus a 1 KB occupancy bitset. For each 64-triangle skin
- * block that overlaps the occupancy bitset, pre-filters the exact cloth points,
- * faces, and edges whose padded AABBs intersect the block AABB (computing tight
- * union AABBs so disjoint blocks skip all 64 triangles in O(1) and active
- * triangles run zero per-triangle voxel lookups or empty edge admissions).
- * During `advance()`, shrinks `ends` and re-bins the cloth grids whenever
- * `onChunk` halves the earliest contact time.
+ * Pre-extracts and deduplicates skin vertices and skin edges once within the
+ * garment's padded region of interest (with an exact O(1) boundary guard that
+ * expands to the full mesh if any cloth vertex ever nears the ROI wall), sorts
+ * primitives by 30-bit Morton codes via linear radix sort, and builds flat
+ * binary BVHs (leaf size <= 8) with precomputed primitive AABBs. Each `visit`
+ * queries only the small cloth feature sets (`freePoints`, `freeFaces`,
+ * `looseEdges`) using a fixed stack and live `onChunk` limit shrinking.
  */
 export function prepareStationaryObstacleIndex(props: {
   readonly count: number;
@@ -80,7 +88,6 @@ export function prepareStationaryObstacleIndex(props: {
     obstacles,
     positions,
     steps,
-    ends,
     clearances,
     outer,
   } = props;
@@ -89,89 +96,19 @@ export function prepareStationaryObstacleIndex(props: {
   for (let i: number = 0; i < obstacles.length; ++i) {
     totalTris += Math.floor(obstacles[i]!.indices.length / 3);
   }
-  const triVerts: Uint32Array = new Uint32Array(3 * totalTris);
+  const allTriVerts: Uint32Array = new Uint32Array(3 * totalTris);
   let vOffset: number = count;
   let tWrite: number = 0;
   for (let oi: number = 0; oi < obstacles.length; ++oi) {
     const obs: IGarmentObstacle = obstacles[oi]!;
     const idx = obs.indices;
     for (let i: number = 0; i + 2 < idx.length; i += 3) {
-      triVerts[tWrite] = vOffset + idx[i]!;
-      triVerts[tWrite + 1] = vOffset + idx[i + 1]!;
-      triVerts[tWrite + 2] = vOffset + idx[i + 2]!;
+      allTriVerts[tWrite] = vOffset + idx[i]!;
+      allTriVerts[tWrite + 1] = vOffset + idx[i + 1]!;
+      allTriVerts[tWrite + 2] = vOffset + idx[i + 2]!;
       tWrite += 3;
     }
     vOffset += Math.floor(obs.positions.length / 3);
-  }
-
-  const numBlocks: number = Math.ceil(totalTris / BLOCK_TRIS);
-  const blockBounds: Float64Array = new Float64Array(6 * numBlocks);
-  for (let b: number = 0; b < numBlocks; ++b) {
-    const tStart: number = b * BLOCK_TRIS;
-    const tEnd: number = tStart + BLOCK_TRIS < totalTris ? tStart + BLOCK_TRIS : totalTris;
-    let minX: number = Infinity;
-    let minY: number = Infinity;
-    let minZ: number = Infinity;
-    let maxX: number = -Infinity;
-    let maxY: number = -Infinity;
-    let maxZ: number = -Infinity;
-    for (let t: number = tStart; t < tEnd; ++t) {
-      const t3: number = 3 * t;
-      for (let k: number = 0; k < 3; ++k) {
-        const p3: number = 3 * triVerts[t3 + k]!;
-        const x: number = positions[p3]!;
-        const y: number = positions[p3 + 1]!;
-        const z: number = positions[p3 + 2]!;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-        if (z < minZ) minZ = z;
-        if (z > maxZ) maxZ = z;
-      }
-    }
-    const b6: number = 6 * b;
-    blockBounds[b6] = minX;
-    blockBounds[b6 + 1] = minY;
-    blockBounds[b6 + 2] = minZ;
-    blockBounds[b6 + 3] = maxX;
-    blockBounds[b6 + 4] = maxY;
-    blockBounds[b6 + 5] = maxZ;
-  }
-
-  const numSupers: number = Math.ceil(numBlocks / SUPER_BLOCKS);
-  const superBounds: Float64Array = new Float64Array(6 * numSupers);
-  for (let s: number = 0; s < numSupers; ++s) {
-    const bStart: number = s * SUPER_BLOCKS;
-    const bEnd: number = bStart + SUPER_BLOCKS < numBlocks ? bStart + SUPER_BLOCKS : numBlocks;
-    let minX: number = Infinity;
-    let minY: number = Infinity;
-    let minZ: number = Infinity;
-    let maxX: number = -Infinity;
-    let maxY: number = -Infinity;
-    let maxZ: number = -Infinity;
-    for (let b: number = bStart; b < bEnd; ++b) {
-      const b6: number = 6 * b;
-      const x0: number = blockBounds[b6]!;
-      const y0: number = blockBounds[b6 + 1]!;
-      const z0: number = blockBounds[b6 + 2]!;
-      const x1: number = blockBounds[b6 + 3]!;
-      const y1: number = blockBounds[b6 + 4]!;
-      const z1: number = blockBounds[b6 + 5]!;
-      if (x0 < minX) minX = x0;
-      if (y0 < minY) minY = y0;
-      if (z0 < minZ) minZ = z0;
-      if (x1 > maxX) maxX = x1;
-      if (y1 > maxY) maxY = y1;
-      if (z1 > maxZ) maxZ = z1;
-    }
-    const s6: number = 6 * s;
-    superBounds[s6] = minX;
-    superBounds[s6 + 1] = minY;
-    superBounds[s6 + 2] = minZ;
-    superBounds[s6 + 3] = maxX;
-    superBounds[s6 + 4] = maxY;
-    superBounds[s6 + 5] = maxZ;
   }
 
   const freePointIds: Int32Array = new Int32Array(freePoints.length);
@@ -192,570 +129,753 @@ export function prepareStationaryObstacleIndex(props: {
     looseEdgeScaleArr[i] = looseEdgeScales[i]!;
   }
 
-  const pointGrid: IClothGrid = createClothGrid(freePoints.length);
-  const faceGrid: IClothGrid = createClothGrid(freeFaces.length);
-  const edgeGrid: IClothGrid = createClothGrid(looseEdges.length);
+  const stack: Int32Array = new Int32Array(64);
+  let roi: IRoiIndex | undefined;
 
-  // Per-super-block overflow lists and per-block exact active feature lists.
-  const sPOver: Int32Array = new Int32Array(freePoints.length);
-  const bP: Int32Array = new Int32Array(freePoints.length);
-  const sFOver: Int32Array = new Int32Array(freeFaces.length);
-  const bF: Int32Array = new Int32Array(freeFaces.length);
-  const sEOver: Int32Array = new Int32Array(looseEdges.length);
-  const bE: Int32Array = new Int32Array(looseEdges.length);
-  // Union bounds returned by gatherBlockFeatures: [minX, minY, minZ, maxX, maxY, maxZ].
-  const uP: Float64Array = new Float64Array(6);
-  const uF: Float64Array = new Float64Array(6);
-  const uE: Float64Array = new Float64Array(6);
-
-  const voxelBits: Uint32Array = new Uint32Array(NUM_CELLS >>> 5);
-  const pointMark: Uint32Array = new Uint32Array(totalVerts);
-  let visitGen: number = 0;
-
-  let edgeHashCap: number = 4096;
-  let edgeHashMask: number = edgeHashCap - 1;
-  let edgeHashLo: Int32Array = new Int32Array(edgeHashCap);
-  let edgeHashHi: Int32Array = new Int32Array(edgeHashCap);
-  let edgeHashStamps: Uint32Array = new Uint32Array(edgeHashCap);
-  let edgeHashCount: number = 0;
-
-  function rehashEdges(nextCap: number, stamp: number): void {
-    const oldLo: Int32Array = edgeHashLo;
-    const oldHi: Int32Array = edgeHashHi;
-    const oldStamps: Uint32Array = edgeHashStamps;
-    const oldCap: number = edgeHashCap;
-    edgeHashCap = nextCap;
-    edgeHashMask = nextCap - 1;
-    edgeHashLo = new Int32Array(nextCap);
-    edgeHashHi = new Int32Array(nextCap);
-    edgeHashStamps = new Uint32Array(nextCap);
-    for (let i: number = 0; i < oldCap; ++i) {
-      if (oldStamps[i] !== stamp) continue;
-      const lo: number = oldLo[i]!;
-      const hi: number = oldHi[i]!;
-      let h: number = ((Math.imul(lo, 73856093) ^ Math.imul(hi, 19349663)) >>> 0) & edgeHashMask;
-      while (edgeHashStamps[h] === stamp) h = (h + 1) & edgeHashMask;
-      edgeHashStamps[h] = stamp;
-      edgeHashLo[h] = lo;
-      edgeHashHi[h] = hi;
+  function buildRoi(
+    full: boolean,
+    rMinX: number,
+    rMinY: number,
+    rMinZ: number,
+    rMaxX: number,
+    rMaxY: number,
+    rMaxZ: number,
+  ): IRoiIndex {
+    // 1. Collect ROI triangles.
+    const rawTriIdx: Int32Array = new Int32Array(totalTris);
+    let triCount: number = 0;
+    if (full) {
+      for (let t: number = 0; t < totalTris; ++t) rawTriIdx[triCount++] = t;
+    } else {
+      for (let t: number = 0; t < totalTris; ++t) {
+        const t3: number = 3 * t;
+        const p0: number = 3 * allTriVerts[t3]!;
+        const p1: number = 3 * allTriVerts[t3 + 1]!;
+        const p2: number = 3 * allTriVerts[t3 + 2]!;
+        const x0: number = positions[p0]!;
+        const x1: number = positions[p1]!;
+        const x2: number = positions[p2]!;
+        const tMinX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+        const tMaxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+        if (tMaxX < rMinX || tMinX > rMaxX) continue;
+        const y0: number = positions[p0 + 1]!;
+        const y1: number = positions[p1 + 1]!;
+        const y2: number = positions[p2 + 1]!;
+        const tMinY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+        const tMaxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+        if (tMaxY < rMinY || tMinY > rMaxY) continue;
+        const z0: number = positions[p0 + 2]!;
+        const z1: number = positions[p1 + 2]!;
+        const z2: number = positions[p2 + 2]!;
+        const tMinZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
+        const tMaxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+        if (tMaxZ < rMinZ || tMinZ > rMaxZ) continue;
+        rawTriIdx[triCount++] = t;
+      }
     }
-  }
 
-  function admitEdge(lo: number, hi: number, stamp: number): boolean {
-    let h: number = ((Math.imul(lo, 73856093) ^ Math.imul(hi, 19349663)) >>> 0) & edgeHashMask;
-    while (edgeHashStamps[h] === stamp) {
-      if (edgeHashLo[h] === lo && edgeHashHi[h] === hi) return false;
-      h = (h + 1) & edgeHashMask;
-    }
-    if ((edgeHashCount + 1) * 2 >= edgeHashCap) {
-      rehashEdges(edgeHashCap * 2, stamp);
-      h = ((Math.imul(lo, 73856093) ^ Math.imul(hi, 19349663)) >>> 0) & edgeHashMask;
-      while (edgeHashStamps[h] === stamp) h = (h + 1) & edgeHashMask;
-    }
-    edgeHashStamps[h] = stamp;
-    edgeHashLo[h] = lo;
-    edgeHashHi[h] = hi;
-    ++edgeHashCount;
-    return true;
-  }
+    // 2. Deduplicate unique vertices and unique edges inside the ROI once.
+    const vertSeen: Uint8Array = new Uint8Array(totalVerts);
+    const rawVerts: Int32Array = new Int32Array(Math.min(totalVerts, 3 * triCount));
+    let vertCount: number = 0;
 
-  function hasMarkedVoxel(
-    ix0: number,
-    ix1: number,
-    iy0: number,
-    iy1: number,
-    iz0: number,
-    iz1: number,
-  ): boolean {
-    for (let ix: number = ix0; ix <= ix1; ++ix) {
-      const xOff: number = ix * VOX_Y * VOX_Z;
-      for (let iy: number = iy0; iy <= iy1; ++iy) {
-        const xyOff: number = xOff + iy * VOX_Z;
-        for (let iz: number = iz0; iz <= iz1; ++iz) {
-          const bit: number = xyOff + iz;
-          if ((voxelBits[bit >>> 5]! & (1 << (bit & 31))) !== 0) return true;
+    let edgeHashCap: number = 1024;
+    const minEdgeCap: number = Math.max(1024, triCount * 4);
+    while (edgeHashCap < minEdgeCap) edgeHashCap *= 2;
+    const edgeHashMask: number = edgeHashCap - 1;
+    const edgeHashLo: Int32Array = new Int32Array(edgeHashCap);
+    const edgeHashHi: Int32Array = new Int32Array(edgeHashCap);
+    const edgeHashUsed: Uint8Array = new Uint8Array(edgeHashCap);
+    const rawEdgeA: Int32Array = new Int32Array(3 * triCount);
+    const rawEdgeB: Int32Array = new Int32Array(3 * triCount);
+    let edgeCount: number = 0;
+
+    let mMinX: number = Infinity;
+    let mMinY: number = Infinity;
+    let mMinZ: number = Infinity;
+    let mMaxX: number = -Infinity;
+    let mMaxY: number = -Infinity;
+    let mMaxZ: number = -Infinity;
+
+    for (let i: number = 0; i < triCount; ++i) {
+      const t3: number = 3 * rawTriIdx[i]!;
+      const v0: number = allTriVerts[t3]!;
+      const v1: number = allTriVerts[t3 + 1]!;
+      const v2: number = allTriVerts[t3 + 2]!;
+      if (vertSeen[v0] === 0) {
+        vertSeen[v0] = 1;
+        rawVerts[vertCount++] = v0;
+        const p: number = 3 * v0;
+        const x: number = positions[p]!;
+        const y: number = positions[p + 1]!;
+        const z: number = positions[p + 2]!;
+        if (x < mMinX) mMinX = x;
+        if (x > mMaxX) mMaxX = x;
+        if (y < mMinY) mMinY = y;
+        if (y > mMaxY) mMaxY = y;
+        if (z < mMinZ) mMinZ = z;
+        if (z > mMaxZ) mMaxZ = z;
+      }
+      if (vertSeen[v1] === 0) {
+        vertSeen[v1] = 1;
+        rawVerts[vertCount++] = v1;
+        const p: number = 3 * v1;
+        const x: number = positions[p]!;
+        const y: number = positions[p + 1]!;
+        const z: number = positions[p + 2]!;
+        if (x < mMinX) mMinX = x;
+        if (x > mMaxX) mMaxX = x;
+        if (y < mMinY) mMinY = y;
+        if (y > mMaxY) mMaxY = y;
+        if (z < mMinZ) mMinZ = z;
+        if (z > mMaxZ) mMaxZ = z;
+      }
+      if (vertSeen[v2] === 0) {
+        vertSeen[v2] = 1;
+        rawVerts[vertCount++] = v2;
+        const p: number = 3 * v2;
+        const x: number = positions[p]!;
+        const y: number = positions[p + 1]!;
+        const z: number = positions[p + 2]!;
+        if (x < mMinX) mMinX = x;
+        if (x > mMaxX) mMaxX = x;
+        if (y < mMinY) mMinY = y;
+        if (y > mMaxY) mMaxY = y;
+        if (z < mMinZ) mMinZ = z;
+        if (z > mMaxZ) mMaxZ = z;
+      }
+      for (let ei: number = 0; ei < 3; ++ei) {
+        const ea: number = ei === 0 ? v0 : ei === 1 ? v1 : v2;
+        const eb: number = ei === 0 ? v1 : ei === 1 ? v2 : v0;
+        const lo: number = ea < eb ? ea : eb;
+        const hi: number = ea < eb ? eb : ea;
+        let h: number = ((Math.imul(lo, 73856093) ^ Math.imul(hi, 19349663)) >>> 0) & edgeHashMask;
+        let exists: boolean = false;
+        while (edgeHashUsed[h] === 1) {
+          if (edgeHashLo[h] === lo && edgeHashHi[h] === hi) {
+            exists = true;
+            break;
+          }
+          h = (h + 1) & edgeHashMask;
+        }
+        if (!exists) {
+          edgeHashUsed[h] = 1;
+          edgeHashLo[h] = lo;
+          edgeHashHi[h] = hi;
+          rawEdgeA[edgeCount] = lo;
+          rawEdgeB[edgeCount] = hi;
+          ++edgeCount;
         }
       }
     }
-    return false;
+
+    const invX: number = mMaxX > mMinX ? 1023 / (mMaxX - mMinX) : 0;
+    const invY: number = mMaxY > mMinY ? 1023 / (mMaxY - mMinY) : 0;
+    const invZ: number = mMaxZ > mMinZ ? 1023 / (mMaxZ - mMinZ) : 0;
+
+    // 3. Morton-sort and build static Triangle BVH.
+    const triCodes: Uint32Array = new Uint32Array(triCount);
+    const triOrder: Int32Array = new Int32Array(triCount);
+    for (let i: number = 0; i < triCount; ++i) {
+      const t3: number = 3 * rawTriIdx[i]!;
+      const p0: number = 3 * allTriVerts[t3]!;
+      const p1: number = 3 * allTriVerts[t3 + 1]!;
+      const p2: number = 3 * allTriVerts[t3 + 2]!;
+      const cx: number = (positions[p0]! + positions[p1]! + positions[p2]!) / 3;
+      const cy: number = (positions[p0 + 1]! + positions[p1 + 1]! + positions[p2 + 1]!) / 3;
+      const cz: number = (positions[p0 + 2]! + positions[p1 + 2]! + positions[p2 + 2]!) / 3;
+      triCodes[i] = morton30(
+        (cx - mMinX) * invX,
+        (cy - mMinY) * invY,
+        (cz - mMinZ) * invZ,
+      );
+      triOrder[i] = i;
+    }
+    radixSortByCode(triCodes, triOrder, triCount);
+    const triVerts: Uint32Array = new Uint32Array(3 * triCount);
+    const triBounds: Float64Array = new Float64Array(6 * triCount);
+    const triNorm: Float64Array = new Float64Array(4 * triCount);
+    const triClear: Float64Array = new Float64Array(triCount);
+    for (let i: number = 0; i < triCount; ++i) {
+      const srcT3: number = 3 * rawTriIdx[triOrder[i]!]!;
+      const v0: number = allTriVerts[srcT3]!;
+      const v1: number = allTriVerts[srcT3 + 1]!;
+      const v2: number = allTriVerts[srcT3 + 2]!;
+      const dst3: number = 3 * i;
+      triVerts[dst3] = v0;
+      triVerts[dst3 + 1] = v1;
+      triVerts[dst3 + 2] = v2;
+      triClear[i] = clearances[v0]!;
+      const p0: number = 3 * v0;
+      const p1: number = 3 * v1;
+      const p2: number = 3 * v2;
+      const x0: number = positions[p0]!;
+      const x1: number = positions[p1]!;
+      const x2: number = positions[p2]!;
+      const y0: number = positions[p0 + 1]!;
+      const y1: number = positions[p1 + 1]!;
+      const y2: number = positions[p2 + 1]!;
+      const z0: number = positions[p0 + 2]!;
+      const z1: number = positions[p1 + 2]!;
+      const z2: number = positions[p2 + 2]!;
+      const b6: number = 6 * i;
+      triBounds[b6] = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+      triBounds[b6 + 1] = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+      triBounds[b6 + 2] = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
+      triBounds[b6 + 3] = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+      triBounds[b6 + 4] = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+      triBounds[b6 + 5] = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+      const e1x: number = x1 - x0;
+      const e1y: number = y1 - y0;
+      const e1z: number = z1 - z0;
+      const e2x: number = x2 - x0;
+      const e2y: number = y2 - y0;
+      const e2z: number = z2 - z0;
+      const nx: number = e1y * e2z - e1z * e2y;
+      const ny: number = e1z * e2x - e1x * e2z;
+      const nz: number = e1x * e2y - e1y * e2x;
+      const nLen: number = Math.hypot(nx, ny, nz);
+      if (nLen > 1e-15) {
+        const invN: number = 1 / nLen;
+        const ux: number = nx * invN;
+        const uy: number = ny * invN;
+        const uz: number = nz * invN;
+        const n4: number = 4 * i;
+        triNorm[n4] = ux;
+        triNorm[n4 + 1] = uy;
+        triNorm[n4 + 2] = uz;
+        triNorm[n4 + 3] = ux * x0 + uy * y0 + uz * z0;
+      }
+    }
+    const faceBvh: IBvh = buildBvhFromBounds(triBounds, triCount);
+
+    // 4. Morton-sort and build static Vertex BVH.
+    const vertCodes: Uint32Array = new Uint32Array(vertCount);
+    const vertOrder: Int32Array = new Int32Array(vertCount);
+    for (let i: number = 0; i < vertCount; ++i) {
+      const p: number = 3 * rawVerts[i]!;
+      vertCodes[i] = morton30(
+        (positions[p]! - mMinX) * invX,
+        (positions[p + 1]! - mMinY) * invY,
+        (positions[p + 2]! - mMinZ) * invZ,
+      );
+      vertOrder[i] = i;
+    }
+    radixSortByCode(vertCodes, vertOrder, vertCount);
+    const vertIds: Int32Array = new Int32Array(vertCount);
+    const vertCoords: Float64Array = new Float64Array(3 * vertCount);
+    const vertClear: Float64Array = new Float64Array(vertCount);
+    for (let i: number = 0; i < vertCount; ++i) {
+      const v: number = rawVerts[vertOrder[i]!]!;
+      vertIds[i] = v;
+      vertClear[i] = clearances[v]!;
+      const p: number = 3 * v;
+      const d3: number = 3 * i;
+      vertCoords[d3] = positions[p]!;
+      vertCoords[d3 + 1] = positions[p + 1]!;
+      vertCoords[d3 + 2] = positions[p + 2]!;
+    }
+    const vertBvh: IBvh = buildBvhFromPoints(vertCoords, vertCount);
+
+    // 5. Morton-sort and build static Edge BVH.
+    const edgeCodes: Uint32Array = new Uint32Array(edgeCount);
+    const edgeOrder: Int32Array = new Int32Array(edgeCount);
+    for (let i: number = 0; i < edgeCount; ++i) {
+      const pa: number = 3 * rawEdgeA[i]!;
+      const pb: number = 3 * rawEdgeB[i]!;
+      const cx: number = (positions[pa]! + positions[pb]!) * 0.5;
+      const cy: number = (positions[pa + 1]! + positions[pb + 1]!) * 0.5;
+      const cz: number = (positions[pa + 2]! + positions[pb + 2]!) * 0.5;
+      edgeCodes[i] = morton30(
+        (cx - mMinX) * invX,
+        (cy - mMinY) * invY,
+        (cz - mMinZ) * invZ,
+      );
+      edgeOrder[i] = i;
+    }
+    radixSortByCode(edgeCodes, edgeOrder, edgeCount);
+    const edgeVerts: Int32Array = new Int32Array(2 * edgeCount);
+    const edgeBounds: Float64Array = new Float64Array(6 * edgeCount);
+    const edgeMid: Float64Array = new Float64Array(4 * edgeCount);
+    const edgeDir: Float64Array = new Float64Array(3 * edgeCount);
+    const edgeLenSq: Float64Array = new Float64Array(edgeCount);
+    const edgeClear: Float64Array = new Float64Array(edgeCount);
+    for (let i: number = 0; i < edgeCount; ++i) {
+      const src: number = edgeOrder[i]!;
+      const ea: number = rawEdgeA[src]!;
+      const eb: number = rawEdgeB[src]!;
+      const d2: number = 2 * i;
+      edgeVerts[d2] = ea;
+      edgeVerts[d2 + 1] = eb;
+      edgeClear[i] = clearances[ea]!;
+      const pa: number = 3 * ea;
+      const pb: number = 3 * eb;
+      const ax: number = positions[pa]!;
+      const ay: number = positions[pa + 1]!;
+      const az: number = positions[pa + 2]!;
+      const bx: number = positions[pb]!;
+      const by: number = positions[pb + 1]!;
+      const bz: number = positions[pb + 2]!;
+      const dx: number = bx - ax;
+      const dy: number = by - ay;
+      const dz: number = bz - az;
+      const lSq: number = dx * dx + dy * dy + dz * dz;
+      const len: number = Math.sqrt(lSq);
+      edgeLenSq[i] = lSq;
+      const m4: number = 4 * i;
+      edgeMid[m4] = (ax + bx) * 0.5;
+      edgeMid[m4 + 1] = (ay + by) * 0.5;
+      edgeMid[m4 + 2] = (az + bz) * 0.5;
+      edgeMid[m4 + 3] = len * 0.5;
+      if (len > 1e-15) {
+        const invL: number = 1 / len;
+        const u3: number = 3 * i;
+        edgeDir[u3] = dx * invL;
+        edgeDir[u3 + 1] = dy * invL;
+        edgeDir[u3 + 2] = dz * invL;
+      }
+      const b6: number = 6 * i;
+      edgeBounds[b6] = ax < bx ? ax : bx;
+      edgeBounds[b6 + 1] = ay < by ? ay : by;
+      edgeBounds[b6 + 2] = az < bz ? az : bz;
+      edgeBounds[b6 + 3] = ax > bx ? ax : bx;
+      edgeBounds[b6 + 4] = ay > by ? ay : by;
+      edgeBounds[b6 + 5] = az > bz ? az : bz;
+    }
+    const edgeBvh: IBvh = buildBvhFromBounds(edgeBounds, edgeCount);
+
+    return {
+      full,
+      minX: rMinX,
+      minY: rMinY,
+      minZ: rMinZ,
+      maxX: rMaxX,
+      maxY: rMaxY,
+      maxZ: rMaxZ,
+      faceBvh,
+      triVerts,
+      triBounds,
+      triNorm,
+      triClear,
+      vertBvh,
+      vertIds,
+      vertCoords,
+      vertClear,
+      edgeBvh,
+      edgeVerts,
+      edgeBounds,
+      edgeMid,
+      edgeDir,
+      edgeLenSq,
+      edgeClear,
+    };
   }
 
-  const clothCoords: number = 3 * count;
-  let gMinX: number = 0;
-  let gMinY: number = 0;
-  let gMinZ: number = 0;
-  let gMaxX: number = 0;
-  let gMaxY: number = 0;
-  let gMaxZ: number = 0;
-  let invX: number = 0;
-  let invY: number = 0;
-  let invZ: number = 0;
-
-  function buildGrids(sweep: boolean): void {
-    let minX: number = Infinity;
-    let minY: number = Infinity;
-    let minZ: number = Infinity;
-    let maxX: number = -Infinity;
-    let maxY: number = -Infinity;
-    let maxZ: number = -Infinity;
-
-    const pBounds: Float64Array = pointGrid.bounds;
-    for (let i: number = 0; i < freePointIds.length; ++i) {
-      const at: number = 3 * freePointIds[i]!;
-      let x0: number = positions[at]!;
-      let x1: number = x0;
-      let y0: number = positions[at + 1]!;
-      let y1: number = y0;
-      let z0: number = positions[at + 2]!;
-      let z1: number = z0;
+  function ensureRoi(sweep: boolean, limit: number): IRoiIndex {
+    let cMinX: number = Infinity;
+    let cMinY: number = Infinity;
+    let cMinZ: number = Infinity;
+    let cMaxX: number = -Infinity;
+    let cMaxY: number = -Infinity;
+    let cMaxZ: number = -Infinity;
+    for (let i: number = 0; i < count; ++i) {
+      const p: number = 3 * i;
+      const x: number = positions[p]!;
+      const y: number = positions[p + 1]!;
+      const z: number = positions[p + 2]!;
+      if (x < cMinX) cMinX = x;
+      if (x > cMaxX) cMaxX = x;
+      if (y < cMinY) cMinY = y;
+      if (y > cMaxY) cMaxY = y;
+      if (z < cMinZ) cMinZ = z;
+      if (z > cMaxZ) cMaxZ = z;
       if (sweep) {
-        const ex: number = ends[at]!;
-        const ey: number = ends[at + 1]!;
-        const ez: number = ends[at + 2]!;
-        if (ex < x0) x0 = ex;
-        if (ex > x1) x1 = ex;
-        if (ey < y0) y0 = ey;
-        if (ey > y1) y1 = ey;
-        if (ez < z0) z0 = ez;
-        if (ez > z1) z1 = ez;
+        const ex: number = x + limit * steps[p]!;
+        const ey: number = y + limit * steps[p + 1]!;
+        const ez: number = z + limit * steps[p + 2]!;
+        if (ex < cMinX) cMinX = ex;
+        if (ex > cMaxX) cMaxX = ex;
+        if (ey < cMinY) cMinY = ey;
+        if (ey > cMaxY) cMaxY = ey;
+        if (ez < cMinZ) cMinZ = ez;
+        if (ez > cMaxZ) cMaxZ = ez;
       }
-      const b6: number = 6 * i;
-      pBounds[b6] = x0 - outer;
-      pBounds[b6 + 1] = y0 - outer;
-      pBounds[b6 + 2] = z0 - outer;
-      pBounds[b6 + 3] = x1 + outer;
-      pBounds[b6 + 4] = y1 + outer;
-      pBounds[b6 + 5] = z1 + outer;
     }
-
-    const fBounds: Float64Array = faceGrid.bounds;
-    for (let i: number = 0; i < freeFaces.length; ++i) {
-      const f3: number = 3 * i;
-      const a: number = 3 * freeFaceVerts[f3]!;
-      const b: number = 3 * freeFaceVerts[f3 + 1]!;
-      const c: number = 3 * freeFaceVerts[f3 + 2]!;
-      let x0: number = positions[a]!;
-      let x1: number = x0;
-      let y0: number = positions[a + 1]!;
-      let y1: number = y0;
-      let z0: number = positions[a + 2]!;
-      let z1: number = z0;
-      const bx: number = positions[b]!;
-      const by: number = positions[b + 1]!;
-      const bz: number = positions[b + 2]!;
-      if (bx < x0) x0 = bx;
-      if (bx > x1) x1 = bx;
-      if (by < y0) y0 = by;
-      if (by > y1) y1 = by;
-      if (bz < z0) z0 = bz;
-      if (bz > z1) z1 = bz;
-      const cx: number = positions[c]!;
-      const cy: number = positions[c + 1]!;
-      const cz: number = positions[c + 2]!;
-      if (cx < x0) x0 = cx;
-      if (cx > x1) x1 = cx;
-      if (cy < y0) y0 = cy;
-      if (cy > y1) y1 = cy;
-      if (cz < z0) z0 = cz;
-      if (cz > z1) z1 = cz;
-      if (sweep) {
-        const eax: number = ends[a]!;
-        const eay: number = ends[a + 1]!;
-        const eaz: number = ends[a + 2]!;
-        if (eax < x0) x0 = eax;
-        if (eax > x1) x1 = eax;
-        if (eay < y0) y0 = eay;
-        if (eay > y1) y1 = eay;
-        if (eaz < z0) z0 = eaz;
-        if (eaz > z1) z1 = eaz;
-        const ebx: number = ends[b]!;
-        const eby: number = ends[b + 1]!;
-        const ebz: number = ends[b + 2]!;
-        if (ebx < x0) x0 = ebx;
-        if (ebx > x1) x1 = ebx;
-        if (eby < y0) y0 = eby;
-        if (eby > y1) y1 = eby;
-        if (ebz < z0) z0 = ebz;
-        if (ebz > z1) z1 = ebz;
-        const ecx: number = ends[c]!;
-        const ecy: number = ends[c + 1]!;
-        const ecz: number = ends[c + 2]!;
-        if (ecx < x0) x0 = ecx;
-        if (ecx > x1) x1 = ecx;
-        if (ecy < y0) y0 = ecy;
-        if (ecy > y1) y1 = ecy;
-        if (ecz < z0) z0 = ecz;
-        if (ecz > z1) z1 = ecz;
+    const qMinX: number = cMinX - outer;
+    const qMinY: number = cMinY - outer;
+    const qMinZ: number = cMinZ - outer;
+    const qMaxX: number = cMaxX + outer;
+    const qMaxY: number = cMaxY + outer;
+    const qMaxZ: number = cMaxZ + outer;
+    if (roi !== undefined) {
+      if (
+        roi.full ||
+        (qMinX >= roi.minX && qMaxX <= roi.maxX &&
+          qMinY >= roi.minY && qMaxY <= roi.maxY &&
+          qMinZ >= roi.minZ && qMaxZ <= roi.maxZ)
+      ) {
+        return roi;
       }
-      x0 -= outer;
-      y0 -= outer;
-      z0 -= outer;
-      x1 += outer;
-      y1 += outer;
-      z1 += outer;
-      const b6: number = 6 * i;
-      fBounds[b6] = x0;
-      fBounds[b6 + 1] = y0;
-      fBounds[b6 + 2] = z0;
-      fBounds[b6 + 3] = x1;
-      fBounds[b6 + 4] = y1;
-      fBounds[b6 + 5] = z1;
-      if (x0 < minX) minX = x0;
-      if (y0 < minY) minY = y0;
-      if (z0 < minZ) minZ = z0;
-      if (x1 > maxX) maxX = x1;
-      if (y1 > maxY) maxY = y1;
-      if (z1 > maxZ) maxZ = z1;
+      roi = buildRoi(true, -Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity);
+      return roi;
     }
-
-    const eBounds: Float64Array = edgeGrid.bounds;
-    for (let i: number = 0; i < looseEdges.length; ++i) {
-      const e2: number = 2 * i;
-      const a: number = 3 * looseEdgeVerts[e2]!;
-      const b: number = 3 * looseEdgeVerts[e2 + 1]!;
-      let x0: number = positions[a]!;
-      let x1: number = x0;
-      let y0: number = positions[a + 1]!;
-      let y1: number = y0;
-      let z0: number = positions[a + 2]!;
-      let z1: number = z0;
-      const bx: number = positions[b]!;
-      const by: number = positions[b + 1]!;
-      const bz: number = positions[b + 2]!;
-      if (bx < x0) x0 = bx;
-      if (bx > x1) x1 = bx;
-      if (by < y0) y0 = by;
-      if (by > y1) y1 = by;
-      if (bz < z0) z0 = bz;
-      if (bz > z1) z1 = bz;
-      if (sweep) {
-        const eax: number = ends[a]!;
-        const eay: number = ends[a + 1]!;
-        const eaz: number = ends[a + 2]!;
-        if (eax < x0) x0 = eax;
-        if (eax > x1) x1 = eax;
-        if (eay < y0) y0 = eay;
-        if (eay > y1) y1 = eay;
-        if (eaz < z0) z0 = eaz;
-        if (eaz > z1) z1 = eaz;
-        const ebx: number = ends[b]!;
-        const eby: number = ends[b + 1]!;
-        const ebz: number = ends[b + 2]!;
-        if (ebx < x0) x0 = ebx;
-        if (ebx > x1) x1 = ebx;
-        if (eby < y0) y0 = eby;
-        if (eby > y1) y1 = eby;
-        if (ebz < z0) z0 = ebz;
-        if (ebz > z1) z1 = ebz;
-      }
-      const b6: number = 6 * i;
-      eBounds[b6] = x0 - outer;
-      eBounds[b6 + 1] = y0 - outer;
-      eBounds[b6 + 2] = z0 - outer;
-      eBounds[b6 + 3] = x1 + outer;
-      eBounds[b6 + 4] = y1 + outer;
-      eBounds[b6 + 5] = z1 + outer;
-    }
-
-    gMinX = minX;
-    gMinY = minY;
-    gMinZ = minZ;
-    gMaxX = maxX;
-    gMaxY = maxY;
-    gMaxZ = maxZ;
-    invX = maxX > minX ? VOX_X / (maxX - minX) : 0;
-    invY = maxY > minY ? VOX_Y / (maxY - minY) : 0;
-    invZ = maxZ > minZ ? VOX_Z / (maxZ - minZ) : 0;
-
-    voxelBits.fill(0);
-    binClothGrid(faceGrid, gMinX, gMinY, gMinZ, invX, invY, invZ, voxelBits);
-    binClothGrid(pointGrid, gMinX, gMinY, gMinZ, invX, invY, invZ, undefined);
-    binClothGrid(edgeGrid, gMinX, gMinY, gMinZ, invX, invY, invZ, undefined);
+    const pad: number = outer * 4 > ROI_PAD ? outer * 4 : ROI_PAD;
+    roi = buildRoi(
+      false,
+      qMinX - pad,
+      qMinY - pad,
+      qMinZ - pad,
+      qMaxX + pad,
+      qMaxY + pad,
+      qMaxZ + pad,
+    );
+    return roi;
   }
 
   return {
     visit: (sweep, accept, onChunk, initialLimit): void => {
       if (totalTris === 0 || freeFaces.length === 0) return;
-
-      buildGrids(sweep);
       let activeLimit: number = initialLimit ?? 1;
+      const idx: IRoiIndex = ensureRoi(sweep, activeLimit);
 
-      if (visitGen === 0xffffffff) {
-        pointMark.fill(0);
-        edgeHashStamps.fill(0);
-        visitGen = 0;
-      }
-      const stamp: number = ++visitGen;
-      edgeHashCount = 0;
-
-      const pBounds: Float64Array = pointGrid.bounds;
-      const pOverflow: Int32Array = pointGrid.overflow;
-      const fBounds: Float64Array = faceGrid.bounds;
-      const fOverflow: Int32Array = faceGrid.overflow;
-      const eBounds: Float64Array = edgeGrid.bounds;
-      const eOverflow: Int32Array = edgeGrid.overflow;
-
-      for (let s: number = 0; s < numSupers; ++s) {
-        const s6: number = 6 * s;
-        const sx0: number = superBounds[s6]!;
-        const sy0: number = superBounds[s6 + 1]!;
-        const sz0: number = superBounds[s6 + 2]!;
-        const sx1: number = superBounds[s6 + 3]!;
-        const sy1: number = superBounds[s6 + 4]!;
-        const sz1: number = superBounds[s6 + 5]!;
-        if (
-          sx1 < gMinX || sx0 > gMaxX ||
-          sy1 < gMinY || sy0 > gMaxY ||
-          sz1 < gMinZ || sz0 > gMaxZ
-        ) {
-          continue;
-        }
-        let sPCount: number = filterOverflow(pOverflow, pointGrid.overflowCount, pBounds, sx0, sy0, sz0, sx1, sy1, sz1, sPOver);
-        let sFCount: number = filterOverflow(fOverflow, faceGrid.overflowCount, fBounds, sx0, sy0, sz0, sx1, sy1, sz1, sFOver);
-        let sECount: number = filterOverflow(eOverflow, edgeGrid.overflowCount, eBounds, sx0, sy0, sz0, sx1, sy1, sz1, sEOver);
-
-        const bStart: number = s * SUPER_BLOCKS;
-        const bEnd: number = bStart + SUPER_BLOCKS < numBlocks ? bStart + SUPER_BLOCKS : numBlocks;
-        for (let b: number = bStart; b < bEnd; ++b) {
-          const b6: number = 6 * b;
-          const bx0: number = blockBounds[b6]!;
-          const by0: number = blockBounds[b6 + 1]!;
-          const bz0: number = blockBounds[b6 + 2]!;
-          const bx1: number = blockBounds[b6 + 3]!;
-          const by1: number = blockBounds[b6 + 4]!;
-          const bz1: number = blockBounds[b6 + 5]!;
-          if (
-            bx1 < gMinX || bx0 > gMaxX ||
-            by1 < gMinY || by0 > gMaxY ||
-            bz1 < gMinZ || bz0 > gMaxZ
-          ) {
-            continue;
+      // 1. Cloth freePoints vs static skin triangles.
+      if (idx.faceBvh.count > 0) {
+        const nBounds: Float64Array = idx.faceBvh.nodeBounds;
+        const nLeft: Int32Array = idx.faceBvh.nodeLeft;
+        const nRight: Int32Array = idx.faceBvh.nodeRight;
+        const tBounds: Float64Array = idx.triBounds;
+        const tNorm: Float64Array = idx.triNorm;
+        const tVerts: Uint32Array = idx.triVerts;
+        const tClear: Float64Array = idx.triClear;
+        const pCount: number = freePointIds.length;
+        for (let i: number = 0; i < pCount; ++i) {
+          const p: number = freePointIds[i]!;
+          const p3: number = 3 * p;
+          const px: number = positions[p3]!;
+          const py: number = positions[p3 + 1]!;
+          const pz: number = positions[p3 + 2]!;
+          let x0: number = px;
+          let x1: number = px;
+          let y0: number = py;
+          let y1: number = py;
+          let z0: number = pz;
+          let z1: number = pz;
+          const dpx: number = sweep ? steps[p3]! : 0;
+          const dpy: number = sweep ? steps[p3 + 1]! : 0;
+          const dpz: number = sweep ? steps[p3 + 2]! : 0;
+          if (sweep) {
+            const ex: number = px + activeLimit * dpx;
+            const ey: number = py + activeLimit * dpy;
+            const ez: number = pz + activeLimit * dpz;
+            if (ex < x0) x0 = ex;
+            if (ex > x1) x1 = ex;
+            if (ey < y0) y0 = ey;
+            if (ey > y1) y1 = ey;
+            if (ez < z0) z0 = ez;
+            if (ez > z1) z1 = ez;
           }
-          const bix0: number = clampVoxel(Math.floor((bx0 - gMinX) * invX), VOX_X);
-          const bix1: number = clampVoxel(Math.floor((bx1 - gMinX) * invX), VOX_X);
-          const biy0: number = clampVoxel(Math.floor((by0 - gMinY) * invY), VOX_Y);
-          const biy1: number = clampVoxel(Math.floor((by1 - gMinY) * invY), VOX_Y);
-          const biz0: number = clampVoxel(Math.floor((bz0 - gMinZ) * invZ), VOX_Z);
-          const biz1: number = clampVoxel(Math.floor((bz1 - gMinZ) * invZ), VOX_Z);
-          if (!hasMarkedVoxel(bix0, bix1, biy0, biy1, biz0, biz1)) continue;
-
-          // Pre-filter exact cloth points, faces, and edges overlapping block `b`.
-          const bPCount: number = gatherBlockFeatures(
-            pointGrid, bix0, bix1, biy0, biy1, biz0, biz1,
-            sPOver, sPCount, bx0, by0, bz0, bx1, by1, bz1, bP, uP,
-          );
-          const bFCount: number = gatherBlockFeatures(
-            faceGrid, bix0, bix1, biy0, biy1, biz0, biz1,
-            sFOver, sFCount, bx0, by0, bz0, bx1, by1, bz1, bF, uF,
-          );
-          const bECount: number = gatherBlockFeatures(
-            edgeGrid, bix0, bix1, biy0, biy1, biz0, biz1,
-            sEOver, sECount, bx0, by0, bz0, bx1, by1, bz1, bE, uE,
-          );
-          if (bPCount === 0 && bFCount === 0 && bECount === 0) continue;
-
-          let uX0: number = Infinity;
-          let uY0: number = Infinity;
-          let uZ0: number = Infinity;
-          let uX1: number = -Infinity;
-          let uY1: number = -Infinity;
-          let uZ1: number = -Infinity;
-          if (bPCount > 0) {
-            uX0 = uP[0]!; uY0 = uP[1]!; uZ0 = uP[2]!;
-            uX1 = uP[3]!; uY1 = uP[4]!; uZ1 = uP[5]!;
-          }
-          if (bFCount > 0) {
-            if (uF[0]! < uX0) uX0 = uF[0]!;
-            if (uF[1]! < uY0) uY0 = uF[1]!;
-            if (uF[2]! < uZ0) uZ0 = uF[2]!;
-            if (uF[3]! > uX1) uX1 = uF[3]!;
-            if (uF[4]! > uY1) uY1 = uF[4]!;
-            if (uF[5]! > uZ1) uZ1 = uF[5]!;
-          }
-          if (bECount > 0) {
-            if (uE[0]! < uX0) uX0 = uE[0]!;
-            if (uE[1]! < uY0) uY0 = uE[1]!;
-            if (uE[2]! < uZ0) uZ0 = uE[2]!;
-            if (uE[3]! > uX1) uX1 = uE[3]!;
-            if (uE[4]! > uY1) uY1 = uE[4]!;
-            if (uE[5]! > uZ1) uZ1 = uE[5]!;
-          }
-
-          const uPx0: number = uP[0]!; const uPy0: number = uP[1]!; const uPz0: number = uP[2]!;
-          const uPx1: number = uP[3]!; const uPy1: number = uP[4]!; const uPz1: number = uP[5]!;
-          const uFx0: number = uF[0]!; const uFy0: number = uF[1]!; const uFz0: number = uF[2]!;
-          const uFx1: number = uF[3]!; const uFy1: number = uF[4]!; const uFz1: number = uF[5]!;
-          const uEx0: number = uE[0]!; const uEy0: number = uE[1]!; const uEz0: number = uE[2]!;
-          const uEx1: number = uE[3]!; const uEy1: number = uE[4]!; const uEz1: number = uE[5]!;
-
-          const tStart: number = b * BLOCK_TRIS;
-          const tEnd: number = tStart + BLOCK_TRIS < totalTris ? tStart + BLOCK_TRIS : totalTris;
-          for (let t: number = tStart; t < tEnd; ++t) {
-            const t3: number = 3 * t;
-            const v0: number = triVerts[t3]!;
-            const v1: number = triVerts[t3 + 1]!;
-            const v2: number = triVerts[t3 + 2]!;
-            const p0: number = 3 * v0;
-            const p1: number = 3 * v1;
-            const p2: number = 3 * v2;
-            const x0: number = positions[p0]!;
-            const x1: number = positions[p1]!;
-            const x2: number = positions[p2]!;
-            const tMinX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
-            const tMaxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
-            if (tMaxX < uX0 || tMinX > uX1) continue;
-            const y0: number = positions[p0 + 1]!;
-            const y1: number = positions[p1 + 1]!;
-            const y2: number = positions[p2 + 1]!;
-            const tMinY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
-            const tMaxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
-            if (tMaxY < uY0 || tMinY > uY1) continue;
-            const z0: number = positions[p0 + 2]!;
-            const z1: number = positions[p1 + 2]!;
-            const z2: number = positions[p2 + 2]!;
-            const tMinZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
-            const tMaxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
-            if (tMaxZ < uZ0 || tMinZ > uZ1) continue;
-
-            // 1. Cloth freePoints vs skin triangle (v0, v1, v2)
+          x0 -= outer; y0 -= outer; z0 -= outer;
+          x1 += outer; y1 += outer; z1 += outer;
+          let sp: number = 0;
+          stack[sp++] = 0;
+          let hitAny: boolean = false;
+          while (sp > 0) {
+            const node: number = stack[--sp]!;
+            const b6: number = 6 * node;
             if (
-              bPCount > 0 &&
-              tMinX <= uPx1 && uPx0 <= tMaxX &&
-              tMinY <= uPy1 && uPy0 <= tMaxY &&
-              tMinZ <= uPz1 && uPz0 <= tMaxZ
+              x1 < nBounds[b6]! || x0 > nBounds[b6 + 3]! ||
+              y1 < nBounds[b6 + 1]! || y0 > nBounds[b6 + 4]! ||
+              z1 < nBounds[b6 + 2]! || z0 > nBounds[b6 + 5]!
             ) {
-              const clearance: number = clearances[v0]!;
-              for (let k: number = 0; k < bPCount; ++k) {
-                const slot: number = bP[k]!;
-                const q6: number = 6 * slot;
+              continue;
+            }
+            const left: number = nLeft[node]!;
+            if (left < 0) {
+              const start: number = ~left;
+              const end: number = nRight[node]!;
+              for (let k: number = start; k < end; ++k) {
+                const k6: number = 6 * k;
                 if (
-                  tMinX <= pBounds[q6 + 3]! && pBounds[q6]! <= tMaxX &&
-                  tMinY <= pBounds[q6 + 4]! && pBounds[q6 + 1]! <= tMaxY &&
-                  tMinZ <= pBounds[q6 + 5]! && pBounds[q6 + 2]! <= tMaxZ
+                  x0 <= tBounds[k6 + 3]! && tBounds[k6]! <= x1 &&
+                  y0 <= tBounds[k6 + 4]! && tBounds[k6 + 1]! <= y1 &&
+                  z0 <= tBounds[k6 + 5]! && tBounds[k6 + 2]! <= z1
                 ) {
-                  accept(false, freePointIds[slot]!, v0, v1, v2, clearance, 0);
-                }
-              }
-            }
-
-            // 2. Cloth freeFaces vs skin vertices v0, v1, v2
-            if (
-              bFCount > 0 &&
-              tMinX <= uFx1 && uFx0 <= tMaxX &&
-              tMinY <= uFy1 && uFy0 <= tMaxY &&
-              tMinZ <= uFz1 && uFz0 <= tMaxZ
-            ) {
-              for (let vi: number = 0; vi < 3; ++vi) {
-                const vx: number = vi === 0 ? x0 : vi === 1 ? x1 : x2;
-                if (vx < uFx0 || vx > uFx1) continue;
-                const vy: number = vi === 0 ? y0 : vi === 1 ? y1 : y2;
-                if (vy < uFy0 || vy > uFy1) continue;
-                const vz: number = vi === 0 ? z0 : vi === 1 ? z1 : z2;
-                if (vz < uFz0 || vz > uFz1) continue;
-                const v: number = vi === 0 ? v0 : vi === 1 ? v1 : v2;
-                if (pointMark[v] === stamp) continue;
-                pointMark[v] = stamp;
-                const vcClear: number = clearances[v]!;
-                for (let k: number = 0; k < bFCount; ++k) {
-                  const slot: number = bF[k]!;
-                  const q6: number = 6 * slot;
-                  if (
-                    vx <= fBounds[q6 + 3]! && fBounds[q6]! <= vx &&
-                    vy <= fBounds[q6 + 4]! && fBounds[q6 + 1]! <= vy &&
-                    vz <= fBounds[q6 + 5]! && fBounds[q6 + 2]! <= vz
-                  ) {
-                    const f3: number = 3 * slot;
-                    accept(
-                      false,
-                      v,
-                      freeFaceVerts[f3]!,
-                      freeFaceVerts[f3 + 1]!,
-                      freeFaceVerts[f3 + 2]!,
-                      vcClear,
-                      0,
-                    );
+                  const n4: number = 4 * k;
+                  const nx: number = tNorm[n4]!;
+                  const ny: number = tNorm[n4 + 1]!;
+                  const nz: number = tNorm[n4 + 2]!;
+                  if (nx !== 0 || ny !== 0 || nz !== 0) {
+                    const nd: number = tNorm[n4 + 3]!;
+                    const d0: number = nx * px + ny * py + nz * pz - nd;
+                    const fpGuard: number = 1e-12 * (1 + Math.abs(nd) + Math.abs(px) + Math.abs(py) + Math.abs(pz));
+                    if (!sweep) {
+                      if (Math.abs(d0) > outer + fpGuard) continue;
+                    } else {
+                      const d1: number = d0 + activeLimit * (nx * dpx + ny * dpy + nz * dpz);
+                      const c: number = tClear[k]! + fpGuard;
+                      if ((d0 > c && d1 > c) || (d0 < -c && d1 < -c)) continue;
+                    }
                   }
+                  const k3: number = 3 * k;
+                  accept(false, p, tVerts[k3]!, tVerts[k3 + 1]!, tVerts[k3 + 2]!, tClear[k]!, 0);
+                  hitAny = true;
                 }
               }
-            }
-
-            // 3. Cloth looseEdges vs skin edges (v0,v1), (v1,v2), (v2,v0)
-            if (
-              bECount > 0 &&
-              tMinX <= uEx1 && uEx0 <= tMaxX &&
-              tMinY <= uEy1 && uEy0 <= tMaxY &&
-              tMinZ <= uEz1 && uEz0 <= tMaxZ
-            ) {
-              for (let ei: number = 0; ei < 3; ++ei) {
-                const ax: number = ei === 0 ? x0 : ei === 1 ? x1 : x2;
-                const bx: number = ei === 0 ? x1 : ei === 1 ? x2 : x0;
-                const ex0: number = ax < bx ? ax : bx;
-                const ex1: number = ax > bx ? ax : bx;
-                if (ex1 < uEx0 || ex0 > uEx1) continue;
-                const ay: number = ei === 0 ? y0 : ei === 1 ? y1 : y2;
-                const by: number = ei === 0 ? y1 : ei === 1 ? y2 : y0;
-                const ey0: number = ay < by ? ay : by;
-                const ey1: number = ay > by ? ay : by;
-                if (ey1 < uEy0 || ey0 > uEy1) continue;
-                const az: number = ei === 0 ? z0 : ei === 1 ? z1 : z2;
-                const bz: number = ei === 0 ? z1 : ei === 1 ? z2 : z0;
-                const ez0: number = az < bz ? az : bz;
-                const ez1: number = az > bz ? az : bz;
-                if (ez1 < uEz0 || ez0 > uEz1) continue;
-                const ea: number = ei === 0 ? v0 : ei === 1 ? v1 : v2;
-                const eb: number = ei === 0 ? v1 : ei === 1 ? v2 : v0;
-                const lo: number = ea < eb ? ea : eb;
-                const hi: number = ea < eb ? eb : ea;
-                if (!admitEdge(lo, hi, stamp)) continue;
-                const dx: number = ax - bx;
-                const dy: number = ay - by;
-                const dz: number = az - bz;
-                const skinLenSq: number = dx * dx + dy * dy + dz * dz;
-                const ecClear: number = clearances[lo]!;
-                for (let k: number = 0; k < bECount; ++k) {
-                  const slot: number = bE[k]!;
-                  const q6: number = 6 * slot;
-                  if (
-                    ex0 <= eBounds[q6 + 3]! && eBounds[q6]! <= ex1 &&
-                    ey0 <= eBounds[q6 + 4]! && eBounds[q6 + 1]! <= ey1 &&
-                    ez0 <= eBounds[q6 + 5]! && eBounds[q6 + 2]! <= ez1
-                  ) {
-                    const e2: number = 2 * slot;
-                    accept(
-                      true,
-                      looseEdgeVerts[e2]!,
-                      looseEdgeVerts[e2 + 1]!,
-                      lo,
-                      hi,
-                      ecClear,
-                      looseEdgeScaleArr[slot]! * skinLenSq,
-                    );
-                  }
-                }
-              }
+            } else {
+              stack[sp++] = nRight[node]!;
+              stack[sp++] = left;
             }
           }
+          if (sweep && hitAny && onChunk !== undefined) {
+            activeLimit = onChunk();
+            if (activeLimit <= 0) return;
+          }
+        }
+      }
 
-          if (onChunk !== undefined) {
-            const nextLimit: number = onChunk();
-            if (nextLimit <= 0) return;
-            if (sweep && nextLimit < 0.5 * activeLimit) {
-              activeLimit = nextLimit;
-              for (let i: number = 0; i < clothCoords; ++i) {
-                ends[i] = positions[i]! + activeLimit * steps[i]!;
-              }
-              buildGrids(true);
-              if (
-                sx1 < gMinX || sx0 > gMaxX ||
-                sy1 < gMinY || sy0 > gMaxY ||
-                sz1 < gMinZ || sz0 > gMaxZ
-              ) {
-                break;
-              }
-              sPCount = filterOverflow(pOverflow, pointGrid.overflowCount, pBounds, sx0, sy0, sz0, sx1, sy1, sz1, sPOver);
-              sFCount = filterOverflow(fOverflow, faceGrid.overflowCount, fBounds, sx0, sy0, sz0, sx1, sy1, sz1, sFOver);
-              sECount = filterOverflow(eOverflow, edgeGrid.overflowCount, eBounds, sx0, sy0, sz0, sx1, sy1, sz1, sEOver);
+      // 2. Cloth freeFaces vs unique static skin vertices.
+      if (idx.vertBvh.count > 0) {
+        const nBounds: Float64Array = idx.vertBvh.nodeBounds;
+        const nLeft: Int32Array = idx.vertBvh.nodeLeft;
+        const nRight: Int32Array = idx.vertBvh.nodeRight;
+        const vCoords: Float64Array = idx.vertCoords;
+        const vIds: Int32Array = idx.vertIds;
+        const vClear: Float64Array = idx.vertClear;
+        const fCount: number = freeFaces.length;
+        for (let i: number = 0; i < fCount; ++i) {
+          const f3: number = 3 * i;
+          const fa: number = freeFaceVerts[f3]!;
+          const fb: number = freeFaceVerts[f3 + 1]!;
+          const fc: number = freeFaceVerts[f3 + 2]!;
+          const pa: number = 3 * fa;
+          const pb: number = 3 * fb;
+          const pc: number = 3 * fc;
+          const ax: number = positions[pa]!;
+          const ay: number = positions[pa + 1]!;
+          const az: number = positions[pa + 2]!;
+          const bx: number = positions[pb]!;
+          const by: number = positions[pb + 1]!;
+          const bz: number = positions[pb + 2]!;
+          const cx: number = positions[pc]!;
+          const cy: number = positions[pc + 1]!;
+          const cz: number = positions[pc + 2]!;
+          let x0: number = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx);
+          let x1: number = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx);
+          let y0: number = ay < by ? (ay < cy ? ay : cy) : (by < cy ? by : cy);
+          let y1: number = ay > by ? (ay > cy ? ay : cy) : (by > cy ? by : cy);
+          let z0: number = az < bz ? (az < cz ? az : cz) : (bz < cz ? bz : cz);
+          let z1: number = az > bz ? (az > cz ? az : cz) : (bz > cz ? bz : cz);
+          if (sweep) {
+            const eax: number = ax + activeLimit * steps[pa]!;
+            const eay: number = ay + activeLimit * steps[pa + 1]!;
+            const eaz: number = az + activeLimit * steps[pa + 2]!;
+            if (eax < x0) x0 = eax; if (eax > x1) x1 = eax;
+            if (eay < y0) y0 = eay; if (eay > y1) y1 = eay;
+            if (eaz < z0) z0 = eaz; if (eaz > z1) z1 = eaz;
+            const ebx: number = bx + activeLimit * steps[pb]!;
+            const eby: number = by + activeLimit * steps[pb + 1]!;
+            const ebz: number = bz + activeLimit * steps[pb + 2]!;
+            if (ebx < x0) x0 = ebx; if (ebx > x1) x1 = ebx;
+            if (eby < y0) y0 = eby; if (eby > y1) y1 = eby;
+            if (ebz < z0) z0 = ebz; if (ebz > z1) z1 = ebz;
+            const ecx: number = cx + activeLimit * steps[pc]!;
+            const ecy: number = cy + activeLimit * steps[pc + 1]!;
+            const ecz: number = cz + activeLimit * steps[pc + 2]!;
+            if (ecx < x0) x0 = ecx; if (ecx > x1) x1 = ecx;
+            if (ecy < y0) y0 = ecy; if (ecy > y1) y1 = ecy;
+            if (ecz < z0) z0 = ecz; if (ecz > z1) z1 = ecz;
+          }
+          x0 -= outer; y0 -= outer; z0 -= outer;
+          x1 += outer; y1 += outer; z1 += outer;
+          // Exact normal-slab pre-rejection for static point-vs-face queries.
+          let useSlab: boolean = false;
+          let fnx: number = 0;
+          let fny: number = 0;
+          let fnz: number = 0;
+          let fnd: number = 0;
+          let slabLimit: number = 0;
+          if (!sweep) {
+            const e1x: number = bx - ax;
+            const e1y: number = by - ay;
+            const e1z: number = bz - az;
+            const e2x: number = cx - ax;
+            const e2y: number = cy - ay;
+            const e2z: number = cz - az;
+            const snx: number = e1y * e2z - e1z * e2y;
+            const sny: number = e1z * e2x - e1x * e2z;
+            const snz: number = e1x * e2y - e1y * e2x;
+            const snLen: number = Math.hypot(snx, sny, snz);
+            if (snLen > 1e-15) {
+              const invSn: number = 1 / snLen;
+              fnx = snx * invSn;
+              fny = sny * invSn;
+              fnz = snz * invSn;
+              fnd = fnx * ax + fny * ay + fnz * az;
+              slabLimit = outer + 1e-12 * (1 + Math.abs(fnd) + Math.abs(ax) + Math.abs(ay) + Math.abs(az));
+              useSlab = true;
             }
+          }
+          let sp: number = 0;
+          stack[sp++] = 0;
+          let hitAny: boolean = false;
+          while (sp > 0) {
+            const node: number = stack[--sp]!;
+            const b6: number = 6 * node;
+            if (
+              x1 < nBounds[b6]! || x0 > nBounds[b6 + 3]! ||
+              y1 < nBounds[b6 + 1]! || y0 > nBounds[b6 + 4]! ||
+              z1 < nBounds[b6 + 2]! || z0 > nBounds[b6 + 5]!
+            ) {
+              continue;
+            }
+            const left: number = nLeft[node]!;
+            if (left < 0) {
+              const start: number = ~left;
+              const end: number = nRight[node]!;
+              for (let k: number = start; k < end; ++k) {
+                const k3: number = 3 * k;
+                const vx: number = vCoords[k3]!;
+                if (vx < x0 || vx > x1) continue;
+                const vy: number = vCoords[k3 + 1]!;
+                if (vy < y0 || vy > y1) continue;
+                const vz: number = vCoords[k3 + 2]!;
+                if (vz < z0 || vz > z1) continue;
+                if (useSlab && Math.abs(fnx * vx + fny * vy + fnz * vz - fnd) > slabLimit) continue;
+                accept(false, vIds[k]!, fa, fb, fc, vClear[k]!, 0);
+                hitAny = true;
+              }
+            } else {
+              stack[sp++] = nRight[node]!;
+              stack[sp++] = left;
+            }
+          }
+          if (sweep && hitAny && onChunk !== undefined) {
+            activeLimit = onChunk();
+            if (activeLimit <= 0) return;
+          }
+        }
+      }
+
+      // 3. Cloth looseEdges vs unique static skin edges.
+      if (idx.edgeBvh.count > 0) {
+        const nBounds: Float64Array = idx.edgeBvh.nodeBounds;
+        const nLeft: Int32Array = idx.edgeBvh.nodeLeft;
+        const nRight: Int32Array = idx.edgeBvh.nodeRight;
+        const eBounds: Float64Array = idx.edgeBounds;
+        const eVerts: Int32Array = idx.edgeVerts;
+        const eMid: Float64Array = idx.edgeMid;
+        const eDir: Float64Array = idx.edgeDir;
+        const eLenSq: Float64Array = idx.edgeLenSq;
+        const eClear: Float64Array = idx.edgeClear;
+        const eCount: number = looseEdges.length;
+        const outerGuard: number = outer + 1e-12;
+        const outerGuardSq: number = outerGuard * outerGuard;
+        for (let i: number = 0; i < eCount; ++i) {
+          const e2: number = 2 * i;
+          const ea: number = looseEdgeVerts[e2]!;
+          const eb: number = looseEdgeVerts[e2 + 1]!;
+          const pa: number = 3 * ea;
+          const pb: number = 3 * eb;
+          const ax: number = positions[pa]!;
+          const ay: number = positions[pa + 1]!;
+          const az: number = positions[pa + 2]!;
+          const bx: number = positions[pb]!;
+          const by: number = positions[pb + 1]!;
+          const bz: number = positions[pb + 2]!;
+          let x0: number = ax < bx ? ax : bx;
+          let x1: number = ax > bx ? ax : bx;
+          let y0: number = ay < by ? ay : by;
+          let y1: number = ay > by ? ay : by;
+          let z0: number = az < bz ? az : bz;
+          let z1: number = az > bz ? az : bz;
+          if (sweep) {
+            const eax: number = ax + activeLimit * steps[pa]!;
+            const eay: number = ay + activeLimit * steps[pa + 1]!;
+            const eaz: number = az + activeLimit * steps[pa + 2]!;
+            if (eax < x0) x0 = eax; if (eax > x1) x1 = eax;
+            if (eay < y0) y0 = eay; if (eay > y1) y1 = eay;
+            if (eaz < z0) z0 = eaz; if (eaz > z1) z1 = eaz;
+            const ebx: number = bx + activeLimit * steps[pb]!;
+            const eby: number = by + activeLimit * steps[pb + 1]!;
+            const ebz: number = bz + activeLimit * steps[pb + 2]!;
+            if (ebx < x0) x0 = ebx; if (ebx > x1) x1 = ebx;
+            if (eby < y0) y0 = eby; if (eby > y1) y1 = eby;
+            if (ebz < z0) z0 = ebz; if (ebz > z1) z1 = ebz;
+          }
+          x0 -= outer; y0 -= outer; z0 -= outer;
+          x1 += outer; y1 += outer; z1 += outer;
+          const cmx: number = (ax + bx) * 0.5;
+          const cmy: number = (ay + by) * 0.5;
+          const cmz: number = (az + bz) * 0.5;
+          const cdx: number = bx - ax;
+          const cdy: number = by - ay;
+          const cdz: number = bz - az;
+          const cLen: number = Math.hypot(cdx, cdy, cdz);
+          const cHalfPlusOuter: number = cLen * 0.5 + outerGuard;
+          const invCLen: number = cLen > 1e-15 ? 1 / cLen : 0;
+          const cux: number = cdx * invCLen;
+          const cuy: number = cdy * invCLen;
+          const cuz: number = cdz * invCLen;
+          const lenScale: number = looseEdgeScaleArr[i]!;
+          let sp: number = 0;
+          stack[sp++] = 0;
+          let hitAny: boolean = false;
+          while (sp > 0) {
+            const node: number = stack[--sp]!;
+            const b6: number = 6 * node;
+            if (
+              x1 < nBounds[b6]! || x0 > nBounds[b6 + 3]! ||
+              y1 < nBounds[b6 + 1]! || y0 > nBounds[b6 + 4]! ||
+              z1 < nBounds[b6 + 2]! || z0 > nBounds[b6 + 5]!
+            ) {
+              continue;
+            }
+            const left: number = nLeft[node]!;
+            if (left < 0) {
+              const start: number = ~left;
+              const end: number = nRight[node]!;
+              for (let k: number = start; k < end; ++k) {
+                const k6: number = 6 * k;
+                if (
+                  x0 <= eBounds[k6 + 3]! && eBounds[k6]! <= x1 &&
+                  y0 <= eBounds[k6 + 4]! && eBounds[k6 + 1]! <= y1 &&
+                  z0 <= eBounds[k6 + 5]! && eBounds[k6 + 2]! <= z1
+                ) {
+                  if (!sweep) {
+                    const m4: number = 4 * k;
+                    const rSum: number = cHalfPlusOuter + eMid[m4 + 3]!;
+                    const mx: number = eMid[m4]! - cmx;
+                    const my: number = eMid[m4 + 1]! - cmy;
+                    const mz: number = eMid[m4 + 2]! - cmz;
+                    if (mx * mx + my * my + mz * mz > rSum * rSum) continue;
+                    if (invCLen > 0) {
+                      const u3: number = 3 * k;
+                      const sux: number = eDir[u3]!;
+                      const suy: number = eDir[u3 + 1]!;
+                      const suz: number = eDir[u3 + 2]!;
+                      const crossX: number = cuy * suz - cuz * suy;
+                      const crossY: number = cuz * sux - cux * suz;
+                      const crossZ: number = cux * suy - cuy * sux;
+                      const crossSq: number = crossX * crossX + crossY * crossY + crossZ * crossZ;
+                      if (crossSq > 1e-8) {
+                        const lineDot: number = crossX * mx + crossY * my + crossZ * mz;
+                        if (lineDot * lineDot > crossSq * outerGuardSq) continue;
+                      }
+                    }
+                  }
+                  const k2: number = 2 * k;
+                  accept(true, ea, eb, eVerts[k2]!, eVerts[k2 + 1]!, eClear[k]!, lenScale * eLenSq[k]!);
+                  hitAny = true;
+                }
+              }
+            } else {
+              stack[sp++] = nRight[node]!;
+              stack[sp++] = left;
+            }
+          }
+          if (sweep && hitAny && onChunk !== undefined) {
+            activeLimit = onChunk();
+            if (activeLimit <= 0) return;
           }
         }
       }
@@ -763,268 +883,177 @@ export function prepareStationaryObstacleIndex(props: {
   };
 }
 
-function createClothGrid(count: number): IClothGrid {
-  return {
-    count,
-    bounds: new Float64Array(6 * count),
-    cellBoxes: new Uint8Array(6 * count),
-    cellCounts: new Int32Array(NUM_CELLS),
-    cellOffsets: new Int32Array(NUM_CELLS + 1),
-    cellWrite: new Int32Array(NUM_CELLS),
-    entries: new Int32Array(Math.max(16, count * 8)),
-    overflow: new Int32Array(count),
-    overflowCount: 0,
-    queryMark: new Uint32Array(count),
-    queryGen: 0,
-  };
+function expandBits10(raw: number): number {
+  let v: number = raw < 0 ? 0 : raw > 1023 ? 1023 : raw | 0;
+  v = (v | (v << 16)) & 0x030000ff;
+  v = (v | (v << 8)) & 0x0300f00f;
+  v = (v | (v << 4)) & 0x030c30c3;
+  v = (v | (v << 2)) & 0x09249249;
+  return v;
 }
 
-function gatherBlockFeatures(
-  grid: IClothGrid,
-  ix0: number,
-  ix1: number,
-  iy0: number,
-  iy1: number,
-  iz0: number,
-  iz1: number,
-  over: Int32Array,
-  overCount: number,
-  bx0: number,
-  by0: number,
-  bz0: number,
-  bx1: number,
-  by1: number,
-  bz1: number,
-  dst: Int32Array,
-  union: Float64Array,
-): number {
-  const bounds: Float64Array = grid.bounds;
-  const off: Int32Array = grid.cellOffsets;
-  const entries: Int32Array = grid.entries;
-  let out: number = 0;
-  let uX0: number = Infinity;
-  let uY0: number = Infinity;
-  let uZ0: number = Infinity;
-  let uX1: number = -Infinity;
-  let uY1: number = -Infinity;
-  let uZ1: number = -Infinity;
-
-  if (ix0 === ix1 && iy0 === iy1 && iz0 === iz1) {
-    const cell: number = (ix0 * VOX_Y + iy0) * VOX_Z + iz0;
-    const end: number = off[cell + 1]!;
-    for (let k: number = off[cell]!; k < end; ++k) {
-      const slot: number = entries[k]!;
-      const q6: number = 6 * slot;
-      const fx0: number = bounds[q6]!;
-      const fx1: number = bounds[q6 + 3]!;
-      if (bx0 > fx1 || fx0 > bx1) continue;
-      const fy0: number = bounds[q6 + 1]!;
-      const fy1: number = bounds[q6 + 4]!;
-      if (by0 > fy1 || fy0 > by1) continue;
-      const fz0: number = bounds[q6 + 2]!;
-      const fz1: number = bounds[q6 + 5]!;
-      if (bz0 > fz1 || fz0 > bz1) continue;
-      dst[out++] = slot;
-      if (fx0 < uX0) uX0 = fx0;
-      if (fy0 < uY0) uY0 = fy0;
-      if (fz0 < uZ0) uZ0 = fz0;
-      if (fx1 > uX1) uX1 = fx1;
-      if (fy1 > uY1) uY1 = fy1;
-      if (fz1 > uZ1) uZ1 = fz1;
-    }
-  } else {
-    const mark: Uint32Array = grid.queryMark;
-    if (grid.queryGen === 0xffffffff) {
-      mark.fill(0);
-      grid.queryGen = 0;
-    }
-    const qStamp: number = ++grid.queryGen;
-    for (let ix: number = ix0; ix <= ix1; ++ix) {
-      const xOff: number = ix * VOX_Y * VOX_Z;
-      for (let iy: number = iy0; iy <= iy1; ++iy) {
-        const xyOff: number = xOff + iy * VOX_Z;
-        for (let iz: number = iz0; iz <= iz1; ++iz) {
-          const cell: number = xyOff + iz;
-          const end: number = off[cell + 1]!;
-          for (let k: number = off[cell]!; k < end; ++k) {
-            const slot: number = entries[k]!;
-            if (mark[slot] === qStamp) continue;
-            mark[slot] = qStamp;
-            const q6: number = 6 * slot;
-            const fx0: number = bounds[q6]!;
-            const fx1: number = bounds[q6 + 3]!;
-            if (bx0 > fx1 || fx0 > bx1) continue;
-            const fy0: number = bounds[q6 + 1]!;
-            const fy1: number = bounds[q6 + 4]!;
-            if (by0 > fy1 || fy0 > by1) continue;
-            const fz0: number = bounds[q6 + 2]!;
-            const fz1: number = bounds[q6 + 5]!;
-            if (bz0 > fz1 || fz0 > bz1) continue;
-            dst[out++] = slot;
-            if (fx0 < uX0) uX0 = fx0;
-            if (fy0 < uY0) uY0 = fy0;
-            if (fz0 < uZ0) uZ0 = fz0;
-            if (fx1 > uX1) uX1 = fx1;
-            if (fy1 > uY1) uY1 = fy1;
-            if (fz1 > uZ1) uZ1 = fz1;
-          }
-        }
-      }
-    }
-  }
-
-  for (let k: number = 0; k < overCount; ++k) {
-    const slot: number = over[k]!;
-    const q6: number = 6 * slot;
-    const fx0: number = bounds[q6]!;
-    const fx1: number = bounds[q6 + 3]!;
-    if (bx0 > fx1 || fx0 > bx1) continue;
-    const fy0: number = bounds[q6 + 1]!;
-    const fy1: number = bounds[q6 + 4]!;
-    if (by0 > fy1 || fy0 > by1) continue;
-    const fz0: number = bounds[q6 + 2]!;
-    const fz1: number = bounds[q6 + 5]!;
-    if (bz0 > fz1 || fz0 > bz1) continue;
-    dst[out++] = slot;
-    if (fx0 < uX0) uX0 = fx0;
-    if (fy0 < uY0) uY0 = fy0;
-    if (fz0 < uZ0) uZ0 = fz0;
-    if (fx1 > uX1) uX1 = fx1;
-    if (fy1 > uY1) uY1 = fy1;
-    if (fz1 > uZ1) uZ1 = fz1;
-  }
-
-  union[0] = uX0;
-  union[1] = uY0;
-  union[2] = uZ0;
-  union[3] = uX1;
-  union[4] = uY1;
-  union[5] = uZ1;
-  return out;
+function morton30(x: number, y: number, z: number): number {
+  return (expandBits10(x) | (expandBits10(y) << 1) | (expandBits10(z) << 2)) >>> 0;
 }
 
-function filterOverflow(
-  src: Int32Array,
-  srcCount: number,
-  bounds: Float64Array,
-  x0: number,
-  y0: number,
-  z0: number,
-  x1: number,
-  y1: number,
-  z1: number,
-  dst: Int32Array,
-): number {
-  let out: number = 0;
-  for (let k: number = 0; k < srcCount; ++k) {
-    const slot: number = src[k]!;
-    const q6: number = 6 * slot;
-    if (
-      x0 <= bounds[q6 + 3]! && bounds[q6]! <= x1 &&
-      y0 <= bounds[q6 + 4]! && bounds[q6 + 1]! <= y1 &&
-      z0 <= bounds[q6 + 5]! && bounds[q6 + 2]! <= z1
-    ) {
-      dst[out++] = slot;
+function radixSortByCode(codes: Uint32Array, order: Int32Array, count: number): void {
+  if (count <= 1) return;
+  const counts: Int32Array = new Int32Array(1024);
+  const tmpOrder: Int32Array = new Int32Array(count);
+  const tmpCodes: Uint32Array = new Uint32Array(count);
+  let srcCodes: Uint32Array = codes;
+  let dstCodes: Uint32Array = tmpCodes;
+  let srcOrder: Int32Array = order;
+  let dstOrder: Int32Array = tmpOrder;
+  for (let shift: number = 0; shift < 30; shift += 10) {
+    counts.fill(0);
+    for (let i: number = 0; i < count; ++i) ++counts[(srcCodes[i]! >>> shift) & 1023]!;
+    let sum: number = 0;
+    for (let b: number = 0; b < 1024; ++b) {
+      const c: number = counts[b]!;
+      counts[b] = sum;
+      sum += c;
     }
+    for (let i: number = 0; i < count; ++i) {
+      const code: number = srcCodes[i]!;
+      const pos: number = counts[(code >>> shift) & 1023]!++;
+      dstCodes[pos] = code;
+      dstOrder[pos] = srcOrder[i]!;
+    }
+    const sc = srcCodes; srcCodes = dstCodes; dstCodes = sc;
+    const so = srcOrder; srcOrder = dstOrder; dstOrder = so;
   }
-  return out;
+  // 3 passes => result is in tmpOrder; copy back into `order`.
+  order.set(srcOrder);
 }
 
-function binClothGrid(
-  grid: IClothGrid,
-  gMinX: number,
-  gMinY: number,
-  gMinZ: number,
-  invX: number,
-  invY: number,
-  invZ: number,
-  voxelBits: Uint32Array | undefined,
-): void {
-  const { count, bounds, cellBoxes, cellCounts, cellOffsets, cellWrite, overflow } = grid;
-  cellCounts.fill(0);
-  let overCount: number = 0;
-  let totalEntries: number = 0;
+function buildBvhFromBounds(primBounds: Float64Array, count: number): IBvh {
+  if (count === 0) {
+    return {
+      count: 0,
+      nodeBounds: new Float64Array(0),
+      nodeLeft: new Int32Array(0),
+      nodeRight: new Int32Array(0),
+    };
+  }
+  const maxNodes: number = Math.max(1, count);
+  const nodeBounds: Float64Array = new Float64Array(6 * maxNodes);
+  const nodeLeft: Int32Array = new Int32Array(maxNodes);
+  const nodeRight: Int32Array = new Int32Array(maxNodes);
+  let nextNode: number = 0;
 
-  for (let i: number = 0; i < count; ++i) {
-    const b6: number = 6 * i;
-    const ix0: number = clampVoxel(Math.floor((bounds[b6]! - gMinX) * invX), VOX_X);
-    const ix1: number = clampVoxel(Math.floor((bounds[b6 + 3]! - gMinX) * invX), VOX_X);
-    const iy0: number = clampVoxel(Math.floor((bounds[b6 + 1]! - gMinY) * invY), VOX_Y);
-    const iy1: number = clampVoxel(Math.floor((bounds[b6 + 4]! - gMinY) * invY), VOX_Y);
-    const iz0: number = clampVoxel(Math.floor((bounds[b6 + 2]! - gMinZ) * invZ), VOX_Z);
-    const iz1: number = clampVoxel(Math.floor((bounds[b6 + 5]! - gMinZ) * invZ), VOX_Z);
-    cellBoxes[b6] = ix0;
-    cellBoxes[b6 + 1] = ix1;
-    cellBoxes[b6 + 2] = iy0;
-    cellBoxes[b6 + 3] = iy1;
-    cellBoxes[b6 + 4] = iz0;
-    cellBoxes[b6 + 5] = iz1;
-    if (voxelBits !== undefined) {
-      for (let ix: number = ix0; ix <= ix1; ++ix) {
-        const xOff: number = ix * VOX_Y * VOX_Z;
-        for (let iy: number = iy0; iy <= iy1; ++iy) {
-          const xyOff: number = xOff + iy * VOX_Z;
-          for (let iz: number = iz0; iz <= iz1; ++iz) {
-            const bit: number = xyOff + iz;
-            voxelBits[bit >>> 5]! |= 1 << (bit & 31);
-          }
-        }
+  function build(start: number, end: number): number {
+    const node: number = nextNode++;
+    const b6: number = 6 * node;
+    if (end - start <= LEAF_SIZE) {
+      nodeLeft[node] = ~start;
+      nodeRight[node] = end;
+      let x0: number = Infinity;
+      let y0: number = Infinity;
+      let z0: number = Infinity;
+      let x1: number = -Infinity;
+      let y1: number = -Infinity;
+      let z1: number = -Infinity;
+      for (let i: number = start; i < end; ++i) {
+        const p6: number = 6 * i;
+        if (primBounds[p6]! < x0) x0 = primBounds[p6]!;
+        if (primBounds[p6 + 1]! < y0) y0 = primBounds[p6 + 1]!;
+        if (primBounds[p6 + 2]! < z0) z0 = primBounds[p6 + 2]!;
+        if (primBounds[p6 + 3]! > x1) x1 = primBounds[p6 + 3]!;
+        if (primBounds[p6 + 4]! > y1) y1 = primBounds[p6 + 4]!;
+        if (primBounds[p6 + 5]! > z1) z1 = primBounds[p6 + 5]!;
       }
+      nodeBounds[b6] = x0;
+      nodeBounds[b6 + 1] = y0;
+      nodeBounds[b6 + 2] = z0;
+      nodeBounds[b6 + 3] = x1;
+      nodeBounds[b6 + 4] = y1;
+      nodeBounds[b6 + 5] = z1;
+      return node;
     }
-    const span: number = (ix1 - ix0 + 1) * (iy1 - iy0 + 1) * (iz1 - iz0 + 1);
-    if (span > MAX_FEATURE_CELLS) {
-      overflow[overCount++] = i;
-      cellBoxes[b6] = 255;
-      continue;
-    }
-    totalEntries += span;
-    for (let ix: number = ix0; ix <= ix1; ++ix) {
-      const xOff: number = ix * VOX_Y * VOX_Z;
-      for (let iy: number = iy0; iy <= iy1; ++iy) {
-        const xyOff: number = xOff + iy * VOX_Z;
-        for (let iz: number = iz0; iz <= iz1; ++iz) {
-          ++cellCounts[xyOff + iz]!;
-        }
-      }
-    }
+    const mid: number = (start + end) >>> 1;
+    const left: number = build(start, mid);
+    const right: number = build(mid, end);
+    nodeLeft[node] = left;
+    nodeRight[node] = right;
+    const l6: number = 6 * left;
+    const r6: number = 6 * right;
+    nodeBounds[b6] = nodeBounds[l6]! < nodeBounds[r6]! ? nodeBounds[l6]! : nodeBounds[r6]!;
+    nodeBounds[b6 + 1] = nodeBounds[l6 + 1]! < nodeBounds[r6 + 1]! ? nodeBounds[l6 + 1]! : nodeBounds[r6 + 1]!;
+    nodeBounds[b6 + 2] = nodeBounds[l6 + 2]! < nodeBounds[r6 + 2]! ? nodeBounds[l6 + 2]! : nodeBounds[r6 + 2]!;
+    nodeBounds[b6 + 3] = nodeBounds[l6 + 3]! > nodeBounds[r6 + 3]! ? nodeBounds[l6 + 3]! : nodeBounds[r6 + 3]!;
+    nodeBounds[b6 + 4] = nodeBounds[l6 + 4]! > nodeBounds[r6 + 4]! ? nodeBounds[l6 + 4]! : nodeBounds[r6 + 4]!;
+    nodeBounds[b6 + 5] = nodeBounds[l6 + 5]! > nodeBounds[r6 + 5]! ? nodeBounds[l6 + 5]! : nodeBounds[r6 + 5]!;
+    return node;
   }
 
-  grid.overflowCount = overCount;
-  let running: number = 0;
-  for (let c: number = 0; c < NUM_CELLS; ++c) {
-    cellOffsets[c] = running;
-    cellWrite[c] = running;
-    running += cellCounts[c]!;
-  }
-  cellOffsets[NUM_CELLS] = running;
-  if (totalEntries > grid.entries.length) {
-    let nextCap: number = grid.entries.length;
-    while (nextCap < totalEntries) nextCap *= 2;
-    grid.entries = new Int32Array(nextCap);
-  }
-  const entries: Int32Array = grid.entries;
-  for (let i: number = 0; i < count; ++i) {
-    const b6: number = 6 * i;
-    const ix0: number = cellBoxes[b6]!;
-    if (ix0 === 255) continue;
-    const ix1: number = cellBoxes[b6 + 1]!;
-    const iy0: number = cellBoxes[b6 + 2]!;
-    const iy1: number = cellBoxes[b6 + 3]!;
-    const iz0: number = cellBoxes[b6 + 4]!;
-    const iz1: number = cellBoxes[b6 + 5]!;
-    for (let ix: number = ix0; ix <= ix1; ++ix) {
-      const xOff: number = ix * VOX_Y * VOX_Z;
-      for (let iy: number = iy0; iy <= iy1; ++iy) {
-        const xyOff: number = xOff + iy * VOX_Z;
-        for (let iz: number = iz0; iz <= iz1; ++iz) {
-          const cell: number = xyOff + iz;
-          entries[cellWrite[cell]!++] = i;
-        }
-      }
-    }
-  }
+  build(0, count);
+  return { count, nodeBounds, nodeLeft, nodeRight };
 }
 
-function clampVoxel(index: number, limit: number): number {
-  return index < 0 ? 0 : index >= limit ? limit - 1 : index;
+function buildBvhFromPoints(coords: Float64Array, count: number): IBvh {
+  if (count === 0) {
+    return {
+      count: 0,
+      nodeBounds: new Float64Array(0),
+      nodeLeft: new Int32Array(0),
+      nodeRight: new Int32Array(0),
+    };
+  }
+  const maxNodes: number = Math.max(1, count);
+  const nodeBounds: Float64Array = new Float64Array(6 * maxNodes);
+  const nodeLeft: Int32Array = new Int32Array(maxNodes);
+  const nodeRight: Int32Array = new Int32Array(maxNodes);
+  let nextNode: number = 0;
+
+  function build(start: number, end: number): number {
+    const node: number = nextNode++;
+    const b6: number = 6 * node;
+    if (end - start <= LEAF_SIZE) {
+      nodeLeft[node] = ~start;
+      nodeRight[node] = end;
+      let x0: number = Infinity;
+      let y0: number = Infinity;
+      let z0: number = Infinity;
+      let x1: number = -Infinity;
+      let y1: number = -Infinity;
+      let z1: number = -Infinity;
+      for (let i: number = start; i < end; ++i) {
+        const p3: number = 3 * i;
+        const x: number = coords[p3]!;
+        const y: number = coords[p3 + 1]!;
+        const z: number = coords[p3 + 2]!;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+      }
+      nodeBounds[b6] = x0;
+      nodeBounds[b6 + 1] = y0;
+      nodeBounds[b6 + 2] = z0;
+      nodeBounds[b6 + 3] = x1;
+      nodeBounds[b6 + 4] = y1;
+      nodeBounds[b6 + 5] = z1;
+      return node;
+    }
+    const mid: number = (start + end) >>> 1;
+    const left: number = build(start, mid);
+    const right: number = build(mid, end);
+    nodeLeft[node] = left;
+    nodeRight[node] = right;
+    const l6: number = 6 * left;
+    const r6: number = 6 * right;
+    nodeBounds[b6] = nodeBounds[l6]! < nodeBounds[r6]! ? nodeBounds[l6]! : nodeBounds[r6]!;
+    nodeBounds[b6 + 1] = nodeBounds[l6 + 1]! < nodeBounds[r6 + 1]! ? nodeBounds[l6 + 1]! : nodeBounds[r6 + 1]!;
+    nodeBounds[b6 + 2] = nodeBounds[l6 + 2]! < nodeBounds[r6 + 2]! ? nodeBounds[l6 + 2]! : nodeBounds[r6 + 2]!;
+    nodeBounds[b6 + 3] = nodeBounds[l6 + 3]! > nodeBounds[r6 + 3]! ? nodeBounds[l6 + 3]! : nodeBounds[r6 + 3]!;
+    nodeBounds[b6 + 4] = nodeBounds[l6 + 4]! > nodeBounds[r6 + 4]! ? nodeBounds[l6 + 4]! : nodeBounds[r6 + 4]!;
+    nodeBounds[b6 + 5] = nodeBounds[l6 + 5]! > nodeBounds[r6 + 5]! ? nodeBounds[l6 + 5]! : nodeBounds[r6 + 5]!;
+    return node;
+  }
+
+  build(0, count);
+  return { count, nodeBounds, nodeLeft, nodeRight };
 }

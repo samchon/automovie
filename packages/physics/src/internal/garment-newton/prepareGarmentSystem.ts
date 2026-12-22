@@ -26,6 +26,12 @@ export function prepareGarmentSystem(still: Uint8Array): {
    * to the right side, or null when the matrix is not positive definite.
    */
   solve: (side: Float64Array) => number | null;
+  /**
+   * Solve for the right side in place using the last positive definite factor
+   * without re-assembling or re-factoring the matrix. Return false when no
+   * valid factor is cached.
+   */
+  reuseSolve: (side: Float64Array) => boolean;
 } {
   const count: number = still.length;
   const free: number[] = [];
@@ -54,6 +60,7 @@ export function prepareGarmentSystem(still: Uint8Array): {
   let keysScratch: Float64Array = new Float64Array(1024);
   let startsScratch: Int32Array = new Int32Array(1024);
   let bound: ReturnType<typeof bind> | undefined;
+  let factored: boolean = false;
 
   function hashKey(key: number): number {
     const row: number = Math.floor(key / count);
@@ -245,11 +252,17 @@ export function prepareGarmentSystem(still: Uint8Array): {
       blocks[base + 8]! += values[8]!;
     },
     solve: (side): number | null => {
+      // Retain the current superset sparsity pattern whenever every active
+      // block is already present in `pattern` (untouched entries hold exact
+      // zeros from `clear()`), avoiding repeated symbolic re-ordering when
+      // transient self-contact pairs flicker off and back on. Prune only if
+      // the superset has grown far beyond the active set.
+      const shouldPrune: boolean = patternLen > 2 * touchedPatternCount + 256;
       if (
         bound !== undefined &&
         !tableDirty &&
         extraCount === 0 &&
-        touchedPatternCount === patternLen
+        !shouldPrune
       ) {
         const { sourceBlock, sourceMode, bx } = bound;
         const nnzB: number = sourceBlock.length;
@@ -293,15 +306,24 @@ export function prepareGarmentSystem(still: Uint8Array): {
           }
         }
       } else {
-        const keyCount: number = touchedPatternCount + extraCount;
+        const keepSuperset: boolean =
+          bound !== undefined &&
+          !tableDirty &&
+          extraCount > 0 &&
+          patternLen <= 2 * (touchedPatternCount + extraCount) + 256;
+        const keyCount: number = (keepSuperset ? patternLen : touchedPatternCount) + extraCount;
         if (keyCount > keysScratch.length) {
           keysScratch = new Float64Array(keyCount * 2);
           startsScratch = new Int32Array(keyCount * 2);
         }
         const keys: Float64Array = keysScratch.subarray(0, keyCount);
         let write: number = 0;
-        for (let s: number = 0; s < patternLen; ++s)
-          if (slotStamp[s] === generation) keys[write++] = slotKeys[s]!;
+        if (keepSuperset) {
+          for (let s: number = 0; s < patternLen; ++s) keys[write++] = slotKeys[s]!;
+        } else {
+          for (let s: number = 0; s < patternLen; ++s)
+            if (slotStamp[s] === generation) keys[write++] = slotKeys[s]!;
+        }
         for (let e: number = 0; e < extraCount; ++e)
           keys[write++] = slotKeys[extraSlots[e]!]!;
         keys.sort();
@@ -366,7 +388,11 @@ export function prepareGarmentSystem(still: Uint8Array): {
         }
       }
       const { order, bp, bi, bx, ldl } = bound!;
-      if (!ldl.factor(bx)) return null;
+      if (!ldl.factor(bx)) {
+        factored = false;
+        return null;
+      }
+      factored = true;
       for (let i: number = 0; i < freeLen; ++i) {
         const src: number = 3 * free[order[i]!]!;
         const dst: number = 3 * i;
@@ -420,6 +446,26 @@ export function prepareGarmentSystem(still: Uint8Array): {
         side[dst + 2] = x[src + 2]!;
       }
       return norm > 0 ? Math.sqrt(rest / norm) : 0;
+    },
+    reuseSolve: (side): boolean => {
+      if (!factored || bound === undefined) return false;
+      const { order, ldl } = bound;
+      for (let i: number = 0; i < freeLen; ++i) {
+        const src: number = 3 * free[order[i]!]!;
+        const dst: number = 3 * i;
+        x[dst] = side[src]!;
+        x[dst + 1] = side[src + 1]!;
+        x[dst + 2] = side[src + 2]!;
+      }
+      ldl.solve(x);
+      for (let i: number = 0; i < freeLen; ++i) {
+        const dst: number = 3 * free[order[i]!]!;
+        const src: number = 3 * i;
+        side[dst] = x[src]!;
+        side[dst + 1] = x[src + 1]!;
+        side[dst + 2] = x[src + 2]!;
+      }
+      return true;
     },
   };
 }

@@ -17,9 +17,9 @@ import { readGarmentPair } from "./readGarmentPair";
 const LARGE_STATIONARY_TRIS: number = 2048;
 /** Above this cloth face count, use an L1-resident CSR grid for cloth self-contact. */
 const LARGE_SELF_FACES: number = 64;
-const SELF_VOX_X: number = 16;
-const SELF_VOX_Y: number = 32;
-const SELF_VOX_Z: number = 16;
+const SELF_VOX_X: number = 8;
+const SELF_VOX_Y: number = 16;
+const SELF_VOX_Z: number = 8;
 const SELF_NUM_CELLS: number = SELF_VOX_X * SELF_VOX_Y * SELF_VOX_Z;
 const SELF_MAX_CELLS: number = 64;
 

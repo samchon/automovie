@@ -43,6 +43,7 @@ export function prepareBlockSparseLdl(
   for (let i: number = 0; i < m; ++i) lp[i + 1] = lp[i]! + counts[i]!;
   const nnzL: number = lp[m]!;
   const li: Int32Array = new Int32Array(nnzL);
+  const li9: Int32Array = new Int32Array(nnzL);
   const lx: Float64Array = new Float64Array(9 * nnzL);
   // Symmetric 3x3 inverse of each diagonal pivot block: [00, 10, 11, 20, 21, 22].
   const invD: Float64Array = new Float64Array(6 * m);
@@ -110,27 +111,27 @@ export function prepareBlockSparseLdl(
           const v20: number = y[c9 + 6]!;
           const v21: number = y[c9 + 7]!;
           const v22: number = y[c9 + 8]!;
-          for (let j: number = lp[c]!; j < end; ++j) {
-            const r9: number = 9 * li[j]!;
-            const l9: number = 9 * j;
-            const l00: number = lx[l9]!;
-            const l01: number = lx[l9 + 1]!;
-            const l02: number = lx[l9 + 2]!;
-            const l10: number = lx[l9 + 3]!;
-            const l11: number = lx[l9 + 4]!;
-            const l12: number = lx[l9 + 5]!;
-            const l20: number = lx[l9 + 6]!;
-            const l21: number = lx[l9 + 7]!;
-            const l22: number = lx[l9 + 8]!;
-            y[r9]! -= l00 * v00 + l01 * v10 + l02 * v20;
-            y[r9 + 1]! -= l00 * v01 + l01 * v11 + l02 * v21;
-            y[r9 + 2]! -= l00 * v02 + l01 * v12 + l02 * v22;
-            y[r9 + 3]! -= l10 * v00 + l11 * v10 + l12 * v20;
-            y[r9 + 4]! -= l10 * v01 + l11 * v11 + l12 * v21;
-            y[r9 + 5]! -= l10 * v02 + l11 * v12 + l12 * v22;
-            y[r9 + 6]! -= l20 * v00 + l21 * v10 + l22 * v20;
-            y[r9 + 7]! -= l20 * v01 + l21 * v11 + l22 * v21;
-            y[r9 + 8]! -= l20 * v02 + l21 * v12 + l22 * v22;
+          const startJ: number = lp[c]!;
+          for (let j: number = startJ, l9: number = 9 * startJ; j < end; ++j, l9 += 9) {
+            const r9: number = li9[j]!;
+            const l0: number = lx[l9]!;
+            const l1: number = lx[l9 + 1]!;
+            const l2: number = lx[l9 + 2]!;
+            y[r9]! -= l0 * v00 + l1 * v10 + l2 * v20;
+            y[r9 + 1]! -= l0 * v01 + l1 * v11 + l2 * v21;
+            y[r9 + 2]! -= l0 * v02 + l1 * v12 + l2 * v22;
+            const l3: number = lx[l9 + 3]!;
+            const l4: number = lx[l9 + 4]!;
+            const l5: number = lx[l9 + 5]!;
+            y[r9 + 3]! -= l3 * v00 + l4 * v10 + l5 * v20;
+            y[r9 + 4]! -= l3 * v01 + l4 * v11 + l5 * v21;
+            y[r9 + 5]! -= l3 * v02 + l4 * v12 + l5 * v22;
+            const l6: number = lx[l9 + 6]!;
+            const l7: number = lx[l9 + 7]!;
+            const l8: number = lx[l9 + 8]!;
+            y[r9 + 6]! -= l6 * v00 + l7 * v10 + l8 * v20;
+            y[r9 + 7]! -= l6 * v01 + l7 * v11 + l8 * v21;
+            y[r9 + 8]! -= l6 * v02 + l7 * v12 + l8 * v22;
           }
           const c6: number = 6 * c;
           const i00: number = invD[c6]!;
@@ -150,6 +151,7 @@ export function prepareBlockSparseLdl(
           const f21: number = v02 * i10 + v12 * i11 + v22 * i21;
           const f22: number = v02 * i20 + v12 * i21 + v22 * i22;
           li[end] = k;
+          li9[end] = 9 * k;
           const e9: number = 9 * end;
           lx[e9] = f00;
           lx[e9 + 1] = f01;

@@ -41,6 +41,15 @@ export function prepareFabricPotential(
   const scratch: Float64Array = new Float64Array(12);
   const diagonal: Float64Array = new Float64Array(count);
   let tangent: Fabric.IPotential["tangent"] | undefined;
+  let preconditioner: Fabric.IPotential["tangent"] | undefined;
+  let totalArea: number = 0;
+  for (let i: number = 0; i < elements.length; ++i) totalArea += elements[i]!.area;
+  const meanArea: number = elements.length > 0 ? totalArea / elements.length : 0;
+  const useSparsePreconditioner: boolean =
+    count >= 256 &&
+    fabric.bending > 0 &&
+    meanArea > 0 &&
+    fabric.bending <= 1e-4 * Math.max(fabric.warp, fabric.weft) * meanArea;
   // At rest each strain is a linear form on three vertex increments.
   // Apply (a+b+c)² <= 3(a²+b²+c²) separately to the three yarn modes.
   if (!observation)
@@ -59,6 +68,12 @@ export function prepareFabricPotential(
     evaluate,
     tangent: (xyz, block): boolean =>
       (tangent ??= prepareFabricTangent(fabric, elements, bends, curvature, limit))(xyz, block),
+    ...(useSparsePreconditioner
+      ? {
+          preconditioner: (xyz, block): boolean =>
+            (preconditioner ??= prepareFabricTangent(fabric, elements, bends, curvature, limit, true))(xyz, block),
+        }
+      : {}),
     energy: (xyz: Float64Array): Fabric.Result<Fabric.IEnergy> => evaluate(xyz),
   };
 
