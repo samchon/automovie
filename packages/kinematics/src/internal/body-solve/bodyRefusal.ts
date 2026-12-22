@@ -20,7 +20,7 @@ interface ILimit {
  * Name the limit that a solve missed most, and those that it missed or strained
  * against beside it, each with the amount by which it is missed.
  */
-export function bodyRefusal(outcome: Solve.IConstrainedOutcome, groups: readonly IBodyGroup[]): IBodyRefusal {
+export function bodyRefusal(outcome: Pick<Solve.IConstrainedOutcome, "termination" | "trials" | "held">, groups: readonly IBodyGroup[]): IBodyRefusal {
   const limits = new Map<string, ILimit>();
   let start: number = Infinity, end: number = -Infinity;
   for (const [g, { group: { kinds, values }, time, name, unit }] of groups.entries()) {

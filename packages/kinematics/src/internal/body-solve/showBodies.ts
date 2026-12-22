@@ -7,7 +7,6 @@ import type { IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform as
 
 import { askBody } from "./askBody";
 import type { BodyChoices } from "./BodyChoices";
-import { gatherBodyShares } from "./gatherBodyShares";
 import type { IBodyActor } from "./IBodyActor";
 import type { IBodyDemand } from "./IBodyDemand";
 import type { IBodyHold } from "./IBodyHold";
@@ -17,7 +16,7 @@ import type { IBodySolution } from "./IBodySolution";
 import type { IBodyTether } from "./IBodyTether";
 import { placeBodyHold } from "./placeBodyHold";
 import type { prepareBodyCarriers } from "./prepareBodyCarriers";
-import { readBodyShares } from "./readBodyShares";
+import { readBodySolution } from "./readBodySolution";
 
 /**
  * Prepare the reading of what a solve found. Nothing is searched for here, and
@@ -48,8 +47,7 @@ export function showBodies(props: {
     return (subject: Reader.ISubject, instant: Reader.IInstant): IBodyMover.IShown => {
       const demand: IBodyDemand | null = askBody(actors[a]!, subject, instant);
       if (!demand) return { subject, missed: [] };
-      if (solution) gatherBodyShares(readBodyShares(solution.pieces, instant.filmSecond, isLeft(instant)),
-        solution.controls, changes, rates);
+      if (solution) readBodySolution(solution, instant.filmSecond, isLeft(instant), changes, rates);
       const { subject: shown, missed } = move(subject, demand, taken(a, demand, instant), changes[a]!, rates[a]!);
       return { subject: shown, missed: [...missed, ...stretched(a, demand, instant)] };
     };

@@ -352,6 +352,8 @@ export function prepareBodyRows(props: {
   }
   return {
     sources, shares, apart, free,
+    /** Whether the limit that reads the rate of the change is passed. */
+    hurried: (): boolean => !!capture && capture.share() > 1,
     /** Show the reference changed, by the changes and the rates of all actors. */
     move(changes: readonly Float64Array[], rates: readonly Float64Array[]): void {
       pose.move(changes[actor]!, 0);

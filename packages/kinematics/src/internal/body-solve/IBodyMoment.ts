@@ -22,6 +22,8 @@ export interface IBodyMoment {
    * pose shown. One is the limit.
    */
   shares(): Float64Array;
+  /** How many of the shares above one belong to limits that read the rate of the change. */
+  hurried(): number;
   /** Watch the parts that may come to touch at the pose shown. */
   approach(): void;
   /** Watch the parts that touch at the pose shown, and tell whether one was not watched. */

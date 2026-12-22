@@ -518,8 +518,10 @@ describe("prepareBodyFit", () => {
     const beyond: Vector = { x: 0.2, y: 1.2, z: 2.5 };
     const at = (second: number): Vector => second < 6 ? bump(beyond, 2.5, second) : bump(far, 9.5, second);
     const { movers: [mover], solution, refusals } = alone(({ filmSecond }) => asked(at(filmSecond)), 12);
-    // Between the two reaches lie more than the four seconds in which two changes die away.
-    assert.ok(solution!.pieces.length >= 2);
+    // Between the two reaches lie more than the two ramps in which a change goes and comes, so the bodies rest there.
+    const { times, changes } = solution!;
+    const count: number = changes.length / times.length;
+    assert.ok(times.some((time, i) => time > 2.75 && time < 9.25 && changes.subarray(i * count, (i + 1) * count).every((value) => value === 0)));
     assert.equal(refusals.length, 1);
     const { witness: { interval, conflicts } } = refusals[0]!;
     assert.ok(interval!.start < 2.5 && 2.5 < interval!.end && interval!.end < 9, `${interval!.end}`);
@@ -538,16 +540,25 @@ describe("prepareBodyFit", () => {
     assert.deepEqual(run(near), run(far));
   });
 
-  it("keeps plain data that weighs what its controls weigh", () => {
+  it("keeps plain data that weighs what its nodes weigh", () => {
     const { solution } = alone(({ filmSecond }) => asked(bump(far, 2.5, filmSecond)), 12);
-    const { pieces, controls } = solution!;
+    const { times, changes, rates } = solution!;
     assert.deepEqual(structuredClone(solution), solution);
-    const count: number = pieces.reduce((sum, { knots }) => sum + knots.length - 3, 0);
-    assert.equal(controls.length % count, 0);
+    assert.equal(changes.length % times.length, 0);
+    assert.equal(rates.length, changes.length);
     // The quiet rest of the motion adds nothing.
-    assert.ok(pieces.every(({ from, to }) => from >= 0 && to <= 6), `${pieces.map(({ to }) => to)}`);
-    // At most one control in every film frame of the window.
-    assert.ok(count <= 6 * 24, `${count}`);
+    assert.ok(times.every((time) => time >= 0 && time <= 6), `${times}`);
+    // At most one node in every film frame of the window.
+    assert.ok(times.length <= 6 * 24, `${times.length}`);
+  });
+
+  it("answers a hold that one pose keeps with two keys, however long it lasts", () => {
+    for (const end of [4, 12]) {
+      const { solution, refusals } = alone(() => asked(far), end);
+      assert.deepEqual(refusals, []);
+      assert.equal(solution!.effort.solves, 2, `${end} s`);
+      assert.deepEqual([...solution!.times], [0, end]);
+    }
   });
 
   it("shows a known solution without any part of the search, and tells the same refusals", () => {
@@ -573,9 +584,9 @@ describe("prepareBodyFit", () => {
     assert.equal(refusals.length, 1);
     const { termination } = refusals[0]!;
     assert.ok(termination === "infeasible" || termination === "exhausted");
-    // 98 steps at 68 controls of 0.3 ms are the two seconds of a scene. Finer knots leave fewer.
-    const { steps, solves, bytes } = solution!.effort;
-    assert.ok(steps <= 98, `${steps} in ${solves}`);
+    // 68 keys of 98 steps, each 0.3 ms, are the two seconds of a scene.
+    const { eliminated, solves, bytes } = solution!.effort;
+    assert.ok(eliminated <= 68 * 98, `${eliminated} in ${solves}`);
     assert.ok(bytes < 200e6, `${bytes}`);
   });
 

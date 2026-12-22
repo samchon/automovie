@@ -167,6 +167,7 @@ export function searchBodies(props: ReturnType<typeof prepareBodyActors> & {
       },
       shares: () => Float64Array.from([...present.flatMap((item) => item.shares()),
         ...between.map((item) => item.share()), ...taut?.shares() ?? []]),
+      hurried: () => present.filter((item) => item.hurried()).length,
       approach(): void {
         for (const item of apart) item.approach();
       },

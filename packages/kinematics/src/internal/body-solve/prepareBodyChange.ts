@@ -1,34 +1,30 @@
 import {
-  AutoMovieGeometryBodySolveOperations as Solve,
-  AutoMovieGeometryFilmToleranceOperations as Film,
+  type AutoMovieGeometryBodySolveOperations as Solve,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 
 import { bodyRefusal } from "./bodyRefusal";
 import { FRAMES } from "./FRAMES";
-import { gatherBodyShares } from "./gatherBodyShares";
-import type { IBodyGroup } from "./IBodyGroup";
 import type { IBodyMoment } from "./IBodyMoment";
-import type { IBodyRefusal } from "./IBodyRefusal";
-import type { IBodyShare } from "./IBodyShare";
+import type { IBodyPlan } from "./IBodyPlan";
+import type { IBodySite } from "./IBodySite";
 import type { IBodySolution } from "./IBodySolution";
 import type { IBodySource } from "./IBodySource";
-import { joinBodyWindows } from "./joinBodyWindows";
+import { joinBodyRefusals } from "./joinBodyRefusals";
 import { peakShare } from "./peakShare";
+import { pickBodySites } from "./pickBodySites";
 import type { prepareBodyFreedoms } from "./prepareBodyFreedoms";
-import { prepareBodySpline } from "./prepareBodySpline";
-import { prepareJumpLink } from "./prepareJumpLink";
+import { prepareBodyKeys } from "./prepareBodyKeys";
+import { solveBodyKeys } from "./solveBodyKeys";
 
 /**
- * How often a window may eliminate its first controls, over all its solves.
+ * The Newton steps that a key may take part in, over all its solves.
  *
- * Ten seconds of two bodies may take two seconds to solve. With all of it in one
- * window they have 68 controls, and one takes 0.3 ms: 80 blocks of 48 variables
- * with one neighbour factored in 8.7 ms, and the two neighbours of a quadratic
- * spline cost 2.7 times the multiply-adds. A Newton step eliminates every control
- * once, so finer knots leave fewer steps. The bound is a count and no clock, which
- * keeps the result the same on every machine.
+ * Ten seconds of two bodies may take two seconds to solve. A key every time
+ * constant of the bodies makes 68 of two blocks each, and one step on such a key
+ * takes 0.3 ms. The bound is a count and no clock, which keeps the result the
+ * same on every machine.
  */
 const BUDGET: number = 2 / (68 * 0.3e-3);
 /** The bytes that ten seconds of two bodies may take, which one solve must not pass alone. */
@@ -36,69 +32,44 @@ const LARGEST: number = 200e6;
 /** Seconds between two instants below which film shows nothing more. */
 const FINEST: number = 1 / (32 * FRAMES);
 /**
- * What a hold's free choice costs beside the change of a joint. The choice moves
- * no body, so it only decides between bodies that are as good.
+ * The seconds of a ramp in time constants of the body. Of the cubics that bring a
+ * change to zero with no rate at either end, `w` seconds long, this one has the
+ * least `c² + (pace c')²` over time: `13 w / 35 + 6 pace² / (5 w)`.
  */
-const CHOICE: number = Math.sqrt(Number.EPSILON);
+const RAMP: number = Math.sqrt(42 / 13);
 
-/** An instant and the share that each of its limits takes under the curve found last. */
-interface IChecked {
-  readonly moment: IBodyMoment;
-  /** Whether the solve keeps its limits. The others are only looked at. */
-  bound: boolean;
-  shares: Float64Array;
-}
-
-type Spline = ReturnType<typeof prepareBodySpline>;
-
-/** Windows that are solved together, apart from all others. */
-interface IPart extends joinBodyWindows.IJoined {
-  /** The knots and the kept instants in its windows. A part with more of them is another problem. */
-  readonly knots: number;
-  readonly instants: number;
-  /** The windows of the parts that it replaces, where the curve may have gone back to the reference. */
-  readonly former: readonly joinBodyWindows.IWindow[];
-  readonly layout: Spline;
-  /** The controls of its spline, then the values of its freedoms. */
-  point: Float64Array;
-  /** The controls that its windows have eliminated, and how many they may. */
-  spent: number;
-  readonly limit: number;
-  /** Whether something changed that asks for another solve. */
-  stale: boolean;
-  refusal: IBodyRefusal | null;
+/** What a solve left of some keys. */
+interface IAttempt {
+  readonly kept: boolean;
+  refuse(site: IBodySite): IBodySite.IRefused;
 }
 
 /**
  * Prepare the least change over time that keeps every limit of a performance.
  *
- * The change is a quadratic spline. It is weighed over time with the time
- * constant of the body as an inverted pendulum of leg length, the pace at which
- * weight can be shifted: a change costs its size and, over that time, its rate.
- * Without a limit it dies away with that time constant, so it is sought only
- * around the instants that miss a limit, as far as it could still be seen.
- * Elsewhere the reference is shown.
+ * The change is a curve through keys. An instant that misses a limit becomes a
+ * key and is solved by itself, as the least distance from what the curve has
+ * there. Nearly every limit reads the pose of one instant only, so keys do not
+ * depend on each other. Three limits do more:
  *
- * Windows that have nothing to do with each other are solved apart, each with a
- * step length and a budget of its own. One that has no solution is refused and
- * keeps the curve that misses least, and the others go on. What a hold leaves
- * free has one value for the whole performance, so windows with such a hold are
- * solved together.
+ * - The capture point reads the rate of the change. An instant that misses
+ *   nothing else is no key of its own: the instants around it are solved together.
+ * - What a hold leaves free has one value for the whole performance. The worst
+ *   instant of the hold decides it, and a later one that fails at that value
+ *   decides it anew together with those before.
+ * - Where the reference jumps, the change has a value on either side that takes
+ *   the jump back, since a body never jumps.
  *
  * Limits are kept at the instants. Where the curvature of a limit says that it
  * peaks past its bound between two of them, the one halfway is read as well, and
- * kept by the next solve where it misses. That is the exchange method for
- * semi-infinite programs (Hettich and Kortanek, SIAM Review 35, 1993). The rows
- * ask for slightly more than the limit, which lets the exchange end (Mitsos,
- * Global optimization of semi-infinite programs via restriction of the
- * right-hand side, Optimization 60, 2011). Every solve starts from the curve,
- * the forces and the penalties of the last one.
+ * becomes a key where it misses. That is the exchange method for semi-infinite
+ * programs (Hettich and Kortanek, SIAM Review 35, 1993). The rows ask for slightly
+ * more than the limit, which lets the exchange end (Mitsos, Global optimization of
+ * semi-infinite programs via restriction of the right-hand side, Optimization 60,
+ * 2011).
  *
- * Where the spline is too stiff for the limits, its spans are halved there, down
- * to the time of one picture.
- *
- * Where the reference itself jumps, the change has a value on either side that
- * takes the jump back, since a body never jumps.
+ * A key that has no solution is refused and keeps the change that misses least.
+ * The others go on.
  *
  * @param props.actors The bodies that change together.
  * @param props.freedoms What the holds leave free. It keeps the values found last.
@@ -121,361 +92,278 @@ export function prepareBodyChange(props: {
   between(time: number): IBodyMoment | null;
 }): IBodySolution | null {
   const { actors, freedoms, moments, between } = props;
-  const stride: number = actors.reduce((most, actor) => Math.max(most, actor.stride), 0);
-  const pace: number = Math.sqrt(stride / V.length(Gravity.down()));
-  /** The time in which a change of a whole leg's length dies away to what film cannot show. */
-  const reach: number = pace * Math.log(stride / Film.FILM_REFINEMENT);
   const from: number = moments[0]!.time, to: number = moments[moments.length - 1]!.time;
-  const jumps = new Map(moments.flatMap(({ time, jumps: list }) => list.some((jump) => jump) ? [[time, list] as const] : []));
-  const changes: readonly Float64Array[] = actors.map(({ body }) => new Float64Array(body.count));
-  const rates: readonly Float64Array[] = actors.map(({ body }) => new Float64Array(body.count));
-  /** The variables of all actors in the controls of one index. */
-  const width: number = actors.reduce((sum, { body }) => sum + body.count, 0);
-
   // A single instant leaves no time to change over.
   if (from === to) return null;
-  let knots: readonly number[] = lay();
-  const missed = new Set<number>(props.sought);
-  const held = new Map<IBodySource, Solve.IConstrainedHeld>();
-  let checked: IChecked[] = moments.map((moment) => ({ moment, bound: true, shares: new Float64Array(0) }));
-  let parts: readonly IPart[] = [];
-  const effort = { solves: 0, steps: 0, trials: 0, bytes: 0 };
-  for (const item of checked) measure(item);
-  judge();
-  if (!missed.size) return null;
-  props.ease();
-  for (const item of checked) if (item.moment.free.length) measure(item);
-  judge();
-  for (;;) {
-    const next: readonly IPart[] = divide();
-    const open: readonly IPart[] = next.filter((part) => !parts.includes(part));
-    parts = next;
-    if (!open.length) break;
-    for (const part of open) run(part);
-    judge();
-  }
-  return settle();
+  const stride: number = actors.reduce((most, actor) => Math.max(most, actor.stride), 0);
+  const pace: number = Math.sqrt(stride / V.length(Gravity.down()));
+  const ramp: number = RAMP * pace;
+  const width: number = actors.reduce((sum, { body }) => sum + body.count, 0);
+  const change: Float64Array = new Float64Array(width), rate: Float64Array = new Float64Array(width);
+  const changes: readonly Float64Array[] = views(change), rates: readonly Float64Array[] = views(rate);
+  const effort = { solves: 0, steps: 0, eliminated: 0, trials: 0, bytes: 0 };
+  const sought: ReadonlySet<number> = new Set(props.sought);
+  let sites: readonly IBodySite[] = [...new Set(moments.map(({ time }) => time))]
+    .map((time) => open(moments.filter((moment) => moment.time === time)));
+  const keys = prepareBodyKeys({ sites: () => sites, width, pace, ramp, from, to });
+  /** The keys that decided each freedom, none before one succeeded. */
+  const deciders = new Map<string, readonly IBodySite[]>();
 
-  /** Fill the changes and rates of the curve found last. */
-  function read(time: number, left: boolean): void {
-    const part: IPart | undefined = parts.find((item) => covers(item.windows, time));
-    gatherBodyShares(part?.layout.read(time, left) ?? [], part?.point ?? new Float64Array(0), changes, rates);
+  for (const site of sites) measure(site);
+  if (!sites.some((site) => asks(site) || misses(site))) return null;
+  props.ease();
+  for (const site of sites) if (freeOf(site).length) measure(site);
+  for (const site of sites) site.idle = !asks(site) && !misses(site);
+  for (;;) {
+    refresh();
+    const picked: readonly IBodySite[] = pickBodySites(sites, asks);
+    for (const site of picked) solveOne(site);
+    if (picked.length) continue;
+    const spans = listHurried();
+    for (const [start, end] of spans) solveSpan(start, end);
+    if (!spans.length && !readBetween()) break;
   }
-  /** The knots at the events, and between them no farther apart than the time constant. */
-  function lay(): number[] {
-    const events: number[] = [...new Set([from, ...moments.flatMap(({ time, event }) => event ? [time] : []), to])]
-      .sort((a, b) => a - b);
-    return events.flatMap((time, i) => {
-      const span: number = (events[i + 1] ?? time) - time;
-      const count: number = Math.max(1, Math.ceil(span / pace));
-      return new Array(count).fill(0).map((_, k) => time + span * k / count);
-    });
+  return { ...keys.store(), choices: freedoms.choices, refusals: joinBodyRefusals(sites),
+    effort: { ...effort, instants: sites.reduce((sum, { readings }) => sum + readings.length, 0) } };
+
+  function views(values: Float64Array): Float64Array[] {
+    let end: number = 0;
+    return actors.map(({ body: { count } }) => values.subarray(end, end += count));
   }
-  /** The spans around the missed instants, each from knot to knot. */
-  function windows(): joinBodyWindows.IWindow[] {
-    const result: { from: number; to: number }[] = [];
-    for (const time of [...missed].sort((a, b) => a - b)) {
-      const begin: number = knots.reduce((last, knot) => knot <= time - reach ? knot : last, from);
-      const end: number = knots.reduceRight((last, knot) => knot >= time + reach ? knot : last, to);
-      const open = result[result.length - 1];
-      if (open && begin <= open.to) open.to = Math.max(open.to, end);
-      else result.push({ from: begin, to: end });
-    }
-    return result;
+  function open(list: readonly IBodyMoment[]): IBodySite {
+    const { time, jumps } = list[list.length - 1]!;
+    return { time, sought: sought.has(time), jumps: list.length > 1 && jumps.some((jump) => jump) ? jumps : null,
+      idle: true, values: null, spent: 0, refused: null, readings: list.map((moment) => ({
+        moment, paced: moment.sources.some(({ columns }) => columns.some(({ type }) => type === "rate")),
+        change: new Float64Array(width), rate: new Float64Array(width),
+        shares: new Float64Array(0), passed: 0, hurried: 0, stale: true })) };
   }
-  /** The parts to solve now. One whose problem did not change stays the same object. */
-  function divide(): IPart[] {
-    const kept: readonly IBodyMoment[] = checked.flatMap(({ moment, bound }) => bound ? [moment] : []);
-    return joinBodyWindows(windows(), kept).map((joined): IPart => {
-      const { windows: spans, free } = joined;
-      const old: readonly IPart[] = parts.filter((part) => part.free.some((id) => free.includes(id)) ||
-        part.windows.some((window) => spans.some((span) => span.from <= window.to && window.from <= span.to)));
-      const inside: number = knots.filter((knot) => covers(spans, knot)).length;
-      const instants: number = kept.filter(({ time }) => covers(spans, time)).length;
-      const [known] = old;
-      if (known && old.length === 1 && known.free.length === free.length && known.windows.length === spans.length &&
-        known.windows.every((window, i) => window.from === spans[i]!.from && window.to === spans[i]!.to) &&
-        (known.refusal || (!known.stale && known.knots === inside && known.instants === instants))) return known;
-      const layout: Spline = prepareBodySpline({ knots, windows: spans, jumps: new Set(jumps.keys()), interval: { from, to } });
-      const fresh: readonly joinBodyWindows.IWindow[] = spans.filter((span) => !old.some((part) =>
-        part.windows.some((window) => span.from <= window.to && window.from <= span.to)));
-      const added: number = layout.spans.filter((control) => covers(fresh, control.from) && covers(fresh, control.to)).length;
-      return { ...joined, knots: inside, instants, former: old.flatMap((part) => part.windows), layout,
-        point: carry(layout, free), refusal: null, stale: false,
-        spent: old.reduce((sum, part) => sum + part.spent, 0),
-        limit: old.reduce((sum, part) => sum + part.limit, BUDGET * added) };
-    });
+  function freeOf({ readings }: IBodySite): string[] {
+    return [...new Set(readings.flatMap(({ moment }) => moment.free))];
   }
   /**
-   * The controls that show the curve found last on a finer or wider spline.
+   * Whether a site needs a solve of its own. One that only moves too fast needs a
+   * solve with those around it. Alone it would step aside at the rate that it
+   * has, and the sites beside it would move faster still.
+   */
+  function asks({ readings, refused, values, sought: wanted }: IBodySite): boolean {
+    return !refused && ((wanted && !values) || readings.some(({ passed, hurried }) => passed > hurried));
+  }
+  function misses({ readings }: IBodySite): boolean {
+    return readings.some(({ passed }) => passed > 0);
+  }
+
+  /**
+   * Read the limits of a site under the curve.
    *
-   * A control is the blossom of the curve at its two knots, `2 f(m) - (f(u) +
-   * f(v)) / 2` for the quadratic between them (Ramshaw, Blossoms are polar forms,
-   * Computer Aided Geometric Design 6, 1989).
+   * @param watch Whether to watch the parts that touch there from now on.
+   * @returns Whether one of them was not watched before.
    */
-  function carry(next: Spline, free: readonly string[]): Float64Array {
-    const start: Float64Array = new Float64Array(next.count * width +
-      free.reduce((sum, id) => sum + freedoms.choices.get(id)!.length, 0));
-    let end: number = next.count * width;
-    for (const id of free) {
-      const values: Float64Array = freedoms.choices.get(id)!;
-      start.set(values, end);
-      end += values.length;
+  function measure({ time, readings }: IBodySite, watch: boolean = false): boolean {
+    let touched: boolean = false;
+    for (const reading of readings) {
+      const { moment } = reading;
+      keys.read(time, moment.left, change, rate);
+      reading.change.set(change);
+      reading.rate.set(rate);
+      moment.move(changes, rates);
+      reading.shares = moment.shares();
+      reading.passed = reading.shares.reduce((sum, share) => sum + Number(share > 1), 0);
+      reading.hurried = moment.hurried();
+      reading.stale = false;
+      if (watch && moment.touch()) touched = true;
     }
-    for (const [control, { from: u, to: v, left }] of next.spans.entries())
-      for (const [time, side, share] of [[u, left, -0.5], [(u + v) / 2, left, 2], [v, left || u < v, -0.5]] as const) {
-        read(time, side);
-        let at: number = control * width;
-        for (const values of changes) for (const value of values) start[at++]! += share * value;
-      }
-    return start;
+    return touched;
   }
-  /**
-   * The bytes that a solve of a part takes: the joined system, which holds three
-   * controls in a row, with its copy, and the slopes and the curvature of the
-   * rows at every kept instant.
-   */
-  function weigh({ layout, windows: spans }: IPart): number {
-    let count: number = 2 * 3 * layout.count * width * width;
-    for (const { moment, bound } of checked) if (bound && covers(spans, moment.time))
-      for (const { columns, open, bend } of moment.sources) {
-        const across: number = columns.reduce((sum, column) => sum + (column.type === "free"
-          ? freedoms.choices.get(column.id)!.length : actors[column.actor]!.body.count), 0);
-        count += across * (open().kinds.length + (bend ? across : 0));
-      }
-    return Float64Array.BYTES_PER_ELEMENT * count;
+  /** Read the limits again where the curve or a freedom has altered. */
+  function refresh(): void {
+    for (const site of sites) if (site.readings.some((reading) => {
+      if (reading.stale) return true;
+      keys.read(site.time, reading.moment.left, change, rate);
+      return change.some((value, i) => value !== reading.change[i]) ||
+        (reading.paced && rate.some((value, i) => value !== reading.rate[i]));
+    })) measure(site);
   }
-  /** Solve a part, and halve its spans or refuse it where it misses a limit still. */
-  function run(part: IPart): void {
-    const { layout, windows: spans, free } = part;
-    const bytes: number = weigh(part);
-    if (bytes > LARGEST) {
-      part.refusal = { termination: "exhausted", witness: {
-        task: `${actors.length} joined bodies at ${part.instants} instants`, iterations: 0,
-        measured: bytes / 1e6, bound: LARGEST / 1e6, unit: "MB", interval: { start: spans[0]!.from, end: spans.at(-1)!.to } } };
+  /** Keep the keys and the freedoms as they are, for a return to them. */
+  function remember(group: readonly IBodySite[]): () => void {
+    const values = group.map((site) => site.values?.map((value) => Float64Array.from(value)) ?? null);
+    const choices = [...freedoms.choices].map(([id, own]) => [id, Float64Array.from(own)] as const);
+    return () => {
+      for (const [i, site] of group.entries()) site.values = values[i]!;
+      for (const [id, own] of choices) freedoms.choices.get(id)!.set(own);
+      keys.lay();
+    };
+  }
+  /** Have every site that reads one of some freedoms read again. */
+  function outdate(ids: readonly string[]): void {
+    for (const { readings } of sites) for (const reading of readings)
+      if (reading.moment.free.some((id) => ids.includes(id))) reading.stale = true;
+  }
+
+  /** Make a site a key, or solve a key again after a freedom has altered. */
+  function solveOne(site: IBodySite): void {
+    // A key found since it was picked may have met it.
+    measure(site);
+    if (!asks(site)) return;
+    const ids: readonly string[] = freeOf(site);
+    const undecided: readonly string[] = ids.filter((id) => !deciders.has(id));
+    const former = remember([site]);
+    const alone: IAttempt = solve([site], undecided);
+    if (undecided.length) outdate(undecided);
+    if (alone.kept) {
+      for (const id of undecided) deciders.set(id, [site]);
       return;
     }
-    const { outcome, groups } = solve(part);
-    ++effort.solves;
-    effort.steps += outcome.steps;
-    effort.trials += outcome.trials;
-    effort.bytes = Math.max(effort.bytes, bytes);
-    part.point = outcome.point;
-    // A solve that takes no step still costs its reading.
-    part.spent += Math.max(1, outcome.steps) * layout.count;
-    let at: number = layout.count * width;
-    for (const id of free) {
-      freedoms.take(id, part.point, at);
-      at += freedoms.choices.get(id)!.length;
+    // The rows still show this attempt. The next one overwrites them.
+    const refused: IBodySite.IRefused = alone.refuse(site);
+    const others: readonly IBodySite[] = [...new Set(ids.flatMap((id) => deciders.get(id) ?? []))]
+      .filter((other) => other !== site && !other.refused);
+    if (others.length) {
+      const found = remember([site, ...others]);
+      former();
+      const group: readonly IBodySite[] = [...others, site].sort((a, b) => a.time - b.time);
+      const joint: IAttempt = solve(group, ids);
+      if (joint.kept) {
+        for (const id of ids) deciders.set(id, group);
+        outdate(ids);
+        return;
+      }
+      found();
     }
-    let short: boolean = false;
-    for (const item of checked) {
-      const { moment, bound } = item;
-      const inside: boolean = covers(spans, moment.time);
-      if (!inside && !covers(part.former, moment.time) && !moment.free.some((id) => free.includes(id))) continue;
-      measure(item);
-      if (!bound || !inside) continue;
-      // Parts of bodies that the solve pushed together are watched by the next one.
-      if (moment.touch()) part.stale = true;
-      if (item.shares.some((share) => share > 1)) short = true;
-    }
-    if (outcome.termination === "solved" || !short) return;
-    const failed: readonly IBodyGroup[] = groups.filter((item) => misses(item));
-    for (const { source } of failed) if (source) held.delete(source);
-    if (part.spent < part.limit && soften(failed.map(({ time }) => time))) part.stale = true;
-    else part.refusal = bodyRefusal(outcome, groups);
+    site.refused = refused;
   }
-  /** Halve the spans of the spline around some times, and tell whether any was longer than a picture. */
-  function soften(times: readonly number[]): boolean {
-    const added = new Set<number>();
-    for (const time of times) for (const [i, knot] of knots.entries()) {
-      const next: number | undefined = knots[i + 1];
-      if (next !== undefined && knot <= time && time <= next && next - knot > 1 / FRAMES) added.add((knot + next) / 2);
-    }
-    knots = [...knots, ...added].sort((a, b) => a - b);
-    return added.size > 0;
+  /** Solve some keys apart from all others, with the freedoms that they decide. */
+  function solve(group: readonly IBodySite[], free: readonly string[]): IAttempt {
+    for (const site of group) keys.insert(site);
+    keys.lay();
+    const bases = new Map(group.map((site) => [site, site.values!]));
+    return descend(group, () => keys.planApart(group, bases, free),
+      () => group.every(({ readings }) => readings.every(({ passed, hurried }) => passed === hurried)));
   }
-  /** Whether a time lies where no change keeps every limit, so that nothing more is asked there. */
-  function rests(time: number): boolean {
-    return parts.some(({ refusal, windows: spans }) => refusal && covers(spans, time));
+  /** The spans around the sites that move too fast, one ramp to each side and of a bounded length. */
+  function listHurried(): (readonly [number, number])[] {
+    const faults: readonly number[] = sites.flatMap((site) => !site.refused && misses(site) ? [site.time] : []);
+    const runs: [number, number][] = [];
+    for (const time of faults) {
+      const last = runs[runs.length - 1];
+      if (last && time - last[1] <= 2 * ramp) last[1] = time;
+      else runs.push([time, time]);
+    }
+    return runs.flatMap(([start, end]) => {
+      const count: number = Math.max(1, Math.ceil((end - start) / (2 * ramp)));
+      const core: number = (end - start) / count;
+      return new Array(count).fill(0).map((_, i) => [start + i * core - ramp, start + (i + 1) * core + ramp] as const);
+    });
+  }
+  /** Solve every site of a span together, so that the change keeps a rate that the feet can hold. */
+  function solveSpan(start: number, end: number): void {
+    const group: readonly IBodySite[] = sites.filter(({ time, refused }) => start <= time && time <= end && !refused);
+    for (const site of group) if (!site.values) keys.insert(site);
+    keys.lay();
+    for (const site of group) measure(site);
+    const before: number = worst(group);
+    const former = remember(group);
+    const attempt: IAttempt = descend(group, () => keys.planTogether(group), () => !group.some(misses));
+    if (attempt.kept) return;
+    const refusals = new Map(group.map((site) => [site, attempt.refuse(site)]));
+    if (worst(group) > before) {
+      // An unfinished solve may miss more than the keys did before it.
+      former();
+      for (const site of group) measure(site);
+    }
+    for (const site of group) if (misses(site)) site.refused = refusals.get(site)!;
+  }
+  /** The largest share of a limit that some sites reach. */
+  function worst(group: readonly IBodySite[]): number {
+    return group.reduce((sum, { readings }) => readings.reduce((most, { shares }) => shares.reduce((a, b) => Math.max(a, b), most), sum), 0);
   }
   /**
-   * Keep every instant that misses a limit and was not kept before, and read
-   * those between them where a limit may be passed.
+   * Solve some keys, again as long as parts of bodies touch that it did not watch.
+   *
+   * @param plan The problem from the keys as they are.
+   * @param kept Whether the keys keep what they were solved for.
    */
-  function judge(): void {
+  function descend(group: readonly IBodySite[], plan: () => IBodyPlan, kept: () => boolean): IAttempt {
+    let held: ReadonlyMap<IBodySource, Solve.IConstrainedHeld> = group.length > 1 ? new Map() : adopt(group[0]!);
     for (;;) {
-      let found: boolean = false;
-      for (const item of checked) {
-        const { time } = item.moment;
-        if (!item.shares.some((share) => share > 1) || rests(time) ||
-          (item.bound && parts.some((part) => covers(part.windows, time)))) continue;
-        item.bound = true;
-        missed.add(time);
-        found = true;
+      const problem: IBodyPlan = plan();
+      const steps: number = Math.floor(group.reduce((least, { spent }) => Math.min(least, BUDGET - spent), Infinity));
+      const result = solveBodyKeys({ actors, freedoms, plan: problem, pace, steps: Math.max(0, steps), largest: LARGEST,
+        held: (source) => held.get(source) ?? null });
+      effort.bytes = Math.max(effort.bytes, result.bytes);
+      if (result.type === "large") {
+        for (const site of group) measure(site);
+        return { kept: false, refuse: () => ({ violation: Infinity, held: [], refusal: { termination: "exhausted", witness: {
+          task: `${actors.length} joined bodies at ${problem.readings.length} instants`, iterations: 0,
+          measured: result.bytes / 1e6, bound: LARGEST / 1e6, unit: "MB" } } }) };
       }
-      if (found) return;
-      const added: IChecked[] = passing();
-      if (!added.length) return;
-      for (const item of added) measure(item);
-      checked = [...checked, ...added].sort((a, b) => a.moment.time - b.moment.time ||
-        Number(b.moment.left) - Number(a.moment.left));
+      const { outcome, groups, values } = result;
+      ++effort.solves;
+      effort.steps += outcome.steps;
+      effort.eliminated += outcome.steps * problem.keys.length;
+      effort.trials += outcome.trials;
+      let at: number = 0;
+      for (const site of group) {
+        // A solve that takes no step still costs its reading.
+        site.spent += Math.max(1, outcome.steps);
+        site.values = site.values!.map(() => values[at++]!);
+      }
+      keys.lay();
+      let touched: boolean = false;
+      for (const site of group) if (measure(site, true)) touched = true;
+      if (touched && group.every(({ spent }) => spent < BUDGET)) {
+        held = new Map(groups.flatMap(({ source }, g) => source ? [[source, outcome.held[g]!]] : []));
+        continue;
+      }
+      return { kept: kept(), refuse(site): IBodySite.IRefused {
+        const own = groups.flatMap((item, g) => item.time === site.time ? [{ item, held: outcome.held[g]! }] : []);
+        return { violation: outcome.violation,
+          refusal: bodyRefusal({ termination: outcome.termination, trials: outcome.trials, held: own.map((row) => row.held) }, own.map(({ item }) => item)),
+          held: own.flatMap(({ item: { source }, held: force }) => source ? [{ source, held: force }] : []) };
+      } };
     }
   }
-  function measure(item: IChecked): void {
-    read(item.moment.time, item.moment.left);
-    item.moment.move(changes, rates);
-    item.shares = item.moment.shares();
+  /**
+   * The forces of the nearest key that was refused, for the rows that a site has
+   * in common with it. Such a key starts at a violation that is stationary, and
+   * shows that at once. A key that kept its limits has no force to give, since it
+   * was held to another change.
+   */
+  function adopt(site: IBodySite): ReadonlyMap<IBodySource, Solve.IConstrainedHeld> {
+    const at: number = sites.indexOf(site);
+    const near: readonly IBodySite[] = [sites.slice(0, at).reverse(), sites.slice(at + 1)].flatMap((side) => {
+      const next: IBodySite | undefined = side.find(({ values }) => values);
+      return next?.refused && !keys.rests(Math.min(site.time, next.time), Math.max(site.time, next.time)) ? [next] : [];
+    }).sort((a, b) => Math.abs(a.time - site.time) - Math.abs(b.time - site.time));
+    const known = new Map(near.slice(0, 1).flatMap(({ refused }) => refused!.held.map((row) => [signBodySource(row.source), row.held])));
+    return new Map(site.readings.flatMap(({ moment }) => moment.sources.flatMap((source) => {
+      const held: Solve.IConstrainedHeld | undefined = known.get(signBodySource(source));
+      return held ? [[source, held]] : [];
+    })));
   }
-  /** The instants halfway between two where a limit is passed. */
-  function passing(): IChecked[] {
-    return checked.flatMap(({ moment }, i) => {
-      const next: IBodyMoment | undefined = checked[i + 1]?.moment;
-      if (!next || next.time - moment.time < FINEST || rests((moment.time + next.time) / 2)) return [];
-      const at = (k: number) => ({ time: checked[k]!.moment.time, shares: checked[k]!.shares });
-      const before = i > 0 && checked[i - 1]!.moment.time < moment.time ? at(i - 1) : null;
-      const after = i + 2 < checked.length && checked[i + 2]!.moment.time > next.time ? at(i + 2) : null;
-      if (peakShare([before, at(i), at(i + 1), after]) <= 1) return [];
-      const middle: IBodyMoment | null = between((moment.time + next.time) / 2);
-      return middle ? [{ moment: middle, bound: false, shares: new Float64Array(0) }] : [];
+  /** Read the instants halfway between two where a limit is passed, and tell whether there were any. */
+  function readBetween(): boolean {
+    const list = sites.flatMap((site) => site.readings.map(({ shares }) => ({ site, time: site.time, shares })));
+    const added: IBodySite[] = list.flatMap((item, i) => {
+      const next = list[i + 1];
+      if (!next || next.time - item.time < FINEST || (item.site.refused && next.site.refused)) return [];
+      const before = i > 0 && list[i - 1]!.time < item.time ? list[i - 1]! : null;
+      const after = i + 2 < list.length && list[i + 2]!.time > next.time ? list[i + 2]! : null;
+      if (peakShare([before, item, next, after]) <= 1) return [];
+      const middle: IBodyMoment | null = between((item.time + next.time) / 2);
+      return middle ? [open([middle])] : [];
     });
-  }
-  function solve({ layout, point: start, free, windows: spans, spent, limit }: IPart) {
-    const { count } = layout;
-    const size: number = actors.length;
-    const shown = checked.flatMap(({ moment, bound }) => {
-      if (!bound) return [];
-      const shares: readonly IBodyShare[] = layout.read(moment.time, moment.left);
-      if (!shares.length) return [];
-      gatherBodyShares(shares, start, changes, rates);
-      moment.move(changes, rates);
-      moment.approach();
-      return [{ moment, shares }];
-    });
-    /** One block of its own for each freedom, after those of the controls. */
-    const blocks: ReadonlyMap<string, Solve.IConstrainedPart> = new Map(free.map((id, i) => [id, one(count * size + i)]));
-    const judged = shown.flatMap(({ moment, shares }) => {
-      // The rows that read the same columns share one list of parts.
-      const lists = new Map<string, readonly Solve.IConstrainedPart[]>();
-      return moment.sources.flatMap((source): IBodyGroup[] => {
-        const { kinds, values, slopes } = source.open();
-        if (!kinds.length) return [];
-        const key: string = source.columns.map((column) => `${column.type} ${column.type === "free" ? column.id : column.actor}`).join();
-        const list = lists.get(key) ?? source.columns.map((column): Solve.IConstrainedPart => column.type === "free"
-          ? blocks.get(column.id)!
-          : shares.map((share) => ({ block: share.control * size + column.actor,
-            weight: column.type === "rate" ? share.rate : share.value })));
-        lists.set(key, list);
-        return [{ group: { kinds, values, slopes, parts: list, ...source.bend ? { bend: source.bend } : {} },
-          time: moment.time, name: source.name, unit: source.unit, source }];
-      });
-    });
-    const { weights, links } = layout.costs(pace);
-    const joined = [
-      ...links.flatMap(({ control, weight }) => actors.map(({ body }, a) =>
-        linked(body, control * size + a, (control + 1) * size + a, control * width + offset(a), weight))),
-      ...layout.seams.flatMap(({ time, before, after }) => actors.map(({ body }, a) => {
-        // The one before a jump and the one after it are a picture apart.
-        const link = prepareJumpLink(body, jumps.get(time)![a] ?? new Float64Array(body.count), Math.sqrt(pace * FRAMES));
-        return { group: { ...link.group, parts: [one(before * size + a), one(after * size + a)] }, time,
-          name: (row: number): string => `${body.variables[row % body.count]!.bone ?? "root"}.jump`,
-          read: (values: Float64Array): void => link.read(values, before * width + offset(a), after * width + offset(a)),
-          slope: link.slope };
-      })),
-    ];
-    let at: number = count * width;
-    const given = free.map((id) => {
-      const rows = freedoms.rows(id, at);
-      const { group: { values } } = rows;
-      at += values.length / 2;
-      return { ...rows, block: blocks.get(id)!, variables: values.length / 2 };
-    });
-    const groups: readonly IBodyGroup[] = [
-      ...judged,
-      ...joined.map(({ group, time, name }) => ({ group, time, name, unit: () => ({ amount: 1, unit: "m" as const }), source: null })),
-      ...given.map(({ group, name, unit, block }) => ({ group: { ...group, parts: [block] }, time: spans[0]!.from, name, unit, source: null })),
-    ];
-    const problem: Solve.IConstrainedProblem = {
-      sizes: [...new Array(count).fill(0).flatMap(() => actors.map(({ body }) => body.count)), ...given.map(({ variables }) => variables)],
-      weights: [...weights.flatMap((weight) => actors.map(() => weight)), ...given.map(() => CHOICE)],
-      groups: groups.map(({ group }) => group),
-      read(values): void {
-        // The rows of the holds read what these groups take over, so they are read first.
-        for (const item of given) item.read(values);
-        for (const { moment, shares } of shown) {
-          gatherBodyShares(shares, values, changes, rates);
-          moment.move(changes, rates);
-          for (const source of moment.sources) source.read();
-        }
-        for (const link of joined) link.read(values);
-      },
-      slope(): void {
-        for (const { source } of judged) source!.slope();
-        for (const link of joined) link.slope();
-      },
-    };
-    const outcome: Solve.IConstrainedOutcome = Solve.prepareConstrainedDescent(problem)({
-      point: start, held: groups.map(({ source, group }) => resume(source, group.values.length)) }, Math.floor(Math.max(0, limit - spent) / count));
-    for (const [g, { source }] of groups.entries()) if (source) held.set(source, outcome.held[g]!);
-    return { outcome, groups };
-  }
-  /** What the last solve found for a source. Rows that it did not have press with nothing yet. */
-  function resume(source: IBodySource | null, rows: number): Solve.IConstrainedHeld | null {
-    const known: Solve.IConstrainedHeld | undefined = source ? held.get(source) : undefined;
-    if (!known) return null;
-    const forces: Float64Array = new Float64Array(rows);
-    forces.set(known.forces);
-    return { forces, penalty: known.penalty };
-  }
-  function offset(actor: number): number {
-    return actors.slice(0, actor).reduce((sum, { body }) => sum + body.count, 0);
-  }
-  /** The rows that weigh the rate of the change between two controls. */
-  function linked(body: Solve.IArticulatedBody, before: number, after: number, at: number, weight: number) {
-    const { count } = body;
-    const values: Float64Array = new Float64Array(count);
-    const slopes: Float64Array = new Float64Array(count * count);
-    for (let i: number = 0; i < count; ++i) slopes[i * count + i] = weight;
-    const list: readonly Solve.IConstrainedPart[] = [[{ block: after, weight: 1 }, { block: before, weight: -1 }]];
-    return {
-      group: { kinds: new Uint8Array(count).fill(Solve.ConstrainedRow.preferred), values, slopes, parts: list },
-      time: from, name: (row: number): string => `${body.variables[row]!.bone ?? "root"}.rate`,
-      read(point: Float64Array): void {
-        for (let i: number = 0; i < count; ++i) values[i] = weight * (point[at + width + i]! - point[at + i]!);
-      },
-      slope(): void {},
-    };
-  }
-  /** Bring what the parts found into one list of pieces, without anything of the search. */
-  function settle(): IBodySolution {
-    let first: number = 0;
-    const laid = parts.flatMap(({ layout, point }) => {
-      const start: number = first;
-      first += layout.count;
-      return [{ start, layout, point }];
-    });
-    const controls: Float64Array = new Float64Array(first * width);
-    for (const { start, layout, point } of laid) controls.set(point.subarray(0, layout.count * width), start * width);
-    return {
-      pieces: laid.flatMap(({ start, layout }) => layout.pieces.map((piece) => ({ ...piece, first: start + piece.first })))
-        .sort((a, b) => a.from - b.from),
-      controls, choices: freedoms.choices,
-      refusals: parts.flatMap(({ refusal }) => refusal ? [refusal] : []),
-      effort: { ...effort, instants: checked.length },
-    };
+    sites = [...sites, ...added].sort((a, b) => a.time - b.time);
+    // Whether the reference may be shown at an added instant was not read, so it opens no rest.
+    for (const site of added) site.idle = false;
+    for (const site of added) measure(site);
+    return added.length > 0;
   }
 }
 
-function covers(windows: readonly joinBodyWindows.IWindow[], time: number): boolean {
-  return windows.some((window) => window.from <= time && time <= window.to);
-}
-
-function one(block: number): Solve.IConstrainedPart {
-  return [{ block, weight: 1 }];
-}
-
-/** Whether a solve left a row of a group past its limit by more than it counts as met. */
-function misses({ group: { kinds, values } }: IBodyGroup): boolean {
-  return values.some((value, row) => kinds[row] !== Solve.ConstrainedRow.preferred &&
-    (kinds[row] === Solve.ConstrainedRow.atMost ? value : Math.abs(value)) > Solve.FEASIBLE);
+/** The columns and the rows of a source by name. Sources with the same name read the same limits. */
+function signBodySource(source: IBodySource): string {
+  const { kinds } = source.open();
+  return [...source.columns.map((column) => `${column.type} ${column.type === "free" ? column.id : column.actor}`),
+    ...Array.from(kinds, (_, row) => source.name(row))].join();
 }
