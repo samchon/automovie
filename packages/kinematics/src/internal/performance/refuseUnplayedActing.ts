@@ -9,8 +9,8 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 
 /**
- * Refuse a declared layer or carriage that no law plays yet, by its name. Left
- * out in silence it would read as played.
+ * Refuse a declared layer, or a part of one, that no law plays yet, by its name.
+ * Left out in silence it would read as played.
  */
 export function refuseUnplayedActing(
   id: string,
@@ -22,18 +22,16 @@ export function refuseUnplayedActing(
       input.type === "scheduled" || input.type === "wholeFilm" ? input.layer : input;
     const path: readonly (string | number)[] =
       ["performers", id, "layers", index, ...(layer === input ? [] : ["layer"])];
-    if (layer.type === "eyes") {
-      const field: "fixationScan" | "saccadeBlinkCoupling" | null = layer.fixationScan !== undefined
-        ? "fixationScan" : layer.saccadeBlinkCoupling ? "saccadeBlinkCoupling" : null;
-      if (field) return motionFailure("motion.layer", "service", field, "living eyes the engine plays",
-        `The eyes of ${id} have an unsupported "${field}".`, [...path, field]);
-    } else if (layer.type !== "affect" && layer.type !== "breath")
+    if (layer.type === "eyes" && layer.saccadeBlinkCoupling)
+      return motionFailure("motion.layer", "service", "saccadeBlinkCoupling", "living eyes the engine plays",
+        `The eyes of ${id} have an unsupported "saccadeBlinkCoupling".`, [...path, "saccadeBlinkCoupling"]);
+    // The solve reads no wanted share of the weight yet.
+    if (layer.type === "idle" && layer.weightShift)
+      return motionFailure("motion.layer", "service", "weightShift", "an unrest the engine plays",
+        `The unrest of ${id} has an unsupported "weightShift".`, [...path, "weightShift"]);
+    if (layer.type === "speechCadence")
       return motionFailure("motion.layer", "service", layer.type, "a layer the engine plays",
         `Layer ${index} of ${id} has unsupported type "${layer.type}".`, path);
   }
-  if (row.child("profile")?.child("style")?.child("mood")?.value !== undefined)
-    return motionFailure("motion.layer", "service", "mood", "a carriage the engine plays",
-      `The style of ${id} has an unsupported "mood".`,
-      ["performers", id, "profile", "style", "mood"]);
   return null;
 }

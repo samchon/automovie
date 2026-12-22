@@ -73,6 +73,9 @@ export namespace IMotionFeatureCase {
     /** Their subject. */
     subject: string;
 
+    /** What moves over their actions, such as breath; nothing when absent. */
+    layers?: IAutoMovieMotionPerformance.IPerformer["layers"];
+
     /** A survey case name or one person's complete, independently sourced declaration. */
     body: string | IAutoMovieHumanInput;
   }

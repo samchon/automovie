@@ -14,6 +14,7 @@ import type { prepareGroupContacts } from "../group-contacts/prepareGroupContact
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareFace } from "../human-face/prepareFace";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
+import { carryLayers } from "../human-layers/carryLayers";
 import type { prepareAdditions } from "../human-layers/prepareAdditions";
 import { prepareHumanLayers } from "../human-layers/prepareHumanLayers";
 import { motionFailure } from "../motion/motionFailure";
@@ -105,7 +106,10 @@ export function bindKinematicReader(
     if (!measured?.(performer))
       return motionFailure("motion.layer", "service", performer, "a measured human body",
         `The body of ${performer} has no measured mass to carry a layer.`, ["performers", performer, "layers"]);
-    layered.set(performer, { layers: built.value, led });
+    const carried = carryLayers(performer, built.value,
+      new Set(rigs.get(performer)?.skeleton?.bones.map(({ bone }) => bone)));
+    if (!carried.success) return carried;
+    layered.set(performer, { layers: carried.value, led });
   }
   const offsets = groups?.offsets;
   type Fits = ReadonlyMap<string, ApplyGoals>;

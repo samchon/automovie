@@ -6,5 +6,6 @@ export const faceTopicFeatures: readonly MotionTopicFamily[] = [
   ["oculomotor", async () => (await import("../oculomotorFeatures")).oculomotorFeatures()],
   ["facial", async () => (await import("../facialFeatures")).facialFeatures()],
   ["distress", async () => (await import("../distressFeatures")).distressFeatures()],
+  ["layer", async () => (await import("../layerFeatures")).layerFeatures()],
   ["talk", async () => (await import("../talkFeatures")).talkFeatures()],
 ];

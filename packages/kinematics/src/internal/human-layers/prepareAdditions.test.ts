@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { ILayerSpan } from "./ILayerSpan";
+import { carryLayers } from "./carryLayers";
 import { prepareAdditions } from "./prepareAdditions";
 import { prepareHumanLayers } from "./prepareHumanLayers";
 
@@ -73,6 +74,21 @@ describe("prepareAdditions", () => {
     assert.equal(both.at(3).load, undefined);
     assert.ok(both.times.every((second, i) => i === 0 || second > both.times[i - 1]!));
     assert.equal(prepareAdditions({ layers: [], contacts: [], led: [], events: [], read: () => null }), null);
+  });
+
+  test("a ribcage of one joint takes the whole bend of two, and a bone nobody has is refused", () => {
+    const worn: ILayerSpan = { index: 0, layer: { type: "posturalMood", mood: { thorax: 10, neck: 4 } }, ...interval, fade: 0, onsets: [] };
+    const built = prepareHumanLayers({ performer: "a", layers: [worn], interval });
+    if (!built.success) assert.fail(JSON.stringify(built.errors));
+    const one = carryLayers("a", built.value, new Set<Bone>(["spine", "chest", "neck"]));
+    if (!one.success) assert.fail(JSON.stringify(one.errors));
+    const sum = prepareAdditions({ layers: one.value, contacts: [], led: [], events: [],
+      read: ({ filmSecond }) => subject({}, filmSecond) })!.at(1).joints;
+    assert.deepEqual([...sum].map(([bone, { flexion }]) => [bone, flexion]), [["chest", 10], ["neck", 4]]);
+    const both = carryLayers("a", built.value, new Set<Bone>(["chest", "upperChest", "neck"]));
+    assert.ok(both.success && both.value === built.value);
+    const headless = carryLayers("a", built.value, new Set<Bone>(["spine", "chest"]));
+    assert.deepEqual(!headless.success && headless.errors.map(({ kind, value }) => [kind, value]), [["reference", "neck"]]);
   });
 
   test("unrest dies down before an action moves its part, and returns after it", () => {

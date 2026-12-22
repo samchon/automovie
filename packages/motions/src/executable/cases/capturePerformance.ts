@@ -25,7 +25,7 @@ export function capturePerformance(
   const rotate = AutoMovieGeometryQuaternion.prepareFromEuler();
   const source: IAutoMovieMotionPerformance = {
     ...stage, id: name, type: "performance",
-    performers: performers.map(({ subject: id, at, yaw, body, ...profile }) => {
+    performers: performers.map(({ subject: id, at, yaw, body, layers, ...profile }) => {
       const matches = tracks.filter((track) => track.subject === id);
       if (matches.length !== 1) throw new Error(`Expected one track for ${id}.`);
       const subject = captureBody(body, stage.location);
@@ -41,6 +41,7 @@ export function capturePerformance(
         },
         profile: { proficiency: { type: "level", level: "trained" }, ...profile },
         actions: matches[0]!.actions,
+        ...(layers && { layers }),
       };
     }),
   };
