@@ -10,13 +10,13 @@ import type {
   IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
 import { AutoMovieGeometryViewOutline } from "../../../geometry/surface/AutoMovieGeometryViewOutline";
 import { AutoMovieGeometryViewOutlineRead } from "../../../geometry/surface/AutoMovieGeometryViewOutlineRead";
-import { AutoMovieGeometryViewParameter } from "../../../geometry/surface/AutoMovieGeometryViewParameter";
+import { transferJet } from "../../curve/engineViewParameter/transferJet";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { fixed } from "../engineViewAxisJet/fixed";
 
 /** Admit fixed planes and their coordinate curves. */
 export function create(
@@ -73,11 +73,7 @@ export function create(
         }
         const reading: IAutoMovieViewOutline.IReading = result.value;
         const transfer: [number, number] | null =
-          AutoMovieGeometryViewParameter.transferJet(
-            curves[c]!.parameter,
-            parameter,
-            station,
-          );
+          transferJet(curves[c]!.parameter, parameter, station);
         if (transfer === null) return null;
         point[c] = reading.value;
         first[c] = reading.parameterJet[0] * transfer[0];
@@ -85,7 +81,7 @@ export function create(
           reading.parameterJet[1] * transfer[0] * transfer[0] +
           reading.parameterJet[0] * transfer[1];
       }
-      return AutoMovieGeometryViewAxisJet.fixed(
+      return fixed(
         { origin: point, u: [...U], v: [...V] },
         first,
         second,

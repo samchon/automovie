@@ -1,5 +1,3 @@
-import type { IAutoMovieViewSectionField } from "./IAutoMovieViewSectionField";
-
 /** Data and callback contracts shared by the LoftViewRead operations. */
 export namespace IAutoMovieLoftViewRead {
   /**
@@ -41,43 +39,5 @@ export namespace IAutoMovieLoftViewRead {
      * quarter list retains one arc.
      */
     pieces?: number[][][];
-  }
-
-  /**
-   * Effective native scalar values and physical-station derivatives at one
-   * direct-source station. Each scalar tuple contains value, first derivative
-   * and second derivative in increasing order. The derivative coordinate is
-   * physical station in millimetres, after any root or angle conversion.
-   */
-  export interface IJets {
-    /**
-     * Four extent jets in +u, +v, −u, −v order. Each triple uses millimetres,
-     * millimetres per millimetre, and inverse millimetres.
-     */
-    extents: IAutoMovieViewSectionField.IStationJet[];
-
-    /**
-     * Four effective shoulder jets in cyclic quarter order, with unitless value
-     * and derivatives per millimetre and per squared millimetre.
-     */
-    shoulders: IAutoMovieViewSectionField.IStationJet[];
-
-    /**
-     * Jets of declared guide offsets in +u, +v, −u, −v order. Values use chart
-     * millimetres and derivatives use physical station.
-     */
-    touch?: IAutoMovieViewSectionField.IStationJet[];
-
-    /**
-     * One split per quarter when declared, each with station triples for u, v,
-     * tangent angle and following shoulder in that order.
-     */
-    splits?: IAutoMovieViewSectionField.IStationJet[][];
-
-    /**
-     * Ordered splits within each of four quarters when declared. Each split
-     * gives station triples for u, v, tangent angle and following shoulder.
-     */
-    pieces?: IAutoMovieViewSectionField.IStationJet[][][];
   }
 }

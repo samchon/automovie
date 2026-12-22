@@ -13,7 +13,6 @@ export type * from "./IAutoMovieLoftContract";
 export type * from "./IAutoMovieLoftRelief";
 export type * from "./IAutoMovieLoftSectionFrame";
 export type * from "./IAutoMovieLoftSectionNative";
-export type * from "./IAutoMovieLoftSectionPhase";
 export type * from "./IAutoMovieNativeCoordinate";
 export type * from "./IAutoMovieNaturalCubicSpline";
 export type * from "./IAutoMovieQuarters";

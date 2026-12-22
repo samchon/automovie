@@ -4,7 +4,6 @@ import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/inter
 
 import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { bare } from "./bare";
-import { of } from "./of";
 import { radius } from "./radius";
 
 const E: number = Math.SQRT2 - 1;
@@ -26,7 +25,7 @@ test("reads ellipses of any aspect, orientation and scale on their implicit curv
         const a: number = scale * (swap ? aspect : 1);
         const b: number = scale * (swap ? 1 : aspect);
         const label: string = `aspect ${aspect} swap ${swap} scale ${scale}`;
-        const section = of({ extents: [a, b, a, b] }, shoulders);
+        const section = bare({ extents: [a, b, a, b] }, shoulders);
         let radiusError: number = 0;
         let implicitError: number = 0;
         let inverted: number = 0;

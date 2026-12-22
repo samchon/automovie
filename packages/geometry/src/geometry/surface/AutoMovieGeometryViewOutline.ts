@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -32,50 +30,6 @@ export namespace AutoMovieGeometryViewOutline {
     ends: Readonly<IAutoMovieViewOutline.IEnds> | undefined = undefined,
   ): IAutoMovieViewOutline.IResult {
     return implementation.create(outline, ends);
-  }
-
-  /**
-   * Isolated interior zero-slope stations of source spans, alongside every
-   * named knot. Constant spans have no isolated roots. Natural cubic derivative
-   * quadratics and requested quintic derivative quartics have separate
-   * bounded-degree solvers; source parameters are inverted analytically, never
-   * inferred from sections.
-   */
-  export function criticalStations(
-    outline: IAutoMovieViewOutline.IOutline,
-  ): number[] {
-    return implementation.criticalStations(outline);
-  }
-
-  /**
-   * Candidate support stations of slope_s+valueScale_source(s) on a closed
-   * source subdomain.
-   */
-  export function supportStations(
-    outline: IAutoMovieViewOutline.IOutline,
-    slope: number,
-    valueScale: number,
-    domain: readonly [number, number],
-  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
-    return implementation.supportStations(outline, slope, valueScale, domain);
-  }
-
-  /**
-   * Candidate stations for squared distance from the original scalar graph to a
-   * fixed point in the same orthonormal chart and length units.
-   */
-  export function distanceStations(
-    outline: IAutoMovieViewOutline.IOutline,
-    targetStation: number,
-    targetValue: number,
-    domain: readonly [number, number],
-  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
-    return implementation.distanceStations(
-      outline,
-      targetStation,
-      targetValue,
-      domain,
-    );
   }
 
   /**

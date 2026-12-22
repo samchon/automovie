@@ -17,9 +17,7 @@ const GUIDE_TANGENTS: readonly AutoMovieVector2Tuple[] = [
 ];
 
 /**
- * Build a value-only view source's primal chain inputs directly from scalars,
- * matching `AutoMovieCoreViewChain.primal(valued(inputs))` bit for bit without
- * lifting every scalar into 3- and 6-element AD arrays.
+ * Build a value-only view source's primal chain inputs directly from scalars.
  */
 export function controls0(
   inputs: IAutoMovieLoftViewRead.IValues,

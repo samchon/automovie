@@ -118,7 +118,7 @@ export namespace AutoMovieGeometryLoftRelief {
    * each angle's partials from its own net, so the skin's jet keeps its exact
    * second order. The base's own normal is not the field: the walls are C2
    * across their layers (`AutoMovieGeometryStationHermite`'s quintic) and only C1
-   * in phase at a conic chain's joins (`AutoMovieCoreLoftSectionNative`), so
+   * in phase at a conic chain's joins, so
    * the normal's second derivatives, which a height along it puts into the
    * skin's, do not exist there, and the skin would crease at every layer.
    *

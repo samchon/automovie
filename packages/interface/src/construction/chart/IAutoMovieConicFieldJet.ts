@@ -1,11 +1,5 @@
 /** Data and callback contracts shared by the ConicFieldJet operations. */
 export namespace IAutoMovieConicFieldJet {
-  /**
-   * Value and source partials [value,s,p,ss,sp,pp], in each supplied
-   * coordinate's units.
-   */
-  export type IJet = readonly [number, number, number, number, number, number];
-
   /** Operations needed by one shared conic preparation formula. */
   export interface IAlgebra<T> {
     /** Primal value used for numerical scaling and declared branch selection. */

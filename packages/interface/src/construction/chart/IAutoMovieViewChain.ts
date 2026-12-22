@@ -1,5 +1,4 @@
 import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
-import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 
 /** Data and callback contracts shared by the ViewChain operations. */
 export namespace IAutoMovieViewChain {
@@ -26,28 +25,6 @@ export namespace IAutoMovieViewChain {
      * arc returns to the first point.
      */
     shoulders: number[];
-  }
-
-  /**
-   * Point, tangent and shoulder controls of a conic chain with their actual
-   * station derivatives. Keep the three arrays aligned to the original point
-   * and arc order.
-   */
-  export interface IFieldInput {
-    /**
-     * Two station-dependent coordinates [u, v] for each control point, with
-     * position in chart millimetres.
-     */
-    points: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet][];
-
-    /** Two station-dependent forward tangent components at each point. */
-    tangents: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet][];
-
-    /**
-     * Station-dependent dimensionless shoulder share for the arc starting at
-     * each point.
-     */
-    shoulders: IAutoMovieConicFieldJet.IJet[];
   }
 
   /**
@@ -129,54 +106,5 @@ export namespace IAutoMovieViewChain {
 
     /** Violated source premise, or null for a successfully prepared chain. */
     fault: string | null;
-  }
-
-  /**
-   * Point returned by intersecting one polar ray with the actual chain. The
-   * result names the arc, its native unit parameter and whether its phase lies
-   * on a sided join.
-   */
-  export interface IRead {
-    /** Index of the selected arc in prepared chain order. */
-    index: number;
-
-    /**
-     * Selected rational arc parameter in [0, 1].
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    t: number;
-
-    /** Local [u, v] point in chart millimetres on the requested ray. */
-    point: AutoMovieVector2Tuple;
-
-    /**
-     * True at an exact join where the recorded incoming and outgoing curvatures
-     * differ. The query reads second phase derivatives on the outgoing arc.
-     */
-    sided: boolean;
-  }
-
-  /**
-   * Actual point and corresponding radial derivatives at one native chain
-   * phase. Derivative order is value, station, phase, second station, mixed and
-   * second phase. Station is in millimetres and polar phase in radians.
-   */
-  export interface IReading {
-    /** Local [u, v] point in chart millimetres returned by the native ray query. */
-    point: AutoMovieVector2Tuple;
-
-    /**
-     * Radius and partials [r, r_s, r_φ, r_ss, r_sφ, r_φφ], with station in
-     * millimetres and phase in radians.
-     */
-    radial: IAutoMovieConicFieldJet.IJet;
-
-    /**
-     * Whether the selected phase is a join with differing incoming and outgoing
-     * curvature, as in the primal read.
-     */
-    sided: boolean;
   }
 }

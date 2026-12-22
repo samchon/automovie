@@ -10,8 +10,8 @@ import type {
 
 import { AutoMovieGeometryConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieGeometryConstructionRelativeTolerance";
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
-import { AutoMovieGeometryLoftContract } from "../../../geometry/loft/AutoMovieGeometryLoftContract";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { splineGap } from "../../loft/engineLoftContract/splineGap";
 import { create as createViewHermite } from "../engineViewHermite/create";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";
@@ -36,7 +36,7 @@ export function create(
   );
   const xs: number[] = [];
   for (const knot of knots) xs.push(knot.station);
-  const gap: number = AutoMovieGeometryLoftContract.splineGap(xs);
+  const gap: number = splineGap(xs);
   if (
     knots.length < 2 ||
     !knots.every(
