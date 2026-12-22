@@ -141,12 +141,12 @@ function fiddling(): readonly MotionFixture[] {
 
 function clothes(): readonly MotionFixture[] {
   return [
-    acting(act("tugCollar", { side: "right", approach: 0.4 })),
-    acting(act("adjustLapels", { approach: 0.45 })),
+    acting(act("tugCollarHot", { side: "right", approach: 0.4 })),
+    acting(act("adjustLapelsReady", { approach: 0.45 })),
     acting(act("wrapScarf", { side: "right", approach: 0.4 })),
     acting(act("loosenScarf", { approach: 0.45 })),
-    acting(act("fidgetNecklace", { side: "right", approach: 0.4 })),
-    acting(act("rollUpSleeves", { sides: ["left", "right"], approach: 0.5 })),
+    acting(act("fidgetNecklaceThoughtful", { side: "right", approach: 0.4 })),
+    acting(act("rollUpSleevesForWork", { sides: ["left", "right"], approach: 0.5 })),
     acting(act("huddleInCoat", { approach: 0.45, stays: true })),
     acting(act("popCollar", { approach: 0.45 })),
     ...(["dustShoulder", "dustShoulderSmug", "dustFrontAndThighs", "dustSeat", "dustAll"] as const).map((name) =>
@@ -171,8 +171,8 @@ function wiping(): readonly MotionFixture[] {
     location: LOCATION, id: "cloth", ...AutoMovieArchetypeHandkerchief.REFERENCE,
   }, 1), "right", "grip");
   return [
-    acting(act("wipeSweat", { hand: "right", approach: 0.4 })),
-    acting(act("wipeTears", { hand: "left", eyes: ["left", "right"], approach: 0.45 })),
+    acting(act("wipeSweatHot", { hand: "right", approach: 0.4 })),
+    acting(act("wipeTearsCrying", { hand: "left", eyes: ["left", "right"], approach: 0.45 })),
     acting(act("wipeMouthRough", { hand: "right", approach: 0.35 })),
     work({
       props: [cloth()],
@@ -186,8 +186,8 @@ function covering(): readonly MotionFixture[] {
   return [
     acting(act("horizonVisor", { side: "right", approach: 0.45 })),
     acting(act("brightBlinded", { side: "right", approach: 0.3 })),
-    acting(act("coverEars", {})),
-    acting(act("pinchNose", { side: "right", approach: 0.4 })),
+    acting(act("coverEarsNoise", {})),
+    acting(act("pinchNoseStench", { side: "right", approach: 0.4 })),
     ...(["coverMouthShock", "gaspHorror", "gaspGiggle", "gaspDisgust"] as const).map((name) => acting(act(name, { side: "right" }))),
   ];
 }
