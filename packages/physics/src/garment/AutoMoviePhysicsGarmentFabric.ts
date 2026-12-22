@@ -43,8 +43,6 @@ export namespace AutoMoviePhysicsGarmentFabric {
      * An error of a solve below it stays invisible in every strain that is read.
      */
     readonly resolution: Float64Array;
-    /** Metres by which one percent of strain lengthens the shortest side of a face. */
-    readonly blur: number;
     /** Largest tensile strain of each face in any direction, zero where it is slack. */
     readonly tension: (xyz: Float64Array) => Float64Array;
     /** Tensile strain up to which no stretch limit acts, zero without a limit. */

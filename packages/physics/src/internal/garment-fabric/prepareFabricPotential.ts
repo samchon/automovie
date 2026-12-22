@@ -56,17 +56,11 @@ export function prepareFabricPotential(
     fabric.bending > 0 &&
     meanArea > 0 &&
     fabric.bending <= 1e-4 * Math.max(fabric.warp, fabric.weft) * meanArea;
-  let least: number = Infinity;
-  for (const { vertices, area, warp, weft } of elements) {
+  for (const { vertices, area } of elements)
     for (const v of vertices)
       resolution[v] = Math.min(resolution[v]!, area * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
-    // The inverse of the shape gradients gives the flat sides.
-    least = Math.min(least, 2 * area * Math.min(Math.hypot(weft[0], warp[0]), Math.hypot(weft[1], warp[1]),
-      Math.hypot(weft[0] + weft[1], warp[0] + warp[1])));
-  }
   return {
     resolution,
-    blur: READ * least,
     loose: limit ? Math.sqrt(limit.start) - 1 : 0,
     stretch: limit ? Math.sqrt(limit.end) - 1 : Infinity,
     evaluate,

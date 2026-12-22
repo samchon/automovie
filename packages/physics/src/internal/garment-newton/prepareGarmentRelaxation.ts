@@ -29,8 +29,8 @@ interface IConstraint extends IGarmentLoad {
   steady: boolean;
   /** Force that opens the pair by a metre while the other vertices rest, times the squared interval. */
   stiffness: number;
-  /** Way of each vertex that opens the pair by a metre at the least energy. */
-  readonly way: Float64Array;
+  /** Load before the last solve, which a shortened step returns to. */
+  prior: number;
   /** Constant of the distance's linear form. */
   constant: number;
   /** Distance at the start of a solve, at its last round, and the one that round aimed at. */
@@ -65,13 +65,11 @@ interface IConstraint extends IGarmentLoad {
  *   Multipliers" (2011), section 3, moves the loads between them.
  * - A pair is as stiff as the cloth itself against opening it, read from the tangent's
  *   diagonal blocks. The source weighs it by a chosen multiple of its mass.
- * - Between two solves the pose gives way to new pairs at once, one after the other
- *   along the ways that cost the least energy. A solve then meets a whole surface and
- *   not its first corner.
- * - The caller says how exact a step has to be. The source bounds a speed. A buckled
- *   cloth has many folds of nearly the same energy and creeps between them for hundreds
- *   of solves, which that bound waits for. No solve raises the energy, so the implicit
- *   step stays stable wherever it ends, and the fold goes on in the next one.
+ * - The caller says how exact a step has to be. The source ends once the clear pose has
+ *   left a chosen share of all ways, or bounds a speed. A buckled cloth has many folds
+ *   of nearly the same energy and creeps between them for hundreds of solves, which a
+ *   bound on the speed waits for. No solve raises the energy, so the implicit step stays
+ *   stable wherever it ends, and the fold goes on in the next one.
  * - A pair without load leaves once it is farther away than the last solve moved its
  *   vertices beside each other. One that comes back stays, so the pairs cannot take
  *   turns.
@@ -95,9 +93,10 @@ export function prepareGarmentRelaxation(props: {
   /** The contacts that pushed at the end of the last step. */
   loads: () => readonly IGarmentLoad[];
   /**
-   * @param settles Whether the clear pose may end the step, given the pose before the
-   *   last solve, the clear pose after it, and whether the pairs of that solve shared
-   *   their loads. Asked once the whole way is taken.
+   * @param settles Whether the way between two poses is too short to matter, given
+   *   whether the pairs of the last solve shared their loads. Asked for the way of the
+   *   last solve and for what the clear pose still lacks of it, once the surfaces have
+   *   arrived.
    * @param steps Maximum Newton steps.
    */
   solve: (
@@ -115,7 +114,7 @@ export function prepareGarmentRelaxation(props: {
   };
 } {
   const { increment, system, contacts, potential, still, activation, interval } = props;
-  const { resolution, blur } = potential;
+  const { resolution } = potential;
   const count: number = still.length;
   const size: number = 3 * count;
   const total: number = contacts.positions.length / 3;
@@ -175,12 +174,10 @@ export function prepareGarmentRelaxation(props: {
       for (let a: number = 0; a < 3; ++a) {
         let way: number = 0;
         for (let b: number = 0; b < 3; ++b) way += compliances[9 * v + 3 * a + b]! * one.slope[3 * i + b]!;
-        one.way[3 * i + a] = way;
         sum += way * one.slope[3 * i + a]!;
       }
     }
     one.stiffness = 1 / sum;
-    for (let i: number = 0; i < 12; ++i) one.way[i]! /= sum;
   }
   /** The part of the pair's linear form that a cloth pose or way adds. */
   function apply({ vertices, slope }: IConstraint, xyz: Float64Array): number {
@@ -238,6 +235,7 @@ export function prepareGarmentRelaxation(props: {
   function balance(): { linear: number | null; balanced: boolean } {
     let linear: number | null = null;
     for (const one of active) {
+      one.prior = one.multiplier;
       one.start = one.constant + apply(one, cloth);
       one.next = Math.max(one.start, one.multiplier / one.stiffness);
       one.slack = one.next - one.multiplier / one.stiffness;
@@ -291,7 +289,7 @@ export function prepareGarmentRelaxation(props: {
     }
     const one: IConstraint = {
       edges, vertices, offset, parallel, multiplier: 0, member: true, kept: false, steady: true,
-      slope: new Float64Array(12), way: new Float64Array(12), stiffness: 0,
+      slope: new Float64Array(12), prior: 0, stiffness: 0,
       constant: 0, start: 0, value: 0, aim: 0, slack: 0, next: 0,
     };
     active.push(one);
@@ -327,53 +325,30 @@ export function prepareGarmentRelaxation(props: {
     before.set(cloth);
     before.set(goal, size);
   }
-  /** Move the pose at `cloth` out of the constraints that it crosses, one after the other. */
-  function project(): void {
-    for (let last: number = Infinity; ;) {
-      let deepest: number = 0;
-      for (const one of active) {
-        const depth: number = -one.constant - apply(one, cloth);
-        if (depth <= blur) continue;
-        deepest = Math.max(deepest, depth);
-        for (let i: number = 0; i < 4; ++i) {
-          const at: number = 3 * one.vertices[i]!;
-          if (at >= size) continue;
-          for (let k: number = 0; k < 3; ++k) cloth[at + k]! += depth * one.way[3 * i + k]!;
-        }
-      }
-      // Pairs that cannot all open at once stop falling here. The next solve weighs them.
-      if (deepest === 0 || deepest >= last) return;
-      last = deepest;
-    }
-  }
   /**
-   * Lead the clear pose and the surfaces after the solved pose at `cloth`. Whatever
-   * stops them joins the constraints, and the pose gives way to it at once. Return the
-   * share of the way that they took.
+   * Lead the clear pose and the surfaces after the solved pose at `cloth`, which stays.
+   * Whatever stops them joins the constraints of the next solve without a load. Return
+   * the share of the way that they took.
    */
   function follow(): number {
     solution.set(cloth);
-    pose.set(cloth);
-    for (let left: number = 1; ;) {
-      for (let i: number = 0; i < size; ++i) travel[i] = pose[i]! - clear[i]!;
-      for (let i: number = 0; i < goal.length; ++i) solidTravel[i] = goal[i]! - solid[i]!;
-      cloth.set(clear);
-      const { share, pairs } = contacts.impacts(known);
-      for (const pair of pairs) constrain(pair);
+    for (let i: number = 0; i < size; ++i) travel[i] = solution[i]! - clear[i]!;
+    for (let i: number = 0; i < goal.length; ++i) solidTravel[i] = goal[i]! - solid[i]!;
+    cloth.set(clear);
+    const { share, pairs } = contacts.impacts(known);
+    for (const pair of pairs) constrain(pair);
+    if (share === 1) {
+      clear.set(solution);
+      solid.set(goal);
+    } else {
       for (let i: number = 0; i < size; ++i) clear[i]! += share * travel[i]!;
       for (let i: number = 0; i < goal.length; ++i) solid[i]! += share * solidTravel[i]!;
-      left *= 1 - share;
-      cloth.set(clear);
-      for (const one of active) {
-        linearize(one);
-        weigh(one);
-      }
-      if (left === 0 || pairs.length === 0) return 1 - left;
-      // From the solution again, as the constraints now fit the nearer pose.
-      cloth.set(solution);
-      project();
-      pose.set(cloth);
     }
+    // The constraints fit the clear pose, and the next solve goes on from the solved one.
+    cloth.set(clear);
+    for (const one of active) linearize(one);
+    cloth.set(solution);
+    return share;
   }
   type Solve = ReturnType<typeof prepareGarmentRelaxation>["solve"];
   const solve: Solve = (terms, settles, steps) => {
@@ -394,6 +369,8 @@ export function prepareGarmentRelaxation(props: {
       else places.set(place, [one]);
       linearize(one);
     }
+    /** Whether the surfaces stand at their goal. */
+    let arrived: boolean = goal.every((at, i) => at === solid[i]);
     while (progress.iterations < steps) {
       ++progress.iterations;
       if (!increment.force(terms, force)) return finish(false);
@@ -416,13 +393,16 @@ export function prepareGarmentRelaxation(props: {
         const after: number | null = store(terms);
         if (after !== null && after <= energy) break;
       }
-      // A shortened step has not met these constraints yet.
-      if (part < 1) continue;
+      if (part < 1) {
+        // A shortened step has not met these constraints, so their loads say nothing yet.
+        for (const one of active) one.multiplier = one.prior;
+        continue;
+      }
       release();
-      const from: Float64Array = pose.slice();
       progress.share = follow();
-      if (progress.share === 1 && settles(from, clear, balanced)) return finish(true);
-      cloth.set(pose);
+      if (progress.share === 1) arrived = true;
+      if (arrived && settles(pose, solution, balanced) &&
+          (progress.share === 1 || settles(solution, clear, balanced))) return finish(true);
     }
     return finish(false);
   };
