@@ -3,22 +3,19 @@ import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 
 /**
  * Two-phase slit walks. Finish preparation and shared ring refinement before
- * resolving any walk. The caller owns the prepared walks and their point
- * objects. The closures borrow their index and the source-owner callbacks.
+ * resolving any walk. The plan keeps the prepared walks by the ids of their
+ * rings in order. It borrows the point objects and the source-owner callbacks.
  */
 export interface IAutoMoviePlanContourWalks64Plans<
   R extends IAutoMoviePlanContourWalks64Ring,
 > {
   /**
    * Prepare a walk for two or more caller-admitted ring indices in order.
-   * Return the new walk and its key for the caller's index. A selection with
-   * fewer than two rings or a previously indexed walk returns undefined.
-   * Insertion callbacks can mutate shared knots before an exception propagates.
+   * A selection of fewer than two rings needs no walk, and one that is already
+   * prepared keeps its first. Insertion callbacks can mutate shared knots before
+   * an exception propagates.
    */
-  prepare: (
-    rings: R[],
-    selection: number[],
-  ) => [key: string, points: AutoMovieVector3Tuple[]] | undefined;
+  prepare: (rings: R[], selection: number[]) => void;
 
   /**
    * Resolve a nonempty selection. A singleton borrows its point array. A branch

@@ -7,8 +7,12 @@ import type {
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { ownerPath } from "../path-tree/ownerPath";
+import { pathNode } from "../path-tree/pathNode";
 import { environmentPose } from "./environmentPose";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { placedModelPath } from "./placedModelPath";
 
 export function environmentInput(
   request: IAutoMovieCompilerRequest, selection: IAutoMovieCompilerSelection<"environment">,
@@ -27,22 +31,22 @@ export function environmentInput(
   });
   if (!root.success) return root;
   const source = root.value;
-  const models: Map<string, IEnvironmentInput.IModel> = new Map();
+  // One node stands for each entry's use of one model.
+  type Use = IPathTree<string, IEnvironmentInput.IModel>;
+  const models: Use = { next: new Map() };
   // Draws are occurrence-specific. Unseeded entries may share a resolved
   // model, but each opening and actuator still owns its pose below.
-  const shared = source.seed === undefined && source.entries.length > 1
-    ? new Map<string, IEnvironmentInput.IModel>() : undefined;
+  const shared: Use | undefined = source.seed === undefined && source.entries.length > 1 ? { next: new Map() } : undefined;
   const unavailable: string[] = [];
-  const requested = new Set<string>();
+  const requested = new Set<Use>();
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = [];
   for (const entry of source.entries) {
     const before = errors.length;
     const body = entry.content;
-    const referenceKey = (ref: Reference): string => JSON.stringify([entry.id, ref.type === "reference" ? ref.target : ref.type,
-      ref.id, ref.type === "reference" ? ref.scope ?? null : "inline"]);
+    const use = (ref: Reference): Use => pathNode(models, placedModelPath(entry.id, ref));
     const refs: Reference[] = [];
-    // Resolve each model once, retaining each use's authored path and drive.
-    const openings = new Map<string, { name: string; path: string[]; values?: Readonly<Record<string, number>> }[]>();
+    // Resolve each model once, retaining each opening's authored path and drive.
+    const openings = new Map<Use, { name: string; path: string[]; values?: Readonly<Record<string, number>> }[]>();
     switch (body.type) {
       case "light":
       case "mass":
@@ -52,14 +56,14 @@ export function environmentInput(
         for (const level of body.levels) for (const opening of level.openings ?? [])
           if (opening.fill.type === "model") {
             const { model, values } = opening.fill;
-            const key = referenceKey(model);
-            const use = { name: level.id + "/" + opening.id, values,
+            const node = use(model);
+            const row = { name: level.id + "/" + opening.id, values,
               path: ["entries", entry.id, "content", "levels", level.id, "openings", opening.id, "fill"] };
-            const previous = openings.get(key);
-            if (previous) previous.push(use);
+            const previous = openings.get(node);
+            if (previous) previous.push(row);
             else {
               refs.push(model);
-              openings.set(key, [use]);
+              openings.set(node, [row]);
             }
           }
         break;
@@ -79,9 +83,9 @@ export function environmentInput(
     const owners = [...scope, { type: "environment", id: source.id }, { type: entry.type, id: entry.id }];
     for (const ref of refs) {
       const target = ref.type === "reference" ? ref.target : ref.type;
-      const key: string = referenceKey(ref);
-      if (requested.has(key)) continue;
-      requested.add(key);
+      const node: Use = use(ref);
+      if (requested.has(node)) continue;
+      requested.add(node);
       const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">({ selection }, (context) => {
         const chain = ref.type === "reference" && ref.scope ? ref.scope : owners;
         for (let n: number = chain.length; n >= 0; --n) {
@@ -113,14 +117,16 @@ export function environmentInput(
           errors.push(at.kind === "dependency" ? { ...error, kind: "dependency", path: at.path, segments: at.segments,
             sources: at.sources, causes: [error] } : at);
       }
-      const identity = shared ? JSON.stringify([target, ref.id, address.value, body.type === "terrain"]) : "";
-      let base = shared?.get(identity);
+      // Terrain reads no joints, so it keeps its own copy.
+      const common = shared && pathNode(shared,
+        [body.type === "terrain" ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
+      let base = common?.value;
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL]({ target, id: ref.id, scope: address.value }, seed);
         if (!publication.success) {
-          const uses = openings.get(key);
+          const rows = openings.get(node);
           for (const e of publication.errors) {
-            if (uses) for (const use of uses) dependency(e, [...use.path, "model"]);
+            if (rows) for (const row of rows) dependency(e, [...row.path, "model"]);
             else dependency(e);
           }
           continue;
@@ -137,24 +143,24 @@ export function environmentInput(
         }
         base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
           joints: joints.value, solids: solids.value };
-        shared?.set(identity, base);
+        if (common) common.value = base;
       }
       if (body.type !== "building" && body.type !== "lift") {
-        models.set(key, base);
+        node.value = base;
         continue;
       }
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();
       const drivePaths = new Map<string, string[]>();
       if (body.type === "building") {
-        for (const { name, path, values } of openings.get(key)!) {
+        for (const { name, path, values } of openings.get(node)!) {
           if (!values) continue;
           drivePaths.set(name, [...path, "values"]);
           drives.set(name, Object.fromEntries(Object.entries(values).map(([k,v]) => [k, [v]])));
         }
       } else if (body.type === "lift") {
         for (const [part, actuator] of [["cab", body.car], ["doors", body.doors]] as const) {
-          if (referenceKey(actuator.model) !== key || !actuator.joints?.length) continue;
+          if (use(actuator.model) !== node || !actuator.joints?.length) continue;
           const values: Record<string, readonly number[]> = {};
           for (const joint of base.joints) {
             if (!actuator.joints.includes(joint.id)) continue;
@@ -175,7 +181,7 @@ export function environmentInput(
           } else poses.set(name, environmentPose(base, result.value));
         }
       }
-      models.set(key, poses.size ? { ...base, poses } : base);
+      node.value = poses.size ? { ...base, poses } : base;
     }
     if (before !== errors.length) unavailable.push(entry.id);
   }

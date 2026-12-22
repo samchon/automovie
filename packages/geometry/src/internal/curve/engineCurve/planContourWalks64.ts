@@ -5,6 +5,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
+import type { IPathTree } from "../../path-tree/IPathTree";
+import { pathNode } from "../../path-tree/pathNode";
+import { pathValue } from "../../path-tree/pathValue";
 
 /**
  * Freeze branch slit choices and expand them through shared refinements.
@@ -21,24 +24,20 @@ export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
     b: AutoMovieVector3Tuple,
     t: number,
   ) => void,
-  walks: ReadonlyMap<string, AutoMovieVector3Tuple[]>,
 ): IAutoMoviePlanContourWalks64Plans<R> {
+  /** Prepared walks by the ids of their rings in order. */
+  const walks: IPathTree<string, AutoMovieVector3Tuple[]> = { next: new Map() };
   const indices: Map<R, Map<string, number>> = new Map();
   let resolving: boolean = false;
-  function name(rings: R[], selection: number[]): string {
-    return JSON.stringify(
-      selection.map((index: number): string => rings[index].id),
-    );
+  function names(rings: R[], selection: number[]): string[] {
+    return selection.map((index: number): string => rings[index].id);
   }
-  function prepare(
-    rings: R[],
-    selection: number[],
-  ): ReturnType<IAutoMoviePlanContourWalks64Plans<R>["prepare"]> {
+  function prepare(rings: R[], selection: number[]): void {
     if (resolving)
       throw new Error("Contour walk preparation followed surface resolution");
-    if (selection.length < 2) return undefined;
-    const key: string = name(rings, selection);
-    if (walks.has(key)) return undefined;
+    if (selection.length < 2) return;
+    const node = pathNode(walks, names(rings, selection));
+    if (node.value) return;
     let points: AutoMovieVector3Tuple[] = [...rings[selection[0]].points];
     for (let i: number = 1; i < selection.length; i++)
       points = AutoMovieGeometryContourSlit64.join(
@@ -46,13 +45,14 @@ export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
         [...rings[selection[i]].points],
         inserted,
       );
-    return [key, points];
+    node.value = points;
   }
   function resolve(rings: R[], selection: number[]): AutoMovieVector3Tuple[] {
     resolving = true;
     if (selection.length === 1) return rings[selection[0]].points;
-    const walk: AutoMovieVector3Tuple[] | undefined = walks.get(
-      name(rings, selection),
+    const walk: AutoMovieVector3Tuple[] | undefined = pathValue(
+      walks,
+      names(rings, selection),
     );
     if (!walk)
       throw new Error("Branch contour walk was not prepared before emission");

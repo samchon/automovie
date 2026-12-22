@@ -15,6 +15,8 @@ import {
 
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryText } from "../../../text/AutoMovieGeometryText";
+import type { IPathTree } from "../../path-tree/IPathTree";
+import { pathNode } from "../../path-tree/pathNode";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import type { GenerateContourLoft64Critical } from "./GenerateContourLoft64Critical";
 import type { GenerateContourLoft64Observation } from "./GenerateContourLoft64Observation";
@@ -257,7 +259,6 @@ export function generateContourLoft64(
       keys.set(p, key);
     }
   }
-  const preparedWalks: Map<string, AutoMovieVector3Tuple[]> = new Map();
   const walks: IAutoMoviePlanContourWalks64Plans<IAutoMovieContourLoftWork64.IRing> = planContourWalks64(
     (
       point: AutoMovieVector3Tuple,
@@ -265,7 +266,6 @@ export function generateContourLoft64(
       owners.get(point),
     (point: AutoMovieVector3Tuple): string | undefined => keys.get(point),
     inserted,
-    preparedWalks,
   );
   const sourceOrdinalBySlab: Map<number, number> = new Map();
   const plans: IAutoMovieContourLoftWork64.ISlab[] = planContourSlabs64(
@@ -292,16 +292,7 @@ export function generateContourLoft64(
       ): IAutoMovieContourLoftCurves64.ILeaf | undefined =>
         leaves.get(p),
       register,
-      (
-        rings: IAutoMovieContourLoftWork64.IRing[],
-        selection: number[],
-      ): void => {
-        const walk: ReturnType<typeof walks.prepare> = walks.prepare(
-          rings,
-          selection,
-        );
-        if (walk !== undefined) preparedWalks.set(...walk);
-      },
+      walks.prepare,
       sampleToleranceMm,
       input.observeWork ?? false,
     );
@@ -332,9 +323,8 @@ export function generateContourLoft64(
       const quality: Set<string> = new Set();
       let omitted: number = 0;
       let observation: GenerateContourLoft64StripObservation | undefined;
-      const pendingFaces: Set<string> = new Set();
-      const pendingEdges: Map<string, IContourEdgeUse> =
-        new Map();
+      const pendingFaces: IPathTree<string, true> = { next: new Map() };
+      const pendingEdges: IPathTree<string, IContourEdgeUse> = { next: new Map() };
       function stage(
         p: AutoMovieVector3Tuple,
         q: AutoMovieVector3Tuple,
@@ -359,21 +349,19 @@ export function generateContourLoft64(
         );
         return;
       }
-      const face: string = JSON.stringify(
-        [...ids].sort((a: string | undefined, b: string | undefined): number =>
-          AutoMovieGeometryText.compareCodeUnits(a!, b!),
-        ),
+      const face: IPathTree<string, true> = pathNode(
+        pendingFaces,
+        ids.map((id: string | undefined): string => id!)
+          .sort(AutoMovieGeometryText.compareCodeUnits),
       );
-      if (pendingFaces.has(face))
+      if (face.value)
           quality.add("Displayable contour group repeats a sheet face");
-      pendingFaces.add(face);
+      face.value = true;
       for (let i: number = 0; i < 3; i++) {
         const a: string = ids[i]!,
             b: string = ids[(i + 1) % 3]!;
-        const key: string = JSON.stringify(a < b ? [a, b] : [b, a]);
-        if (!pendingEdges.has(key))
-            pendingEdges.set(key, { uses: 0, orientation: 0 });
-        const edge: IContourEdgeUse = pendingEdges.get(key)!;
+        const edge: IContourEdgeUse = pathNode(pendingEdges, a < b ? [a, b] : [b, a])
+          .value ??= { uses: 0, orientation: 0 };
         edge.uses++;
         edge.orientation += a < b ? 1 : -1;
         if (edge.uses > 2 || (edge.uses === 2 && edge.orientation !== 0))

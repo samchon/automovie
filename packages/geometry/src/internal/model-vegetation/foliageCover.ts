@@ -1,6 +1,8 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -10,8 +12,9 @@ import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 export function foliageCover(part: IModelPlacement, index: number, blade: number): {
   count: number; at: (i: number, u: number, v: number) => IAutoMovieTransform;
 } {
-  interface Face { loop: IAutoMovieVector3[]; normal: IAutoMovieVector3 }
-  const exposed = new Map<string, Face | null>();
+  interface Face { loop: IAutoMovieVector3[]; normal: IAutoMovieVector3; covered: boolean }
+  const faces: Face[] = [];
+  const located: IPathTree<number, Face> = { next: new Map() };
   for (const form of part.forms) {
     const cell = form.cell;
     if (!cell) throw new RangeError("Cover needs convex cells");
@@ -20,19 +23,18 @@ export function foliageCover(part: IModelPlacement, index: number, blade: number
       const normal = rotateVector(form.frame.rotation, face.normal);
       const loop = face.loop.map(point);
       if (Math.abs(dot(loop[0]!, normal)) <= cell.hull.tolerance) continue;
-      const key = JSON.stringify([...loop].sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z)
-        .map((p) => [p.x, p.y, p.z]));
-      const prior = exposed.get(key);
-      if (prior === undefined) exposed.set(key, { loop, normal });
-      else if (prior && dot(prior.normal, normal) < 0) exposed.set(key, null);
+      const node = pathNode(located, [...loop].sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z)
+        .flatMap((p) => [p.x, p.y, p.z]));
+      const prior = node.value;
+      if (!prior) faces.push(node.value = { loop, normal, covered: false });
+      else if (!prior.covered && dot(prior.normal, normal) < 0) prior.covered = true;
       else throw new RangeError("Ambiguous foliage cover interface");
     }
   }
   const triangles: { end: number; a: IAutoMovieVector3; b: IAutoMovieVector3;
     c: IAutoMovieVector3; normal: IAutoMovieVector3 }[] = [];
   let area: number = 0;
-  for (const face of exposed.values()) if (face) {
-    const { loop, normal } = face;
+  for (const { loop, normal, covered } of faces) if (!covered) {
     const a = loop[0]!;
     for (let k: number = 2; k < loop.length; ++k) {
       const b = subtract(loop[k - 1]!, a);

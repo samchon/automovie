@@ -9,6 +9,9 @@ import { acousticClass } from "../family/acousticClass";
 import type { IModelForm } from "../model-form/IModelForm";
 import { betweenForm } from "../model-form/betweenForm";
 import { resolveLine } from "../model-lines/resolveLine";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -107,19 +110,16 @@ export function assembleModel(
         if (element.features![key] === index) features.push({ ...feature, source: { path: [name], feature: key } });
     }
   }
-  const byPath = new Map<string, IModelPiece[]>();
+  /** The pieces of one source path, all of them and by feature. */
+  type Source = { group: IModelPiece[]; features: Map<string | number, IModelPiece> };
+  const byPath: IPathTree<string, Source> = { next: new Map() };
   if (input.sites.length || input.lines.length) {
     const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
     for (const { source, partId } of features) {
       const piece = byId.get(partId)!;
-      const key = JSON.stringify(source.path);
-      if (typeof source.feature !== "string") {
-        let group = byPath.get(key);
-        if (!group) byPath.set(key, group = []);
-        group.push(piece);
-      }
-      if (source.feature !== undefined)
-        byPath.set(JSON.stringify([source.path, source.feature]), [piece]);
+      const found: Source = pathNode(byPath, source.path).value ??={ group: [], features: new Map() };
+      if (typeof source.feature !== "string") found.group.push(piece);
+      if (source.feature !== undefined) found.features.set(source.feature, piece);
     }
   }
   const assembly = modelJoints(input, layout, pieces);
@@ -252,9 +252,12 @@ export function assembleModel(
     if (name === null) return null;
     const path = typeof reference === "object" && reference ? reference.path : [name];
     const feature = typeof reference === "object" && reference ? reference.feature : undefined;
-    const key = JSON.stringify(feature === undefined ? path : [path, feature]);
-    const group = byPath.get(key) ?? (feature === 0 ? byPath.get(JSON.stringify(path)) : undefined);
-    if (!group?.length) throw new RangeError(`Missing model support ${key}`);
+    const found = pathValue(byPath, path);
+    const single = feature === undefined ? undefined : found?.features.get(feature);
+    // A part of one form names it as feature 0 or not at all.
+    const group = single ? [single] : feature === undefined || feature === 0 ? found?.group : undefined;
+    if (!group?.length)
+      throw new RangeError(`Missing model support ${JSON.stringify(feature === undefined ? path : [path, feature])}`);
     const placed = layout.placed.get(name);
     if (placed?.bend && feature === undefined) return group[bendIndex(placed, reference, point)]!;
     const owner = owners.get(group[0]!.part.id) ?? owners.get(name);

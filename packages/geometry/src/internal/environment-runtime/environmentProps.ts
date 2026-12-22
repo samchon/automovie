@@ -5,6 +5,8 @@ import type {
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { placedExtent } from "../family/placedExtent";
 import { restExtent } from "../model-runtime/restExtent";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -43,17 +45,18 @@ export function environmentProps(state: IEnvironmentState): void {
       for (const [node, other] of staged) if (node !== id && overlap(keep, other.box))
         errors.push(new EnvironmentFault(at, 'clearance "' + c.id + '" intersects staged prop "' + node + '"'));
     }
-    const seen = new Set<string>();
+    const seen: IPathTree<string, true> = { next: new Map() };
     const links = new Set<string>();
     contacts.set(id, links);
     const environments = new Set<string>();
     for (const [index, relation] of placement.relations.entries()) {
       const { kind, target } = relation;
       const at = [...path, "relations", index];
-      const key = kind === "in-space" || kind === "fill-opening" ? kind :
-        JSON.stringify([kind, Object.entries(target).sort(([a], [b]) => a.localeCompare(b))]);
-      if (seen.has(key)) errors.push(new EnvironmentFault(at, "Repeated prop relation"));
-      seen.add(key);
+      // A prop stands in one space and fills one opening, whichever they are.
+      const stated = pathNode(seen, kind === "in-space" || kind === "fill-opening" ? [kind] :
+        [kind, ...Object.entries(target).sort(([a], [b]) => a.localeCompare(b)).flat()]);
+      if (stated.value) errors.push(new EnvironmentFault(at, "Repeated prop relation"));
+      stated.value = true;
       if (target.kind === "prop-affordance") {
         const host = staged.get(target.prop);
         const site = host?.prop.model.affordances?.find((item) => item.id === target.affordance);

@@ -25,7 +25,7 @@ import { supportProbes } from "./supportProbes";
 import { walkableRegions } from "./walkableRegions";
 
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
-  return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
+  return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: { next: new Map() } },
     digestTestContent);
 }
 

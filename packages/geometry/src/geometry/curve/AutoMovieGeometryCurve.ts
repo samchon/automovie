@@ -419,7 +419,6 @@ export namespace AutoMovieGeometryCurve {
    * source-authoritative endpoint. Subsequent cuts of the same sheet edge
    * enrich that walk without recomputing a nearest point or welding separate
    * sheets by their coordinates.
-   * Record each returned walk in `walks` before preparing the next one.
    */
   export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
     owner: (point: AutoMovieVector3Tuple) => R | undefined,
@@ -430,14 +429,8 @@ export namespace AutoMovieGeometryCurve {
       b: AutoMovieVector3Tuple,
       t: number,
     ) => void,
-    walks: ReadonlyMap<string, AutoMovieVector3Tuple[]>,
   ): IAutoMoviePlanContourWalks64Plans<R> {
-    return implementation.planContourWalks64<R>(
-      owner,
-      identity,
-      inserted,
-      walks,
-    );
+    return implementation.planContourWalks64<R>(owner, identity, inserted);
   }
 
   /**

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { restExtent } from "../model-runtime/restExtent";
+import { pathNode } from "../path-tree/pathNode";
 import { inverse, prepareCompose, prepareRelative } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
@@ -105,8 +106,8 @@ export function environmentLift(
     stops.push({ id: name, portalId: portal.id, frame: sill, occupied, open, doorId: "stops/" + name + "/opening" });
     const doorPath: Path = [...key, "opening"];
     publish(doorPath, door);
-    state.fixtures.set(JSON.stringify(doorPath), { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
-      frame: door, jointIds: body.doors.joints ?? [], stops: [] });
+    pathNode(state.fixtures, doorPath).value = { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
+      frame: door, jointIds: body.doors.joints ?? [], stops: [] };
     emit.push(() => {
       builder.place([...key, "doors"], door, staged);
       for (const leaf of fill.operation?.panels ?? []) state.sweeps.panels.push({
@@ -154,8 +155,8 @@ export function environmentLift(
   const posed = rest.doors === "open" ? car.poses?.get("cab") ?? car : car;
   publish([id, "cab"], cabin);
   builder.sites([id, "cab"], cabin, posed);
-  state.fixtures.set(JSON.stringify([id]), { id: owner, kind: "lift", entryId: qualify([id, "cab"]),
-    frame: restFrame, stops, jointIds: body.car.joints ?? [] });
+  pathNode(state.fixtures, [id]).value = { id: owner, kind: "lift", entryId: qualify([id, "cab"]),
+    frame: restFrame, stops, jointIds: body.car.joints ?? [] };
   return () => {
     if (shaft) {
       const back = Math.min(cab.min.z, closed.min.z) + offset.position.z - shaft.clearance;

@@ -2,12 +2,16 @@ import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable,
-  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
+  IAutoMovieModelPublication, IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { prepareSpaceObservationStations } from "../built-space-observation/prepareSpaceObservationStations";
 import { finiteInputs } from "../family/finiteInputs";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
+import { pathValues } from "../path-tree/pathValues";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
@@ -20,6 +24,7 @@ import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
 import { terrainDrawing } from "./terrainDrawing";
 import { openingClearances } from "./openingClearances";
+import { sameImage } from "./sameImage";
 import { walkableRegions } from "./walkableRegions";
 
 export function installEnvironment(
@@ -123,7 +128,7 @@ export function installEnvironment(
       },
       lights: (key) => read(key, (state) => {
         const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
-        if (images.length > 1 && images.some((image) => JSON.stringify(image) !== JSON.stringify(images[0])))
+        if (images.some((image) => !sameImage(image, images[0]!)))
           throw new RangeError("Unfiltered image lighting is ambiguous");
         return state.lights.length || images.length ? { lights: state.lights, image: images[0] ?? null } : null;
       }),
@@ -167,12 +172,12 @@ export function installEnvironment(
       },
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
       fixture: ({ environment, path }) => read(environment, (state) => {
-        const fixture = state.fixtures.get(JSON.stringify(path));
+        const fixture = pathValue(state.fixtures, path);
         if (!fixture) throw new RangeError("Unknown fixture path");
         return fixture;
       }),
       track: ({ environment, path }) => read(environment, (state) => {
-        const track = state.tracks.get(JSON.stringify(path));
+        const track = pathValue(state.tracks, path);
         if (!track) throw new RangeError("Unknown track path");
         return track;
       }),
@@ -207,17 +212,18 @@ export function installEnvironment(
       if (!world.success) return world;
       // The data boundary clones buffers. Reattach the actual compiler-owned
       // publication handles to the detached occurrence rows after that boundary.
-      const models = new Map([...input.models.values()].map(({ publication }) =>
-        [JSON.stringify([publication.key, publication.model.id]), publication]));
+      const models: IPathTree<string, IAutoMovieModelPublication> = { next: new Map() };
+      for (const { publication } of pathValues(input.models))
+        pathNode(models, [publication.key, publication.model.id]).value = publication;
       const snapshot: IAutoMovieCompiledEnvironment = {
         ...structuredClone(state.layout), placements: state.layout.placements.map((placement) => {
           const model = placement.model;
           return { ...structuredClone(placement),
-            model: model ? models.get(JSON.stringify([model.key, model.model.id]))! : null };
+            model: model ? pathValue(models, [model.key, model.model.id])! : null };
         }),
       };
       const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map(({ id, model }) =>
-        ({ id, model: models.get(JSON.stringify([model.key, model.model.id]))! })) }));
+        ({ id, model: pathValue(models, [model.key, model.model.id])! })) }));
       retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value });
       return { success: true, value: snapshot };
     }

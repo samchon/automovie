@@ -3,6 +3,9 @@ import type {
   IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentWallReference, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -43,7 +46,9 @@ export function buildingWalls(
   const path = ["entries", entry, "content", "levels", level.id];
   const rooms: Map<string, IAutoMovieVector3[][]> = new Map();
   const vertices: Point[] = [];
-  const walls: Map<string, IRun> = new Map();
+  const walls: IRun[] = [];
+  /** The same runs under the coordinates of their two ends. */
+  const drawn: IPathTree<number, IRun> = { next: new Map() };
   if (!level.rooms.length) throw new EnvironmentFault([...path, "rooms"], "A storey needs a room");
   for (const room of level.rooms) {
     const field = [...path, "rooms", room.id];
@@ -77,19 +82,21 @@ export function buildingWalls(
       const b: Point = ordered[j]!;
       const length: number = distance(a, b);
       if (!length) continue;
-      const prior = walls.get(key(b, a));
-      if (walls.has(key(a, b)) || prior?.to || (prior && prior.from === id))
+      const prior = pathValue(drawn, [b.x, b.z, a.x, a.z]);
+      if (pathValue(drawn, [a.x, a.z, b.x, b.z]) || prior?.to || (prior && prior.from === id))
         throw new EnvironmentFault([...path, "rooms", id, "outline"], "Overlapping room interiors");
       if (prior) {
         prior.to = id;
         continue;
       }
-      for (const other of walls.values())
+      for (const other of walls)
         if (orientation(a, b, other.a) * orientation(a, b, other.b) < 0 &&
           orientation(other.a, other.b, a) * orientation(other.a, other.b, b) < 0)
           throw new EnvironmentFault([...path, "rooms", id, "outline"], "Crossing room boundaries");
-      walls.set(key(a, b), { a, b, from: id, to: null, length,
-        thickness: building.wallThickness, finish: building.finish });
+      const run: IRun = { a, b, from: id, to: null, length,
+        thickness: building.wallThickness, finish: building.finish };
+      walls.push(run);
+      pathNode(drawn, [a.x, a.z, b.x, b.z]).value = run;
     }
   }
   for (const [i, spec] of (level.walls ?? []).entries()) {
@@ -101,11 +108,11 @@ export function buildingWalls(
       wall.finish = spec.finish ?? wall.finish;
     }
   }
-  return { rooms, walls: [...walls.values()], find, inset };
+  return { rooms, walls, find, inset };
 
   function find(ref: IAutoMovieEnvironmentWallReference): IRun[] {
     if (ref.from === ref.to) return [];
-    return [...walls.values()].filter((wall: IRun): boolean => {
+    return walls.filter((wall: IRun): boolean => {
       if (!(wall.from === ref.from && wall.to === ref.to) &&
         !(wall.from === ref.to && wall.to === ref.from)) return false;
       const edge = ref.edge;
@@ -121,7 +128,7 @@ export function buildingWalls(
       const length = distance(p, q);
       const x: number = (q.z - p.z) / length;
       const z: number = (p.x - q.x) / length;
-      const runs = [...walls.values()].filter((wall) => (wall.from === id || wall.to === id) &&
+      const runs = walls.filter((wall) => (wall.from === id || wall.to === id) &&
         contains(p, q, wall.a) && contains(p, q, wall.b));
       if (!runs.length || runs.some((wall) => wall.thickness !== runs[0]!.thickness))
         throw new EnvironmentFault([...path, "rooms", id, "outline"], "Split the wall at each thickness change");
@@ -138,9 +145,6 @@ export function buildingWalls(
     });
   }
 
-  function key(a: Point, b: Point): string {
-    return JSON.stringify([a.x, a.z, b.x, b.z]);
-  }
   function orientation(a: Point, b: Point, p: Point): number {
     return orientSolidChart([a.x, a.z], [b.x, b.z], [p.x, p.z]);
   }

@@ -2,6 +2,8 @@ import type {
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentGround, IAutoMovieEnvironmentReader,
 } from "@automovie/interface";
 
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentAttempt } from "./environmentAttempt";
 import { environmentGround } from "./environmentGround";
@@ -13,12 +15,13 @@ export function environmentReader(
   if (spaces.size !== demand.spaces.length) throw new RangeError("Duplicate layer");
   for (const id of spaces)
     if (!state.layout.spaces.some((s) => s.id === id)) throw new RangeError(`Unknown layer ${id}`);
-  const available = new Map(state.anchors.map((a) => [JSON.stringify(a.path), a]));
+  const available: IPathTree<string, IAutoMovieEnvironmentAnchor> = { next: new Map() };
+  for (const anchor of state.anchors) pathNode(available, anchor.path).value = anchor;
   const anchors: IAutoMovieEnvironmentAnchor[] = demand.anchors.map((path) => {
-    const key: string = JSON.stringify(path);
-    const found = available.get(key);
-    if (!found) throw new RangeError(`Unknown or repeated anchor ${key}`);
-    available.delete(key);
+    const node = pathNode(available, path);
+    const found = node.value;
+    if (!found) throw new RangeError(`Unknown or repeated anchor ${JSON.stringify(path)}`);
+    delete node.value;
     return structuredClone(found);
   });
   const sample = environmentGround(state.patches, spaces);

@@ -9,6 +9,8 @@ import { axis } from "../rigid-transforms/transform/axis";
 import { finiteInputs } from "../family/finiteInputs";
 import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -81,7 +83,8 @@ export function modelReader(
 
   function batch<const T extends readonly Request[]>(requests: T): IAutoMovieModelReader.IBatch<T>;
   function batch(requests: readonly Request[]): readonly Result<Sample>[] {
-    const poses: Map<string, ReturnType<typeof pose>> = new Map();
+    // A resolved state states every coordinate of every joint in one order.
+    const poses: IPathTree<number, ReturnType<typeof pose>> = { next: new Map() };
     return requests.map((request: Request): Result<Sample> => {
       const errors = finiteInputs("model.reader", request);
       if (errors.length) return { success: false, value: null, errors };
@@ -119,12 +122,7 @@ export function modelReader(
       }
       const resolved = state(request.state);
       if (request.type === "state") return { type: "state", state: resolved };
-      const key: string = JSON.stringify(resolved);
-      let posed = poses.get(key);
-      if (!posed) {
-        posed = pose(resolved);
-        poses.set(key, posed);
-      }
+      const posed = pathNode(poses, Object.values(resolved).flat()).value ??= pose(resolved);
       switch (request.type) {
         case "mesh": {
           const part = posed.parts.find((candidate) => candidate.id === request.part);

@@ -8,6 +8,9 @@ import type {
 import { placedExtent } from "../family/placedExtent";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { restExtent } from "../model-runtime/restExtent";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -28,6 +31,7 @@ import { environmentPassage } from "./environmentPassage";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
+import { placedModelPath } from "./placedModelPath";
 import { terrainPatches } from "./terrainPatches";
 import { terrainPlantings } from "./terrainPlantings";
 
@@ -43,14 +47,14 @@ export function environmentLayout(
   const pending: Set<string> = new Set();
   const failures = new Map<string, Error>();
   const emitters = new Map<string, () => void>();
-  const frames: Map<string, Frame> = new Map();
+  const frames: IPathTree<string, Frame> = { next: new Map() };
   const names: Map<string, IAutoMovieEnvironmentAnchor[]> = new Map();
   const prepared: Map<string, ReturnType<typeof terrainPatches>> = new Map();
   const placements: IAutoMovieEnvironment.IPlacement[] = [];
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const state: IEnvironmentState = {
     layout: { id: source.id, scope, placements, spaces, key: "" }, anchors: [], patches: [], collisions: [],
-    lights: [], sets: [], drawings: [], terrain: [], instances: [], props: [], fixtures: new Map(), tracks: new Map(),
+    lights: [], sets: [], drawings: [], terrain: [], instances: [], props: [], fixtures: { next: new Map() }, tracks: { next: new Map() },
     portals: [], links: [], buildings: [], mounts: [], sweeps: { panels: [], obstacles: [] },
   };
   const root: Frame = source.frame ?? environmentFrame();
@@ -157,8 +161,7 @@ export function environmentLayout(
   }
 
   function lookup(id: string, ref: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>): IEnvironmentInput.IModel {
-    const model = models.get(JSON.stringify([id, ref.type === "reference" ? ref.target : ref.type,
-      ref.id, ref.type === "reference" ? ref.scope ?? null : "inline"]));
+    const model = pathValue(models, placedModelPath(id, ref));
     if (!model) throw new RangeError(`Missing placed model ${ref.id}`);
     return model;
   }
@@ -166,8 +169,11 @@ export function environmentLayout(
   function anchor(path: Path): Frame {
     const failed = failures.get(path[0]);
     if (failed) throw failed;
-    if (!frames.has(JSON.stringify(path))) resolve(path[0]);
-    const found = frames.get(JSON.stringify(path));
+    let found = pathValue(frames, path);
+    if (!found) {
+      resolve(path[0]);
+      found = pathValue(frames, path);
+    }
     if (!found) {
       const caller = [...pending].at(-1)!;
       throw new EnvironmentFault(["entries", caller, "place", "on"], "Unknown anchor " + JSON.stringify(path),
@@ -178,9 +184,9 @@ export function environmentLayout(
 
   function publish(path: Path, frame: Frame): void {
     check(frame);
-    const key: string = JSON.stringify(path);
-    if (frames.has(key)) throw new RangeError(`Duplicate anchor ${key}`);
-    frames.set(key, frame);
+    const node = pathNode(frames, path);
+    if (node.value) throw new RangeError(`Duplicate anchor ${JSON.stringify(path)}`);
+    node.value = frame;
     names.get(path[0])!.push({ path, frame });
   }
 

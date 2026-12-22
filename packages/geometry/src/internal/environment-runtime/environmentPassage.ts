@@ -2,6 +2,7 @@ import type {
   IAutoMovieEnvironmentPassage, IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
@@ -90,7 +91,7 @@ export function environmentPassage(
     const path = body[side];
     const land: IAutoMovieRigidTransform = anchor(path);
     const key: string = qualify(path);
-    const opening = state.fixtures.get(JSON.stringify(path));
+    const opening = pathValue(state.fixtures, path);
     const check = body.fit ? body.fit.includes(side) : opening?.kind === "opening";
     if (check) {
       if (opening?.kind !== "opening") fail([side], "Expected a passage opening");

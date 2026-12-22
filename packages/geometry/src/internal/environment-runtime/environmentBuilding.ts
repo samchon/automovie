@@ -4,6 +4,7 @@ import type {
   IAutoMovieRigidTransform, IAutoMovieSurface, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { pathNode } from "../path-tree/pathNode";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -189,8 +190,8 @@ export function environmentBuilding(
       }
       record.openings.push({ id: name, kind: opening.kind, boundary: boundary.id, fill: model ? name : null,
         profile: { outline: rect(left, right, bottom, top) }, ...(operation ? { operation } : {}) });
-      state.fixtures.set(JSON.stringify(path), { id: key, kind: "opening", entryId: key, frame: base,
-        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: [] });
+      pathNode(state.fixtures, path).value = { id: key, kind: "opening", entryId: key, frame: base,
+        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: [] };
       if (!clear) continue;
       for (const side of ["left", "right", "head"] as const)
         publish([...path, "clear", side], local(environmentFrame({
