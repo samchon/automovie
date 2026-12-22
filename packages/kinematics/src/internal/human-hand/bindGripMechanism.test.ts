@@ -85,6 +85,22 @@ test("a handle riding a crank swings in both directions without adding a second 
   assert.ok(!bindGripMechanism({ ...book, joints: [{ ...hinge, kind: "slider" }] }, row, swing, []).success);
 });
 
+test("a swing to a stop ends there wherever the hinge stood at entry", () => {
+  for (const [angle, end] of [["forwardStop", 180], ["rest", 0]] as const) {
+    const bound = bindGripMechanism(book, row, { ...swing, mechanism: { type: "swing", angle } }, []);
+    assert.ok(bound.success);
+    for (const start of [40, 120]) {
+      const track = prepareDriveTrack([bound.value.input], hinge.axes[0]!, start);
+      assert.ok(track.success);
+      assert.deepEqual([1, 2, 3, 4].map(track.value.at), [start, (start + end) / 2, end, end]);
+    }
+  }
+  const loaded = bindGripMechanism(book, row, { ...swing, mechanism: {
+    type: "swing", angle: "forwardStop", load: { inertia: 1, frictionTorque: 2, maxForce: 8 },
+  } }, []);
+  assert.ok(!loaded.success);
+});
+
 test("a button keeps its measured depression until release and returns for the next press", () => {
   const button: IDriveModel = { ...book, affordances: [
     { id: "edge", kind: "button", frame: Transform.identity(), extent: null, travel: 0.008 },

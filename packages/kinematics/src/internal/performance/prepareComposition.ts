@@ -598,10 +598,11 @@ export function prepareComposition(
   for (const part of resolved) {
     if (part.type !== "gripDrive") continue;
     const { mechanism, target, time, driveStart = time, holdEnd = "end" } = part.props;
-    if (mechanism.type !== "swing" || !mechanism.load || target.type !== "site") continue;
+    if (mechanism.type !== "swing" || !mechanism.load || typeof mechanism.angle === "string" ||
+        target.type !== "site") continue;
     const arm = facts?.hinges?.find((item) => item.id === target.entity && item.site === target.site);
     if (!arm) continue;
-    const minimum = swingSeconds(mechanism, arm.radius);
+    const minimum = swingSeconds(mechanism.angle, mechanism.load, arm.radius);
     if (!Number.isFinite(minimum)) return motionFailure("motion.drive", "range", target.site,
       "positive acceleration under the available torque", `The hinge cannot accelerate with ${mechanism.load.maxForce} N at ${arm.radius} m against ${mechanism.load.frictionTorque} Nm and inertia ${mechanism.load.inertia} kg m².`);
     const boundary = (name: string, at: string) => name === at || declared.names?.[at]?.includes(name);
