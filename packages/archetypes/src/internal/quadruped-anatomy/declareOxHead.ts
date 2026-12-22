@@ -1,8 +1,10 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
@@ -16,7 +18,7 @@ import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
  */
 export function declareOxHead(
   headRadius: number,
-  track: number,
+  track: IAutoMovieModelDeclaration.IBind<number, string>,
 ): IQuadrupedFragment<"poll" | "horns" | "hind"> {
   const { horn, ear } = OX_BODY_MEASURES;
   const hornRadius: number = horn * OX_CONSTRUCTION.hornRadius;
@@ -97,10 +99,10 @@ export function declareOxHead(
           part: "leftHindTibia",
           align: { y: "max" },
           axes: "model",
-          offset: { x: -track },
+          offset: { x: scaled(-1, track) },
         },
         rides: null,
-        width: 2 * track,
+        width: scaled(2, track),
       },
     ],
     carried: { head: ["leftHorn", "rightHorn"] },

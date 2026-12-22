@@ -36,8 +36,8 @@ export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
     cannon: 0.022,
     pastern: 0.022,
   },
-  // Chavez Perea 2022 (veterinary thesis, Universidad Católica de Santa María, Arequipa), Table 4: 28 male police horses measured 50.93 cm body width over 76.70 cm body depth by hipometer. The thesis names no landmark for either, so taking their ratio at the heart girth is this body's assumption. An ellipse of that ratio whose perimeter is the girth has these semi-axes, as fractions of the girth.
-  section: { across: 0.125735, along: 0.189355 },
+  // Chavez Perea 2022 (veterinary thesis, Universidad Católica de Santa María, Arequipa), Table 4: 28 male police horses measured 50.93 cm body width over 76.70 cm body depth by hipometer. The thesis names no landmark for either, so taking their ratio at the heart girth is this body's assumption.
+  section: { across: 50.93, along: 76.7 },
   // Ünal et al. 2025 (Arch Anim Breed 68:253, Fig. 8, 24 Arabian and 24 Thoroughbred horses): 43.52 cm between the outer sides of the two shoulder joints (articulatio humeri) and 21.79 cm between their inner sides, at 154.85 cm at the withers. The joints' centres stand midway, a quarter of the two widths' sum from the median plane. The hind limbs share the plane (`ITrack`); it lies well inside its outer bound, half the width between the tuber coxae, 0.176 of the height at the withers in 172 Polish Koniks (47.7 over 135.5 cm; Animals 2026, doi 10.3390/ani16081190, Table 1).
   track: { shoulders: (43.52 + 21.79) / 4 / 154.85 },
   colors: { coat: "#8a5a3a", tail: "#3a2a1e" },

@@ -30,7 +30,6 @@ export function buildCamelBody(
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
-      girth: m.girth,
       body: m.body,
       neck: m.neck,
       neckRadius: m.neckGirth / (2 * Math.PI),

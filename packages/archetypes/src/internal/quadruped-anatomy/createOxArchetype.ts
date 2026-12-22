@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import { quantity } from "../authored-measures/quantity";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
@@ -24,7 +25,7 @@ export function createOxArchetype(
       key: "kathani-working-bullock",
       body, withers, girth, foot: "hoof", ears: true,
       neckLength: params.rig.neck, neckPitch: OX_BODY_CONSTRUCTION.neckPitch,
-      fragments: [declareOxHead(body.head.radius * withers, body.track.shoulders * withers)],
+      fragments: [declareOxHead(body.head.radius * withers, quantity("limbTrack"))],
     }],
   });
 }

@@ -38,7 +38,6 @@ export function buildDeerBody(
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
-      girth: m.girth,
       body: m.body,
       neck: ofHeight(DEER_BODY_CONSTRUCTION.neckLength),
       neckRadius: ofHeight(DEER_BODY_CONSTRUCTION.neckRadius),

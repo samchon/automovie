@@ -12,11 +12,6 @@ export interface IQuadrupedBodyProfileMeasures {
   withers: number;
 
   /**
-   * Circular trunk's desired circumference.
-   */
-  girth: number;
-
-  /**
    * Shoulder landmark to rear buttock landmark along the forward axis.
    */
   body: number;

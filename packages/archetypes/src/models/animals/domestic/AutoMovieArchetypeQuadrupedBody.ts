@@ -240,7 +240,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      */
     bones: Readonly<IBoneRadii>;
 
-    /** The barrel's section at the heart girth, fractions of that girth. */
+    /** The barrel's width against its depth at the heart girth. */
     section: Readonly<IQuadrupedProportionsSection>;
 
     /** Where the limbs' sagittal planes stand from the median plane. */
@@ -263,11 +263,23 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * and 3.1 cm fast over 15 horses (Vincelette 2021, Fossil Record 24:151, Sect.
    * 3.1).
    */
-  export interface ITrack {
+  export type ITrack = IShoulderTrack | IFlankTrack;
+
+  /** The limbs' planes placed by the shoulder joints. */
+  export interface IShoulderTrack {
     /**
      * The planes from the median plane, as a fraction of the height at the
      * withers.
      */
     shoulders: number;
+  }
+
+  /** The limbs' planes placed inside the barrel. */
+  export interface IFlankTrack {
+    /**
+     * The planes from the median plane, as a fraction of the barrel's half
+     * width.
+     */
+    flank: number;
   }
 }

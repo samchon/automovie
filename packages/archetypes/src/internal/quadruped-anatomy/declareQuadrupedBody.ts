@@ -6,12 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { scaled } from "../authored-measures/scaled";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedProportionsBodyMass } from "./IQuadrupedProportionsBodyMass";
 import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
 import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { declareQuadrupedEntity } from "./declareQuadrupedEntity";
+import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedHead } from "./declareQuadrupedHead";
 import { declareQuadrupedJoints } from "./declareQuadrupedJoints";
 import { declareQuadrupedLimb } from "./declareQuadrupedLimb";
@@ -40,16 +42,16 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   >
 > &
   Pick<IAutoMovieModelPhysics, "shares"> {
-  const { body, withers, girth, foot, ears } = props;
+  const { body, withers, section, foot, ears } = props;
   const { croup } = body;
   const ofHeight = (share: number): number => share * withers;
   /** The same measure the other way along its axis. */
   const opposite = (value: number): number => -value;
   const back: number = ofHeight(body.back);
-  const trunk: number = ofHeight(body.lengths.trunk);
+  const { trunk, track } = declareQuadrupedFrame(props);
   /** From the middle of the trunk to either end of its axis. */
-  const middle: number = 0.5 * trunk;
-  const track: number = ofHeight(body.track.shoulders);
+  const middle: Value = scaled(0.5, trunk);
+  const behind: Value = scaled(-0.5, trunk);
   const headRadius: number = ofHeight(body.head.radius);
   const humpRadius: number = ofHeight(body.withers);
   const { coat, tail } = body.colors;
@@ -59,10 +61,6 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   ): Pick<IAutoMovieModelElement, "share"> =>
     share === undefined ? {} : { share };
 
-  const section: NonNullable<IDeclareQuadrupedBodyProps["section"]> = props.section ?? {
-    across: body.section.across * girth,
-    along: body.section.along * girth,
-  };
   const torso = {
     type: "oval",
     ...section,
@@ -72,8 +70,8 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   /** A barrel's half-depth under the back. */
   const loin: Anchor = {
     part: null,
-    offset: { y: back, z: opposite(middle) },
-    reach: { y: { operator: "*", left: -1, right: torso.along } },
+    offset: { y: back, z: behind },
+    reach: { y: scaled(-1, torso.along) },
   };
   /** The top of the trunk's front end. */
   const shoulder: Anchor = {
@@ -90,22 +88,19 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
     },
   };
 
-  /** A place on the median plane above and behind the hip joints. */
-  const behindHips = (
-    rise: Value,
-    behind: number,
-  ): Anchor => ({
+  /** A place on the median plane above and ahead of the hip joints. */
+  const fromHips = (rise: Value, ahead: Value): Anchor => ({
     part: AutoMovieArchetypeQuadrupedBody.BONES.leftHind[0],
     align: { y: "min" },
     axes: "model",
-    offset: { x: opposite(track), y: rise, z: opposite(behind) },
+    offset: { x: scaled(-1, track), y: rise, z: ahead },
   });
   /**
    * Where the chest ends ahead, at the height of the hips: the trunk's rounded
    * end, a half-depth ahead of the shoulders.
    */
   const chest: Anchor = {
-    ...behindHips(0, opposite(trunk)),
+    ...fromHips(0, trunk),
     reach: { z: torso.along },
   };
   // Without a croup of its own, the rounded end of the hindquarters reaches the
@@ -124,12 +119,12 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
           depth: torso.along,
         }
       : {
-          end: behindHips(croup.rise, ofHeight(croup.behind)),
+          end: fromHips(croup.rise, opposite(ofHeight(croup.behind))),
           depth: croup.depth,
         };
   const { dock } = body.tail;
   /** The share of the barrel's half-depth a tail's root stands off. */
-  const docked: Value = typeof dock === "number" ? { operator: "*", left: dock, right: torso.along } : 0;
+  const docked: Value = typeof dock === "number" ? scaled(dock, torso.along) : 0;
   // A share of the barrel's half-depth up and back from the hindquarters' end.
   const tailRoot: Anchor =
     typeof dock === "number"
@@ -137,9 +132,9 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
           part: "hindquarters",
           align: { y: "max" },
           axes: "model",
-          offset: { y: docked, z: { operator: "*", left: -1, right: docked } },
+          offset: { y: docked, z: scaled(-1, docked) },
         }
-      : behindHips(ofHeight(dock.rise), ofHeight(dock.behind));
+      : fromHips(ofHeight(dock.rise), opposite(ofHeight(dock.behind)));
   const { poll, nose } = body.head;
   const caudal: IQuadrupedProportionsRay | IOffset =
     "length" in body.tail
@@ -248,12 +243,12 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
     parts.push(
       ...declareQuadrupedLimb(limb, body, withers, {
-        x: limb.startsWith("left") ? track : opposite(track),
-        z: limb.endsWith("Fore") ? middle : opposite(middle),
+        x: limb.startsWith("left") ? track : scaled(-1, track),
+        z: limb.endsWith("Fore") ? middle : behind,
       }),
     );
   const head = declareQuadrupedHead(body, withers);
-  parts.push(...head.parts, declareQuadrupedSkin(props, section));
+  parts.push(...head.parts, declareQuadrupedSkin(props));
   return {
     parts,
     connections: [

@@ -33,7 +33,7 @@ export function createDogArchetype(
   });
   const variants = (["pet", "show", "sled"] as const).map((cohort) => {
     const body = buildDogBody(cohort);
-    const { withersHeight, girth } = DOG_RECIPE_MODELS[cohort];
+    const { withersHeight } = DOG_RECIPE_MODELS[cohort];
     const ears = declareDogEars(cohort, body.head.radius * withersHeight!);
     const lead = collar === undefined ? undefined : declareQuadrupedLead(
       collar, body.neck.radius * withersHeight!, collar.handHeight,
@@ -41,7 +41,6 @@ export function createDogArchetype(
     const skeleton = declareQuadrupedBody({
       body,
       withers: withersHeight!,
-      girth: girth!,
       foot: "paw",
       section: { across: { dimension: "barrelWidthRadius" }, along: { dimension: "barrelDepthRadius" } },
       muzzleRadius: { dimension: "headRadius" },

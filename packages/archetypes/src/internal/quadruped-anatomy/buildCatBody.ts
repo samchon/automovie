@@ -26,7 +26,6 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
     {
       measures: {
         withers: height,
-        girth: CAT_BODY_REFERENCE.girth,
         body: 0.5577 - head - neck,
         neck,
         neckRadius: 0.035,

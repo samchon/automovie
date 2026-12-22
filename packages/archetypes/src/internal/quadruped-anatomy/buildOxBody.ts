@@ -20,7 +20,6 @@ export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBo
   return buildQuadrupedBodyProfile({
     measures: {
       withers: OX_BODY_MEASURES.withers,
-      girth: OX_BODY_MEASURES.girth,
       body: OX_BODY_MEASURES.body,
       neck: rig.neck,
       neckRadius: OX_BODY_MEASURES.headWidth * OX_BODY_CONSTRUCTION.neckRadius,

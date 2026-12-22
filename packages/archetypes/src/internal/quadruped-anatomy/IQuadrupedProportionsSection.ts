@@ -1,11 +1,14 @@
 /**
- * The barrel's oval section, whose perimeter is the heart girth: its semi-axes
- * as fractions of that girth. A round barrel has `1 / (2 * Math.PI)` for both.
+ * The proportions of the barrel's oval section, whose perimeter is the heart
+ * girth.
+ *
+ * Only their ratio counts, so both take one unit of any size: a measured width
+ * and depth, or 1 and 1 for a round barrel.
  */
 export interface IQuadrupedProportionsSection {
-  /** The half width. */
+  /** The width. */
   across: number;
 
-  /** The half depth. */
+  /** The depth. */
   along: number;
 }

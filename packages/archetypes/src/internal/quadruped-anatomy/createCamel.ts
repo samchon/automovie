@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
 import { CAMEL_COHORTS_DRAW } from "./CAMEL_COHORTS_DRAW";
@@ -32,7 +34,7 @@ export function createCamel(
           connections: [{
             parent: { part: null, offset: {
               y: body.back * withers,
-              z: -CAMEL_CONSTRUCTION.humpBehind * body.lengths.trunk * withers,
+              z: scaled(-CAMEL_CONSTRUCTION.humpBehind, quantity("trunkLength")),
             } },
             child: { part: "hump" },
           }],

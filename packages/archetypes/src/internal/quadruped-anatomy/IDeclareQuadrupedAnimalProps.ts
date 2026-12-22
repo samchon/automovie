@@ -22,9 +22,10 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
 
 export namespace IDeclareQuadrupedAnimalProps {
   export interface IRow<Id extends string> extends Pick<
-    IDeclareQuadrupedBodyProps, "body" | "foot" | "ears" | "withers" | "girth"
+    IDeclareQuadrupedBodyProps, "body" | "foot" | "ears" | "withers"
   > {
     key: string;
+    girth: number;
     bareMass?: number;
     neckLength: number;
     neckPitch: number;

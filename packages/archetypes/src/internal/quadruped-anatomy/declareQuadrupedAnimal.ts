@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelOption } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
@@ -7,7 +8,14 @@ import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COH
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
+import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
+
+/** The barrel's radii, which the compiler solves from each row's girth. */
+const BARREL = {
+  across: { dimension: "barrelWidthRadius" },
+  along: { dimension: "barrelDepthRadius" },
+} as const;
 
 /** Each selected row supplies its own geometry, masses and equipment limits. */
 export function declareQuadrupedAnimal<Id extends string>(
@@ -23,11 +31,12 @@ export function declareQuadrupedAnimal<Id extends string>(
     const neckRadius = body.neck.radius * withers;
     const leadFragments = lead ? [declareQuadrupedLead(lead, neckRadius)] : [];
     const equipmentFragments = equipment
-      ? [declareQuadrupedEquipment({ params: equipment, body, withers, girth, hump })]
+      ? [declareQuadrupedEquipment({ params: equipment, hump })]
       : [];
     const fragments = [...row.fragments, ...leadFragments, ...equipmentFragments];
+    const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });
     const skeleton = declareQuadrupedBody({
-      body, withers, girth, foot: row.foot, ears: row.ears,
+      body, withers, section: BARREL, foot: row.foot, ears: row.ears,
       muzzleRadius: { dimension: "headRadius" },
       carried: {
         head: fragments.flatMap(({ carried }) => carried?.head ?? []),
@@ -39,12 +48,17 @@ export function declareQuadrupedAnimal<Id extends string>(
       choices: row.choices,
       figures: {
         withersHeight: withers, girth, neckLength: row.neckLength, neckPitch: row.neckPitch,
-        neckRadius, trunkLength: body.lengths.trunk * withers, backHeight: body.back * withers,
-        barrelRadius: body.section.along * girth, headRadius: body.head.radius * withers,
+        neckRadius, backHeight: body.back * withers, headRadius: body.head.radius * withers,
+        torsoAcross: body.section.across, torsoAlong: body.section.along,
         ...(bare ? { mass: row.bareMass! } : {}),
         ...(ears ? { earWidth: ears.width * withers, earThickness: ears.plateThickness * withers } : {}),
       },
-      ...(ears ? { laws: { earDiagonal: { type: "distance", offsets: ["earWidth", "earThickness"] } } } : {}),
+      laws: {
+        barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
+        barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        trunkLength: scaled(1, trunk), limbTrack: scaled(1, track),
+        ...(ears ? { earDiagonal: { type: "distance", offsets: ["earWidth", "earThickness"] } } as const : {}),
+      },
     };
     return {
       key, option, entity: skeleton.entity,
@@ -66,7 +80,8 @@ export function declareQuadrupedAnimal<Id extends string>(
       family: props.family, seed: props.seed,
       units: {
         ...QUADRUPED_UNITS, ...tack.units, neckLength: "m", neckPitch: "degrees",
-        neckRadius: "m", trunkLength: "m", backHeight: "m", barrelRadius: "m", headRadius: "m",
+        neckRadius: "m", trunkLength: "m", limbTrack: "m", backHeight: "m", headRadius: "m",
+        torsoAcross: "", torsoAlong: "", barrelWidthRadius: "m", barrelDepthRadius: "m",
         earWidth: "m", earThickness: "m", earDiagonal: "m",
       },
       fixed: { ...tack.fixed, mass: props.mass, tempo: props.tempo },

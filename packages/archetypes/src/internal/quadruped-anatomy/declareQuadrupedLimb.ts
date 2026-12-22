@@ -1,9 +1,11 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
@@ -11,6 +13,9 @@ import { QUADRUPED_SCAPULA_CENTRE } from "./QUADRUPED_SCAPULA_CENTRE";
 import { QUADRUPED_SCAPULA_LENGTH } from "./QUADRUPED_SCAPULA_LENGTH";
 import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
 
 /**
  * One limb: a bar for each of its four bones from its uppermost joint down, and
@@ -31,8 +36,8 @@ export function declareQuadrupedLimb(
   limb: AutoMovieArchetypeQuadrupedBody.Limb,
   body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,
   withers: number,
-  top: Readonly<{ x: number; z: number }>,
-): readonly IAutoMovieModelElement[] {
+  top: Readonly<Record<"x" | "z", IAutoMovieModelDeclaration.IBind<number, string>>>,
+): readonly Part[] {
   const fore: boolean = limb === "leftFore" || limb === "rightFore";
   const side: "fore" | "hind" = fore ? "fore" : "hind";
   const chain: Readonly<IQuadrupedProportionsChain> | undefined =
@@ -49,12 +54,12 @@ export function declareQuadrupedLimb(
   ];
   const look = { color: body.colors.coat, opacity: 0 } as const;
   const ofHeight = (share: number): number => share * withers;
-  const bars: IAutoMovieModelElement[] = bones.map(
+  const bars: Part[] = bones.map(
     (
       bone: AutoMovieArchetypeQuadrupedBody.LimbBone,
       k: number,
-    ): IAutoMovieModelElement => {
-      const joint: IAutoMovieModelAnchor =
+    ): Part => {
+      const joint: Anchor =
         k === 0
           ? chain === undefined
             ? {
@@ -108,11 +113,11 @@ export function declareQuadrupedLimb(
   const reach: number = ofHeight(
     QUADRUPED_SCAPULA_LENGTH * (1 - QUADRUPED_SCAPULA_CENTRE),
   );
-  const blade: IAutoMovieModelAnchor = {
+  const blade: Anchor = {
     part: bones[0],
     align: { y: "min" },
     axes: "model",
-    offset: { x: -top.x },
+    offset: { x: scaled(-1, top.x) },
     turn: { x: -QUADRUPED_SCAPULA_SLOPE },
   };
   return [

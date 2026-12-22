@@ -10,16 +10,15 @@ import type { QuadrupedChainOffsets } from "./QuadrupedChainOffsets";
  * child's position, or to the palm or sole site: the humerus to the lower arm,
  * the forearm to the hand, the metacarpus to the finger and the finger to the
  * palm; the femur to the lower leg, the tibia to the foot, the metatarsus to
- * the toe and the toe to the sole. `scapula` is the direction of the blade,
- * from the scapula to the upper arm, degrees from straight down toward the
- * front. The joint ranges of that dog are offsets from this pose.
+ * the toe and the toe to the sole. `scapula` is the blade, from the scapula to
+ * the upper arm. The joint ranges of that dog are offsets from this pose.
  */
 export const DOG_LIMB_SEGMENTS: Readonly<{
-  scapula: number;
+  scapula: QuadrupedChainOffsets[number];
   fore: Readonly<{ offsets: QuadrupedChainOffsets }>;
   hind: Readonly<{ offsets: QuadrupedChainOffsets }>;
 }> = {
-  scapula: 29.982,
+  scapula: { ahead: 0.075, down: 0.13 },
   fore: {
     offsets: [
       { ahead: -0.05, down: 0.145 },

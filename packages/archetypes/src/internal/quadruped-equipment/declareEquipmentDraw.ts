@@ -73,8 +73,8 @@ export function declareEquipmentDraw(
       } as const),
       ...(pack === undefined ? {} : {
         padHeight: { operator: "*", left: 2, right: {
-          operator: "min", left: { dimension: "barrelRadius" },
-          right: { operator: "-", left: { dimension: "backHeight" }, right: { dimension: "barrelRadius" } },
+          operator: "min", left: { dimension: "barrelDepthRadius" },
+          right: { operator: "-", left: { dimension: "backHeight" }, right: { dimension: "barrelDepthRadius" } },
         } },
         padLength: { operator: "-", left: { dimension: "trunkLength" }, right: {
           operator: "*", left: 2, right: {

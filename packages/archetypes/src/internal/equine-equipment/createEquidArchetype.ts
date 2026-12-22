@@ -16,7 +16,7 @@ export function createEquidArchetype(
   const { body, withersHeight, girth, mass, saddleBehind, tempo } = params;
   const forms = [declareEquineSites(params), ...declareEquineTack(params)];
   const animal = declareQuadrupedBody({
-    body, withers: withersHeight, girth, foot: "hoof",
+    body, withers: withersHeight, foot: "hoof",
     angles: EQUINE_JOINT_ANGLES,
     section: {
       across: { dimension: "barrelWidthRadius" },

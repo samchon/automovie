@@ -5,11 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { difference } from "../authored-measures/difference";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
+import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 
 /**
  * The coat over the torso, the neck and the limbs, whose bars it hides.
@@ -22,15 +24,13 @@ import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
 export function declareQuadrupedSkin({
   body,
   withers,
-}: Pick<IDeclareQuadrupedBodyProps, "body" | "withers">,
-  torso: NonNullable<IDeclareQuadrupedBodyProps["section"]>,
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string> {
+  section: torso,
+}: Pick<IDeclareQuadrupedBodyProps, "body" | "withers" | "section">): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string> {
   const ofHeight = (share: number): number => share * withers;
-  const rump = body.croup?.depth ?? {
-    operator: "-",
-    left: withers * (body.buttock - body.lengths.trunk),
-    right: torso.along,
-  } as const;
+  const { trunk } = declareQuadrupedFrame({ body, withers, section: torso });
+  const rump =
+    body.croup?.depth ??
+    difference(difference(ofHeight(body.buttock), trunk), torso.along);
   const neck: number = ofHeight(body.neck.radius);
   const nape: number = ofHeight(body.neck.blend ?? body.neck.radius);
   const radii = [
