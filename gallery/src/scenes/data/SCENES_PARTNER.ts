@@ -443,7 +443,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         act("gestureWave", {}, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
-        // Arrived, a waits for b to finish beckoning, then they shake.
+        // Arrived, a waits for b to start the handshake after beckoning.
         act(
           "handshake",
           {
@@ -461,7 +461,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
             cycleSeconds: 0.45,
             amplitude: 0.04,
           },
-          { anchor: "greet-shake-a", sync: { of: "greet-shake" } },
+          { anchor: "greet-shake-a", sync: { of: "greet-shake", event: "start" } },
         ),
         act("gesturePalmsUp"),
         act("gestureNod"),
