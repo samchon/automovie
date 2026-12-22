@@ -33,9 +33,19 @@ export namespace preparePropSites {
     const bodies = new Map<string, IFlightBody>();
     const spheres = new Map<string, NonNullable<IFlightBody["sphere"]>>();
     const stub = { props, selection } as IPerformanceSnapshot;
+    // One run names the fault of every prop. A refused prop stages nothing more.
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const refused = new Set<string>();
+    function refuse(id: string, failure: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding>): void {
+      errors.push(...failure.errors);
+      refused.add(id);
+    }
     for (const id of slice.round ?? []) {
       const result = flightBody(stub, id, request);
-      if (!result.success) return result;
+      if (!result.success) {
+        refuse(id, result);
+        continue;
+      }
       bodies.set(id, result.value);
       if (result.value.sphere) spheres.set(id, result.value.sphere);
     }
@@ -55,6 +65,7 @@ export namespace preparePropSites {
     for (let index = 0; index < props.length; ++index) {
       const prop = props[index]!;
       const { id, subject, mounted, held, worn, mate } = prop;
+      if (refused.has(id)) continue;
       let authorities = 0;
       if (mounted) ++authorities;
       if (held) ++authorities;
@@ -62,12 +73,14 @@ export namespace preparePropSites {
       if (mate) ++authorities;
       if (prop.fixed) ++authorities;
       if (authorities > 1 ||
-          (mate?.type === "socket" && (mate.blade !== id || mate.carrier === id)))
-        return motionFailure("motion.prop", "conflict", id, "a single placement authority",
-          "The prop has incompatible initial attachments.", ["props", index]);
+          (mate?.type === "socket" && (mate.blade !== id || mate.carrier === id))) {
+        refuse(id, motionFailure("motion.prop", "conflict", id, "a single placement authority",
+          "The prop has incompatible initial attachments.", ["props", index]));
+        continue;
+      }
       if (!subject) {
-        if (worn?.anchor !== undefined) return motionFailure("motion.prop", "reference", worn.anchor,
-          "a named affordance on a worn model", "The worn prop has no model.", ["props", index, "worn", "anchor"]);
+        if (worn?.anchor !== undefined) refuse(id, motionFailure("motion.prop", "reference", worn.anchor,
+          "a named affordance on a worn model", "The worn prop has no model.", ["props", index, "worn", "anchor"]));
         continue;
       }
       const model: IAutoMovieCompilerModel.ISource = subject.type === "reference"
@@ -75,12 +88,18 @@ export namespace preparePropSites {
         : { target: subject.type, id: subject.id, scope: [...(selection.scope ?? []),
           { type: "performance", id: selection.id }, { type: "prop", id }] };
       const available = request.model.product(model, { type: "affordances" });
-      if (!available.success) return available;
+      if (!available.success) {
+        refuse(id, available);
+        continue;
+      }
       const handles = pickups.get(id);
       const round = handles && !spheres.has(id) && available.value.some((site) =>
         handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);
       const solids = physical.has(id) || round ? request.model.product(model, { type: "solids" }) : undefined;
-      if (solids && !solids.success) return solids;
+      if (solids && !solids.success) {
+        refuse(id, solids);
+        continue;
+      }
       let shapes: NonNullable<Prop["shapes"]>[number][] | undefined;
       if (solids) {
         shapes = [];
@@ -115,8 +134,11 @@ export namespace preparePropSites {
       sites.set(id, frames);
       if (worn?.anchor !== undefined) {
         const anchor = frames.get(worn.anchor);
-        if (!anchor) return motionFailure("motion.prop", "reference", worn.anchor,
-          "an affordance on the worn prop", "The attachment site does not exist.", ["props", index, "worn", "anchor"]);
+        if (!anchor) {
+          refuse(id, motionFailure("motion.prop", "reference", worn.anchor,
+            "an affordance on the worn prop", "The attachment site does not exist.", ["props", index, "worn", "anchor"]));
+          continue;
+        }
         declarations[index] = { ...prop, worn: { subject: worn.subject, bone: worn.bone,
           offset: wornOrigin(worn.offset, anchor) } };
       }
@@ -125,21 +147,28 @@ export namespace preparePropSites {
     const occupied = new Set<string>();
     for (let index = 0; index < declarations.length; ++index) {
       const { mate, id } = declarations[index]!;
-      if (mate?.type !== "socket") continue;
-      if (occupied.has(mate.carrier)) return motionFailure("motion.prop", "conflict", mate.carrier,
-        "one guide per carrier", "Two blades require the same slider.", ["props", index, "mate"]);
+      if (mate?.type !== "socket" || refused.has(id) || refused.has(mate.carrier)) continue;
+      if (occupied.has(mate.carrier)) {
+        errors.push(...motionFailure("motion.prop", "conflict", mate.carrier,
+          "one guide per carrier", "Two blades require the same slider.", ["props", index, "mate"]).errors);
+        continue;
+      }
       occupied.add(mate.carrier);
       const carrier = participants.get(mate.carrier);
       const blade = participants.get(id);
       const staged = carrier && blade && stageSheath(carrier, blade, mate);
-      if (!staged) return motionFailure("motion.prop", "parameter", id,
-        "a carrier mouth and a blade with an axial tip, handle and positive clearance",
-        "Cannot stage the blade in its carrier.", ["props", index, "mate"]);
+      if (!staged) {
+        errors.push(...motionFailure("motion.prop", "parameter", id,
+          "a carrier mouth and a blade with an axial tip, handle and positive clearance",
+          "Cannot stage the blade in its carrier.", ["props", index, "mate"]).errors);
+        continue;
+      }
       sheaths.set(id, staged);
       const frames = sites.get(mate.carrier)!;
       for (const item of staged.carrier.affordances!)
         if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
     }
+    if (errors.length) return { success: false, value: null, errors };
     const bearingCourses = slice.hasHeldSupport ? new Map() : undefined;
     return {
       success: true,
