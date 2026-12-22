@@ -72,7 +72,7 @@ const overRightHip = { ...transfer, lead: "right", side: "right" } as const;
 test("fixed palm and knee transfer times lead into three diagonal crawl cycles", () => {
   const reader = perform([
     AutoMovieMotionHumanFloor.crawlDown({ toPalms: 2, settle: 1, hold: 0.5 }),
-    AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
+    AutoMovieMotionHumanFloor.crawl({ count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
   ]);
   const [lower, crawl] = reader.actions;
   assert.ok(lower && crawl);
@@ -95,7 +95,7 @@ test("fixed palm and knee transfer times lead into three diagonal crawl cycles",
 
 test("translated crawl cycles retain their phase on reverse reads and follow the entered heading", () => {
   const reader = perform([AutoMovieMotionHumanFloor.crawl({
-    kind: "knees", count: 12, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2,
+    count: 12, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2,
   })], [], { position: { x: 2, y: 1, z: 3 },
     rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } });
   const read = (filmSecond: number) => {

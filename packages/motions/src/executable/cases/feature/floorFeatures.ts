@@ -113,7 +113,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crawl",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 11 },
-          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
+          ...AutoMovieMotionHumanFloor.crawl({ count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
       promises: [

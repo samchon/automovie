@@ -814,22 +814,7 @@ export namespace AutoMovieMotionHumanBase {
   export function crawl<Instant extends string>(
     props: IAutoMovieMotionHumanPartCrawl<Instant>["props"],
   ): IAutoMovieMotionHumanPartCrawl<Instant> {
-    if (props.chest === "up") {
-      return {
-        type: "crawl",
-        props: {
-          rear: "foot",
-          pairing: "diagonal",
-          exit: "crouched",
-          ...props,
-        },
-      };
-    }
-    const kind = props.kind ?? "knees";
-    const rear = props.rear ?? (kind === "knees" ? "knee" : "foot");
-    const pairing = props.pairing ?? (kind === "inchworm" ? "paired" : "diagonal");
-    const exit = props.exit ?? (kind === "inchworm" ? "standing" : rear === "knee" ? "kneeling" : "crouched");
-    return { type: "crawl", props: { ...props, rear, pairing, exit } };
+    return { type: "crawl", props };
   }
 
   /**
@@ -854,7 +839,6 @@ export namespace AutoMovieMotionHumanBase {
         chest: "up",
         rear: "foot",
         pairing: "diagonal",
-        exit: "crouched",
         start: "start",
         settled: "settled",
         end: "end",

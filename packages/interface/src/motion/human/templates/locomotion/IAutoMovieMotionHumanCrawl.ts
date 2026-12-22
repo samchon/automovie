@@ -59,28 +59,16 @@ export namespace IAutoMovieMotionHumanCrawl {
     balance?: IAutoMovieMotionHumanBalance;
 
     /**
-     * On what it crawls: `knees` (hands and knees), `bear` (hands and feet, the
-     * knees off the floor) or `inchworm` (the hands walked out to a plank, the
-     * feet in to the hands); `knees` when absent.
-     */
-    kind?: IAutoMovieMotionHumanCrawl.Kind;
-
-    /**
-     * How many crawl cycles, a whole number of at least 1; 3 when absent. A
-     * cycle takes 1.2 s at a 0.93 m hip (`crawl.CYCLE`, provisional), so 3
-     * cycles are 3.6 s.
+     * How many crawl cycles, a whole number of at least 1.
      *
      * @minimum 1
      * @multipleOf 1
      */
-    count?: number;
+    count: number;
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
   }
-
-  /** On what the body crawls. */
-  export type Kind = "knees" | "bear" | "inchworm";
 
   /** A limb of the crawl. */
   export type Limb = "leftHand" | "rightHand" | "leftKnee" | "rightKnee";

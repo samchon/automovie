@@ -930,7 +930,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
         folded: HANDSTAND_FOLDED,
       },
     },
-    { name: "crawl", params: { kind: "knees", count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } },
+    { name: "crawl", params: { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } },
   ]),
 ]);
 

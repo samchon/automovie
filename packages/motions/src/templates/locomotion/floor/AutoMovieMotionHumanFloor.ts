@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
-  IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartCrawl,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanTurnOver,
   IAutoMovieMotionManner,
@@ -43,48 +43,50 @@ export namespace AutoMovieMotionHumanFloor {
     });
   }
 
-  /** Count whole cycles. The compiler times entry and travel on the same crawl. */
-  export function crawl(props: ICrawl & { kind: IAutoMovieMotionHumanCrawl.Kind }): IPlay {
-    const { kind, count, manner, stride, lift, lower, cycle, rise } = props;
-    const rear = kind === "knees" ? "knee" : "foot";
-    const pairing = kind === "inchworm" ? "paired" : "diagonal";
-    const rising = kind === "inchworm" && rise !== undefined;
-    const exit = rising ? "standing" : rear === "knee" ? "kneeling" : "crouched";
-    const operation = AutoMovieMotionHumanBase.crawl({
-      chest: "down", kind, rear, pairing, exit, count, stride, lift, start: "start", settled: "down",
-      end: rising ? "rising" : "end",
-    });
-    return play("crawl", operation, {
-      phases: [
-        { name: "lower", event: false, length: lower },
-        { name: "down", length: cycle * count },
-        ...(rising ? [{ name: "rising", length: rise }] : []),
-      ],
-      ...(manner === undefined ? {} : { manner }),
-    });
-  }
-
   /** Cycle count and optional performance manner. */
   export interface ICrawl {
     count: number;
     /** Metres per complete cycle and metres above the floor at mid-swing. */
     stride: number;
     lift: number;
-    /** Entry, full cycle and optional return to standing, in seconds. */
+    /** Entry and full cycle, in seconds. */
     lower: number;
     cycle: number;
-    rise?: number;
     manner?: IAutoMovieMotionManner;
+  }
+
+  /** Travel on hands and knees, each hand with the opposite knee. */
+  export function crawl(props: ICrawl): IPlay {
+    return gait(props, { rear: "knee", pairing: "diagonal" });
   }
 
   /** Travel on hands and feet, knees clear of the floor. */
   export function bearCrawl(props: ICrawl): IPlay {
-    return crawl({ ...props, kind: "bear" });
+    return gait(props, { rear: "foot", pairing: "diagonal" });
   }
 
-  /** Walk the hands out, draw the feet in and stand. */
-  export function inchworm(props: ICrawl & { rise: number }): IPlay {
-    return crawl({ ...props, kind: "inchworm" });
+  /** Walk the hands out, draw the feet in and stand in `rise` seconds. */
+  export function inchworm({ rise, ...props }: ICrawl & { rise: number }): IPlay {
+    return gait(props, { rear: "foot", pairing: "paired" }, rise);
+  }
+
+  /** Count whole cycles. The compiler times entry and travel on the same crawl. */
+  function gait(
+    props: ICrawl, limbs: Pick<IAutoMovieMotionHumanPartCrawl.IFaceDown, "rear" | "pairing">, rise?: number,
+  ): IPlay {
+    const { count, manner, stride, lift, lower, cycle } = props;
+    const operation = AutoMovieMotionHumanBase.crawl({
+      ...limbs, chest: "down", count, stride, lift, start: "start", settled: "down",
+      ...(rise === undefined ? { end: "end" } : { end: "rising", exit: "standing" }),
+    });
+    return play("crawl", operation, {
+      phases: [
+        { name: "lower", event: false, length: lower },
+        { name: "down", length: cycle * count },
+        ...(rise === undefined ? [] : [{ name: "rising", length: rise }]),
+      ],
+      ...(manner === undefined ? {} : { manner }),
+    });
   }
 
   /** Move chest up on the hands and feet. */
