@@ -157,6 +157,7 @@ export function declareTripodCameraRig(
         alongHandle(-0.05),
         alongHandle(1),
         "#8a8f96",
+        false,
       ),
       {
         id: "handleSleeve",

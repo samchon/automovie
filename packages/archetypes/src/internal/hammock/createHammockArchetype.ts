@@ -101,6 +101,7 @@ export function createHammockArchetype(
           { x: scaled(0.5 * sign, span) },
           { x: scaled(0.5 * sign, span), y: anchorHeight },
           "#7a5a3a",
+          false,
         ),
       ),
       ...ENDS.map(([side, sign]) =>
@@ -114,6 +115,7 @@ export function createHammockArchetype(
           },
           { x: scaled(0.5 * sign, bedLength), y: barHeight, z: halfWidth },
           "#a9784a",
+          false,
         ),
       ),
       ...ENDS.flatMap(([side, sign]) =>
@@ -128,6 +130,7 @@ export function createHammockArchetype(
               z: scaled(across, halfWidth),
             },
             "#d8cbb0",
+            false,
           ),
         ),
       ),

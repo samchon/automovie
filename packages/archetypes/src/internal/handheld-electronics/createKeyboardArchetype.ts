@@ -19,6 +19,6 @@ export function createKeyboardArchetype(
     location: params.location,
     draw: drawKeyboardHardware(params.kind, params, seed),
   } as const;
-  if (params.kind === "laptop") return declareLaptop(header);
-  return declareKeyboard(header, "keyboard", KEYBOARD_HARDWARE_COLOR);
+  if (params.kind === "laptop") return declareLaptop(header, undefined);
+  return declareKeyboard(header, "keyboard", KEYBOARD_HARDWARE_COLOR, undefined);
 }

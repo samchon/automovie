@@ -164,6 +164,7 @@ export function createCameraStandArchetype(
         { y: difference(collarY, overlap) },
         { y: columnHeight },
         "#55595f",
+        false,
       ),
       {
         id: "head",
@@ -195,6 +196,7 @@ export function createCameraStandArchetype(
               { y: headTop },
               { y: difference(plateTop, plateThickness) },
               "#2b2b2e",
+              false,
             ),
           ]
         : []),

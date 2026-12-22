@@ -49,13 +49,14 @@ export function declareFootPedal<D extends string>(
         "#55595f",
       ),
       boxPart(`${id}Heel`, share(0.52), size.height, share(0.12), "#2b2b2e"),
-      rodPart(`${id}RailLeft`, radius, corner(1, -0.02), corner(1, 1.05), STEEL),
+      rodPart(`${id}RailLeft`, radius, corner(1, -0.02), corner(1, 1.05), STEEL, false),
       rodPart(
         `${id}RailRight`,
         radius,
         corner(-1, -0.02),
         corner(-1, 1.05),
         STEEL,
+        false,
       ),
       rodPart(
         `${id}ToeBar`,

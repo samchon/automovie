@@ -53,7 +53,7 @@ export function createCyclingHelmetArchetype(
     { y: seat, scale: seam },
   ] as const;
   const ring = (
-    y: Amount, scale: Amount, inner = false,
+    y: Amount, scale: Amount, inner: boolean,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRoundSection, Dimension> => {
     const outer = { operator: "*", left: 0.5, right: scale } as const;
     const share = inner ? {
@@ -77,7 +77,7 @@ export function createCyclingHelmetArchetype(
         id: "shell",
         shape: {
           type: "loft",
-          outer: [ring(seat, seam), ring(height, CYCLING_HELMET_TOP_SCALE)],
+          outer: [ring(seat, seam, false), ring(height, CYCLING_HELMET_TOP_SCALE, false)],
         },
         color: CYCLING_HELMET_COLOR,
       },
@@ -85,7 +85,7 @@ export function createCyclingHelmetArchetype(
         id: "shell-wall",
         shape: {
           type: "loft",
-          outer: wall.map(({ y, scale }) => ring(y, scale)),
+          outer: wall.map(({ y, scale }) => ring(y, scale, false)),
           inner: wall.map(({ y, scale }) =>
             ring(y, scale, true),
           ),

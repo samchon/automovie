@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCargoPod {
     AutoMovieArchetypeCargoPod.Affordance,
     AutoMovieArchetypeCargoPod.Dimension
   > {
-    return createCargoPodArchetype(params, seed);
+    return createCargoPodArchetype(params, seed, false);
   }
 
   /** Outer width, depth and height, metres, and the whole pod's mass, kilograms. */

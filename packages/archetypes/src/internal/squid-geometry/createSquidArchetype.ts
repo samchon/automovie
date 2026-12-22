@@ -122,6 +122,7 @@ export function createSquidArchetype(
         { y: share(-0.34) },
         { y: share(-0.42), z: share(-0.4) },
         PINK,
+        false,
       ),
       ...Array.from({ length: 8 }, (_, index) => ({
         id: `limb${index + 1}`,

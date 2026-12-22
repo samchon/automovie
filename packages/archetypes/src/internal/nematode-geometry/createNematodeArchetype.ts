@@ -62,6 +62,7 @@ export function createNematodeArchetype(
         { y: axis, z: scaled(-index, step) },
         { y: axis, z: scaled(-(index + 1), step) },
         PALE,
+        false,
       ),
     ),
     joints: TAPER.slice(1).map(

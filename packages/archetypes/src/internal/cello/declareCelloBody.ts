@@ -142,6 +142,7 @@ export function declareCelloBody(
         {},
         { y: up(0.03) },
         STEEL,
+        false,
       ),
       roundPart("endButton", stringSpacing, share(0.03), EBONY),
       {
@@ -279,13 +280,14 @@ export function declareCelloBody(
         const nutAt = { x: close, y: nutEnd, z: nutTop };
         const bridgeAt = { x: wide, y: bridgeY, z: off(1) };
         return [
-          rodPart<Dimension>(id, stringRadius, bridgeAt, nutAt, STRING),
+          rodPart<Dimension>(id, stringRadius, bridgeAt, nutAt, STRING, false),
           rodPart<Dimension>(
             `${id}Tail`,
             stringRadius,
             { x: wide, y: up(0.29), z: sum(off(0.42), plate) },
             bridgeAt,
             STRING,
+            false,
           ),
           rodPart<Dimension>(
             `${id}End`,
@@ -297,6 +299,7 @@ export function declareCelloBody(
               z: sum(pegboxZ(peg), scaled(0.26, neckWidth)),
             },
             STRING,
+            false,
           ),
           rodPart<Dimension>(
             `${id}Peg`,
@@ -304,6 +307,7 @@ export function declareCelloBody(
             pegAt(peg, scaled(-0.6 * side, neckWidth)),
             pegAt(peg, scaled(1.2 * side, neckWidth)),
             EBONY,
+            false,
           ),
           bevelledBlock<Dimension>(
             `${id}PegHead`,

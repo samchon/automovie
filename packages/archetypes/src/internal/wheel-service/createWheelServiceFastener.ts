@@ -10,6 +10,7 @@ export function createWheelServiceFastener(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   return declareWheelServicePart<AutoMovieArchetypeWheelService.FastenerAffordance>({
+    material: "steel",
     family: "wheelFastener",
     name: "wheel fastener",
     id, location, mass,

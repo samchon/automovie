@@ -101,6 +101,7 @@ export function declareStethoscope(
           z: difference(stemLength, scaled(0.25, chestDiameter)),
         },
         METAL,
+        false,
       ),
       rodPart("stem", radius, { y: radius }, stemEnd, RUBBER, true),
       bevelledBlock(
@@ -156,6 +157,7 @@ export function declareStethoscope(
         springAt(-1),
         springAt(1),
         METAL,
+        false,
       ),
     ],
     connections: [

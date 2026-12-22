@@ -70,6 +70,7 @@ export function createRobotArmArchetype(
       { x: scaled(-1, wide), y },
       { x: wide, y },
       DARK,
+      false,
     );
   return {
     type: "model",
@@ -119,6 +120,7 @@ export function createRobotArmArchetype(
         { y: plate },
         { y: shoulderHeight },
         PAINT,
+        false,
       ),
       housing("shoulderHousing", shoulderHeight),
       rodPart<Dimension>(
@@ -127,6 +129,7 @@ export function createRobotArmArchetype(
         { y: shoulderHeight },
         { y: elbowY },
         PAINT,
+        false,
       ),
       housing("elbowHousing", elbowY),
       rodPart<Dimension>(
@@ -135,6 +138,7 @@ export function createRobotArmArchetype(
         { y: elbowY },
         { y: elbowY, z: forearm },
         PAINT,
+        false,
       ),
       {
         id: "wristHousing",
@@ -150,6 +154,7 @@ export function createRobotArmArchetype(
         { y: elbowY, z: forearm },
         { y: stubY, z: forearm },
         PAINT,
+        false,
       ),
       rodPart<Dimension>(
         "palm",
@@ -157,6 +162,7 @@ export function createRobotArmArchetype(
         { y: stubY, z: forearm },
         { y: palmY, z: forearm },
         DARK,
+        false,
       ),
       ...(["left", "right"] as const).map((side) =>
         boxPart<Dimension>(

@@ -16,12 +16,13 @@ export function createCargoPodArchetype(
 ): IAutoMovieModelDeclaration<"top", AutoMovieArchetypeCargoPod.Dimension>;
 export function createCargoPodArchetype(
   params: AutoMovieArchetypeCargoPod.IParams,
-  seed?: number,
+  seed: number | undefined,
+  saved: false,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCargoPod.Affordance, AutoMovieArchetypeCargoPod.Dimension>;
 export function createCargoPodArchetype(
   params: AutoMovieArchetypeCargoPod.IParams,
-  seed?: number,
-  saved: boolean = false,
+  seed: number | undefined,
+  saved: boolean,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCargoPod.Affordance,
   AutoMovieArchetypeCargoPod.Dimension

@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieModelLimit } from "@automovi
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
+import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareEquineSites } from "./declareEquineSites";
 import { declareEquineTack } from "./declareEquineTack";
 
@@ -18,6 +19,7 @@ export function createEquidArchetype(
   const animal = declareQuadrupedBody({
     body, withers: withersHeight, foot: "hoof",
     angles: EQUINE_JOINT_ANGLES,
+    muzzleRadius: measureQuadruped(body.head.radius, withersHeight),
     section: {
       across: { dimension: "barrelWidthRadius" },
       along: { dimension: "barrelDepthRadius" },

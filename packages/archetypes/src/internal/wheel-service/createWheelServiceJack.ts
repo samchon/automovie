@@ -80,6 +80,7 @@ export function createWheelServiceJack(
   ];
   const { parts, connections } = declareBoxes<"mass">(boxes);
   return declareWheelServicePart<AutoMovieArchetypeWheelService.JackAffordance>({
+    material: "steel",
     family: "serviceJack",
     name: "rack jack",
     id, location, mass,

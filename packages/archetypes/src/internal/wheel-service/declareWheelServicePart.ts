@@ -2,12 +2,12 @@ import type { AutoMovieModelMaterial, IAutoMovieModelDeclaration } from "@automo
 
 /** Declare a mating component with an independently measured mass. */
 export function declareWheelServicePart<Id extends string>({
-  family, mass, material = "steel", rests, id, ...declaration
+  family, mass, material, rests, id, ...declaration
 }: Omit<IAutoMovieModelDeclaration<Id, "mass">, "id" | "type" | "draw" | "physics"> & {
   id?: string;
   family: string;
   mass: number;
-  material?: AutoMovieModelMaterial;
+  material: AutoMovieModelMaterial;
   rests?: AutoMovieModelMaterial;
 }): IAutoMovieModelDeclaration<Id, "mass"> {
   return {

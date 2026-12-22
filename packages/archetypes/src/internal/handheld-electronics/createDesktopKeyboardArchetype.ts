@@ -18,5 +18,5 @@ export function createDesktopKeyboardArchetype(
     location: params.location,
     draw: drawKeyboardHardware("keyboard", params, seed),
   } as const;
-  return declareKeyboard(header, "keyboard", KEYBOARD_HARDWARE_COLOR);
+  return declareKeyboard(header, "keyboard", KEYBOARD_HARDWARE_COLOR, undefined);
 }

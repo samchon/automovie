@@ -105,6 +105,7 @@ export function createHarpArchetype(
         { y: footHeight, z: depth },
         { y: height, z: depth },
         WOOD,
+        false,
       ),
       {
         id: "neck",

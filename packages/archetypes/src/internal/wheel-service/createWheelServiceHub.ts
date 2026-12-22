@@ -10,6 +10,7 @@ export function createWheelServiceHub(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.HubAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   return declareWheelServicePart<AutoMovieArchetypeWheelService.HubAffordance>({
+    material: "steel",
     family: "wheelHub",
     name: "wheel hub",
     id, location, mass,

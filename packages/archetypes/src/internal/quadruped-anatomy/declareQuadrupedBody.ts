@@ -266,7 +266,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       ...head.connections,
     ],
     joints: declareQuadrupedJoints(props),
-    entity: declareQuadrupedEntity(body, foot, props.muzzleRadius ?? headRadius),
+    entity: declareQuadrupedEntity(body, foot, props.muzzleRadius),
     ...(mass === undefined
       ? {}
       : {

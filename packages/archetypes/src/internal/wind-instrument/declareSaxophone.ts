@@ -156,6 +156,7 @@ export function declareSaxophone(
           z: sum(bellZ, scaled(-0.48, bodyDiameter)),
         },
         BRASS,
+        false,
       ),
       roundPart(
         "neckCollar",
@@ -182,6 +183,7 @@ export function declareSaxophone(
         { y: neckTop, z: scaled(-1, bend) },
         { y: neckTop, z: scaled(-1, neckLength) },
         BRASS,
+        false,
       ),
       {
         id: "mouthpiece",

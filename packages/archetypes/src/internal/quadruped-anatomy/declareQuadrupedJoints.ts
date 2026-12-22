@@ -1,7 +1,6 @@
 import type { IAutoMovieModelJoint } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 import { QUADRUPED_SKELETON_PARENTS } from "./QUADRUPED_SKELETON_PARENTS";
@@ -18,7 +17,7 @@ export function declareQuadrupedJoints({
   ears,
 }: IDeclareQuadrupedBodyProps): readonly IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] {
   const ranges: ReturnType<typeof rangesQuadrupedJoints> =
-    rangesQuadrupedJoints(angles ?? CANINE_JOINT_ANGLES);
+    rangesQuadrupedJoints(angles);
   const eared: boolean = ears === true || body.head.ears !== undefined;
   const face: Readonly<Partial<
     Record<AutoMovieArchetypeQuadrupedBody.Bone, boolean>>

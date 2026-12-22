@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeDrinkware {
    * and `mouth`. Grip aperture measures the bar or cylinder diameter. On a
    * hook, length measures the clear loop height.
    *
-   * The vessel is empty by default. Fill adds the modeled liquid mass in
+   * A vessel without a fill is empty. Fill adds the modeled liquid mass in
    * kilograms and selects the composite material. Empty mugs and cups use
    * ceramic, water bottles use plastic, and the other empty vessels use glass.
    *

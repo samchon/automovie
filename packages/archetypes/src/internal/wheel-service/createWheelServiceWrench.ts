@@ -21,6 +21,7 @@ export function createWheelServiceWrench(
   // Only their places are read, so the mass handed to them weighs nothing.
   const met = { location, mass } as const;
   return declareWheelServicePart<AutoMovieArchetypeWheelService.WrenchAffordance>({
+    material: "steel",
     family: "lugWrench",
     name: "socket wrench",
     id, location, mass,

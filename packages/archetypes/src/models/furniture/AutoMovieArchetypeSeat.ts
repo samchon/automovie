@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeSeat {
    *
    * The origin is on the floor under the seat's centre. The `seat` frame is at
    * the top of the front edge and faces `+Z`. A bench, backless bench or sofa
-   * has one shared contact that defaults to two places. For zero-based place `k` of `n`, use
+   * has one contact its stated `places` share. For zero-based place `k` of `n`, use
    * `site("seat", (k + 0.5) / n)`. The sites run from the sitter's right to
    * left. A stool's contact uses the square around its round seat. Its stable
    * central site is `site("seat")`.

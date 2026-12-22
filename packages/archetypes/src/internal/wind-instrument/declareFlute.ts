@@ -117,7 +117,7 @@ export function declareFlute(
         ),
       ),
       ...RODS.flatMap(({ id, from, to }) => [
-        rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), KEY),
+        rodPart<Dimension>(id, rodRadius, rodAt(from), rodAt(to), KEY, false),
         ...[from, to].map((share, index) => ({
           id: `${id}Post${index}`,
           shape: {

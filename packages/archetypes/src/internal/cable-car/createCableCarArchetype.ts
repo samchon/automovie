@@ -145,6 +145,7 @@ export function createCableCarArchetype(
         {},
         { y: roof },
         "#3a3f45",
+        false,
       ),
       boxPart<Dimension>("roof", cabinWidth, wall, cabinLength, PAINT),
       boxPart<Dimension>("deck", cabinWidth, wall, cabinLength, "#4a4f55"),

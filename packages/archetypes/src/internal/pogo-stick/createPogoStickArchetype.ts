@@ -94,13 +94,14 @@ export function createPogoStickArchetype(
         "#c2382e",
         scaled(0.5 * BORE, shaftDiameter),
       ),
-      rodPart<Dimension>("stem", radius, {}, { y: stemLength }, "#c2382e"),
+      rodPart<Dimension>("stem", radius, {}, { y: stemLength }, "#c2382e", false),
       rodPart<Dimension>(
         "handle",
         scaled(0.5, handleDiameter),
         { x: scaled(-1, half), y: stemLength },
         { x: half, y: stemLength },
         "#24262a",
+        false,
       ),
       ...(["left", "right"] as const).map((side) =>
         boxPart<Dimension>(
@@ -117,6 +118,7 @@ export function createPogoStickArchetype(
         { y: shaftBottom },
         { y: shaftTop },
         "#b9bcc2",
+        false,
       ),
       {
         ...roundPart<Dimension>(

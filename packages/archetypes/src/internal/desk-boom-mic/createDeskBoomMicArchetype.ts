@@ -187,6 +187,7 @@ export function createDeskBoomMicArchetype(
             z: head.z,
           },
           "#c4432f",
+          false,
         ),
       ),
       roundPart("microphone", scaled(0.5, micDiameter), micLength, "#1c1c1f"),
@@ -202,6 +203,7 @@ export function createDeskBoomMicArchetype(
         { y: head.y, z: head.z },
         { y: sum(micY, scaled(0.48, popDiameter)), z: popZ },
         "#55595f",
+        false,
       ),
     ],
     connections: [

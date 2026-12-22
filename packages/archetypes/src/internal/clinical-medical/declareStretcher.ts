@@ -81,6 +81,7 @@ export function declareStretcher(
             { x, y: poleY, z: far(-1) },
             { x, y: poleY, z: far(1) },
             STEEL,
+            false,
           ),
           roundPart<Dimension>(
             `${side}Sleeve`,
@@ -99,6 +100,7 @@ export function declareStretcher(
           { x: scaled(-0.5, width), ...at },
           { x: scaled(0.5, width), ...at },
           "#55595f",
+          false,
         );
       }),
       ...corners.flatMap(({ id, x, footZ }) => [
@@ -115,6 +117,7 @@ export function declareStretcher(
           { x, y: 0, z: footZ },
           { x, y: poleY, z: footZ },
           "#55595f",
+          false,
         ),
       ]),
     ],

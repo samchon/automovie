@@ -307,6 +307,7 @@ export function createDrumKitArchetype(
         { ...throneAt, y: scaled(0.2, throneDiameter) },
         { ...throneAt, y: seatBottom },
         CHROME,
+        false,
       ),
       ...declareStandLegs(
         "throneStand",
@@ -332,6 +333,7 @@ export function createDrumKitArchetype(
         { ...snareAt, y: scaled(0.2, snareDiameter) },
         { ...snareAt, y: snareBottom },
         CHROME,
+        false,
       ),
       ...declareStandLegs(
         "snareStand",
@@ -383,6 +385,7 @@ export function createDrumKitArchetype(
         { ...hiHatAt, y: sum(pedalHeight, scaled(0.025, pedalLength)) },
         { ...hiHatAt, y: sum(hiHatHeight, scaled(0.12, spacing)) },
         CHROME,
+        false,
       ),
       ...cymbals.flatMap(({ parts }) => parts),
       ...hung.flatMap(({ id, at, y, turns }) => [
@@ -392,6 +395,7 @@ export function createDrumKitArchetype(
           { ...at, y: scaled(0.2, spacing) },
           { ...at, y: difference(y, scaled(0.01, spacing)) },
           CHROME,
+          false,
         ),
         ...declareStandLegs<Dimension>(
           `${id}Stand`,
@@ -413,6 +417,7 @@ export function createDrumKitArchetype(
           { ...at, y: difference(y, scaled(0.01, spacing)) },
           { ...at, y: sum(y, scaled(0.1, spacing)) },
           CHROME,
+          false,
         ),
       ]),
       ...nuts.map(({ id }) =>
@@ -435,6 +440,7 @@ export function createDrumKitArchetype(
         { x: axleEnd(-1), ...axle },
         { x: axleEnd(1), ...axle },
         "#8a8f96",
+        false,
       ),
       roundPart("beaterRod", scaled(0.5, kickRadius), beaterLength, CHROME),
       {

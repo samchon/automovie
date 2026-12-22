@@ -90,6 +90,7 @@ export function declareTrumpet(
         { x: right, y: upper, z: pipeStart },
         { x: right, y: upper, z: tuningZ },
         BRASS,
+        false,
       ),
       halfTurn("tuningSlide", 0),
       rodPart(
@@ -98,6 +99,7 @@ export function declareTrumpet(
         { x: right, y: lower, z: tuningZ },
         { x: right, y: lower, z: valveSpacing },
         BRASS,
+        false,
       ),
       rodPart(
         "bellFeed",
@@ -105,6 +107,7 @@ export function declareTrumpet(
         { x: side, y: lower, z: scaled(-1, valveSpacing) },
         { x: side, y: lower, z: rearZ },
         BRASS,
+        false,
       ),
       halfTurn("bellBow", 180),
       rodPart(
@@ -113,6 +116,7 @@ export function declareTrumpet(
         { x: side, y: upper, z: rearZ },
         { x: side, y: upper, z: bellZ },
         BRASS,
+        false,
       ),
       {
         id: "bell",

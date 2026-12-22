@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
@@ -49,6 +50,7 @@ export function createDogArchetype(
       withers: withersHeight!,
       foot: "paw",
       section: { across: { dimension: "barrelWidthRadius" }, along: { dimension: "barrelDepthRadius" } },
+      angles: CANINE_JOINT_ANGLES,
       muzzleRadius: { dimension: "headRadius" },
       ears: true,
       carried: lead?.carried,

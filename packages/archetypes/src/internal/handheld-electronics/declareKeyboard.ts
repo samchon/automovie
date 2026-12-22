@@ -19,13 +19,13 @@ const HOME_KEYS: number = 10;
  * @param name The model's readable name.
  * @param color Colour of the board.
  * @param palmRestDepth Depth of a palm rest strip in front of the keys, metres;
- *   zero or absent leaves the key field where it is.
+ *   undefined without one, which leaves the key field where it is.
  */
 export function declareKeyboard(
   header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeKeyboard.Dimension>, "type" | "id" | "location" | "draw">,
   name: string,
   color: string,
-  palmRestDepth: number = 0,
+  palmRestDepth: number | undefined,
 ): IAutoMovieModelDeclaration<
   "keys" | "homeRow" | AutoMovieArchetypeKeyboard.Key,
   AutoMovieArchetypeKeyboard.Dimension
@@ -40,7 +40,7 @@ export function declareKeyboard(
   // edge of the fifteen-pitch block, three quarters left of its centre.
   const home = -0.75 * KEYBOARD_HARDWARE_PITCH;
   const inset = { operator: "-", left: -0.5 * field, right: margin } as const;
-  const fieldInset = palmRestDepth === 0
+  const fieldInset = palmRestDepth === undefined
     ? inset
     : { operator: "-", left: inset, right: palmRestDepth } as const;
   const middle = {

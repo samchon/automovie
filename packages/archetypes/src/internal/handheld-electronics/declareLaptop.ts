@@ -22,11 +22,11 @@ const POWER_KEY_RISE = 0.01;
  * power key stands in the deck's top right corner beside the key field.
  *
  * @param palmRestDepth Depth of a palm rest strip in front of the keys, metres;
- *   zero or absent leaves the key field where it is.
+ *   undefined without one, which leaves the key field where it is.
  */
 export function declareLaptop(
   header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeKeyboard.Dimension>, "type" | "id" | "location" | "draw">,
-  palmRestDepth: number = 0,
+  palmRestDepth: number | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKeyboard.Affordance,
   AutoMovieArchetypeKeyboard.Dimension

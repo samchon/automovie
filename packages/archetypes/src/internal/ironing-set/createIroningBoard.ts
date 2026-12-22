@@ -68,7 +68,7 @@ export function createIroningBoard(
     half: Bind,
     y: Bind,
     z: Bind,
-    color: string = METAL,
+    color: string,
   ): Element => ({
     id: name,
     shape: {
@@ -159,13 +159,13 @@ export function createIroningBoard(
       },
       leg("outerLegLeft", outer, rear, front),
       leg("outerLegRight", scaled(-1, outer), rear, front),
-      bar("outerTop", outer, bearing, front),
+      bar("outerTop", outer, bearing, front, METAL),
       bar("outerFoot", halfWidth, radius, rear, RUBBER),
       leg("innerLegLeft", inner, front, rear),
       leg("innerLegRight", scaled(-1, inner), front, rear),
-      bar("innerTop", inner, bearing, rear),
+      bar("innerTop", inner, bearing, rear, METAL),
       bar("innerFoot", halfWidth, radius, front, RUBBER),
-      bar("crossPin", outer, pin, middle),
+      bar("crossPin", outer, pin, middle, METAL),
     ],
     connections: [
       {

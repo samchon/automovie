@@ -46,12 +46,14 @@ export function declareWindow(
   const mass = { dimension: "mass" } as const;
   const { rail, depth, pane } = WINDOW_SASH;
   const wall: number = 0.12;
+  // One paint covers the wall, the jambs and the sash.
+  const FRAME: string = "#d8d2c4";
   const box = (
     name: string,
     x: Length,
     y: Length,
     z: Length,
-    color: string = "#d8d2c4",
+    color: string,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
     color,
@@ -90,14 +92,14 @@ export function declareWindow(
     name: `${kind} window`,
     draw,
     parts: [
-      box("wall", { operator: "+", left: width, right: 0.2 }, sillHeight, wall),
-      box("jamb-left", 0.1, { operator: "+", left: height, right: 0.1 }, wall),
-      box("jamb-right", 0.1, { operator: "+", left: height, right: 0.1 }, wall),
-      box("head", width, 0.1, wall),
-      box("sash-left", rail, height, depth),
-      box("sash-bottom", between, rail, depth),
-      box("sash-right", rail, height, depth),
-      box("sash-top", between, rail, depth),
+      box("wall", { operator: "+", left: width, right: 0.2 }, sillHeight, wall, FRAME),
+      box("jamb-left", 0.1, { operator: "+", left: height, right: 0.1 }, wall, FRAME),
+      box("jamb-right", 0.1, { operator: "+", left: height, right: 0.1 }, wall, FRAME),
+      box("head", width, 0.1, wall, FRAME),
+      box("sash-left", rail, height, depth, FRAME),
+      box("sash-bottom", between, rail, depth, FRAME),
+      box("sash-right", rail, height, depth, FRAME),
+      box("sash-top", between, rail, depth, FRAME),
       box(
         "pane",
         between,

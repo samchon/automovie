@@ -111,6 +111,7 @@ export function createRollatorArchetype(
             { x: at, y: wheelRadius, z: backZ },
             { x: at, y: gripY, z: backZ },
             metal,
+            false,
           ),
           rodPart<Dimension>(
             `fork${side}`,
@@ -118,6 +119,7 @@ export function createRollatorArchetype(
             { x: at, y: wheelRadius, z: frontZ },
             { x: at, y: seatHeight, z: railZ },
             metal,
+            false,
           ),
           rodPart<Dimension>(
             `rail${side}`,
@@ -125,6 +127,7 @@ export function createRollatorArchetype(
             { x: at, y: seatHeight, z: backZ },
             { x: at, y: seatHeight, z: railZ },
             metal,
+            false,
           ),
           rodPart<Dimension>(
             `handle${side}`,
@@ -132,6 +135,7 @@ export function createRollatorArchetype(
             { x: at, y: gripY, z: backZ },
             { x: at, y: gripY, z: gripEndZ },
             metal,
+            false,
           ),
           roundPart<Dimension>(grip, scaled(0.65, diameter), gripLength, GRIP, radius),
           rodPart<Dimension>(
@@ -140,6 +144,7 @@ export function createRollatorArchetype(
             { x: at, y: gripY, z: leverZ },
             { x: at, y: leverY, z: leverZ },
             metal,
+            false,
           ),
           rodPart<Dimension>(
             `lever${side}`,
@@ -151,6 +156,7 @@ export function createRollatorArchetype(
               z: difference(difference(leverZ, diameter), scaled(0.8, gripLength)),
             },
             "#c4432f",
+            false,
           ),
         ];
       }),
@@ -166,6 +172,7 @@ export function createRollatorArchetype(
           { x: scaled(-1, x), y: seatHeight, z },
           { x, y: seatHeight, z },
           mobilityAidConstructionMetal,
+          false,
         ),
       ),
       bevelledBlock<Dimension>(
@@ -189,6 +196,7 @@ export function createRollatorArchetype(
           { x: scaled(sign, x), y: wheelRadius, z },
           { x: scaled(sign, sum(wheelX, scaled(0.8, wheelWidth))), y: wheelRadius, z },
           mobilityAidConstructionMetal,
+          false,
         ),
       ]),
     ],

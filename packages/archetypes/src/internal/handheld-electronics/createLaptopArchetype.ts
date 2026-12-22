@@ -45,7 +45,7 @@ export function createLaptopArchetype(
     location: params.location,
     draw,
   } as const;
-  const laptop = declareLaptop(header, palmRest?.depth ?? 0);
+  const laptop = declareLaptop(header, palmRest?.depth);
   return {
     ...laptop,
     joints: [
