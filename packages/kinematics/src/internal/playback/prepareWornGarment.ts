@@ -26,6 +26,9 @@ import { readGarmentCuts } from "./readGarmentCuts";
 import { readGarmentLayer } from "./readGarmentLayer";
 import { standGarmentWearer } from "./standGarmentWearer";
 
+/** Metres by which the moving skin may miss its correctives, half of what its coarser drawing may leave it. */
+const STRAIGHT: number = 2.5e-4;
+
 /**
  * Read the body that moves under a garment of `prepareGarmentDomain`: its solids and its
  * drawn skin, their way from the stance that the garment was fitted in to step zero, and
@@ -103,8 +106,10 @@ export function prepareWornGarment(props: {
     }, { type: "wearerSkin" });
     if (!drawn.success) return drawn;
     const { indices, deviation } = drawn.value;
-    const pose = prepareWearerSkin(drawn.value, bones, rig.parents);
-    skin = { indices, deviation, approach: approach.map(pose), frames: frames.map(pose) };
+    const place = prepareWearerSkin(drawn.value, bones, rig.parents, [...approach, ...frames], STRAIGHT);
+    // What it misses also comes out of the room that the fit left.
+    skin = { indices, deviation: deviation + STRAIGHT, approach: approach.map((_, step) => place(step)),
+      frames: frames.map((_, step) => place(approach.length + step)) };
   }
   return { success: true, value: {
     wearer, topology, pattern: cut.pattern, ...support, solids, frames, approach,
