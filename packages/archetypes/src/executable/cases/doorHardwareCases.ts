@@ -1,28 +1,65 @@
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+
+const FILE = "src/executable/cases/doorHardwareCases.ts";
 
 /**
  * An authored deadbolt: an 80 mm rise above the lever, a 22 mm cylinder standing
  * 8 mm proud, a 45 mm thumbturn bar and a quarter turn. No product was measured
  * for these figures.
  */
-const DEADBOLT = {
+const DEADBOLT: AutoMovieArchetypeDoor.IDeadbolt = {
   rise: 0.08,
   cylinderDiameter: 0.022,
   cylinderProjection: 0.008,
   thumbturnLength: 0.045,
   turn: 90,
-} as const;
+};
 
 /** The same deadbolt above a plate door's 16 in push plate. */
-const PLATE_DEADBOLT = { ...DEADBOLT, rise: 0.32 } as const;
+const PLATE_DEADBOLT: AutoMovieArchetypeDoor.IDeadbolt = {
+  ...DEADBOLT,
+  rise: 0.32,
+};
+
+const lever = (
+  change: Partial<AutoMovieArchetypeDoor.IDeadbolt> = {},
+): ReturnType<IArchetypeCase["create"]> =>
+  AutoMovieArchetypeDoor.create(
+    {
+      location: { file: FILE, line: 30, column: 3 },
+      hardware: "lever",
+      deadbolt: { ...DEADBOLT, ...change },
+    },
+    31,
+  );
+
+const plate = (
+  change: Partial<AutoMovieArchetypeDoor.IDeadbolt> = {},
+): ReturnType<IArchetypeCase["create"]> =>
+  AutoMovieArchetypeDoor.create(
+    {
+      location: { file: FILE, line: 42, column: 3 },
+      hardware: "plate",
+      backset: 0.09,
+      deadbolt: { ...PLATE_DEADBOLT, ...change },
+    },
+    31,
+  );
+
+/** The knock panel begins past the lock and the lever at the latch edge. */
+const knockPanelClears = (parts: readonly string[]): IArchetypePromise => ({
+  name: "the knock panel stays clear of the hardware",
+  read: { type: "siteExtent", site: "knockPanel", along: "x", end: "min" },
+  least: { read: { type: "extent", parts, along: "x", end: "max" } },
+});
 
 /** What a hand and a key need of the door's lock and its knock panel. */
 export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hardware-lock-shut": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 25, column: 7 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+    create: () => lever(),
     promises: [
       RESTING_PROMISE,
       {
@@ -33,25 +70,51 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the keyhole lies the deadbolt's rise above the hardware height",
-        read: { type: "distance", from: { at: {} }, to: { site: "keyhole" }, along: "y" },
-        equals: { read: { type: "dimension", id: "hardwareHeight" }, plus: { read: { type: "dimension", id: "deadboltRise" } } },
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "keyhole" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "hardwareHeight" },
+          plus: { read: { type: "dimension", id: "deadboltRise" } },
+        },
         within: 1e-9,
       },
       {
         name: "the keyhole stands at the outer face of the deadbolt cylinder",
-        read: { type: "distance", from: { parts: ["leaf"], align: { z: "max" } }, to: { site: "keyhole" }, along: "z" },
-        equals: { read: { type: "dimension", id: "deadboltCylinderProjection" } },
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { z: "max" } },
+          to: { site: "keyhole" },
+          along: "z",
+        },
+        equals: {
+          read: { type: "dimension", id: "deadboltCylinderProjection" },
+        },
         within: 1e-9,
       },
       {
         name: "the deadbolt cylinder projects its authored length from the exterior face",
-        read: { type: "distance", from: { parts: ["leaf"], align: { z: "max" } }, to: { parts: ["deadbolt-cylinder"], align: { z: "max" } }, along: "z" },
-        equals: { read: { type: "dimension", id: "deadboltCylinderProjection" } },
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { z: "max" } },
+          to: { parts: ["deadbolt-cylinder"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: {
+          read: { type: "dimension", id: "deadboltCylinderProjection" },
+        },
         within: 1e-9,
       },
       {
         name: "the thumbturn faces into the interior",
-        read: { type: "angle", from: { site: "deadboltThumbturn", axis: "y" }, to: "z" },
+        read: {
+          type: "angle",
+          from: { site: "deadboltThumbturn", axis: "y" },
+          to: "z",
+        },
         equals: 180,
         within: 1e-6,
       },
@@ -63,27 +126,30 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the knock panel faces out of the exterior face",
-        read: { type: "angle", from: { site: "knockPanel", axis: "y" }, to: "z" },
+        read: {
+          type: "angle",
+          from: { site: "knockPanel", axis: "y" },
+          to: "z",
+        },
         equals: 0,
         within: 1e-6,
       },
       {
         name: "the knock panel lies on the leaf's exterior face",
-        read: { type: "distance", from: { parts: ["leaf"], align: { z: "max" } }, to: { site: "knockPanel" }, along: "z" },
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { z: "max" } },
+          to: { site: "knockPanel" },
+          along: "z",
+        },
         equals: 0,
         within: 1e-9,
       },
-      {
-        name: "the knock panel spans the leaf across",
-        read: { type: "size", site: "knockPanel", of: "width" },
-        equals: { read: { type: "dimension", id: "width" } },
-        within: 1e-9,
-      },
+      knockPanelClears(["deadbolt-cylinder", "pull-stem", "pull-grip"]),
     ],
   },
   "door-hardware-lock-open": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 86, column: 7 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+    create: () => lever(),
     state: { hinge: 70 },
     promises: [
       {
@@ -94,27 +160,42 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the open keyhole stays the deadbolt's rise above the hardware height",
-        read: { type: "distance", from: { at: {} }, to: { site: "keyhole" }, along: "y" },
-        equals: { read: { type: "dimension", id: "hardwareHeight" }, plus: { read: { type: "dimension", id: "deadboltRise" } } },
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "keyhole" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "hardwareHeight" },
+          plus: { read: { type: "dimension", id: "deadboltRise" } },
+        },
         within: 1e-9,
       },
       {
         name: "the open thumbturn faces 110 degrees from +Z",
-        read: { type: "angle", from: { site: "deadboltThumbturn", axis: "y" }, to: "z" },
+        read: {
+          type: "angle",
+          from: { site: "deadboltThumbturn", axis: "y" },
+          to: "z",
+        },
         equals: 110,
         within: 1e-6,
       },
       {
         name: "the open knock panel turns with the leaf",
-        read: { type: "angle", from: { site: "knockPanel", axis: "y" }, to: "z" },
+        read: {
+          type: "angle",
+          from: { site: "knockPanel", axis: "y" },
+          to: "z",
+        },
         equals: 70,
         within: 1e-6,
       },
     ],
   },
   "door-hardware-plate-deadbolt": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 117, column: 7 }, hardware: "plate", backset: 0.09, deadbolt: PLATE_DEADBOLT }, 31),
+    create: () => plate(),
     promises: [
       RESTING_PROMISE,
       {
@@ -125,45 +206,96 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the plate door's keyhole stands its rise above the pull height",
-        read: { type: "distance", from: { at: {} }, to: { site: "keyhole" }, along: "y" },
-        equals: { read: { type: "dimension", id: "deadboltRise" }, plus: AutoMovieArchetypeDoor.PULL_HEIGHT },
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "keyhole" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "deadboltRise" },
+          plus: AutoMovieArchetypeDoor.PULL_HEIGHT,
+        },
         within: 1e-9,
       },
       {
         name: "the plate door's cylinder clears the push plate below it",
-        read: { type: "distance", from: { parts: ["push-plate"], align: { y: "max" } }, to: { parts: ["deadbolt-cylinder"], align: { y: "min" } }, along: "y" },
+        read: {
+          type: "distance",
+          from: { parts: ["push-plate"], align: { y: "max" } },
+          to: { parts: ["deadbolt-cylinder"], align: { y: "min" } },
+          along: "y",
+        },
         least: 0,
         within: 1e-9,
       },
+      knockPanelClears(["deadbolt-cylinder", "pull-bar"]),
     ],
   },
   "door-hardware-thumbturn-locked": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 142, column: 7 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+    create: () => lever(),
     state: { deadboltThumbturn: DEADBOLT.turn },
     promises: [
       {
-        name: "the thumbturn reaches its authored turn",
-        read: { type: "travel", joint: "deadboltThumbturn" },
-        equals: DEADBOLT.turn,
+        name: "the turned thumbturn stands upright",
+        read: { type: "extent", parts: ["deadbolt-thumbturn"], along: "y" },
+        equals: { read: { type: "dimension", id: "deadboltThumbturnLength" } },
         within: 1e-9,
+      },
+      {
+        name: "the upright thumbturn clears the lever below it",
+        read: {
+          type: "gap",
+          from: ["deadbolt-thumbturn"],
+          to: ["push-stem", "push-grip"],
+        },
+        least: 0.02,
+      },
+      {
+        name: "the thumbturn clears the jamb beside the latch edge",
+        read: {
+          type: "gap",
+          from: ["deadbolt-thumbturn"],
+          to: ["jamb-left", "jamb-right"],
+        },
+        least: 0.02,
+      },
+    ],
+  },
+  "door-hardware-plate-thumbturn-locked": {
+    create: () => plate(),
+    state: { deadboltThumbturn: PLATE_DEADBOLT.turn },
+    promises: [
+      {
+        name: "the upright thumbturn clears the push plate below it",
+        read: {
+          type: "gap",
+          from: ["deadbolt-thumbturn"],
+          to: ["push-plate"],
+        },
+        least: 0.01,
       },
     ],
   },
   "door-hardware-deadbolt-past-its-stop": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 155, column: 7 }, hardware: "lever", deadbolt: DEADBOLT }, 31),
+    create: () => lever(),
     state: { deadboltThumbturn: 180 },
     refused: true,
   },
   "door-hardware-deadbolt-on-the-lever": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 161, column: 7 }, hardware: "lever", deadbolt: { ...DEADBOLT, rise: 0.005 } }, 31),
+    create: () => lever({ rise: 0.005 }),
+    refused: true,
+  },
+  "door-hardware-thumbturn-onto-the-lever": {
+    create: () => lever({ rise: 0.03 }),
+    refused: true,
+  },
+  "door-hardware-thumbturn-into-the-jamb": {
+    create: () => lever({ rise: 0.2, thumbturnLength: 0.18 }),
     refused: true,
   },
   "door-hardware-deadbolt-wider-than-the-leaf": {
-    create: () =>
-      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/doorHardwareCases.ts", line: 166, column: 7 }, hardware: "lever", deadbolt: { ...DEADBOLT, cylinderDiameter: 2 } }, 31),
+    create: () => lever({ cylinderDiameter: 2 }),
     refused: true,
   },
 };

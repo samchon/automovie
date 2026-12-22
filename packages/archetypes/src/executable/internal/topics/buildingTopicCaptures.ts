@@ -72,7 +72,8 @@ export const buildingTopicCaptures: Readonly<
   "floor-hazard-patch": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       puddle: AutoMovieArchetypeFloorHazardPatch.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 74, column: 15 }, kind: "puddle", ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.puddle }),
-      wet: AutoMovieArchetypeFloorHazardPatch.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 75, column: 12 }, kind: "wetFloorPatch", ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.wetFloorPatch, sign: { signWidth: 0.3, signHeight: 0.6, signSpread: 0.35, signPanel: 0.012, signX: 0.8, signZ: 0, signMass: 1.2 } }),
+      wet: AutoMovieArchetypeFloorHazardPatch.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 75, column: 12 }, kind: "wetFloorPatch", ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.wetFloorPatch }),
+      sign: AutoMovieArchetypeFloorHazardPatch.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 76, column: 13 }, kind: "wetFloorSign", ...AutoMovieArchetypeFloorHazardPatch.REFERENCE.wetFloorSign }),
     }),
   "car-cockpit": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
@@ -87,22 +88,26 @@ export const buildingTopicCaptures: Readonly<
       rest: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 87, column: 13 }, model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
       transfer: {
         declaration: AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 89, column: 22 }, model: "ergo3-410-7", wheelLocks: true, swingAwayFootplates: true, removableArmrests: true }, 1),
-        state: { leftWheelLock: [30], rightWheelLock: [30], footplateHingeLeft: [90], footplateHingeRight: [90], leftArmRelease: [0.15], rightArmRelease: [0.15] },
+        state: (contacts) => Object.fromEntries(
+          ["leftWheelLock", "rightWheelLock", "footplateHingeLeft", "footplateHingeRight", "leftArmRelease", "rightArmRelease"].map(
+            (joint) => [joint, [contacts.find(({ id }) => id === joint)!.travel!]],
+          ),
+        ),
       },
     }),
   "transit-bus-fittings": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 95, column: 13 }, standingFittings: true, fareReader: true }),
+      rest: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 100, column: 13 }, standingFittings: { straps: 6 }, fareReader: true }),
       swung: {
-        declaration: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 97, column: 22 }, standingFittings: true, fareReader: true }),
+        declaration: AutoMovieArchetypeTransitBus.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 102, column: 22 }, standingFittings: { straps: 6 }, fareReader: true }),
         state: { strapPendulum1: [30], stopButton: [0.004] },
       },
     }),
   "rail-carriage-fittings": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      rest: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 103, column: 13 }, standingFittings: true }),
+      rest: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 108, column: 13 }, standingFittings: { straps: 8 } }),
       swung: {
-        declaration: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 105, column: 22 }, standingFittings: true }),
+        declaration: AutoMovieArchetypeRailCarriage.create({ location: { file: "src/executable/internal/topics/buildingTopicCaptures.ts", line: 110, column: 22 }, standingFittings: { straps: 8 } }),
         state: { strapPendulum1: [30] },
       },
     }),

@@ -88,12 +88,17 @@ export namespace AutoMovieArchetypeWheelchair {
    *   travel rolling it forward.
    * - `leftRim`, `rightRim`: a self-propelled chair's handrims, riding their
    *   wheels; a transport chair has none.
-   * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever's
-   *   throw, and `leftWheelLockGrip`, `rightWheelLockGrip`, its top.
+   * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever. At
+   *   rest the wheel is free; a positive travel pushes the lever's top forward
+   *   and ends where its shoe bears on the tyre, the locked state.
+   * - `leftWheelLockGrip`, `rightWheelLockGrip`: the sleeve on each lever's
+   *   top, `+X` along it and `+Y` rearward to the palm that pushes it.
    * - `footplateHingeLeft`, `footplateHingeRight`, with `swingAwayFootplates`:
-   *   each footplate and its hanger swinging out to clear a transfer.
+   *   each footplate and its hanger, a positive travel swinging them outward
+   *   until they stand beside the seat's front.
    * - `leftArmRelease`, `rightArmRelease`, with `removableArmrests`: each
-   *   armrest lifting off.
+   *   armrest, a positive travel lifting it until its posts have left the
+   *   sockets on the seat's side.
    */
   export type Affordance =
     | "leftWheelLock"
@@ -269,7 +274,7 @@ export namespace AutoMovieArchetypeWheelchair {
     /** Lets each footplate and its hanger swing out. Absent: they are fixed. */
     swingAwayFootplates?: boolean;
 
-    /** Lets each armrest lift off. Absent: they are fixed. */
+    /** Stands each armrest on posts that lift off. Absent: they are fixed. */
     removableArmrests?: boolean;
   }
 }

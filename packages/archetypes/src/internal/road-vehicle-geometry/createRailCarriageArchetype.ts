@@ -9,6 +9,7 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
+import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -88,18 +89,26 @@ export function createRailCarriageArchetype(
   ]);
   const runs = bays().map(declareBays);
   const standing =
-    params.standingFittings === true
-      ? declareStandingRail<RailDimension>({
+    params.standingFittings === undefined
+      ? undefined
+      : declareStandingRail({
           x: AISLE,
           start: -4.5,
           end: 4.5,
           height: FLOOR + 1.9,
           ceiling: CEILING,
-          first: -3.75,
-          pitch: 1.5,
           radius: 0.5 * POLE,
-        })
-      : undefined;
+          straps: params.standingFittings.straps,
+        });
+  // The stop button faces the aisle from the pole inside the principal doorway.
+  const button =
+    params.standingFittings === undefined
+      ? undefined
+      : declareStopButton({
+          part: "grab-rail-1-1",
+          radius: 0.5 * POLE,
+          out: -1,
+        });
   return {
     type: "model",
     location: params.location,
@@ -122,10 +131,19 @@ export function createRailCarriageArchetype(
       ...runs.flatMap((run) => run.parts),
       ...declareBars(bars()),
       ...(standing?.parts ?? []),
+      ...(button?.parts ?? []),
     ],
-    connections: [...connections, ...runs.flatMap((run) => run.connections)],
-    repeats: runs.map((run) => run.repeat),
-    joints: [...(standing?.joints ?? []), ...SIDES.flatMap(({ doors }) =>
+    connections: [
+      ...connections,
+      ...runs.flatMap((run) => run.connections),
+      ...(standing?.connections ?? []),
+      ...(button?.connections ?? []),
+    ],
+    repeats: [
+      ...runs.map((run) => run.repeat),
+      ...(standing?.repeats ?? []),
+    ],
+    joints: [...(button?.joints ?? []), ...SIDES.flatMap(({ doors }) =>
       doors.flatMap(
         ([leader, follower]: RailCarriageDoorPair): IAutoMovieModelJoint<AutoMovieArchetypeRailCarriage.Affordance>[] =>
           (

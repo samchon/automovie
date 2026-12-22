@@ -16,9 +16,12 @@ export namespace AutoMovieArchetypeTurnstile {
    * origin, the cabinet of a tripod on the right (`-X`), of a flap gate on both
    * sides.
    *
-   * A tripod turns its three arms one way round a hub tilted 45 degrees on the
-   * cabinet's inner face, one arm level across the passage. A flap gate opens
-   * its two leaves forward, toward `+Z`.
+   * A tripod turns its three arms one way round a hub that leans 45 degrees out
+   * of the cabinet's inner face and down: one arm lies level across the passage,
+   * the other two hang, and a push toward `+Z` brings the next one up after 120
+   * degrees. A flap gate opens its two leaves forward, toward `+Z`, each on a
+   * post beside its cabinet. The gate family of building openings gives the still
+   * outline of a catalogue lane instead.
    *
    * @param params The kind, source location, optional scene ID and every
    *   dimension of that kind. A dimension of the other kind is refused.
@@ -42,11 +45,14 @@ export namespace AutoMovieArchetypeTurnstile {
   export const KINDS: readonly Kind[] = ["tripod", "flap"];
 
   /**
-   * - `cardReader`: the reader on top of the right cabinet, `+Y` out.
-   * - `passageCorridor`: the walk-through opening, `+Z` through.
-   * - `barrierArm`: the tripod hub's hinge; turns the arms one way, up to 360
-   *   degrees.
-   * - `armBar`: the level arm, gripped or pushed.
+   * - `cardReader`: the reader on the right cabinet's lid at the entrance end
+   *   (`-Z`), `+Y` out.
+   * - `passageCorridor`: the walk-through opening, `+Z` through: between the
+   *   cabinets of a tripod, between the posts of an open flap gate.
+   * - `barrierArm`: the tripod hub's hinge, `+Y` out and down along the hub;
+   *   turns the arms one way, up to 360 degrees, one passage each 120.
+   * - `armBar`: the free run of the arm that lies level at rest, `+X` toward its
+   *   end, `+Y` up.
    * - `leftPaddleLeaf`, `rightPaddleLeaf`: the flap gate's leaf hinges, 90
    *   degrees forward.
    */
@@ -70,25 +76,28 @@ export namespace AutoMovieArchetypeTurnstile {
     | "mass";
 
   /**
-   * The tripod's: hub height on the cabinet face, hub diameter and depth, the
-   * arm's reach along and away from the hub axis, and arm diameter.
+   * The tripod's: `armHeight` of the level arm's axis, `hubReach` from the
+   * cabinet's face to the point the arms meet at, `hubDiameter`, `armLength`
+   * from that point and `armDiameter`.
    */
   export type Tripod =
-    | "hubHeight"
+    | "armHeight"
+    | "hubReach"
     | "hubDiameter"
-    | "hubDepth"
-    | "armReach"
+    | "armLength"
     | "armDiameter";
 
   /**
-   * The flap gate's: leaf height, thickness, its height off the floor and the
-   * gap the closed leaves leave between them.
+   * The flap gate's: `leafHeight`, `leafThickness`, `leafClearance` off the
+   * floor, `leafGap` between the closed leaves and `postDiameter` of the post
+   * each leaf turns on.
    */
   export type Flap =
     | "leafHeight"
     | "leafThickness"
     | "leafClearance"
-    | "leafGap";
+    | "leafGap"
+    | "postDiameter";
 
   /** Every dimension of either kind. */
   export type Dimension = Shared | Tripod | Flap;

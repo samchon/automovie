@@ -13,6 +13,8 @@ import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import type { ICarCockpit } from "./ICarCockpit";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
+import { declareCarPedalStems } from "./declareCarPedalStems";
+import { declareCarSteeringFittings } from "./declareCarSteeringFittings";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
@@ -20,8 +22,8 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 /**
  * The steering wheel on its column, the accelerator under the driver's right
  * foot, and the front soles' rests on the cabin floor. A cockpit adds the
- * brake and clutch pedals, the horn pad, the ignition and the turn-signal
- * stalk.
+ * brake and clutch pedals with the stems that hold every pad, and the
+ * fittings of the steering wheel and its column.
  */
 export function declareCarControls(
   l: ICarLayout,
@@ -64,6 +66,15 @@ export function declareCarControls(
               ]
             : []),
         ];
+  const fittings =
+    cockpit === undefined ? undefined : declareCarSteeringFittings();
+  const stems =
+    cockpit === undefined
+      ? undefined
+      : declareCarPedalStems(
+          ["pedal-accelerator", ...pedals.map(({ part }) => part)],
+          pedalTravel,
+        );
   return {
     parts: [
       {
@@ -92,32 +103,9 @@ export function declareCarControls(
           to: { ...rim, offset: { x: radius } },
           ...CAR_LOOKS.metal,
         },
-        ...(cockpit === undefined
-          ? []
-          : [
-              {
-                id: "turn-stalk",
-                radius: 0.007,
-                from: { ...rim, offset: { y: -0.06 } },
-                to: { ...rim, offset: { x: 0.14, y: -0.06 } },
-                ...CAR_LOOKS.dark,
-              },
-              {
-                id: "horn-pad",
-                radius: 0.06,
-                from: { ...rim, offset: { y: 0.008 } },
-                to: { ...rim, offset: { y: 0.028 } },
-                ...CAR_LOOKS.dark,
-              },
-              {
-                id: "ignition-cylinder",
-                radius: 0.018,
-                from: { ...rim, offset: { x: -0.05, y: -0.12 } },
-                to: { ...rim, offset: { x: -0.05, y: -0.08 } },
-                ...CAR_LOOKS.metal,
-              },
-            ]),
       ]),
+      ...(fittings?.parts ?? []),
+      ...(stems?.parts ?? []),
       {
         id: "pedal-accelerator",
         shape: { type: "box", width: 0.05, height: 0.01, depth: 0.08 },
@@ -164,13 +152,19 @@ export function declareCarControls(
         },
         child: { part },
       })),
+      ...(fittings?.connections ?? []),
+      ...(stems?.connections ?? []),
     ],
     joints: [
       {
         id: "wheel",
         kind: "wheel",
         at: rim,
-        carries: ["steering-rim", "steering-spoke"],
+        carries: [
+          "steering-rim",
+          "steering-spoke",
+          ...(cockpit === undefined ? [] : ["steering-hub"]),
+        ],
         rides: null,
         grip: "power",
         aperture: 0.03,
@@ -181,7 +175,10 @@ export function declareCarControls(
         id: "accelerator",
         kind: "pedal",
         at: { part: "pedal-accelerator", align: { y: "max" } },
-        carries: ["pedal-accelerator"],
+        carries: [
+          "pedal-accelerator",
+          ...(cockpit === undefined ? [] : ["pedal-accelerator-stem"]),
+        ],
         rides: null,
         width: 0.05,
         depth: 0.08,
@@ -193,45 +190,17 @@ export function declareCarControls(
             id,
             kind: "pedal",
             at: { part, align: { y: "max" } },
-            carries: [part],
+            carries: [part, `${part}-stem`],
             rides: null,
             width: 0.07,
             depth: 0.06,
             travel: pedalTravel,
           }) as const,
       ),
-      ...(cockpit === undefined
-        ? []
-        : ([
-            {
-              id: "hornPad",
-              kind: "button",
-              at: { part: "horn-pad", align: { y: "max" } },
-              carries: ["horn-pad"],
-              rides: "wheel",
-              travel: 0.005,
-            },
-            {
-              id: "turnSignalStalk",
-              kind: "hinge",
-              at: { ...rim, offset: { y: -0.06 } },
-              travel: 10,
-              reverse: 10,
-              carries: ["turn-stalk"],
-              rides: null,
-            },
-            {
-              id: "ignition",
-              kind: "knob",
-              at: { part: "ignition-cylinder", align: { y: "max" } },
-              travel: 90,
-              carries: ["ignition-cylinder"],
-              rides: null,
-              aperture: 0.036,
-            },
-          ] as const)),
+      ...(fittings?.joints ?? []),
     ],
     sites: [
+      ...(fittings?.sites ?? []),
       {
         id: "rightSteeringGrip",
         kind: "handle",

@@ -61,7 +61,10 @@ export function addSeatLifts(
               z: FURNITURE_BOARD / 2,
               aperture: FURNITURE_BOARD,
             });
-      default:
+      case "barStool":
+      case "dining":
+      case "office":
+      case "stool":
         return [];
     }
   })();

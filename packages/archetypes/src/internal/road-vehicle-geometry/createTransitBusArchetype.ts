@@ -9,6 +9,7 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
+import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -57,35 +58,27 @@ export function createTransitBusArchetype(
   ]);
   const runs = bays().map(declareBays);
   const doorway: number = 2 * bus.leaf;
-  const fittings = params.standingFittings === true;
-  const standing = fittings
-    ? declareStandingRail<BusDimension>({
-        x: 0.3,
-        start: -2.2,
-        end: 3.4,
-        height: bus.floor + 1.9,
-        ceiling: bus.ceiling,
-        first: -1.75,
-        pitch: 0.9,
-        radius: 0.5 * bus.pole,
-      })
-    : undefined;
+  const standing =
+    params.standingFittings === undefined
+      ? undefined
+      : declareStandingRail({
+          x: 0.3,
+          start: -2.2,
+          end: 3.4,
+          height: bus.floor + 1.9,
+          ceiling: bus.ceiling,
+          radius: 0.5 * bus.pole,
+          straps: params.standingFittings.straps,
+        });
   // The stop button faces the aisle from the rear doorway's stanchion.
-  const button = fittings
-    ? declareBoxes<BusDimension>([
-        {
-          id: "stop-button",
-          size: [0.02, 0.06, 0.06],
-          on: {
-            part: "rearGrabRail-pole",
-            axes: "model",
-            offset: { x: 0.5 * bus.pole, y: -0.1 },
-          },
-          by: { x: "min" },
-          color: "#c23b30",
-        },
-      ])
-    : undefined;
+  const button =
+    params.standingFittings === undefined
+      ? undefined
+      : declareStopButton({
+          part: "rearGrabRail-pole",
+          radius: 0.5 * bus.pole,
+          out: 1,
+        });
   // The fare reader tops a post just ahead of the front doorway.
   const reader =
     params.fareReader === true
@@ -148,32 +141,16 @@ export function createTransitBusArchetype(
     connections: [
       ...connections,
       ...runs.flatMap((run) => run.connections),
+      ...(standing?.connections ?? []),
       ...(button?.connections ?? []),
       ...(reader?.head.connections ?? []),
     ],
-    repeats: runs.map((run) => run.repeat),
+    repeats: [
+      ...runs.map((run) => run.repeat),
+      ...(standing?.repeats ?? []),
+    ],
     joints: [
-      ...(standing?.joints ?? []),
-      ...(fittings
-        ? [
-            {
-              id: "stopButton" as const,
-              kind: "button" as const,
-              at: {
-                part: "stop-button",
-                align: { x: "max" as const },
-                axes: "model" as const,
-                facing: {
-                  out: { x: 1, y: 0, z: 0 },
-                  along: { x: 0, y: 0, z: 1 },
-                },
-              },
-              carries: ["stop-button"],
-              rides: null,
-              travel: 0.004,
-            },
-          ]
-        : []),
+      ...(button?.joints ?? []),
       ...DOORS.flatMap(
       ({
         door,

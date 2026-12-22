@@ -56,8 +56,10 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
     );
     assert.ok(!built.success);
     assert.ok(
-      built.errors.some(({ reason }) =>
-        /packing area fit along the counter/.test(reason),
+      built.errors.some(
+        ({ reason, fix }) =>
+          /packing area fit along the counter/.test(reason) &&
+          fix.includes("packingLength"),
       ),
       JSON.stringify(built),
     );

@@ -10,20 +10,13 @@ import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMov
 import { difference } from "../household-geometry/difference";
 import { quantity } from "../household-geometry/quantity";
 import { scaled } from "../household-geometry/scaled";
+import type { IBoxFlaps } from "./IBoxFlaps";
 
 type Dimension = AutoMovieArchetypeBox.Dimension;
 type Affordance = AutoMovieArchetypeBox.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const BOARD: string = "#c99d68";
-
-/** A carton's four top flaps, hinged along its wall tops. */
-export interface IBoxFlaps {
-  parts: Node<IAutoMovieModelElement>[];
-  connections: Node<IAutoMovieModelConnection>[];
-  joints: Node<IAutoMovieModelJoint<Affordance>>[];
-  sites: Node<IAutoMovieModelSite<Affordance>>[];
-}
 
 /**
  * Declare the four shut flaps of a carton: the front and back flaps meet along

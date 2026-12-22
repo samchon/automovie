@@ -10,11 +10,11 @@ export const OVERHEAD_BIN_UNITS: Readonly<
   height: "m",
   depth: "m",
   wall: "m",
+  bulge: "m",
   mountHeight: "m",
   latchWidth: "m",
   latchHeight: "m",
   latchDepth: "m",
   latchTravel: "m",
-  latchRise: "m",
   mass: "kg",
 };

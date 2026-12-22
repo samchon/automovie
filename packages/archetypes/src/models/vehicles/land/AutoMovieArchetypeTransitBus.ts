@@ -5,6 +5,7 @@ import type {
 
 import { TRANSIT_BUS_FLOOR } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_FLOOR";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
+import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 
 /** Constructs a low-floor city bus with passenger contacts and door controls. */
@@ -57,10 +58,10 @@ export namespace AutoMovieArchetypeTransitBus {
     aisleWidth?: number;
 
     /**
-     * Adds an overhead rail with six hanging straps and a stop button by the
-     * rear door. Absent: the doorway stanchions alone.
+     * Adds an overhead rail with this many hanging straps, and a stop button on
+     * the rear doorway's stanchion. Absent: the doorway stanchions alone.
      */
-    standingFittings?: boolean;
+    standingFittings?: IStandingFittings;
 
     /** Adds a fare reader ahead of the front doorway. Absent: none. */
     fareReader?: boolean;
@@ -91,14 +92,14 @@ export namespace AutoMovieArchetypeTransitBus {
    *   and walk.
    * - `seat`: a forward-facing passenger seat on the street side (`+X`) next to
    *   the aisle, with a backrest.
-   * - With `standingFittings`: `overheadRail`, gripped from below,
-   *   `strapHandle1` to `strapHandle6` and their swings `strapPendulum1` to
-   *   `strapPendulum6`, and the `stopButton`.
+   * - With `standingFittings`: `overheadRail`, a rail over the aisle's street
+   *   side gripped from below, `strapHandle1` and on from the rear, each strap's
+   *   grip bar, `strapPendulum1` and on, each strap's swing about the rail, and
+   *   the `stopButton`, pressed toward the curb.
    * - With `fareReader`: `fareReader`, the reader's top face to tap a card on.
    */
   export type Affordance =
     | StandingRailAffordance
-    | "stopButton"
     | "fareReader"
     | "frontDoor"
     | "frontDoorFollower"

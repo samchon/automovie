@@ -1,46 +1,83 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
+  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { OVERHEAD_BIN_UNITS } from "./OVERHEAD_BIN_UNITS";
 
 type Dimension = AutoMovieArchetypeOverheadBin.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  unit: "m",
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  source: "Positive authored length of the bin.",
-};
+type Outline = readonly IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  Dimension
+>[];
 
 const SHELL: string = "#e4e2dc";
+const DOOR: string = "#d6d3cc";
 
-/** An open-fronted shell with a lifting door and a push latch. */
+/** Radius of the shell's two rear corners, metres: authored. */
+const CORNER: number = 0.06;
+
+const ENDS = [
+  { name: "left", sign: -0.5 },
+  { name: "right", sign: 0.5 },
+] as const;
+
+/**
+ * An open-fronted shell with a bulging door hung from its top edge and a push
+ * latch at the door's foremost line.
+ *
+ * Every outline is a side view: local X runs forward, local Y up and the
+ * thickness across the bin, so left (`+X` of the model) is local `-Z`.
+ */
 export function createOverheadBinArchetype(
   params: AutoMovieArchetypeOverheadBin.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeOverheadBin.Affordance, Dimension> {
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeOverheadBin.Affordance,
+  Dimension
+> {
   const { location, id, ...fixed } = params;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const depth = { dimension: "depth" } as const;
-  const wall = { dimension: "wall" } as const;
-  const inner: Value = {
-    operator: "-",
-    left: height,
-    right: { operator: "*", left: 2, right: wall },
-  };
-  const innerWidth: Value = {
-    operator: "-",
-    left: width,
-    right: { operator: "*", left: 2, right: wall },
-  };
-  const behind: Value = { operator: "-", left: depth, right: wall };
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const depth = quantity<Dimension>("depth");
+  const wall = quantity<Dimension>("wall");
+  const bulge = quantity<Dimension>("bulge");
+  const latchDepth = quantity<Dimension>("latchDepth");
+  const front: Value = scaled(0.5, depth);
+  const rear: Value = difference(CORNER, front);
+  const middle: Value = scaled(0.5, height);
+  const upper: Value = difference(height, CORNER);
+  const underTop: Value = difference(height, wall);
+  const innerHeight: Value = difference(height, scaled(2, wall));
+  const innerWidth: Value = difference(width, scaled(2, wall));
+  const innerCorner: Value = difference(CORNER, wall);
+  const sunk: Value = scaled(0.5, wall);
+  const lining: Outline = [
+    { x: front, y: wall },
+    {
+      center: { x: rear, y: CORNER },
+      radii: { x: innerCorner, y: innerCorner },
+      from: 270,
+      to: 180,
+      segments: 6,
+    },
+    {
+      center: { x: rear, y: upper },
+      radii: { x: innerCorner, y: innerCorner },
+      from: 180,
+      to: 90,
+      segments: 6,
+    },
+    { x: front, y: underTop },
+  ];
+  const model = { axes: "model" } as const;
   return {
     type: "model",
     location,
@@ -51,24 +88,39 @@ export function createOverheadBinArchetype(
       units: OVERHEAD_BIN_UNITS,
       seed,
       fixed,
-      limits: {
-        width: LENGTH,
-        height: LENGTH,
-        depth: LENGTH,
-        wall: LENGTH,
-        mountHeight: LENGTH,
-        latchWidth: LENGTH,
-        latchHeight: LENGTH,
-        latchDepth: LENGTH,
-        latchTravel: LENGTH,
-        latchRise: LENGTH,
-        mass: { ...LENGTH, unit: "kg", source: "Weigh the empty bin." },
-      },
+      limits: authoredLimits(OVERHEAD_BIN_UNITS, {
+        width: "The bin runs along the cabin.",
+        height: "The bin takes standing bags.",
+        depth: "The bin reaches back to the cabin wall.",
+        wall: "The shell is a solid panel.",
+        bulge: "The door curves out into the cabin.",
+        mountHeight: "The bin hangs above the floor.",
+        latchWidth: "A hand presses the latch.",
+        latchHeight: "A hand presses the latch.",
+        latchDepth: "The latch stands proud of the door.",
+        latchTravel: "The latch moves when pressed.",
+        mass: "Weigh the empty bin.",
+      }),
       constraints: [
         {
-          terms: { height: 1, wall: -2 },
-          minimum: 0,
-          reason: "The shell leaves room between its floor and top.",
+          terms: { height: 1 },
+          minimum: 2 * CORNER + 0.01,
+          reason: "Two rounded rear corners fit in the shell's height.",
+        },
+        {
+          terms: { depth: 1 },
+          minimum: CORNER + 0.01,
+          reason: "A rounded rear corner fits in the shell's depth.",
+        },
+        {
+          terms: { wall: 1 },
+          maximum: CORNER - 0.01,
+          reason: "The rear corners stay round inside the wall.",
+        },
+        {
+          terms: { bulge: 1, wall: -1 },
+          minimum: 0.005,
+          reason: "The door curves inside its own wall too.",
         },
         {
           terms: { width: 1, wall: -2, latchWidth: -1 },
@@ -76,83 +128,142 @@ export function createOverheadBinArchetype(
           reason: "The latch fits on the door between the end walls.",
         },
         {
-          terms: { height: 1, latchRise: -1, latchHeight: -1 },
+          terms: { height: 1, wall: -2, latchHeight: -1 },
           minimum: 0,
-          reason: "The latch sits on the door.",
+          reason: "The latch fits on the door between its edges.",
         },
         {
           terms: { latchDepth: 1, latchTravel: -1 },
           minimum: 0,
           reason: "A pressed latch stays proud of the door.",
         },
+        {
+          terms: { wall: 0.5, latchTravel: -1 },
+          minimum: 0,
+          reason: "A pressed latch stays inside the door's wall.",
+        },
       ],
     },
     parts: [
-      { id: "floor", shape: { type: "box", width, height: wall, depth }, color: SHELL },
-      { id: "top", shape: { type: "box", width, height: wall, depth }, color: SHELL },
       {
-        id: "back",
-        shape: { type: "box", width, height: inner, depth: wall },
+        id: "shell",
         color: SHELL,
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: front, y: 0 },
+            ...lining,
+            { x: front, y: height },
+            {
+              center: { x: rear, y: upper },
+              radii: { x: CORNER, y: CORNER },
+              from: 90,
+              to: 180,
+              segments: 6,
+            },
+            {
+              center: { x: rear, y: CORNER },
+              radii: { x: CORNER, y: CORNER },
+              from: 180,
+              to: 270,
+              segments: 6,
+            },
+          ],
+          depth: width,
+        },
       },
-      {
-        id: "end-left",
-        shape: { type: "box", width: wall, height: inner, depth: behind },
+      ...ENDS.map(({ name }) => ({
+        id: `end-${name}`,
         color: SHELL,
-      },
-      {
-        id: "end-right",
-        shape: { type: "box", width: wall, height: inner, depth: behind },
-        color: SHELL,
-      },
+        shape: { type: "extrusion" as const, outer: lining, depth: wall },
+      })),
       {
         id: "door",
-        shape: { type: "box", width, height, depth: wall },
-        color: "#d6d3cc",
+        color: DOOR,
+        shape: {
+          type: "extrusion",
+          outer: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: bulge, y: middle },
+              from: -90,
+              to: 90,
+              segments: 16,
+            },
+            {
+              center: { x: 0, y: 0 },
+              radii: {
+                x: difference(bulge, wall),
+                y: difference(middle, wall),
+              },
+              from: 90,
+              to: -90,
+              segments: 16,
+            },
+          ],
+          depth: width,
+        },
       },
+      ...ENDS.map(({ name }) => ({
+        id: `cheek-${name}`,
+        color: DOOR,
+        shape: {
+          type: "extrusion" as const,
+          outer: [
+            {
+              center: { x: 0, y: 0 },
+              radii: {
+                x: difference(bulge, wall),
+                y: difference(middle, wall),
+              },
+              from: -90,
+              to: 90,
+              segments: 16,
+            },
+          ],
+          depth: wall,
+        },
+      })),
       {
         id: "latch",
+        color: "#7a7f86",
+        surface: "plastic",
         shape: {
           type: "box",
-          width: { dimension: "latchWidth" },
-          height: { dimension: "latchHeight" },
-          depth: { dimension: "latchDepth" },
+          width: quantity<Dimension>("latchWidth"),
+          height: quantity<Dimension>("latchHeight"),
+          depth: sum(latchDepth, sunk),
         },
-        color: "#7a7f86",
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: { dimension: "mountHeight" } } },
-        child: { part: "floor", align: { y: "min" } },
+        parent: {
+          part: null,
+          offset: { y: quantity<Dimension>("mountHeight") },
+          turn: { y: -90 },
+        },
+        child: { part: "shell" },
       },
       {
-        parent: { part: "floor", align: { y: "max", z: "min" } },
-        child: { part: "back", align: { y: "min", z: "min" } },
+        parent: { part: "shell", offset: { x: front, y: middle } },
+        child: { part: "door" },
       },
+      ...ENDS.flatMap(({ name, sign }) => {
+        const offset = { z: scaled(sign, difference(width, wall)) };
+        return [
+          { parent: { part: "shell", offset }, child: { part: `end-${name}` } },
+          { parent: { part: "door", offset }, child: { part: `cheek-${name}` } },
+        ];
+      }),
       {
-        parent: { part: "floor", align: { x: "max", y: "max", z: "max" } },
-        child: { part: "end-left", align: { x: "max", y: "min", z: "max" } },
-      },
-      {
-        parent: { part: "floor", align: { x: "min", y: "max", z: "max" } },
-        child: { part: "end-right", align: { x: "min", y: "min", z: "max" } },
-      },
-      {
-        parent: { part: "back", align: { y: "max", z: "min" } },
-        child: { part: "top", align: { y: "min", z: "min" } },
-      },
-      {
-        parent: { part: "top", align: { y: "max", z: "max" } },
-        child: { part: "door", align: { y: "max", z: "min" } },
-      },
-      {
+        // The latch sits in the door's wall and shows its own depth of it.
         parent: {
           part: "door",
-          align: { y: "min", z: "max" },
-          offset: { y: { dimension: "latchRise" } },
+          offset: { x: difference(bulge, sunk) },
+          turn: { y: 90 },
         },
-        child: { part: "latch", align: { y: "min", z: "min" } },
+        child: { part: "latch", align: { z: "min" } },
       },
     ],
     joints: [
@@ -160,12 +271,13 @@ export function createOverheadBinArchetype(
         id: "doorHinge",
         kind: "hinge",
         at: {
+          ...model,
           part: "door",
-          align: { y: "max", z: "min" },
+          offset: { y: middle },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
         travel: 100,
-        carries: ["door"],
+        carries: ["door", "cheek-left", "cheek-right"],
         rides: null,
       },
       {
@@ -176,7 +288,7 @@ export function createOverheadBinArchetype(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: { dimension: "latchTravel" },
+        travel: quantity<Dimension>("latchTravel"),
         carries: ["latch"],
         rides: "doorHinge",
       },
@@ -185,18 +297,33 @@ export function createOverheadBinArchetype(
       {
         id: "opening",
         kind: "aperture",
-        at: { part: "floor", align: { y: "max", z: "max" } },
+        at: {
+          ...model,
+          part: "shell",
+          offset: { y: wall, z: front },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
         width: innerWidth,
-        height: inner,
+        height: innerHeight,
       },
       {
         id: "shelfSurface",
         kind: "surface",
-        at: { part: "floor", align: { y: "max" } },
+        // The level floor in front of the rounded rear corner.
+        at: {
+          ...model,
+          part: "shell",
+          offset: { y: wall, z: 0.5 * CORNER },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
         width: innerWidth,
-        depth: behind,
+        depth: difference(depth, CORNER),
       },
     ],
-    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

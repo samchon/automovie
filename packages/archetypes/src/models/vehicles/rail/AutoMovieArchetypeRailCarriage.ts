@@ -7,6 +7,7 @@ import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry
 import type { RailCarriageDoorId } from "../../../internal/road-vehicle-geometry/RailCarriageDoorId";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
 import { createRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createRailCarriageArchetype";
+import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 
 /** Constructs the rail carriage archetype from its recipe. */
@@ -35,8 +36,9 @@ export namespace AutoMovieArchetypeRailCarriage {
    * - `doorFollower` and the like: each pair's following leaf, which moves along
    *   `-Z` by the same travel as its leader.
    * - With `standingFittings`: `overheadRail`, a rail along the car gripped
-   *   from below, `strapHandle1` to `strapHandle6`, its strap grips, and
-   *   `strapPendulum1` to `strapPendulum6`, each strap's swing about the rail.
+   *   from below, `strapHandle1` and on from `-Z`, each strap's grip bar,
+   *   `strapPendulum1` and on, each strap's swing about the rail, and the
+   *   `stopButton`, pressed toward the platform.
    */
   export type Affordance =
     | StandingRailAffordance
@@ -64,8 +66,11 @@ export namespace AutoMovieArchetypeRailCarriage {
      */
     seatHeight?: number;
 
-    /** Adds an overhead rail with six hanging straps. Absent: none. */
-    standingFittings?: boolean;
+    /**
+     * Adds an overhead rail with this many hanging straps, and a stop button on
+     * the pole inside the principal doorway. Absent: the poles alone.
+     */
+    standingFittings?: IStandingFittings;
   }
 
   /** Parameters for the stationary boarding platform. */

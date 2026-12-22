@@ -16,7 +16,7 @@ export function authoredLimits<D extends string>(
   reasons: Readonly<Partial<Record<D, string>>>,
 ): Partial<Record<D, IAutoMovieModelLimit<D>>> {
   const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
-  for (const dimension in reasons) {
+  for (const dimension of Object.keys(reasons) as D[]) {
     const source = reasons[dimension];
     if (source !== undefined)
       limits[dimension] = {

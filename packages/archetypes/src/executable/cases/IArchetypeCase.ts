@@ -37,7 +37,11 @@ export namespace IArchetypeCase {
     /** A refused model has nothing to measure. */
     promises?: never;
 
-    /** Marks the case; the model or its `state` must return a finding. */
-    refused: true;
+    /**
+     * Marks the case; the model or its `state` must return a finding. A string is
+     * the reason one of the findings must state, so that a refusal for another
+     * reason does not pass; `true` takes any finding.
+     */
+    refused: true | string;
   }
 }

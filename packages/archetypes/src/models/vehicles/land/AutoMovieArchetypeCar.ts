@@ -287,8 +287,35 @@ export namespace AutoMovieArchetypeCar {
    *   edge on its outer face, `+Y` back toward the opener and `+X` along the
    *   edge, riding `tailgate`.
    *
-   * Each grip's `aperture` is its leaf's thickness and its `length` a door
+   * - `leftSteeringGrip`: the steering wheel's left rim, as `rightSteeringGrip`.
+   * - `perchEdge`: the bonnet's front edge to perch on, riding `bonnet`.
+   *
+   * Each edge grip's `aperture` is its leaf's thickness and its `length` a door
    * handle's.
+   *
+   * With a `cockpit`:
+   *
+   * - `brakePedal`, and with a manual gearbox `clutchPedal`: the pedals to the
+   *   left of the accelerator, pressed square to their pads.
+   * - `hornPad`: the button in the middle of the steering wheel, riding `wheel`.
+   * - `turnSignalStalk`: the stalk to the left of the column, turning about it;
+   *   a positive travel moves its tip down, a negative one up. `turnSignalGrip`
+   *   is its tip between the fingers.
+   * - `ignition`: the knob on the column's right side, a positive travel turning
+   *   it counterclockwise as the driver sees it.
+   * - `gearSelector`: the gear lever's hinge on the console, a positive travel
+   *   moving it forward; `gearKnob` is its knob under the palm.
+   * - `parkingBrake`: the lever's hinge on the console, a positive travel
+   *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it.
+   * - `rearviewMirror`, `driverSideMirror`, `passengerSideMirror`: the glasses,
+   *   `+Y` out of each toward the rear.
+   * - `driverInteriorDoorLatch` and the rest, one per side door: the lever
+   *   inside the door, pulled into the cabin by the fingers behind it, riding
+   *   the door.
+   * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
+   *   `...SeatbeltTongue`, the tongue that hangs on the stowed webbing below,
+   *   and `...SeatbeltBuckle`, the buckle's mouth at the seat's other edge; the
+   *   rear bench has a left and a right belt, and a van only the front pair.
    */
   export type Affordance = CarAffordance;
 

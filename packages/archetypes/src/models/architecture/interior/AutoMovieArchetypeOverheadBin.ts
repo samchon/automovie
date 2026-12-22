@@ -15,8 +15,9 @@ export namespace AutoMovieArchetypeOverheadBin {
    * Declare a bin over the floor origin, its open front toward `+Z` and its
    * underside `mountHeight` up.
    *
-   * The door hangs from the top's front edge and lifts up and out. Its push
-   * latch stands on the door's face.
+   * The shell is round at its two rear corners. The door bulges forward from the
+   * shell's open front, hangs from the top's front edge and lifts up and out. Its
+   * push latch stands on the door's foremost line, halfway up.
    *
    * @param params Source location, optional scene ID and every dimension.
    * @param seed Compiler seed, unused: every dimension is stated.
@@ -37,28 +38,29 @@ export namespace AutoMovieArchetypeOverheadBin {
    *   and out.
    * - `latch`: the push button on the door face, pressed along `-Y` of its
    *   frame.
-   * - `opening`: the front opening, `+Z` through.
-   * - `shelfSurface`: the floor of the bin where luggage rests.
+   * - `opening`: the shell's front opening inside its walls, `+Z` through.
+   * - `shelfSurface`: the level floor of the bin where luggage rests, from the
+   *   opening back to the rounded rear corner, `+Y` up.
    */
   export type Affordance = "doorHinge" | "latch" | "opening" | "shelfSurface";
 
   /**
-   * Outer `width`, `height` and `depth`, `wall` thickness, `mountHeight` of the
-   * underside, the latch's `latchWidth`, `latchHeight`, `latchDepth`,
-   * `latchTravel` and `latchRise` above the door's foot, all metres, and `mass`
-   * in kilograms.
+   * Outer `width`, `height` and `depth` of the shell, `wall` thickness of shell
+   * and door, `bulge` of the door in front of the shell, `mountHeight` of the
+   * underside, the latch's `latchWidth`, `latchHeight`, `latchDepth` proud of
+   * the door and `latchTravel`, all metres, and `mass` in kilograms.
    */
   export type Dimension =
     | "width"
     | "height"
     | "depth"
     | "wall"
+    | "bulge"
     | "mountHeight"
     | "latchWidth"
     | "latchHeight"
     | "latchDepth"
     | "latchTravel"
-    | "latchRise"
     | "mass";
 
   /** Metres for lengths, kilograms for mass. */

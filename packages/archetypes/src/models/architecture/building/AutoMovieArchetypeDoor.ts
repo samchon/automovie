@@ -99,8 +99,9 @@ export namespace AutoMovieArchetypeDoor {
    * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
    *   `knob` articulation whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
-   * - `knockPanel`: the exterior `+Z` face at chest-to-eye height, a surface a
-   *   hand knocks on.
+   * - `knockPanel`: the middle of the exterior `+Z` face at chest-to-eye height, a
+   *   surface a hand knocks on, clear of the hardware and the lock at the latch
+   *   edge.
    */
   export type Affordance =
     | "hinge"

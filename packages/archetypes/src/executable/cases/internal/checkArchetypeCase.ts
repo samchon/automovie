@@ -18,7 +18,8 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
   const compiler = new AutoMovieCompiler();
   try {
     const built = compiler.model.compile(one.create());
-    if (!built.success && one.refused) return [];
+    if (!built.success && one.refused !== undefined)
+      return explainRefusal(one.refused, built.errors);
     const publication = requireArchetypeFixture(built);
     const state = Object.fromEntries(
       Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [id, [value]]),
@@ -28,8 +29,10 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
       sites: publication.model.affordances.map(({ id }) => id),
     }));
     const posed = reader.read({ type: "pose", state });
-    if (one.refused)
-      return posed.success ? ["the model accepts what it must refuse"] : [];
+    if (one.refused !== undefined)
+      return posed.success
+        ? ["the model accepts what it must refuse"]
+        : explainRefusal(one.refused, posed.errors);
     requireArchetypeFixture(posed);
     const observation = { compiler, publication, reader, state };
     return [
@@ -43,6 +46,21 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
   } finally {
     compiler.close();
   }
+}
+
+/** A refusal holds when one of its findings states the case's reason. */
+function explainRefusal(
+  expected: true | string,
+  errors: readonly { readonly reason: string }[],
+): string[] {
+  return expected === true ||
+    errors.some(({ reason }) => reason.includes(expected))
+    ? []
+    : [
+        `the model refuses for another reason than "${expected}": ${errors
+          .map(({ reason }) => reason)
+          .join(" | ")}`,
+      ];
 }
 
 /** Include measurements used only by a bound, including nested comparisons. */

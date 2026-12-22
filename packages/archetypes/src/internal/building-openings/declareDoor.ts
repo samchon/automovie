@@ -74,6 +74,20 @@ export function declareDoor(
   const axis: Length = { operator: "*", left: side.sign, right: backset };
   const tip: Length = { operator: "*", left: side.sign, right: { operator: "+", left: backset, right: grip } };
 
+  // How far from the latch edge a lever's rounded tip, a knob, a pull or a lock
+  // reaches: a lock lies about the backset and no farther than its double.
+  const hardwareReach: IAutoMovieModelDeclaration.IArithmetic<DoorDrawDimension> = turns
+    ? {
+        operator: "+",
+        left: backset,
+        right: {
+          operator: "max",
+          left: backset,
+          right: { operator: "+", left: grip, right: BAR },
+        },
+      }
+    : { operator: "*", left: 2, right: backset };
+
   /** The hardware's axis on one face, so high and so far off the face. */
   const at = (
     edge: "min" | "max",
@@ -260,7 +274,7 @@ export function declareDoor(
   }
 
   if (deadbolt !== undefined) {
-    fixed.push("deadbolt-cylinder", "deadbolt-rose");
+    fixed.push("deadbolt-cylinder", "deadbolt-keyway", "deadbolt-rose");
     deadbolted.push("deadbolt-thumbturn");
     parts.push({
       id: "deadbolt-cylinder",
@@ -278,6 +292,32 @@ export function declareDoor(
           z: { dimension: "deadboltCylinderProjection" },
         }),
       },
+    });
+    parts.push({
+      id: "deadbolt-keyway",
+      color: KEYWAY,
+      shape: {
+        type: "box",
+        width: {
+          operator: "*",
+          left: 0.12,
+          right: { dimension: "deadboltCylinderDiameter" },
+        },
+        height: {
+          operator: "*",
+          left: 0.45,
+          right: { dimension: "deadboltCylinderDiameter" },
+        },
+        depth: KEYWAY_DEPTH,
+      },
+    });
+    connections.push({
+      // Half sunk in the cylinder's face, so its dark mouth shows.
+      parent: at("max", {
+        y: above,
+        z: { dimension: "deadboltCylinderProjection" },
+      }),
+      child: { part: "deadbolt-keyway" },
     });
     parts.push({
       id: "deadbolt-rose",
@@ -331,7 +371,12 @@ export function declareDoor(
       offset: { y: KNOCK_HEIGHT },
       facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
     },
-    width,
+    // As much is left out at the hinges as the hardware takes at the latch.
+    width: {
+      operator: "-",
+      left: width,
+      right: { operator: "*", left: 2, right: hardwareReach },
+    },
     depth: KNOCK_SPAN,
   });
 
@@ -444,6 +489,11 @@ const THUMBTURN_DEPTH: number = 0.012;
 
 /** Depth of the deadbolt's round rose off the interior face, metres: an authored shape. */
 const ROSE_DEPTH: number = 0.008;
+
+/** Depth of the dark block that marks the keyway, metres: an authored shape. */
+const KEYWAY_DEPTH: number = 0.0006;
+
+const KEYWAY: string = "#1f1a12";
 
 const FRAME: string = "#d8d2c4";
 

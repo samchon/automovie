@@ -1,14 +1,11 @@
 import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { CREATE_DOOR_MEASURES_PLATE } from "./CREATE_DOOR_MEASURES_PLATE";
-import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_HEIGHT";
-import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HEIGHT";
 import { DOOR_BANDS } from "./DOOR_BANDS";
-import { DOOR_BAR } from "./DOOR_BAR";
 import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
+import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
 
 /** Declare a framed door with a moving leaf and its hardware. */
@@ -105,72 +102,7 @@ export function createDoorArchetype(
     ...(deadbolt === undefined
       ? {}
       : {
-          constraints:
-            params.hardware === "plate"
-              ? [
-                  {
-                    terms: {
-                      deadboltRise: 1,
-                      deadboltCylinderDiameter: -0.5,
-                    },
-                    minimum:
-                      CREATE_DOOR_MEASURES_PLATE_HEIGHT +
-                      CREATE_DOOR_MEASURES_PLATE.height / 2 -
-                      CREATE_DOOR_MEASURES_PULL_HEIGHT,
-                    reason: "The deadbolt cylinder clears the push plate below it.",
-                  },
-                  {
-                    terms: {
-                      deadboltRise: 1,
-                      deadboltCylinderDiameter: 0.5,
-                      height: -1,
-                    },
-                    maximum: -CREATE_DOOR_MEASURES_PULL_HEIGHT,
-                    reason: "The deadbolt cylinder stays inside the leaf's top edge.",
-                  },
-                ]
-              : params.hardware === "knob"
-                ? [
-                    {
-                      terms: {
-                        deadboltRise: 1,
-                        deadboltCylinderDiameter: -0.5,
-                        grip: -0.5,
-                      },
-                      minimum: 0,
-                      reason: "The deadbolt cylinder clears the knob below it.",
-                    },
-                    {
-                      terms: {
-                        hardwareHeight: 1,
-                        deadboltRise: 1,
-                        deadboltCylinderDiameter: 0.5,
-                        height: -1,
-                      },
-                      maximum: 0,
-                      reason: "The deadbolt cylinder stays inside the leaf's top edge.",
-                    },
-                  ]
-                : [
-                    {
-                      terms: {
-                        deadboltRise: 1,
-                        deadboltCylinderDiameter: -0.5,
-                      },
-                      minimum: DOOR_BAR,
-                      reason: "The deadbolt cylinder clears the lever stem below it.",
-                    },
-                    {
-                      terms: {
-                        hardwareHeight: 1,
-                        deadboltRise: 1,
-                        deadboltCylinderDiameter: 0.5,
-                        height: -1,
-                      },
-                      maximum: 0,
-                      reason: "The deadbolt cylinder stays inside the leaf's top edge.",
-                    },
-                  ],
+          constraints: constrainDoorDeadbolt(params.hardware ?? "lever"),
         }),
     limits: {
       ...(params.hardware === "knob" ? {
