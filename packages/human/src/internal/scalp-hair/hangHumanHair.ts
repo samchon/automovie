@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { HUMAN_HAIR_SOURCE_HEAD as HEAD } from "./HUMAN_HAIR_SOURCE_HEAD";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
@@ -55,7 +57,7 @@ export function hangHumanHair(
     const angle: number = 0.49 + u * (PI - 0.49) + 0.014 * sin(83 * u);
     const end: number = level + 0.044 * random.next();
     const start: number = 1.01 - 1.46 * u;
-    const rx: number = side * (0.002 + depth ** 3 * 0.021);
+    const rx: number = side * (0.002 + AutoMovieGeometryMath.pow(depth, 3) * 0.021);
     const ry: number = 1.61 + 0.108 * cos(start);
     const rz: number = 0.01 + 0.101 * sin(start);
     const x: number = side * (0.089 + 0.018 * depth) * sin(angle);
@@ -95,7 +97,7 @@ export function hangHumanHair(
       const sweep: number = 0.024 * fall * (1 - u);
       const wind: number = helix === null ? amplitude * fall : 0;
       nodes.set([
-        x + side * (sweep + 0.006 * sin(PI * f) - 0.009 * f ** 5) + wind * sin(t),
+        x + side * (sweep + 0.006 * sin(PI * f) - 0.009 * AutoMovieGeometryMath.pow(f, 5)) + wind * sin(t),
         1.614 + (end - 1.614) * f,
         z - 0.022 * fall * Math.max(0, 1 - 3 * u) - 0.025 * fall * Math.max(0, u - 0.4) + wind * cos(t),
       ], 3 * (CROWN + j));
@@ -139,7 +141,7 @@ export function hangHumanHair(
   const arcs: Float64Array = new Float64Array(points);
   for (let i: number = 0; i < count; ++i) {
     const guide: number = i % GUIDES;
-    const away: number = 0.008 * follow.next() ** 0.55;
+    const away: number = 0.008 * AutoMovieGeometryMath.pow(follow.next(), 0.55);
     const theta: number = 2 * PI * follow.next();
     const phase: number = 2 * PI * follow.next();
     const fly: number = follow.next() < 0.026 ? 3 : 1;
