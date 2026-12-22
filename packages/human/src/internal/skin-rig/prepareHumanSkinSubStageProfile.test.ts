@@ -150,9 +150,8 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       "bodyWeights.pack",
       "faceBinding.rimAndContact",
       "faceBinding.tpsWarpAndClassify",
+      "faceBinding.surfaceFit",
       "faceBinding.subdivide",
-      "faceBinding.bindSamples",
-      "faceBinding.bindQuery",
       "faceBinding.splitJaw",
       "faceBinding.lidRig",
       "lining.mouthLiningHarmonic",
@@ -182,10 +181,9 @@ describe("human skin opt-in sub-stage profiling", (): void => {
 
     const subdivCounts: Readonly<Record<string, number>> =
       byKey.get("faceBinding.subdivide")!.counts!;
-    const sampleCounts: Readonly<Record<string, number>> =
-      byKey.get("faceBinding.bindSamples")!.counts!;
-    assert.equal(sampleCounts.quads, subdivCounts.subdividedQuads);
-    assert.ok(sampleCounts.samples! >= sampleCounts.quads!);
+    assert.ok(subdivCounts.subdividedQuads! > 0);
+    // Every vertex of the subdivision reads at least one of the donor's.
+    assert.ok(subdivCounts.stencilEntries! >= subdivCounts.subdividedVertices!);
     if ((byKey.get("faceBinding.lidRig")!.counts?.lidSides ?? 0) > 0) {
       assert.ok(byKey.has("faceBinding.lidWeighAndHarmonic"));
       assert.ok(byKey.has("faceUnits.lidTargets"));
