@@ -84,9 +84,8 @@ export interface IAutoMovieHumanHeadLayout {
   frontalWidth: number;
 
   /**
-   * Exponent of the retained horizontal Lame proxy at glabella, solved by
-   * AutoMovieHumanHeadVault.closing. Its conic conversion and the public
-   * oblique maximum tape are separate, unfinished closure contracts.
+   * Exponent of the horizontal Lame proxy at glabella that closes the head's
+   * tape.
    */
   vault: number;
 
@@ -158,7 +157,7 @@ export interface IAutoMovieHumanHeadLayout {
 
   /**
    * Rounding radius of the nose's base into the lip, mm: the nose's own blend
-   * width (`AutoMovieHumanSeamUnion.width`).
+   * width.
    */
   round: number;
 

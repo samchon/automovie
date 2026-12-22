@@ -14,13 +14,11 @@ interface IPreparedSketchSection {
 /**
  * Admit a mixed-degree 2D sketch section and precompute its arc-length table.
  *
- * Segment points are finite; conic weights are positive; consecutive endpoints
- * close within one shared mesh weld cell (`1 / AutoMovieGeometryMeshWeldGrid`);
- * every segment has positive finite length; and their total length is positive
- * and finite. Arc lengths use five-point Gauss-Legendre quadrature of the exact
- * analytic derivative (`GAUSS_LEGENDRE_FIVE`, exact to polynomial degree
- * nine). Rational quadratic evaluation and its quotient derivative follow
- * Piegl and Tiller, *The NURBS Book* (1997) Ch. 1.4.
+ * Segment points are finite; consecutive endpoints close within one shared mesh
+ * weld cell (`1 / AutoMovieGeometryMeshWeldGrid`); every segment has positive
+ * finite length; and their total length is positive and finite. Arc lengths use
+ * five-point Gauss-Legendre quadrature of the exact analytic derivative
+ * (`GAUSS_LEGENDRE_FIVE`, exact to polynomial degree nine).
  */
 export function prepareSketchSection(
   section: IAutoMovieSweepSectionSketch,
@@ -33,15 +31,7 @@ export function prepareSketchSection(
   section.segments.forEach(
     (segment: IAutoMovieSweepSectionSketch.ISegment, i: number): void => {
       const end: IAutoMovieSweepSectionSketch.IPoint =
-        segment.kind === "line"
-          ? segment.p1
-          : segment.kind === "conic"
-            ? segment.p2
-            : segment.p3;
-      if (segment.kind === "conic" && segment.weight <= 0)
-        throw new Error(
-          `sketch section segment ${i} conic weight must be positive`,
-        );
+        segment.kind === "line" ? segment.p1 : segment.p3;
       const sharpness: number = segment.startSharpness ?? 0;
       if (sharpness !== Infinity && (sharpness < 0 || sharpness > 10))
         throw new Error(
@@ -136,21 +126,6 @@ function pointOf(
       x: segment.p0.x + (segment.p1.x - segment.p0.x) * t,
       y: segment.p0.y + (segment.p1.y - segment.p0.y) * t,
     };
-  if (segment.kind === "conic") {
-    const r: number = 1 - t;
-    const a: number = r * r;
-    const b: number = 2 * r * t * segment.weight;
-    const c: number = t * t;
-    const denominator: number = a + b + c;
-    return {
-      x:
-        (a * segment.p0.x + b * segment.p1.x + c * segment.p2.x) /
-        denominator,
-      y:
-        (a * segment.p0.y + b * segment.p1.y + c * segment.p2.y) /
-        denominator,
-    };
-  }
   const r: number = 1 - t;
   const a: number = r * r * r;
   const b: number = 3 * r * r * t;
@@ -179,27 +154,6 @@ function derivativeOf(
       x: segment.p1.x - segment.p0.x,
       y: segment.p1.y - segment.p0.y,
     };
-  if (segment.kind === "conic") {
-    const r: number = 1 - t;
-    const a: number = r * r;
-    const b: number = 2 * r * t * segment.weight;
-    const c: number = t * t;
-    const denominator: number = a + b + c;
-    const nx: number =
-      -2 * r * segment.p0.x +
-      2 * segment.weight * (1 - 2 * t) * segment.p1.x +
-      2 * t * segment.p2.x;
-    const ny: number =
-      -2 * r * segment.p0.y +
-      2 * segment.weight * (1 - 2 * t) * segment.p1.y +
-      2 * t * segment.p2.y;
-    const dx: number = -2 * r + 2 * segment.weight * (1 - 2 * t) + 2 * t;
-    const point: IAutoMovieSweepSectionSketch.IPoint = pointOf(segment, t);
-    return {
-      x: (nx - point.x * dx) / denominator,
-      y: (ny - point.y * dx) / denominator,
-    };
-  }
   const r: number = 1 - t;
   const a: number = 3 * r * r;
   const b: number = 6 * r * t;

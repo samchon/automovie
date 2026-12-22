@@ -17,62 +17,6 @@ export namespace IAutoMovieMeshPath {
     station: number;
   }
 
-  /**
-   * Signed conic shoulder ratio and its millimetre distance scale, read from a
-   * closed section loop.
-   */
-  export interface IQuarter {
-    /**
-     * Signed radial crossing parameter with 0 at the guide chord midpoint and 1
-     * at its box corner. An absent crossing gives null.
-     *
-     * A centre-to-chord crossing gives a negative ratio. A conic fitting
-     * consumer needs an admitted ratio strictly between zero and one.
-     */
-    rho: number | null;
-
-    /**
-     * Millimetre distance from the guide chord midpoint to its box corner.
-     * Multiplying the ratio by this value produces its signed physical
-     * displacement.
-     */
-    reach: number;
-  }
-
-  /**
-   * Two conic candidate intervals separated at a measured shoulder crossing of
-   * the source polyline.
-   */
-  export interface IPiece {
-    /**
-     * Outermost measured shoulder crossing in chart millimetres. A missed
-     * segment gives null.
-     */
-    split: [number, number] | null;
-
-    /**
-     * Forward direction of the crossed polyline edge in radians from +U toward
-     * +V. It is null when the split is absent.
-     */
-    angle: number | null;
-
-    /**
-     * First-arc then second-arc conic ratios. Either may be null when that
-     * sub-arc has no admitted shoulder crossing.
-     */
-    shoulders: [number | null, number | null];
-
-    /**
-     * First-arc then second-arc distance scales in millimetres. A sub-arc can
-     * have a finite scale and no crossing ratio.
-     *
-     * A sub-arc whose support lines fail to meet ahead of its ends has null
-     * reach. If the lines meet and the arc misses the shoulder segment, reach
-     * is available while the shoulder ratio is null.
-     */
-    reach: [number | null, number | null];
-  }
-
   /** One facing crest or notch of a polygonal loop in a support direction. */
   export interface IFeature {
     /**
@@ -92,8 +36,8 @@ export namespace IAutoMovieMeshPath {
   }
 
   /**
-   * Four support limits, axial contact offsets, facing features and shoulder
-   * readings of a closed loop holding the chart origin.
+   * Four support limits, axial contact offsets and facing features of a closed
+   * loop holding the chart origin.
    */
   export interface IReading {
     /**
@@ -109,25 +53,14 @@ export namespace IAutoMovieMeshPath {
     touch: [number, number, number, number];
 
     /**
-     * Facing feature lists for +U, ?U, +V and ?V, with each list ordered by
-     * increasing phase from ??.
+     * Facing feature lists for +U, -U, +V and -V, with each list ordered by
+     * increasing phase from -pi.
      */
     features: [
       IAutoMovieMeshPath.IFeature[],
       IAutoMovieMeshPath.IFeature[],
       IAutoMovieMeshPath.IFeature[],
       IAutoMovieMeshPath.IFeature[],
-    ];
-
-    /**
-     * Conic shoulder readings from the successive axis-guide pairs +U/+V,
-     * +V/?U, ?U/?V and ?V/+U.
-     */
-    quarters: [
-      IAutoMovieMeshPath.IQuarter,
-      IAutoMovieMeshPath.IQuarter,
-      IAutoMovieMeshPath.IQuarter,
-      IAutoMovieMeshPath.IQuarter,
     ];
   }
 
@@ -155,8 +88,8 @@ export namespace IAutoMovieMeshPath {
     loop: [number, number][] | null;
 
     /**
-     * Extents, touches, features and quarters of the holding loop. Null means
-     * no holding loop.
+     * Extents, touches and features of the holding loop. Null means no holding
+     * loop.
      */
     reading: IAutoMovieMeshPath.IReading | null;
 
@@ -188,12 +121,12 @@ export namespace IAutoMovieMeshPath {
     flags: string[];
 
     /**
-     * Interior-plane jumps of the selected loop's extents or measured shoulder
-     * displacements from a line between adjacent station labels.
+     * Interior-plane jumps of the selected loop's extents from a line between
+     * adjacent station labels.
      *
-     * Checks compare signed extrema or `rho * reach` against station-weighted
-     * linear interpolation. Use distinct neighbouring station labels to give
-     * that comparison a nonzero interpolation span.
+     * Checks compare signed extrema against station-weighted linear
+     * interpolation. Use distinct neighbouring station labels to give that
+     * comparison a nonzero interpolation span.
      */
     checks: string[];
   }

@@ -3,15 +3,12 @@ import type { IAutoMovieSweepSection } from "./IAutoMovieSweepSection";
 /**
  * Closed mixed-degree 2D sketch section in local section metres.
  *
- * The loop is a chain of lines, rational quadratic conics and cubic Beziers.
- * Rational quadratic evaluation follows Piegl and Tiller, *The NURBS Book*
- * (1997) Ch. 1.4 with a strictly positive weight; a quarter circle uses
- * `weight = cos(pi / 4)`. Segment `i` ends at the start of segment `(i + 1) % n`;
- * closure is checked within `1e-9` m to admit floating-point round-off without
- * inventing a geometric tolerance. Sharpness tags follow OpenSubdiv
- * `Sdc::Crease` (`opensubdiv/sdc/crease.h`): a value from 0 to 10 decays by one
- * per subdivision level, 10 or `Infinity` is permanently sharp, and
- * fractional values blend the smooth and sharp rules.
+ * The loop is a chain of lines and cubic Beziers. Segment `i` ends at the start
+ * of segment `(i + 1) % n`; closure is checked within `1e-9` m to admit
+ * floating-point round-off without inventing a geometric tolerance. Sharpness
+ * tags follow OpenSubdiv `Sdc::Crease` (`opensubdiv/sdc/crease.h`): a value from
+ * 0 to 10 decays by one per subdivision level, 10 or `Infinity` is permanently
+ * sharp, and fractional values blend the smooth and sharp rules.
  */
 export interface IAutoMovieSweepSectionSketch {
   /** Selects mixed-degree sketch section evaluation. */
@@ -38,7 +35,7 @@ export namespace IAutoMovieSweepSectionSketch {
   export type IPoint = IAutoMovieSweepSection.IPoint;
 
   /** One mixed-degree piece of a sketch loop. */
-  export type ISegment = ILine | IConic | ICubic;
+  export type ISegment = ILine | ICubic;
 
   /**
    * Exact line segment from `p0` to `p1`.
@@ -55,42 +52,6 @@ export namespace IAutoMovieSweepSectionSketch {
 
     /** End point, metres. */
     readonly p1: IPoint;
-
-    /**
-     * Sharpness at the start knot: 0 smooth, (0, 10] semi-sharp, 10 or
-     * `Infinity` permanently sharp.
-     *
-     * @minimum 0
-     */
-    readonly startSharpness?: number;
-  }
-
-  /**
-   * Rational quadratic conic from `p0` to `p2` through control `p1`.
-   *
-   * Sharpness is the knot sharpness at the segment's start. Absence means
-   * smooth (`0`).
-   */
-  export interface IConic {
-    /** Selects a rational quadratic segment. */
-    readonly kind: "conic";
-
-    /** Start point, metres. */
-    readonly p0: IPoint;
-
-    /** Middle control point, metres. */
-    readonly p1: IPoint;
-
-    /** End point, metres. */
-    readonly p2: IPoint;
-
-    /**
-     * Strictly positive finite rational weight; `cos(theta / 2)` gives an exact
-     * circular arc of included angle `theta`.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly weight: number;
 
     /**
      * Sharpness at the start knot: 0 smooth, (0, 10] semi-sharp, 10 or

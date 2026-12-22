@@ -8,26 +8,31 @@ import { prepareSketchSection } from "./prepareSketchSection";
 import { sampleSketchSection } from "./sampleSketchSection";
 import { sampleSweepSection } from "./sampleSweepSection";
 
+/**
+ * A circle of 128 cubic arcs. With handles of 4/3 tan(theta / 4) an arc's radial
+ * error is at most 2/27 sin(theta / 4)^6 / cos(theta / 4)^2 of the radius, under
+ * 3e-13 at this count.
+ */
 function circle(radius: number): IAutoMovieSweepSectionSketch {
-  const weight: number = Math.cos(Math.PI / 4);
-  const points = [
-    { x: radius, y: 0 },
-    { x: 0, y: radius },
-    { x: -radius, y: 0 },
-    { x: 0, y: -radius },
-  ];
+  const count: number = 128;
+  const turn: number = (2 * Math.PI) / count;
+  const handle: number = (4 / 3) * Math.tan(turn / 4);
+  const points = Array.from({ length: count }, (_, i) => ({
+    x: radius * Math.cos(i * turn),
+    y: radius * Math.sin(i * turn),
+  }));
   return {
     type: "sketch",
-    segments: points.map((p0, i) => ({
-      kind: "conic" as const,
-      p0,
-      p1: {
-        x: points[i]!.x + points[(i + 1) % 4]!.x,
-        y: points[i]!.y + points[(i + 1) % 4]!.y,
-      },
-      p2: points[(i + 1) % 4]!,
-      weight,
-    })),
+    segments: points.map((p0, i) => {
+      const p3 = points[(i + 1) % count]!;
+      return {
+        kind: "cubic" as const,
+        p0,
+        p1: { x: p0.x - handle * p0.y, y: p0.y + handle * p0.x },
+        p2: { x: p3.x + handle * p3.y, y: p3.y - handle * p3.x },
+        p3,
+      };
+    }),
   };
 }
 
@@ -86,7 +91,7 @@ function assertSampleClose(
 }
 
 describe("sampleSketchSection", () => {
-  test("draws a rational-conic circle with exact circumference and points", () => {
+  test("draws a circle of cubic arcs with its circumference and points", () => {
     const radius: number = 0.37;
     const section = circle(radius);
     let perimeter: number = 0;
@@ -166,7 +171,7 @@ describe("sampleSketchSection", () => {
     }
   });
 
-  test("keeps exact line and conic derivatives in segment parameterization", () => {
+  test("keeps exact line and cubic derivatives in segment parameterization", () => {
     const box = square(2);
     const start = sampleSketchSection(box, 0.125);
     assert.ok(Math.abs(start.x - 1) <= 1e-12);
@@ -180,19 +185,17 @@ describe("sampleSketchSection", () => {
     assert.ok(Math.abs(corner.dx) <= 1e-12);
     assert.ok(Math.abs(corner.dy - 8) <= 1e-12);
 
-    const radius = 1;
-    const weight = Math.cos(Math.PI / 4);
     const circleBySegment: IAutoMovieSweepSectionSketch = {
-      ...circle(radius),
+      ...circle(1),
       parameterization: "segment",
     };
     const atStart = sampleSketchSection(circleBySegment, 0);
-    // For a quarter-conic P0=(1,0), P1=(1,1), P2=(0,1), w=cos(pi/4),
-    // dC/dt(0) = 2 w (P1 - P0), and segment parameterization scales by 4.
+    // The first arc leaves (1, 0) along +y: dC/dt(0) = 3 (P1 - P0) is three
+    // handles of 4/3 tan(theta / 4), and segment parameterization scales by 128.
     assert.ok(Math.abs(atStart.x - 1) <= 1e-12);
     assert.ok(Math.abs(atStart.y) <= 1e-12);
     assert.ok(Math.abs(atStart.dx) <= 1e-12);
-    assert.ok(Math.abs(atStart.dy - 8 * weight) <= 1e-12);
+    assert.ok(Math.abs(atStart.dy - 512 * Math.tan(Math.PI / 256)) <= 1e-12);
   });
 
   test("admits closure within the shared weld cell and refuses a larger gap", () => {
@@ -236,7 +239,7 @@ describe("sampleSketchSection", () => {
     );
   });
 
-  test("is deterministic, wraps v and refuses open or nonpositive-weight loops", () => {
+  test("is deterministic, wraps v and refuses open loops", () => {
     const section = circle(1);
     const prepared = prepareSketchSection(section);
     for (let i: number = 0; i < 20; ++i) {
@@ -275,16 +278,6 @@ describe("sampleSketchSection", () => {
           0.5,
         ),
       /does not close/,
-    );
-    const circleSections = circle(1).segments;
-    const badWeight = circleSections.map((segment, i) =>
-      i === 0 && segment.kind === "conic"
-        ? { ...segment, weight: 0 }
-        : segment,
-    );
-    assert.throws(
-      () => sampleSketchSection({ type: "sketch", segments: badWeight }, 0),
-      /weight must be positive/,
     );
   });
 });

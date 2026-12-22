@@ -48,27 +48,31 @@ function assertArrayDiffers(
 const COLUMNS: number = 16;
 const ROWS: number = 4;
 
+/**
+ * A circle of 128 cubic arcs with handles of 4/3 tan(theta / 4), true to its
+ * radius within 3e-13 of it.
+ */
 function circle(radius: number, sharpness: number = 0): IAutoMovieSweepSectionSketch {
-  const weight: number = Math.cos(Math.PI / 4);
-  const points = [
-    { x: radius, y: 0 },
-    { x: 0, y: radius },
-    { x: -radius, y: 0 },
-    { x: 0, y: -radius },
-  ];
+  const count: number = 128;
+  const turn: number = (2 * Math.PI) / count;
+  const handle: number = (4 / 3) * Math.tan(turn / 4);
+  const points = Array.from({ length: count }, (_, i) => ({
+    x: radius * Math.cos(i * turn),
+    y: radius * Math.sin(i * turn),
+  }));
   return {
     type: "sketch",
-    segments: points.map((p0, i) => ({
-      kind: "conic" as const,
-      p0,
-      p1: {
-        x: points[i]!.x + points[(i + 1) % 4]!.x,
-        y: points[i]!.y + points[(i + 1) % 4]!.y,
-      },
-      p2: points[(i + 1) % 4]!,
-      weight,
-      ...(i === 0 && sharpness > 0 ? { startSharpness: sharpness } : {}),
-    })),
+    segments: points.map((p0, i) => {
+      const p3 = points[(i + 1) % count]!;
+      return {
+        kind: "cubic" as const,
+        p0,
+        p1: { x: p0.x - handle * p0.y, y: p0.y + handle * p0.x },
+        p2: { x: p3.x + handle * p3.y, y: p3.y - handle * p3.x },
+        p3,
+        ...(i === 0 && sharpness > 0 ? { startSharpness: sharpness } : {}),
+      };
+    }),
   };
 }
 
