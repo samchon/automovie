@@ -197,6 +197,16 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
   assert.ok(queries.wearer(context, drawOnly).success);
   assert.equal(queries.executions("human.skinWearer"), 1);
+  // Between hips and chest the trunk is one closed outline inside the whole one.
+  const sections = queries.sections(context, input);
+  assert.ok(sections.success, sections.success ? "" : JSON.stringify(sections.errors));
+  const { floor, crown, cut } = sections.value;
+  const [hips, chest] = ["hips", "chest"].map((name) => 1000 * input.bind!.flatMap(({ stations }) => stations)
+    .find(({ joints }) => joints.some((joint) => joint === name))!.position.y);
+  assert.ok(floor < hips! && chest! < crown);
+  const [torso, whole] = [true, false].map((selected) => cut((hips! + chest!) / 2 - floor, selected));
+  assert.deepEqual([torso!.outer.length, torso!.flags], [1, []]);
+  assert.ok(torso!.extremes!["+a"].reach <= whole!.extremes!["+a"].reach);
   assert.equal(queries.executions("human.skinSurface"), 1);
   assert.equal(queries.executions("human.skin"), 1);
   assert.equal(identity, input.identity);

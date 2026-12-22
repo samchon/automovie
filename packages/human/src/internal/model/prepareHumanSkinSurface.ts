@@ -5,24 +5,24 @@ import type {
 } from "@automovie/interface";
 
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { HUMAN_LOFT_PRESET } from "../profile-loft/HUMAN_LOFT_PRESET";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
-import { humanSurfaceFinding } from "./humanSurfaceFinding";
 
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
  *
  * The preset's sketches follow the bind stations of the same joint names.
  *
- * @param preset Sketches of the body. Without them the package has no surface.
+ * @param preset Sketches of the body. The package's own ones are the default.
  */
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
-  preset: IHumanLoftPreset | null = null,
+  preset: IHumanLoftPreset = HUMAN_LOFT_PRESET,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
   const { bind, skeleton, identity, construction, jaw } = input;
   if (!bind?.length) return {
@@ -32,7 +32,6 @@ export function prepareHumanSkinSurface(
   };
   const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings(input);
   if (unpaired.length) return { success: false, value: null, errors: unpaired };
-  if (!preset) return { success: false, value: null, errors: [humanSurfaceFinding("human.skin")] };
 
   // Metres become the preset's millimetres. Both measure left, up and forward.
   const joints: Record<string, AutoMovieVector3Tuple> = {};

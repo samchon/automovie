@@ -1,0 +1,269 @@
+import type { IHumanLoftPreset } from "./IHumanLoftPreset";
+import { HUMAN_LOFT_ARM } from "./preset/HUMAN_LOFT_ARM";
+import { HUMAN_LOFT_BIGTOE } from "./preset/HUMAN_LOFT_BIGTOE";
+import { HUMAN_LOFT_BIGTOE_NAIL } from "./preset/HUMAN_LOFT_BIGTOE_NAIL";
+import { HUMAN_LOFT_EAR } from "./preset/HUMAN_LOFT_EAR";
+import { HUMAN_LOFT_EAR_TOP } from "./preset/HUMAN_LOFT_EAR_TOP";
+import { HUMAN_LOFT_GLOBE } from "./preset/HUMAN_LOFT_GLOBE";
+import { HUMAN_LOFT_HEAD } from "./preset/HUMAN_LOFT_HEAD";
+import { HUMAN_LOFT_INDEX } from "./preset/HUMAN_LOFT_INDEX";
+import { HUMAN_LOFT_INDEXTOE } from "./preset/HUMAN_LOFT_INDEXTOE";
+import { HUMAN_LOFT_INDEXTOE_NAIL } from "./preset/HUMAN_LOFT_INDEXTOE_NAIL";
+import { HUMAN_LOFT_INDEX_NAIL } from "./preset/HUMAN_LOFT_INDEX_NAIL";
+import { HUMAN_LOFT_LEG } from "./preset/HUMAN_LOFT_LEG";
+import { HUMAN_LOFT_LIDS } from "./preset/HUMAN_LOFT_LIDS";
+import { HUMAN_LOFT_LIPS } from "./preset/HUMAN_LOFT_LIPS";
+import { HUMAN_LOFT_LIP_SLIT } from "./preset/HUMAN_LOFT_LIP_SLIT";
+import { HUMAN_LOFT_LITTLETOE } from "./preset/HUMAN_LOFT_LITTLETOE";
+import { HUMAN_LOFT_LITTLETOE_NAIL } from "./preset/HUMAN_LOFT_LITTLETOE_NAIL";
+import { HUMAN_LOFT_MIDDLE } from "./preset/HUMAN_LOFT_MIDDLE";
+import { HUMAN_LOFT_MIDDLETOE } from "./preset/HUMAN_LOFT_MIDDLETOE";
+import { HUMAN_LOFT_MIDDLETOE_NAIL } from "./preset/HUMAN_LOFT_MIDDLETOE_NAIL";
+import { HUMAN_LOFT_MIDDLE_NAIL } from "./preset/HUMAN_LOFT_MIDDLE_NAIL";
+import { HUMAN_LOFT_MOUTH_SAC } from "./preset/HUMAN_LOFT_MOUTH_SAC";
+import { HUMAN_LOFT_NOSTRIL } from "./preset/HUMAN_LOFT_NOSTRIL";
+import { HUMAN_LOFT_PINKY } from "./preset/HUMAN_LOFT_PINKY";
+import { HUMAN_LOFT_PINKY_NAIL } from "./preset/HUMAN_LOFT_PINKY_NAIL";
+import { HUMAN_LOFT_RING } from "./preset/HUMAN_LOFT_RING";
+import { HUMAN_LOFT_RINGTOE } from "./preset/HUMAN_LOFT_RINGTOE";
+import { HUMAN_LOFT_RINGTOE_NAIL } from "./preset/HUMAN_LOFT_RINGTOE_NAIL";
+import { HUMAN_LOFT_RING_NAIL } from "./preset/HUMAN_LOFT_RING_NAIL";
+import { HUMAN_LOFT_THUMB } from "./preset/HUMAN_LOFT_THUMB";
+import { HUMAN_LOFT_THUMB_NAIL } from "./preset/HUMAN_LOFT_THUMB_NAIL";
+import { HUMAN_LOFT_TRUNK } from "./preset/HUMAN_LOFT_TRUNK";
+
+/** Sketches of one adult woman in her rest posture. They stand on rig points, so another skeleton carries them along. */
+export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
+  joints: {
+    hips: [0, 917.75, 25.5],
+    spine: [0, 1068.08, 43.86],
+    chest: [0, 1278.85, 9.86],
+    neck: [0, 1429.27, -13.79],
+    atlas: [0, 1481.76, -2.32],
+    head: [0, 1536.2, 8.65],
+    leftEye: [31.05, 1591, 90.76],
+    rightEye: [-31.05, 1591, 90.76],
+    leftUpperArm: [142.77, 1349.19, -17.04],
+    leftLowerArm: [303.6, 1138.47, -9.89],
+    leftHand: [426.61, 991.08, 140.75],
+    leftUpperLeg: [96.55, 901.29, 26.08],
+    leftLowerLeg: [116.91, 466.16, 17.09],
+    leftFoot: [134.28, 72.65, 1.93],
+    leftThumbMetacarpal: [418.34, 982.5, 172.06],
+    leftThumbProximal: [416.2, 966.57, 213.09],
+    leftThumbDistal: [416.87, 949.5, 232.89],
+    leftIndexProximal: [455.43, 953.09, 208.46],
+    leftIndexIntermediate: [463.15, 922.36, 234.8],
+    leftIndexDistal: [463.3, 904.47, 247.13],
+    leftMiddleProximal: [468.04, 945.68, 191.53],
+    leftMiddleIntermediate: [477.87, 911.66, 217.09],
+    leftMiddleDistal: [475.14, 888.31, 230.6],
+    leftRingProximal: [465.92, 937.6, 173.03],
+    leftRingIntermediate: [476.66, 906.01, 189.68],
+    leftRingDistal: [472.78, 879.71, 200.7],
+    leftLittleProximal: [460.38, 926.57, 158.6],
+    leftLittleIntermediate: [466.4, 902.16, 167.18],
+    leftLittleDistal: [464.54, 887.46, 172.05],
+    leftHalluxProximal: [131.66, 19.25, 148.07],
+    leftHalluxDistal: [139.63, 15.42, 175.6],
+    leftToe2Proximal: [155.26, 20.92, 141.33],
+    leftToe2Intermediate: [163.8, 14.98, 168.61],
+    leftToe3Proximal: [171.91, 19.5, 138.43],
+    leftToe3Intermediate: [179.16, 12.93, 159.78],
+    leftToe4Proximal: [184.72, 18.35, 129.32],
+    leftToe4Intermediate: [192.1, 13.38, 148.55],
+    leftToe5Proximal: [197.23, 14.69, 117.77],
+    leftToe5Intermediate: [201.04, 11.99, 132.51],
+  },
+  landmarks: {
+    nasion: [0, 1595, 115],
+    pronasale: [0, 1553, 136],
+    subnasale: [0, 1541, 125],
+    labraleSuperius: [0, 1528, 121],
+    stomion: [0, 1519, 109],
+    labraleInferius: [0, 1512, 118],
+    sublabiale: [0, 1500, 108],
+    pogonion: [0, 1493, 109],
+    menton: [0, 1479, 95],
+    cervical: [0, 1475, 57],
+    endocanthion: [16.3, 1584.9, 99],
+    exocanthion: [48.4, 1590.6, 90],
+    cheilion: [26.3, 1516.6, 97],
+    tragion: [72.5, 1562, 24],
+    gonion: [55.12, 1508, 12],
+  },
+  parts: {
+    arm: HUMAN_LOFT_ARM,
+    bigtoe: HUMAN_LOFT_BIGTOE,
+    bigtoeNail: HUMAN_LOFT_BIGTOE_NAIL,
+    ear: HUMAN_LOFT_EAR,
+    earTop: HUMAN_LOFT_EAR_TOP,
+    globe: HUMAN_LOFT_GLOBE,
+    head: HUMAN_LOFT_HEAD,
+    index: HUMAN_LOFT_INDEX,
+    indexNail: HUMAN_LOFT_INDEX_NAIL,
+    indextoe: HUMAN_LOFT_INDEXTOE,
+    indextoeNail: HUMAN_LOFT_INDEXTOE_NAIL,
+    leg: HUMAN_LOFT_LEG,
+    lids: HUMAN_LOFT_LIDS,
+    lipSlit: HUMAN_LOFT_LIP_SLIT,
+    lips: HUMAN_LOFT_LIPS,
+    littletoe: HUMAN_LOFT_LITTLETOE,
+    littletoeNail: HUMAN_LOFT_LITTLETOE_NAIL,
+    middle: HUMAN_LOFT_MIDDLE,
+    middleNail: HUMAN_LOFT_MIDDLE_NAIL,
+    middletoe: HUMAN_LOFT_MIDDLETOE,
+    middletoeNail: HUMAN_LOFT_MIDDLETOE_NAIL,
+    "mouth.sac": HUMAN_LOFT_MOUTH_SAC,
+    nostril: HUMAN_LOFT_NOSTRIL,
+    pinky: HUMAN_LOFT_PINKY,
+    pinkyNail: HUMAN_LOFT_PINKY_NAIL,
+    ring: HUMAN_LOFT_RING,
+    ringNail: HUMAN_LOFT_RING_NAIL,
+    ringtoe: HUMAN_LOFT_RINGTOE,
+    ringtoeNail: HUMAN_LOFT_RINGTOE_NAIL,
+    thumb: HUMAN_LOFT_THUMB,
+    thumbNail: HUMAN_LOFT_THUMB_NAIL,
+    trunk: HUMAN_LOFT_TRUNK,
+  },
+  assembly: {
+    type: "union", radius: 1.2,
+    children: [
+      "trunk",
+      {
+        type: "difference", radius: 0.4,
+        children: [
+          {
+            type: "union", radius: 1.2,
+            children: [
+              "head",
+              {
+                type: "pair", radius: 0,
+                child: {
+                  type: "union", radius: 1.2,
+                  children: [
+                    "ear",
+                    "earTop",
+                  ],
+                },
+              },
+              "lips",
+              {
+                type: "pair", radius: 0,
+                child: "lids",
+              },
+            ],
+          },
+          {
+            type: "pair", radius: 0,
+            child: "globe",
+          },
+          {
+            type: "pair", radius: 0,
+            child: "nostril",
+          },
+          "lipSlit",
+          "mouth.sac",
+        ],
+      },
+      {
+        type: "pair", radius: 0,
+        child: {
+          type: "union", radius: 1.2,
+          children: [
+            "arm",
+            {
+              type: "union", radius: 0.6,
+              children: [
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "thumb",
+                    "thumbNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "index",
+                    "indexNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "middle",
+                    "middleNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "ring",
+                    "ringNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "pinky",
+                    "pinkyNail",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        type: "pair", radius: 0.6,
+        child: {
+          type: "union", radius: 1.2,
+          children: [
+            "leg",
+            {
+              type: "union", radius: 0.6,
+              children: [
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "bigtoe",
+                    "bigtoeNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "indextoe",
+                    "indextoeNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "middletoe",
+                    "middletoeNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "ringtoe",
+                    "ringtoeNail",
+                  ],
+                },
+                {
+                  type: "union", radius: 0.2,
+                  children: [
+                    "littletoe",
+                    "littletoeNail",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  },
+};

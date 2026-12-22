@@ -10,11 +10,10 @@ import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
-test("a preparation without a preset or a needed bind station is refused", (): void => {
+test("a preparation without a needed bind station is refused", (): void => {
   const input: IPreparation = createRegisteredHumanSurvey();
   const kinds = (result: ReturnType<typeof prepareHumanSkinSurface>): unknown[] =>
     result.success ? [] : result.errors.map(({ kind, segments, value }) => [kind, segments, value]);
-  assert.deepEqual(kinds(prepareHumanSkinSurface(input)), [["unsupported", ["human", "parameters"], null]]);
 
   const preset: IHumanLoftPreset = drawHead(input, [0, 0, 0]);
   const { bind, ...loose } = input;
@@ -42,15 +41,7 @@ test("a preset drawn on another skeleton follows the bind and closes round both 
   assert.equal(skeleton, input.skeleton);
   assert.equal(bind, input.bind);
 
-  // Every edge of a closed skin runs once each way.
-  const edges: Map<string, number> = new Map();
-  for (let i = 0; i < indices.length; i += 3)
-    for (let k = 0; k < 3; ++k) {
-      const [a, b] = [indices[i + k]!, indices[i + (k + 1) % 3]!];
-      const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
-      edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
-    }
-  assert.ok([...edges.values()].every((count) => count === 0));
+  assertClosed(indices);
 
   // The head lies round the bind's head, in metres forward, up and right.
   const span = (values: ArrayLike<number>, axis: number): [number, number] => {
@@ -79,6 +70,44 @@ test("a preset drawn on another skeleton follows the bind and closes round both 
   near(stomion[0], forward + 11, 1e-9);
   near(stomion[1], up - 65, 1e-9);
 });
+
+test("the package's own preset closes one skin of a bounded size on another person's bind", (): void => {
+  const input: IPreparation = createRegisteredHumanSurvey();
+  const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(input);
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const { mesh: { positions, indices, coordinates, owners }, options } = result.value;
+  assertClosed(indices);
+  assert.ok(positions.every(Number.isFinite));
+  assert.ok(positions.length / 3 >= 40_000 && positions.length / 3 <= 80_000, `${positions.length / 3} vertices`);
+
+  // One sheet: every vertex is reached from the first one.
+  const root: Uint32Array = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
+  const find = (i: number): number => {
+    while (root[i] !== i) i = root[i] = root[root[i]!]!;
+    return i;
+  };
+  for (let i = 0; i < indices.length; i += 3)
+    for (const k of [1, 2]) root[find(indices[i + k]!)] = find(indices[i]!);
+  assert.equal(new Set(Array.from(root, (_, i) => find(i))).size, 1);
+
+  // Every part comes to the surface.
+  const shown: Set<number> = new Set();
+  for (let i = 0; i < coordinates.length; i += 3) shown.add(coordinates[i]!);
+  assert.deepEqual(owners.filter((_, i) => !shown.has(i)), []);
+  assert.deepEqual(options.eyePieces!.map(({ name }) => name), ["eye.globe.mirror", "eye.globe"]);
+});
+
+/** Every edge of a closed skin runs once each way. */
+function assertClosed(indices: Uint32Array): void {
+  const edges: Map<string, number> = new Map();
+  for (let i = 0; i < indices.length; i += 3)
+    for (let k = 0; k < 3; ++k) {
+      const [a, b] = [indices[i + k]!, indices[i + (k + 1) % 3]!];
+      const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
+      edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
+    }
+  assert.ok([...edges.values()].every((count) => count === 0));
+}
 
 /** Half sizes of the head in millimetres: side, height, depth. */
 const HEAD: AutoMovieVector3Tuple = [75, 120, 85];

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMeshExtract, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -57,6 +57,7 @@ interface IRegisteredWearer {
 }
 
 interface IQueries {
+  sections(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.IBodySections>;
   wearer(context: IAutoMovieCompilerQueryContext, input: IPreparation, stance?: readonly IAutoMovieJointPose[]): IResult<IRegisteredWearer>;
   appearance(
     context: IAutoMovieCompilerQueryContext, input: IPreparation,
@@ -235,8 +236,18 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       return { success: true, value: { neutral, vertices } };
     },
   });
+  // The legs carry the skin of the hips. Below the crotch they part into two
+  // outlines, which no torso reading accepts.
+  const sections: IQueries["sections"] = (context, input) => {
+    const result = surface(context, { type: "content", input });
+    if (!result.success) return result;
+    const { positions, indices, coordinates, owners } = result.value.mesh;
+    return { success: true, value: AutoMovieGeometryMeshExtract.prepareUpright({
+      positions: Array.from(positions), indices: Array.from(indices), coordinates: Array.from(coordinates), owners,
+    }, (owner) => /^(?:trunk|leg\.(?:left|right))$/u.test(owner)) };
+  };
   return {
-    skin, encode, appearance,
+    skin, encode, appearance, sections,
     wearer: (current, input, stance) => {
       const preparation = withCharts(current, input);
       return stance?.length

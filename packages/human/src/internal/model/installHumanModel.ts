@@ -29,7 +29,6 @@ import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
-import { humanSurfaceFinding } from "./humanSurfaceFinding";
 import { bindDressingFit } from "./bindDressingFit";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
@@ -423,9 +422,12 @@ export function installHumanModel(
             bodySections: () => {
               const member = find(context, source);
               if (!member) return unavailable("bodySections", "a registered Human");
-              const admitted = calibration.admit(context, member);
-              if (!admitted.success) return admitted;
-              return { success: false, value: null, errors: [humanSurfaceFinding("human.bodySections")] };
+              // The same demand as a dressed Human's, so both read one surface.
+              const prepared = prepareHumanSurface(context, member, {
+                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
+                detail: "coordinates",
+              }, calibration, skeleton);
+              return prepared.success ? registered.sections(context, prepared.value) : prepared;
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
               prepareModelSkin(context, source, calibration, skeleton),
