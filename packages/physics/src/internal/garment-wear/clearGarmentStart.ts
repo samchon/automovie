@@ -57,6 +57,9 @@ export function clearGarmentStart(
         if (moving && !corners.some((i) => moving!.has(i))) continue;
         const [a, b, c] = corners.map((i) => points[i]);
         if (!a || !b || !c) continue;
+        // No point of a face lies farther from its middle than a corner does.
+        const middle: GarmentPoint = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+        if (nearest(middle).gap >= gap + Math.max(span(a, middle), span(b, middle), span(c, middle))) continue;
         let deepest: { out: GarmentPoint; by: number; weights: number[] } | undefined;
         const split: number = Math.ceil(Math.max(span(a, b), span(b, c), span(c, a)) / SPLIT);
         for (let u: number = 0; u <= split; ++u)

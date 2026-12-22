@@ -10,6 +10,10 @@ import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 const TRAVEL: number = 0.012;
 /** Least share of a face's corner at a crossing, as the source leaves out a hit on its border. */
 const BORDER: number = 1e-2;
+/** How much a crossing counts in a vertex's mean, and features that come too close, the source's `stiff_ef`, `stiff_vf` and `stiff_ee`. */
+const CROSSING: number = 1;
+const CORNER: number = 0.5;
+const SIDE: number = 0.1;
 /** Most rounds over the cloth. */
 const ROUNDS: number = 200;
 
@@ -25,8 +29,8 @@ interface IEdge {
  * This is the intersection contour minimization of Volino and Magnenat-Thalmann
  * 2006: where an edge passes through a face, both move so that the
  * line in which the two sheets cross becomes shorter. Features
- * that come too close also move apart in each round. Each vertex moves by the mean of
- * what its contacts ask for.
+ * that come too close also move apart in each round. Each vertex moves by the weighted mean
+ * of what its contacts ask for, in which a crossing outweighs what would keep it.
  *
  * @param points `XYZ` triples per particle, moved in place.
  * @param faces Particle triples.
@@ -76,9 +80,9 @@ export function untangleGarmentStart(props: {
   const shares: Float64Array = new Float64Array(count);
   /** Where the last round read the particles. A pair of which none has moved since crosses as it did. */
   const seen: Float64Array = new Float64Array(points.length).fill(NaN);
-  const move = (i: number, weight: number, way: ArrayLike<number>): void => {
-    for (let k: number = 0; k < 3; ++k) moves[3 * i + k]! += weight * way[k]!;
-    ++shares[i]!;
+  const move = (i: number, share: number, by: number, way: ArrayLike<number>): void => {
+    for (let k: number = 0; k < 3; ++k) moves[3 * i + k]! += share * by * way[k]!;
+    shares[i]! += share;
   };
 
   for (let round: number = 0; round < ROUNDS; ++round) {
@@ -150,7 +154,7 @@ export function untangleGarmentStart(props: {
       found = true;
       const all: number[] = [1 - t, t, ...weights.map((w) => -w)];
       const square: number = all.reduce((sum, w) => sum + w * w, 0);
-      for (const [k, i] of [a, b, ...face].entries()) move(i, all[k]! * TRAVEL / square, out);
+      for (const [k, i] of [a, b, ...face].entries()) move(i, CROSSING, all[k]! * TRAVEL / square, out);
     }
   }
   /** Move the features of a pair apart that come closer than the cloth is thick. */
@@ -173,7 +177,7 @@ export function untangleGarmentStart(props: {
       const square: number = ways.reduce((sum, way) => sum + dot(way, way), 0);
       if (!square) continue;
       for (const [corner, i] of vertices.entries())
-        if (dot(ways[corner]!, ways[corner]!)) move(i, (offset + GARMENT_ACTIVATION - gap) / square, ways[corner]!);
+        if (dot(ways[corner]!, ways[corner]!)) move(i, edges ? SIDE : CORNER, (offset + GARMENT_ACTIVATION - gap) / square, ways[corner]!);
     }
     return found;
   }

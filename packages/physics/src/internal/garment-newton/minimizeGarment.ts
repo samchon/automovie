@@ -21,6 +21,8 @@ const RESTLESS: number = 0.015;
 const LIMIT: number = Math.ceil(2 / INTERVAL);
 /** Steps between two looks at its travel, the 100 ms of its `STRIDE`. */
 const STRIDE: number = Math.ceil(0.1 / INTERVAL);
+/** Newton steps of the first one, which falls onto the wearer. Those after it take what it leaves. */
+const FALL: number = 40;
 /** Share of the particles that must travel less than so many metres between two looks. */
 const SHARE: number = 0.95;
 const QUIET: number = 3e-3;
@@ -170,7 +172,8 @@ export function minimizeGarment(props: {
       free.set(x);
       for (let i: number = 0; i < masses.length; ++i) free[3 * i + 1]! -= square * weight;
       // A step that uses up its Newton steps leaves a clear pose, and the next goes on from it.
-      descend({ terms, relaxing: true });
+      // It falls onto its wearer in the first one, and its many contacts must not stop it all at once.
+      descend({ terms, relaxing: true, ...(step === 1 && { travelling: true, limit: FALL }) });
       if (step % STRIDE) continue;
       const travels: number[] = [];
       for (let i: number = 0; i < masses.length; ++i)
