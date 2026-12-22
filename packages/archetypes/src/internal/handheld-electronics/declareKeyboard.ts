@@ -81,7 +81,7 @@ export function declareKeyboard(
                 ...middle,
                 offset: {
                   x: home + (first + column) * KEYBOARD_HARDWARE_PITCH,
-                  z: { operator: "+", left: inset, right: row * KEYBOARD_HARDWARE_PITCH },
+                  z: { operator: "+", left: fieldInset, right: row * KEYBOARD_HARDWARE_PITCH },
                 },
               },
               width: KEYBOARD_HARDWARE_PITCH,

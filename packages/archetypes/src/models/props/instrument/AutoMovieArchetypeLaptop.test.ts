@@ -78,6 +78,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
     const rested = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 78, column: 39 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest }));
     assert.ok(stationerySite(rested.model, "trackpad").frame.translation.z > stationerySite(plain.model, "homeRow").frame.translation.z);
     assert.ok(stationerySite(rested.model, "palmRestSteady").frame.translation.z > stationerySite(plain.model, "homeRow").frame.translation.z);
-    assert.ok(stationerySite(rested.model, "homeRow").frame.translation.z < stationerySite(plain.model, "homeRow").frame.translation.z);
+    for (const { id } of plain.model.affordances.filter((site) => site.id === "keys" || site.id === "homeRow" || site.id.length === 1))
+      assert.ok(Math.abs(stationerySite(plain.model, id).frame.translation.z - stationerySite(rested.model, id).frame.translation.z - palmRest.depth) <= 1e-12, `${id} stands behind the palm rest`);
   });
 });
