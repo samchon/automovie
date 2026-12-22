@@ -42,7 +42,7 @@ describe("prepareHumanLipOpening", (): void => {
     // v3: central lower lip rim (sides = -1, z = 0)
     // v4: half-width lateral lower lip (sides = -1, z = +0.5 * halfWidthM)
     // v5: excluded lining vertex (lining = 1)
-    // v6: sublabial vertex at y = stomion - lower (lag = 0 -> exact rigid pivot rotation)
+    // v6: vermilion border at y = stomion - lower
     const rawPositions: number[] = [
       frontM, stomionM, -halfWidthM,
       frontM, stomionM, halfWidthM,
@@ -139,7 +139,8 @@ describe("prepareHumanLipOpening", (): void => {
       abduction: 0,
       twist: 0,
       rotation: [0, 0, 0, 1],
-      residual: [0, 0, 0],
+      // The condyles slide forward and down.
+      residual: [0.018, -0.008, 0],
       incisorShift: [retreat, fall, 0],
     };
     const carried: Float64Array = new Float64Array(rawPositions.length);
@@ -163,24 +164,26 @@ describe("prepareHumanLipOpening", (): void => {
     assert.equal(soft[3 * 5 + 1], 0);
     assert.equal(soft[3 * 5 + 2], 0);
 
-    // Sublabial vertex v6 (lag = 0, w = 1, corner = 0) follows exact rigid 2D mandible rotation
-    // about the hoisted original pivot (proving rawPivot mutation isolation).
+    // The border v6 and the edge v3 turn with the mandible about the original pivot, which
+    // the mutated `rawPivot` no longer holds, and sink past it by their shares of the travel.
     const rad: number = (20 * Math.PI) / 180;
     const rx6: number = frontM - origPivotX;
     const ry6: number = stomionM - lowerM - origPivotY;
-    const expRigidX6: number = rx6 * (Math.cos(rad) - 1) + ry6 * Math.sin(rad);
-    const expRigidY6: number = -rx6 * Math.sin(rad) + ry6 * (Math.cos(rad) - 1);
-    assert.ok(Math.abs(soft[3 * 6]! - expRigidX6) <= 1e-12);
-    assert.ok(Math.abs(soft[3 * 6 + 1]! - expRigidY6) <= 1e-12);
+    const expRigidX6: number = rx6 * (Math.cos(rad) - 1) + ry6 * Math.sin(rad) + 0.018;
+    const expRigidY6: number = -rx6 * Math.sin(rad) + ry6 * (Math.cos(rad) - 1) - 0.008;
+    const chord: number = Math.hypot(retreat, fall);
+    const { edge, border } = HUMAN_LIP_OPENING;
+    assert.ok(Math.abs(soft[3 * 6]! - expRigidX6 - border[0] * chord) <= 1e-12);
+    assert.ok(Math.abs(soft[3 * 6 + 1]! - expRigidY6 - border[1] * chord) <= 1e-12);
     assert.ok(Math.abs(soft[3 * 6 + 2]! - 0) <= 1e-12);
 
     // Exact analytic checks at central upper (v2), central lower (v3), and lateral lower (v4).
-    const chord: number = Math.hypot(retreat, fall);
-    const lowerX: number = retreat;
-    const lowerY: number = fall;
-    const cornerX: number = HUMAN_LIP_OPENING.corner[0] * retreat;
-    const cornerY: number = HUMAN_LIP_OPENING.corner[1] * fall;
-    const cornerZ: number = HUMAN_LIP_OPENING.corner[2] * chord;
+    const ry3: number = stomionM - origPivotY;
+    const lowerX: number = rx6 * (Math.cos(rad) - 1) + ry3 * Math.sin(rad) + 0.018 + edge[0] * chord;
+    const lowerY: number = -rx6 * Math.sin(rad) + ry3 * (Math.cos(rad) - 1) - 0.008 + edge[1] * chord;
+    const cornerX: number = HUMAN_LIP_OPENING.corner[0] * lowerX;
+    const cornerY: number = HUMAN_LIP_OPENING.corner[1] * lowerY;
+    const cornerZ: number = HUMAN_LIP_OPENING.corner[2] * Math.hypot(lowerX, lowerY);
     // A cubic Hermite from 0 to 1 passes halfway at 1/2 less an eighth of its end slope.
     const lateralCorner: number = 1 / 2 - HUMAN_LIP_OPENING.slope / 8;
 

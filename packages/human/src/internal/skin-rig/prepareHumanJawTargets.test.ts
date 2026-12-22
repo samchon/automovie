@@ -137,6 +137,12 @@ const JAW: IHumanJawRig = {
   ],
 };
 
+/** How far the centre of the lower lip at `(x, y)` falls as `JAW` opens, metres. */
+function lipFall(x: number, y: number): number {
+  const [retreat, fall]: readonly number[] = JAW.channels[0]!.incisorShift;
+  return about(OPEN, [0, 0, 0], [x, y, 0])[1]! - y + HUMAN_LIP_OPENING.edge[1] * Math.hypot(retreat!, fall!);
+}
+
 /** Three vertices about the chin, rest metres, and their jaw weights. */
 const POSITIONS: number[] = [0.09, 1.47, 0.01, 0.1, 1.5, -0.02, 0.08, 1.46, 0];
 const WEIGHTS: Float64Array = Float64Array.of(1, 0.5, 0);
@@ -355,7 +361,7 @@ describe("prepareHumanJawTargets", (): void => {
       lipContact: (): number => mouth.stomion, followers: NO_FOLLOWERS, shape,
     }).articulation[0]!;
     const expectedGap: number =
-      -(1 / 2 + HUMAN_LIP_OPENING.slope / 8) * JAW.channels[0]!.incisorShift[1];
+      -(1 / 2 + HUMAN_LIP_OPENING.slope / 8) * lipFall(front, height);
     const gaps: number[] = [4, 6].map((v: number): number => {
       const upper: number = height + shiftOf(target, v)[1]!;
       const opposite: number = v + 1;
@@ -437,7 +443,7 @@ describe("prepareHumanJawTargets", (): void => {
    * At 20 degrees, adding this donor's extra 10 mm of downward travel
    * used to carry the rim 10.058 mm farther down than the incisor.
    */
-  test("the lower rim follows the incisor without folding through the vestibule", (): void => {
+  test("the lower rim sinks past the mandible by its share without folding through the vestibule", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const rest: number[] = [mouth.front / 1000, mouth.stomion / 1000, 0];
     const input: Parameters<typeof prepareHumanJawTargets>[0] = {
@@ -464,8 +470,8 @@ describe("prepareHumanJawTargets", (): void => {
     const point: number[] = rest.map((p: number, k: number): number => p + delta[k]!);
     const posed: number[] = about(OPEN, [0, 0, 0], point);
     const travel: number = posed[1]! - rest[1]!;
-    const miss: number = 1000 * Math.abs(travel - JAW.channels[0]!.incisorShift[1]);
-    assert.ok(miss < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip drifted ${miss} mm from the incisor`);
+    const miss: number = 1000 * Math.abs(travel - lipFall(rest[0]!, rest[1]!));
+    assert.ok(miss < 1e-6, `lower lip drifted ${miss} mm from its path`);
   });
 
   test("the inner lip compresses against the placed upper incisor in speech", (): void => {
@@ -769,7 +775,7 @@ describe("prepareHumanJawTargets", (): void => {
       );
   });
 
-  test("at jawOpen 1, the central lip gap is the incisors' vertical travel",(): void => {
+  test("at jawOpen 1, the central lip gap is the lower lip's vertical travel",(): void => {
     const { mouth } = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;
     const height: number = mouth.stomion / 1000;
@@ -805,9 +811,9 @@ describe("prepareHumanJawTargets", (): void => {
     );
     const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
     const lipGapMm: number = (upperY - lowerY) * 1000;
-    const expectedGapMm: number = -JAW.channels[0]!.incisorShift[1] * 1000;
+    const expectedGapMm: number = -lipFall(front, height) * 1000;
     assert.ok(
-      Math.abs(lipGapMm - expectedGapMm) < 0.5,
+      Math.abs(lipGapMm - expectedGapMm) < 1e-6,
       `lip gap ${lipGapMm.toFixed(3)} mm differs from expected ${expectedGapMm.toFixed(3)} mm`,
     );
   });
@@ -838,7 +844,7 @@ describe("prepareHumanJawTargets", (): void => {
     assert.equal(result.face.find((t) => t.name === "mouthClose")?.driver, undefined);
   });
 
-  test("chin skin below the lower vermilion border tracks full rigid jaw rotation without clamping at -mouth.lower", (): void => {
+  test("chin skin below the lower vermilion border turns with the mandible without clamping at -mouth.lower", (): void => {
     const { mouth } = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;
     const height: number = mouth.stomion / 1000;
@@ -879,13 +885,17 @@ describe("prepareHumanJawTargets", (): void => {
     );
     const chinPosed: number[] = about(OPEN, [0, 0, 0], chinMoved);
     const chinRigid: number[] = about(OPEN, [0, 0, 0], positions.slice(12, 15));
-    // Below `-mouth.lower`, lower-lip lag has faded to zero and the chin tracks
-    // the exact rigid mandible turn about `jaw.pivot` in both X and Y, matching
-    // the attached lower gum with zero step regardless of chin protrusion.
+    // The chin makes the exact turn about `jaw.pivot` in both X and Y regardless of
+    // its protrusion. What it sinks past the turn is the border's share, whose
+    // influence fades to the carried soft motion, here none, by the menton.
+    const [retreat, fall]: readonly number[] = JAW.channels[0]!.incisorShift;
+    const extent: number = 12 / (mouth.stomion - mouth.menton[1] - mouth.lower);
+    const sink: number = 1000 * Math.hypot(retreat!, fall!) * (1 - extent * extent * (3 - 2 * extent));
+    const [forward, up] = HUMAN_LIP_OPENING.border;
     const bulgeMm: number = (chinPosed[0]! - chinRigid[0]!) * 1000;
     const liftMm: number = (chinPosed[1]! - chinRigid[1]!) * 1000;
     assert.ok(
-      Math.abs(bulgeMm) < 1e-6 && Math.abs(liftMm) < 1e-6,
+      Math.abs(bulgeMm - forward * sink) < 1e-6 && Math.abs(liftMm - up * sink) < 1e-6,
       `chin offset (${bulgeMm.toFixed(6)}, ${liftMm.toFixed(6)}) mm relative to rigid mandible`,
     );
   });
@@ -937,7 +947,7 @@ describe("prepareHumanJawTargets", (): void => {
     const gapMm: number = (upperY - lowerY) * 1000;
     const s: number = zTest / width;
     const corner: number = s * s * (3 - 2 * s) + HUMAN_LIP_OPENING.slope * (s ** 3 - s * s);
-    const expectedGapMm: number = -(1 - corner) * JAW.channels[0]!.incisorShift[1] * 1000;
+    const expectedGapMm: number = -(1 - corner) * lipFall(front, height) * 1000;
     assert.ok(
       Math.abs(gapMm - expectedGapMm) < 0.05,
       `open lip gap 1 mm medial of commissure is ${gapMm.toFixed(3)} mm, expected ${expectedGapMm.toFixed(3)} mm`,

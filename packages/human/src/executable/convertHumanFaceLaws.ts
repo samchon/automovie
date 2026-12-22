@@ -118,6 +118,7 @@ function turnOf(name: string, lid: "upperLid" | "lowerLid"): ITurn[] {
 
 /**
  * The lips' free edge under the opening, in shares of the lower lip's travel,
+ * how far that lip leaves the mandible's turn, in shares of the incisors' travel,
  * and the slope that ends the profile from a lip's centre to its corner.
  */
 function readLips(): void {
@@ -139,6 +140,22 @@ function readLips(): void {
   console.log("corner's shares", [
     end[0] / travel[0], end[1] / travel[1], end[2] / Math.hypot(travel[0], travel[1]),
   ].map(round));
+  // What the lower lip leaves the mandible's turn by, at its edge and its border.
+  const teeth: number[] = Array.from(
+    { length: UNITS.vertexCount - UNITS.teethStart },
+    (_, i): number => UNITS.teethStart + i,
+  );
+  const jaw: IAutoMovieFitRigidMeshTransform.IResult = fit("jawOpen", teeth);
+  const incisor: AutoMovieVector3Tuple = incisorEdge();
+  const chord: number = Math.hypot(...minus(apply(jaw, incisor), incisor));
+  const front: number[] = Array.from({ length: UNITS.teethStart }, (_, v): number => v)
+    .filter((v): boolean => (UNITS.flags[v]! & 1) === 0 && Math.abs(place(v)[2]) < 1e-3);
+  for (const [name, v] of [
+    ["edge", lower!], ["border", nearest(front, landmark("labraleInferius"))],
+  ] as const) {
+    const past: AutoMovieVector3Tuple = minus(plus(place(v), shift(v)), apply(jaw, place(v)));
+    console.log(name, [past[0] / chord, past[1] / chord].map(round));
+  }
   // c(s) = s²(3 - 2s) + m (s³ - s²), least squares over both lips and sides.
   let product: number = 0;
   let square: number = 0;
