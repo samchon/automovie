@@ -1,51 +1,69 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { FURNITURE_BOARD } from "../furniture-geometry/FURNITURE_BOARD";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 
-/** The grip line in from a side face, metres: an authored finger depth. */
-const SIDE: number = 0.03;
+type Dimension = AutoMovieArchetypeSeat.Dimension;
+type Declaration = IAutoMovieModelDeclaration<
+  AutoMovieArchetypeSeat.Affordance,
+  Dimension
+>;
 
-/** The middle of a grip in from the front or rear face, metres: authored. */
-const END: number = 0.1;
+/** The grip line in from a slab's edge, metres: an authored finger depth. */
+const EDGE: number = 0.03;
 
-/** Thickness of the edge the fingers hook under, metres: an authored choice. */
-const EDGE: number = 0.04;
+/** The middle of a grip in from the corner, metres, clear of a leg: authored. */
+const CORNER: number = 0.1;
 
 /**
- * Adds the corner lift grips to the seats heavy enough to carry between
- * people: the armchair and benches under the seat slab, the sofa under its
- * plinth.
+ * Adds the corner lift grips to the seats heavy enough to carry between people.
+ *
+ * A bench is taken by the side edges of its slab. Arms close the sides of an
+ * armchair and a sofa, so an armchair is taken by the front and rear edges of
+ * its slab, and a sofa on feet by the boards under its front and rear. A sofa
+ * flat on the floor has no edge a hand reaches under.
+ *
+ * @param slab Thickness of the seat's slab, metres.
  */
 export function addSeatLifts(
-  declaration: IAutoMovieModelDeclaration<
-    AutoMovieArchetypeSeat.Affordance,
-    AutoMovieArchetypeSeat.Dimension
-  >,
+  declaration: Declaration,
   params: AutoMovieArchetypeSeat.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSeat.Affordance,
-  AutoMovieArchetypeSeat.Dimension
-> {
-  if (
-    params.kind !== "armchair" &&
-    params.kind !== "sofa" &&
-    params.kind !== "bench" &&
-    params.kind !== "backlessBench"
-  )
-    return declaration;
-  const part = params.kind === "sofa" ? "plinth" : "seat";
-  return {
-    ...declaration,
-    sites: [
-      ...(declaration.sites ?? []),
-      ...declareLiftSites<AutoMovieArchetypeSeat.Dimension>({
-        left: part,
-        right: part,
-        side: SIDE,
-        end: END,
-        aperture: EDGE,
-      }),
-    ],
-  };
+  slab: number,
+): Declaration {
+  const { kind } = params;
+  const sites = (() => {
+    switch (kind) {
+      case "bench":
+      case "backlessBench":
+        return declareLiftSites<Dimension>({
+          part: () => "seat",
+          along: "z",
+          x: EDGE,
+          z: CORNER,
+          aperture: slab,
+        });
+      case "armchair":
+        return declareLiftSites<Dimension>({
+          part: () => "seat",
+          along: "x",
+          x: CORNER,
+          z: EDGE,
+          aperture: slab,
+        });
+      case "sofa":
+        return params.footHeight === undefined
+          ? []
+          : declareLiftSites<Dimension>({
+              part: (_, end) => (end === "max" ? "board-front" : "board-rear"),
+              along: "x",
+              x: CORNER,
+              z: FURNITURE_BOARD / 2,
+              aperture: FURNITURE_BOARD,
+            });
+      default:
+        return [];
+    }
+  })();
+  return { ...declaration, sites: [...(declaration.sites ?? []), ...sites] };
 }

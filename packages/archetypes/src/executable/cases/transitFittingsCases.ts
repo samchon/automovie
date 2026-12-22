@@ -10,8 +10,8 @@ function hanging(floor: string): IArchetypePromise[] {
       name: "a strap grip hangs 250 mm under the rail",
       read: {
         type: "distance",
-        from: { site: "overheadRail" },
-        to: { site: "strapHandle1" },
+        from: { site: "strapHandle1" },
+        to: { site: "overheadRail" },
         along: "y",
       },
       equals: 0.25,

@@ -7,7 +7,6 @@ import type {
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
-import { addBedLifts } from "../../internal/bed-geometry/addBedLifts";
 import { createBedArchetype } from "../../internal/bed-geometry/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
@@ -34,7 +33,7 @@ export namespace AutoMovieArchetypeBed {
     AutoMovieArchetypeBed.Affordance,
     AutoMovieArchetypeBed.Dimension
   > {
-    return addBedLifts(createBedArchetype(params, seed), params);
+    return createBedArchetype(params, seed);
   }
 
   /** Resolves each saved bed kind to the named factory that builds it. */
@@ -170,9 +169,10 @@ export namespace AutoMovieArchetypeBed {
    * the lower mattress. `leftSide` and `rightSide` frame its long edges on `+X`
    * and `-X`. A crib has no side seats. Hospital beds and cribs expose
    * `leftRail` and `rightRail` at their side bars. A bunk adds the `upper`
-   * mattress surface and the continuous `-X` `guard`. A platform bed and a
-   * loose mattress add `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
-   * `rearRightLift`, hook grips under the corners, left `+X`, front `+Z`.
+   * mattress surface and the continuous `-X` `guard`. A platform bed
+   * with a `footHeight` adds `frontLeftLift`, `frontRightLift`, `rearLeftLift`
+   * and `rearRightLift`, hook grips on the side boards near the corners, `+Y`
+   * down, left `+X`, front `+Z`.
    */
   export type Affordance =
     | "frontLeftLift"
@@ -197,7 +197,8 @@ export namespace AutoMovieArchetypeBed {
    * height below a care bed's mattress. `rail` is measured from the mattress
    * top on a hospital bed and from the mattress support on a crib. `gap`
    * separates bunk mattress supports and `clearance` gives the lower mattress
-   * support height.
+   * support height. `footHeight` stands a platform bed on feet, its side boards
+   * this far above the floor and at least 0.05; absent, it stands flat.
    */
   export type Dimension =
     | "width"
@@ -210,6 +211,7 @@ export namespace AutoMovieArchetypeBed {
     | "rail"
     | "gap"
     | "clearance"
+    | "footHeight"
     | "mass";
 
   /** Metres for bed geometry and kilograms for empty model mass. */

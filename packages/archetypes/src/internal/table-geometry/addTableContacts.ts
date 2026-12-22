@@ -50,10 +50,10 @@ export function addTableContacts(
       },
       ...(legged
         ? declareLiftSites<AutoMovieArchetypeTable.Dimension>({
-            left: "top",
-            right: "top",
-            side: SIDE,
-            end: END,
+            part: () => "top",
+            along: "z",
+            x: SIDE,
+            z: END,
             aperture: kind === "pupilDesk" ? TABLE_PUPIL_TOP : TOP,
           })
         : []),

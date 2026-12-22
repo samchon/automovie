@@ -33,9 +33,17 @@ export namespace AutoMovieArchetypePlatformBed {
 
   /**
    * Mattress width, length, thickness and top height in metres, and empty bed
-   * mass in kilograms.
+   * mass in kilograms. `footHeight` stands the bed on feet, its side boards this
+   * many metres above the floor and at least 0.05; absent, the base stands flat
+   * on the floor.
    */
-  export type Dimension = "height" | "length" | "mass" | "thickness" | "width";
+  export type Dimension =
+    | "footHeight"
+    | "height"
+    | "length"
+    | "mass"
+    | "thickness"
+    | "width";
 
   /**
    * The affordance ids. The headboard stands at the `-Z` end:
@@ -47,13 +55,24 @@ export namespace AutoMovieArchetypePlatformBed {
    *   facing outward where a person sits on the bed's edge. Each frame sits at
    *   the edge's middle with `+Y` up; the seat runs the `length` and reaches
    *   half the `width` in.
+   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: with a
+   *   `footHeight`, hook grips on the lower edges of the side boards near the
+   *   corners, `+Y` down and `+X` along `+Z`, to carry the bed between people;
+   *   left is `+X`, front `+Z`.
    */
-  export type Affordance = "leftSide" | "rightSide" | "surface";
+  export type Affordance =
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "leftSide"
+    | "rearLeftLift"
+    | "rearRightLift"
+    | "rightSide"
+    | "surface";
 
   /** Required bed size and optional scene ID and fixed band dimensions. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "width" | "length" | "height" | "thickness" | "mass"
+    "location" | "id" | Dimension
   > {
     /** Selects the single or double platform width and mass interval. */
     kind: Kind;

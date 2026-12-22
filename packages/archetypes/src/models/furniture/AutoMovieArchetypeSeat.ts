@@ -5,8 +5,6 @@ import type {
 
 import { CREATE_SEAT_UNITS } from "../../internal/seat-geometry/CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "../../internal/seat-geometry/SEAT_BANDS";
-import { addSeatArticulations } from "../../internal/seat-geometry/addSeatArticulations";
-import { addSeatLifts } from "../../internal/seat-geometry/addSeatLifts";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
 
 /** Creates chairs, stools and shared seats with named body contacts. */
@@ -39,10 +37,7 @@ export namespace AutoMovieArchetypeSeat {
     AutoMovieArchetypeSeat.Affordance,
     AutoMovieArchetypeSeat.Dimension
   > {
-    return addSeatLifts(
-      addSeatArticulations(createSeat(params, seed), params),
-      params,
-    );
+    return createSeat(params, seed);
   }
 
   /**
@@ -108,9 +103,11 @@ export namespace AutoMovieArchetypeSeat {
    *   diagonally out of the corner.
    * - `backTopDrape`: on the sofa and armchair, the top face of the back, `+Y`
    *   up, where an arm lies.
-   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: on the
-   *   armchair, sofa and benches, hook grips under the corners to carry the
-   *   seat between people, left `+X`, front `+Z`.
+   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   *   grips near the corners, `+Y` down, to carry the seat between people, left
+   *   `+X`, front `+Z`. A bench is taken by the slab's side edges, an armchair
+   *   by its front and rear edges, and a sofa with a `footHeight` by the boards
+   *   under its front and rear. A sofa flat on the floor has none.
    */
   export type Affordance =
     | "frontLeftLift"
@@ -143,6 +140,8 @@ export namespace AutoMovieArchetypeSeat {
    * - `backHeight`: the top of the backrest above the sitting surface.
    * - `armHeight`: the armrest pads above the sitting surface.
    * - `footrestDrop`: a bar stool's footrest below the sitting surface.
+   * - `footHeight`: a sofa's lower edge above the floor when it stands on feet,
+   *   at least 0.05; absent, it stands flat on the floor.
    * - `mass`: kilograms per place.
    */
   export type Dimension =
@@ -152,6 +151,7 @@ export namespace AutoMovieArchetypeSeat {
     | "backHeight"
     | "armHeight"
     | "footrestDrop"
+    | "footHeight"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

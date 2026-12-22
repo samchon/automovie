@@ -12,5 +12,6 @@ export const CREATE_SEAT_UNITS: Readonly<
   backHeight: "m",
   armHeight: "m",
   footrestDrop: "m",
+  footHeight: "m",
   mass: "kg",
 };
