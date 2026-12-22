@@ -19,7 +19,7 @@ export function authoredDraw<D extends string>(
   constraints?: readonly IAutoMovieModelConstraint<D>[],
 ): IAutoMovieModelDraw<D> {
   const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
-  for (const key in units)
+  for (const key of Object.keys(units) as D[])
     limits[key] = authoredLimit<D>(units[key] === "kg" ? "kg" : "m");
   return { family, units, seed, fixed, limits, constraints };
 }

@@ -24,7 +24,7 @@ export function authoredKindDraw<D extends string, K extends string>(
     K,
     { limits: Partial<Record<D, IAutoMovieModelLimit<D>>> }
   >;
-  for (const name in kinds) {
+  for (const name of Object.keys(kinds) as K[]) {
     const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
     for (const key of kinds[name])
       limits[key] = authoredLimit<D>(units[key] === "kg" ? "kg" : "m");
