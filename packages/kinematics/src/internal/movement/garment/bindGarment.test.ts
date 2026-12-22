@@ -11,10 +11,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../../performance/preparePerformanceReader";
-import { retainedPropsOf } from "../../performance/retainedProps";
+import { type IRetainedProps, retainedPropsOf } from "../../performance/retainedProps";
 import { prepareMaterials } from "../../playback/prepareMaterials";
 import type { Rigs } from "../../performance/retainedRigs";
 import { bindGarment } from "./bindGarment";
+
+type Material = NonNullable<ReturnType<NonNullable<IRetainedProps["materials"]>["get"]>>;
 
 const occurrence = { root: "wardrobe", path: ["change"], iterations: [1] };
 const model = { product(): never { assert.fail("The cut has already been sewn."); } };
@@ -103,14 +105,15 @@ test("engaging the button pulls both surrounding panels without changing the sou
   const base = placed(0.1);
   const staged = prepareMaterials(base, retainedPropsOf(base)!.declarations, ["actor"]);
   if (!staged.success) assert.fail(JSON.stringify(staged.errors));
-  const result = bindGarment(model, occurrence, {
+  const movement: Closure = {
     type: "clothClosure", garment: "coat", performer: "actor", topology,
     sites: [{ id: "button", left: { panel: "L", point: { x: 2, y: 0 } },
       right: { panel: "R", point: { x: 0, y: 0 } } }],
     mechanism: { type: "buttons", radius: 0.008 },
     strokes: [{ type: "button", start: 0, end: 0.75, grip: "left", brace: "right",
       id: "button", close: true, aperture: 0.009 }],
-  }, staged.value);
+  };
+  const result = bindGarment(model, occurrence, movement, staged.value);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const at = result.value.cloth!;
   assert.equal(at(1).positions[5], at(1).positions[14]);
@@ -118,6 +121,17 @@ test("engaging the button pulls both surrounding panels without changing the sou
   assert.equal(at(0.75).step, 0);
   assert.equal(at(12).step, 12);
   assert.equal(staged.value.soft("coat", { filmSecond: 1 }).value![5], -0.004);
+  // A cape that was solved over the coat would keep resting on the coat as it was.
+  const materials = retainedPropsOf(staged.value)!.materials as Map<string, Material>;
+  const coat = materials.get("coat")!;
+  const { indices, rest } = (coat.input.domain as IAutoMovieMotionIndexedCloth);
+  materials.set("cape", { input: { ...coat.input, domain: { ...coat.input.domain, id: "cape" } }, below: [{
+    id: "coat", indices, thickness: 0.001, start: rest,
+    history: { approach: [], frames: [], forces: [], rims: new Map() },
+  }] });
+  const covered = bindGarment(model, occurrence, movement, staged.value);
+  assert.ok(!covered.success);
+  assert.match(covered.errors[0]!.reason, /cape/);
 });
 
 for (const garment of ["shirt", "trousers"] as const) test(garment + " requires both oriented passages and continuous supports", () => {

@@ -36,6 +36,10 @@ export function bindGarment(
   const cloth = soft?.type === "clothFollow" ? soft.cloth : soft;
   if (!cloth || (cloth.type !== "indexed-cloth" && cloth.type !== "layer"))
     return fail("garment", subject, "Select a staged garment with indexed particles.");
+  // The garments over it were solved on its staged cloth and would not follow the worked one.
+  for (const [over, { below }] of props?.materials ?? [])
+    if (input && below.some(({ id }) => id === input.domain.id))
+      return fail("garment", subject, `Work the garment before ${over} is worn over it, or take ${over} off.`);
   let topology: IAutoMovieGarmentTopology;
   let closures: readonly IAutoMovieGarmentClosure[] = [];
   if ("type" in movement.topology) {
