@@ -32,12 +32,11 @@ export function humanHandBonesOf(
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): IAutoMovieHumanHandBones.IOutput {
   if (
-    !Number.isFinite(scale) || scale <= 0 ||
-    !Number.isFinite(given.length) || !(given.length > given.palm) ||
-    !(given.palm > HUMAN_ARM_BONES_STYLION_WRIST * scale) ||
-    !Number.isFinite(given.breadth) || given.breadth <= 0 ||
-    !Number.isFinite(given.thumb) || given.thumb <= 0 ||
-    !wrist.every(Number.isFinite)
+    scale <= 0 ||
+    given.length <= given.palm ||
+    given.palm <= HUMAN_ARM_BONES_STYLION_WRIST * scale ||
+    given.breadth <= 0 ||
+    given.thumb <= 0
   )
     throw new Error(
       "A hand needs positive dimensions with hand length beyond its palm",

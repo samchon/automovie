@@ -22,15 +22,8 @@ import { HUMAN_LEG_BONES_KNEE } from "./HUMAN_LEG_BONES_KNEE";
 export function humanLegBonesOf(
   input: IAutoMovieHumanLegBones.IInput,
 ): IAutoMovieHumanLegBones.IBones {
-  if (
-    !Number.isFinite(input.stature) || input.stature <= 0 ||
-    !Number.isFinite(input.scale) || input.scale <= 0 ||
-    !Number.isFinite(input.ankleHeight) || input.ankleHeight <= 0
-  )
+  if (input.stature <= 0 || input.scale <= 0 || input.ankleHeight <= 0)
     throw new Error("A leg needs a positive stature, scale and ankle height");
-
-  if (input.hipForward !== undefined && !Number.isFinite(input.hipForward))
-    throw new Error("Leg centre offsets must be finite");
 
   // An observed hip replaces the estimate, which stands the hip where the
   // thigh's sections were measured about.
@@ -42,7 +35,7 @@ export function humanLegBonesOf(
   const kneeY: number = input.kneeHeight ??
     HUMAN_LEG_BONES_KNEE * input.stature;
   const ankleY: number = input.ankleHeight;
-  if (!Number.isFinite(hipY) || !(hipY > kneeY && kneeY > ankleY))
+  if (hipY <= kneeY || kneeY <= ankleY)
     throw new Error("The hip, knee and ankle must stand one above the other");
 
   // Hara's length from the spines to the medial malleolus: the spines stand
@@ -57,13 +50,7 @@ export function humanLegBonesOf(
   const ankleZ: number = input.stanceBreadth === undefined
     ? hipZ + HUMAN_LEG_BONES_ABDUCTION * (hipY - ankleY)
     : input.stanceBreadth / 2;
-  if (
-    !(length > 0 &&
-    Number.isFinite(hipZ) &&
-    ankleZ > 0 &&
-    Number.isFinite(ankleZ))
-  )
-    throw new Error("Leg geometry requires a positive finite pelvic run and stance");
+  if (ankleZ <= 0) throw new Error("A leg needs a positive stance breadth");
 
   // The knee on the straight line from the hip to the ankle at its height,
   // in both planes: the extended knee of the Neutral-0 position.
@@ -84,8 +71,6 @@ export function humanLegBonesOf(
     kneeY - ankleY,
     kneeZ - ankleZ,
   );
-  if (!Number.isFinite(femur) || !Number.isFinite(tibia))
-    throw new Error("Leg segment lengths must be finite");
   return {
     hip,
     knee,

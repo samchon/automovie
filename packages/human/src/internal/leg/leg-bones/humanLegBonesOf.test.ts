@@ -47,8 +47,7 @@ describe("humanLegBonesOf", () => {
     assert.ok(b.femur < a.femur && b.tibia > a.tibia);
     assert.ok(Math.abs(b.femur + b.tibia - a.femur - a.tibia) <= TOLERANCE);
     assert.throws(() => humanLegBonesOf({ ...observed, kneeHeight: 910 }));
-    assert.throws(() => humanLegBonesOf({ ...observed, stanceBreadth: Infinity }));
-    assert.throws(() => humanLegBonesOf({ ...observed, hipForward: NaN }));
+    assert.throws(() => humanLegBonesOf({ ...observed, stanceBreadth: 0 }));
   });
 
   test("sets the hip and knee heights from stature, the hip's forward place too, and the ankle at its own height", () => {

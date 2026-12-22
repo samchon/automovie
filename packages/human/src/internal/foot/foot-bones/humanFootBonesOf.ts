@@ -17,8 +17,9 @@ import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
  * The front of the calcaneus ahead of the heel, per foot length: the grown
- * calcaneus' length in women and men (Anderson, Blais and Green 1956, Am. J.
- * Phys. Anthropol. 14:287-308).
+ * calcaneus' length in women and men. ESTIMATE: the shares are Anderson, Blais
+ * and Green 1956's (Am. J. Phys. Anthropol. 14:287-308) as a later paper quotes
+ * them, not read in their own tables.
  */
 const CALCANEUS: Record<AutoMovieHumanSex, number> = {
   female: 0.289,

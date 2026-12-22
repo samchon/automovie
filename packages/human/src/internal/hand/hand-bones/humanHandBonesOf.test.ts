@@ -66,8 +66,7 @@ describe("humanHandBonesOf", () => {
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = after.thumb.centres;
     assert.ok(mcp !== undefined && ip !== undefined && tip !== undefined);
     assert.ok(Math.abs(distance(mcp, ip) + distance(ip, tip) - 64) <= TOLERANCE);
-    assert.throws(() => humanHandBonesOf([NaN, 0, 0], GIVEN, "female", 1, []));
-    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: Infinity }, "female", 1, []));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: 0 }, "female", 1, []));
   });
 
   test("splits the thumb's length between its proximal and distal phalanges", () => {

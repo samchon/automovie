@@ -14,24 +14,14 @@ export function humanFootFrameOf(
   d: IAutoMovieHumanFootFrame.IDimensions,
 ): IAutoMovieHumanFootFrame.IFrame {
   const { length, breadth, ankle }: IAutoMovieHumanFootFrame.IDimensions = d;
-  if (
-    !Number.isFinite(length) || length <= 0 ||
-    !Number.isFinite(breadth) || breadth <= 0 ||
-    !Number.isFinite(ankle) || ankle <= 0
-  )
+  if (length <= 0 || breadth <= 0 || ankle <= 0)
     throw new Error("A foot needs positive dimensions");
   // The feet stand parallel in the Neutral-0 position (DGUV Form F 4030).
   const yaw: number = d.yaw ?? 0;
   const [heel, inside]: readonly [number, number] =
     d.ankleSite ?? HUMAN_FOOT_PRIOR_PRIOR.ankle;
-  if (
-    !Number.isFinite(yaw) ||
-    !(heel >= 0 &&
-    heel <= 1 &&
-    inside >= 0 &&
-    inside <= 1)
-  )
-    throw new Error("A foot needs a finite yaw and an ankle inside the plan");
+  if (heel < 0 || heel > 1 || inside < 0 || inside > 1)
+    throw new Error("A foot needs an ankle inside the plan");
   const c: number = Math.cos(yaw);
   const s: number = Math.sin(yaw);
 
@@ -42,8 +32,6 @@ export function humanFootFrameOf(
     const across: number = (u - inside) * breadth;
     const x: number = along * c - across * s;
     const z: number = along * s + across * c;
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
-      throw new Error("Foot coordinates must be finite");
     return [x, y, z];
   }
 

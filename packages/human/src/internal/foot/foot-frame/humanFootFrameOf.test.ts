@@ -42,7 +42,6 @@ describe("humanFootFrameOf", () => {
     near(turned.at(0.75, 0.875, 0), [-40, 0, 120]);
     const ahead: AutoMovieVector3Tuple = straight.at(0.75, 0.875, 0);
     near(turned.at(0.75, 0.875, 0), [-ahead[2], ahead[1], ahead[0]]);
-    assert.throws(() => humanFootFrameOf({ ...dimensions, yaw: Infinity }));
     assert.throws(() => humanFootFrameOf({ ...dimensions, ankleSite: [0.25, -0.1] }));
   });
 

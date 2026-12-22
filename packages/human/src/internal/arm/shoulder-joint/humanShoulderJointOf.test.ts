@@ -37,12 +37,9 @@ describe("humanShoulderJointOf", () => {
   const shoulder: AutoMovieVector3Tuple = [0, 1400, 180];
   const support: AutoMovieVector3Tuple = [0, 1450, 60];
   const invalid: readonly [string, AutoMovieVector3Tuple, AutoMovieVector3Tuple, number][] = [
-    ["nonfinite origin", [NaN, 1400, 180], support, 1],
-    ["nonfinite neck support", shoulder, [0, Infinity, 60], 1],
-    ["nonfinite calibration", shoulder, support, Infinity],
-    ["undefined calibration", shoulder, support, NaN],
-    ["overflowing chord", [0, Number.MAX_VALUE, 180], [0, -Number.MAX_VALUE, 60], 1],
-    ["overflowing transfer", shoulder, support, Number.MAX_VALUE],
+    ["an acromion inside the neck support", [0, 1400, 40], support, 1],
+    ["an acromion straight above the neck support", [0, 1400, 60], support, 1],
+    ["a zero calibration", shoulder, support, 0],
   ];
   for (const [name, acromion, neck, scale] of invalid)
     test(`refuses ${name}`, (): void => {
