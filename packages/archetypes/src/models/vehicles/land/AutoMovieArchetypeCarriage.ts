@@ -36,10 +36,19 @@ export namespace AutoMovieArchetypeCarriage {
    * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
+    | "boxHeight"
+    | "doorHeight"
+    | "doorWidth"
+    | "floorHeight"
     | "frontWheelDiameter"
     | "height"
     | "length"
+    | "lineGripAhead"
+    | "lineGripHeight"
+    | "lineGripSpacing"
     | "mass"
+    | "poleLength"
+    | "seatHeight"
     | "wheelDiameter"
     | "wheelbase"
     | "width";
@@ -56,7 +65,13 @@ export namespace AutoMovieArchetypeCarriage {
   /** The model's id, its free dimensions and which brougham. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "wheelbase" | "mass"
+    | "location"
+    | "measurements"
+    | "id"
+    | Exclude<
+        Dimension,
+        "frontWheelDiameter" | "height" | "length" | "wheelDiameter" | "width"
+      >
   > {
     /** Which read brougham; drawn from the seed when absent. */
     model?: Model;

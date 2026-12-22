@@ -38,8 +38,11 @@ export namespace AutoMovieArchetypeRickshaw {
    */
   export type Dimension =
     | "gripHeight"
+    | "gripLength"
     | "length"
     | "mass"
+    | "seatHeight"
+    | "shaftSpacing"
     | "wheelDiameter"
     | "width";
 
@@ -54,7 +57,7 @@ export namespace AutoMovieArchetypeRickshaw {
   /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "wheelDiameter" | "gripHeight" | "mass"
+    "location" | "measurements" | "id" | Exclude<Dimension, "length" | "width">
   > {
     /** Which read rickshaw; drawn from the seed when absent. */
     model?: Model;

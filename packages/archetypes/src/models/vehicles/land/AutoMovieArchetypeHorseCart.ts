@@ -51,6 +51,7 @@ export namespace AutoMovieArchetypeHorseCart {
     | "mass"
     | "seatHeight"
     | "shaftLength"
+    | "singleTreeAhead"
     | "track"
     | "wheelDiameter"
     | "withersHeight";

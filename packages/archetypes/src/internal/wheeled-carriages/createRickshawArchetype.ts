@@ -32,17 +32,22 @@ export function createRickshawArchetype(
 function declareRickshaw(): ICartForm[] {
   const d = {
     gripHeight: { dimension: "gripHeight" },
+    gripLength: { dimension: "gripLength" },
     length: { dimension: "length" },
+    seatHeight: { dimension: "seatHeight" },
+    shaftSpacing: { dimension: "shaftSpacing" },
     wheelDiameter: { dimension: "wheelDiameter" },
     width: { dimension: "width" },
   } as const;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
-  const seat: number = AutoMovieArchetypeCart.RICKSHAW_SEAT;
+  const seat = d.seatHeight;
   const front: number = 0.2;
   const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
   const tip = { operator: "-", left: d.length, right: radius } as const;
-  const hold = { operator: "-", left: tip, right: { operator: "*", left: 0.5, right: AutoMovieArchetypeCart.RICKSHAW_HOLD } } as const;
+  const hold = { operator: "-", left: tip, right: { operator: "*", left: 0.5, right: d.gripLength } } as const;
+  const shaftAt = (sign: number) =>
+    ({ operator: "*", left: sign / 2, right: d.shaftSpacing }) as const;
   // The seat box runs from the floor's line up to under the cushion.
   const box = { operator: "-", left: { operator: "-", left: seat, right: 0.05 }, right: radius } as const;
   const footing = { operator: "+", left: radius, right: 0.04 } as const;
@@ -86,7 +91,7 @@ function declareRickshaw(): ICartForm[] {
         ...parts,
         ...declareBars<AutoMovieArchetypeCart.Dimension>(
           CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
-            const x: number = (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2;
+            const x = shaftAt(sign);
             return [
               {
                 id: `shaft-${side}`,
@@ -133,16 +138,12 @@ function declareRickshaw(): ICartForm[] {
           kind: "handle" as const,
           symmetry: "round" as const,
           at: {
-            ...placeCart(
-              (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2,
-              d.gripHeight,
-              hold,
-            ),
+            ...placeCart(shaftAt(sign), d.gripHeight, hold),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
           grip: "power" as const,
           aperture: 2 * AutoMovieArchetypeCart.SHAFT_RADIUS,
-          length: AutoMovieArchetypeCart.RICKSHAW_HOLD,
+          length: d.gripLength,
         })),
         { id: "coupling", kind: "hook", at: placeCart(0, d.gripHeight, hold) },
       ],

@@ -26,16 +26,25 @@ export function createCarriageArchetype(
 /** A closed body behind the driver's box, on a running gear with a pole. */
 function declareCarriage(): ICartForm[] {
   const d = {
+    boxHeight: { dimension: "boxHeight" },
+    doorHeight: { dimension: "doorHeight" },
+    doorWidth: { dimension: "doorWidth" },
+    floorHeight: { dimension: "floorHeight" },
     frontWheelDiameter: { dimension: "frontWheelDiameter" },
     height: { dimension: "height" },
     length: { dimension: "length" },
+    lineGripAhead: { dimension: "lineGripAhead" },
+    lineGripHeight: { dimension: "lineGripHeight" },
+    lineGripSpacing: { dimension: "lineGripSpacing" },
+    poleLength: { dimension: "poleLength" },
+    seatHeight: { dimension: "seatHeight" },
     wheelbase: { dimension: "wheelbase" },
     wheelDiameter: { dimension: "wheelDiameter" },
     width: { dimension: "width" },
   } as const;
-  const { hubs, floor, seat, box, door, pole, lock } =
-    AutoMovieArchetypeCart.CARRIAGE;
-  const { apart, ahead: reach } = AutoMovieArchetypeCart.BOX_HANDS;
+  const { hubs, lock, swing } = AutoMovieArchetypeCart.CARRIAGE;
+  const floor = d.floorHeight;
+  const seat = { operator: "-", left: d.seatHeight, right: floor } as const;
   const track = { operator: "-", left: d.width, right: hubs } as const;
   const front = { operator: "*", left: 0.5, right: d.frontWheelDiameter } as const;
   // The body runs from the rear to behind the front wheels' reach, between the
@@ -45,7 +54,7 @@ function declareCarriage(): ICartForm[] {
   const inside = { operator: "-", left: track, right: 0.3 } as const;
   const bench = { operator: "-", left: inside, right: 0.1 } as const;
   // Each side's wall runs from an end of the body to the door.
-  const flank = { operator: "-", left: { operator: "*", left: 0.5, right: long }, right: { operator: "*", left: 0.5, right: door.width } } as const;
+  const flank = { operator: "-", left: { operator: "*", left: 0.5, right: long }, right: { operator: "*", left: 0.5, right: d.doorWidth } } as const;
   const wall = { operator: "-", left: d.height, right: floor } as const;
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
   return [
@@ -54,7 +63,7 @@ function declareCarriage(): ICartForm[] {
       track,
       radii: [front, { operator: "*", left: 0.5, right: d.wheelDiameter }],
       spokes: [12, 12],
-      pole,
+      pole: d.poleLength,
       tip: front,
       lock,
     }),
@@ -115,7 +124,7 @@ function declareCarriage(): ICartForm[] {
             {
               // Midway along the side.
               id: `door-${side}`,
-              size: [0.04, door.height, door.width],
+              size: [0.04, d.doorHeight, d.doorWidth],
               on: { part: "body-floor", align: { x: edge, y: "max" } },
               by: { y: "min" },
               ...paint,
@@ -137,7 +146,7 @@ function declareCarriage(): ICartForm[] {
         {
           id: "box",
           size: [1, 0.3, 0.45],
-          on: placeCart(0, box, d.wheelbase),
+          on: placeCart(0, d.boxHeight, d.wheelbase),
           by: { y: "max" },
           ...paint,
         },
@@ -154,7 +163,7 @@ function declareCarriage(): ICartForm[] {
           },
         },
         carries: [`door-${side}`],
-        travel: door.swing,
+        travel: swing,
         rides: null,
       })),
       sites: [
@@ -184,20 +193,19 @@ function declareCarriage(): ICartForm[] {
               along: { x: 0, y: 0, z: sign },
             },
           },
-          width: door.width,
-          height: door.height,
+          width: d.doorWidth,
+          height: d.doorHeight,
         })),
-        // A team's reins run from the bits to these grips, ahead of the box at
-        // the elbow's height.
+        // A team's reins run from the bits to these grips.
         ...CART_SIDES.map(({ side, sign }) => ({
           id: `${side}LineGrip` as const,
           kind: "rein" as const,
           symmetry: "round" as const,
           at: {
             ...placeCart(
-              (sign * apart) / 2,
-              box + AutoMovieArchetypeCart.REST.elbow,
-              { operator: "+", left: { operator: "+", left: d.wheelbase, right: 0.225 }, right: reach },
+              { operator: "*", left: sign / 2, right: d.lineGripSpacing },
+              d.lineGripHeight,
+              { operator: "+", left: d.wheelbase, right: d.lineGripAhead },
             ),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },

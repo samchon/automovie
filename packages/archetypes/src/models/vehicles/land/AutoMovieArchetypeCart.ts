@@ -16,7 +16,6 @@ import type { ICartCarriage } from "../../../internal/wheeled-carriages/ICartCar
 import type { ICartHarnessLine } from "../../../internal/wheeled-carriages/ICartHarnessLine";
 import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
-import type { ICartRest } from "../../../internal/wheeled-carriages/ICartRest";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
@@ -393,18 +392,6 @@ export namespace AutoMovieArchetypeCart {
    */
   export const GRIP: number = 0.13;
   /**
-   * How far a cart's single tree stands ahead of its axle, metres, an estimate
-   * no source gives. It sets how far the coupling stands ahead of the axle.
-   */
-  export const SINGLE_TREE: number = 0.9;
-  /**
-   * Where driving lines are held above a seat, metres: `elbow`, the mean elbow
-   * rest height of ANSUR II's women and men.
-   */
-  export const REST: Readonly<ICartRest> = {
-    elbow: (0.2324 + 0.245) / 2,
-  };
-  /**
    * A single horse's driving lines' length from the bit, metres: the 14 ft of
    * stock horse lines.
    */
@@ -422,16 +409,6 @@ export namespace AutoMovieArchetypeCart {
     return cartHarnessLines(traceRadius);
   }
   /**
-   * A rickshaw seat's height above the ground, metres, an estimate no source
-   * gives.
-   */
-  export const RICKSHAW_SEAT: number = 0.9;
-  /**
-   * How far apart a rickshaw's shafts stand at the runner's hands, centre to
-   * centre, metres, an estimate no source gives.
-   */
-  export const RICKSHAW_SHAFTS: number = 0.55;
-  /**
    * A rickshaw seat's width, metres: 21 in, from the Hong Kong public rickshaw
    * rules of 1882.
    */
@@ -443,19 +420,6 @@ export namespace AutoMovieArchetypeCart {
   export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
   /** A shaft's radius, metres: a construction estimate. */
   export const SHAFT_RADIUS: number = 0.025;
-  /**
-   * A rickshaw shaft's held run at its tip, metres: a hand's breadth, a
-   * construction estimate.
-   */
-  export const RICKSHAW_HOLD: number = 0.12;
-  /**
-   * A carriage's two line grips, metres: `apart` from each other and `ahead` of
-   * the box's front edge; a construction estimate no source gives.
-   */
-  export const BOX_HANDS: Readonly<Record<"apart" | "ahead", number>> = {
-    apart: 0.2,
-    ahead: 0.3,
-  };
   /** A wagon body's boards' thickness, metres: a construction estimate. */
   export const BOARD: number = 0.025;
 
@@ -499,11 +463,7 @@ export namespace AutoMovieArchetypeCart {
   /** A carriage's places that no museum record gives, each an estimate. */
   export const CARRIAGE: Readonly<ICartCarriage> = {
     hubs: 0.25,
-    floor: 0.55,
-    seat: 0.4,
-    box: 1.6,
-    door: { width: 0.6, height: 1.2, swing: 90 },
-    pole: 2.8,
+    swing: 90,
     lock: 40,
   };
 
@@ -640,14 +600,20 @@ export namespace AutoMovieArchetypeCart {
    * - `clearance`: a cart's single tree behind the horse's point of buttock,
    *   which sets the shafts' length where they are not read; beside read shafts
    *   it follows from their length and the horse, and cannot be fixed.
-   * - `seatHeight`: a cart's seat above the ground.
-   * - `gripHeight`: a rickshaw's shafts above the ground where the standing
-   *   runner's hands hold them, the hanging wrist's height.
+   * - `seatHeight`: a cart's or rickshaw's seat, or a carriage's inside seat,
+   *   above the ground.
+   * - `boxHeight`: a carriage's box seat above the ground.
+   * - `floorHeight`: a carriage body's floor above the ground.
+   * - `doorWidth`, `doorHeight`: a carriage's door and the opening it leaves.
+   * - `gripHeight`: a rickshaw's shafts above the ground.
+   * - `gripLength`: the run held at the tip of each rickshaw shaft.
+   * - `shaftSpacing`: between a rickshaw's two shafts, centre to centre.
+   * - `singleTreeAhead`: a cart's single tree ahead of its axle.
    * - `floorWidth`, `floorDepth`: a chariot floor's width across and depth along
    *   it.
    * - `railHeight`: a chariot's siding above its floor.
    * - `poleLength`: a chariot's pole from the axle to the yoke; a limber's pole
-   *   beyond its frame; a wagon's tongue.
+   *   beyond its frame; a wagon's tongue; a carriage's pole from its front axle.
    * - `withersHeight`, `girth`: the height at the withers of the horse a cart or
    *   a chariot is sized for, as `AutoMovieArchetypeHorse` draws it, and that
    *   heart girth of its horse.
@@ -655,8 +621,9 @@ export namespace AutoMovieArchetypeCart {
    * - buttockLength and saddleBehind are distances behind the shoulder.
    * - tugHeight, draftHeight and terretHeight are heights above ground.
    * - terretX is the distance from the centreline to either terret.
-   * - lineGripHeight and lineGripAhead locate the driving grip above ground
-   *   and ahead of the axle.
+   * - lineGripHeight and lineGripAhead locate the driving grips above ground
+   *   and ahead of a cart's axle or a carriage's front axle.
+   * - `lineGripSpacing`: between a carriage's two line grips.
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -686,6 +653,14 @@ export namespace AutoMovieArchetypeCart {
     | "halfWidthPerGirth"
     | "lineGripHeight"
     | "lineGripAhead"
+    | "lineGripSpacing"
+    | "singleTreeAhead"
+    | "gripLength"
+    | "shaftSpacing"
+    | "boxHeight"
+    | "floorHeight"
+    | "doorWidth"
+    | "doorHeight"
     | "height"
     | "bedDepth"
     | "frontWheelDiameter"
@@ -720,6 +695,14 @@ export namespace AutoMovieArchetypeCart {
     halfWidthPerGirth: "",
     lineGripHeight: "m",
     lineGripAhead: "m",
+    lineGripSpacing: "m",
+    singleTreeAhead: "m",
+    gripLength: "m",
+    shaftSpacing: "m",
+    boxHeight: "m",
+    floorHeight: "m",
+    doorWidth: "m",
+    doorHeight: "m",
     height: "m",
     bedDepth: "m",
     frontWheelDiameter: "m",
@@ -778,8 +761,7 @@ export namespace AutoMovieArchetypeCart {
       | "chariot"
       | "limber"
       | "wagon"
-      | "brougham"
-      | "wrist",
+      | "brougham",
       string
     >
   > = {
@@ -801,8 +783,6 @@ export namespace AutoMovieArchetypeCart {
       "Specifications for Six-Mule United States Army Wagon (Covered), Quartermaster's Department, Specifications for Means of Transportation (1882), pp. 1-7 (https://archive.org/details/specificationsf02deptgoog/page/n13)",
     brougham:
       "the Brewster brougham of 1893 (H 78.5 in, W 68 in, L 145.5 in, wheelbase 91.5 in, wheels 36.5 and 48.25 in) and the Miner, Stevens brougham of 1840-1860 (H 79 in, W 69 in, L 153 in, wheels 42 and 50 in, wheelbase 105 in) at The Henry Ford (https://www.thehenryford.org/collections/explore/artifact/33937, https://www.thehenryford.org/collections/explore/artifact/7881), and the Peters bow-fronted double brougham of 1880 at York Castle Museum (H 6 ft 2 in, L 11 ft 7 in, W 5 ft 5 in, wheels 3 ft and 3 ft 8 in) (https://thecarriagefoundation.org.uk/item/bow-fronted-double-brougham)",
-    wrist:
-      "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (Gordon et al. 2014, NATICK/TR-15/007, from its working databases)",
   };
 
   /**
@@ -827,10 +807,7 @@ export namespace AutoMovieArchetypeCart {
       ),
 
     },
-    rickshaw: {
-      gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, SOURCES.wrist),
-
-    },
+    rickshaw: {},
     chariot: {
       wheelDiameter: AutoMovieArchetypeBand.across(
         MODELS.figures.chariot,

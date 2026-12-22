@@ -193,8 +193,8 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
         near(rightTrace.x, -halfBarrel, `${tack}/${model} rightTrace x`);
         near(leftTrace.y, CART_INPUTS.cart.draftHeight, `${tack}/${model} leftTrace y`);
         near(rightTrace.y, CART_INPUTS.cart.draftHeight, `${tack}/${model} rightTrace y`);
-        near(leftTrace.z, AutoMovieArchetypeCart.SINGLE_TREE, `${tack}/${model} leftTrace z`);
-        near(rightTrace.z, AutoMovieArchetypeCart.SINGLE_TREE, `${tack}/${model} rightTrace z`);
+        near(leftTrace.z, CART_INPUTS.cart.singleTreeAhead, `${tack}/${model} leftTrace z`);
+        near(rightTrace.z, CART_INPUTS.cart.singleTreeAhead, `${tack}/${model} rightTrace z`);
         assert.ok(leftDraft.x > 0 && rightDraft.x < 0, `${tack}/${model} draft sides`);
         near(leftDraft.x, -rightDraft.x, `${tack}/${model} draft mirror x`);
         near(leftDraft.y, rightDraft.y, `${tack}/${model} draft mirror y`);
@@ -308,6 +308,13 @@ describe("AutoMovieArchetypeCart.harnessLines", (): void => {
     near(leftCarriageGrip.aperture!, AutoMovieArchetypeCart.LINE, "carriage leftLineGrip aperture");
     near(rightCarriageGrip.aperture!, AutoMovieArchetypeCart.LINE, "carriage rightLineGrip aperture");
     near(leftCarriageGrip.frame.translation.x, -rightCarriageGrip.frame.translation.x, "carriage grip mirror x");
+    near(leftCarriageGrip.frame.translation.x, CART_INPUTS.carriage.lineGripSpacing / 2, "carriage grip spacing");
+    near(leftCarriageGrip.frame.translation.y, CART_INPUTS.carriage.lineGripHeight, "carriage grip height");
+    near(
+      leftCarriageGrip.frame.translation.z,
+      carriage.dimensions.wheelbase! + CART_INPUTS.carriage.lineGripAhead,
+      "carriage grip ahead of the front axle",
+    );
     near(leftCarriageGrip.frame.translation.y, rightCarriageGrip.frame.translation.y, "carriage grip mirror y");
     near(leftCarriageGrip.frame.translation.z, rightCarriageGrip.frame.translation.z, "carriage grip mirror z");
   });
