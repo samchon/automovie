@@ -5,10 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { HUMAN_LOFT_PRESET } from "../profile-loft/HUMAN_LOFT_PRESET";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
+import { prepareHumanPersonField } from "../profile-loft/prepareHumanPersonField";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
+import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
@@ -16,7 +19,8 @@ import { humanFinding } from "./humanFinding";
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
  *
- * The preset's sketches follow the bind stations of the same joint names.
+ * The preset's drawing follows the bind stations of the same joint names and
+ * takes the person's build, girths and face.
  *
  * @param preset Sketches of the body. The package's own ones are the default.
  */
@@ -46,9 +50,13 @@ export function prepareHumanSkinSurface(
   };
 
   try {
+    const carry: ReturnType<typeof prepareHumanPersonField> = prepareHumanPersonField(preset, joints, input.parameters);
+    const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
+    // The lining of the mouth fits the person's own teeth and tongue.
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(preset, joints, sex, carry);
     return { success: true, value: registerHumanSurface({
-      surface: buildHumanSurface(preset, joints), preset, joints, skeleton, bind,
-      sex: humanBodyAnatomySexOf(input.parameters), feet: input.parameters.extremities?.feet,
+      surface: buildHumanSurface(preset, carry, { "mouth.sac": sketchHumanMouthSac(face.mouth) }),
+      face, skeleton, bind, sex, feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };
   } catch (error) {

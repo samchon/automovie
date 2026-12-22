@@ -10,6 +10,7 @@ import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { humanSurfaceOwners } from "./humanSurfaceOwners";
+import { registerHumanSkinFace } from "./registerHumanSkinFace";
 import { registerHumanSurface } from "./registerHumanSurface";
 
 test("every part takes one owner per side and an unknown or one-sided part is refused", (): void => {
@@ -19,11 +20,11 @@ test("every part takes one owner per side and an unknown or one-sided part is re
   );
   assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.slit", "mouth.sac"]);
   assert.deepEqual(
-    humanSurfaceOwners(["head", "ear", "ear.right", "earTop", "earTop.right"]),
-    ["head.mass", "auricle.left", "auricle.right", "auricle.left.rim", "auricle.right.rim"],
+    humanSurfaceOwners(["head", "ear", "ear.right", "crotch", "armpit", "armpit.right", "bigtoeWeb", "bigtoeWeb.right"]),
+    ["head.mass", "auricle.left", "auricle.right", "trunk.crotch", "arm.left.pit", "arm.right.pit", "leg.left.web.1", "leg.right.web.1"],
   );
   assert.throws(() => humanSurfaceOwners(["tail"]), /tail/u);
-  assert.throws(() => humanSurfaceOwners(["earTop"]), /earTop/u);
+  assert.throws(() => humanSurfaceOwners(["armpit"]), /armpit/u);
   assert.throws(() => humanSurfaceOwners(["arm"]), /arm/u);
   assert.throws(() => humanSurfaceOwners(["trunk", "trunk.right"]), /trunk/u);
 });
@@ -33,11 +34,12 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
-    "ear", "earTop", "lids", "globe", "nostril", "arm", "leg",
+    "ear", "earFloor", "earFold", "lids", "globe", "nostril", "arm", "armpit", "leg",
     ...digits, ...digits.map((digit) => `${digit}Nail`),
+    ...digits.filter((digit) => !["pinky", "littletoe"].includes(digit)).map((digit) => `${digit}Web`),
   ];
   const parts: string[] = [
-    "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
+    "trunk", "crotch", "head", "nose", "noseTip", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
   // A chart is read by its owner's name, so no two parts share one.
@@ -51,7 +53,7 @@ test("every part of a whole body has an owner", (): void => {
   );
   assert.deepEqual(
     parts.filter((_, i) => HUMAN_EAR_OWNERS.has(owners[i]!)).sort(),
-    ["ear", "ear.right", "earTop", "earTop.right"],
+    ["ear", "ear.right", "earFloor", "earFloor.right", "earFold", "earFold.right"],
   );
 });
 
@@ -72,6 +74,11 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
     sublabiale: mark(0, -83, 19), pogonion: mark(0, -98, 20), menton: mark(0, -108, 12), cervical: mark(0, -105, -30),
     endocanthion: mark(side - 15, -1, 8), exocanthion: mark(side + 15, 1, 2), cheilion: mark(25, -65, 12),
     tragion: mark(70, -10, -90), gonion: mark(50, -85, -70),
+    vertex: mark(0, 115, -70), opisthocranion: mark(0, 30, -170), eurion: mark(75, 45, -90),
+    glabella: mark(0, 25, 20), frontotemporale: mark(52, 35, 2), zygion: mark(64, -20, -40),
+    alare: mark(17, -42, 22), palpebraleSuperius: mark(side, 6, 12), palpebraleInferius: mark(side, -5, 12.5),
+    superaurale: mark(88, 24, -105), subaurale: mark(74, -38, -98), postaurale: mark(88, 8, -125),
+    otobasionSuperius: mark(77, 15, -95), helix: mark(90, -10, -118), mastoid: mark(70, -10, -118),
   };
 
   const size: number = 24;
@@ -91,7 +98,8 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   }
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25) },
-    preset: { joints, landmarks, parts: {} }, joints, skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
+    face: registerHumanSkinFace({ joints, landmarks, parts: {} }, { ...joints, jaw: joint("jaw") }, "female"),
+    skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   });
   assert.equal(built.mesh.positions, positions);

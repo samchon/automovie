@@ -160,6 +160,11 @@ function drawHead(input: IPreparation, move: AutoMovieVector3Tuple): IHumanLoftP
       sublabiale: mark(0, -83, 7), pogonion: mark(0, -98, 5), menton: mark(0, -108, -5), cervical: mark(0, -105, -45),
       endocanthion: mark(eye[0] - 10, -1, 8), exocanthion: mark(eye[0] + 10, 1, 4), cheilion: mark(22, -65, 6),
       tragion: mark(70, -10, -90), gonion: mark(50, -85, -70),
+      vertex: mark(0, 100, -68), opisthocranion: mark(0, 0, -153), eurion: mark(75, 0, -68),
+      glabella: mark(0, 25, 12), frontotemporale: mark(52, 35, -5), zygion: mark(64, -20, -40),
+      alare: mark(17, -42, 12), palpebraleSuperius: mark(eye[0], 6, 11), palpebraleInferius: mark(eye[0], -5, 11.5),
+      superaurale: mark(88, 24, -105), subaurale: mark(74, -38, -98), postaurale: mark(88, 8, -125),
+      otobasionSuperius: mark(77, 15, -95), helix: mark(90, -10, -118), mastoid: mark(70, -10, -118),
     },
   };
 }

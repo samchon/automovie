@@ -1,0 +1,210 @@
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanToothPlacement,
+} from "@automovie/interface";
+
+import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+
+/**
+ * Draw the lining of the mouth round a person's own teeth, gums and tongue, in
+ * millimetres.
+ *
+ * Its wall stands one mucosa outside both gums all along the arches, so the lips
+ * and the cheeks lie on the teeth. Above and below, the wall turns one mucosa past
+ * the upper gum and half of one past the lower, as the vestibule does
+ * (`humanMouthCreate`). Between the arches the roof and the floor are those of the
+ * oral cavity (`humanOralCavity`).
+ *
+ * The sketches run forward from the root of the tongue. The ones at the
+ * molars and behind them are cuts straight across the mouth. The front ones follow
+ * the wall, whose edges are rounded with the height of the attached gum.
+ *
+ * ESTIMATE. The outlines between these places are straight lines with rounded
+ * corners. Bounds: the gums and the tongue lie inside, the skin outside.
+ */
+export function sketchHumanMouthSac(
+  { teeth, cavity, pharynx }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "cavity" | "pharynx">,
+): AutoMovieGeometryLoftAssembly.ISketch {
+  const arch = (jaw: "upper" | "lower"): IStation[] =>
+    teeth.filter((tooth) => tooth.jaw === jaw && tooth.neck[2] > 0).map(readStation);
+  const [upper, lower]: [IStation[], IStation[]] = [arch("upper"), arch("lower")];
+  const [incisor, below]: [IStation, IStation] = [upper[0]!, lower[0]!];
+
+  // A sketch across the mouth is one half, from the middle of the roof round the
+  // wall to the middle of the floor.
+  const across = (top: IStation, bottom: IStation, roof: number, floor: number): AutoMovieVector2Tuple[] => drawHalf(
+    [[0, roof], [top.inner / 2, roof], [top.middle, top.gum], [top.wall, top.fornix]],
+    [[bottom.wall, bottom.fornix], [bottom.middle, bottom.gum], [bottom.inner, floor], [0, floor]],
+  );
+  const ring = (
+    half: readonly AutoMovieVector2Tuple[], depth: (side: number, height: number) => number,
+  ): AutoMovieVector3Tuple[] => {
+    const left: AutoMovieVector3Tuple[] = half.map(([side, height]) => [depth(side, height), height, -side]);
+    return [...left, ...left.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [x, y, -z])];
+  };
+
+  // Behind the premolars: the root of the tongue and the two molars.
+  const [canine, , molar, last, root] = cavity;
+  const [half, floor]: [number, number] = [root!.up, root!.y - root!.down];
+  const rows: AutoMovieVector3Tuple[][] = [ring(
+    drawHalf(
+      [[0, floor + 2 * half], [root!.width, floor + 2 * half]], [[root!.width, floor], [0, floor]], Infinity,
+    ),
+    () => root!.x,
+  )];
+  for (const { x, y, up } of [last!, molar!])
+    rows.push(ring(across(readArch(upper, x), readArch(lower, x), y + up, floor), () => x));
+
+  // From the lingual side of the incisors forward the sketches follow the wall.
+  const wall = (side: number, height: number): number => {
+    const share: number = Math.max(0, Math.min(1, (height - below.neck) / (incisor.neck - below.neck)));
+    return (1 - share) * readWall(lower, side) + share * readWall(upper, side);
+  };
+  // The arch turns back at the sides, so there a sketch keeps to the wall and only
+  // its middle steps back from it.
+  const along = (outline: readonly AutoMovieVector2Tuple[], back: number): AutoMovieVector3Tuple[] => {
+    const reach: number = Math.max(...outline.map(([side]) => side));
+    return ring(outline, (side, height) => wall(side, height) - back * (1 - (side / reach) ** 2));
+  };
+  rows.push(along(
+    across(upper[PREMOLAR]!, lower[PREMOLAR]!, canine!.y + canine!.up, below.gum),
+    incisor.depth + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
+  ));
+  const [top, bottom]: [IStation, IStation] = [upper[CANINE]!, lower[CANINE]!];
+  const front: AutoMovieVector2Tuple[] = drawHalf(
+    [[0, incisor.fornix], [top.wall, top.fornix]], [[bottom.wall, bottom.fornix], [0, below.fornix]],
+  );
+  const centre: number = (incisor.fornix + below.fornix) / 2;
+  const inset = (distance: number, back: number): AutoMovieVector3Tuple[] => {
+    const shrink = (value: number, reach: number): number => value * (1 - distance / reach);
+    return along(
+      front.map(([side, height]): AutoMovieVector2Tuple =>
+        [shrink(side, bottom.wall), centre + shrink(height - centre, incisor.fornix - centre)]),
+      back,
+    );
+  };
+  for (const turn of [0, Math.PI / 4, Math.PI / 2])
+    rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.sin(turn))));
+  rows.push(inset((incisor.fornix - centre + HUMAN_MOUTH_PRIOR_GINGIVA) / 2, 0));
+  return {
+    // Cells as wide as the clearance keep the wall off the gums.
+    detail: HUMAN_MOUTH_PRIOR_MUCOSA,
+    start: [pharynx[0], pharynx[1], 0],
+    end: [wall(0, centre), centre, 0],
+    rows,
+  };
+}
+
+/** The lining beside one tooth of the right side. Lengths across the mouth are distances from the midline. */
+interface IStation {
+  /** Place forward of the wall outside the gum, and of the tooth's neck in height. */
+  readonly x: number;
+  readonly neck: number;
+  /** Outer wall, middle of the tooth and lingual face of the gum. */
+  readonly wall: number;
+  readonly middle: number;
+  readonly inner: number;
+  /** Heights at which the attached gum ends and the wall turns. */
+  readonly gum: number;
+  readonly fornix: number;
+  /** Thickness of the gum from the lips to the tongue. */
+  readonly depth: number;
+}
+
+function readStation({ jaw, neck, out, crown }: IAutoMovieHumanToothPlacement): IStation {
+  const half: number = (crown.depth + HUMAN_MOUTH_PRIOR_MUCOSA) / 2;
+  const reach: number = half + HUMAN_MOUTH_PRIOR_MUCOSA;
+  const [away, turn]: [number, number] = jaw === "upper"
+    ? [1, HUMAN_MOUTH_PRIOR_MUCOSA] : [-1, HUMAN_MOUTH_PRIOR_MUCOSA / 2];
+  return {
+    x: neck[0] + reach * out[0], neck: neck[1],
+    wall: neck[2] + reach * out[2], middle: neck[2], inner: neck[2] - half * out[2],
+    gum: neck[1] + away * HUMAN_MOUTH_PRIOR_GINGIVA, fornix: neck[1] + away * (HUMAN_MOUTH_PRIOR_GINGIVA + turn),
+    depth: 2 * half,
+  };
+}
+
+/** The lining beside an arch at a place forward. Past its last tooth the arch runs on straight. */
+function readArch(arch: readonly IStation[], x: number): IStation {
+  let k: number = 0;
+  while (k + 2 < arch.length && arch[k + 1]!.x > x) ++k;
+  const [a, b]: [IStation, IStation] = [arch[k]!, arch[k + 1]!];
+  const share: number = Math.max(0, Math.min(1, (a.x - x) / (a.x - b.x)));
+  const mix = (name: keyof IStation): number => (1 - share) * a[name] + share * b[name];
+  return {
+    x, neck: mix("neck"), wall: mix("wall"), middle: mix("middle"), inner: mix("inner"),
+    gum: mix("gum"), fornix: mix("fornix"), depth: mix("depth"),
+  };
+}
+
+/** Place forward of the wall at a distance from the midline. Between the central incisors it runs straight across. */
+function readWall(arch: readonly IStation[], side: number): number {
+  if (side <= arch[0]!.wall) return arch[0]!.x;
+  let k: number = 0;
+  while (k + 2 < arch.length && arch[k + 1]!.wall < side) ++k;
+  const [a, b]: [IStation, IStation] = [arch[k]!, arch[k + 1]!];
+  return a.x + (b.x - a.x) * (side - a.wall) / (b.wall - a.wall);
+}
+
+/**
+ * Round the corners of a half outline and place an equal number of points on its
+ * upper and lower part. The two parts meet in the middle of the wall.
+ */
+function drawHalf(
+  above: readonly AutoMovieVector2Tuple[], below: readonly AutoMovieVector2Tuple[],
+  radius: number = HUMAN_MOUTH_PRIOR_GINGIVA,
+): AutoMovieVector2Tuple[] {
+  const [a, b]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [above.at(-1)!, below[0]!];
+  const middle: AutoMovieVector2Tuple = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  return [
+    ...spread(round([...above, middle], radius)),
+    ...spread(round([middle, ...below], radius)).slice(1),
+  ];
+}
+
+/** Replace every corner by the parabola that leaves both its lines at one distance. */
+function round(line: readonly AutoMovieVector2Tuple[], radius: number): AutoMovieVector2Tuple[] {
+  const out: AutoMovieVector2Tuple[] = [line[0]!];
+  for (let i = 1; i + 1 < line.length; ++i) {
+    const at: AutoMovieVector2Tuple = line[i]!;
+    const [from, to]: AutoMovieVector2Tuple[] = [line[i - 1]!, line[i + 1]!].map((next): AutoMovieVector2Tuple => {
+      const length: number = Math.hypot(next[0] - at[0], next[1] - at[1]);
+      const share: number = Math.min(radius / length, 0.5);
+      return [at[0] + share * (next[0] - at[0]), at[1] + share * (next[1] - at[1])];
+    });
+    for (let k = 0; k <= POINTS; ++k) {
+      const t: number = k / POINTS;
+      const mix = (axis: 0 | 1): number =>
+        (1 - t) ** 2 * from![axis] + 2 * t * (1 - t) * at[axis] + t * t * to![axis];
+      out.push([mix(0), mix(1)]);
+    }
+  }
+  out.push(line.at(-1)!);
+  return out;
+}
+
+/** Points at equal lengths along a line, its two ends among them. */
+function spread(line: readonly AutoMovieVector2Tuple[]): AutoMovieVector2Tuple[] {
+  const lengths: number[] = [0];
+  for (let i = 1; i < line.length; ++i)
+    lengths.push(lengths[i - 1]! + Math.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]));
+  let k: number = 0;
+  return Array.from({ length: POINTS + 1 }, (_, i): AutoMovieVector2Tuple => {
+    if (i === POINTS) return line.at(-1)!;
+    const at: number = i / POINTS * lengths.at(-1)!;
+    while (lengths[k + 1]! <= at) ++k;
+    const share: number = (at - lengths[k]!) / (lengths[k + 1]! - lengths[k]!);
+    const [a, b]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [line[k]!, line[k + 1]!];
+    return [a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1])];
+  });
+}
+
+/** Places of the canine and of the second premolar in an arch, from the midline back. */
+const CANINE: number = 2;
+const PREMOLAR: number = 4;
+/** Intervals on the upper and on the lower part of a half sketch. */
+const POINTS: number = 8;

@@ -10,11 +10,13 @@ import { placeHumanLoftPart } from "../profile-loft/placeHumanLoftPart";
  * skin's space: millimetres, +X forward, +Y up, +Z right.
  *
  * @param lips Sketches of the lips.
- * @param joints Joints that the skin was built on.
+ * @param joints Joints that the lips were drawn on.
+ * @param carry New place of each drawn point on the person.
  * @returns Both lines, or undefined where fewer than two sketches name a border.
  */
 export function placeHumanLipBorder(
   lips: IHumanLoftPart, joints: IHumanLoftPreset["joints"],
+  carry: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (point) => point,
 ): IAutoMovieHumanOralAnatomy["vermilion"] {
   const profiles: IHumanProfile[] = [];
   for (const { plane, points, vermilion } of lips.profiles)
@@ -22,7 +24,10 @@ export function placeHumanLipBorder(
   if (profiles.length < 2) return undefined;
   const { rows } = placeHumanLoftPart({ ...lips, profiles, corners: undefined, ends: undefined }, joints);
   const line = (lip: 0 | 1): AutoMovieVector3Tuple[] => rows
-    .map((row): AutoMovieVector3Tuple => [row[lip]![2], row[lip]![1], 0 - row[lip]![0]])
+    .map((row): AutoMovieVector3Tuple => {
+      const [left, up, forward] = carry(row[lip]!);
+      return [forward, up, 0 - left];
+    })
     .sort((a, b) => a[2] - b[2]);
   return { upper: line(0), lower: line(1) };
 }

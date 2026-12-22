@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
-import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
@@ -13,7 +12,7 @@ import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstructio
 import { humanMalleolarLine } from "./humanMalleolarLine";
 import { humanSurfaceOwners } from "./humanSurfaceOwners";
 import { registerHumanEye } from "./registerHumanEye";
-import { registerHumanSkinFace } from "./registerHumanSkinFace";
+import type { registerHumanSkinFace } from "./registerHumanSkinFace";
 import { registerHumanSkinFrames } from "./registerHumanSkinFrames";
 import { settleHumanOpenings } from "./settleHumanOpenings";
 
@@ -25,10 +24,8 @@ import { settleHumanOpenings } from "./settleHumanOpenings";
  */
 export function registerHumanSurface(input: {
   readonly surface: IHumanSurface;
-  /** Preset that drew the surface. */
-  readonly preset: Pick<IHumanLoftPreset, "joints" | "landmarks" | "parts">;
-  /** Joints that the surface was built on, in the preset's frame. */
-  readonly joints: IHumanLoftPreset["joints"];
+  /** Landmarks and mouth of the person whom the surface shows. */
+  readonly face: ReturnType<typeof registerHumanSkinFace>;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
   /** Stations of the same skeleton in the posture of the surface. */
   readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
@@ -37,7 +34,7 @@ export function registerHumanSurface(input: {
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
   readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw">;
 }): IRegisteredHumanConstruction.IPacked {
-  const { surface, preset, joints, skeleton, bind, sex, feet, options } = input;
+  const { surface, face, skeleton, bind, sex, feet, options } = input;
   const { positions, indices, charts } = surface;
   const owners: string[] = humanSurfaceOwners(surface.parts);
   const drawn: Float64Array = new Float64Array(positions.length);
@@ -66,12 +63,6 @@ export function registerHumanSurface(input: {
     return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points) };
   });
 
-  const jaw: IAutoMovieHumanSharedSkeleton.IStation | undefined =
-    bind.flatMap(({ stations }) => stations).find((station) => station.joints.includes("jaw"));
-  if (!jaw) throw new RangeError("Missing bind station: jaw");
-  const { x, y, z } = jaw.position;
-  const face: ReturnType<typeof registerHumanSkinFace> =
-    registerHumanSkinFace(surface, preset, joints, [1000 * z, 1000 * y, -1000 * x], sex);
   return {
     skeleton, bind, mesh, frames,
     options: {

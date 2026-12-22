@@ -61,7 +61,7 @@ export function comparePhotoSurface(
   if (stature <= 0 || stature === Infinity)
     return invalid("positions", stature);
   return compare(AutoMovieGeometryMeshExtract.prepareUpright(mesh, (owner) =>
-    /^(?:trunk|leg\.(?:left|right))$/u.test(owner)));
+    /^(?:trunk(?:\.crotch)?|leg\.(?:left|right))$/u.test(owner)));
 
   function compare(
     body: AutoMovieGeometryMeshExtract.IUpright,
