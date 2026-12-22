@@ -14,31 +14,42 @@ const correctives: IAutoMovieMeshSkinCorrectives = {
   swings: [],
   turns: [],
   moved: [1, 3],
-  corners: [0, 1, 2, 6, 7, 8],
-  shares: [0.5, 0.25, 0.25, 1, 0, 0],
+  places: {
+    starts: Uint32Array.of(0, 3, 4),
+    columns: Uint32Array.of(0, 1, 2, 6),
+    values: Float32Array.of(0.5, 0.25, 0.25, 1),
+  },
 };
 
 it("a copy of a moved vertex moves as its source, and one nothing moves stays out", () => {
-  const { moved, corners, shares }: IAutoMovieMeshSkinCorrectives =
+  const { moved, places }: IAutoMovieMeshSkinCorrectives =
     carryHumanSkinCorrectives(correctives, [0, 1, 2, 3, 3, 0, 1]);
   expect(Array.from(moved)).toEqual([1, 3, 4, 6]);
-  expect(Array.from(corners)).toEqual([0, 1, 2, 6, 7, 8, 6, 7, 8, 0, 1, 2]);
-  expect(Array.from(shares)).toEqual([0.5, 0.25, 0.25, 1, 0, 0, 1, 0, 0, 0.5, 0.25, 0.25]);
+  expect(Array.from(places.starts)).toEqual([0, 3, 4, 5, 8]);
+  expect(Array.from(places.columns)).toEqual([0, 1, 2, 6, 6, 0, 1, 2]);
+  expect(Array.from(places.values)).toEqual([0.5, 0.25, 0.25, 1, 1, 0.5, 0.25, 0.25]);
 });
 
-it("a copy keeps its source's reflected place too, and a skin without them gains none", () => {
-  const sources: number[] = [3, 1, 3];
-  const { reflection }: IAutoMovieMeshSkinCorrectives = carryHumanSkinCorrectives({
-    ...correctives, reflection: { corners: [3, 4, 5, 0, 1, 8], shares: [0, 1, 0, 0.5, 0.5, 0] },
-  }, sources);
-  expect(Array.from(reflection!.corners)).toEqual([0, 1, 8, 3, 4, 5, 0, 1, 8]);
-  expect(Array.from(reflection!.shares)).toEqual([0.5, 0.5, 0, 0, 1, 0, 0.5, 0.5, 0]);
-  expect("reflection" in carryHumanSkinCorrectives(correctives, sources)).toBe(false);
+it("a copy keeps its source's reflected row too, and a skin without them gains none", () => {
+  const reflected: IAutoMovieMeshSkinCorrectives = { ...correctives, reflection: [1, 0] };
+  const { reflection }: IAutoMovieMeshSkinCorrectives =
+    carryHumanSkinCorrectives(reflected, [3, 1, 3]);
+  expect(Array.from(reflection!)).toEqual([1, 0, 1]);
+  expect("reflection" in carryHumanSkinCorrectives(correctives, [3, 1, 3])).toBe(false);
+});
+
+it("the row of a dropped reflection stays after the moved vertices'", () => {
+  const { moved, places, reflection }: IAutoMovieMeshSkinCorrectives =
+    carryHumanSkinCorrectives({ ...correctives, reflection: [1, 0] }, [3, 0, 3]);
+  expect(Array.from(moved)).toEqual([0, 2]);
+  expect(Array.from(reflection!)).toEqual([2, 2]);
+  expect(Array.from(places.starts)).toEqual([0, 1, 2, 5]);
+  expect(Array.from(places.columns)).toEqual([6, 6, 0, 1, 2]);
 });
 
 it("a dropped vertex leaves the list and the kept one takes its new number", () => {
-  const { moved, corners }: IAutoMovieMeshSkinCorrectives =
+  const { moved, places }: IAutoMovieMeshSkinCorrectives =
     carryHumanSkinCorrectives(correctives, [2, 3]);
   expect(Array.from(moved)).toEqual([1]);
-  expect(Array.from(corners)).toEqual([6, 7, 8]);
+  expect(Array.from(places.columns)).toEqual([6]);
 });

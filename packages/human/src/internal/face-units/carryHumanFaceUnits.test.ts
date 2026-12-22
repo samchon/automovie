@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { humanBodyTemplateNormals } from "../body-weights/humanBodyTemplateNormals";
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { prepareHumanFaceUnitRegion } from "./prepareHumanFaceUnitRegion";
 import { prepareHumanFaceUnitTargets } from "./prepareHumanFaceUnitTargets";
@@ -43,7 +44,9 @@ const skin = (warp: (p: readonly number[]) => number[]) => {
   }
   return {
     positions,
-    normals: new Array<number>(positions.length).fill(0),
+    normals: Array.from(
+      humanBodyTemplateNormals(Float64Array.from(positions), indices),
+    ),
     indices,
     coincident: Int32Array.from({ length: COUNT }, (_, v: number): number => v),
   };
@@ -81,6 +84,9 @@ describe("carryHumanFaceUnits", (): void => {
     const coordinates: number[] = [0, 0, 0, 1, 1, 0, 2, 1, 0, 1, 0, 0];
     const region: ReturnType<typeof prepareHumanFaceUnitRegion> = prepareHumanFaceUnitRegion({
       positions: Array.from({ length: 4 }, (): number[] => [0.09, 1.565, 0.032]).flat(),
+      normals: Array.from({ length: 4 }, (): number[] => [1, 0, 0]).flat(),
+      // A surface without triangles leaves HM08's region where its landmarks do.
+      indices: [],
       coordinates, owners,
       palette: ["head"],
       boneIndices: new Uint8Array(16),
@@ -111,6 +117,8 @@ describe("carryHumanFaceUnits", (): void => {
     const positions: number[] = Array.from({ length: 7 }, (): number[] => [0.09, 1.565, 0.032]).flat();
     const region: ReturnType<typeof prepareHumanFaceUnitRegion> = prepareHumanFaceUnitRegion({
       positions, coordinates, owners,
+      normals: Array.from({ length: 7 }, (): number[] => [1, 0, 0]).flat(),
+      indices: [],
       palette: ["head"],
       boneIndices: new Uint8Array(28),
       weights: Array.from({ length: 7 }, (): number[] => [1, 0, 0, 0]).flat(),
@@ -171,7 +179,9 @@ describe("carryHumanFaceUnits", (): void => {
     }
     const mesh = {
       positions: Array.from(subdivision.positions),
-      normals: new Array<number>(3 * count).fill(0),
+      normals: Array.from(
+        humanBodyTemplateNormals(subdivision.positions, indices),
+      ),
       indices,
       coincident: Int32Array.from({ length: count }, (_, v: number) => v),
     };
@@ -179,6 +189,7 @@ describe("carryHumanFaceUnits", (): void => {
       UNITS,
       subdivision,
       mesh.positions,
+      mesh.normals,
       Int32Array.from({ length: count }, (_, v: number): number => v),
       new Uint8Array(count),
     );
@@ -240,6 +251,7 @@ describe("carryHumanFaceUnits", (): void => {
       UNITS,
       subdivision,
       mesh.positions,
+      mesh.normals,
       VERTICES,
       CLASSES,
     );
@@ -374,6 +386,7 @@ describe("carryHumanFaceUnits", (): void => {
       symmetric,
       subdivision,
       mesh.positions,
+      mesh.normals,
       VERTICES,
       CLASSES,
     );

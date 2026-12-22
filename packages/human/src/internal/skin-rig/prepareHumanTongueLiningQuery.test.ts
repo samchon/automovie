@@ -154,6 +154,38 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     }
   });
 
+  test("a facing query passes over nearer triangles that turn away", (): void => {
+    // Two sheets one apart, the upper facing down and the lower facing up.
+    const positions: number[] = [];
+    for (const height of [0, 1])
+      for (const [x, y] of [[-3, -3], [3, -3], [3, 3], [-3, 3]] as const)
+        positions.push(x, y, height);
+    const surface: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+      Float64Array.from(positions),
+      [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6],
+    );
+    const nearest: IHumanTongueLiningQuery.INearest = {
+      triangle: -1,
+      point: new Float64Array(3),
+    };
+    function find(normal: number[], cosine: number, reach: number): number {
+      return surface.queryWithin(0.5, 0.25, 0.75, reach, undefined, nearest, {
+        normal: Float64Array.from(normal),
+        cosine,
+      });
+    }
+    assert.equal(surface.queryWithin(0.5, 0.25, 0.75, Infinity), 0.25);
+    assert.equal(find([0, 0, 1], 0, Infinity), 0.75);
+    assert.ok(nearest.triangle < 2);
+    assert.deepEqual([...nearest.point], [0.5, 0.25, 0]);
+    assert.equal(find([0, 0, -1], 0, Infinity), 0.25);
+    assert.ok(nearest.triangle >= 2);
+    // The reach counts the facing surface alone, and the cosine bounds it.
+    assert.equal(find([0, 0, 1], 0, 0.5), Infinity);
+    assert.equal(find([0.8, 0, 0.6], 0.5, Infinity), 0.75);
+    assert.equal(find([0.8, 0, 0.6], 0.7, Infinity), Infinity);
+  });
+
   test("one shared topology produces exact parity across independently warped realizations", (): void => {
     const rest: { positions: Float64Array; indices: number[] } = openArchSheet(
       5,

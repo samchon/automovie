@@ -41,16 +41,16 @@ export interface IAutoMovieMeshSkinCorrectives {
   /** The skin vertices the network can move, strictly increasing. */
   moved: number[] | Uint32Array;
 
-  /** Three template vertices per moved vertex, the triangle it lies on. */
-  corners: number[] | Uint16Array;
-
-  /** Barycentric shares scaled by transfer confidence, laid out as `corners`.
-   * The remaining share up to one follows the uncorrected skin.
+  /**
+   * Per moved vertex, the template vertices it follows and their shares. A row
+   * adds up to one at most, and the rest follows the uncorrected skin. Rows
+   * past the moved vertices serve `reflection` alone, for a vertex whose
+   * reflection the skin no longer holds.
    */
-  shares: number[] | Float32Array;
+  places: IAutoMovieMeshSkinCorrectives.IRows;
 
   /**
-   * Where each moved vertex's reflection across z = 0 lies on the template.
+   * Per moved vertex, the row of its reflection across z = 0 in `places`.
    *
    * A trained network bends the two sides of a symmetric body differently. A
    * skin that gives this takes the mean of what the pose does to the vertex and
@@ -58,18 +58,9 @@ export interface IAutoMovieMeshSkinCorrectives {
    * reflected pose then gives exactly the reflected skin. The skin's rest bones
    * must be their own reflection.
    */
-  reflection?: IAutoMovieMeshSkinCorrectives.IPlaces;
+  reflection?: number[] | Uint32Array;
 }
 export namespace IAutoMovieMeshSkinCorrectives {
-  /** Places on the template, one per moved vertex, as `corners` and `shares`. */
-  export interface IPlaces {
-    /** Three template vertices per place. */
-    corners: number[] | Uint16Array;
-
-    /** Their shares. All are zero where the network leaves the place alone. */
-    shares: number[] | Float32Array;
-  }
-
   /** One input joint:`before * inverse(parent) * bone * after`, of world rotations. */
   export interface IJoint {
     /** The bone that carries the joint. */

@@ -62,12 +62,20 @@ function correctives(): IAutoMovieMeshSkinCorrectives {
     swings: [],
     turns: [0, 0, 0, 1],
     moved: [...MOVED],
-    corners: MOVED.flatMap((): number[] => [0, 1, 2]),
-    shares: MOVED.flatMap((v: number): number[] => {
-      const a: number = (v % 16) / 16;
-      const b: number = (1 - a) * ((v % 5) / 5);
-      return [a, b, 1 - a - b];
-    }),
+    places: {
+      starts: Uint32Array.from(
+        { length: MOVED.length + 1 },
+        (_: unknown, i: number): number => 3 * i,
+      ),
+      columns: Uint32Array.from(MOVED.flatMap((): number[] => [0, 1, 2])),
+      values: Float32Array.from(
+        MOVED.flatMap((v: number): number[] => {
+          const a: number = (v % 16) / 16;
+          const b: number = (1 - a) * ((v % 5) / 5);
+          return [a, b, 1 - a - b];
+        }),
+      ),
+    },
   };
 }
 
@@ -388,13 +396,16 @@ describe("a drawn skin with a corrective network", (): void => {
   test("draws either of the two latest poses again without solving it", (): void => {
     const model: IAutoMovieModel = createModel();
     const network: IAutoMovieMeshSkinCorrectives = meshOf(model).skin!.correctives!;
+    const { starts }: IAutoMovieMeshSkinCorrectives.IRows = network.places;
     let reads: number = 0;
-    network.shares = new Proxy(Array.from(network.shares), {
-      get(target: number[], name: string | symbol): unknown {
-        if (name === "0") ++reads;
-        return Reflect.get(target, name);
+    // The evaluator reads the first row's start once per solve.
+    network.places = {
+      ...network.places,
+      get starts(): Uint32Array {
+        ++reads;
+        return starts;
       },
-    });
+    };
     const [drawn, measured, later]: IAutoMoviePose[] = [70, -50, 30].map(
       (flexion: number): IAutoMoviePose => poseOf(model, flexion),
     );

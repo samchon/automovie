@@ -3,6 +3,9 @@ import type {
   IAutoMovieHumanFaceLandmarks,
 } from "@automovie/interface";
 
+import type { IHumanBodyTemplateFit } from "../body-weights/IHumanBodyTemplateFit";
+import { fitHumanBodyTemplate } from "../body-weights/fitHumanBodyTemplate";
+import { humanBodyTemplateNormals } from "../body-weights/humanBodyTemplateNormals";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
@@ -21,8 +24,9 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  * vertices to it (#5089), as MPFB2 binds a proxy to the base mesh before it
  * carries weights (`interpolate_weights`) and shape keys
  * (`interpolate_targets`) through the binding: a thin-plate spline carries
- * HM08's landmarks onto the face's, the warped region is subdivided, and each
- * face vertex binds to it.
+ * HM08's landmarks onto the face's, the warped region is laid on the face's
+ * surface (`fitHumanBodyTemplate`) and subdivided, and each face vertex binds
+ * to it.
  *
  * The face vertices are those any joint of the head's subtree weighs and every
  * other within the warped region's bounds: the region's outer ring stays still
@@ -47,6 +51,8 @@ import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
  */
 export function prepareHumanFaceUnitRegion(input: {
   positions: ArrayLike<number>;
+  normals: ArrayLike<number>;
+  indices: ArrayLike<number>;
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   palette: readonly AutoMovieSkinJoint[];
@@ -288,12 +294,52 @@ export function prepareHumanFaceUnitRegion(input: {
       },
     });
   }
-  // Two subdivisions leave quads of about 2 mm, inside the binding's 32
-  // closest samples, so what turns remain at their edges are averaged away.
+  // Lay the region on the face before it binds. Its oral cavity has no
+  // counterpart there, for the lining follows its lips' rims.
+  const tFit: number = onSubStage === undefined ? 0 : performance.now();
+  const vertices: Int32Array = verticesBuf.slice(0, faceCount);
+  const taking: Uint8Array = new Uint8Array(vertexCount);
+  for (const v of vertices) taking[v] = 1;
+  const face: number[] = [];
+  for (let t: number = 0; t < input.indices.length; t += 3) {
+    const a: number = input.indices[t]!;
+    const b: number = input.indices[t + 1]!;
+    const c: number = input.indices[t + 2]!;
+    if (taking[a] === 1 && taking[b] === 1 && taking[c] === 1)
+      face.push(a, b, c);
+  }
+  const cage: number[] = [];
+  for (let f: number = 0; f + 1 < units.polygonStarts.length; ++f) {
+    const start: number = units.polygonStarts[f]!;
+    for (let k: number = start + 2; k < units.polygonStarts[f + 1]!; ++k)
+      cage.push(
+        units.polygons[start]!,
+        units.polygons[k - 1]!,
+        units.polygons[k]!,
+      );
+  }
+  const fit: IHumanBodyTemplateFit | null = fitHumanBodyTemplate(
+    {
+      positions: warped,
+      normals: humanBodyTemplateNormals(warped, cage),
+      indices: cage,
+      hidden: Uint8Array.from(units.flags, (flag: number): number => flag & 1),
+    },
+    { positions: input.positions, normals: input.normals, indices: face },
+    // The body transfer's share of the bounding box, over the region.
+    0.05 * Math.hypot(hi0 - lo0, hi1 - lo1, hi2 - lo2),
+  );
+  onSubStage?.({
+    stage: "faceBinding",
+    subStage: "surfaceFit",
+    milliseconds: performance.now() - tFit,
+    counts: { donorVertices: units.teethStart, stages: fit?.stages ?? 0 },
+  });
+  // Two subdivisions leave quads of about 2 mm.
   const tSub: number = onSubStage === undefined ? 0 : performance.now();
   const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
     units,
-    warped,
+    fit?.positions ?? warped,
     2,
   );
   if (onSubStage !== undefined) {
@@ -312,9 +358,9 @@ export function prepareHumanFaceUnitRegion(input: {
     units,
     subdivision,
     input.positions,
-    verticesBuf.slice(0, faceCount),
+    input.normals,
+    vertices,
     classesBuf.slice(0, faceCount),
-    onSubStage,
   );
   return {
     units,

@@ -25,7 +25,8 @@ export interface IHumanTongueLiningQuery {
    * angle-weighted pseudonormal into `outNormal[0..2]` when provided and a
    * surface point lies within `maxDistance`. The nearest triangle's index and
    * the surface point go to `outNearest` under the same condition. Returns
-   * `Infinity` when every triangle lies beyond `maxDistance`.
+   * `Infinity` when every triangle lies beyond `maxDistance`. With `facing`,
+   * only triangles whose normal meets it count.
    */
   queryWithin(
     px: number,
@@ -34,6 +35,7 @@ export interface IHumanTongueLiningQuery {
     maxDistance: number,
     outNormal?: Float64Array,
     outNearest?: IHumanTongueLiningQuery.INearest,
+    facing?: IHumanTongueLiningQuery.IFacing,
   ): number;
   /**
    * Prepare an exact nearest-surface query specialized for callers that discard
@@ -52,6 +54,14 @@ export interface IHumanTongueLiningQuery {
   ) => number;
 }
 export namespace IHumanTongueLiningQuery {
+  /** The direction a triangle's normal must keep to. */
+  export interface IFacing {
+    /** Unit direction as xyz. */
+    readonly normal: Float64Array;
+    /** Least cosine between the direction and a triangle's normal. */
+    readonly cosine: number;
+  }
+
   /** The nearest surface point and the triangle that carries it. */
   export interface INearest {
     /** Triangle index, the lowest among equally near triangles. */

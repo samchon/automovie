@@ -10,9 +10,9 @@ import type {
 import { HUMAN_TWIST_SEGMENTS } from "../body-rig/HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "../body-rig/IHumanTwistSegment";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
+import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import type { IHumanBodyWeightSource } from "../body-weights/IHumanBodyWeightSource";
-import { shareHumanTemplateTriangle } from "../body-weights/shareHumanTemplateTriangle";
-import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
+import { transferHumanTemplateVertices } from "../body-weights/transferHumanTemplateVertices";
 import { HUMAN_BODY_CORRECTIVES_SOMA } from "./HUMAN_BODY_CORRECTIVES_SOMA";
 import type { IHumanBodyCorrectiveTemplate } from "./IHumanBodyCorrectiveTemplate";
 import { fitHumanTemplateJoints } from "./fitHumanTemplateJoints";
@@ -21,33 +21,33 @@ import { readHumanBodyCorrectiveTemplate } from "./readHumanBodyCorrectiveTempla
 const Q = AutoMovieGeometryQuaternion;
 
 /**
+ * Parts of one that a share comes in: the largest divisor of the archive's
+ * 65,535 that keeps a thousandth. A row's vertices lie within a few edges of
+ * each other, so half a part of what separates their displacements stays
+ * within hundredths of a millimetre, and the far tail of the smoothing, two
+ * thirds of all entries, falls away.
+ */
+const PARTS: number = 1285;
+
+/**
  * Bind SOMA-X's corrective network to a Human's skin.
  *
  * The network reads the template's joints, each of which rides one of our
  * bones from its place in the registered rest pose. Each skin vertex takes the
- * displacement of its closest point on the registered template, as
- * `soma/geometry/barycentric_interp.py` `BarycentricInterpolator` (NVIDIA
- * SOMA-X 01ab5b5, Apache-2.0) carries a surface onto another. The template's
- * twist joints count as their segments, as in `soma/body/soma.py`
- * `_repose_public_bind_pose`.
+ * template's displacements as it takes its weights
+ * (`transferHumanTemplateVertices`). The template's twist joints count as
+ * their segments, as in NVIDIA SOMA-X (01ab5b5, Apache-2.0)
+ * `soma/body/soma.py` `_repose_public_bind_pose`.
  *
- * At the template surface the network gives the full displacement v.
- * Away from it the nearest point can jump across a fold. For a separation
- * d, minimize h² |u - v|² + d² |u|², where h is the registered template's
- * RMS edge length. This leaves the residual on the uncorrected skinned
- * point. A common sampling scale keeps the gain continuous across triangle
- * boundaries and invariant under a change of units.
- *
- * @param positions The skin's rest vertices, xyz triples in metres.
+ * @param skin The skin of the weight transfer.
  * @param restBones The rest skeleton's resolved bones.
- * @param registration `HUMAN_BODY_WEIGHTS_SOMA` registered on that skeleton.
- * @param confidence Additional transfer confidence at a packed skin vertex.
+ * @param registration `HUMAN_BODY_WEIGHTS_SOMA` registered on that skeleton
+ *   and laid on the skin.
  */
 export function bindHumanBodyCorrectives(
-  positions: ArrayLike<number>,
+  skin: IHumanBodyWeightBinding,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
-  confidence?: (vertex: number, corners: Int32Array, shares: Float64Array) => number,
 ): IAutoMovieMeshSkinCorrectives {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     restBones.map(
@@ -104,103 +104,32 @@ export function bindHumanBodyCorrectives(
   const reached: Uint8Array = new Uint8Array(rows.starts.length - 1);
   for (let k: number = 0; k < output.columns.length; k += 3)
     reached[output.columns[k]! / 3] = 1;
-  const templateIndices = registration.template.indices;
-  const templateTriCount: number = (templateIndices.length / 3) | 0;
-  const triReached: Uint8Array = new Uint8Array(templateTriCount);
-  for (let t: number = 0; t < templateTriCount; ++t) {
-    const o: number = 3 * t;
-    if (
-      reached[templateIndices[o]!] === 1 ||
-      reached[templateIndices[o + 1]!] === 1 ||
-      reached[templateIndices[o + 2]!] === 1
-    )
-      triReached[t] = 1;
-  }
-  const nearest: IHumanTongueLiningQuery.INearest = {
-    triangle: 0,
-    point: new Float64Array(3),
-  };
-  const corner: Int32Array = new Int32Array(3);
-  const share: Float64Array = new Float64Array(3);
-  const vertexCount: number = Math.ceil(positions.length / 3);
-  const movedBuf: Uint32Array = new Uint32Array(vertexCount);
-  const cornersBuf: Uint16Array = new Uint16Array(3 * vertexCount);
-  const sharesBuf: Float32Array = new Float32Array(3 * vertexCount);
-  let movedCount: number = 0;
-  const spacing2: number = meanSquaredEdge(registration);
-  const precomputed = registration.nearest;
-  const preTriangles = precomputed?.triangles;
-  const prePoints = precomputed?.points;
-  const preDistances = precomputed?.distances;
-  const preLen: number = preTriangles?.length ?? 0;
-  const surface = registration.surface;
-  const queryReached = surface.prepareReachedQuery?.(triReached);
-  const templatePositions = registration.positions;
-  for (let v: number = 0; 3 * v < positions.length; ++v) {
-    const cachedTri: number = v < preLen ? preTriangles![v]! : -1;
-    let distance: number;
-    if (cachedTri >= 0) {
-      if (triReached[cachedTri] === 0) continue;
-      distance = preDistances![v]!;
-      nearest.triangle = cachedTri;
-      const o: number = 3 * v;
-      nearest.point[0] = prePoints![o]!;
-      nearest.point[1] = prePoints![o + 1]!;
-      nearest.point[2] = prePoints![o + 2]!;
-    } else if (queryReached !== undefined) {
-      const o: number = 3 * v;
-      distance = queryReached(
-        positions[o]!,
-        positions[o + 1]!,
-        positions[o + 2]!,
-        nearest,
-      );
-      if (distance === Infinity) continue;
-    } else {
-      const o: number = 3 * v;
-      distance = surface.queryWithin(
-        positions[o]!,
-        positions[o + 1]!,
-        positions[o + 2]!,
-        Infinity,
-        undefined,
-        nearest,
-      );
-      if (triReached[nearest.triangle] === 0) continue;
+  const { vertices, rows: followed }: ReturnType<
+    typeof transferHumanTemplateVertices
+  > = transferHumanTemplateVertices(skin, registration, reached);
+  const moved: number[] = [];
+  const starts: number[] = [0];
+  const columns: number[] = [];
+  const values: number[] = [];
+  skin.coincident.forEach((first: number, v: number): void => {
+    // Round the running sum, so the shares add up to at most one.
+    let sum: number = 0;
+    let written: number = 0;
+    const start: number = followed.starts[first]!;
+    for (let k: number = start; k < start + followed.counts[first]!; ++k) {
+      const slot: number = followed.slots[k]!;
+      if (slot === vertices.length) continue;
+      sum += PARTS * followed.weights[k]!;
+      const parts: number = Math.round(sum) - written;
+      if (parts === 0) continue;
+      written += parts;
+      columns.push(vertices[slot]!);
+      values.push((parts * (65_535 / PARTS)) / 65_535);
     }
-    const tOff: number = 3 * nearest.triangle;
-    const c0: number = templateIndices[tOff]!;
-    const c1: number = templateIndices[tOff + 1]!;
-    const c2: number = templateIndices[tOff + 2]!;
-    corner[0] = c0;
-    corner[1] = c1;
-    corner[2] = c2;
-    shareHumanTemplateTriangle(
-      templatePositions,
-      corner,
-      nearest.point,
-      share,
-    );
-    // Round the total once so the three archive shares cannot overshoot it.
-    const total: number = Math.round(
-      65_535 * spacing2 / (spacing2 + distance * distance) * (confidence?.(v, corner, share) ?? 1),
-    );
-    if (total === 0) continue;
-    const outIdx: number = movedCount++;
-    const out3: number = 3 * outIdx;
-    movedBuf[outIdx] = v;
-    cornersBuf[out3] = c0;
-    cornersBuf[out3 + 1] = c1;
-    cornersBuf[out3 + 2] = c2;
-    const second: number = Math.round(total * share[1]!);
-    const third: number = Math.min(
-      Math.round(total * share[2]!),
-      total - second,
-    );
-    sharesBuf[out3] = (total - second - third) / 65_535;
-    sharesBuf[out3 + 1] = second / 65_535;
-    sharesBuf[out3 + 2] = third / 65_535;
-  }
+    if (written === 0) return;
+    moved.push(v);
+    starts.push(columns.length);
+  });
 
   return {
     network,
@@ -239,47 +168,11 @@ export function bindHumanBodyCorrectives(
       );
       return [x, y, z, w];
     }),
-    moved: movedBuf.slice(0, movedCount),
-    corners: cornersBuf.slice(0, 3 * movedCount),
-    shares: sharesBuf.slice(0, 3 * movedCount),
+    moved: Uint32Array.from(moved),
+    places: {
+      starts: Uint32Array.from(starts),
+      columns: Uint32Array.from(columns),
+      values: Float32Array.from(values),
+    },
   };
-}
-
-/** Count each directed edge once per incident template triangle. */
-function meanSquaredEdge(registration: IHumanBodyTemplateRegistration): number {
-  const { positions, template: { indices } } = registration;
-  let sum: number = 0;
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const a: number = 3 * indices[i]!;
-    const b: number = 3 * indices[i + 1]!;
-    const c: number = 3 * indices[i + 2]!;
-    const ax: number = positions[a]!;
-    const ay: number = positions[a + 1]!;
-    const az: number = positions[a + 2]!;
-    const bx: number = positions[b]!;
-    const by: number = positions[b + 1]!;
-    const bz: number = positions[b + 2]!;
-    const cx: number = positions[c]!;
-    const cy: number = positions[c + 1]!;
-    const cz: number = positions[c + 2]!;
-    const d0x: number = ax - bx;
-    const d0y: number = ay - by;
-    const d0z: number = az - bz;
-    sum += d0x * d0x;
-    sum += d0y * d0y;
-    sum += d0z * d0z;
-    const d1x: number = bx - cx;
-    const d1y: number = by - cy;
-    const d1z: number = bz - cz;
-    sum += d1x * d1x;
-    sum += d1y * d1y;
-    sum += d1z * d1z;
-    const d2x: number = cx - ax;
-    const d2y: number = cy - ay;
-    const d2z: number = cz - az;
-    sum += d2x * d2x;
-    sum += d2y * d2y;
-    sum += d2z * d2z;
-  }
-  return sum / indices.length;
 }

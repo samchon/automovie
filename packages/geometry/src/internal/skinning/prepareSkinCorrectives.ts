@@ -39,7 +39,7 @@ export function prepareSkinCorrectives(
   rest: readonly IAutoMovieResolvedBone[],
   vertexCount: number,
 ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
-  const { network, joints, swings, moved, corners, shares, reflection }: typeof correctives =
+  const { network, joints, swings, moved, places, reflection }: typeof correctives =
     correctives;
   const { hidden, output, blend }: typeof network = network;
   const restBones: IAutoMovieResolvedBones = indexResolvedBones(rest);
@@ -52,12 +52,11 @@ export function prepareSkinCorrectives(
         ),
       ),
   );
-  // Only the corners a skin vertex stands on need the turn to its rest pose.
+  // Only the template vertices a skin vertex follows need the turn to its rest
+  // pose.
   const used: Uint8Array = new Uint8Array(network.vertices);
-  for (let i: number = 0; i < corners.length; ++i) {
-    used[corners[i]!] = 1;
-    if (reflection) used[reflection.corners[i]!] = 1;
-  }
+  for (let k: number = 0; k < places.columns.length; ++k)
+    used[places.columns[k]!] = 1;
   const points: Int32Array = new Int32Array(
     used.reduce((sum: number, x: number): number => sum + x, 0),
   );
@@ -70,6 +69,7 @@ export function prepareSkinCorrectives(
   const atRest: Float64Array = new Float64Array(raw.length);
   const carried: Float64Array = new Float64Array(raw.length);
   const offsets: Float64Array = new Float64Array(3 * vertexCount);
+  const shift: Float64Array = new Float64Array(3);
   // The rest is its own reflection wherever the skin gives reflected places.
   run((bone) => rotationOf(restBones, bone));
   atRest.set(raw);
@@ -80,7 +80,10 @@ export function prepareSkinCorrectives(
     carry();
     for (let i: number = 0; i < moved.length; ++i) {
       const at: number = 3 * moved[i]!;
-      for (let k: number = 0; k < 3; ++k) offsets[at + k] = displace(corners, shares, i, k);
+      displace(i);
+      offsets[at] = shift[0]!;
+      offsets[at + 1] = shift[1]!;
+      offsets[at + 2] = shift[2]!;
     }
     if (reflection === undefined) return offsets;
     run((bone) => {
@@ -90,12 +93,10 @@ export function prepareSkinCorrectives(
     carry();
     for (let i: number = 0; i < moved.length; ++i) {
       const at: number = 3 * moved[i]!;
-      const x: number = displace(reflection.corners, reflection.shares, i, 0);
-      const y: number = displace(reflection.corners, reflection.shares, i, 1);
-      const z: number = displace(reflection.corners, reflection.shares, i, 2);
-      offsets[at] = (offsets[at]! + x) / 2;
-      offsets[at + 1] = (offsets[at + 1]! + y) / 2;
-      offsets[at + 2] = (offsets[at + 2]! - z) / 2;
+      displace(reflection[i]!);
+      offsets[at] = (offsets[at]! + shift[0]!) / 2;
+      offsets[at + 1] = (offsets[at + 1]! + shift[1]!) / 2;
+      offsets[at + 2] = (offsets[at + 2]! - shift[2]!) / 2;
     }
     return offsets;
   };
@@ -116,14 +117,23 @@ export function prepareSkinCorrectives(
     }
   }
 
-  /** One component of the displacement at a moved vertex's place. */
-  function displace(
-    places: ArrayLike<number>, portions: ArrayLike<number>, row: number, component: number,
-  ): number {
-    const at: number = 3 * row;
-    return portions[at]! * carried[3 * places[at]! + component]! +
-      portions[at + 1]! * carried[3 * places[at + 1]! + component]! +
-      portions[at + 2]! * carried[3 * places[at + 2]! + component]!;
+  /** Write the displacement of one moved vertex's place to `shift`. */
+  function displace(row: number): void {
+    const { starts, columns, values }: typeof places = places;
+    const end: number = starts[row + 1]!;
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    for (let k: number = starts[row]!; k < end; ++k) {
+      const share: number = values[k]!;
+      const at: number = 3 * columns[k]!;
+      x += share * carried[at]!;
+      y += share * carried[at + 1]!;
+      z += share * carried[at + 2]!;
+    }
+    shift[0] = x;
+    shift[1] = y;
+    shift[2] = z;
   }
 
   /** The network's own displacements, in its template's bind pose. */

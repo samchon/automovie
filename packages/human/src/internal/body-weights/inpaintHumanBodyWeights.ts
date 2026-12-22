@@ -2,7 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
-import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
+import type { IHumanBodyRowBinding } from "./IHumanBodyRowBinding";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 
 /**
@@ -27,7 +27,7 @@ import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
  * MPL-2.0, read as an algorithm reference) with zero per-vertex `Map` tables.
  */
 export function inpaintHumanBodyWeights(
-  input: IHumanBodyWeightBinding,
+  input: IHumanBodyRowBinding,
   missing: readonly number[],
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): void {
@@ -42,7 +42,7 @@ export function inpaintHumanBodyWeights(
     boneIndices,
     palette,
     rows,
-  }: IHumanBodyWeightBinding = input;
+  }: IHumanBodyRowBinding = input;
   const vertexCount: number = coincident.length;
   const paletteCount: number = palette.length;
   // Number missing rows first. Every later one-ring index is fixed,

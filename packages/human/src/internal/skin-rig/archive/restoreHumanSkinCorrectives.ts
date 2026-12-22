@@ -16,16 +16,21 @@ export function restoreHumanSkinCorrectives(
   vertexCount: number,
 ): IAutoMovieMeshSkinCorrectives {
   const {
-    joints, swings, turns, movedBits, triangles, cornerShares, reflectedTriangles, reflectedShares,
+    joints, swings, turns, movedBits, followedLengths, followedVertices, followedShares, reflectedRows,
   } = stored;
-  const { network, indices }: IHumanBodyCorrectiveTemplate =
+  const { network }: IHumanBodyCorrectiveTemplate =
     readHumanBodyCorrectiveTemplate();
-  const count: number = triangles.length;
+  const listed: number = followedLengths.length;
+  const starts: Uint32Array = new Uint32Array(listed + 1);
+  for (let i: number = 0; i < listed; ++i)
+    starts[i + 1] = starts[i]! + followedLengths[i]!;
+  // Without reflections every row belongs to a moved vertex.
+  const count: number = reflectedRows?.length ?? listed;
   if (
     movedBits.length !== Math.ceil(vertexCount / 8) ||
-    cornerShares.length !== 3 * count ||
-    (reflectedTriangles?.length ?? count) !== count ||
-    reflectedShares?.length !== (reflectedTriangles && 3 * count)
+    followedVertices.length !== starts[listed] ||
+    followedShares.length !== starts[listed] ||
+    count > listed
   )
     throw new Error("Prepared skin correctives do not match the body.");
   const moved: Uint32Array = new Uint32Array(count);
@@ -37,38 +42,33 @@ export function restoreHumanSkinCorrectives(
     }
   if (at !== count)
     throw new Error("Prepared skin correctives do not match the body.");
-  const own: IAutoMovieMeshSkinCorrectives.IPlaces = expand(triangles, cornerShares);
-  const reflection = reflectedTriangles && reflectedShares && expand(reflectedTriangles, reflectedShares);
-  for (let i: number = 0; i < 3 * count; i += 3)
-    if (
-      own.shares[i]! + own.shares[i + 1]! + own.shares[i + 2]! === 0 &&
-      !(reflection && reflection.shares[i]! + reflection.shares[i + 1]! + reflection.shares[i + 2]! > 0)
-    )
+  const values: Float32Array = new Float32Array(followedShares.length);
+  for (let i: number = 0; i < listed; ++i) {
+    let total: number = 0;
+    for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+      const units: number = followedShares[k]!;
+      if (units === 0 || followedVertices[k]! >= network.vertices)
+        throw new Error("Prepared skin correctives leave the template.");
+      values[k] = units / 65_535;
+      total += units;
+    }
+    if (total > 65_535)
       throw new Error("Prepared skin correctives leave the template.");
+  }
+  for (let i: number = 0; i < count; ++i) {
+    const other: number = reflectedRows?.[i] ?? i;
+    if (other >= listed)
+      throw new Error("Prepared skin correctives do not match the body.");
+    if (followedLengths[i] === 0 && followedLengths[other] === 0)
+      throw new Error("Prepared skin correctives leave the template.");
+  }
   return {
     network,
     joints,
     swings,
     turns,
     moved,
-    ...own,
-    ...(reflection === undefined ? {} : { reflection }),
+    places: { starts, columns: Uint32Array.from(followedVertices), values },
+    ...(reflectedRows === undefined ? {} : { reflection: reflectedRows }),
   };
-
-  /** Places on the template from their triangles and whole shares. */
-  function expand(triangles: Uint16Array, units: Uint16Array): IAutoMovieMeshSkinCorrectives.IPlaces {
-    const corners: Uint16Array = new Uint16Array(3 * count);
-    const shares: Float32Array = new Float32Array(3 * count);
-    for (let i: number = 0; i < count; ++i) {
-      const triangle: number = 3 * triangles[i]!;
-      const at: number = 3 * i;
-      if (triangle >= indices.length || units[at]! + units[at + 1]! + units[at + 2]! > 65_535)
-        throw new Error("Prepared skin correctives leave the template.");
-      for (let k: number = 0; k < 3; ++k) {
-        corners[at + k] = indices[triangle + k]!;
-        shares[at + k] = units[at + k]! / 65_535;
-      }
-    }
-    return { corners, shares };
-  }
 }

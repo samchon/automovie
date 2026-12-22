@@ -320,8 +320,8 @@ describe("prepared skin archive", (): void => {
     );
     for (const [field, value, message] of [
       ["movedBits", 0, /do not match the body/u],
-      ["triangles", 0xffff, /leave the template/u],
-      ["cornerShares", 0xffff, /leave the template/u],
+      ["followedVertices", 0xffff, /leave the template/u],
+      ["followedShares", 0, /leave the template/u],
       ["rowLengths", 0, /influences do not match/u],
     ] as const) {
       const [key]: string[] = Object.keys(header).filter(
@@ -331,7 +331,6 @@ describe("prepared skin archive", (): void => {
       const tensor: IHumanSkinTensor = header[key as `${string}.${number}`]!;
       const at: number = start + tensor.data_offsets[0]!;
       const size: number = tensor.dtype === "U8" ? 1 : 2;
-      // Two entries cover both shares of one vertex.
       for (let i: number = 0; i < 2; ++i)
         damaged.writeUIntLE(value, at + size * i, size);
       createHash("sha256").update(damaged.subarray(0, -32)).digest().copy(damaged, damaged.length - 32);

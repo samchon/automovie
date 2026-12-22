@@ -214,10 +214,10 @@ test("the transferred knee rows reflect across the body and reach every seam cop
   assert.equal(input.rows.starts[1], -1);
   const right: Row = read(input, 0);
   assertRow(right, rowOf(KNEE), "The right knee");
-  // The left side reads the right half, so the twins agree bit for bit.
-  assert.deepEqual(
+  assertRow(
     read(input, 2),
     new Map([...right].map(([joint, weight]): [AutoMovieSkinJoint, number] => [mirrored(joint), weight])),
+    "The left knee",
   );
   const boneIndices: number[] = [];
   const weights: number[] = [];
@@ -282,29 +282,41 @@ test("the neck takes the template's share of the head and an anchored row stays"
 });
 
 test("a vertex turned away from the template is filled from its matched neighbours", (): void => {
-  const knee: AutoMovieVector3Tuple = pointOf(KNEE);
-  const normal: AutoMovieVector3Tuple = normalOf(KNEE);
-  const step: number = 0.002;
+  // The knee vertex and the triangles about it, on the template's own surface.
+  const ring: number[] = [KNEE];
+  const indices: number[] = [];
+  for (let t: number = 0; t < SOURCE.indices.length; t += 3) {
+    const corners: number[] = SOURCE.indices.slice(t, t + 3);
+    if (!corners.includes(KNEE)) continue;
+    for (const corner of corners) {
+      if (!ring.includes(corner)) ring.push(corner);
+      indices.push(ring.indexOf(corner));
+    }
+  }
   const counts: Readonly<Record<string, number>>[] = [];
   const input: IHumanBodyWeightBinding = bind(
+    [...ring.map(pointOf), [0, 2, 0]],
     [
-      knee,
-      [knee[0] + step, knee[1], knee[2]],
-      [knee[0], knee[1] + step, knee[2]],
-      [0, 2, 0],
+      normalOf(KNEE).map((k: number): number => -k) as AutoMovieVector3Tuple,
+      ...ring.slice(1).map(normalOf),
+      [0, 1, 0],
     ],
-    [normal.map((k: number): number => -k) as AutoMovieVector3Tuple, normal, normal, [0, 1, 0]],
-    { indices: [0, 1, 2], weights: [...new Array<number>(12).fill(0), 1, 0, 0, 0] },
+    {
+      indices,
+      weights: [...new Array<number>(4 * ring.length).fill(0), 1, 0, 0, 0],
+    },
   );
   transferHumanBodyWeights(input, (entry: IHumanSkinSubStageProfile): void => {
     if (entry.subStage === "vertexQuery") counts.push(entry.counts!);
   });
   assert.equal(counts.length, 1);
-  assert.equal(counts[0]!.matchedVertices, 2);
+  assert.equal(counts[0]!.matchedVertices, ring.length - 1);
   assert.equal(counts[0]!.missingVertices, 1);
   // Each filled and smoothed share lies between its neighbours' shares.
   const filled: Row = read(input, 0);
-  const near: Row[] = [read(input, 1), read(input, 2)];
+  const near: Row[] = ring
+    .slice(1)
+    .map((_: number, i: number): Row => read(input, i + 1));
   let sum: number = 0;
   for (const [joint, weight] of filled) {
     sum += weight;

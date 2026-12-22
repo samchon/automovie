@@ -1,1385 +1,195 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
+import { shareHumanTemplateTriangle } from "../body-weights/shareHumanTemplateTriangle";
+import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
+import { prepareHumanTongueLiningQuery } from "../skin-rig/prepareHumanTongueLiningQuery";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
-import type { IHumanFaceUnitsGrid } from "./IHumanFaceUnitsGrid";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
-import { eigenSymmetric3x3 } from "./eigenSymmetric3x3";
 
 /**
- * Bind each face vertex of a prepared skin to HM08's region warped onto it:
- * the vertex takes the degree-one moving least-squares fit, with Renka's
- * QSHEP3D weights, of HM08's subdivided surface (`subdivideHumanFaceUnits`)
- * sampled at 1 mm, evaluated at the vertex's foot on the support's plane.
+ * Bind each face vertex of a prepared skin to HM08's region laid on it.
  *
- * Each subdivided quad is sampled on a grid of its bilinear parameters, fine
- * enough that no two samples lie more than 1 mm apart along an edge; a
- * sample's shift is its quad's interpolation of its corners' shifts. A vertex
- * takes its 32 closest samples, Renka's recommended count, weighted by
- * `((R - d) / (R d))^2` with `d` a sample's distance and `R` the 33rd's. A
- * vertex lying on a sample takes the mean of the samples there, so the
- * subdivided surface bound to itself reproduces its own shifts.
+ * A vertex takes its closest point of the region and that point's barycentric
+ * shares of its triangle, as SOMA-X carries a surface onto another
+ * (`soma/geometry/barycentric_interp.py` `BarycentricInterpolator`,
+ * 01ab5b5, Apache-2.0) and MPFB2 binds a proxy to its base mesh
+ * (`src/mpfb/entities/clothes/vertexmatch.py`, d9648f3, GPL-3, read as an
+ * algorithm only). The point's triangle must not face away from the skin,
+ * the compatible closest point of Rusinkiewicz and Levoy 2001
+ * (doi:10.1109/IM.2001.924423). A nostril's wall then does not take the
+ * opposite one.
  *
- * Normalized alone, those weights interpolate with zero slope at every sample
- * and steepen between samples, a staircase along the subdivided grid that a
- * dense skin shades as parallel lines wherever a target's shift varies. The
- * fit instead takes a linear function in the support's tangent plane: the
- * plane through the weighted centroid spanned by the weighted covariance's two
- * largest eigenvectors, as PCL fits its MLS plane. In those principal
- * directions `d_k` with weighted variances `l_k`, a sample's share is
- * `w_i / W - w_i (d_k . (c - p)) (d_k . (x_i - c)) / l_k` summed over `k`, `W`
- * the weights' sum, `c` their centroid and `p` the vertex. The shares sum to
- * one and their first moment along the plane vanishes, so every affine shift
- * on the plane is carried exactly to the vertex's foot. The covariance carries
- * the same weights, which vanish at `R`, so the plane turns continuously as a
- * sample enters or leaves the support. A principal direction takes a slope
- * only where QSHEP3D would accept its system: its weighted spread over the
- * support's root mean square distance, times `R`, reaches QSHEP3D's
- * `DTOL = 0.01`; elsewhere, as along a collinear support, the shift stays
- * constant across it. A share can be negative where the foot lies outside its
- * samples, at a fissure's rim or the region's border: the fit then extends
- * the shift linearly.
+ * A vertex's class keeps the fissures closed to the binding. Beside the
+ * mouth's slit a vertex names its lip, and a polygon admits it only with a
+ * vertex on that lip's side of the mouth (MPFB2's jaw weight under or at least
+ * one half). Beside an eye a vertex names its lid, and a polygon admits it
+ * unless its every lid vertex belongs to the other lid (MPFB2's
+ * `orbicularis03` against `orbicularis04`). Away from the fissures a vertex
+ * names no side. The region's oral cavity admits no vertex, for a skin's lining
+ * follows its lips' rims.
  *
- * Renka fixes each node's radius so that 32 nodes lie within it. A skin vertex
- * may lie millimetres off HM08's surface after the landmark spline, outside
- * every such radius, so here the radius is taken at the vertex. The 33rd
- * closest distance is continuous in the vertex's place, and a sample's weight
- * vanishes as it reaches that radius, so the binding varies continuously along
- * the skin.
- *
- * MPFB2's `EXTENDED_FACE` binds a proxy vertex to the closest of 20 polygons
- * instead. A proxy is modelled on the base mesh, but a person's face lies 1 to
- * 6 mm off HM08's after the landmarks: the closest polygon then switches
- * between surfaces that face each other, such as the walls of HM08's lid
- * crease, and its choice of corners switches inside a quad, and the carried
- * shifts would tear a dense skin by millimetres across a half-millimetre edge.
- *
- * A vertex whose samples no target moves stays unbound: every target would
- * leave it still. One hierarchy serves all vertex classes. A 4.5 mm cell
- * centre breaks distance ties and determines support on static borders.
- *
- * A vertex's class keeps the fissures closed to the binding, and a quad
- * admits what its region polygon admits. Beside the mouth's slit, a vertex
- * names its lip, and a polygon admits it only with a vertex on that lip's side
- * of the mouth (MPFB2's jaw weight under or at least one half). Beside an eye,
- * a vertex names its lid, and a polygon admits it unless its every lid vertex
- * belongs to the other lid (MPFB2's `orbicularis03` against
- * `orbicularis04`). The lips meet only at the commissures and the lids at the
- * canthi, so no binding crosses a fissure. Away from the fissures a vertex
- * names no side: the skin's and HM08's borders between the jaw's side and the
- * head's need not coincide, and a vertex held to its side of its own border
- * would bind past HM08's and tear from its neighbours.
- *
- * References: R. J. Renka, "Multivariate interpolation of large sets of
- * scattered data", ACM TOMS 14(2), 1988, and its Algorithm 661 (QSHEP3D),
- * read as an algorithm only; D. Levin, "The approximation power of moving
- * least-squares", Math. Comp. 67(224), 1998; P. Lancaster and K. Šalkauskas,
- * "Surfaces generated by moving least squares methods", Math. Comp. 37(155),
- * 1981; Point Cloud Library `3346843ea6` (BSD-3-Clause),
- * `surface/include/pcl/surface/impl/mls.hpp` `MLSResult::computeMLSSurface`;
- * Bullet Physics `d3afe76132` (zlib), `src/LinearMath/btMatrix3x3.h`
- * `diagonalize`; MakeHuman community, MPFB2 `d9648f3257`,
- * `src/mpfb/entities/clothes/vertexmatch.py` (GPL-3, read as an algorithm
- * only).
+ * A vertex whose triangle no target moves stays unbound.
  *
  * @param units HM08's region.
- * @param subdivision HM08's region warped and subdivided.
+ * @param subdivision HM08's region subdivided and laid on the face.
  * @param points The skin's positions, metres.
+ * @param normals The skin's unit normals.
  * @param vertices The skin vertices to bind, ascending.
  * @param classes Per vertex to bind: bit 1 beside the mouth's slit, bit 2 then
  *   on the lower lip's side, bit 4 an upper lid, bit 8 a lower lid.
- * @returns The binding.
  */
 export function bindHumanFaceUnits(
   units: IHumanFaceUnits,
   subdivision: IHumanFaceUnitsSubdivision,
   points: ArrayLike<number>,
+  normals: ArrayLike<number>,
   vertices: Int32Array,
   classes: Uint8Array,
-  onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): IHumanFaceUnitsBinding {
-  const tSamples: number = onSubStage === undefined ? 0 : performance.now();
-  const SPACING: number = 0.001;
-  const NEIGHBOURS: number = 32;
-  const TIE: number = 1e-18;
-  // QSHEP3D's tolerance for an ill-conditioned least-squares system.
-  const DTOL: number = 0.01;
+  const { positions, parents, stencilStarts, stencilSources } = subdivision;
+  const triangles: Int32Array = triangulateHumanFaceUnits(subdivision);
 
   // The subdivided vertices whose stencils reach a vertex some target moves.
-  const movingVertex: Uint8Array = new Uint8Array(units.vertexCount);
-  for (const target of units.targets) {
-    const indices: Uint16Array = target.indices;
-    for (let i: number = 0; i < indices.length; ++i)
-      movingVertex[indices[i]!] = 1;
-  }
-  const {
-    positions: warped,
-    quads,
-    parents,
-    stencilStarts,
-    stencilSources,
-  } = subdivision;
+  const mover: Uint8Array = new Uint8Array(units.vertexCount);
+  for (const target of units.targets)
+    for (let i: number = 0; i < target.indices.length; ++i)
+      mover[target.indices[i]!] = 1;
   const moving: Uint8Array = new Uint8Array(subdivision.vertexCount);
-  for (let v: number = 0; v < subdivision.vertexCount; ++v) {
-    const end: number = stencilStarts[v + 1]!;
-    for (let k: number = stencilStarts[v]!; k < end; ++k) {
-      if (movingVertex[stencilSources[k]!] === 1) {
-        moving[v] = 1;
-        break;
-      }
-    }
-  }
+  for (let v: number = 0; v < subdivision.vertexCount; ++v)
+    for (let k: number = stencilStarts[v]!; k < stencilStarts[v + 1]!; ++k)
+      if (mover[stencilSources[k]!] === 1) moving[v] = 1;
 
-  // Each region polygon's admissions: bit 1 a vertex on the head's side of
-  // the mouth, 2 on the jaw's, 4 an upper lid's, 8 a lower lid's.
-  const polygonCount: number = units.polygonStarts.length - 1;
-  const admissions: Int8Array = new Int8Array(polygonCount).fill(-1);
-  const admissionOf = (f: number): number => {
-    const known: number = admissions[f]!;
-    if (known >= 0) return known;
-    let mask: number = 0;
-    const end: number = units.polygonStarts[f + 1]!;
-    for (let k: number = units.polygonStarts[f]!; k < end; ++k) {
+  // Each region polygon's admissions: bit 1 a vertex on the head's side of the
+  // mouth, 2 on the jaw's, 4 an upper lid's, 8 a lower lid's, 16 one outside
+  // the mouth.
+  const admissions: Uint8Array = new Uint8Array(units.polygonStarts.length - 1);
+  for (let f: number = 0; f < admissions.length; ++f)
+    for (
+      let k: number = units.polygonStarts[f]!;
+      k < units.polygonStarts[f + 1]!;
+      ++k
+    ) {
       const v: number = units.polygons[k]!;
-      mask |= units.jaw[v]! >= 0.5 ? 2 : 1;
-      const ul: number = units.upperLid[v]!;
-      const ll: number = units.lowerLid[v]!;
-      if (ul > ll) mask |= 4;
-      if (ll > ul) mask |= 8;
+      const upper: number = units.upperLid[v]!;
+      const lower: number = units.lowerLid[v]!;
+      admissions[f]! |=
+        (units.jaw[v]! >= 0.5 ? 2 : 1) |
+        (upper > lower ? 4 : 0) |
+        (lower > upper ? 8 : 0) |
+        ((units.flags[v]! & 3) === 0 ? 16 : 0);
     }
-    admissions[f] = mask;
-    return mask;
-  };
-
-  // Pre-count samples per subdivided quad so all sample arrays allocate once
-  // as flat typed arrays with zero per-quad or per-sample JS array churn.
-  const quadCount: number = quads.length / 4;
-  const quadSubdivisions: Int32Array = new Int32Array(quadCount);
-  const leafLimit: number = 32;
-  let leafTotal: number = 0;
-  let sampleCount: number = 0;
-  for (let q: number = 0; q < quadCount; ++q) {
-    const qOff: number = 4 * q;
-    const q0: number = quads[qOff]!;
-    const q1: number = quads[qOff + 1]!;
-    const q2: number = quads[qOff + 2]!;
-    const q3: number = quads[qOff + 3]!;
-    const e0: number = Math.hypot(
-      warped[3 * q0]! - warped[3 * q1]!,
-      warped[3 * q0 + 1]! - warped[3 * q1 + 1]!,
-      warped[3 * q0 + 2]! - warped[3 * q1 + 2]!,
-    );
-    const e1: number = Math.hypot(
-      warped[3 * q1]! - warped[3 * q2]!,
-      warped[3 * q1 + 1]! - warped[3 * q2 + 1]!,
-      warped[3 * q1 + 2]! - warped[3 * q2 + 2]!,
-    );
-    const e2: number = Math.hypot(
-      warped[3 * q2]! - warped[3 * q3]!,
-      warped[3 * q2 + 1]! - warped[3 * q3 + 1]!,
-      warped[3 * q2 + 2]! - warped[3 * q3 + 2]!,
-    );
-    const e3: number = Math.hypot(
-      warped[3 * q3]! - warped[3 * q0]!,
-      warped[3 * q3 + 1]! - warped[3 * q0 + 1]!,
-      warped[3 * q3 + 2]! - warped[3 * q0 + 2]!,
-    );
-    const edges: number = Math.max(e0, e1, e2, e3);
-    const n: number = Math.max(1, Math.ceil(edges / SPACING));
-    quadSubdivisions[q] = n;
-    leafTotal += Math.ceil(((n + 1) * (n + 1)) / leafLimit);
-    sampleCount += (n + 1) * (n + 1);
-  }
-
-  const places: Float64Array = new Float64Array(3 * sampleCount);
-  const maskCounts: Int32Array = new Int32Array(16);
-  const maskMin: Float64Array = new Float64Array(3 * 16).fill(Infinity);
-  let movingMasks: number = 0;
-  const movers: Uint8Array = new Uint8Array(sampleCount);
-  const sampleQuad: Int32Array = new Int32Array(sampleCount);
-  const sampleI: Uint16Array = new Uint16Array(sampleCount);
-  const sampleJ: Uint16Array = new Uint16Array(sampleCount);
-  let sOut: number = 0;
-  for (let q: number = 0; q < quadCount; ++q) {
-    const qOff: number = 4 * q;
-    const q0: number = quads[qOff]!;
-    const q1: number = quads[qOff + 1]!;
-    const q2: number = quads[qOff + 2]!;
-    const q3: number = quads[qOff + 3]!;
-    const x0: number = warped[3 * q0]!;
-    const y0: number = warped[3 * q0 + 1]!;
-    const z0: number = warped[3 * q0 + 2]!;
-    const x1: number = warped[3 * q1]!;
-    const y1: number = warped[3 * q1 + 1]!;
-    const z1: number = warped[3 * q1 + 2]!;
-    const x2: number = warped[3 * q2]!;
-    const y2: number = warped[3 * q2 + 1]!;
-    const z2: number = warped[3 * q2 + 2]!;
-    const x3: number = warped[3 * q3]!;
-    const y3: number = warped[3 * q3 + 1]!;
-    const z3: number = warped[3 * q3 + 2]!;
-    const m0: boolean = moving[q0] === 1;
-    const m1: boolean = moving[q1] === 1;
-    const m2: boolean = moving[q2] === 1;
-    const m3: boolean = moving[q3] === 1;
-    const mask: number = admissionOf(parents[q]!);
-    const n: number = quadSubdivisions[q]!;
-    maskCounts[mask] = maskCounts[mask]! + (n + 1) * (n + 1);
-    if (m0 || m1 || m2 || m3) movingMasks |= 1 << mask;
-    if (n > 65535)
-      throw new Error(`Subdivided quad ${q} exceeds Uint16 sample grid: ${n}`);
-    for (let i: number = 0; i <= n; ++i) {
-      const u: number = i / n;
-      const omU: number = 1 - u;
-      for (let j: number = 0; j <= n; ++j) {
-        const v: number = j / n;
-        const omV: number = 1 - v;
-        const w0: number = omU * omV;
-        const w1: number = u * omV;
-        const w2: number = u * v;
-        const w3: number = omU * v;
-        let px: number = 0;
-        let py: number = 0;
-        let pz: number = 0;
-        if (w0 !== 0) {
-          px += w0 * x0;
-          py += w0 * y0;
-          pz += w0 * z0;
-        }
-        if (w1 !== 0) {
-          px += w1 * x1;
-          py += w1 * y1;
-          pz += w1 * z1;
-        }
-        if (w2 !== 0) {
-          px += w2 * x2;
-          py += w2 * y2;
-          pz += w2 * z2;
-        }
-        if (w3 !== 0) {
-          px += w3 * x3;
-          py += w3 * y3;
-          pz += w3 * z3;
-        }
-        const pOff: number = 3 * sOut;
-        places[pOff] = px;
-        places[pOff + 1] = py;
-        places[pOff + 2] = pz;
-        movers[sOut] =
-          (w0 !== 0 && m0) ||
-          (w1 !== 0 && m1) ||
-          (w2 !== 0 && m2) ||
-          (w3 !== 0 && m3)
-            ? 1
-            : 0;
-        sampleQuad[sOut] = q;
-        sampleI[sOut] = i;
-        sampleJ[sOut] = j;
-        ++sOut;
-      }
-    }
-  }
-  if (onSubStage !== undefined) {
-    onSubStage({
-      stage: "faceBinding",
-      subStage: "bindSamples",
-      milliseconds: performance.now() - tSamples,
-      counts: {
-        quads: quadCount,
-        samples: sampleCount,
-      },
-    });
-  }
-  const track: boolean = onSubStage !== undefined;
-  const tQuery: number = track ? performance.now() : 0;
-  let poolBuilds: number = 0;
-  let poolHits: number = 0;
-  let gatherCellsVisited: number = 0;
-  let gatherSamplesTested: number = 0;
-  let heapUpdates: number = 0;
-  let eigenSolves: number = 0;
-
-  // A power of two above every sample's index, so a distance in nanometres
-  // times it plus the index stays an exact float64 below 2^53 for any
-  // distance under a metre.
-  const sampleSpan: number = AutoMovieGeometryMath.pow(
-    2,
-    Math.ceil(Math.log2(sampleCount + 1)),
-  );
-  if (1e9 * sampleSpan >= AutoMovieGeometryMath.pow(2, 53))
-    throw new Error(`Too many samples to key: ${sampleCount}`);
-  const admitted = (c: number, a: number): boolean => {
-    if ((c & 1) !== 0 && (a & ((c & 2) !== 0 ? 2 : 1)) === 0) return false;
-    if ((c & 4) !== 0 && (a & 12) === 8) return false;
-    if ((c & 8) !== 0 && (a & 12) === 4) return false;
-    return true;
-  };
-
-  // A quad's samples share a polygon admission. Keep consecutive samples
-  // together and split long ranges so dense surfaces have bounded leaf cost.
-  // A bit per distinct polygon mask preserves correlations (jaw AND lid).
-  const cell: number = 0.0045;
-  const gridByClass: (IHumanFaceUnitsGrid | null | undefined)[] = new Array<
-    IHumanFaceUnitsGrid | null | undefined
-  >(16);
-  let classGridCount: number = 0;
-  const gridOf = (c: number): IHumanFaceUnitsGrid | null => {
-    const known: IHumanFaceUnitsGrid | null | undefined = gridByClass[c];
-    if (known !== undefined) return known;
-    const lo: number[] = [Infinity, Infinity, Infinity];
-    let accept: number = 0;
-    let members: number = 0;
-    for (let mask: number = 0; mask < 16; ++mask) {
-      if (!admitted(c, mask)) continue;
-      accept |= 1 << mask;
-      members += maskCounts[mask]!;
-      for (let axis: number = 0; axis < 3; ++axis)
-        lo[axis] = Math.min(lo[axis]!, maskMin[3 * mask + axis]!);
-    }
-    const grid: IHumanFaceUnitsGrid | null =
-      members > NEIGHBOURS && (accept & movingMasks) !== 0
-        ? { lo, accept, moverCells: new Map() }
-        : null;
-    gridByClass[c] = grid;
-    ++classGridCount;
-    return grid;
-  };
-
-  // Build leaves in flat temporary arrays, then emit the BVH in DFS pre-order
-  // (left child = id + 1, eliminating nodeLeft) with conservative Float32 AABBs
-  // (widened by 1e-6 m at leaves; min/max propagation in Float32 is lossless).
-  if (movingMasks === 0 || vertices.length === 0) leafTotal = 0;
-  const leafStart: Int32Array = new Int32Array(leafTotal);
-  const leafCount: Int32Array = new Int32Array(leafTotal);
-  const leafBounds: Float64Array = new Float64Array(6 * leafTotal);
-  const leafMasks: Uint16Array = new Uint16Array(leafTotal);
-  const leafMovers: Uint16Array = new Uint16Array(leafTotal);
-  const order: Int32Array = new Int32Array(leafTotal);
-  let leaf: number = 0;
-  let first: number = 0;
-  for (let q: number = 0; leaf < leafTotal; ++q) {
-    const side: number = quadSubdivisions[q]! + 1;
-    const end: number = first + side * side;
-    const mask: number = admissionOf(parents[q]!);
-    const bit: number = 1 << mask;
-    while (first < end) {
-      const lId: number = leaf;
-      order[leaf++] = lId;
-      const stop: number = Math.min(first + leafLimit, end);
-      leafStart[lId] = first;
-      leafCount[lId] = stop - first;
-      leafMasks[lId] = bit;
-      let minX: number = Infinity;
-      let minY: number = Infinity;
-      let minZ: number = Infinity;
-      let maxX: number = -Infinity;
-      let maxY: number = -Infinity;
-      let maxZ: number = -Infinity;
-      let active: number = 0;
-      for (; first < stop; ++first) {
-        const x: number = places[3 * first]!;
-        const y: number = places[3 * first + 1]!;
-        const z: number = places[3 * first + 2]!;
-        if (x < minX) minX = x;
-        if (y < minY) minY = y;
-        if (z < minZ) minZ = z;
-        if (x > maxX) maxX = x;
-        if (y > maxY) maxY = y;
-        if (z > maxZ) maxZ = z;
-        active |= movers[first]!;
-      }
-      const off: number = 6 * lId;
-      leafBounds[off] = minX;
-      leafBounds[off + 1] = minY;
-      leafBounds[off + 2] = minZ;
-      leafBounds[off + 3] = maxX;
-      leafBounds[off + 4] = maxY;
-      leafBounds[off + 5] = maxZ;
-      if (active !== 0) leafMovers[lId] = bit;
-      if (minX < maskMin[3 * mask]!) maskMin[3 * mask] = minX;
-      if (minY < maskMin[3 * mask + 1]!) maskMin[3 * mask + 1] = minY;
-      if (minZ < maskMin[3 * mask + 2]!) maskMin[3 * mask + 2] = minZ;
-    }
-  }
-  const nodeTotal: number = Math.max(0, 2 * leafTotal - 1);
-  // Merge internal `nodeRight` and leaf `nodeStart` into one Int32Array and
-  // pack `nodeCount` (<= leafLimit = 32) into Uint8Array, cutting BVH metadata
-  // by 44% with zero sample array copies.
-  const nodeChildOrStart: Int32Array = new Int32Array(nodeTotal);
-  const nodeCount: Uint8Array = new Uint8Array(nodeTotal);
-  const nodeBounds: Float32Array = new Float32Array(6 * nodeTotal);
-  const nodeMasks: Uint16Array = new Uint16Array(nodeTotal);
-  const nodeMovers: Uint16Array = new Uint16Array(nodeTotal);
-  const BOUND_PAD: number = 1e-6;
-  let next: number = 0;
-  // pbrt-v3 BVHAccel::recursiveBuild, midpoint partition on the widest
-  // centroid axis. Bound recursion even for coincident or skewed patches.
-  function build(start: number, end: number, depth: number): number {
-    const id: number = next++;
-    if (end - start === 1) {
-      const lId: number = order[start]!;
-      nodeChildOrStart[id] = leafStart[lId]!;
-      nodeCount[id] = leafCount[lId]!;
-      nodeMasks[id] = leafMasks[lId]!;
-      nodeMovers[id] = leafMovers[lId]!;
-      const lOff: number = 6 * lId;
-      const nOff: number = 6 * id;
-      nodeBounds[nOff] = Math.fround(leafBounds[lOff]! - BOUND_PAD);
-      nodeBounds[nOff + 1] = Math.fround(leafBounds[lOff + 1]! - BOUND_PAD);
-      nodeBounds[nOff + 2] = Math.fround(leafBounds[lOff + 2]! - BOUND_PAD);
-      nodeBounds[nOff + 3] = Math.fround(leafBounds[lOff + 3]! + BOUND_PAD);
-      nodeBounds[nOff + 4] = Math.fround(leafBounds[lOff + 4]! + BOUND_PAD);
-      nodeBounds[nOff + 5] = Math.fround(leafBounds[lOff + 5]! + BOUND_PAD);
-      return id;
-    }
-    let split: number = start;
-    if (depth < 48) {
-      let axis: number = 0;
-      let widest: number = 0;
-      let mid: number = 0;
-      for (let k: number = 0; k < 3; ++k) {
-        let lo: number = Infinity;
-        let hi: number = -Infinity;
-        for (let i: number = start; i < end; ++i) {
-          const off: number = 6 * order[i]! + k;
-          const centre: number = leafBounds[off]! + leafBounds[off + 3]!;
-          if (centre < lo) lo = centre;
-          if (centre > hi) hi = centre;
-        }
-        if (hi - lo > widest) {
-          widest = hi - lo;
-          mid = (hi + lo) * 0.5;
-          axis = k;
-        }
-      }
-      if (widest > 0)
-        for (let i: number = start; i < end; ++i) {
-          const current: number = order[i]!;
-          const off: number = 6 * current + axis;
-          if (leafBounds[off]! + leafBounds[off + 3]! < mid) {
-            order[i] = order[split]!;
-            order[split++] = current;
-          }
-        }
-    }
-    if (split === start || split === end) split = (start + end) >> 1;
-    const left: number = build(start, split, depth + 1);
-    const right: number = build(split, end, depth + 1);
-    nodeChildOrStart[id] = right;
-    nodeMasks[id] = nodeMasks[left]! | nodeMasks[right]!;
-    nodeMovers[id] = nodeMovers[left]! | nodeMovers[right]!;
-    const nOff: number = 6 * id;
-    const lOff: number = 6 * left;
-    const rOff: number = 6 * right;
-    nodeBounds[nOff] = Math.min(nodeBounds[lOff]!, nodeBounds[rOff]!);
-    nodeBounds[nOff + 1] = Math.min(nodeBounds[lOff + 1]!, nodeBounds[rOff + 1]!);
-    nodeBounds[nOff + 2] = Math.min(nodeBounds[lOff + 2]!, nodeBounds[rOff + 2]!);
-    nodeBounds[nOff + 3] = Math.max(nodeBounds[lOff + 3]!, nodeBounds[rOff + 3]!);
-    nodeBounds[nOff + 4] = Math.max(nodeBounds[lOff + 4]!, nodeBounds[rOff + 4]!);
-    nodeBounds[nOff + 5] = Math.max(nodeBounds[lOff + 5]!, nodeBounds[rOff + 5]!);
-    return id;
-  }
-  if (leafTotal > 0) build(0, leafTotal, 0);
-
-  const halfDiagonal: number = (cell * Math.sqrt(3)) / 2;
-
-  let stackNode: Int32Array = new Int32Array(128);
-  let stackDist: Float64Array = new Float64Array(128);
-  function boxDistSq(
-    bounds: Float32Array,
-    nodeId: number,
-    px: number,
-    py: number,
-    pz: number,
-  ): number {
-    const bo: number = 6 * nodeId;
-    let d2: number = 0;
-    const lx: number = bounds[bo]!;
-    const hx: number = bounds[bo + 3]!;
-    if (px < lx) {
-      const dx: number = lx - px;
-      d2 += dx * dx;
-    } else if (px > hx) {
-      const dx: number = px - hx;
-      d2 += dx * dx;
-    }
-    const ly: number = bounds[bo + 1]!;
-    const hy: number = bounds[bo + 4]!;
-    if (py < ly) {
-      const dy: number = ly - py;
-      d2 += dy * dy;
-    } else if (py > hy) {
-      const dy: number = py - hy;
-      d2 += dy * dy;
-    }
-    const lz: number = bounds[bo + 2]!;
-    const hz: number = bounds[bo + 5]!;
-    if (pz < lz) {
-      const dz: number = lz - pz;
-      d2 += dz * dz;
-    } else if (pz > hz) {
-      const dz: number = pz - hz;
-      d2 += dz * dz;
-    }
-    return d2;
-  }
-
-  // Max-heap scratch for direct single-pass 33-NN search (zero full-pool sorting).
-  // Tie-breaking at exact equal squared distance uses the 4.5 mm cell-centre
-  // nanometre key `Math.floor(d_centre * 1e9) * sampleSpan + s`. Duplicate
-  // quad-edge/corner samples share identical coordinates so their cell-centre
-  // distance is identical and ties resolve directly by sample index without
-  // calling `Math.hypot`.
-  const heapDist: Float64Array = new Float64Array(NEIGHBOURS + 1);
-  const heapSample: Int32Array = new Int32Array(NEIGHBOURS + 1);
-  const centreHeap: Float64Array = new Float64Array(NEIGHBOURS + 1);
-
-  function cellTieKey(s: number, cx: number, cy: number, cz: number): number {
-    const sOff: number = 3 * s;
-    const d: number = Math.hypot(
-      places[sOff]! - cx,
-      places[sOff + 1]! - cy,
-      places[sOff + 2]! - cz,
-    );
-    return Math.floor(d * 1e9) * sampleSpan + s;
-  }
-
-  function tieGreater(
-    a: number,
-    b: number,
-    cx: number,
-    cy: number,
-    cz: number,
-  ): boolean {
-    const ao: number = 3 * a;
-    const bo: number = 3 * b;
-    if (
-      places[ao] === places[bo] &&
-      places[ao + 1] === places[bo + 1] &&
-      places[ao + 2] === places[bo + 2]
-    )
-      return a > b;
-    return cellTieKey(a, cx, cy, cz) > cellTieKey(b, cx, cy, cz);
-  }
-
-  // Consulted only for static-neighbourhood vertices whose 33 nearest samples
-  // all have `movers[s] === 0`, matching the exact 4.5 mm cell-pool `moves`
-  // support boundary with an early-exit BVH check (`nodeMovers` pruning).
-  function cellHasMover(
-    grid: IHumanFaceUnitsGrid,
-    key: number | undefined,
-    cx: number,
-    cy: number,
-    cz: number,
-  ): boolean {
-    if (track) ++poolBuilds;
-    const accept: number = grid.accept;
-    // Pass 1: exact 33rd distance from cell centre.
-    let size: number = 0;
-    let worstSq: number = Infinity;
-    let top: number = 1;
-    stackNode[0] = 0;
-    stackDist[0] = boxDistSq(nodeBounds, 0, cx, cy, cz);
-    while (top > 0) {
-      --top;
-      if (stackDist[top]! > worstSq) continue;
-      const id: number = stackNode[top]!;
-      if ((nodeMasks[id]! & accept) === 0) continue;
-      const leafLen: number = nodeCount[id]!;
-      if (leafLen > 0) {
-        const start: number = nodeChildOrStart[id]!;
-        const end: number = start + leafLen;
-        for (let q: number = start; q < end; ++q) {
-          const pOff: number = 3 * q;
-          const dx: number = places[pOff]! - cx;
-          const dxx: number = dx * dx;
-          if (dxx > worstSq) continue;
-          const dy: number = places[pOff + 1]! - cy;
-          const dxy: number = dxx + dy * dy;
-          if (dxy > worstSq) continue;
-          const dz: number = places[pOff + 2]! - cz;
-          const dSq: number = dxy + dz * dz;
-          if (size <= NEIGHBOURS) {
-            let at: number = size++;
-            while (at > 0) {
-              const parent: number = (at - 1) >> 1;
-              const hp: number = centreHeap[parent]!;
-              if (hp >= dSq) break;
-              centreHeap[at] = hp;
-              at = parent;
-            }
-            centreHeap[at] = dSq;
-            if (size > NEIGHBOURS) worstSq = centreHeap[0]!;
-          } else if (dSq < worstSq) {
-            let at: number = 0;
-            for (;;) {
-              const l: number = (at << 1) + 1;
-              if (l >= size) break;
-              let most: number = l;
-              let md: number = centreHeap[l]!;
-              const r: number = l + 1;
-              if (r < size && centreHeap[r]! > md) {
-                most = r;
-                md = centreHeap[r]!;
-              }
-              if (dSq >= md) break;
-              centreHeap[at] = md;
-              at = most;
-            }
-            centreHeap[at] = dSq;
-            worstSq = centreHeap[0]!;
-          }
-        }
-        continue;
-      }
-      const left: number = id + 1;
-      const right: number = nodeChildOrStart[id]!;
-      const leftOk: boolean = (nodeMasks[left]! & accept) !== 0;
-      const rightOk: boolean = (nodeMasks[right]! & accept) !== 0;
-      if (!leftOk && !rightOk) continue;
-      if (top + 2 > stackNode.length) {
-        const nextCap: number = stackNode.length * 2;
-        const nn: Int32Array = new Int32Array(nextCap);
-        nn.set(stackNode);
-        stackNode = nn;
-        const nd: Float64Array = new Float64Array(nextCap);
-        nd.set(stackDist);
-        stackDist = nd;
-      }
-      if (leftOk && rightOk) {
-        const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
-        const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
-        if (dl <= dr) {
-          if (dr <= worstSq) {
-            stackNode[top] = right;
-            stackDist[top] = dr;
-            ++top;
-          }
-          if (dl <= worstSq) {
-            stackNode[top] = left;
-            stackDist[top] = dl;
-            ++top;
-          }
-        } else {
-          if (dl <= worstSq) {
-            stackNode[top] = left;
-            stackDist[top] = dl;
-            ++top;
-          }
-          if (dr <= worstSq) {
-            stackNode[top] = right;
-            stackDist[top] = dr;
-            ++top;
-          }
-        }
-      } else {
-        const child: number = leftOk ? left : right;
-        const dc: number = boxDistSq(nodeBounds, child, cx, cy, cz);
-        if (dc <= worstSq) {
-          stackNode[top] = child;
-          stackDist[top] = dc;
-          ++top;
-        }
-      }
-    }
-    if (size <= NEIGHBOURS) {
-      if (key !== undefined) grid.moverCells.set(key, false);
+  function admits(mask: number, kind: number): boolean {
+    if ((mask & 16) === 0) return false;
+    if ((kind & 1) !== 0 && (mask & ((kind & 2) !== 0 ? 2 : 1)) === 0)
       return false;
-    }
-    // Pass 2: early-exit search for any moving sample within `r_33 + 2h` of centre.
-    const limit: number = Math.sqrt(worstSq) + 2 * halfDiagonal;
-    const limitGuardSq: number = (limit + 1e-12) * (limit + 1e-12);
-    let foundMover: boolean = false;
-    let onBoundary: boolean = false;
-    if ((nodeMovers[0]! & accept) !== 0) {
-      top = 1;
-      stackNode[0] = 0;
-      stackDist[0] = boxDistSq(nodeBounds, 0, cx, cy, cz);
-      while (top > 0) {
-        --top;
-        if (stackDist[top]! > limitGuardSq) continue;
-        const id: number = stackNode[top]!;
-        if ((nodeMovers[id]! & accept) === 0) continue;
-        const leafLen: number = nodeCount[id]!;
-        if (leafLen > 0) {
-          const start: number = nodeChildOrStart[id]!;
-          const end: number = start + leafLen;
-          for (let q: number = start; q < end; ++q) {
-            if (movers[q] === 0) continue;
-            const pOff: number = 3 * q;
-            const dx: number = places[pOff]! - cx;
-            const dy: number = places[pOff + 1]! - cy;
-            const dz: number = places[pOff + 2]! - cz;
-            const dSq: number = dx * dx + dy * dy + dz * dz;
-            if (dSq <= limitGuardSq) {
-              if (Math.sqrt(dSq) <= limit) {
-                foundMover = true;
-                break;
-              }
-              onBoundary = true;
-            }
-          }
-          if (foundMover) break;
-          continue;
-        }
-        const left: number = id + 1;
-        const right: number = nodeChildOrStart[id]!;
-        if (top + 2 > stackNode.length) {
-          const nextCap: number = stackNode.length * 2;
-          const nn: Int32Array = new Int32Array(nextCap);
-          nn.set(stackNode);
-          stackNode = nn;
-          const nd: Float64Array = new Float64Array(nextCap);
-          nd.set(stackDist);
-          stackDist = nd;
-        }
-        if ((nodeMovers[right]! & accept) !== 0) {
-          const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
-          if (dr <= limitGuardSq) {
-            stackNode[top] = right;
-            stackDist[top] = dr;
-            ++top;
-          }
-        }
-        if ((nodeMovers[left]! & accept) !== 0) {
-          const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
-          if (dl <= limitGuardSq) {
-            stackNode[top] = left;
-            stackDist[top] = dl;
-            ++top;
-          }
-        }
-      }
-    }
-    // Repeat the exact test for cells with a mover in the rounding margin.
-    if (key !== undefined && (foundMover || !onBoundary))
-      grid.moverCells.set(key, foundMover);
-    return foundMover;
+    const lids: number = mask & 12;
+    return (kind & 12) === 0 || lids === 0 || (lids & kind) !== 0;
   }
 
-  function findNearest33(
-    grid: IHumanFaceUnitsGrid,
-    px: number,
-    py: number,
-    pz: number,
-    cx: number,
-    cy: number,
-    cz: number,
-    initWorstSq: number,
-  ): number {
-    const accept: number = grid.accept;
-    let size: number = 0;
-    let worstSq: number = initWorstSq;
-    let top: number = 1;
-    stackNode[0] = 0;
-    stackDist[0] = boxDistSq(nodeBounds, 0, px, py, pz);
-    while (top > 0) {
-      --top;
-      if (stackDist[top]! > worstSq) continue;
-      const id: number = stackNode[top]!;
-      if ((nodeMasks[id]! & accept) === 0) continue;
-      const leafLen: number = nodeCount[id]!;
-      if (leafLen > 0) {
-        if (track) {
-          ++gatherCellsVisited;
-          gatherSamplesTested += leafLen;
-        }
-        const start: number = nodeChildOrStart[id]!;
-        const end: number = start + leafLen;
-        for (let q: number = start; q < end; ++q) {
-          const pOff: number = 3 * q;
-          const dx: number = places[pOff]! - px;
-          const dxx: number = dx * dx;
-          if (dxx > worstSq) continue;
-          const dy: number = places[pOff + 1]! - py;
-          const dxy: number = dxx + dy * dy;
-          if (dxy > worstSq) continue;
-          const dz: number = places[pOff + 2]! - pz;
-          const dSq: number = dxy + dz * dz;
-          if (dSq > worstSq) continue;
-          if (size <= NEIGHBOURS) {
-            if (track) ++heapUpdates;
-            let at: number = size++;
-            while (at > 0) {
-              const parent: number = (at - 1) >> 1;
-              const pd: number = heapDist[parent]!;
-              if (
-                dSq < pd ||
-                (dSq === pd && !tieGreater(q, heapSample[parent]!, cx, cy, cz))
-              )
-                break;
-              heapDist[at] = pd;
-              heapSample[at] = heapSample[parent]!;
-              at = parent;
-            }
-            heapDist[at] = dSq;
-            heapSample[at] = q;
-            if (size > NEIGHBOURS) worstSq = heapDist[0]!;
-          } else {
-            if (
-              dSq === worstSq &&
-              !tieGreater(heapSample[0]!, q, cx, cy, cz)
-            )
-              continue;
-            if (track) ++heapUpdates;
-            let at: number = 0;
-            for (;;) {
-              const l: number = (at << 1) + 1;
-              if (l >= size) break;
-              let most: number = l;
-              let md: number = heapDist[l]!;
-              const r: number = l + 1;
-              if (r < size) {
-                const rd: number = heapDist[r]!;
-                if (
-                  rd > md ||
-                  (rd === md &&
-                    tieGreater(heapSample[r]!, heapSample[l]!, cx, cy, cz))
-                ) {
-                  most = r;
-                  md = rd;
-                }
-              }
-              if (
-                md < dSq ||
-                (md === dSq && !tieGreater(heapSample[most]!, q, cx, cy, cz))
-              )
-                break;
-              heapDist[at] = md;
-              heapSample[at] = heapSample[most]!;
-              at = most;
-            }
-            heapDist[at] = dSq;
-            heapSample[at] = q;
-            worstSq = heapDist[0]!;
-          }
-        }
-        continue;
-      }
-      const left: number = id + 1;
-      const right: number = nodeChildOrStart[id]!;
-      const leftOk: boolean = (nodeMasks[left]! & accept) !== 0;
-      const rightOk: boolean = (nodeMasks[right]! & accept) !== 0;
-      if (!leftOk && !rightOk) continue;
-      if (top + 2 > stackNode.length) {
-        const nextCap: number = stackNode.length * 2;
-        const nn: Int32Array = new Int32Array(nextCap);
-        nn.set(stackNode);
-        stackNode = nn;
-        const nd: Float64Array = new Float64Array(nextCap);
-        nd.set(stackDist);
-        stackDist = nd;
-      }
-      if (leftOk && rightOk) {
-        let bo: number = 6 * left;
-        let dl: number = 0;
-        let lo: number = nodeBounds[bo]!;
-        let hi: number = nodeBounds[bo + 3]!;
-        if (px < lo) { const d: number = lo - px; dl += d * d; }
-        else if (px > hi) { const d: number = px - hi; dl += d * d; }
-        lo = nodeBounds[bo + 1]!;
-        hi = nodeBounds[bo + 4]!;
-        if (py < lo) { const d: number = lo - py; dl += d * d; }
-        else if (py > hi) { const d: number = py - hi; dl += d * d; }
-        lo = nodeBounds[bo + 2]!;
-        hi = nodeBounds[bo + 5]!;
-        if (pz < lo) { const d: number = lo - pz; dl += d * d; }
-        else if (pz > hi) { const d: number = pz - hi; dl += d * d; }
-
-        bo = 6 * right;
-        let dr: number = 0;
-        lo = nodeBounds[bo]!;
-        hi = nodeBounds[bo + 3]!;
-        if (px < lo) { const d: number = lo - px; dr += d * d; }
-        else if (px > hi) { const d: number = px - hi; dr += d * d; }
-        lo = nodeBounds[bo + 1]!;
-        hi = nodeBounds[bo + 4]!;
-        if (py < lo) { const d: number = lo - py; dr += d * d; }
-        else if (py > hi) { const d: number = py - hi; dr += d * d; }
-        lo = nodeBounds[bo + 2]!;
-        hi = nodeBounds[bo + 5]!;
-        if (pz < lo) { const d: number = lo - pz; dr += d * d; }
-        else if (pz > hi) { const d: number = pz - hi; dr += d * d; }
-
-        if (dl <= dr) {
-          if (dr <= worstSq) {
-            stackNode[top] = right;
-            stackDist[top] = dr;
-            ++top;
-          }
-          if (dl <= worstSq) {
-            stackNode[top] = left;
-            stackDist[top] = dl;
-            ++top;
-          }
-        } else {
-          if (dl <= worstSq) {
-            stackNode[top] = left;
-            stackDist[top] = dl;
-            ++top;
-          }
-          if (dr <= worstSq) {
-            stackNode[top] = right;
-            stackDist[top] = dr;
-            ++top;
-          }
-        }
-      } else {
-        const child: number = leftOk ? left : right;
-        const dc: number = boxDistSq(nodeBounds, child, px, py, pz);
-        if (dc <= worstSq) {
-          stackNode[top] = child;
-          stackDist[top] = dc;
-          ++top;
-        }
-      }
-    }
-    return size;
+  // One query per class over the triangles that admit it.
+  const queries: Map<number, IAdmitted> = new Map();
+  for (const kind of new Set(classes)) {
+    const indices: number[] = [];
+    for (let t: number = 0; t < triangles.length; t += 3)
+      if (admits(admissions[parents[Math.floor(t / 6)]!]!, kind))
+        indices.push(triangles[t]!, triangles[t + 1]!, triangles[t + 2]!);
+    if (indices.length > 0)
+      queries.set(kind, {
+        indices,
+        query: prepareHumanTongueLiningQuery(positions, indices, false, true),
+      });
   }
 
-  const count: number = vertices.length;
-  const starts: Int32Array = new Int32Array(count + 1);
-  let outCap: number = Math.max(256, count * 16);
-  let outSources: Int32Array = new Int32Array(outCap);
-  let outWeights: Float64Array = new Float64Array(outCap);
-  let outLen: number = 0;
-
-  // The 33 closest samples' squared distances and indices, ascending.
-  const near: Float64Array = new Float64Array(NEIGHBOURS + 1);
-  const nearest: Int32Array = new Int32Array(NEIGHBOURS + 1);
-  const amounts: Float64Array = new Float64Array(subdivision.vertexCount);
-  const touchedMark: Uint8Array = new Uint8Array(subdivision.vertexCount);
-  const touched: Int32Array = new Int32Array(4 * NEIGHBOURS);
-  let touchedCount: number = 0;
-  // The closest samples' Renka weights and stencil shares, plus hoisted 3x3 eigensolver output.
-  const renka: Float64Array = new Float64Array(NEIGHBOURS);
-  const share: Float64Array = new Float64Array(NEIGHBOURS);
-  const eigenValues: Float64Array = new Float64Array(3);
-  const eigenVectors: Float64Array = new Float64Array(9);
-
-  const add = (s: number, w: number): void => {
-    if (w === 0) return;
-    const q: number = sampleQuad[s]!;
-    const nDiv: number = quadSubdivisions[q]!;
-    const u: number = sampleI[s]! / nDiv;
-    const omU: number = 1 - u;
-    const v: number = sampleJ[s]! / nDiv;
-    const omV: number = 1 - v;
-    const w0: number = omU * omV;
-    const w1: number = u * omV;
-    const w2: number = u * v;
-    const w3: number = omU * v;
-    const qOff: number = 4 * q;
-    if (w0 !== 0) {
-      const u0: number = quads[qOff]!;
-      if (touchedMark[u0] === 0) {
-        touchedMark[u0] = 1;
-        touched[touchedCount++] = u0;
-      }
-      amounts[u0] = amounts[u0]! + w * w0;
-    }
-    if (w1 !== 0) {
-      const u1: number = quads[qOff + 1]!;
-      if (touchedMark[u1] === 0) {
-        touchedMark[u1] = 1;
-        touched[touchedCount++] = u1;
-      }
-      amounts[u1] = amounts[u1]! + w * w1;
-    }
-    if (w2 !== 0) {
-      const u2: number = quads[qOff + 2]!;
-      if (touchedMark[u2] === 0) {
-        touchedMark[u2] = 1;
-        touched[touchedCount++] = u2;
-      }
-      amounts[u2] = amounts[u2]! + w * w2;
-    }
-    if (w3 !== 0) {
-      const u3: number = quads[qOff + 3]!;
-      if (touchedMark[u3] === 0) {
-        touchedMark[u3] = 1;
-        touched[touchedCount++] = u3;
-      }
-      amounts[u3] = amounts[u3]! + w * w3;
-    }
+  const nearest: IHumanTongueLiningQuery.INearest = {
+    triangle: 0,
+    point: new Float64Array(3),
   };
-
-  // Per-class last solved vertex and its 33 nearest samples for tight exact
-  // upper bounds on the 33rd nearest squared distance, plus L1 MLS scratch.
-  const prevX: Float64Array = new Float64Array(16);
-  const prevY: Float64Array = new Float64Array(16);
-  const prevZ: Float64Array = new Float64Array(16);
-  const prevR: Float64Array = new Float64Array(16).fill(-1);
-  const prevSamples: Int32Array = new Int32Array(16 * (NEIGHBOURS + 1));
-  const nearPx: Float64Array = new Float64Array(NEIGHBOURS);
-  const nearPy: Float64Array = new Float64Array(NEIGHBOURS);
-  const nearPz: Float64Array = new Float64Array(NEIGHBOURS);
-  const nearDx: Float64Array = new Float64Array(NEIGHBOURS);
-  const nearDy: Float64Array = new Float64Array(NEIGHBOURS);
-  const nearDz: Float64Array = new Float64Array(NEIGHBOURS);
-  let lastGrid: IHumanFaceUnitsGrid | null = null;
-  let lastKey: number = -1;
-  let lastCached: boolean | undefined = undefined;
-
-  for (let n: number = 0; n < count; ++n) {
-    starts[n] = outLen;
-    const cls: number = classes[n]!;
-    const grid: IHumanFaceUnitsGrid | null = gridOf(cls);
-    if (grid === null) continue;
-    const v: number = vertices[n]!;
-    const pOff: number = 3 * v;
-    const px: number = points[pOff]!;
-    const py: number = points[pOff + 1]!;
-    const pz: number = points[pOff + 2]!;
-    const ix: number = Math.floor((px - grid.lo[0]!) / cell);
-    const iy: number = Math.floor((py - grid.lo[1]!) / cell);
-    const iz: number = Math.floor((pz - grid.lo[2]!) / cell);
-    // The 33rd distance changes by at most the distance to the cell centre.
-    // Every neighbour is therefore within r_33 + two half-diagonals of that
-    // centre. A static result applies to the whole cell under this admission.
-    // Only pack signed 13-bit coordinates. An out-of-range axis could
-    // otherwise carry into its neighbour and hide a different cell.
-    const key: number | undefined =
-      ix >= -4096 && ix < 4096 &&
-      iy >= -4096 && iy < 4096 &&
-      iz >= -4096 && iz < 4096
-        ? ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096)
-        : undefined;
-    let cached: boolean | undefined;
-    if (key === undefined) {
-      cached = undefined;
-    } else if (grid === lastGrid && key === lastKey) {
-      cached = lastCached;
-    } else {
-      cached = grid.moverCells.get(key);
-      lastGrid = grid;
-      lastKey = key;
-      lastCached = cached;
-    }
-    if (cached === false) {
-      if (track) ++poolHits;
-      continue;
-    }
-    const cellCx: number = grid.lo[0]! + (ix + 0.5) * cell;
-    const cellCy: number = grid.lo[1]! + (iy + 0.5) * cell;
-    const cellCz: number = grid.lo[2]! + (iz + 0.5) * cell;
-    let initWorstSq: number = Infinity;
-    const pr: number = prevR[cls]!;
-    if (pr >= 0) {
-      const step: number = Math.hypot(
-        px - prevX[cls]!,
-        py - prevY[cls]!,
-        pz - prevZ[cls]!,
-      );
-      const rUpper: number = pr + step + 1e-9;
-      initWorstSq = rUpper * rUpper;
-      // 33 distinct valid samples from the previous vertex in this class give a
-      // direct pigeonhole upper bound on the 33rd nearest squared distance.
-      const base: number = cls * (NEIGHBOURS + 1);
-      let maxSeedSq: number = 0;
-      for (let k: number = 0; k <= NEIGHBOURS; ++k) {
-        const sOff: number = 3 * prevSamples[base + k]!;
-        const dx: number = places[sOff]! - px;
-        const dy: number = places[sOff + 1]! - py;
-        const dz: number = places[sOff + 2]! - pz;
-        const dSq: number = dx * dx + dy * dy + dz * dz;
-        if (dSq > maxSeedSq) maxSeedSq = dSq;
-      }
-      const seedBound: number = maxSeedSq + 1e-18;
-      if (seedBound < initWorstSq) initWorstSq = seedBound;
-    }
-    let found: number = findNearest33(
-      grid,
-      px,
-      py,
-      pz,
-      cellCx,
-      cellCy,
-      cellCz,
-      initWorstSq,
+  const facing: IHumanTongueLiningQuery.IFacing = {
+    normal: new Float64Array(3),
+    cosine: 0,
+  };
+  const corners: Int32Array = new Int32Array(3);
+  const shares: Float64Array = new Float64Array(3);
+  const starts: Int32Array = new Int32Array(vertices.length + 1);
+  const sources: number[] = [];
+  const weights: number[] = [];
+  /** Put the closest facing point into `nearest`. */
+  function find({ query }: IAdmitted, x: number, y: number, z: number): boolean {
+    return (
+      query.queryWithin(x, y, z, Infinity, undefined, nearest, facing) <
+      Infinity
     );
-    if (found <= NEIGHBOURS && initWorstSq < Infinity) {
-      found = findNearest33(
-        grid,
-        px,
-        py,
-        pz,
-        cellCx,
-        cellCy,
-        cellCz,
-        Infinity,
-      );
-    }
-    if (found <= NEIGHBOURS) continue;
-    prevX[cls] = px;
-    prevY[cls] = py;
-    prevZ[cls] = pz;
-    prevR[cls] = Math.sqrt(heapDist[0]!);
-    const seedBase: number = cls * (NEIGHBOURS + 1);
-    for (let i: number = 0; i <= NEIGHBOURS; ++i)
-      prevSamples[seedBase + i] = heapSample[i]!;
-    let anyMoving: boolean = false;
-    for (let i: number = 0; i < found; ++i) {
-      if (movers[heapSample[i]!] === 1) {
-        anyMoving = true;
-        break;
-      }
-    }
-    if (!anyMoving) {
-      if (cached === undefined) {
-        const hasMover: boolean = cellHasMover(grid, key, cellCx, cellCy, cellCz);
-        if (key !== undefined && grid === lastGrid && key === lastKey)
-          lastCached = grid.moverCells.get(key);
-        if (!hasMover) continue;
-      } else if (track) ++poolHits;
-    }
-    // Visit the max-heap from leaves to root so parents usually append
-    // after their descendants. The total order by (distance, sample)
-    // preserves the exact accumulation order even across distance ties.
-    for (let i: number = 0; i < found; ++i) {
-      const slot: number = found - 1 - i;
-      const d: number = heapDist[slot]!;
-      const s: number = heapSample[slot]!;
-      let at: number = i;
-      while (
-        at > 0 &&
-        (near[at - 1]! > d || (near[at - 1] === d && nearest[at - 1]! > s))
-      ) {
-        near[at] = near[at - 1]!;
-        nearest[at] = nearest[at - 1]!;
-        --at;
-      }
-      near[at] = d;
-      nearest[at] = s;
-    }
-    touchedCount = 0;
-    if (near[0]! <= TIE) {
-      // On HM08's surface: the samples there, all of one shift.
-      let on: number = 0;
-      while (on < NEIGHBOURS && near[on]! <= TIE) ++on;
-      const wOn: number = 1 / on;
-      for (let q: number = 0; q < on; ++q) add(nearest[q]!, wOn);
-    } else {
-      const radius: number = Math.sqrt(near[NEIGHBOURS]!);
-      let total: number = 0;
-      let spreadSum: number = 0;
-      for (let q: number = 0; q < NEIGHBOURS; ++q) {
-        const d2: number = near[q]!;
-        spreadSum += d2;
-        const d: number = Math.sqrt(d2);
-        const x: number = (radius > d ? radius - d : 0) / (radius * d);
-        const xx: number = x * x;
-        renka[q] = xx;
-        total += xx;
-      }
-      if (total > 0) {
-        // The weighted centroid and symmetric covariance on 6 scalar registers.
-        let cx: number = 0;
-        let cy: number = 0;
-        let cz: number = 0;
-        for (let q: number = 0; q < NEIGHBOURS; ++q) {
-          const w: number = renka[q]!;
-          const sOff: number = 3 * nearest[q]!;
-          const sx: number = places[sOff]!;
-          const sy: number = places[sOff + 1]!;
-          const sz: number = places[sOff + 2]!;
-          nearPx[q] = sx;
-          nearPy[q] = sy;
-          nearPz[q] = sz;
-          cx += (w * sx) / total;
-          cy += (w * sy) / total;
-          cz += (w * sz) / total;
-        }
-        let c00: number = 0;
-        let c01: number = 0;
-        let c02: number = 0;
-        let c11: number = 0;
-        let c12: number = 0;
-        let c22: number = 0;
-        for (let q: number = 0; q < NEIGHBOURS; ++q) {
-          const w: number = renka[q]!;
-          const dx: number = nearPx[q]! - cx;
-          const dy: number = nearPy[q]! - cy;
-          const dz: number = nearPz[q]! - cz;
-          nearDx[q] = dx;
-          nearDy[q] = dy;
-          nearDz[q] = dz;
-          const wx: number = w * dx;
-          const wy: number = w * dy;
-          const wz: number = w * dz;
-          c00 += wx * dx;
-          c01 += wx * dy;
-          c02 += wx * dz;
-          c11 += wy * dy;
-          c12 += wy * dz;
-          c22 += wz * dz;
-          share[q] = w / total;
-        }
-        // The covariance is positive semidefinite: its largest two eigenpairs
-        // span the support's tangent plane.
-        if (track) ++eigenSolves;
-        eigenSymmetric3x3(
-          c00,
-          c01,
-          c02,
-          c11,
-          c12,
-          c22,
-          eigenValues,
-          eigenVectors,
-          true,
-        );
-        // QSHEP3D's root mean square distance of the support, its column
-        // scale for the linear terms.
-        const spread: number = Math.sqrt(spreadSum / NEIGHBOURS);
-        const mx: number = cx - px;
-        const my: number = cy - py;
-        const mz: number = cz - pz;
-        const var0: number = eigenValues[0]!;
-        const var1: number = eigenValues[1]!;
-        const use0: boolean = (Math.sqrt(var0) * radius) / spread >= DTOL;
-        const use1: boolean = (Math.sqrt(var1) * radius) / spread >= DTOL;
-        if (use0 && use1) {
-          const ax0: number = eigenVectors[0]!;
-          const ay0: number = eigenVectors[1]!;
-          const az0: number = eigenVectors[2]!;
-          const m0OverVar: number = (ax0 * mx + ay0 * my + az0 * mz) / var0;
-          const ax1: number = eigenVectors[3]!;
-          const ay1: number = eigenVectors[4]!;
-          const az1: number = eigenVectors[5]!;
-          const m1OverVar: number = (ax1 * mx + ay1 * my + az1 * mz) / var1;
-          for (let q: number = 0; q < NEIGHBOURS; ++q) {
-            const dx: number = nearDx[q]!;
-            const dy: number = nearDy[q]!;
-            const dz: number = nearDz[q]!;
-            const rw: number = renka[q]!;
-            const s0: number =
-              share[q]! - rw * m0OverVar * (ax0 * dx + ay0 * dy + az0 * dz);
-            share[q] = s0 - rw * m1OverVar * (ax1 * dx + ay1 * dy + az1 * dz);
-          }
-        } else if (use0 || use1) {
-          const k: number = use0 ? 0 : 1;
-          const variance: number = use0 ? var0 : var1;
-          const eOff: number = 3 * k;
-          const ax: number = eigenVectors[eOff]!;
-          const ay: number = eigenVectors[eOff + 1]!;
-          const az: number = eigenVectors[eOff + 2]!;
-          const momentOverVar: number = (ax * mx + ay * my + az * mz) / variance;
-          for (let q: number = 0; q < NEIGHBOURS; ++q) {
-            const along: number =
-              ax * nearDx[q]! + ay * nearDy[q]! + az * nearDz[q]!;
-            share[q] = share[q]! - renka[q]! * momentOverVar * along;
-          }
-        }
-        for (let q: number = 0; q < NEIGHBOURS; ++q) {
-          const w: number = share[q]!;
-          if (w === 0) continue;
-          const s: number = nearest[q]!;
-          const sq: number = sampleQuad[s]!;
-          const nDiv: number = quadSubdivisions[sq]!;
-          const u: number = sampleI[s]! / nDiv;
-          const omU: number = 1 - u;
-          const sv: number = sampleJ[s]! / nDiv;
-          const omV: number = 1 - sv;
-          const w0: number = omU * omV;
-          const w1: number = u * omV;
-          const w2: number = u * sv;
-          const w3: number = omU * sv;
-          const qOff: number = 4 * sq;
-          if (w0 !== 0) {
-            const u0: number = quads[qOff]!;
-            if (touchedMark[u0] === 0) {
-              touchedMark[u0] = 1;
-              touched[touchedCount++] = u0;
-            }
-            amounts[u0] = amounts[u0]! + w * w0;
-          }
-          if (w1 !== 0) {
-            const u1: number = quads[qOff + 1]!;
-            if (touchedMark[u1] === 0) {
-              touchedMark[u1] = 1;
-              touched[touchedCount++] = u1;
-            }
-            amounts[u1] = amounts[u1]! + w * w1;
-          }
-          if (w2 !== 0) {
-            const u2: number = quads[qOff + 2]!;
-            if (touchedMark[u2] === 0) {
-              touchedMark[u2] = 1;
-              touched[touchedCount++] = u2;
-            }
-            amounts[u2] = amounts[u2]! + w * w2;
-          }
-          if (w3 !== 0) {
-            const u3: number = quads[qOff + 3]!;
-            if (touchedMark[u3] === 0) {
-              touchedMark[u3] = 1;
-              touched[touchedCount++] = u3;
-            }
-            amounts[u3] = amounts[u3]! + w * w3;
-          }
-        }
-      } else {
-        // Every sample as far as the 33rd: the closest ones alike.
-        let tied: number = 0;
-        const near0: number = near[0]!;
-        while (tied < NEIGHBOURS && near[tied] === near0) ++tied;
-        const wTied: number = 1 / tied;
-        for (let q: number = 0; q < tied; ++q) add(nearest[q]!, wTied);
-      }
-    }
-    for (let i: number = 1; i < touchedCount; ++i) {
-      const val: number = touched[i]!;
-      let j: number = i - 1;
-      while (j >= 0 && touched[j]! > val) {
-        touched[j + 1] = touched[j]!;
-        --j;
-      }
-      touched[j + 1] = val;
-    }
-    const need: number = outLen + touchedCount;
-    if (need > outCap) {
-      while (outCap < need) outCap *= 2;
-      const nextSources: Int32Array = new Int32Array(outCap);
-      nextSources.set(outSources.subarray(0, outLen));
-      outSources = nextSources;
-      const nextWeights: Float64Array = new Float64Array(outCap);
-      nextWeights.set(outWeights.subarray(0, outLen));
-      outWeights = nextWeights;
-    }
-    for (let i: number = 0; i < touchedCount; ++i) {
-      const u: number = touched[i]!;
-      outSources[outLen] = u;
-      outWeights[outLen] = amounts[u]!;
-      amounts[u] = 0;
-      touchedMark[u] = 0;
-      ++outLen;
+  }
+  /** Give `nearest` a part of the vertex's row. */
+  function append({ indices }: IAdmitted, part: number): void {
+    for (let k: number = 0; k < 3; ++k)
+      corners[k] = indices[3 * nearest.triangle + k]!;
+    shareHumanTemplateTriangle(positions, corners, nearest.point, shares);
+    for (let k: number = 0; k < 3; ++k) {
+      sources.push(corners[k]!);
+      weights.push(part * shares[k]!);
     }
   }
-  starts[count] = outLen;
-  if (onSubStage !== undefined) {
-    onSubStage({
-      stage: "faceBinding",
-      subStage: "bindQuery",
-      milliseconds: performance.now() - tQuery,
-      counts: {
-        vertices: count,
-        classGrids: classGridCount,
-        indexedSamples: first,
-        poolBuilds,
-        poolHits,
-        gatherCellsVisited,
-        gatherSamplesTested,
-        heapUpdates,
-        eigenSolves,
-        outputEntries: outLen,
-      },
-    });
+  for (let i: number = 0; i < vertices.length; ++i) {
+    starts[i + 1] = starts[i]!;
+    const found: IAdmitted | undefined = queries.get(classes[i]!);
+    if (found === undefined) continue;
+    const o: number = 3 * vertices[i]!;
+    for (let axis: number = 0; axis < 3; ++axis)
+      facing.normal[axis] = normals[o + axis]!;
+    if (!find(found, points[o]!, points[o + 1]!, points[o + 2]!)) continue;
+    // Beside the midline, a closest point off it ties with its reflection.
+    const [x, y, z] = nearest.point;
+    const tied: boolean = points[o + 2] === 0 && z !== 0;
+    append(found, tied ? 0.5 : 1);
+    if (tied && find(found, x!, y!, -z!)) append(found, 0.5);
+    let still: boolean = true;
+    for (let k: number = starts[i]!; k < sources.length; ++k)
+      if (moving[sources[k]!] === 1) still = false;
+    if (still) {
+      sources.length = starts[i]!;
+      weights.length = starts[i]!;
+    }
+    starts[i + 1] = sources.length;
   }
   return {
     vertices,
     starts,
-    sources: outSources.slice(0, outLen),
-    weights: outWeights.slice(0, outLen),
+    sources: Int32Array.from(sources),
+    weights: Float64Array.from(weights),
   };
+}
+
+/** The triangles that admit one class. */
+interface IAdmitted {
+  indices: number[];
+  query: IHumanTongueLiningQuery;
+}
+
+/**
+ * Two triangles per subdivided quad, turning as it does. The shorter diagonal
+ * parts them, so a quad and its mirror image part alike.
+ */
+function triangulateHumanFaceUnits({
+  positions,
+  quads,
+}: IHumanFaceUnitsSubdivision): Int32Array {
+  const triangles: Int32Array = new Int32Array((quads.length / 4) * 6);
+  function diagonal(a: number, b: number): number {
+    return Math.hypot(
+      positions[3 * a]! - positions[3 * b]!,
+      positions[3 * a + 1]! - positions[3 * b + 1]!,
+      positions[3 * a + 2]! - positions[3 * b + 2]!,
+    );
+  }
+  for (let q: number = 0; q < quads.length; q += 4) {
+    const a: number = quads[q]!;
+    const b: number = quads[q + 1]!;
+    const c: number = quads[q + 2]!;
+    const d: number = quads[q + 3]!;
+    triangles.set(
+      diagonal(a, c) <= diagonal(b, d) ? [a, b, c, a, c, d] : [b, c, d, b, d, a],
+      (q / 4) * 6,
+    );
+  }
+  return triangles;
 }

@@ -100,8 +100,8 @@ describe("validateMeshSkin", (): void => {
       swings: [{ bone: "spine", parent: "hips" }],
       turns: [0, 0, 0, 1],
       moved: [1],
-      corners: [0, 1, 2],
-      shares: [0.5, 0.25, 0.25],
+      places: rows([0, 3], [0, 1, 2]),
+      reflection: [0],
     };
     const skin = {
       joints: ["hips"],
@@ -142,15 +142,24 @@ describe("validateMeshSkin", (): void => {
       ],
     );
     assert.deepEqual(
-      paths({ moved: [1, 1], corners: [0, 1, 3, -1, 0, 0], shares: [2, 0, 0] }),
+      paths({
+        moved: [1, 1],
+        places: { ...rows([0, 2], [0, 3]), values: Float32Array.of(2, 0) },
+      }),
       [
         `${at}.moved[1]`,
-        `${at}.shares`,
-        `${at}.corners[2]`,
-        `${at}.corners[3]`,
-        `${at}.shares[0]`,
+        `${at}.places.columns[1]`,
+        `${at}.places.starts`,
+        `${at}.places.values[0]`,
+        `${at}.reflection`,
       ],
     );
+    // A row past the moved vertices serves a reflection the skin dropped.
+    const spare: object = rows([0, 1, 3], [0, 1, 2]);
+    assert.deepEqual(paths({ places: spare, reflection: [1] }), []);
+    assert.deepEqual(paths({ places: spare, reflection: [2] }), [
+      `${at}.reflection[0]`,
+    ]);
     assert.deepEqual(paths({ moved: [2] }), [`${at}.moved[0]`]);
     assert.ok(
       check(

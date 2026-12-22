@@ -95,8 +95,14 @@ function elbow(
     swings: [],
     turns: [0, 0, 0, 1, 0, 0, 0, 1],
     moved: [1, 3],
-    corners: [0, 1, 2, 2, 1, 0],
-    shares: [1, 0, 0, 0.25, 0.25, 0.5],
+    places: rows([
+      [[0, 1]],
+      [
+        [2, 0.25],
+        [1, 0.25],
+        [0, 0.5],
+      ],
+    ]),
     ...overrides,
   };
 }
@@ -136,7 +142,7 @@ function close(actual: ArrayLike<number>, expected: ArrayLike<number>): void {
 }
 
 describe("prepareSkinCorrectives", (): void => {
-  test("one hidden layer of rectified units displaces the corners of each vertex", (): void => {
+  test("one hidden layer of rectified units displaces what each vertex follows", (): void => {
     const place = prepareSkinCorrectives(elbow(), REST, 5);
     for (const rotation of [
       turn(0, 0, 1, 1.2),
@@ -146,7 +152,7 @@ describe("prepareSkinCorrectives", (): void => {
       const z: number = read(rotation);
       const [a, b]: [number, number] = [Math.max(0, z), Math.max(0, -z)];
       assert.ok(a + b > 0.1);
-      // Vertex 1 stands on corner 0. Vertex 3 mixes corners 2, 1 and 0.
+      // Vertex 1 follows template vertex 0. Vertex 3 mixes 2, 1 and 0.
       close(place(bend(rotation)), [
         0, 0, 0,
         0.5 * a, 0, 0,
@@ -235,12 +241,19 @@ describe("prepareSkinCorrectives", (): void => {
   test("a reflected pose displaces the reflected skin alike", (): void => {
     // Vertex 3 reflects vertex 1. The network reads the left elbow alone.
     const correctives: IAutoMovieMeshSkinCorrectives = elbow({
-      corners: [0, 1, 2, 2, 1, 0],
-      shares: [0.5, 0.25, 0.25, 0.25, 0.25, 0.5],
-      reflection: {
-        corners: [2, 1, 0, 0, 1, 2],
-        shares: [0.25, 0.25, 0.5, 0.5, 0.25, 0.25],
-      },
+      places: rows([
+        [
+          [0, 0.5],
+          [1, 0.25],
+        ],
+        [
+          [2, 0.25],
+          [1, 0.25],
+          [0, 0.125],
+          [3, 0.375],
+        ],
+      ]),
+      reflection: [1, 0],
     });
     const reflect = ({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieQuaternion => ({ x: -x, y: -y, z, w });
     const pose = (left: IAutoMovieQuaternion, right: IAutoMovieQuaternion): IAutoMovieResolvedBone[] => [

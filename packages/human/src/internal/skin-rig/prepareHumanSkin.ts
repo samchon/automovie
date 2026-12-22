@@ -31,7 +31,6 @@ import type {
 } from "@automovie/interface";
 
 import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
-import { prepareJointCorrectiveConfidence } from "../body-correctives/prepareJointCorrectiveConfidence";
 import { reflectHumanBodyCorrectives } from "../body-correctives/reflectHumanBodyCorrectives";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
@@ -41,9 +40,6 @@ import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyW
 import { mirrorHumanSkinWeights } from "../body-weights/mirrorHumanSkinWeights";
 import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
 import { pairHumanSkinSides } from "../body-weights/pairHumanSkinSides";
-import { relaxHumanArmWeights } from "../body-weights/relaxHumanArmWeights";
-import { relaxHumanHingeWeights } from "../body-weights/relaxHumanHingeWeights";
-import { relaxHumanHipWeights } from "../body-weights/relaxHumanHipWeights";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
@@ -351,13 +347,9 @@ export function prepareHumanSkin(
   const pairs: Int32Array = registered && reflectsHumanRest(restBones)
     ? pairHumanSkinSides(positions)
     : new Int32Array(vertexCount).fill(-1);
-  if (registered && registration !== null) {
-    relaxHumanArmWeights(binding, boneIndices, weights);
-    relaxHumanHipWeights(binding, boneIndices, weights);
-    relaxHumanHingeWeights(binding, boneIndices, weights, "Leg");
-    relaxHumanHingeWeights(binding, boneIndices, weights, "Arm");
+  // The donor's shares stay as SOMA-X 01ab5b5 trained its correctives on them.
+  if (registered && registration !== null)
     mirrorHumanSkinWeights(binding, pairs, boneIndices, weights);
-  }
   splitHumanMouthLining({
     positions,
     coordinates: mesh.coordinates,
@@ -386,15 +378,10 @@ export function prepareHumanSkin(
       ? undefined
       : registered
         ? reflectHumanBodyCorrectives(
-            registeredBodyCorrectives(
-              positions, restBones, registration,
-              prepareJointCorrectiveConfidence(
-                palette, boneIndices, weights, stride, normals, registration.normals,
-              ),
-            ),
+            registeredBodyCorrectives(binding, restBones, registration),
             pairs,
           )
-        : bindHumanBodyCorrectives(positions, restBones, registration);
+        : bindHumanBodyCorrectives(binding, restBones, registration);
   lap("bodyCorrectives");
 
   // Share the globe in the bone's rest frame between the lids and the model.
@@ -443,6 +430,8 @@ export function prepareHumanSkin(
   }
   const region: IHumanFaceUnitsRegion = prepareHumanFaceUnitRegion({
     positions: mesh.positions,
+    normals,
+    indices: mesh.indices,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
     palette,

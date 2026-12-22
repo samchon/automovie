@@ -750,6 +750,21 @@ function instantiateOpenSheetQuery(
     return bestBoundary || signedDistance >= clearance;
   }
 
+  function faces(
+    t: number,
+    facing: IHumanTongueLiningQuery.IFacing | undefined,
+  ): boolean {
+    if (facing === undefined) return true;
+    const o: number = TRI_STRIDE * t + 15;
+    const { normal, cosine }: IHumanTongueLiningQuery.IFacing = facing;
+    return (
+      triData[o]! * normal[0]! +
+        triData[o + 1]! * normal[1]! +
+        triData[o + 2]! * normal[2]! >=
+      cosine
+    );
+  }
+
   function queryWithin(
     px: number,
     py: number,
@@ -757,6 +772,7 @@ function instantiateOpenSheetQuery(
     maxDistance: number,
     outNormal?: Float64Array,
     outNearest?: IHumanTongueLiningQuery.INearest,
+    facing?: IHumanTongueLiningQuery.IFacing,
   ): number {
     if (outNormal !== undefined && unsignedOnly)
       throw new Error("Unsigned mesh query cannot return pseudonormals.");
@@ -799,7 +815,8 @@ function instantiateOpenSheetQuery(
     const seed: number = recentTri;
     if (
       seed >= 0 &&
-      (!bounded || boxDist2(triBounds, seed, px, py, pz) <= bestDist2)
+      (!bounded || boxDist2(triBounds, seed, px, py, pz) <= bestDist2) &&
+      faces(seed, facing)
     )
       considerTriangle(seed, px, py, pz);
 
@@ -851,7 +868,8 @@ function instantiateOpenSheetQuery(
             const lz: number = leafTriBoundsF32[bo + 2]!;
             const hz: number = leafTriBoundsF32[bo + 5]!;
             const dz: number = pz < lz ? lz - pz : pz > hz ? pz - hz : 0;
-            if (d2 + dz * dz <= bestDist2) considerTriangle(t, px, py, pz);
+            if (d2 + dz * dz <= bestDist2 && faces(t, facing))
+              considerTriangle(t, px, py, pz);
           }
           continue;
         }

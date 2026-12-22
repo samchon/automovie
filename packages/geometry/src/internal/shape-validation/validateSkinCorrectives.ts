@@ -20,7 +20,8 @@ export function validateSkinCorrectives(
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendRangeSink,
 ): void {
-  const { network, joints, swings, turns, moved, corners, shares } = correctives;
+  const { network, joints, swings, turns, moved, places, reflection } =
+    correctives;
   function bone(name: AutoMovieHumanoidBone, at: string): void {
     if (!boneNames.has(name))
       collector.push(
@@ -71,42 +72,43 @@ export function validateSkinCorrectives(
       );
     last = vertex;
   }
-  places({ corners, shares }, path);
-  if (correctives.reflection !== undefined)
-    places(correctives.reflection, `${path}.reflection`);
-
-  function places(
-    { corners, shares }: IAutoMovieMeshSkinCorrectives.IPlaces,
-    at: string,
-  ): void {
+  rows(places, network.vertices, `${path}.places`);
+  const listed: number = places.starts.length - 1;
+  if (listed < moved.length)
+    collector.push(
+      "range",
+      `${path}.places.starts`,
+      `the places must list all ${moved.length} moved vertices, but list ${listed}`,
+      listed,
+    );
+  for (let k: number = 0; k < places.values.length; ++k)
+    collector.range(
+      `${path}.places.values[${k}]`,
+      places.values[k]!,
+      0,
+      1,
+      "share",
+    );
+  if (reflection !== undefined) {
     validateBufferLength(
-      corners,
-      3 * moved.length,
-      `${at}.corners`,
-      "a moved vertex needs three template vertices",
+      reflection,
+      moved.length,
+      `${path}.reflection`,
+      "a moved vertex needs one reflected row",
       collector,
     );
-    validateBufferLength(
-      shares,
-      3 * moved.length,
-      `${at}.shares`,
-      "a moved vertex needs three shares",
-      collector,
-    );
-    for (let i: number = 0; i < corners.length; ++i)
+    for (let i: number = 0; i < reflection.length; ++i)
       if (
-        !Number.isInteger(corners[i]!) ||
-        corners[i]! < 0 ||
-        corners[i]! >= network.vertices
+        !Number.isInteger(reflection[i]!) ||
+        reflection[i]! < 0 ||
+        reflection[i]! >= listed
       )
         collector.push(
           "range",
-          `${at}.corners[${i}]`,
-          `a corner must be a template vertex in [0, ${network.vertices - 1}], but was ${corners[i]}`,
-          corners[i],
+          `${path}.reflection[${i}]`,
+          `a reflected row must lie in [0, ${listed - 1}], but was ${reflection[i]}`,
+          reflection[i],
         );
-    for (let i: number = 0; i < shares.length; ++i)
-      collector.range(`${at}.shares[${i}]`, shares[i]!, 0, 1, "share");
   }
 
   function rows(
