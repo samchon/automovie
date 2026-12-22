@@ -16,6 +16,9 @@ const start = {
   },
 } as const;
 
+/** What a stated time leaves after its first part. */
+const rest = <Of>(of: Of, lead: number) => ({ type: "split", exact: true, take: "rest", of, lead }) as const;
+
 test("the track setup places both feet from the performer's measured leg shares and holds through the gun", () => {
   const play = Sport.athletics(start);
   const support = play.binding?.operands?.blocks;
@@ -50,6 +53,6 @@ test("a drive releases both hands before the rear pedal and the front pedal last
     ["end", "rearBlockOff", "release", "release"]);
   assert.deepEqual(contacts[1]?.target, { type: "site", entity: "blocks", site: "front" });
   assert.deepEqual(play.binding?.timing?.phases.slice(-3).map(({ length }) => length),
-    [0.125, 0.25, 0.125]);
+    [0.125, rest(0.375, 0.125), rest(0.5, 0.375)]);
   assert.deepEqual(play.binding?.timing?.names, { end: "blockExit" });
 });

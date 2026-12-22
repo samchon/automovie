@@ -12,6 +12,9 @@ const location = {
   line: 10, column: 3,
 };
 
+/** What a stated time leaves after its first part. */
+const rest = <Of>(of: Of, lead: number) => ({ type: "split", exact: true, take: "rest", of, lead }) as const;
+
 test("a left kick aims the instep one radius behind the ball and retains the launch line", () => {
   const action = Sport.kickBall({
     foot: "left", contactSpeed: 14, follow: 0.3, ball: "match", backswing: 0.35, followThrough: 0.15,
@@ -67,7 +70,7 @@ test("the racket face arrives at the authored second and carries the same hand i
   assert.equal(launch.props.hand, "right");
   assert.deepEqual(action.binding?.timing?.names, { stroke: "contact", strokeEnd: "relax" });
   assert.deepEqual(action.binding?.timing?.phases.map((p) => p.length), [
-    0.55 - 0.26, 0.26, 0.065, 0.4,
+    rest(0.55, 0.26), { ...rest(0.55, 0.26), take: "lead" }, 0.065, 0.4,
   ]);
 });
 

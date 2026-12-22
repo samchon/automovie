@@ -3,6 +3,9 @@ import { test } from "vitest";
 
 import { AutoMovieMotionHumanLocomotion } from "./AutoMovieMotionHumanLocomotion";
 
+/** What a stated time leaves after its first part. */
+const rest = <Of>(of: Of, lead: number) => ({ type: "split", exact: true, take: "rest", of, lead }) as const;
+
 test("a braced walker loads both grips, plants the tip and unloads before the pause", () => {
   const play = AutoMovieMotionHumanLocomotion.aidWalk({
     kind: "walker", prop: "frame", trail: "right", clearance: 0.03, reach: 0.4,
@@ -12,7 +15,7 @@ test("a braced walker loads both grips, plants the tip and unloads before the pa
     }],
   });
   assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length),
-    [0.4, 0.25, 0.125, 0.25, 0.375, 0.5]);
+    [0.4, 0.25, 0.125, 0.25, rest(rest(rest(1, 0.25), 0.125), 0.25), 0.5]);
   assert.equal(play.binding?.groups?.hands?.length, 2);
   const plants = play.binding?.operands?.plants;
   assert.ok(plants && plants.type === "support");
@@ -28,7 +31,7 @@ test("a cane travels with the opposite foot and the trail starts at the first la
     stations: [{ x: 0, z: 0.3, duration: 1, plantAt: 0.25, stepAt: 0.125, trailAt: 0.5 }],
   });
   assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length),
-    [0.2, 0.125, 0.125, 0.25, 0.5]);
+    [0.2, 0.125, rest(0.25, 0.125), rest(0.5, 0.25), rest(1, 0.5)]);
   const plants = play.binding?.operands?.plants;
   assert.ok(plants && plants.type === "support");
   const contacts = plants.props.contacts ?? [];
@@ -63,7 +66,7 @@ test("an unloaded walker takes the lead foot off after the tip has planted", () 
     stations: [{ x: 0, z: 0.3, duration: 2, plantAt: 0.25, stepAt: 0.75, trailAt: 1.5 }],
   });
   assert.deepEqual(walk.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
-    ["reach", 1], ["lift1", 0.25], ["aidPlant1", 0.5], ["step1", 0.75], ["trail1", 0.5],
+    ["reach", 1], ["lift1", 0.25], ["aidPlant1", rest(0.75, 0.25)], ["step1", rest(1.5, 0.75)], ["trail1", rest(2, 1.5)],
   ]);
   const plants = walk.binding?.operands?.plants;
   assert.ok(plants?.type === "support");

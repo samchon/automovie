@@ -10,6 +10,9 @@ const pose: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0.1, z: 0.4 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
+/** What a stated time leaves after its first part. */
+const rest = <Of>(of: Of, lead: number) => ({ type: "split", exact: true, take: "rest", of, lead }) as const;
+
 test("a held club travels out and back twice before the final address hold", () => {
   const waggle = { ...pose, position: { ...pose.position, x: 0.1 } };
   const play = Sport.racket({
@@ -47,7 +50,7 @@ test("a level putt separates the face speed, through time and ball velocity", ()
   assert.equal(grip.props.side, "left");
   assert.equal(ball.props.time, face.props.time);
   assert.deepEqual(ball.props.aim, { type: "velocity", velocity });
-  assert.deepEqual(play.binding?.timing?.phases.map((p) => p.length), [0.3, 0.32, 0.125, 0.375]);
+  assert.deepEqual(play.binding?.timing?.phases.map((p) => p.length), [0.3, 0.32, 0.125, rest(0.5, 0.125)]);
 });
 
 test("a full golf drive keeps trunk turns spinal alongside the hip bow", () => {
