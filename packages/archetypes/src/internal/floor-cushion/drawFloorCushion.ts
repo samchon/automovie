@@ -94,6 +94,11 @@ export function drawFloorCushion(
               minimum: 0,
               reason: "The bolster leaves seat depth in front of it.",
             },
+            {
+              terms: { height: 2, bolsterHeight: -1 },
+              minimum: 0,
+              reason: "The bolster, centred at seat height, stays above the floor.",
+            },
           ],
     choices: {
       kind: {

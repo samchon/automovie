@@ -33,9 +33,9 @@ export function drawBlanket(
         reason: "Both rounded side edges fit across the width.",
       },
       {
-        terms: { length: 1, thickness: -2 },
+        terms: { length: 1, thickness: -4 },
         minimum: 0,
-        reason: "Both rounded end edges fit along the length.",
+        reason: "The fold, a quarter length in, lies on the flat of the textile.",
       },
     ],
     choices: {
