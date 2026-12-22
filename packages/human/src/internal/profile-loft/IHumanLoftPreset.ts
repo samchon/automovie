@@ -8,11 +8,26 @@ export interface IHumanLoftPreset {
   readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
   readonly parts: Readonly<Record<string, IHumanLoftPart>>;
   readonly assembly: IHumanLoftPreset.INode;
+  /** Places on the finished skin of the head in the frame of the joints. They follow the head joint. */
+  readonly landmarks: Readonly<Record<IHumanLoftPreset.Landmark, AutoMovieVector3Tuple>>;
 }
 
 export namespace IHumanLoftPreset {
-  /** A part by name, a join or cut, or a node with its reflection. */
-  export type INode = string | IBlend | IPair;
+  /** Paired landmarks are the left ones. */
+  export type Landmark =
+    | "nasion" | "pronasale" | "subnasale" | "labraleSuperius" | "stomion" | "labraleInferius" | "sublabiale"
+    | "pogonion" | "menton" | "cervical" | "endocanthion" | "exocanthion" | "cheilion" | "tragion" | "gonion";
+
+  /** A part by name, a join or cut, an inlay, or a node with its reflection. */
+  export type INode = string | IBlend | IInlay | IPair;
+
+  /** A node that stands for another one inside a region. */
+  export interface IInlay {
+    readonly type: "inlay";
+    /** Width of the passage on either side of the region's border. */
+    readonly radius: number;
+    readonly children: readonly [body: INode, region: INode, inlay: INode];
+  }
 
   export interface IBlend {
     /** A difference takes every later child away from the first. */

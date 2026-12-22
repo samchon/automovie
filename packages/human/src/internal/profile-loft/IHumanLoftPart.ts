@@ -22,13 +22,15 @@ export interface IHumanLoftPart {
   readonly detail: number;
   /** All sketches with the same number of points, matched one to one. */
   readonly profiles: readonly IHumanProfile[];
+  /** Points at which every sketch turns sharply. The curve is smooth elsewhere. */
+  readonly corners?: readonly number[];
   /**
-   * Point that closes the first end, from the first rig point. A part symmetric
-   * along its path reflects its end instead.
+   * Points that close the two ends, from the first and the last rig point along
+   * the side, front and path axes there. A path of a single point has no such
+   * axes and measures left, up and forward. Without ends the sketches close into
+   * a ring.
    */
-  readonly start?: AutoMovieVector3Tuple;
-  /** Point that closes the last end, from the last rig point. */
-  readonly end: AutoMovieVector3Tuple;
+  readonly ends?: IHumanLoftPart.IEnds;
 }
 
 export namespace IHumanLoftPart {
@@ -37,5 +39,11 @@ export namespace IHumanLoftPart {
     readonly joint: string;
     /** Left, up and forward. */
     readonly offset?: AutoMovieVector3Tuple;
+  }
+
+  export interface IEnds {
+    /** Absent where the part is symmetric along its path and reflects its end. */
+    readonly start?: AutoMovieVector3Tuple;
+    readonly end: AutoMovieVector3Tuple;
   }
 }

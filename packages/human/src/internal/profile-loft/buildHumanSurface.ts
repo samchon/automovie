@@ -24,6 +24,10 @@ export function buildHumanSurface(
     if (node.type === "pair") return {
       type: "union", radius: node.radius, children: [compose(node.child, false), compose(node.child, true)],
     };
+    if (node.type === "inlay") {
+      const [body, region, inlay] = node.children;
+      return { ...node, children: [compose(body, mirrored), compose(region, mirrored), compose(inlay, mirrored)] };
+    }
     return { ...node, children: node.children.map((child) => compose(child, mirrored)) };
   };
   const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(compose(assembly, false));

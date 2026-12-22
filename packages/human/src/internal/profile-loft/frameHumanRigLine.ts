@@ -10,7 +10,7 @@ import type { IHumanRigLine } from "./IHumanRigLine";
 // Double reflection (Wang et al. 2008) carries the front axis without twist.
 export function frameHumanRigLine(
   line: IHumanRigLine,
-): (at: Pick<IHumanProfile, "segment" | "fraction" | "lean">) => IHumanRigFrame {
+): (at: Omit<IHumanProfile.IAcross, "type">) => IHumanRigFrame {
   const { points } = line;
   const spans: AutoMovieVector3Tuple[] = [];
   for (let i = 1; i < points.length; ++i) spans.push(direct(V.sub(points[i]!, points[i - 1]!)));
