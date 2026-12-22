@@ -11,6 +11,10 @@ import type { IAutoMovieSoftSolver } from "../../../../soft/IAutoMovieSoftSolver
  * `arealMass` and a part `panel`. A cord's model has `length`, `diameter` and
  * `linearMass` and runs between its sites `firstEnd` and `secondEnd`. The
  * particles share the mass by the span each one carries.
+ *
+ * One prop lays one panel. A pair of curtains is the rod with its rings as one
+ * rigid prop and a panel prop for each side, whose anchors bind to the rings'
+ * sites.
  */
 export interface IAutoMovieMotionHumanSoftTextile {
   /** The variant. */

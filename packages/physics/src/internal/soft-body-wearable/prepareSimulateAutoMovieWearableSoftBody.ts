@@ -73,10 +73,15 @@ export function prepareSimulateAutoMovieWearableSoftBody(
       anchor: IAutoMovieSoftAnchor,
     ): ReturnType<typeof prepareSoftWearableAnchor> => {
       const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
+      // A wearable frame places whole nodes and bones, never a prop's own sites.
+      if (binding.kind === "site")
+        throw new Error(
+          `wearable soft anchor "${anchor.id}" is bound to site "${binding.site}" of prop "${binding.prop}", which no wearable frame carries`,
+        );
       const place: number = binding.kind === "node"
         ? admitSoftWearablePlace(nodes, binding.node)
         : admitSoftWearablePlace(actors, binding.actor);
-      return prepareSoftWearableAnchor(anchor, place);
+      return prepareSoftWearableAnchor({ ...anchor, binding }, place);
     },
   );
   const capsules: ReturnType<typeof prepareSoftWearableCapsule>[] = bodyCapsules.map(

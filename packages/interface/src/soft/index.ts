@@ -50,6 +50,7 @@ export type * from "./IAutoMovieSoftAnchor";
 export type * from "./IAutoMovieSoftAnchorBinding";
 export type * from "./IAutoMovieSoftAnchorBindingActorBone";
 export type * from "./IAutoMovieSoftAnchorBindingNode";
+export type * from "./IAutoMovieSoftAnchorBindingSite";
 export type * from "./IAutoMovieSoftAnchorPose";
 export type * from "./IAutoMovieSoftBodyBoundarySample";
 export type * from "./IAutoMovieSoftBodyBudget";

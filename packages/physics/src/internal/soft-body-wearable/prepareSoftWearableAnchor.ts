@@ -2,7 +2,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSoftAnchor,
-  IAutoMovieSoftAnchorBinding,
+  IAutoMovieSoftAnchorBindingActorBone,
+  IAutoMovieSoftAnchorBindingNode,
   IAutoMovieSoftBodyResolvedAnchor,
   IAutoMovieSoftNodeTransform,
   IAutoMovieVector3,
@@ -20,14 +21,15 @@ import {
  * bone of its actor.
  */
 export function prepareSoftWearableAnchor(
-  anchor: IAutoMovieSoftAnchor,
+  anchor: IAutoMovieSoftAnchor & {
+    binding: IAutoMovieSoftAnchorBindingNode | IAutoMovieSoftAnchorBindingActorBone;
+  },
   place: number,
 ): (
   frame: ISoftWearableFrame,
   step: number,
 ) => IAutoMovieSoftBodyResolvedAnchor {
-  const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
-  const { particle }: IAutoMovieSoftAnchor = anchor;
+  const { binding, particle }: typeof anchor = anchor;
   const resolveLocalPoint: (
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,

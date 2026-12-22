@@ -39,7 +39,10 @@ test("a suspended cord keeps its rest length and binds the shorter measured span
   assert.ok(result.success);
   assert.deepEqual(result.value.rest, [3, 0, 0, 5, 0, 0, 7, 0, 0]);
   assert.deepEqual(result.value.mass, [1, 1, 1]);
-  assert.deepEqual(result.value.anchors.map((row) => row.binding?.offset), [input.from, input.to]);
+  assert.deepEqual(result.value.anchors.map((row) => row.binding), [
+    { kind: "node", node: "bag", offset: input.from },
+    { kind: "node", node: "bag", offset: input.to },
+  ]);
   for (const length of [null, 0, -1, 1])
     assert.equal(Soft.cord({ ...input, length }).success, false);
 });

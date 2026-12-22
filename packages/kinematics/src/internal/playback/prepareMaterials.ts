@@ -17,6 +17,7 @@ import type { IReplayInput } from "./IReplayInput";
 import { boundariesFor } from "./boundariesFor";
 import { integrateReplay } from "./integrateReplay";
 import { resolveMaterial } from "./resolveMaterial";
+import { softBindingOwner } from "./softBindingOwner";
 
 type Binding = IAutoMovieResult<Reader, Finding, Reader | null>;
 
@@ -149,8 +150,7 @@ export function prepareMaterials(
       }
     }
     if (unavailable?.size && (unavailableGrip || (wearer !== undefined && unavailable.has(wearer)) ||
-        domain.anchors.some(({ binding }) => binding && unavailable.has(
-          binding.kind === "node" ? binding.node : binding.actor)) ||
+        domain.anchors.some(({ binding }) => binding && unavailable.has(softBindingOwner(binding))) ||
         domain.colliders.some((row) => row.kind === "body-capsule" && unavailable.has(row.actor)) ||
         (domain.type === "lattice" && domain.skin && unavailable.has(domain.skin.actor)))) {
       errors.push(...motionFailure("motion.soft", "reference", prop.id, "a completed physical boundary",
