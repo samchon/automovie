@@ -10,12 +10,15 @@ import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_
 import { drawSanitary } from "./drawSanitary";
 
 /**
- * The mixer lever's turn to either side of the middle and its lift from closed
- * to full flow, degrees: GROHE Eurosmart basin mixer technical guide, 50 degrees
- * each side in plan and 39 degrees in elevation
- * (https://digitalassets.reecegroup.com.au/m/17e34382c958ae5c/original/Technical-Guide-GROHE-Eurosmart-New-Basin-Mixer-Chrome-Plated-5-Star.pdf).
+ * The mixer lever's turn to either side of the middle, degrees.
+ *
+ * @reference GROHE Eurosmart basin mixer 23993003, technical guide, p. 1,
+ *   https://digitalassets.reecegroup.com.au/m/17e34382c958ae5c/original/Technical-Guide-GROHE-Eurosmart-New-Basin-Mixer-Chrome-Plated-5-Star.pdf:
+ *   the 50 degrees drawn on each side in plan.
  */
 const TURN: number = 50;
+
+/** The mixer lever's authored lift from closed to full flow, degrees. */
 const LIFT: number = 39;
 
 /** A wall-backed washbasin with a rim, tap lever and spout contact. */

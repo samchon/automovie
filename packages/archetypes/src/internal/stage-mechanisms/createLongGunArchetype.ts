@@ -23,14 +23,16 @@ type Quantity =
   | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
- * Declare a carbine, a pump shotgun, a musket, a bolt-action rifle or a lever
- * action. A carbine, a musket and a rifle are one of their read models whole.
+ * Declare a carbine, a shotgun, a musket, a rifle or a lever action.
  *
- * The supporting hand takes a musket "at the swell" (The Manual Exercise, as
- * Ordered by His Majesty in 1764,
- * https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764),
- * the stock's bulge where the ramrod enters it, taken at the rearmost pipe; any
- * other gun under the middle of its barrel.
+ * A carbine, a musket and a rifle are one of their models whole. The supporting
+ * hand takes a musket at its rearmost ramrod pipe and any other gun under the
+ * middle of its barrel.
+ *
+ * @reference The Manual Exercise, as Ordered by His Majesty, in 1764,
+ *   https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764:
+ *   the left hand at the swell, the stock's bulge where the ramrod enters it,
+ *   taken here as the rearmost pipe.
  */
 export function createLongGunArchetype(
   params: AutoMovieArchetypeLongGun.IParams,

@@ -13,9 +13,11 @@ import { drawAppliance } from "./drawAppliance";
 const PANEL: number = 0.15;
 
 /**
- * The door's opening, degrees: the WAN28255GB's "160 degree opening" on Bosch's
- * sheet
- * (https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN28255GB.pdf).
+ * The door's opening, degrees.
+ *
+ * @reference Bosch, WAN28255GB specification sheet,
+ *   https://media3.bosch-home.com/Documents/specsheet/en-GB/WAN28255GB.pdf: the
+ *   door's 160 degrees.
  */
 const SWING: number = 160;
 

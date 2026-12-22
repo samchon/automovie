@@ -6,9 +6,11 @@ import type {
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 
 /**
- * A landing call station's faceplate, metres: KONE KSS 280's landing call
- * station, 58 wide, 180 high and 15 thick
- * (https://www.kone.com.au/Images/KONE%20KSS280%20Signalisation_tcm46-17878.pdf).
+ * A landing call station's faceplate: width, height and thickness, metres.
+ *
+ * @reference KONE, KSS 280 signalisation,
+ *   https://www.kone.com.au/Images/KONE%20KSS280%20Signalisation_tcm46-17878.pdf:
+ *   the landing call station, 58 x 180 mm and 15 mm thick.
  */
 const STATION: readonly [number, number, number] = [0.058, 0.18, 0.015];
 

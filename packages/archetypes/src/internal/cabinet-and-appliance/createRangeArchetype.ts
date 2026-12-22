@@ -16,13 +16,16 @@ const PLINTH: number = 0.1;
 const FASCIA: number = 0.1;
 
 /**
- * The hob's four zones, front left, front right, back left and back right, and
- * the knob under each along the fascia as a share of its width. The zones lie
- * under the flat ceramic top, so they are pan sites at the hob's height, each
- * marked by a printed ring lying flush on the top. Diameters in metres, as the
- * Bosch PKF675FP2E hob gives them
- * (https://bosch-home.com/za/en/mkt-product/PKF675FP2E). Every
- * mark is a single ring.
+ * The hob's four zones, front left, front right, back left and back right.
+ *
+ * Diameters are in metres. `x` and `z` are shares of the hob's width and depth,
+ * and `knob` places the zone's knob as a share of the fascia's width. The zones
+ * lie under the flat ceramic top, so each is a pan site at the hob's height with
+ * one printed ring flush on the top.
+ *
+ * @reference Bosch, PKF675FP2E hob,
+ *   https://bosch-home.com/za/en/mkt-product/PKF675FP2E: the four diameters.
+ *   Where each stands and its knob are authored.
  */
 const ZONES = [
   { k: 1, diameter: 0.145, x: -1 / 4, z: 1 / 4, knob: -0.3 },

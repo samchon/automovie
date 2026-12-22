@@ -5,10 +5,15 @@ import type {
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 
-
 /**
- * A body with a round grip bar of its own thickness down the photographer's
- * right, at `-X`, and the lens barrel on its front, 70% of its height across.
+ * A compact camera with a grip bar and a lens barrel.
+ *
+ * The round bar is as thick as the body and stands on the photographer's right,
+ * at `-X`. The barrel on the front is 70% of the height across.
+ *
+ * @reference Canon India, article 8000009200,
+ *   https://in.canon/en/support/8000009200: the left thumb on the camera's side
+ *   and the index finger under it, which place `support`.
  */
 export function declareCamera(
   header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>, "type" | "id" | "location" | "draw">,
@@ -92,7 +97,7 @@ export function declareCamera(
         length: height,
       },
       // The thumb on the left side and the index finger underneath brace the
-      // lower outer edge (https://in.canon/en/support/8000009200). The approach
+      // lower outer edge. The approach
       // is vertical, so the case's height is the aperture and the frame stands
       // at mid height. The front half of the edge leaves room for the hand ahead
       // of the photographer's face.

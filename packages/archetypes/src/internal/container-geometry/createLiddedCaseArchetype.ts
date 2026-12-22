@@ -13,8 +13,11 @@ import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 const COLOR: string = "#4a3328";
 
 /**
- * Where a case's stop hinge holds the lid, degrees: Adam Hall 2508, 95 degrees
- * (https://www.bax-shop.co.uk/flight-case-materials/flight-case-hinges).
+ * Where a case's stop hinge holds the lid, degrees.
+ *
+ * @reference Bax Music, flight case hinges, Adam Hall 2508,
+ *   https://www.bax-shop.co.uk/flight-case-materials/flight-case-hinges: its
+ *   opening of 95 degrees.
  */
 const STOP: number = 95;
 

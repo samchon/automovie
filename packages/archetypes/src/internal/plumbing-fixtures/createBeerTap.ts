@@ -14,11 +14,15 @@ const MILLIMETRE: number = AutoMovieArchetypeUnits.MILLIMETRE;
 const CHROME: string = "#c9ccd1";
 
 /**
- * The tower's sizes, metres, from Perlick's air-cooled tee tower EA2110 sheet:
- * `height`, the counter to the top of the head, 12 15/16 in; `column`, 4 5/8 in
- * across; `base`, 6 in across; `head`, the tee head's depth, 6 7/16 in; and
- * `spacing`, the faucets' centres 5-1/2 in apart on a two-faucet tower
- * (https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf).
+ * The tower's sizes, metres.
+ *
+ * `height` runs from the counter to the top of the head, `column` and `base` are
+ * diameters, `head` is the tee head's depth and `spacing` the distance between
+ * the faucets' centres.
+ *
+ * @reference Perlick, Air Cooled Tee Towers specification Z2459, EA2110,
+ *   https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf:
+ *   all five sizes, the spacing that of a two-faucet tower.
  */
 const TOWER = {
   height: (12 + 15 / 16) * INCH,
@@ -29,11 +33,15 @@ const TOWER = {
 } as const;
 
 /**
- * A faucet's sizes, metres, from Micro Matic's 4933 standard faucet drawing:
- * `length`, 62.67 mm from the shank's face; `spout`, the spout 44.03 mm out from
- * the shank's face; `drop`, the spout's tip 42.15 mm under the shank's centre;
- * and `stud`, the lever stud's top 97.64 mm over the spout's tip
- * (https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf).
+ * A faucet's sizes, metres.
+ *
+ * `length` and `spout` run out from the shank's face, `drop` down from the
+ * shank's centre to the spout's tip, and `stud` up from that tip to the top of
+ * the lever's stud.
+ *
+ * @reference Micro Matic, 4933 standard faucet drawing,
+ *   https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf: all four
+ *   sizes.
  */
 const FAUCET = {
   length: 62.67 * MILLIMETRE,

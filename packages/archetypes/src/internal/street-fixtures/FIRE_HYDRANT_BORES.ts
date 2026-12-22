@@ -2,8 +2,12 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { IFireHydrantBores } from "./IFireHydrantBores";
 
 /**
- * The Mueller hydrant's 4 1/2 in pumper, 2 1/2 in hose nozzles and 1 1/2 in
- * operating nut, as `STREET_FIXTURE_MUELLER` reads them.
+ * A hydrant's pumper and hose nozzles and its operating nut, metres across.
+ *
+ * @reference Mueller, Centurion A-403 submittal drawing FH-10018 revision C,
+ *   https://www.muellercompany.com/sites/muellercompany.com/files/uploads/media/fh-10018_rev-c.pdf:
+ *   the 4 1/2 in pumper nozzle, the 2 1/2 in hose nozzles and the 1 1/2 in
+ *   pentagon nut.
  */
 export const FIRE_HYDRANT_BORES: Readonly<IFireHydrantBores> = {
   pumper: 4.5 * AutoMovieArchetypeUnits.INCH,

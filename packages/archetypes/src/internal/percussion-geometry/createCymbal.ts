@@ -4,13 +4,14 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 
 /**
- * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
- * and raised bell follow Zildjian's cymbal anatomy
- * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
- * The 0.85 m plate height is a scenic setting within Yamaha's CS650A range
- * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
- * The plate thickness, bell and stand proportions and assembly mass are
- * authored.
+ * A stationary 16-inch crash cymbal on a straight tripod stand.
+ *
+ * The caller authors the plate's height and thickness, the bell, the stand and
+ * the mass.
+ *
+ * @reference Zildjian, Drum Method, lesson 11,
+ *   https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf:
+ *   the crash's 16 in and the raised bell at its middle.
  */
 export function createCymbal(
   params: AutoMovieArchetypeInstrument.ICreateCymbalParams,

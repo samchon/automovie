@@ -12,19 +12,31 @@ import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
 /**
- * The freezer's share of the height: its 87 l of the 302 l net capacity of the
- * Bosch KGN36NL30M, the compartments sharing one width and depth.
+ * The freezer's share of the height.
+ *
+ * @reference Bosch, KGN36NL30M,
+ *   https://bosch-home.com/ae/en/mkt-product/fridges-freezers/fridge-freezers/freestanding-fridge-freezers-with-freezer-at-bottom/KGN36NL30M:
+ *   the freezer's 87 l of the 302 l net capacity, taken as a share of the height
+ *   since both compartments have one width and depth here.
  */
 const FREEZER: number = 87 / 302;
 
 /**
- * A door's opening, degrees: the 90 degrees a Bosch KGN 36A63's door opens to 55
- * mm from the wall
- * (https://www.manualsdir.com/manuals/17511/bosch-kgn-36a63.html?page=6).
+ * A door's opening, degrees.
+ *
+ * @reference Bosch, KGN 36A63 manual, p. 6,
+ *   https://www.manualsdir.com/manuals/17511/bosch-kgn-36a63.html?page=6: the
+ *   90 degrees its door opens 55 mm from a wall.
  */
 const SWING: number = 90;
 
-/** The fridge's shelves, as the maker gives them (Bosch KGN36NL30M, four). */
+/**
+ * The fridge's shelves.
+ *
+ * @reference Bosch, KGN36NL30M,
+ *   https://bosch-home.com/ae/en/mkt-product/fridges-freezers/fridge-freezers/freestanding-fridge-freezers-with-freezer-at-bottom/KGN36NL30M:
+ *   the four shelves of its fridge compartment.
+ */
 const SHELVES: number = 4;
 
 /**

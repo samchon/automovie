@@ -1,14 +1,16 @@
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 
 /**
- * Each kind's models as complete measurements. The keyboards: 41.87 cm wide,
- * 11.49 cm deep, 1.09 cm high at the back edge, 0.39 kg
- * (https://support.apple.com/en-us/112037) and 0.369 kg with Touch ID
- * (https://support.apple.com/en-us/121953). The laptops: the 13-inch 30.41 x
- * 21.5 x 1.13 cm closed and 1.24 kg (https://support.apple.com/en-us/122209),
- * the 15-inch 34.04 x 23.76 x 1.15 cm and 1.51 kg
- * (https://support.apple.com/en-us/122210), the base the closed height less
- * the lid's.
+ * Keyboards by their height at the back edge, laptops by their closed height.
+ *
+ * @reference Apple, Magic Keyboard with Numeric Keypad specifications,
+ *   https://support.apple.com/en-us/112037: `numericKeypad`.
+ * @reference Apple, Magic Keyboard with Touch ID and Numeric Keypad
+ *   specifications, https://support.apple.com/en-us/121953: `touchId`.
+ * @reference Apple, 13-inch MacBook Air specifications,
+ *   https://support.apple.com/en-us/122209: `air13`.
+ * @reference Apple, 15-inch MacBook Air specifications,
+ *   https://support.apple.com/en-us/122210: `air15`.
  */
 export const KEYBOARD_HARDWARE_MODELS: Readonly<{
   [K in AutoMovieArchetypeKeyboard.Kind]: Readonly<

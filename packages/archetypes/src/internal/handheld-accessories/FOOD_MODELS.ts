@@ -2,9 +2,11 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 
 /**
- * Each kind's models whole: USDA FoodData Central 171688,
- * Apples, raw, with skin, its portions 2 1/2, 2 3/4, 3 and 3 1/4 in across at
- * 101, 149, 182 and 223 g (https://api.nal.usda.gov/fdc/v1/food/171688).
+ * Foods, each with its own width and mass.
+ *
+ * @reference USDA FoodData Central 171688, Apples, raw, with skin,
+ *   https://api.nal.usda.gov/fdc/v1/food/171688: the width and the weight of
+ *   its four whole-apple portions.
  */
 export const FOOD_MODELS: Readonly<{
   [K in AutoMovieArchetypeFood.Kind]?: Readonly<

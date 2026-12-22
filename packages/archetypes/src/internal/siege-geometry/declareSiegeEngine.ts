@@ -22,15 +22,17 @@ type Quantity =
 const dim = quantity<Dimension>;
 
 /**
- * A lever-arm stone thrower standing on its base, the long end of its arm level
- * toward `+Z`. The arm turns on an axle across the posts and bears an open
- * cradle hung from two folded slings; a trebuchet's box hangs from the short
- * end. The release pin slides along a trestle joined to the base, and the
- * windlass passes through the posts.
+ * A lever-arm stone thrower on its base, its long arm level toward `+Z`.
  *
- * Hansen 1992 describes the axles in bearings, the net pouch, the separate
- * firing catch and the loading tackle
- * (https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html).
+ * The arm turns on an axle across the posts and bears an open cradle hung from
+ * two folded slings; a trebuchet's box hangs from the short end. The release pin
+ * slides along a trestle joined to the base, and the windlass passes through the
+ * posts.
+ *
+ * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
+ *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
+ *   the axles in bearings, the separate firing catch and the loading tackle. Its
+ *   net pouch is an open cradle here.
  */
 export function declareSiegeEngine(
   kind: AutoMovieArchetypeSiegeEngine.Kind,

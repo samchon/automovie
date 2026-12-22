@@ -2,19 +2,22 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 
 /**
- * Each kind's read objects whole:
+ * Projectiles by the measures their records state.
  *
- * - Arrows (Aston and Spencer, pp. 27-29): the Westminster Abbey arrow, 11 mm
- *   across at the shoulder and 50 g; AZ472/19, 62.5 g.
- * - Bolts: NMM 11461, 360 mm, its head 77 mm and its shaft 13.6 mm across
- *   (https://collectie.nmm.nl/nl/collectie/detail/227252/), whose head width and
- *   mass are not stated by the record and must be supplied explicitly; Met
- *   33754, 43.7 cm, its head 6.6 by 1.9 cm, 74 g
- *   (https://collectionapi.metmuseum.org/public/collection/v1/objects/33754),
- *   whose shaft diameter is not stated and must be supplied explicitly.
- * - Round shot, "a solid sphere of cast-iron" (Roberts, Hand-book of Artillery,
- *   1863, https://gutenberg.org/cache/epub/71575/pg71575.txt): the 6-pdr.'s
- *   3.58 in and 6.1 lb, the 12-pdr.'s 4.52 in and 12.3 lb.
+ * A measure a record leaves out must come from the caller: `nmm11461` has no
+ * head width and mass, and `met33754` no shaft diameter.
+ *
+ * @reference Aston and Spencer, pp. 27-29: the Westminster Abbey arrow, 11 mm
+ *   across at the shoulder and 50 g, and the arrow AZ472/19, 62.5 g.
+ * @reference Nationaal Militair Museum 11461,
+ *   https://collectie.nmm.nl/nl/collectie/detail/227252/: a bolt's length, its
+ *   head's length and its shaft's diameter.
+ * @reference Metropolitan Museum of Art, object 33754,
+ *   https://collectionapi.metmuseum.org/public/collection/v1/objects/33754: a
+ *   bolt's length, its head and its weight.
+ * @reference Roberts 1861, The Hand-Book of Artillery,
+ *   https://gutenberg.org/cache/epub/71575/pg71575.txt: the diameter and the
+ *   weight of a 6-pounder's and a 12-pounder's solid shot.
  */
 export const PROJECTILE_MODELS: Readonly<{
   [K in AutoMovieArchetypeProjectile.Kind]?: Readonly<

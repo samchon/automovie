@@ -1,16 +1,27 @@
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 
 /**
- * Dimension and mass rows for iPhone 16 and 16 Plus, Siri Remote, Ricoh GR III, Fujifilm X100VI, Apple iPad and
- * Motorola CP200d. Camera thickness excludes the lens. Depth includes it. Both masses include battery and card.
+ * Handheld devices, each with its own measures and mass.
  *
- * @see https://support.apple.com/en-us/121029
- * @see https://support.apple.com/en-us/121030
- * @see https://www.apple.com/apple-tv-4k/specs/
- * @see https://www.ricoh-imaging.co.jp/english/products/gr-3/spec/
- * @see https://fujifilm-dsc.com/en/manual/x100vi/technical_notes/spec/
- * @see https://support.apple.com/en-us/111840
- * @see https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf
+ * A camera's thickness is its body without the lens and its depth has the lens.
+ * Its mass includes the battery and the card.
+ *
+ * @reference Apple, iPhone 16 specifications,
+ *   https://support.apple.com/en-us/121029: `iphone16`.
+ * @reference Apple, iPhone 16 Plus specifications,
+ *   https://support.apple.com/en-us/121030: `iphone16Plus`.
+ * @reference Apple, Apple TV 4K specifications,
+ *   https://www.apple.com/apple-tv-4k/specs/: the Siri Remote.
+ * @reference Ricoh, GR III specifications,
+ *   https://www.ricoh-imaging.co.jp/english/products/gr-3/spec/: `grIII`.
+ * @reference Fujifilm, X100VI specifications,
+ *   https://fujifilm-dsc.com/en/manual/x100vi/technical_notes/spec/: `x100vi`,
+ *   its thickness the thinnest part, 33.2 mm.
+ * @reference Apple, iPad specifications,
+ *   https://support.apple.com/en-us/111840: both tablets.
+ * @reference Motorola, CP200d specification sheet,
+ *   https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf:
+ *   the radio with each of its four batteries.
  */
 export const HANDHELD_DEVICE_MODELS: Readonly<{
   [K in AutoMovieArchetypeDevice.Kind]: Readonly<

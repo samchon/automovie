@@ -16,13 +16,15 @@ interface IKeyboardHardwareRow {
 }
 
 /**
- * The keys of an ANSI US keyboard and where each sits. The rows start a key
- * width in from the left edge, which staggers them: 1.5 key widths for the
- * Tab row, 1.75 for the Caps Lock row and 2.25 for the left Shift row. The
- * `\` key is 1.5 key widths wide, and the space bar is 6.25 wide after three
- * 1.25 wide modifier keys (QMK Firmware `layouts/default/fullsize_ansi/info.json`
- * at commit 8c04f471f6ddb0aefb06230c090d297ef00cfdda, the key widths of its
- * `LAYOUT_fullsize_ansi`).
+ * The keys of an ANSI US keyboard and where each sits.
+ *
+ * The keys at the left edge stagger the rows: 1.5 key widths for Tab, 1.75 for
+ * Caps Lock and 2.25 for the left Shift. The `\` key is 1.5 wide, and the space
+ * bar is 6.25 wide after three modifier keys of 1.25.
+ *
+ * @reference QMK Firmware 8c04f471f6ddb0aefb06230c090d297ef00cfdda,
+ *   layouts/default/fullsize_ansi/info.json: the key widths of
+ *   `LAYOUT_fullsize_ansi`.
  */
 export const KEYBOARD_HARDWARE_ROWS: readonly IKeyboardHardwareRow[] = [
   { row: -2, first: -6.25, keys: "`1234567890-=" },

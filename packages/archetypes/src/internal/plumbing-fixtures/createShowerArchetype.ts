@@ -9,16 +9,22 @@ import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_
 import { drawSanitary } from "./drawSanitary";
 
 /**
- * The valve handle's turn from closed to full hot, degrees: the pressure-balance
- * cartridge stem "will rotate approx. 150 degrees counterclockwise from CLOSED
- * to full HOT position" (Newport Brass installation instructions NWP-1-684,
- * https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf).
+ * The valve handle's turn from closed to full hot, degrees.
+ *
+ * @reference Newport Brass, installation instructions NWP-1-684,
+ *   https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf: the
+ *   cartridge stem's turn of about 150 degrees.
  */
 const TURN: number = 150;
 
-/** How far the seat stops short of the entry, metres: ADA 610.3's 3 in. */
+/**
+ * How far the seat stops short of the entry, metres.
+ *
+ * @reference 2010 ADA Standards 610.3,
+ *   https://www.access-board.gov/ada/chapter/ch06/: the seat ends at most 3 in
+ *   (75 mm) from the compartment entry.
+ */
 const SHORT: number = 0.075;
-
 
 /**
  * A front-entry transfer shower with a threshold, floor, wall seat and opposite

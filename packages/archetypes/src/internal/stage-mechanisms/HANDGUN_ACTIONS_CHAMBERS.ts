@@ -1,6 +1,8 @@
 /**
- * A revolver's chambers: "Check each of six chambers", Colt's manual, Section
- * 4; Ruger's Vaquero 5104 holds 6
- * (https://ruger.com/products/vaqueroStainless/specSheets/5104.html).
+ * A revolver's chambers.
+ *
+ * @reference Ruger, Vaquero 5104 specifications,
+ *   https://ruger.com/products/vaqueroStainless/specSheets/5104.html: its
+ *   capacity of six.
  */
 export const HANDGUN_ACTIONS_CHAMBERS: number = 6;

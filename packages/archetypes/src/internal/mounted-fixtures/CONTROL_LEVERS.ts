@@ -2,12 +2,11 @@ import type { AutoMovieArchetypeControl } from "../../models/architecture/interi
 import { controlLeverRow } from "./controlLeverRow";
 
 /**
- * Each lever's figures, by its length l1 in millimetres:
- * Elesa+Ganter DIN 6337 ball levers, type L, l1 63, 80, 100, 125 and 160 mm
- * with DIN 319 ball knobs d5 20, 20, 25, 32 and 40 mm, arms d6 8, 9, 11, 15
- * and 18 mm, hubs d3 16, 20, 25, 32 and 40 mm across and b 12, 14.5, 18.5, 24
- * and 30 mm along the bore, weighing 32, 53, 100, 216 and 415 g
- * (https://www.elesa-ganter.com/siteassets/PDF/EN/DIN%206337.pdf).
+ * Ball levers by length, millimetres and grams as `controlLeverRow` takes them.
+ *
+ * @reference Elesa+Ganter, DIN 6337 ball levers, type L,
+ *   https://www.elesa-ganter.com/siteassets/PDF/EN/DIN%206337.pdf: the length
+ *   l1, the knob d5, the arm d6, the hub d3 and b, and the weight of each row.
  */
 export const CONTROL_LEVERS: Readonly<
   Record<

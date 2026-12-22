@@ -2,11 +2,12 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { IHandgunActionsHammer } from "./IHandgunActionsHammer";
 
 /**
- * A Single Action Army's hammer travel at its spur, metres: half cock "about
- * three quarters inch from Safety position", the safety "about a quarter
- * inch" back, and full cock "FULLY back (about an inch and three quarters)",
- * Colt's Single Action Army instruction manual (1993), Sections 3 and 4
- * (https://vdoc.pub/documents/colt-single-action-army-6ej6kgerjtg0).
+ * A single action revolver's hammer travel at its spur, metres.
+ *
+ * @reference Colt 1993, Single Action Army instruction manual, sections 3 and 4,
+ *   https://vdoc.pub/documents/colt-single-action-army-6ej6kgerjtg0: the safety
+ *   notch about a quarter inch back, half cock about three quarters beyond it
+ *   and full cock about an inch and three quarters back.
  */
 export const HANDGUN_ACTIONS_HAMMER: Readonly<IHandgunActionsHammer> = {
   half: (0.25 + 0.75) * AutoMovieArchetypeUnits.INCH,

@@ -4,13 +4,14 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
 
 /**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
- * The overall length (745 mm), hair length (649 mm), mass (61 g) and head
- * height (23 mm) follow Birmingham City University's James Tubbs bow catalogue
- * 10.31
- * (https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31).
- * Stick diameter, frog width, grip placement and ribbon section are authored.
- * The stick is rigid. The hair contacts mark the underside of the
- * ribbon at the frog and tip, with outward normals facing the string.
+ *
+ * The caller authors the stick's radius and the grip. The stick is rigid. The
+ * hair contacts mark the underside of the ribbon at the frog and tip, with
+ * outward normals facing the string.
+ *
+ * @reference Birmingham City University, James Tubbs bow, catalogue 10.31,
+ *   https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31:
+ *   the overall and the hair's length, the head's height and the mass.
  */
 export function createViolinBow(
   params: AutoMovieArchetypeInstrument.ICreateViolinBowParams,
