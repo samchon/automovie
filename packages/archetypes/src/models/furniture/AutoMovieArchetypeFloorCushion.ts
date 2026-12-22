@@ -1,0 +1,136 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
+import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
+import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
+
+/** Declares a zabuton, a pouf or a bean bag. */
+export namespace AutoMovieArchetypeFloorCushion {
+  /**
+   * Declare a floor cushion standing on the floor with its sitter facing `+Z`.
+   *
+   * @param params Source location, required `kind`, optional scene ID and the
+   *   authored measurements of that kind.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeFloorCushion.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeFloorCushion.Affordance,
+    AutoMovieArchetypeFloorCushion.Dimension
+  > {
+    return createFloorCushionArchetype(params, seed);
+  }
+
+  /**
+   * Contact places of a floor cushion:
+   *
+   * - `seat`: the sitting surface, the frame at its front edge facing `+Z`.
+   * - `edgeGrip`: the `+X` edge or rim, pinched to carry or drag.
+   * - `backBolster`: the bean bag's bolster face, facing `+Z`.
+   *
+   * The declaration states no depression compliance.
+   */
+  export type Affordance = "seat" | "edgeGrip" | "backBolster";
+
+  /** Measurements of a zabuton, in metres. */
+  export type ZabutonDimension = "width" | "length" | "thickness" | "seam";
+
+  /** Measurements of a pouf, in metres. */
+  export type PoufDimension = "diameter" | "height" | "edgeRadius";
+
+  /** Measurements of a bean bag, in metres. */
+  export type BeanBagDimension =
+    | "diameter"
+    | "height"
+    | "edgeRadius"
+    | "bolsterHeight"
+    | "bolsterDepth";
+
+  /** Every measurement of all kinds, plus `mass` in kilograms. */
+  export type Dimension =
+    | ZabutonDimension
+    | PoufDimension
+    | BeanBagDimension
+    | "mass";
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    FLOOR_CUSHION_UNITS;
+
+  /** Source position, scene ID and mass shared by every kind. */
+  export interface ICommonParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Mass in kilograms. */
+    mass: number;
+
+    /** Scene object ID, defaulting to `floorCushion`. */
+    id?: string;
+  }
+
+  /** Authored layout of a zabuton. */
+  export interface IZabutonParams
+    extends ICommonParams,
+      Record<ZabutonDimension, number> {
+    /** Selects the zabuton. */
+    kind: "zabuton";
+  }
+
+  /** Authored layout of a pouf. */
+  export interface IPoufParams
+    extends ICommonParams,
+      Record<PoufDimension, number> {
+    /** Selects the pouf. */
+    kind: "pouf";
+  }
+
+  /** Authored layout of a bean bag. */
+  export interface IBeanBagParams
+    extends ICommonParams,
+      Record<BeanBagDimension, number> {
+    /** Selects the bean bag. */
+    kind: "beanBag";
+  }
+
+  /** Source location, required kind and the authored layout of that kind. */
+  export type IParams = IZabutonParams | IPoufParams | IBeanBagParams;
+
+  /**
+   * The floor cushion kinds:
+   *
+   * - `zabuton`: a flat square floor cushion.
+   * - `pouf`: a round stuffed pouf.
+   * - `beanBag`: a slumped bean bag with a back bolster.
+   */
+  export type Kind = "zabuton" | "pouf" | "beanBag";
+
+  /** Lists the kind values accepted by `create`. */
+  export const KINDS: readonly Kind[] = ["zabuton", "pouf", "beanBag"];
+
+  /** No kind has a sourced sampling range. */
+  export const BANDS: Readonly<{
+    zabuton: Readonly<Partial<Record<ZabutonDimension, IAutoMovieModelBand>>>;
+    pouf: Readonly<Partial<Record<PoufDimension, IAutoMovieModelBand>>>;
+    beanBag: Readonly<Partial<Record<BeanBagDimension, IAutoMovieModelBand>>>;
+  }> = { zabuton: {}, pouf: {}, beanBag: {} };
+
+  /**
+   * One authored layout for each kind for display and for callers without a
+   * measured product. No product was measured for it. Pass it, or your own, to
+   * {@link create}.
+   */
+  export const REFERENCE: Readonly<{
+    zabuton: Readonly<Record<ZabutonDimension | "mass", number>>;
+    pouf: Readonly<Record<PoufDimension | "mass", number>>;
+    beanBag: Readonly<Record<BeanBagDimension | "mass", number>>;
+  }> = FLOOR_CUSHION_REFERENCE;
+}

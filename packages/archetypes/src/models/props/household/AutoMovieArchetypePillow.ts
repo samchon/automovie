@@ -1,0 +1,95 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
+import { PILLOW_UNITS } from "../../../internal/pillow/PILLOW_UNITS";
+import { createPillowArchetype } from "../../../internal/pillow/createPillowArchetype";
+
+/** Declares a bed pillow or a throw cushion. */
+export namespace AutoMovieArchetypePillow {
+  /**
+   * Declare a pillow lying on its broad face, its width along `X` and depth
+   * along `Z`. The model's left corner stands toward `+X`, the corner grips at
+   * the `+Z` side.
+   *
+   * @param params Source location, required `kind`, optional scene ID and the
+   *   authored measurements.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypePillow.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypePillow.Affordance,
+    AutoMovieArchetypePillow.Dimension
+  > {
+    return createPillowArchetype(params, seed);
+  }
+
+  /**
+   * Contact places of a pillow:
+   *
+   * - `restFace`: the upper broad face, where a head or cheek rests.
+   * - `centerHug`: the lower broad face, pressed to a chest or lap when lifted.
+   * - `leftCornerGrip`, `rightCornerGrip`: the two `+Z` corners, pinched.
+   *
+   * The declaration states no squeeze compliance.
+   */
+  export type Affordance =
+    | "restFace"
+    | "centerHug"
+    | "leftCornerGrip"
+    | "rightCornerGrip";
+
+  /**
+   * Measurements in metres except `mass` in kilograms: `width` across X,
+   * `length` along Z, middle `thickness` and the `seam` height.
+   */
+  export type Dimension = "width" | "length" | "thickness" | "seam" | "mass";
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    PILLOW_UNITS;
+
+  /** Source location, kind and the authored measurements. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which pillow is declared. */
+    kind: Kind;
+
+    /** Scene object ID, defaulting to `pillow`. */
+    id?: string;
+  }
+
+  /**
+   * The pillow kinds:
+   *
+   * - `bed`: a sleeping pillow.
+   * - `throwCushion`: a square or lumbar sofa cushion.
+   */
+  export type Kind = "bed" | "throwCushion";
+
+  /** Lists the kind values accepted by `create`. */
+  export const KINDS: readonly Kind[] = ["bed", "throwCushion"];
+
+  /** No kind has a sourced sampling range. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { bed: {}, throwCushion: {} };
+
+  /**
+   * One authored layout for each kind for display and for callers without a
+   * measured product. No product was measured for it. Pass it, or your own, to
+   * {@link create}.
+   */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Dimension, number>>>
+  > = PILLOW_REFERENCE;
+}
