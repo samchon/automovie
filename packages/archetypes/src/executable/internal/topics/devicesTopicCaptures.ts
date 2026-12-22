@@ -8,7 +8,10 @@ import { AutoMovieArchetypeMicrophone } from "../../../models/music/AutoMovieArc
 import { CLICK_PEN_INPUTS } from "../../cases/internal/CLICK_PEN_INPUTS";
 import { KEYBOARD_INPUTS } from "../../cases/internal/KEYBOARD_INPUTS";
 import { MICROPHONE_INPUTS } from "../../cases/internal/MICROPHONE_INPUTS";
+import { cameraStandCases } from "../../cases/cameraStandCases";
 import { computerMouseCases } from "../../cases/computerMouseCases";
+import { deskBoomMicCases } from "../../cases/deskBoomMicCases";
+import { selfieStickCases } from "../../cases/selfieStickCases";
 import { deskMonitorCases } from "../../cases/deskMonitorCases";
 import { gamepadCases } from "../../cases/gamepadCases";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
@@ -75,6 +78,29 @@ export const devicesTopicCaptures: Readonly<
       mouse,
       mousepad: computerMouseCases["computerMouse-mousepad"]!.create(),
       pressed: atTravelEnd(mouse, "leftButton"),
+    });
+  },
+  "camera-stand": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const tripod = cameraStandCases["cameraStand-tripod"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      tripod,
+      ringLight: cameraStandCases["cameraStand-ring-light"]!.create(),
+      raised: atTravelEnd(tripod, "height"),
+      tipped: atTravelEnd(tripod, "tilt"),
+    });
+  },
+  "desk-boom-mic": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const arm = deskBoomMicCases["deskBoomMic-rest"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      arm,
+      folded: atTravelEnd(arm, "upperPitch"),
+    });
+  },
+  "selfie-stick": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const stick = selfieStickCases["selfieStick-rest"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      stick,
+      extended: atTravelEnd(stick, "extension"),
     });
   },
   "desk-monitor": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
