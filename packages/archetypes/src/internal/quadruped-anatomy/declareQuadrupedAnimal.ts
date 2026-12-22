@@ -5,7 +5,6 @@ import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/Cre
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
-import { CANINE_JOINT_ANGLES } from "./CANINE_JOINT_ANGLES";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
@@ -53,8 +52,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     const { trunk, track } = declareQuadrupedFrame({ body, withers, section: BARREL });
     const skeleton = declareQuadrupedBody({
       body, withers, section: BARREL, foot: row.foot, ears: row.ears,
-      // The dog's measured angles stand in for every species declared here.
-      angles: CANINE_JOINT_ANGLES,
+      angles: props.angles,
       muzzleRadius: { dimension: "headRadius" },
       carried: {
         head: fragments.flatMap(({ carried }) => carried?.head ?? []),

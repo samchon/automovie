@@ -10,6 +10,7 @@ import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import type { DeerCohortsName } from "./DeerCohortsName";
 import { buildDeerBody } from "./buildDeerBody";
 import { declareDeerAntlers } from "./declareDeerAntlers";
+import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
 
@@ -23,7 +24,7 @@ export function createDeerArchetype(
       ? ["boso-adult-male"]
       : ["boso-adult-male", "boso-adult-female"];
   return declareQuadrupedAnimal<never>({
-    ...params, seed, family: "deer", name: "Boso sika",
+    ...params, seed, family: "deer", angles: CAPRINE_JOINT_ANGLES, name: "Boso sika",
     rows: cohorts.map((key) => {
       const { withers, girth, mass } = DEER_COHORTS_MEASURES[key];
       const body = buildDeerBody(key);

@@ -7,6 +7,7 @@ import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { buildOxBody } from "./buildOxBody";
 import { declareOxHead } from "./declareOxHead";
+import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
 /** Kathani surface measurements with explicit limb controls and tack. */
@@ -19,7 +20,7 @@ export function createOxArchetype(
   const { withers, girth } = OX_BODY_MEASURES;
   const body = buildOxBody(params.rig);
   return declareQuadrupedAnimal<"poll" | "horns" | "hind">({
-    ...params, seed, family: "ox", name: "Kathani working ox",
+    ...params, seed, family: "ox", angles: CAPRINE_JOINT_ANGLES, name: "Kathani working ox",
     cohort: "kathani-working-bullock",
     rows: [{
       key: "kathani-working-bullock",

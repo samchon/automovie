@@ -17,6 +17,7 @@ export interface IDeclareQuadrupedAnimalProps<Id extends string> {
   seed?: number;
   lead?: AutoMovieArchetypeQuadrupedLead.IParams;
   equipment?: AutoMovieArchetypeQuadrupedEquipment.IParams;
+  angles: IDeclareQuadrupedBodyProps["angles"];
   rows: readonly IDeclareQuadrupedAnimalProps.IRow<Id>[];
 }
 

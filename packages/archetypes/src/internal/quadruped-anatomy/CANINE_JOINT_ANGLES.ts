@@ -1,8 +1,7 @@
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 
 /**
- * A dog's elbow, carpus, stifle and tarsus, for every four-legged animal that is
- * not an equid.
+ * A dog's elbow, carpus, stifle and tarsus, included angles in degrees.
  *
  * Passive goniometry of 20 non-sedated French Bulldogs, right and left limbs,
  * mean and standard deviation in degrees (Formenton et al. 2019, "Goniometric
