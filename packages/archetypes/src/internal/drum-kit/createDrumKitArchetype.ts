@@ -498,15 +498,8 @@ export function createDrumKitArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
         // The whole press shuts the cymbals.
-        follows: {
-          type: "ratio",
-          id: "hiHatPedal",
-          ratio: {
-            operator: "/",
-            left: quantity<Dimension>("hiHatGap"),
-            right: pedalTravel,
-          },
-        },
+        travel: quantity<Dimension>("hiHatGap"),
+        follows: { type: "stroke", id: "hiHatPedal" },
         carries: ["hiHat", "hiHatBell", "hiHatNut", "hiHatRod"],
         rides: null,
       },
