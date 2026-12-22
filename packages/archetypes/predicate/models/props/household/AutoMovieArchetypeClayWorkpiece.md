@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Clay is declared as a round solid mound, or as a vessel with a solid floor and a bellied hollow wall. Both keep the authored shape: the model has no joint, and nothing here forms the clay on the wheel.
+Clay is declared at one of four stages as the same floor and hollow wall with the same places, and a mound is the wall round a pin-wide hollow. The model has no joint and forms nothing itself: a motion names the later stage, and the compiler works one into the other.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The stations of the dome and of the wall blend the author's base, belly and rim diameters by fixed shares, which are a drawn profile and not a throwing law. All measures including the mass are required.
+The wall's rows blend the author's outer and inner diameters by fixed shares per stage, which are a drawn profile and not a throwing law. All measures including the mass are required, and nothing here checks that the stages hold the same volume.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeClayWorkpiece.test.ts` builds either form from its reference layout and refuses a wall thickness on a mound and walls that close a vessel.
+The test `AutoMovieArchetypeClayWorkpiece.test.ts` compiles all four stages and compares their parts, vertices and sites, holds their reference masses equal and refuses a mouth wider than its rim.
