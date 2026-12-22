@@ -106,8 +106,12 @@ export namespace checkEverydayScenes {
       );
       assert(
         !("track" in refused) &&
-          refused.act === "balanceRecovery" &&
-          refused.axis === "impulse",
+          refused.errors?.some((error): boolean =>
+            error.domain === "compiler" &&
+            error.location?.subject === "dee" &&
+            error.location.act === "balanceRecovery" &&
+            error.segments?.at(-1) === "impulse",
+          ),
         choice.label + " refuses the push beyond capture",
       );
     }

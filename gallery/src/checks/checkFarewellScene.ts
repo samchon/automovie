@@ -65,7 +65,7 @@ interface IFriendPair {
  *    palm on the right without moving either foot. Tia's exit ends the cut.
  * 4. No two friends pass into each other, and every segment boundary is
  *    continuous.
- * 5. Val moved 0.7 m away makes Tia's cheek kiss refuse on its region.
+ * 5. Val moved 0.7 m away puts Tia's cheek kiss out of the solver's reach.
  *
  * Scenarios 1 to 4 read each of the four takes as its job plays it; the probe
  * checks the scene's four takes and plays scenario 5.
@@ -100,13 +100,15 @@ export namespace checkFarewellScene {
     assert(val);
     val.z += 0.7;
     const refused = PlaygroundPerformance.prepare(distant);
-    assert.equal(refused.success, false);
+    assert(!refused.success);
+    // Only a solver's verdict carries a termination, so an action that no law
+    // plays does not count as out of reach.
     assert(refused.errors.some(
       (error) =>
-        error.domain === "motion" &&
-        error.performer === "tia" &&
-        error.act === "cheekKiss" &&
-        error.axis === "region",
+        error.domain === "compiler" &&
+        error.location?.subject === "tia" &&
+        error.location.act === "cheekKiss" &&
+        error.termination !== undefined,
     ));
   }
 }

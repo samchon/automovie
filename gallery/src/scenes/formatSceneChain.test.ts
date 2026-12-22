@@ -21,7 +21,7 @@ test("scene code emits pure archetype declarations and compiler public-facade ca
   assert.match(code, /const racketCompiled = readResult\(compiler\.model\.compile\(racket\)\);/);
   assert.match(code, /if \(racketCompiled === null\) return unavailable\(\);/);
   assert.match(code, /compiler\.replace\(/);
-  assert.match(code, /compiler\.motion\.prepare\(input\)/);
+  assert.match(code, /compiler\.motion\.author\.prepare\(input\)/);
   assert.match(code, /reader\.read\(\{ filmSecond: 0 \}\)/);
   assert.match(code, /finally \{\s+compiler\.close\(\);/);
   assert.doesNotMatch(code, /AutoMovieMotionHumanPerformance/);

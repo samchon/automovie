@@ -71,7 +71,7 @@ export namespace checkVictoryLap {
     )!.x -= 1.2;
     const refused = PlaygroundPerformance.prepare(impossible);
     assert(!refused.success);
-    assert(refused.errors.some((error) => error.domain === "motion" && error.act === "lowFive"));
+    assert(refused.errors.some((error) => error.domain === "compiler" && error.location?.act === "lowFive"));
   }
 }
 
