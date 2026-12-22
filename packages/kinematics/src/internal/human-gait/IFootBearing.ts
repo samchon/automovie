@@ -8,8 +8,12 @@ export interface IFootBearing {
   /** The sole's frame. */
   place: IAutoMovieRigidTransform;
 
-  /** Whether the sole turns about its ball with the body. */
+  /** Whether the sole turns with the body, about its ball unless `about` names the heel. */
   free: boolean;
+  about?: "heel" | "ball";
+
+  /** Whether the whole sole comes down and leaves at once. */
+  flat?: boolean;
 
   /** Seconds in which it slides here from the bearing it follows at once. */
   slide: number;

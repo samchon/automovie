@@ -23,6 +23,7 @@ import type { IStanceReference } from "./IStanceReference";
 import type { IStanceSole } from "./IStanceSole";
 import { LEG_MOTION } from "./LEG_MOTION";
 import { TIME_UNIT } from "./TIME_UNIT";
+import { pivotSole } from "./pivotSole";
 import { placeLevel } from "./placeLevel";
 import { prepareFootPath } from "./prepareFootPath";
 import { soleHeading } from "./soleHeading";
@@ -132,15 +133,18 @@ export function prepareStanceReference(props: {
         Rigid.prepareRelative(placeLevel(entry.root.position, entry.root.heading, { x: 0, y: 0, z: 0 }))(entry.feet[side]));
       const previous: IOwnedBearing | undefined = own.at(-1);
       const stays: boolean = previous?.end === from;
+      // A foot that has turned with the body stays as it turned.
+      if (stays && previous!.free) rest = pivotSole(feet[side], previous!, root, from);
       const sole: IAutoMovieRigidTransform = contact.place ? place(owner, contact.place) : stays ? rest : beside;
-      const moved: boolean = stays && !sameFrame(previous!.place, sole);
+      const moved: boolean = stays && !sameFrame(rest, sole);
       if (stays && !moved && !previous!.free && contact.turn === "held" && previous!.owner === owner) {
         previous!.end = to;
         continue;
       }
       own.push({ start: from, end: to, place: sole, free: contact.turn === "free",
-        slide: stays ? Math.min(contact.slide ?? (moved || previous!.free ? LEG_MOTION * TIME_UNIT : 0), to - from) : 0,
-        opened: owner.start, lift: owner.lift, owner, contact });
+        slide: stays ? Math.min(contact.slide ?? (moved ? LEG_MOTION * TIME_UNIT : 0), to - from) : 0,
+        opened: owner.start, lift: contact.lift ?? owner.lift, owner, contact,
+        ...(contact.about && { about: contact.about }), ...(contact.flat && { flat: true }) });
       rest = sole;
     }
     return own.sort((a: IOwnedBearing, b: IOwnedBearing): number => a.start - b.start);

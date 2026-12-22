@@ -23,6 +23,15 @@ export interface IGaitContact {
   /** Whether the part keeps its turn about the support's normal, or turns there with the body. */
   turn: "held" | "free";
 
+  /** The point of a foot that a free turn goes about. The ball when absent. */
+  about?: "heel" | "ball";
+
   /** Seconds in which the part slides here from its last place, bearing all the while. */
   slide?: number;
+
+  /** Metres that the swing after it rises over the higher place. The plan's own when absent. */
+  lift?: number;
+
+  /** Whether a foot comes down and leaves with its whole sole at once. */
+  flat?: boolean;
 }
