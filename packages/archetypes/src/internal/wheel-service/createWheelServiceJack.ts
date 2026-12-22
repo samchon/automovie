@@ -1,18 +1,21 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
-import { difference } from "../authored-measures/difference";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
+import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
 type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, "mass">;
 
-const HOUSING ={ color: "#ad3827", surface: "steel" } as const;
+const HOUSING = { color: "#ad3827", surface: "steel" } as const;
 const STEEL = { color: "#777f88", surface: "steel" } as const;
 
-/** A rack in a square guide, raised by a crank on its pinion. */
+/**
+ * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
+ * stands on the same floor only to be measured from.
+ */
 export function createWheelServiceJack(
   { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.JackAffordance, "mass"> {
@@ -58,12 +61,17 @@ export function createWheelServiceJack(
       },
     ]),
     {
-      // Its top bears on the carrier's underside, both on one floor.
+      // Its top bears on the hub's lift point, straight up from the floor.
       id: "saddle",
       size: [saddle, saddleThickness, saddle],
       on: {
         part: null,
-        offset: { y: difference<"mass">(size.radius, size.carrierDrop) },
+        cast: {
+          from: { part: null },
+          stop: { plane: { part: "hub", contact: "liftPoint" } },
+        },
+        axes: "model",
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
       by: { y: "max" },
       ...STEEL,
@@ -76,6 +84,15 @@ export function createWheelServiceJack(
     id, location, mass,
     rests: "steel",
     parts: [
+      {
+        id: "hub",
+        envelope: true,
+        shape: {
+          type: "assembly",
+          // Only its lift point is read, so the mass handed to it weighs nothing.
+          model: createWheelServiceHub({ location, mass }),
+        },
+      },
       ...parts,
       {
         id: "rack",
@@ -125,7 +142,10 @@ export function createWheelServiceJack(
         },
       ]),
     ],
-    connections,
+    connections: [
+      ...connections,
+      { parent: { part: null }, child: { part: "hub" } },
+    ],
     joints: [
       {
         id: "turn",

@@ -1,22 +1,45 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
-import { difference } from "../authored-measures/difference";
-import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
+import { createWheelServiceFastener } from "./createWheelServiceFastener";
+import { createWheelServiceHub } from "./createWheelServiceHub";
+import { createWheelServiceWheel } from "./createWheelServiceWheel";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-/** A socket with a hexagonal recess on a cranked bar. */
+/**
+ * A socket with a hexagonal recess on a cranked bar.
+ *
+ * The fastener, the hub and the wheel stand where the wrench finds them, only to
+ * be measured from: the compiled wrench has none of them.
+ */
 export function createWheelServiceWrench(
   { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const bore: number = size.fastenerRadius + size.socketClearance;
+  // Only their places are read, so the mass handed to them weighs nothing.
+  const met = { location, mass } as const;
   return declareWheelServicePart<AutoMovieArchetypeWheelService.WrenchAffordance>({
     family: "lugWrench",
     name: "socket wrench",
     id, location, mass,
     parts: [
+      {
+        id: "fastener",
+        envelope: true,
+        shape: { type: "assembly", model: createWheelServiceFastener(met) },
+      },
+      {
+        id: "hub",
+        envelope: true,
+        shape: { type: "assembly", model: createWheelServiceHub(met) },
+      },
+      {
+        id: "wheel",
+        envelope: true,
+        shape: { type: "assembly", model: createWheelServiceWheel(met) },
+      },
       {
         id: "socket-wall",
         shape: {
@@ -49,15 +72,18 @@ export function createWheelServiceWrench(
           type: "strut",
           radius: 0.011,
           from: { part: "socket-back", align: { y: "max" } },
-          // From the wheel's seat, the bar stands off the tyre's outward face
-          // and the drive bears on the fastener's.
+          // Out along the axle until the bar stands off the tyre's outward face.
           to: {
             part: null,
-            offset: {
-              x: difference<"mass">(
-                sum(size.width, size.barStandoff),
-                sum(sum(size.pilotLength, size.fastenerStem), size.fastenerHead),
-              ),
+            cast: {
+              from: { part: "socket-back", align: { y: "max" } },
+              stop: {
+                plane: {
+                  part: { path: ["wheel", "tyre"] },
+                  align: { y: "max" },
+                  offset: { y: size.barStandoff },
+                },
+              },
             },
           },
         },
@@ -89,6 +115,19 @@ export function createWheelServiceWrench(
         child: { part: "socket-wall", align: { y: "max" } },
       },
       { parent: { part: null, ...AXLE }, child: { part: "socket-back" } },
+      // The drive bears on the fastener's, and each seat holds the next model.
+      {
+        parent: { part: null, ...AXLE },
+        child: { part: "fastener", contact: "drive" },
+      },
+      {
+        parent: { part: "fastener", contact: "mount" },
+        child: { part: "hub", contact: "fastenerMount" },
+      },
+      {
+        parent: { part: "hub", contact: "mount" },
+        child: { part: "wheel", contact: "mount" },
+      },
     ],
     sites: [
       {
