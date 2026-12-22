@@ -47,7 +47,7 @@ test("a body and three layers move together, and every pair keeps its gap", (): 
       const [x, y] = [skin.positions[i]!, skin.positions[i + 1]!];
       posed.push(c * x + frame, y, -s * x);
     }
-    const report: IAutoMovieGarmentStretchFit.IReport = fit.value.update(posed, buffers);
+    const report: IAutoMovieGarmentStretchFit.IReport = fit.value.update(posed, buffers, true);
     assert.ok(report.success, JSON.stringify(report.findings));
     assert.deepEqual(report.contacts!.map(({ inner, outer }) => [inner, outer]), [
       [null, "shirt"], [null, "jacket"], ["shirt", "jacket"],
@@ -56,8 +56,11 @@ test("a body and three layers move together, and every pair keeps its gap", (): 
     // A cloth 2 mm thick takes 1 mm off for itself and 1 mm for a cloth beneath it.
     for (const [i, gap] of [0.009, 0.019, 0.008, 0.029, 0.018, 0.008].entries())
       assert.ok(Math.abs(report.contacts![i]!.gap - gap) < 1e-6, `${frame} ${i}: ${report.contacts![i]!.gap}`);
-    // The same pose again returns the same report.
-    assert.deepEqual(fit.value.update(posed, buffers), report);
+    // The same pose again returns the same report, and one that is only drawn measures none.
+    assert.deepEqual(fit.value.update(posed, buffers, true), report);
+    posed[0]! -= 1e-3;
+    assert.equal("contacts" in fit.value.update(posed, buffers), false);
+    assert.equal(fit.value.update(posed, buffers, true).contacts!.length, 6);
   }
 });
 
@@ -74,12 +77,12 @@ test("a layer that crosses the one beneath it is reported below zero", (): void 
   const fit = bindDressingFit(skin, layers.slice(0, 2), [shirt!, jacket!], undefined, undefined, undefined,
     AutoMoviePhysicsGarment);
   assert.ok(fit.success);
-  const report = fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)]);
+  const report = fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)], true);
   assert.equal(report.success, false);
   const contact = report.contacts!.find(({ inner }) => inner === "shirt")!;
   assert.ok(Math.abs(contact.gap + 0.007) < 1e-6, `${contact.gap}`);
   assert.ok(Math.abs(contact.at.z - 0.005) < 1e-6);
-  assert.equal(fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)]).contacts!.length, 3);
+  assert.equal(fit.value.update(skin.positions, [new Float32Array(9), new Float32Array(9)], true).contacts!.length, 3);
 });
 
 test("without a solver nothing is measured", (): void => {
@@ -87,5 +90,5 @@ test("without a solver nothing is measured", (): void => {
   assert.ok(placed.success);
   const fit = bindDressingFit(skin, layers.slice(0, 1), placed.value, undefined);
   assert.ok(fit.success);
-  assert.equal("contacts" in fit.value.update(skin.positions, [new Float32Array(9)]), false);
+  assert.equal("contacts" in fit.value.update(skin.positions, [new Float32Array(9)], true), false);
 });

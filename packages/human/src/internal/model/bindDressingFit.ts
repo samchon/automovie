@@ -21,8 +21,9 @@ import { separated } from "./separated";
 
 /**
  * Bind each supported patch once. Measure extension, separation and coverage
- * after rounding to the requested draw buffers, including for a translation. A
- * solver also measures how each garment lies on the skin and on those beneath it.
+ * after rounding to the requested draw buffers, including for a translation. On
+ * request a solver also measures how each garment lies on the skin and on those
+ * beneath it.
  */
 export function bindDressingFit(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -110,7 +111,9 @@ export function bindDressingFit(
     draw: Float32Array[];
     report: IAutoMovieGarmentStretchFit.IReport;
   } | undefined;
-  function update(skin: ArrayLike<number>, buffers: readonly Float32Array[]): IAutoMovieGarmentStretchFit.IReport {
+  function update(
+    skin: ArrayLike<number>, buffers: readonly Float32Array[], touching: boolean = false,
+  ): IAutoMovieGarmentStretchFit.IReport {
     const failure: IAutoMovieGarmentStretchFit.IReport = { success: false, regions: [] };
     if (skin.length !== rest.length || buffers.length !== charts.length) return failure;
     const delta: number[] = [skin[0]! - rest[0]!, skin[1]! - rest[1]!, skin[2]! - rest[2]!];
@@ -129,14 +132,14 @@ export function bindDressingFit(
       if (used.has(buffer.buffer) || buffer.length !== charts[index]!.length) return failure;
       used.add(buffer.buffer);
     }
-    if (repeated && posed) {
+    if (repeated && posed && (!touching || posed.report.contacts)) {
       for (const [i, draw] of posed.draw.entries()) buffers[i]!.set(draw);
       return structuredClone(posed.report);
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
     const unchanged = !covered && translation && delta.every((value) => value === 0);
-    if (unchanged && neutralReport) {
+    if (unchanged && neutralReport && (!touching || neutralReport.contacts)) {
       for (const [i, chart] of charts.entries()) buffers[i]!.set(chart);
       return structuredClone(neutralReport);
     }
@@ -216,8 +219,8 @@ export function bindDressingFit(
       }
       boxes.push(box);
     }
-    const contacts: IAutoMovieGarmentStretchFit.IContact[] = [];
-    if (solver) {
+    const contacts: IAutoMovieGarmentStretchFit.IContact[] | undefined = solver && touching ? [] : undefined;
+    if (solver && contacts) {
       const beneath: {
         inner: string | null; thickness: number; measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]>;
       }[] = [{
@@ -239,7 +242,7 @@ export function bindDressingFit(
     }
     const covering = requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected, findings.length ? undefined : covered)
       : { success: true, regions: [] };
-    const report: IAutoMovieGarmentStretchFit.IReport = solver ? { ...covering, contacts } : covering;
+    const report: IAutoMovieGarmentStretchFit.IReport = contacts ? { ...covering, contacts } : covering;
     if (findings.length) return { ...report, success: false, findings };
     if (unchanged) neutralReport = structuredClone(report);
     else if (!covered) {

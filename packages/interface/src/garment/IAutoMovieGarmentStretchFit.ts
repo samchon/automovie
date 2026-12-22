@@ -14,10 +14,14 @@ export interface IAutoMovieGarmentStretchFit {
    * @param skin Posed `XYZ` metres, in the vertex order of the neutral skin.
    * @param layers Receives each garment's `XYZ` metres, one buffer per layer.
    *   The report reads them back, so it holds for what is drawn.
+   * @param contacts Also measure how the garments lie on each other and on the
+   *   skin. It reads the whole skin again, so a drawing leaves it out and only a
+   *   check asks for it. By default false.
    */
   readonly update: (
     skin: ArrayLike<number>,
     layers: readonly Float32Array[],
+    contacts?: boolean,
   ) => IAutoMovieGarmentStretchFit.IReport;
 }
 export namespace IAutoMovieGarmentStretchFit {
@@ -46,8 +50,8 @@ export namespace IAutoMovieGarmentStretchFit {
     readonly regions: readonly IRegion[];
 
     /**
-     * How each garment lies on what is beneath it, inner pairs first. Absent when
-     * it was not measured.
+     * How each garment lies on what is beneath it, inner pairs first. Absent
+     * unless the caller asked for it and a solver could measure it.
      */
     readonly contacts?: readonly IContact[];
   }
