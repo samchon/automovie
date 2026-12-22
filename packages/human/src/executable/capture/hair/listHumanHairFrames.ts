@@ -155,5 +155,12 @@ export function listHumanHairFrames(skeleton: string): IHumanHairFrame[] {
   for (const distance of [1, 3, 5])
     for (const thinned of [false, true])
       frames.push({ ...crop, name: thinned ? "thinned" : "all guides", distance, thinned });
+  // The tightest curl on the longest cut, whose cards take the most fitting.
+  const curled: typeof standard = {
+    ...standard,
+    hair: { ...standard.hair, style: "bob", length: 200, curl: "IV" },
+  };
+  for (const view of [front, views[1]!, views[2]!, views[3]!])
+    frames.push({ ...crop, name: "bob IV", appearance: curled, view });
   return frames;
 }
