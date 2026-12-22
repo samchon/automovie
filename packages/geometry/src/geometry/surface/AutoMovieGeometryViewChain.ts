@@ -85,19 +85,18 @@ export namespace AutoMovieGeometryViewChain {
   }
 
   /**
-   * Where a phase's ray meets the chain: the one owner of phase reduction, arc
-   * lookup and point.
+   * Prepare the reader of where a phase's ray meets the chain: the one owner of
+   * phase reduction, arc lookup and point.
    *
    * @param section A prepared chain.
-   * @param phi Phase, radians, finite.
-   * @returns The arc, its parameter, its point and the sided flag, or null for
-   *   a faulted chain or no admitted root.
+   * @returns A reader from a phase, radians, finite, to the arc, its parameter,
+   *   its point and the sided flag, or to null for a faulted chain or no
+   *   admitted root.
    */
   export function read(
     section: IAutoMovieViewChain.ISection,
-    phi: number,
-  ): IAutoMovieViewChain.IRead | null {
-    return implementation.read(section, phi);
+  ): (phi: number) => IAutoMovieViewChain.IRead | null {
+    return implementation.read(section);
   }
 
   /**
@@ -118,19 +117,17 @@ export namespace AutoMovieGeometryViewChain {
   }
 
   /**
-   * The chain's radius at a phase.
+   * Prepare the reader of the chain's radius at a phase.
    *
    * @param section A prepared chain.
-   * @param phi Phase, radians, finite.
-   * @returns The radius, millimetres.
-   * @throws Error for a faulted chain, or a phase whose ray meets no admitted
-   *   arc point; {@link read} is the nullable reading.
+   * @returns A reader from a phase, radians, finite, to the radius,
+   *   millimetres. It throws an Error for a faulted chain, or a phase whose ray
+   *   meets no admitted arc point; {@link read} is the nullable reading.
    */
   export function radius(
     section: IAutoMovieViewChain.ISection,
-    phi: number,
-  ): number {
-    return implementation.radius(section, phi);
+  ): (phi: number) => number {
+    return implementation.radius(section);
   }
 
   /**

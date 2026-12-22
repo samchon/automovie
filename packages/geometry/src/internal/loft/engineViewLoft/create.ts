@@ -481,8 +481,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       (st: IAutoMovieViewLoft.IChainStation): Row => ({
         station: st.station,
         frame: st.frame,
-        radius: (phi: number): number =>
-          AutoMovieGeometryViewChain.radius(st.chain, phi),
+        radius: AutoMovieGeometryViewChain.radius(st.chain),
         chain: st.chain,
         view: undefined,
       }),

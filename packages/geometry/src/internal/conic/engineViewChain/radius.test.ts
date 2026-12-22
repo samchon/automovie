@@ -21,10 +21,10 @@ const radiusOf = (a: number, b: number, phi: number): number =>
   (a * b) / Math.hypot(b * Math.cos(phi), a * Math.sin(phi));
 
 test("reads the ellipse radius", (): void => {
-  const section = of(ellipse(3, 2));
-  for (const phi of [0, 0.4, 2, 3.5, 5]) assert.ok(Math.abs(radius(section, phi) - radiusOf(3, 2, phi)) < 1e-14);
+  const at = radius(of(ellipse(3, 2)));
+  for (const phi of [0, 0.4, 2, 3.5, 5]) assert.ok(Math.abs(at(phi) - radiusOf(3, 2, phi)) < 1e-14);
 });
 
 test("throws for a faulted chain, naming its fault", (): void => {
-  assert.throws((): unknown => radius(of({ ...ellipse(3, 2), shoulders: [0, E, E, E] }), 0.3), /faulted \(arc 0/);
+  assert.throws((): unknown => radius(of({ ...ellipse(3, 2), shoulders: [0, E, E, E] }))(0.3), /faulted \(arc 0/);
 });

@@ -8,22 +8,22 @@ const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /**
- * Find where a phase's ray meets the chain.
+ * Prepare the reader that finds where a phase's ray meets the chain.
  *
- * The one owner of phase reduction, arc lookup and point. Returns `null` for a
- * faulted chain or no admitted root.
+ * The one owner of phase reduction, arc lookup and point. The reader returns
+ * `null` for a faulted chain or no admitted root.
  */
 export function read(
   section: IAutoMovieViewChain.ISection,
-  phi: number,
-): IAutoMovieViewChain.IRead | null {
+): (phi: number) => IAutoMovieViewChain.IRead | null {
   const compiled: ICompiledChainSection | null = compileChainSection(section);
-  if (compiled === null) return null;
-  if (!solveChainRay(compiled, phi)) return null;
-  return {
-    index: CHAIN_RAY_HIT.index,
-    t: CHAIN_RAY_HIT.t,
-    point: [CHAIN_RAY_HIT.x, CHAIN_RAY_HIT.y],
-    sided: CHAIN_RAY_HIT.sided,
-  };
+  return (phi: number): IAutoMovieViewChain.IRead | null =>
+    compiled === null || !solveChainRay(compiled, phi)
+      ? null
+      : {
+          index: CHAIN_RAY_HIT.index,
+          t: CHAIN_RAY_HIT.t,
+          point: [CHAIN_RAY_HIT.x, CHAIN_RAY_HIT.y],
+          sided: CHAIN_RAY_HIT.sided,
+        };
 }

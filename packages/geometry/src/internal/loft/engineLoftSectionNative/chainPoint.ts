@@ -18,13 +18,12 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 export function chainPoint(
   chain: IAutoMovieViewChain.ISection,
 ): IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> {
+  const read: ReturnType<typeof AutoMovieGeometryViewChain.read> =
+    AutoMovieGeometryViewChain.read(chain);
   return (
     phi: number,
   ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
-    const at: IAutoMovieViewChain.IRead | null = AutoMovieGeometryViewChain.read(
-      chain,
-      phi,
-    );
+    const at: IAutoMovieViewChain.IRead | null = read(phi);
     if (at === null)
       return refuseGeometry(
         "surface",

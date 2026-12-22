@@ -32,13 +32,14 @@ export function value(
       mapped.value,
     );
     if (!chain.success) return chain;
+    const read: ReturnType<typeof AutoMovieGeometryViewChain.read> =
+      AutoMovieGeometryViewChain.read(chain.value);
     return {
       ...chain,
       value(
         phi: number,
       ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-        const at: IAutoMovieViewChain.IRead | null =
-          AutoMovieGeometryViewChain.read(chain.value, phi);
+        const at: IAutoMovieViewChain.IRead | null = read(phi);
         return at === null
           ? refuseGeometry("surface", "The split-quarter chain has no admitted phase reading.", { path: "$input.phase", value: phi })
           : { success: true, value: Math.hypot(...at.point) };

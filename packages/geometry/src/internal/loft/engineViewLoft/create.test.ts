@@ -154,11 +154,12 @@ describe("create", () => {
     assert.equal(loft.chains.length, stations.length);
     for (let sIdx: number = 0; sIdx < loft.chains.length; ++sIdx) {
       const st: IAutoMovieViewLoft.IChainStation = loft.chains[sIdx]!;
+      const radius: (phi: number) => number = AutoMovieGeometryViewChain.radius(st.chain);
       const expectedPts: [number, number][] = Array.from(
         { length: splitPart.order },
         (_: unknown, m: number): [number, number] => {
           const phi: number = (2 * Math.PI * m) / splitPart.order;
-          const r: number = AutoMovieGeometryViewChain.radius(st.chain, phi);
+          const r: number = radius(phi);
           return [r * Math.cos(phi), r * Math.sin(phi)];
         },
       );
