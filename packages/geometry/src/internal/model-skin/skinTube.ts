@@ -93,15 +93,27 @@ export function skinTube(
     }
 
     function ring(center: IAutoMovieVector3, factor: number): void {
-      const u = scale(across, row.across * factor);
-      const v = scale(along, row.along * factor);
+      const ax: number = across.x * (row.across * factor);
+      const ay: number = across.y * (row.across * factor);
+      const az: number = across.z * (row.across * factor);
+      const bx: number = along.x * (row.along * factor);
+      const by: number = along.y * (row.along * factor);
+      const bz: number = along.z * (row.along * factor);
+      const cx: number = center.x;
+      const cy: number = center.y;
+      const cz: number = center.z;
       let first: number = -1;
-      for (const d of circle) {
-        const index: number = emit(addScaled(addScaled(center, u, d.x), v, d.y));
+      for (let j: number = 0; j < circle.length; ++j) {
+        const d = circle[j]!;
+        const index: number = emit({
+          x: cx + ax * d.x + bx * d.y,
+          y: cy + ay * d.x + by * d.y,
+          z: cz + az * d.x + bz * d.y,
+        });
         if (first < 0) first = index;
       }
       for (let j: number = 0; j < sides; ++j) {
-        const next: number = (j + 1) % sides;
+        const next: number = j + 1 === sides ? 0 : j + 1;
         if (first === previous + 1) indices.push(previous, first + next, first + j);
         else indices.push(previous + j, previous + next, first + j,
           first + j, previous + next, first + next);
