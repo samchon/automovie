@@ -39,7 +39,7 @@ export function prepareBracedSteps(
       continue;
     }
     if (effector.type !== "foot" || (effector.point ?? "sole") !== "sole" || contact.friction !== undefined ||
-        contact.load || contact.strideFor !== undefined || (contact.kind && contact.kind !== "bear"))
+        contact.load || contact.strideFor !== undefined || contact.apex !== undefined || contact.heading !== undefined || contact.travel || (contact.kind && contact.kind !== "bear"))
       return refuse("Only whole-foot plants can alternate with the held bearing.", i);
     const side = effector.side;
     const prior = previous.get(side);

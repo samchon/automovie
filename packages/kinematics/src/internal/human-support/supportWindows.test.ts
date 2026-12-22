@@ -39,6 +39,22 @@ test("a seat schedules only its declared linked stations and rejects missing tar
   assert.equal(windows(false).success, false);
 });
 
+test("a part is lifted most on its way between two contacts and turns only on a target", () => {
+  const ball = { type: "foot", side: "right", point: "ball" } as const;
+  const place = { type: "world", transform: root } as const;
+  const windows = (apex: string, further: { heading?: number; target?: typeof place } = {}) => supportWindows(
+    enter([["release", 0.25], ["high", 0.375], ["land", 0.75], ["late", 0.875]], () => ({ frame: root, support: { kind: "ground", height: 0 } })),
+    { contacts: [{ effector: { type: "pelvis" } }, { effector: ball, end: "release" }, { effector: ball, start: "land", apex, ...further }] });
+  const turned = windows("high", { target: place, heading: 90 });
+  assert.ok(turned.success);
+  const landed = turned.value.bearings.find(({ start }) => start === 0.75)!;
+  assert.equal(landed.apex, 0.375);
+  assert.equal(landed.headed, true);
+  assert.ok(Math.abs(landed.frame!.rotation.y - Math.SQRT1_2) < 1e-12);
+  for (const apex of ["release", "land", "late", "missing"]) assert.equal(windows(apex).success, false);
+  assert.equal(windows("high", { heading: 90 }).success, false);
+});
+
 test("a heel and ball can share an instant but cannot overlap during a pivot", () => {
   const windows = (start: number) => supportWindows(enter([["release", 0.5], ["land", start]]), { contacts: [
     { effector: { type: "foot", side: "right", point: "heel" }, kind: "pivot", end: "release" },

@@ -232,7 +232,10 @@ export function prepareTrunk(
     if (bones.length !== Object.keys(part.props.angles).length)
       return fail("reference", "The added joint is missing from the rig.");
   } else if (part.type === "trunkTurn") {
-    const { by, righting, share } = part.props;
+    const { by, righting, share, feet } = part.props;
+    if (feet === "pivot" && share !== "hips")
+      return motionFailure("motion.trunk", "parameter", feet, "a turn of the hips",
+        "A turn of the spine alone leaves the feet where they stand.", ["feet"]);
     let degrees: number;
     if (by.type === "yaw") {
       if (typeof by.degrees !== "number") return fail("service", "This turn needs a resolved yaw.");
@@ -515,5 +518,6 @@ export function prepareTrunk(
     part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
       "type" in part.props.depth && part.props.depth.heels === "up",
     yaw,
-    shiftX);
+    shiftX,
+    part.type === "trunkTurn" && part.props.feet === "pivot");
 }

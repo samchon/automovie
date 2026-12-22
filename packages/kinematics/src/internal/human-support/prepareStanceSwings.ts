@@ -62,7 +62,7 @@ export function prepareStanceSwings(props: {
     }
     contacts.push({ effector: item.part as "leftFoot" | "rightFoot", start: clock(item.start), end: clock(item.end), place,
       turn: item.pivot ? "free" : "held", flat: true, ...(item.pivot && { about: footPoint(item) === "heel" ? "heel" : "ball" }),
-      ...(lift !== undefined && { lift }) });
+      ...(lift !== undefined && { lift }), ...(next?.apex !== undefined && { apex: clock(next.apex) }) });
   }
   function lead(second: number): IGaitMotion {
     return guide(films.get(second) ?? start + second);

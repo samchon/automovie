@@ -37,6 +37,7 @@ import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { completePostures } from "./completePostures";
 import { footPoint } from "./footPoint";
+import { freeSpans } from "./freeSpans";
 import { holdSelf } from "./holdSelf";
 import { holdTerms } from "./holdTerms";
 import { levelEntry } from "./levelEntry";
@@ -132,6 +133,10 @@ export function prepareBodyStance(
     const next: IBearing | undefined = bearings.slice(k + 1).find((other: IBearing): boolean => other.part === part);
     if (next && item.end < next.start && !driven?.has(limb) && !posed(limb, item.end, next.start)) following.set(item, next);
   }
+  const swung: ReadonlySet<IBearing> = new Set(following.values());
+  for (const item of bearings) if (item.apex !== undefined && (!swung.has(item) || (item.lift === undefined && !places.levels.has(item))))
+    return motionFailure("motion.support", "parameter", item.part, "a swing with a height between two contacts",
+      "The posture or another movement leads this part to its contact, so it has no highest lift of its own.", ["props", "contacts"]);
   const steps: ReadonlyMap<IBearing, IBearing> = new Map([...following].filter(([item]): boolean => places.levels.has(item)));
   let swings: { knots: readonly number[]; read: (side: AutoMovieHumanSide, now: IStanceLive) => IAutoMovieRigidTransform } | undefined;
   if (steps.size) {
@@ -184,9 +189,10 @@ export function prepareBodyStance(
     const from: IBearing | undefined = owners.get(before), to: IBearing | undefined = owners.get(after);
     if (!from || !to || following.get(from) !== to) return undefined;
     if (places.levels.has(from)) return (now: IStanceLive): IAutoMovieRigidTransform => swings!.read(from.part === "leftFoot" ? "left" : "right", now);
-    const { lift } = to;
+    const { lift, apex } = to;
+    const peak: number | undefined = apex === undefined ? undefined : (apex - before.end) / (after.start - before.end);
     return lift === undefined ? undefined : (now: IStanceLive): IAutoMovieRigidTransform =>
-      swingOver(places.hands.get(from)!.goal, places.hands.get(to)!.goal, lift, (now.second - before.end) / (after.start - before.end));
+      swingOver(places.hands.get(from)!.goal, places.hands.get(to)!.goal, lift, (now.second - before.end) / (after.start - before.end), peak);
   }
 
   // What bears is published with what its declaration leaves open.
@@ -251,15 +257,7 @@ export function prepareBodyStance(
 
   /** The times in which the body may tip, or something that moves carries it. */
   function tips(): IAutoMovieMotionInterval[] {
-    const spans: IAutoMovieMotionInterval[] = keys.slice(1).flatMap((key: IPostureKey, i: number): IAutoMovieMotionInterval[] =>
-      isLoose(key) || isLoose(keys[i]!) ? [{ start: keys[i]!.second, end: key.second }] : []);
-    for (const { start: from, end: to, carried } of bearings) if (carried) spans.push({ start: from, end: to });
-    const merged: { start: number; end: number }[] = [];
-    for (const span of spans.sort((a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): number => a.start - b.start)) {
-      const last: { start: number; end: number } | undefined = merged.at(-1);
-      if (last && span.start <= last.end) last.end = Math.max(last.end, span.end);
-      else merged.push({ ...span });
-    }
-    return merged;
+    return freeSpans(keys.map((key: IPostureKey) => ({ second: key.second, free: isLoose(key) })),
+      bearings.filter(({ carried }: IBearing): boolean => carried !== undefined));
   }
 }

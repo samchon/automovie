@@ -25,6 +25,9 @@ export interface IBearing {
 
   /** Metres that the part rises on its way here from its last contact. */
   lift?: number;
+
+  /** The second on its way here from its last contact at which it is lifted most. */
+  readonly apex?: number;
   readonly start: number;
   end: number;
 

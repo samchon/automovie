@@ -72,18 +72,22 @@ export function supportWindows(
     if (a === undefined || b === undefined || start > a || a > b || b > end)
       return fail("contacts", "Unresolved or reversed contact endpoints.", i);
     if (lift !== undefined && lift < 0) return fail("contacts", "Invalid transfer height.", i, "range");
+    if (heading !== undefined && !target)
+      return fail("contacts", "A heading turns the part about a target's normal, and no target is given.", i, "parameter");
+    const apex: number | undefined = contact.apex === undefined ? undefined : times.get(contact.apex);
+    if (contact.apex !== undefined && apex === undefined) return fail("contacts", "Unresolved instant of the highest lift.", i);
     const site: string | undefined = supportSite(effector, !!input.crossing);
     const placement: Placed | undefined = placeOf(effector);
     const pivot: boolean = contact.kind === "pivot" && effector.type === "foot" &&
       (effector.point === "heel" || effector.point === "ball");
     if (!site || !placement || contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
-        contact.travel || contact.apex !== undefined || (contact.kind && contact.kind !== "bear" && !pivot))
+        contact.travel || (contact.kind && contact.kind !== "bear" && !pivot))
       return fail("contacts", "The requested effector or physical constraint needs another support law.", i, "service");
     if (!input.rig.sites.has(site)) return fail("contacts", "Missing measured site " + site + ".", i, "reference");
     const placed: ReturnType<ISupportInput["station"]> = target && input.station(target);
     if (target && !placed) return fail("contacts", "Missing stationary target for " + site + ".", i, "service");
     first = Math.min(first, a);
-    bearings.push({ site, start: a, end: b, lift, ...placement, ...(pivot && { pivot: true }), ...(heading !== undefined && { headed: true }),
+    bearings.push({ site, start: a, end: b, lift, ...placement, ...(apex !== undefined && { apex }), ...(pivot && { pivot: true }), ...(heading !== undefined && { headed: true }),
       ...(placed && { ...placed, frame: turnFrame(placed.frame, heading) }) });
     if (!target || !("type" in target) || target.type !== "seat" || !target.contacts?.length) continue;
     const { carrier, footrestPoints, handholdPoints } = target.seat;
@@ -130,6 +134,8 @@ export function supportWindows(
   const last: Map<string, IBearing> = new Map();
   for (const item of bearings.sort((a: IBearing, b: IBearing): number => a.start - b.start)) {
     const prior: IBearing | undefined = last.get(item.part);
+    if (item.apex !== undefined && (!prior || !item.limb || item.apex <= prior.end || item.apex >= item.start))
+      return fail("contacts", "A hand or a foot is lifted most between its last release and its landing.");
     // Both points hold the pose at a handover. Only the new one stays pinned after it.
     const handoff: boolean = prior !== undefined && prior.end === item.start && prior.site !== item.site &&
       (prior.pivot === true || item.pivot === true);

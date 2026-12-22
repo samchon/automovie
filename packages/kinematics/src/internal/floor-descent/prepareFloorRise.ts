@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanJoints as Joints,
   IAutoMovieMotionHumanPartSupport as Support,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
@@ -17,6 +18,7 @@ import type {
 
 import type { ISupportInput } from "../human-support/ISupportInput";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
+import { freeSpans } from "../human-support/freeSpans";
 import { supportPosture } from "../human-support/supportPosture";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
@@ -41,6 +43,9 @@ interface IKey {
   second: number;
   rotation: IAutoMovieQuaternion;
   joints: Joints.Angles;
+
+  /** Whether the body may tip there. */
+  free: boolean;
 }
 
 /**
@@ -72,6 +77,9 @@ export function prepareFloorRise(
   const held: IHeld[] = [];
   const marks: Set<number> = new Set();
   function hold(contact: Contact, from: number | undefined, to: number | undefined): string | undefined {
+    // The soles of a rise lie as the body will stand, and its limbs go straight from place to place.
+    for (const field of ["apex", "heading", "travel"] as const)
+      if (contact[field] !== undefined) return `The rise from the floor has no law for "${field}".`;
     const bearing: IFloorBearing | undefined = bear(contact);
     if (!bearing) return "The rise has no bearing for a declared " + contact.effector.type + ".";
     if (from === undefined || to === undefined || !(start <= from && from < to && to <= end))
@@ -113,13 +121,16 @@ export function prepareFloorRise(
     const [a, b, c]: readonly number[] = neutral[bone] as readonly number[];
     entered[bone] = [flexion ?? a!, abduction ?? b!, twist ?? c!];
   }
-  const keys: IKey[] = [{ second: start, rotation: root.rotation, joints: entered }];
+  function isFree({ balance = props.balance }: NonNullable<Support<string>["props"]["keys"]>[number]): boolean {
+    return balance === "free";
+  }
+  const keys: IKey[] = [{ second: start, rotation: root.rotation, joints: entered, free: isFree(props.keys[0]) }];
   for (const key of props.keys.slice(1)) {
     const second: number | undefined = times.get(key.time);
     const posture = supportPosture(key, new Map(), rig.parents, rig);
     if (second === undefined || !(second > keys.at(-1)!.second) || !posture) return fail("The postures must follow each other in time.");
     keys.push({ second, rotation: floorAttitude(standing.rotation, posture.yaw, posture.pitch, posture.roll),
-      joints: { ...neutral, ...posture.joints } });
+      joints: { ...neutral, ...posture.joints }, free: isFree(key) });
   }
   if (keys.at(-1)!.second < end) keys.push({ ...keys.at(-1)!, second: end });
 
@@ -150,7 +161,7 @@ export function prepareFloorRise(
   });
   if (stages.some(({ bearings }: IFloorStage, i: number): boolean => i > 0 && !bearings.length))
     return fail("A gap between contact windows leaves the rise unsupported.");
+  const unbalanced: IAutoMovieMotionInterval[] = freeSpans(keys);
   return prepareFloorTrack(input, { stages, floor: standing.position.y,
-    support: { kind: "ground", height: standing.position.y },
-    ...(props.balance === "free" ? { unbalanced: [row.interval] } : {}) });
+    support: { kind: "ground", height: standing.position.y }, ...(unbalanced.length ? { unbalanced } : {}) });
 }

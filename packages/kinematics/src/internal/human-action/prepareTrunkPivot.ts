@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import type { IRig } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import { poseCurve } from "./poseCurve";
 import { plantedLeg } from "./plantedLeg";
 import { prepareLimbFit } from "./prepareLimbFit";
@@ -27,7 +27,11 @@ import type { poseKeys } from "./poseKeys";
 
 type Keys = NonNullable<ReturnType<typeof poseKeys>>;
 
-/** Rotate about the hip line and translate by the change of a planted leg's vertical and forward projections. */
+/**
+ * Rotate about the hip line and translate by the change of a planted leg's vertical and forward projections.
+ *
+ * @param pivots Whether each foot turns with the pelvis about its own ball. Both soles stay when absent.
+ */
 export function prepareTrunkPivot(
   track: Keys, root: Frame, entered: readonly IAutoMovieJointPose[], rig: IRig,
   full: number, release: number, pitch: number, shift: number, knee: number, ankle: number, drop: number,
@@ -35,6 +39,7 @@ export function prepareTrunkPivot(
   raised = false,
   yaw = 0,
   shiftX = 0,
+  pivots = false,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -59,6 +64,7 @@ export function prepareTrunkPivot(
       thigh: number;
       calf: number;
       length: number;
+      ball: Vector;
       goal: { point: Vector; rotation: Frame["rotation"]; bend: Vector; planted: true; reach: "exact" };
     }[] = [];
     for (const side of ["left", "right"] as const) {
@@ -68,9 +74,12 @@ export function prepareTrunkPivot(
       const calf = V.distance(s.worldPosition, f.worldPosition);
       const length = thigh + calf;
       if (!(thigh > 0 && calf > 0 && Number.isFinite(length))) return stance();
+      const ball = pivots ? rigSite(rig, bones, side === "left" ? "ballLeft" : "ballRight")?.position : f.worldPosition;
+      if (!ball) return motionFailure("motion.trunk", "reference", side, "a measured ball of the foot",
+        "The foot has no point to pivot on.", ["feet"]);
       const ankleWorld = world(Rigid.bone(f));
       const bend = Rigid.preparePoint(root)({ ...s.worldPosition, z: s.worldPosition.z + length });
-      legs.push({ side, hip: h.worldPosition, knee: s.worldPosition, foot: f.worldPosition, thigh, calf, length,
+      legs.push({ side, hip: h.worldPosition, knee: s.worldPosition, foot: f.worldPosition, thigh, calf, length, ball,
         goal: { point: ankleWorld.position, rotation: ankleWorld.rotation, bend, planted: true, reach: "exact" } });
     }
     const pivot = V.scale(V.add(legs[0]!.hip, legs[1]!.hip), 0.5);
@@ -101,6 +110,20 @@ export function prepareTrunkPivot(
     const pitchSpin = pitch * Q.DEG2RAD;
     const yawSpin = yaw * Q.DEG2RAD;
     const enteredMap = new Map(entered.map((j) => [j.bone, j]));
+    /** The ankle from the ball that its foot turns on. */
+    function leverAt(leg: typeof legs[number], u: number): Vector {
+      return Q.rotateVector(turnY(pivots ? yaw * u : 0), V.subtract(leg.foot, leg.ball));
+    }
+    function goalAt(leg: typeof legs[number], u: number): typeof leg.goal {
+      if (yaw === 0) return leg.goal;
+      const foot = V.add(leg.ball, leverAt(leg, u));
+      // The knee goes halfway between the pelvis and the foot.
+      const bend = Rigid.preparePoint(root)(V.add(V.add(leg.knee, V.subtract(foot, leg.foot)),
+        Q.rotateVector(turnY(yaw * u * (pivots ? 1 : 0.5)), { x: 0, y: 0, z: leg.length })));
+      return pivots ? { ...leg.goal, bend, point: Rigid.preparePoint(root)(foot),
+        rotation: Q.multiply(root.rotation, Q.multiply(turnY(yaw * u), Q.multiply(Q.inverse(root.rotation), leg.goal.rotation))) }
+        : { ...leg.goal, bend };
+    }
     function kinematics(u: number, rate: number) {
       const rotation = yaw === 0
         ? turnX(pitch * u)
@@ -118,14 +141,16 @@ export function prepareTrunkPivot(
       let extraDrop = 0, extraSlope = 0;
       for (const leg of legs) {
         const hipOff = Q.rotateVector(rotation, leg.hip);
-        const delta = V.subtract(V.add(position, hipOff), leg.foot);
+        const lever = leverAt(leg, u);
+        const delta = V.subtract(V.add(position, hipOff), V.add(leg.ball, lever));
         const horiz2 = delta.x * delta.x + delta.z * delta.z;
         const limit = Math3.adjacentFloat64(leg.length, false);
         if (horiz2 >= limit * limit) return undefined;
         const maxH = Math.sqrt(limit * limit - horiz2);
         const excess = delta.y - maxH;
         if (excess <= extraDrop) continue;
-        const vHip = V.add(linear, V.cross(omega, hipOff));
+        const vHip = V.subtract(V.add(linear, V.cross(omega, hipOff)),
+          V.cross({ x: 0, y: pivots ? yawSpin : 0, z: 0 }, lever));
         extraSlope = vHip.y + (delta.x * vHip.x + delta.z * vHip.z) / maxH;
         extraDrop = excess;
       }
@@ -178,13 +203,7 @@ export function prepareTrunkPivot(
       };
       let resolved = resolve!(pose);
       for (let i = 0; i < 2; ++i) {
-        const leg = legs[i]!;
-        const goal = yaw === 0 ? leg.goal : {
-          ...leg.goal,
-          bend: Rigid.preparePoint(root)(V.add(leg.knee,
-            Q.rotateVector(turnY(yaw * u * 0.5), { x: 0, y: 0, z: leg.length }))),
-        };
-        const fitted = fits[i]!(k.frame, pose, resolved, goal, "trunk");
+        const fitted = fits[i]!(k.frame, pose, resolved, goalAt(legs[i]!, u), "trunk");
         if (!fitted.success) return undefined;
         pose = fitted.value.pose;
         resolved = fitted.value.bones;
@@ -257,7 +276,7 @@ export function prepareTrunkPivot(
             maxDrift = Infinity;
             break;
           }
-          const drift = V.distance(toWorld(footBone.worldPosition), leg.goal.point);
+          const drift = V.distance(toWorld(footBone.worldPosition), goalAt(leg, uMid).point);
           if (drift > maxDrift) maxDrift = drift;
         }
         if (maxDrift > Film.FILM_REFINEMENT) {

@@ -12,9 +12,6 @@ describe("unplayedField", () => {
     const parts: readonly (readonly [IHumanAction.Part, readonly (string | number)[]])[] = [
       [{ type: "support", props: { contacts: [
         { effector: sole }, { effector: sole, travel: { type: "roll" } }] } }, ["contacts", 1, "travel"]],
-      [{ type: "support", props: { contacts: [{ effector: sole }], keys: [
-        { time: "a", posture: upright, balance: "free" }] } }, ["keys", 0, "balance"]],
-      [{ type: "trunkTurn", props: { start: "a", end: "b", by: { type: "yaw", degrees: 40 }, feet: "pivot" } }, ["feet"]],
       [{ type: "travel", props: { start: "a", end: "b", target: { type: "root" },
         between: { first: { type: "site", entity: "wall", site: "a" }, second: { type: "site", entity: "wall", site: "b" } } } },
       ["between"]],
@@ -25,8 +22,9 @@ describe("unplayedField", () => {
   it("passes the same parts without the field or with its present meaning", () => {
     const parts: readonly IHumanAction.Part[] = [
       { type: "lieDown", props: { start: "a", route: [{ posture: "sitSide", time: "c", legs: "right" }] } },
-      { type: "support", props: { contacts: [{ effector: sole }], keys: [{ time: "a", posture: upright }] } },
-      { type: "trunkTurn", props: { start: "a", end: "b", by: { type: "yaw", degrees: 40 }, feet: "planted" } },
+      { type: "support", props: { contacts: [{ effector: sole, apex: "a", heading: 20 }], keys: [
+        { time: "a", posture: upright, balance: "free" }] } },
+      { type: "trunkTurn", props: { start: "a", end: "b", by: { type: "yaw", degrees: 40 }, share: "hips", feet: "pivot" } },
       { type: "travel", props: { start: "a", end: "b", target: { type: "root" } } },
     ];
     for (const part of parts) assert.equal(unplayedField(part), undefined);

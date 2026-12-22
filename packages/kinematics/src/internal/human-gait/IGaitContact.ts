@@ -33,6 +33,9 @@ export interface IGaitContact {
   /** Metres that the swing after it rises over the higher place. The plan's own when absent. */
   lift?: number;
 
+  /** The second within the swing after it at which that swing is highest. Halfway when absent. */
+  apex?: number;
+
   /** Whether a foot comes down and leaves with its whole sole at once, or only comes down so. */
   flat?: boolean | "lands";
 

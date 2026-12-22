@@ -658,6 +658,27 @@ test("trunkTurn share hips pivots the pelvis over planted feet and admits sub-re
     }
   }
 
+  // A foot that pivots keeps its ball and turns as far as the pelvis does.
+  const ball = { x: 0, y: -0.08, z: 0.14 };
+  const balls: IRig = { ...rig, sites: new Map((["left", "right"] as const).map((side) =>
+    [side === "left" ? "ballLeft" : "ballRight", { bone: `${side}Foot`, frame: { position: ball, rotation: actor.root.rotation } }] as const)) };
+  const pivot = { ...span, by: { type: "yaw", degrees: 25 }, feet: "pivot" } as const;
+  const pivoted = prepareHumanTracks(actor, balls, [action({ type: "trunkTurn", props: { ...pivot, share: "hips" } })]);
+  assert.ok(pivoted.success, pivoted.success ? undefined : JSON.stringify(pivoted.errors));
+  for (const t of [0, 0.5, 1, 2, 2.5, 3]) {
+    const posed = pivoted.value.at(t, true);
+    const world = Rigid.prepareCompose(posed.pose?.frame ?? actor.root);
+    const half: number = (t === 0 || t === 3 ? 0 : t === 1 || t === 2 ? 25 : 12.5) * Math.PI / 360;
+    for (const side of ["left", "right"] as const) {
+      const foot = Index[`${side}Foot`];
+      const placed = world(Rigid.bone(posed.bones![foot]!));
+      assert.ok(vclose(Rigid.preparePoint(placed)(ball), Rigid.preparePoint(Rigid.bone(initialBones[foot]!))(ball), 1e-3));
+      assert.ok(nclose(Math.abs(placed.rotation.y), Math.sin(half), 1e-3));
+    }
+  }
+  assert.ok(!prepareHumanTracks(actor, rig, [action({ type: "trunkTurn", props: { ...pivot, share: "hips" } })]).success);
+  assert.ok(!prepareHumanTracks(actor, balls, [action({ type: "trunkTurn", props: pivot })]).success);
+
   // Real human skeletons can differ by nanometres between left and right toe
   // sockets; a raised-heel crouch admits asymmetry bounded by FILM_REFINEMENT / 2.
   const asymRig: IAutoMovieSkeleton = {

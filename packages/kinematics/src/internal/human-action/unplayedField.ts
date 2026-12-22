@@ -8,13 +8,9 @@ import type { IHumanAction } from "./IHumanAction";
 export function unplayedField(part: IHumanAction.Part): readonly (string | number)[] | undefined {
   if (part.type === "support") {
     for (const [index, contact] of part.props.contacts?.entries() ?? [])
-      for (const field of ["apex", "heading", "travel"] as const)
-        if (contact[field] !== undefined) return ["contacts", index, field];
-    for (const [index, key] of part.props.keys?.entries() ?? [])
-      if (key.balance) return ["keys", index, "balance"];
+      if (contact.travel) return ["contacts", index, "travel"];
     return undefined;
   }
-  if (part.type === "trunkTurn") return part.props.feet === "pivot" ? ["feet"] : undefined;
   if (part.type === "strike") return part.props.support ? ["support"] : undefined;
   return part.type === "travel" && part.props.between ? ["between"] : undefined;
 }

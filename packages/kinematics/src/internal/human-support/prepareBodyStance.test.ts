@@ -60,6 +60,44 @@ const BODY: IRig = {
       centerOfMass: { x: 0, y, z: 0 }, shapes: [], inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() })) },
 };
 
+function exercise(part: Part): IHumanAction {
+  return { parts: [part], row: {
+    action: "exercise", performer: "a", program: "gym", occurrence: { root: "exercise", path: [], iterations: [] },
+    role: null, overlay: null, entry: 2, interval: { start: 2, end: 5 }, entryBase: "standing", exitBase: "standing",
+    defaults: [], variations: [], requested: undefined, events: [], decisive: null,
+    instants: Object.entries({ start: 2, load: 3, high: 3.25, push: 4, end: 5 }).map(([name, filmSecond]) => ({ name, filmSecond })),
+  } };
+}
+
+test("a step is highest at its declared instant, turns as declared and leaves the balance only about a free posture", () => {
+  const left = { type: "foot", side: "left" } as const;
+  function step(apex: string | undefined) {
+    const part: Part = { type: "support", props: {
+      contacts: [
+        { effector: { type: "foot", side: "right" } }, { effector: left, end: "load" },
+        { effector: left, start: "push", lift: 0.08, heading: 30, ...(apex !== undefined && { apex }),
+          target: { type: "world", transform: { ...ROOT, position: { x: 0.125, y: 0, z: 0.1 } } } },
+      ],
+      keys: [{ time: "load", posture: "entered" }, { time: "push", posture: "entered", balance: "free" },
+        { time: "end", posture: "entered" }],
+    } };
+    const prepared = prepareSupport(exercise(part), part, BODY, ROOT, [], []);
+    assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+    return prepared.value;
+  }
+  for (const [apex, second] of [[undefined, 3.5], ["high", 3.25]] as const) {
+    const { at, unbalanced } = step(apex);
+    const height = (k: number): number => at(3 + k / 64, false).limbs.leftLeg!.point.y;
+    let best: number = 0;
+    for (let k: number = 1; k <= 64; ++k) if (height(k) > height(best)) best = k;
+    assert.equal(3 + best / 64, second);
+    assert.ok(Math.abs(height(best) - (0.125 + 0.08)) < 1e-9);
+    const { y, w } = at(5, true).limbs.leftLeg!.rotation!;
+    assert.ok(Math.abs(2 * Math.atan2(y, w) - 30 * Q.DEG2RAD) < 1e-9);
+    assert.deepEqual(unbalanced, [{ start: 3, end: 5 }]);
+  }
+});
+
 test("a stance too wide for the legs lowers the pelvis until both ankles are within reach", () => {
   const part: Part = { type: "support", props: {
     balance: "free",
@@ -71,13 +109,7 @@ test("a stance too wide for the legs lowers the pelvis until both ankles are wit
     ],
     keys: [{ time: "push", posture: "entered", stop: true }, { time: "end", posture: "entered", stop: true }],
   } };
-  const action: IHumanAction = { parts: [part], row: {
-    action: "exercise", performer: "a", program: "gym", occurrence: { root: "exercise", path: [], iterations: [] },
-    role: null, overlay: null, entry: 2, interval: { start: 2, end: 5 }, entryBase: "standing", exitBase: "standing",
-    defaults: [], variations: [], requested: undefined, events: [], decisive: null,
-    instants: Object.entries({ start: 2, load: 3, push: 4, end: 5 }).map(([name, filmSecond]) => ({ name, filmSecond })),
-  } };
-  const prepared = prepareSupport(action, part, BODY, ROOT, [], []);
+  const prepared = prepareSupport(exercise(part), part, BODY, ROOT, [], []);
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
   const { at, contacts, knots, unbalanced = [] } = prepared.value;
   const legs = (["leftLeg", "rightLeg"] as const).map((limb) => ({ limb, fit: prepareLimbFit(BODY, limb, true)! }));

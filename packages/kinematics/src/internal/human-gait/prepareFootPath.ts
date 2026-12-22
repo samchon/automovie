@@ -16,6 +16,7 @@ import type { IStanceFoot } from "./IStanceFoot";
 import type { IStanceSole } from "./IStanceSole";
 import { LEG_MOTION } from "./LEG_MOTION";
 import { TIME_UNIT } from "./TIME_UNIT";
+import { peakShare } from "./peakShare";
 import { pivotSole } from "./pivotSole";
 import { placeLevel } from "./placeLevel";
 import { prepareEdgeSwing } from "./prepareEdgeSwing";
@@ -172,6 +173,9 @@ export function prepareFootPath(props: {
     end: number;
     lift: number;
 
+    /** The share of its time at which its lift is highest. */
+    peak: number;
+
     /** The stance before and after, where there is one. */
     before?: IStance;
     after?: IStance;
@@ -238,15 +242,17 @@ export function prepareFootPath(props: {
         between(relative, lands, share));
     }
     const edges: readonly IAutoMovieVector3[] | undefined = after && bearings[after.first]!.over;
+    const apex: number | undefined = before && bearings[before.last]!.apex;
     swings.push({
       over: edges && prepareEdgeSwing({ foot, from: left, to: landed, edges }), start: from, end: to, lift: bearings[(before ? before.last : after?.first) ?? -1]?.lift ?? 0,
+      peak: apex === undefined ? 0.5 : (apex - from) / (to - from),
       ...(before && { before }), ...(after && { after }), floor: left.position.y, rise: landed.position.y - left.position.y,
       ...(after ? { way: goTo, pass: passBy(goTo, from, to) } : { way: goAlong, pass: STRAIGHT }),
     });
   }
 
   function fly(swing: ISwing, second: number): ITilted {
-    const { before, after, way, lift, pass, floor, rise, over } = swing;
+    const { before, after, way, lift, peak, pass, floor, rise, over } = swing;
     function level(share: number, height: number, aside: number = 0): IAutoMovieRigidTransform {
       const { position, rotation }: IAutoMovieRigidTransform = way(share);
       return { rotation, position: { ...V.addScaled(position, pass.aside, aside), y: height } };
@@ -269,11 +275,13 @@ export function prepareFootPath(props: {
         return { ...tilted, level: level(move, height, goAside(
           pass.wait * opened + pass.span * whenEased(move) + (1 - pass.wait - pass.span) * closed)) };
       }
-      const clear: number = Math3.clamp((share - wait / 2) / (1 - wait), 0, 1);
+      const risen: number = peakShare(share, peak);
+      const lifted: number = peakShare(wait / 2, 1 - peak), lowered: number = peakShare(1 - wait / 2, 1 - peak);
+      const clear: number = Math3.clamp((share - lifted) / (lowered - lifted), 0, 1);
       const move: number = Ease.smoothstep(Math3.clamp((clear - pass.wait) / pass.span, 0, 1));
       // It climbs before it goes forward and goes down after.
-      const climb: number = Ease.smootherstep(Math3.clamp(rise > 0 ? 2 * share : 2 * share - 1, 0, 1));
-      return { ...tilted, level: level(move, floor + rise * climb + lift * arch(4 * share * (1 - share)), goAside(clear)) };
+      const climb: number = Ease.smootherstep(Math3.clamp(rise > 0 ? 2 * risen : 2 * risen - 1, 0, 1));
+      return { ...tilted, level: level(move, floor + rise * climb + lift * arch(4 * risen * (1 - risen)), goAside(clear)) };
     }
     // A foot that does not land goes along with the root.
     if (!before) return { level: level((second - swing.start) / span, floor), tilt: 0, point: foot.ball, toes: 0 };
@@ -324,7 +332,7 @@ export function prepareFootPath(props: {
 
   const phases: IFootPhase[] = [];
   const keys: Set<number> = new Set(swings.flatMap((swing: ISwing): number[] =>
-    [0, ...swing.over?.keys ?? [0.5], 1].map((share: number): number => share === 1 ? swing.end : swing.start + (swing.end - swing.start) * share)));
+    [0, ...swing.over?.keys ?? [0.5, swing.peak], 1].map((share: number): number => share === 1 ? swing.end : swing.start + (swing.end - swing.start) * share)));
   for (const stance of stances) for (let k: number = stance.first; k <= stance.last; ++k) {
     const bearing: IFootBearing = bearings[k]!;
     // An entered foot that slides at once bears where it stood for no time.

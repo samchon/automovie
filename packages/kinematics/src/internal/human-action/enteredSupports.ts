@@ -98,6 +98,11 @@ export function enteredSupports(
         contacts.push({ ...contact, action, start, end: interval.end, socket: "toe" });
         continue;
       }
+      // A foot that turns with the pelvis keeps the ball where it is.
+      if (parts.some((p) => p.type === "trunkTurn" && p.props.share === "hips" && p.props.feet === "pivot")) {
+        contacts.push({ ...contact, action, start, end: interval.end, kind: "pivot", socket: "ball" });
+        continue;
+      }
       // The striking leg leaves its entered carrier at launch. Only an
       // authored recovery restores it, including an exact seam touchdown.
       const limb = body === "leftFoot" ? "leftLeg" : "rightLeg";

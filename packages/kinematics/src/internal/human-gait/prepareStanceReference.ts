@@ -146,6 +146,7 @@ export function prepareStanceReference(props: {
         opened: owner.start, lift: contact.lift ?? owner.lift, owner, contact,
         ...(contact.about && { about: contact.about }), ...(contact.flat && { flat: contact.flat }),
         ...(contact.pitch !== undefined && { pitch: contact.pitch }),
+        ...(contact.apex !== undefined && { apex: film(k, contact.apex) }),
         ...(contact.over && { over: owner.frame ? contact.over.map(Rigid.preparePoint(owner.frame)) : contact.over }) });
       rest = sole;
     }
