@@ -26,5 +26,7 @@ export function registeredBodyCorrectives(
     if (input.bone === "upperChest") input.bone = "chest";
     if (input.parent === "upperChest") input.parent = "chest";
   }
+  result.carriers = result.carriers.map((carrier) =>
+    carrier === "upperChest" ? "chest" : carrier);
   return result;
 }

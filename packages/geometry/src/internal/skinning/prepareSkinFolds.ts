@@ -12,6 +12,7 @@ import type {
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { smoothstep } from "../unit-step/smoothstep";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
+import { restoreSkinOffset } from "./restoreSkinOffset";
 
 /** Relative distance from a fold's middle up to which its share is whole. */
 const PLATEAU: number = 0.38;
@@ -211,32 +212,12 @@ export function prepareSkinFolds(
 
   /** Add a node's posed change, taken back through its blend, to its copies. */
   function restore(i: number, offsets: Float64Array): void {
-    const m: number = 9 * i;
-    const [a, b, c, d, e, f, g, h, j]: number[] = [
-      matrices[m]!, matrices[m + 1]!, matrices[m + 2]!,
-      matrices[m + 3]!, matrices[m + 4]!, matrices[m + 5]!,
-      matrices[m + 6]!, matrices[m + 7]!, matrices[m + 8]!,
-    ];
     const o: number = 3 * i;
     const x: number = points[o]! - blended[o]!;
     const y: number = points[o + 1]! - blended[o + 1]!;
     const z: number = points[o + 2]! - blended[o + 2]!;
-    const p: number = e! * j! - f! * h!;
-    const q: number = f! * g! - d! * j!;
-    const r: number = d! * h! - e! * g!;
-    const scale: number = 1 / (a! * p + b! * q + c! * r);
-    const u: number =
-      scale * (p * x + (c! * h! - b! * j!) * y + (b! * f! - c! * e!) * z);
-    const v: number =
-      scale * (q * x + (a! * j! - c! * g!) * y + (c! * d! - a! * f!) * z);
-    const w: number =
-      scale * (r * x + (b! * g! - a! * h!) * y + (a! * e! - b! * d!) * z);
-    for (const copy of nodes[i]!) {
-      const at: number = 3 * copy;
-      offsets[at] = offsets[at]! + u;
-      offsets[at + 1] = offsets[at + 1]! + v;
-      offsets[at + 2] = offsets[at + 2]! + w;
-    }
+    for (const copy of nodes[i]!)
+      restoreSkinOffset(matrices, 9 * i, x, y, z, offsets, 3 * copy);
   }
 
   function keyOf(v: number): string {

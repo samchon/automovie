@@ -406,7 +406,7 @@ describe("joint hierarchy and inverse binds", (): void => {
           blend: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
         },
         joints: [{ bone: "spine", parent: "hips", before: still, after: still }],
-        swings: [], turns: [0, 0, 0, 1], moved: [1],
+        swings: [], turns: [0, 0, 0, 1], carriers: ["spine"], moved: [1],
         places: { starts: Uint32Array.of(0, 1), columns: Uint32Array.of(0), values: Float32Array.of(1) },
       },
     };

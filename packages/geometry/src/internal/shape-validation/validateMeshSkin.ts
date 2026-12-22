@@ -53,21 +53,6 @@ export function validateMeshSkin(
     for (let i: number = 0; i < radii.length; ++i)
       collector.range(`${path}.strain.radii[${i}]`, radii[i]!, 0, Number.MAX_VALUE, "radius");
   }
-  if (skin.correctives !== undefined)
-    validateSkinCorrectives(
-      skin.correctives,
-      vertexCount,
-      `${path}.correctives`,
-      boneNames,
-      collector,
-    );
-  if (skin.correctives !== undefined && skin.strain !== undefined)
-    collector.push(
-      "type",
-      `${path}.correctives`,
-      "a skin takes either strain or correctives",
-      skin.strain,
-    );
   const helperNames: Set<string> = new Set<string>();
   const helpers: readonly IAutoMovieSkinRollHelper[] = skin.rollHelpers ?? [];
   for (let i: number = 0; i < helpers.length; ++i) {
@@ -111,6 +96,22 @@ export function validateMeshSkin(
       );
     collector.range(`${hp}.weight`, helper.weight, -1, 1, "roll helper weight");
   }
+  if (skin.correctives !== undefined)
+    validateSkinCorrectives(
+      skin.correctives,
+      vertexCount,
+      `${path}.correctives`,
+      boneNames,
+      new Set([...boneNames, ...helperNames, ...skeletonHelperNames]),
+      collector,
+    );
+  if (skin.correctives !== undefined && skin.strain !== undefined)
+    collector.push(
+      "type",
+      `${path}.correctives`,
+      "a skin takes either strain or correctives",
+      skin.strain,
+    );
 
   const seen: Set<string> = new Set<string>();
   for (let i: number = 0; i < skin.joints.length; ++i) {

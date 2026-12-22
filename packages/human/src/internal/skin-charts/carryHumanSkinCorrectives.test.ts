@@ -13,6 +13,7 @@ const correctives: IAutoMovieMeshSkinCorrectives = {
   joints: [],
   swings: [],
   turns: [],
+  carriers: [],
   moved: [1, 3],
   places: {
     starts: Uint32Array.of(0, 3, 4),

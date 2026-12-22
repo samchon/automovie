@@ -9,6 +9,7 @@ import type {
 
 import { HUMAN_TWIST_SEGMENTS } from "../body-rig/HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "../body-rig/IHumanTwistSegment";
+import { HUMAN_BODY_WEIGHTS_SOMA } from "../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import type { IHumanBodyWeightSource } from "../body-weights/IHumanBodyWeightSource";
@@ -35,9 +36,10 @@ const PARTS: number = 1285;
  * The network reads the template's joints, each of which rides one of our
  * bones from its place in the registered rest pose. Each skin vertex takes the
  * template's displacements as it takes its weights
- * (`transferHumanTemplateVertices`). The template's twist joints count as
- * their segments, as in NVIDIA SOMA-X (01ab5b5, Apache-2.0)
- * `soma/body/soma.py` `_repose_public_bind_pose`.
+ * (`transferHumanTemplateVertices`). At rest the template's twist joints turn
+ * with their segments, as in NVIDIA SOMA-X (01ab5b5, Apache-2.0)
+ * `soma/body/soma.py` `_repose_public_bind_pose`. In a pose the twist helpers
+ * that carry the skin turn them.
  *
  * @param skin The skin of the weight transfer.
  * @param restBones The rest skeleton's resolved bones.
@@ -79,6 +81,8 @@ export function bindHumanBodyCorrectives(
     }),
   );
 
+  const slots: readonly IHumanBodyWeightSource.IJoint[] =
+    HUMAN_BODY_WEIGHTS_SOMA.joints;
   const { output }: IAutoMovieMeshSkinCorrectives.INetwork = network;
   const inputs: IAutoMovieMeshSkinCorrectives.IJoint[] =
     HUMAN_BODY_CORRECTIVES_SOMA.inputs.map(
@@ -162,12 +166,13 @@ export function bindHumanBodyCorrectives(
           },
         ),
     ),
-    turns: fitted.flatMap((turn: IAutoMovieQuaternion, j: number): number[] => {
+    turns: folds.flatMap((j: number): number[] => {
       const { x, y, z, w }: IAutoMovieQuaternion = Q.normalize(
-        Q.multiply(turn, Q.inverse(bound[j]!)),
+        Q.multiply(fitted[j]!, Q.inverse(bound[j]!)),
       );
       return [x, y, z, w];
     }),
+    carriers: slots.map(({ carrier }: IHumanBodyWeightSource.IJoint) => carrier),
     moved: Uint32Array.from(moved),
     places: {
       starts: Uint32Array.from(starts),

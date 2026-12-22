@@ -59,4 +59,7 @@ test("one thoracic carrier preserves the donor's ordered rest factors and child 
     parent: row.parent === "upperChest" ? "chest" : row.parent,
   })));
   assert.deepEqual(result.turns, reference.turns);
+  assert.ok(reference.carriers.includes("upperChest"));
+  assert.deepEqual(result.carriers, donor.joints.map(({ carrier }) =>
+    carrier === "upperChest" ? "chest" : carrier));
 });

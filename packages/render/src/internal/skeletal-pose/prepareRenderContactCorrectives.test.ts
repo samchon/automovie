@@ -55,13 +55,14 @@ function correctives(): IAutoMovieMeshSkinCorrectives {
       },
       blend: {
         starts: Uint32Array.of(0, 1, 2, 3),
-        columns: Uint32Array.of(0, 0, 0),
+        columns: Uint32Array.of(0, 1, 0),
         values: Float32Array.of(1, 1, 1),
       },
     },
     joints: [{ bone: "spine", parent: "hips", before: STILL, after: STILL }],
     swings: [],
-    turns: [0, 0, 0, 1],
+    turns: [0, 0, 0, 1, 0, 0, 0, 1],
+    carriers: ["hips", "spine"],
     moved: [...MOVED],
     places: {
       starts: Uint32Array.from(

@@ -1,5 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
+  IAutoMovieHelperBone,
+  IAutoMovieHelperPose,
+  IAutoMovieMesh,
+  IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -9,6 +14,8 @@ import type {
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { inverse, multiply, normalize } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
+import { restoreSkinOffset } from "./restoreSkinOffset";
 
 /**
  * Prepare a skin's corrective network: one rest displacement per vertex from
@@ -23,22 +30,35 @@ import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
  * (09e2830, `utils/geometry.py`, `unpose_garment`) solves a surface's rest
  * offsets under the model's own pose displacements for the same reason.
  *
+ * The network was trained on displacements that its template's joints turn at
+ * each template vertex, before the surface between them is read. A template's
+ * triangle can span a whole joint, where the rotations of its corners differ by
+ * most of the bend. A place inside it therefore takes the corners' displacements
+ * as the pose has turned them, and the sum goes back to the rest through the
+ * place's own blend, as `unpose_garment` takes a posed displacement back.
+ * Mixed at rest and turned once, they would shrink by the blend's own shrinking.
+ *
  * A trained network is not symmetric. Averaging it over the reflection group
  * (Yarotsky 2022, "Universal approximations of invariant maps by neural
  * networks", section 2.1) makes a skin that gives its reflected places bend
  * alike on both sides, without a step where the sides meet.
  *
- * @param correctives The network and the skin's binding to it.
+ * @param mesh A mesh whose skin has correctives.
  * @param rest The skeleton's rest bones.
- * @param vertexCount The skin's vertices.
+ * @param helpers The skeleton's helpers.
  * @returns The evaluator. Its buffer, `[x, y, z, ...]` in metres and zero away
  *   from `correctives.moved`, is valid until the next pose.
  */
 export function prepareSkinCorrectives(
-  correctives: IAutoMovieMeshSkinCorrectives,
+  mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
-  vertexCount: number,
-): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
+  helpers?: readonly IAutoMovieHelperBone[],
+): (
+  posed: readonly IAutoMovieResolvedBone[],
+  helperPoses?: readonly IAutoMovieHelperPose[],
+) => Float64Array {
+  const skin: IAutoMovieMeshSkin = mesh.skin!;
+  const correctives: IAutoMovieMeshSkinCorrectives = skin.correctives!;
   const { network, joints, swings, moved, places, reflection }: typeof correctives =
     correctives;
   const { hidden, output, blend }: typeof network = network;
@@ -68,57 +88,78 @@ export function prepareSkinCorrectives(
   const raw: Float64Array = new Float64Array(3 * network.vertices);
   const atRest: Float64Array = new Float64Array(raw.length);
   const carried: Float64Array = new Float64Array(raw.length);
-  const offsets: Float64Array = new Float64Array(3 * vertexCount);
-  const shift: Float64Array = new Float64Array(3);
+  const offsets: Float64Array = new Float64Array(mesh.positions.length);
+  // The template's points ride the joints that carry them, and for the
+  // reflected pose those of the other side.
+  const sides: number = reflection === undefined ? 1 : 2;
+  const turnPoints: ReturnType<typeof prepareSkinEvaluation> =
+    prepareSkinEvaluation(carryPoints(), rest, helpers);
+  const pointTurns: Float64Array = new Float64Array(9 * sides * points.length);
+  const turnPlaces: ReturnType<typeof prepareSkinEvaluation> =
+    prepareSkinEvaluation(mesh, rest, helpers);
+  const placeTurns: Float64Array = new Float64Array(9 * moved.length);
   // The rest is its own reflection wherever the skin gives reflected places.
   run((bone) => rotationOf(restBones, bone));
   atRest.set(raw);
 
-  return (posed: readonly IAutoMovieResolvedBone[]): Float64Array => {
+  return (posed, helperPoses): Float64Array => {
     const bones: IAutoMovieResolvedBones = indexResolvedBones(posed);
+    turnPoints(posed, helperPoses)(undefined, pointTurns);
+    turnPlaces(posed, helperPoses)(moved, placeTurns);
+    for (let i: number = 0; i < moved.length; ++i)
+      offsets.fill(0, 3 * moved[i]!, 3 * moved[i]! + 3);
     run((bone) => rotationOf(bones, bone));
-    carry();
-    for (let i: number = 0; i < moved.length; ++i) {
-      const at: number = 3 * moved[i]!;
-      displace(i);
-      offsets[at] = shift[0]!;
-      offsets[at + 1] = shift[1]!;
-      offsets[at + 2] = shift[2]!;
+    carry(0);
+    for (let i: number = 0; i < moved.length; ++i) displace(i, 3 * moved[i]!);
+    if (reflection !== undefined) {
+      run((bone) => {
+        const { x, y, z, w }: IAutoMovieQuaternion = rotationOf(bones, opposite(bone));
+        return { x: -x, y: -y, z, w };
+      });
+      carry(1);
+      for (let i: number = 0; i < moved.length; ++i)
+        displace(reflection[i]!, 3 * moved[i]!);
     }
-    if (reflection === undefined) return offsets;
-    run((bone) => {
-      const { x, y, z, w }: IAutoMovieQuaternion = rotationOf(bones, opposite(bone));
-      return { x: -x, y: -y, z, w };
-    });
-    carry();
     for (let i: number = 0; i < moved.length; ++i) {
       const at: number = 3 * moved[i]!;
-      displace(reflection[i]!);
-      offsets[at] = (offsets[at]! + shift[0]!) / 2;
-      offsets[at + 1] = (offsets[at + 1]! + shift[1]!) / 2;
-      offsets[at + 2] = (offsets[at + 2]! - shift[2]!) / 2;
+      const x: number = offsets[at]!;
+      const y: number = offsets[at + 1]!;
+      const z: number = offsets[at + 2]!;
+      offsets.fill(0, at, at + 3);
+      restoreSkinOffset(placeTurns, 9 * i, x, y, z, offsets, at);
     }
     return offsets;
   };
 
-  /** Turn the displacements less those at rest to the skin's rest pose. */
-  function carry(): void {
+  /**
+   * Turn the displacements less those at rest to the skin's rest pose and on to
+   * the pose. Those of the reflected pose, side 1, come out reflected back.
+   */
+  function carry(side: 0 | 1): void {
+    const sign: number = side === 0 ? 1 : -1;
     for (let i: number = 0; i < points.length; ++i) {
       const p: number = 3 * points[i]!;
       const m: number = 9 * i;
+      const n: number = 9 * (side * points.length + i);
       const x: number = raw[p]! - atRest[p]!;
       const y: number = raw[p + 1]! - atRest[p + 1]!;
       const z: number = raw[p + 2]! - atRest[p + 2]!;
+      const u: number =
+        turns[m]! * x + turns[m + 1]! * y + turns[m + 2]! * z;
+      const v: number =
+        turns[m + 3]! * x + turns[m + 4]! * y + turns[m + 5]! * z;
+      const w: number =
+        sign * (turns[m + 6]! * x + turns[m + 7]! * y + turns[m + 8]! * z);
       for (let k: number = 0; k < 3; ++k)
         carried[p + k] =
-          turns[m + 3 * k]! * x +
-          turns[m + 3 * k + 1]! * y +
-          turns[m + 3 * k + 2]! * z;
+          pointTurns[n + 3 * k]! * u +
+          pointTurns[n + 3 * k + 1]! * v +
+          pointTurns[n + 3 * k + 2]! * w;
     }
   }
 
-  /** Write the displacement of one moved vertex's place to `shift`. */
-  function displace(row: number): void {
+  /** Add one side's share of a place's posed displacement at a vertex. */
+  function displace(row: number, to: number): void {
     const { starts, columns, values }: typeof places = places;
     const end: number = starts[row + 1]!;
     let x: number = 0;
@@ -131,9 +172,43 @@ export function prepareSkinCorrectives(
       y += share * carried[at + 1]!;
       z += share * carried[at + 2]!;
     }
-    shift[0] = x;
-    shift[1] = y;
-    shift[2] = z;
+    offsets[to] = offsets[to]! + x / sides;
+    offsets[to + 1] = offsets[to + 1]! + y / sides;
+    offsets[to + 2] = offsets[to + 2]! + z / sides;
+  }
+
+  /** The used template vertices as a skin of the joints that carry them. */
+  function carryPoints(): IAutoMovieMesh {
+    const { carriers }: typeof correctives = correctives;
+    let influences: number = 0;
+    for (const v of points)
+      influences = Math.max(influences, blend.starts[v + 1]! - blend.starts[v]!);
+    const count: number = sides * points.length;
+    const boneIndices: number[] = new Array<number>(count * influences).fill(0);
+    const weights: number[] = new Array<number>(count * influences).fill(0);
+    for (let i: number = 0; i < count; ++i) {
+      const v: number = points[i % points.length]!;
+      const start: number = blend.starts[v]!;
+      for (let k: number = start; k < blend.starts[v + 1]!; ++k) {
+        const at: number = influences * i + k - start;
+        boneIndices[at] =
+          blend.columns[k]! + (i < points.length ? 0 : carriers.length);
+        weights[at] = blend.values[k]!;
+      }
+    }
+    return {
+      positions: new Array<number>(3 * count).fill(0),
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        joints: sides === 1 ? carriers : [...carriers, ...carriers.map(opposite)],
+        ...(skin.rollHelpers === undefined ? {} : { rollHelpers: skin.rollHelpers }),
+        influences: influences as IAutoMovieMeshSkin["influences"],
+        boneIndices,
+        weights,
+      },
+    };
   }
 
   /** The network's own displacements, in its template's bind pose. */
@@ -232,9 +307,9 @@ export function prepareSkinCorrectives(
   }
 }
 
-/** The bone of the other side, or the bone itself on the midline. */
-function opposite(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
-  return bone.replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left")) as AutoMovieHumanoidBone;
+/** The joint of the other side, or the joint itself on the midline. */
+function opposite<Joint extends AutoMovieSkinJoint>(joint: Joint): Joint {
+  return joint.replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left")) as Joint;
 }
 
 function rotationOf(

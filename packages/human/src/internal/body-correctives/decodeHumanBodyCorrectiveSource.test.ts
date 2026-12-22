@@ -89,7 +89,7 @@ test("the source's network reads and moves only its own template", (): void => {
   const units: number = network.hidden.starts.length - 1;
   check(network.hidden, units, 6 * HUMAN_BODY_CORRECTIVES_SOMA.inputs.length);
   check(network.output, units, 3 * network.vertices);
-  check(network.blend, network.vertices, joints.length);
+  check(network.blend, network.vertices, folds.length);
   assert.ok(indices.every((v: number): boolean => v < network.vertices));
 
   // Twist joints fold into the segment they divide, parents still first.

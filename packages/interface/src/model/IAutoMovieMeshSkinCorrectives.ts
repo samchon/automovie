@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
 
 /**
  * A learned network that moves a skin's rest vertices by its pose.
@@ -8,13 +9,14 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * The network reads each input joint's rotation from its parent less the
  * template's own, as the first two columns of the matrix less the identity's.
  * One hidden layer of rectified units turns those numbers into one
- * displacement per template vertex. The skin takes them by its place on the
- * template, less the displacements at its rest pose, and is then blended by its
- * joints. The skin at rest therefore keeps its stored positions.
+ * displacement per template vertex. The template's joints turn each of them to
+ * the pose, less the displacement at the skin's rest pose. The skin takes them
+ * by its place on the template, on top of the blend of its own joints. The skin
+ * at rest therefore keeps its stored positions.
  *
  * The template belongs to the network, so skins of any shape share it and its
- * displacements in metres. Only `joints`, `swings`, `turns` and the vertex
- * lists belong to one skin.
+ * displacements in metres. Only `joints`, `swings`, `turns`, `carriers`
+ * and the vertex lists belong to one skin.
  *
  * Reference: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/correctives_model.py`,
  * `CorrectivesMLP.forward`.
@@ -37,6 +39,13 @@ export interface IAutoMovieMeshSkinCorrectives {
    * quaternion `[x, y, z, w]` per blend slot of the network's template.
    */
   turns: number[];
+
+  /**
+   * The joint of the posed skeleton that carries each blend slot of the
+   * network's template. A skin that gives `reflection` takes the other side's
+   * for the reflected pose, so its rest helpers must be their own reflection.
+   */
+  carriers: AutoMovieSkinJoint[];
 
   /** The skin vertices the network can move, strictly increasing. */
   moved: number[] | Uint32Array;

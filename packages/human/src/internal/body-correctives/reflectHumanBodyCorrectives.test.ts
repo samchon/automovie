@@ -8,7 +8,7 @@ const empty: IAutoMovieMeshSkinCorrectives.IRows = {
 };
 const correctives: IAutoMovieMeshSkinCorrectives = {
   network: { vertices: 9, hidden: empty, output: empty, blend: empty },
-  joints: [], swings: [], turns: [],
+  joints: [], swings: [], turns: [], carriers: [],
   moved: [0, 1, 4],
   places: {
     starts: Uint32Array.of(0, 3, 4, 6),

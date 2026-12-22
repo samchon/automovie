@@ -99,6 +99,7 @@ describe("validateMeshSkin", (): void => {
       joints: [{ bone: "spine", parent: "hips" }],
       swings: [{ bone: "spine", parent: "hips" }],
       turns: [0, 0, 0, 1],
+      carriers: ["spine"],
       moved: [1],
       places: rows([0, 3], [0, 1, 2]),
       reflection: [0],
@@ -122,6 +123,9 @@ describe("validateMeshSkin", (): void => {
       }),
       [`${at}.joints[0].bone`, `${at}.swings[0].parent`],
     );
+    // A carrier is a bone or a helper, one per blend slot.
+    assert.deepEqual(paths({ carriers: ["leftUpperArmTwist"] }), [`${at}.carriers[0]`]);
+    assert.deepEqual(paths({ carriers: ["spine", "hips"] }), [`${at}.carriers`]);
     const { network } = correctives;
     assert.deepEqual(
       paths({

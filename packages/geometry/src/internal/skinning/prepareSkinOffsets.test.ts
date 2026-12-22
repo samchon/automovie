@@ -86,6 +86,7 @@ function fan(
         joints: [],
         swings: [],
         turns: [],
+        carriers: [],
         moved,
         places: {
           ...EMPTY,

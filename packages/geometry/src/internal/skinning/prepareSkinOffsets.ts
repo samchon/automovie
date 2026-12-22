@@ -29,13 +29,13 @@ export function prepareSkinOffsets(
 ) => Float64Array {
   const correctives: IAutoMovieMeshSkinCorrectives = mesh.skin!.correctives!;
   const correct: ReturnType<typeof prepareSkinCorrectives> =
-    prepareSkinCorrectives(correctives, rest, mesh.positions.length / 3);
+    prepareSkinCorrectives(mesh, rest, helpers);
   const { folds }: typeof correctives = correctives;
   if (folds === undefined) return correct;
   const fair: ReturnType<typeof prepareSkinFolds> =
     prepareSkinFolds(mesh, folds, rest, helpers);
   return (posed, helperPoses): Float64Array => {
-    const offsets: Float64Array = correct(posed);
+    const offsets: Float64Array = correct(posed, helperPoses);
     fair(posed, offsets, helperPoses);
     return offsets;
   };

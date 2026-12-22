@@ -27,6 +27,7 @@ test("corrective transfer keeps residual motion and sparse vertex order", (): vo
     joints: [],
     swings: [],
     turns: [],
+    carriers: ["hips", "leftLowerArmTwist2"],
     moved: Uint32Array.of(0, 7, 8),
     places: rows([
       [[3, 65_535]],
@@ -74,6 +75,7 @@ test("the rows of the reflected vertices survive the archive", (): void => {
     joints: [],
     swings: [],
     turns: [],
+    carriers: ["hips", "leftLowerArmTwist2"],
     moved: Uint32Array.of(2, 5),
     places: rows([
       [

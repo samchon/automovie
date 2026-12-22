@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
@@ -18,9 +19,10 @@ export function validateSkinCorrectives(
   vertexCount: number,
   path: string,
   boneNames: ReadonlySet<string>,
+  jointNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendRangeSink,
 ): void {
-  const { network, joints, swings, turns, moved, places, reflection, folds } =
+  const { network, joints, swings, turns, carriers, moved, places, reflection, folds } =
     correctives;
   function bone(name: AutoMovieHumanoidBone, at: string): void {
     if (!boneNames.has(name))
@@ -86,6 +88,22 @@ export function validateSkinCorrectives(
     "the blend must list every template vertex",
     collector,
   );
+  validateBufferLength(
+    carriers,
+    turns.length / 4,
+    `${path}.carriers`,
+    "every blend slot of the template needs one carrier",
+    collector,
+  );
+  carriers.forEach((joint: AutoMovieSkinJoint, i: number): void => {
+    if (!jointNames.has(joint))
+      collector.push(
+        "type",
+        `${path}.carriers[${i}]`,
+        `the correctives ride "${joint}", which is neither a bone nor a helper of this model's skeleton`,
+        joint,
+      );
+  });
   let last: number = -1;
   for (let i: number = 0; i < moved.length; ++i) {
     const vertex: number = moved[i]!;

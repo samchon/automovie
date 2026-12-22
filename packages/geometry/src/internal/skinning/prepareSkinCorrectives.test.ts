@@ -1,4 +1,9 @@
 import type {
+  AutoMovieSkinJoint,
+  IAutoMovieHelperBone,
+  IAutoMovieHelperPose,
+  IAutoMovieMesh,
+  IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -9,6 +14,7 @@ import { describe, test } from "vitest";
 
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { prepareSkinCorrectives } from "./prepareSkinCorrectives";
+import { prepareSkinMesh } from "./prepareSkinMesh";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -94,6 +100,7 @@ function elbow(
     ],
     swings: [],
     turns: [0, 0, 0, 1, 0, 0, 0, 1],
+    carriers: ["leftUpperArm", "leftUpperArm"],
     moved: [1, 3],
     places: rows([
       [[0, 1]],
@@ -104,6 +111,31 @@ function elbow(
       ],
     ]),
     ...overrides,
+  };
+}
+
+/**
+ * A skin of so many vertices with the network. Every vertex and every blend
+ * slot rides the resting upper arm unless the joints say otherwise.
+ */
+function skinned(
+  correctives: IAutoMovieMeshSkinCorrectives,
+  vertexCount: number,
+  change: Partial<IAutoMovieMeshSkin> = {},
+): IAutoMovieMesh {
+  const slots: number[] = Array.from({ length: 4 * vertexCount }, (_, i): number => (i % 4 === 0 ? 1 : 0));
+  return {
+    positions: Array.from({ length: 3 * vertexCount }, (_, i): number => 0.1 * ((i * i) % 7)),
+    normals: null,
+    uvs: null,
+    indices: null,
+    skin: {
+      joints: ["leftUpperArm"],
+      boneIndices: slots.map((): number => 0),
+      weights: slots,
+      correctives,
+      ...change,
+    },
   };
 }
 
@@ -143,7 +175,7 @@ function close(actual: ArrayLike<number>, expected: ArrayLike<number>): void {
 
 describe("prepareSkinCorrectives", (): void => {
   test("one hidden layer of rectified units displaces what each vertex follows", (): void => {
-    const place = prepareSkinCorrectives(elbow(), REST, 5);
+    const place = prepareSkinCorrectives(skinned(elbow(), 5), REST);
     for (const rotation of [
       turn(0, 0, 1, 1.2),
       turn(0, 0, 1, -1.2),
@@ -167,9 +199,8 @@ describe("prepareSkinCorrectives", (): void => {
     // The template's own bind differs from this rest by a radian.
     const after: IAutoMovieQuaternion = turn(0, 0, 1, 1);
     const place = prepareSkinCorrectives(
-      elbow({ joints: [{ ...elbow().joints[0]!, after }] }),
+      skinned(elbow({ joints: [{ ...elbow().joints[0]!, after }] }), 4),
       REST,
-      4,
     );
     for (const x of place(REST)) assert.equal(x, 0);
     const rotation: IAutoMovieQuaternion = turn(0, 0, 1, -1.8);
@@ -188,13 +219,12 @@ describe("prepareSkinCorrectives", (): void => {
   test("a listed bone is read without its twist", (): void => {
     const axis: IAutoMovieVector3 = { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 };
     const untwisted = prepareSkinCorrectives(
-      elbow({
+      skinned(elbow({
         swings: [{ bone: "leftLowerArm", parent: "leftUpperArm", axis }],
-      }),
+      }), 4),
       REST,
-      4,
     );
-    const whole = prepareSkinCorrectives(elbow(), REST, 4);
+    const whole = prepareSkinCorrectives(skinned(elbow(), 4), REST);
     const swing: IAutoMovieQuaternion = turn(1, -1, 2, 1.1);
     const twisted: IAutoMovieQuaternion = multiply(swing, turn(1, 1, 0, 0.9));
     const expected: Float64Array = whole(bend(swing)).slice();
@@ -210,11 +240,10 @@ describe("prepareSkinCorrectives", (): void => {
     const first: IAutoMovieQuaternion = turn(0, 1, 0, 0.9);
     const second: IAutoMovieQuaternion = turn(1, 0, 1, -0.6);
     const place = prepareSkinCorrectives(
-      elbow({
+      skinned(elbow({
         turns: [first, second].flatMap(({ x, y, z, w }) => [x, y, z, w]),
-      }),
+      }), 4),
       REST,
-      4,
     );
     for (const rotation of [turn(0, 0, 1, 1.2), turn(0, 0, 1, -1.2)]) {
       const z: number = read(rotation);
@@ -238,6 +267,67 @@ describe("prepareSkinCorrectives", (): void => {
     }
   });
 
+  test.each(["linear", "dual-quaternion"] as const)(
+    "a place between two joints takes its corners' displacements as the pose turns them under %s blending",
+    (method): void => {
+      // Corner 0 rides the upper arm, corner 1 both and corner 2 a helper of
+      // the lower arm, so the corners of one triangle part by the whole bend.
+      const forearm: IAutoMovieHelperBone = {
+        bone: "leftLowerArmTwist1",
+        parent: "leftLowerArm",
+        rest: { translation: { x: 0, y: -0.1, z: 0 }, rotation: turn(3, 1, 2, 0.8), scale: { x: 1, y: 1, z: 1 } },
+        constraint: { flexion: null, abduction: null, twist: { min: -90, max: 90 } },
+      };
+      const joints: AutoMovieSkinJoint[] = ["leftUpperArm", "leftLowerArm", "leftLowerArmTwist1"];
+      const shares: number[] = [0.3, 0.45, 0.25];
+      const correctives: IAutoMovieMeshSkinCorrectives = elbow({
+        network: {
+          ...elbow().network,
+          blend: rows([[[0, 1]], [[0, 0.4], [1, 0.6]], [[2, 1]], [[0, 1]]]),
+        },
+        turns: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+        carriers: joints,
+        moved: [0],
+        places: rows([shares.map((share, i): [number, number] => [i, share])]),
+      });
+      const mesh: IAutoMovieMesh = skinned(correctives, 1, {
+        joints,
+        method,
+        boneIndices: [0, 1, 2, 0],
+        weights: [0.5, 0.25, 0.25, 0],
+      });
+      const plain: IAutoMovieMesh = { ...mesh, skin: { ...mesh.skin!, correctives: undefined } };
+      const [corrected, bare] = [mesh, plain].map((m) => prepareSkinMesh(m, REST, [forearm]));
+      const own: IAutoMovieQuaternion = turn(3, 1, 2, 0.8);
+      const twisted: IAutoMovieQuaternion = turn(0, 1, 0, 0.7);
+      for (const rotation of [turn(0, 0, 1, 2.5), turn(2, 1, -3, -2.3)]) {
+        const posed: IAutoMovieResolvedBone[] = bend(rotation);
+        const helperPoses: IAutoMovieHelperPose[] = [
+          { bone: forearm.bone, flexion: null, abduction: null, twist: (0.7 * 180) / Math.PI },
+        ];
+        const inverse = ({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieQuaternion => ({ x: -x, y: -y, z: -z, w });
+        const base: IAutoMovieQuaternion = turn(1, 2, 3, 0.7);
+        // From rest to pose: none, the bend, and the bend with the twist.
+        const lower: IAutoMovieQuaternion = multiply(multiply(base, rotation), inverse(base));
+        const outer: IAutoMovieQuaternion = multiply(
+          multiply(multiply(base, rotation), multiply(own, twisted)),
+          inverse(multiply(base, own)),
+        );
+        const z: number = read(rotation);
+        const [a, b]: [number, number] = [Math.max(0, z), Math.max(0, -z)];
+        const first: IAutoMovieVector3 = { x: 0.5 * a, y: 0, z: 0 };
+        const second: IAutoMovieVector3 = { x: 0, y: 0.25 * a, z: 0 };
+        const [mid, last] = [rotateVector(lower, second), rotateVector(outer, { x: 0, y: 0, z: 2 * b })];
+        const [up, down] = [corrected!, bare!].map((place) => place(posed, undefined, helperPoses));
+        close(
+          up!.map((x: number, i: number): number => x - down![i]!),
+          (["x", "y", "z"] as const).map((k): number =>
+            shares[0]! * first[k] + shares[1]! * (0.4 * second[k] + 0.6 * mid[k]) + shares[2]! * last[k]),
+        );
+      }
+    },
+  );
+
   test("a reflected pose displaces the reflected skin alike", (): void => {
     // Vertex 3 reflects vertex 1. The network reads the left elbow alone.
     const correctives: IAutoMovieMeshSkinCorrectives = elbow({
@@ -254,6 +344,7 @@ describe("prepareSkinCorrectives", (): void => {
         ],
       ]),
       reflection: [1, 0],
+      carriers: ["leftUpperArm", "rightLowerArm"],
     });
     const reflect = ({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieQuaternion => ({ x: -x, y: -y, z, w });
     const pose = (left: IAutoMovieQuaternion, right: IAutoMovieQuaternion): IAutoMovieResolvedBone[] => [
@@ -262,7 +353,11 @@ describe("prepareSkinCorrectives", (): void => {
       bone("rightUpperArm", IDENTITY),
       bone("rightLowerArm", right),
     ];
-    const place = prepareSkinCorrectives(correctives, pose(IDENTITY, IDENTITY), 4);
+    const place = prepareSkinCorrectives(skinned(correctives, 4, {
+      joints: ["leftUpperArm", "leftLowerArm", "rightLowerArm"],
+      boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0],
+      weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0],
+    }), pose(IDENTITY, IDENTITY));
     const [left, right] = [turn(0, 0, 1, 1.2), turn(2, 1, -3, 2)];
     const straight: Float64Array = place(pose(left, right)).slice();
     const turned: Float64Array = place(pose(reflect(right), reflect(left))).slice();
@@ -275,7 +370,7 @@ describe("prepareSkinCorrectives", (): void => {
 
   test("a pose without a bone the network reads is refused", (): void => {
     assert.throws(
-      (): unknown => prepareSkinCorrectives(elbow(), [REST[0]!], 4),
+      (): unknown => prepareSkinCorrectives(skinned(elbow(), 4), [REST[0]!]),
       /leftLowerArm/u,
     );
   });
