@@ -5,9 +5,7 @@ import type {
   IAutoMovieHelperBone,
   IAutoMovieHelperFollowTerm,
   IAutoMovieJointAxes,
-  IAutoMovieQuaternion,
   IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
@@ -17,8 +15,7 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 
 /**
  * Derive each eye's lid helpers, their channel rows and the lids' shares of
- * the skin, as MetaHuman turns `FACIAL_*_EyelidUpperA` and
- * `FACIAL_*_EyelidLowerA` about the globe centre.
+ * the skin.
  *
  * Each lid turns about its globe centre on the eye's clinical axes, so a lid
  * vertex keeps its distance from the centre as the lid closes over the globe.
@@ -34,13 +31,13 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * through HM08's binding, give each vertex its lid's share of the head
  * weight. A column's margin takes the column's fissure over the contact, so
  * every column's margins meet as the lids' closing turns reach the contact,
- * and the band behind it its carried share over the margin's. The blink row
- * closes the margins exactly at one: MetaHuman's rows, angles scaled by the
- * contact over MetaHuman's and slides by the globe over MetaHuman's, are laid
- * on the left lids and mirrored onto the right ones.
+ * and the band behind it its carried share over the margin's. The rows of
+ * `HUMAN_LID_LAW` are laid on the left lids and mirrored onto the right ones,
+ * their angles scaled by this eye's contact over the law's, so the blink closes
+ * the margins exactly at one.
  *
- * @param input The rest skin, the carried lid shares, each eye's bone, rest,
- *   centre and globe, and the head's rest rotation.
+ * @param input The rest skin, the carried lid shares and each eye's bone, rest,
+ *   centre and globe.
  * @returns Helpers for each eye with both lids bound near its globe, or
  *   `null` if no eye has both bindings.
  */
@@ -56,7 +53,6 @@ export function deriveHumanLidRig(input: {
     centre: readonly [number, number, number];
     globe: ArrayLike<number>;
   }[];
-  head: IAutoMovieQuaternion;
 }): IHumanLidRig | null {
   const vertexCount: number = input.positions.length / 3;
   const upperShare: Float64Array = new Float64Array(vertexCount);
@@ -237,15 +233,8 @@ export function deriveHumanLidRig(input: {
     const upper: AutoMovieSkinHelperBone = `${side}UpperLid`;
     const lower: AutoMovieSkinHelperBone = `${side}LowerLid`;
     const angle: number = contact / HUMAN_LID_LAW.contact;
-    // The ratio of this globe's diameter in metres to the reference's in millimetres.
-    const metresPerMillimetre: number = (2 * equator) / HUMAN_LID_LAW.globe;
     const mirror = (axis: AutoMovieClinicalAxis): number =>
       left || axis === "flexion" ? 1 : -1;
-    const slideRange: IAutoMovieVector3 = {
-      x: SLIDE * metresPerMillimetre,
-      y: SLIDE * metresPerMillimetre,
-      z: SLIDE * metresPerMillimetre,
-    };
     const lid = (
       bone: AutoMovieSkinHelperBone,
       terms: readonly IAutoMovieHelperFollowTerm[],
@@ -259,10 +248,6 @@ export function deriveHumanLidRig(input: {
         flexion,
         abduction: { min: -contact / 2, max: contact / 2 },
         twist: { min: -contact / 2, max: contact / 2 },
-      },
-      slide: {
-        min: { x: -slideRange.x, y: -slideRange.y, z: -slideRange.z },
-        max: slideRange,
       },
       follow: {
         source: eye.bone,
@@ -308,15 +293,6 @@ export function deriveHumanLidRig(input: {
           flexion: angle * motion.flexion,
           abduction: angle * mirror("abduction") * motion.abduction,
           twist: angle * mirror("twist") * motion.twist,
-          ...(motion.slide === null
-            ? {}
-            : {
-                translation: toParent(input.head, {
-                  x: metresPerMillimetre * motion.slide.x,
-                  y: metresPerMillimetre * motion.slide.y,
-                  z: (left ? 1 : -1) * metresPerMillimetre * motion.slide.z,
-                }),
-              }),
         });
     sides.push({
       eye: eye.bone,
@@ -387,25 +363,3 @@ const NEAR: number = 0.1;
  * shares fall below it only where the lids merge at the canthi.
  */
 const MARGIN_SHARE: number = 0.1;
-
-/**
- * ESTIMATE: each slide axis's range, MetaHuman's millimetres; MetaHuman's lid
- * slides stay within half of it across the channels.
- */
-const SLIDE: number = 1;
-
-/** A world vector in the head's rest frame. */
-function toParent(
-  head: IAutoMovieQuaternion,
-  v: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const { x, y, z, w } = { x: -head.x, y: -head.y, z: -head.z, w: head.w };
-  const tx: number = 2 * (y * v.z - z * v.y);
-  const ty: number = 2 * (z * v.x - x * v.z);
-  const tz: number = 2 * (x * v.y - y * v.x);
-  return {
-    x: v.x + w * tx + (y * tz - z * ty),
-    y: v.y + w * ty + (z * tx - x * tz),
-    z: v.z + w * tz + (x * ty - y * tx),
-  };
-}

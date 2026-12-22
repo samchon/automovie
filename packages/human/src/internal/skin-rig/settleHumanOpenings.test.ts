@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
+import { keepHumanOpeningPatches } from "./keepHumanOpeningPatches";
+import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
+import { settleHumanOpenings } from "./settleHumanOpenings";
+import { splitHumanOpeningRim } from "./splitHumanOpeningRim";
+import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
+import { trimHumanOpeningRims } from "./trimHumanOpeningRims";
+
+const SIZE: number = 24;
+const { positions, indices } = createHumanClosedGrid(SIZE);
+const at = (row: number, column: number): number => row * SIZE + column;
+
+function paint(inside: (row: number, column: number) => boolean): Int32Array {
+  return Int32Array.from({ length: SIZE * SIZE }, (_, v) => Number(inside(Math.floor(v / SIZE), v % SIZE)));
+}
+
+function block(row: number, column: number): boolean {
+  return row >= 6 && row <= 12 && column >= 6 && column <= 14;
+}
+
+/** Rows whose owner is the label, station the vertex and phase zero. */
+function rows(labels: Int32Array): Float64Array {
+  return Float64Array.from({ length: 3 * labels.length }, (_, i) => [labels[Math.floor(i / 3)]!, Math.floor(i / 3), 0][i % 3]!);
+}
+
+describe("openings of a closed skin", (): void => {
+  test("a patch of skin inside an opening joins it and a stray patch joins the skin", (): void => {
+    const labels: Int32Array = paint((row, column) =>
+      (block(row, column) && !(row === 9 && column === 9)) || (row === 20 && column === 20));
+    keepHumanOpeningPatches(indices, labels);
+    assert.deepEqual(labels, paint(block));
+  });
+
+  test("a clean rim stays and a tail one vertex wide goes", (): void => {
+    const clean: Int32Array = paint(block);
+    trimHumanOpeningRims(indices, clean);
+    assert.deepEqual(clean, paint(block));
+    const tail: Int32Array = paint((row, column) => block(row, column) || (row === 9 && column > 14 && column < 18));
+    trimHumanOpeningRims(indices, tail);
+    assert.deepEqual(tail, paint(block));
+  });
+
+  test("a skin channel one vertex wide leaves one rim on both sides", (): void => {
+    const labels: Int32Array = paint((row, column) => block(row, column) && !(row < 10 && column === 9));
+    trimHumanOpeningRims(indices, labels);
+    keepHumanOpeningPatches(indices, labels);
+    for (const side of [0, 1]) {
+      const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => labels[v] === side);
+      assert.ok(links.size > 0);
+      splitHumanOpeningRim(positions, links, [...links.keys()]);
+    }
+  });
+
+  test("ragged borders settle to one loop on both sides and never lose their core", (): void => {
+    for (let seed = 1; seed <= 8; ++seed) {
+      const labels: Int32Array = paint((row, column) =>
+        Math.hypot(row - 11, column - 11) + 2 * Math.sin(13 * seed * row + 7 * column) < 7);
+      const settled: Float64Array = settleHumanOpenings(
+        { positions, indices, coordinates: rows(labels), owners: ["trunk", "mouth.sac"] }, ["mouth.sac"],
+      );
+      assert.equal(settled[3 * at(11, 11)], 1, `seed ${seed}`);
+      for (const side of [0, 1]) {
+        const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => settled[3 * v] === side);
+        splitHumanOpeningRim(positions, links, [...links.keys()]);
+      }
+    }
+  });
+
+  test("a changed vertex takes the whole row of its closest settled neighbour", (): void => {
+    const labels: Int32Array = paint((row, column) => block(row, column) && !(row === 9 && column === 9));
+    const drawn: Float64Array = rows(labels);
+    const near: Float64Array = positions.slice();
+    near[3 * at(9, 10) + 2] = 0.0092;
+    const settled: Float64Array = settleHumanOpenings(
+      { positions: near, indices, coordinates: drawn, owners: ["trunk", "eye.pocket"] }, ["eye.pocket"],
+    );
+    const v: number = 3 * at(9, 9);
+    assert.deepEqual([...settled.subarray(v, v + 3)], [1, at(9, 10), 0]);
+    assert.equal(drawn[v], 0);
+  });
+
+  test("an opening without a surface is refused", (): void => {
+    assert.throws(() => settleHumanOpenings(
+      { positions, indices, coordinates: rows(paint(block)), owners: ["trunk", "mouth.sac"] }, ["mouth.sac", "eye.pocket"],
+    ), /eye\.pocket/u);
+  });
+});
+
+describe("rim of an opening", (): void => {
+  const labels: Int32Array = paint(block);
+
+  test("the rim follows the border and its paths meet at the lateral ends", (): void => {
+    const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => labels[v] === 1);
+    // A block of 7 by 9 vertices has 28 on its border.
+    assert.equal(links.size, 28);
+    const [a, b] = splitHumanOpeningRim(positions, links, [...links.keys()]);
+    assert.equal(a[0], b[0]);
+    assert.equal(a.at(-1), b.at(-1));
+    assert.equal(a[0]! % SIZE, 6);
+    assert.equal(a.at(-1)! % SIZE, 14);
+    assert.equal(new Set([...a, ...b]).size, 28);
+  });
+
+  test("a neck of one edge is no rim and an open or double loop is refused", (): void => {
+    const pair: Set<number> = new Set([at(3, 3), at(3, 4)]);
+    assert.equal(traceHumanOpeningRim(indices, (v) => pair.has(v)).size, 0);
+    assert.throws(() => splitHumanOpeningRim(positions, new Map([[1, [2]], [2, [1]]]), [1, 2]), /rim/u);
+    const loops: Map<number, number[]> = traceHumanOpeningRim(
+      indices, (v) => labels[v] === 1 || (v % SIZE > 17 && v % SIZE < 21 && v < 4 * SIZE),
+    );
+    assert.throws(() => splitHumanOpeningRim(positions, loops, [...loops.keys()]), /rim/u);
+  });
+
+  test("without a shelf the rim of the pocket is the margin of both lids", (): void => {
+    const { margins, influence } = deriveHumanLidMargins({
+      positions, indices, coordinates: rows(labels), owners: ["head.mass", "eye.pocket"],
+    });
+    assert.deepEqual([...margins.keys()], [1]);
+    const [a, b] = margins.get(1)!;
+    assert.deepEqual(new Set([...a, ...b]), new Set(influence.keys()));
+    assert.equal(influence.size, 28);
+    assert.ok([...influence.values()].every((share) => share === 1));
+  });
+
+  test("without a band the lips are the upper and lower path of the rim on the skin", (): void => {
+    const sides: Int8Array = readHumanMouthRimSides(
+      Array.from(indices), rows(labels), ["head.mass", "mouth.sac"], undefined, positions,
+    );
+    const heights = (side: number): number[] =>
+      [...sides].flatMap((value, v) => (value === side ? [Math.floor(v / SIZE)] : []));
+    assert.equal(Math.max(...heights(1)), 13);
+    assert.equal(Math.min(...heights(-1)), 5);
+    assert.ok(Math.min(...heights(1)) > Math.min(...heights(-1)));
+    sides.forEach((side, v) => { if (side) assert.equal(labels[v], 0); });
+  });
+});

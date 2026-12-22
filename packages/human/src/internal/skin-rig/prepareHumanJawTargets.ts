@@ -24,13 +24,13 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  *
  * A channel turns the jaw joint (`IAutoMovieModel.expressionJoints`), and the
  * skin blends that turn by each vertex's jaw weight `w`. The face should move
- * instead as MetaHuman's jaw moves, the turn and its slide blended the same
- * way, plus the soft tissue `S`, what MakeHuman's target of the channel moves
+ * instead as the mandible moves, its turn and its slide blended the same way,
+ * plus the soft tissue `S`, what MakeHuman's target of the channel moves
  * beyond its own jaw's motion:
  *
  * `P(v) = B(M, w)(v) + S(v)`, `S(v) = T(v) - (B(H, w)(v) - v)`
  *
- * for MetaHuman's motion `M`, MakeHuman's jaw motion `H` fitted on HM08's
+ * for the jaw rig's motion `M`, MakeHuman's jaw motion `H` fitted on HM08's
  * lower teeth (`fitHumanFaceUnitJaw`), the shift `T` carried from HM08
  * (`faceunits01`, `carryHumanFaceUnits`) and the skin's blend `B` of a motion
  * with the identity: the dual quaternion blend, or the linear one.

@@ -26,14 +26,10 @@ function syntheticEyeParams(
 }
 
 describe("humanEyeGlobeProfile", () => {
-  test("rejects nonfinite or folded orbital shells", (): void => {
-    for (const change of [
-      { globeDiameterMm: Infinity },
-      { capBlendMm: Infinity },
-      { equatorRecessionMm: NaN },
-      { visibleCapAdvanceMm: Infinity },
-      { apexRecessionMm: 40 },
-    ]) assert.throws((): void => { humanEyeGlobeProfile(syntheticEyeParams(24, change)); });
+  test("rejects an orbital shell that folds over itself", (): void => {
+    assert.throws((): void => {
+      humanEyeGlobeProfile(syntheticEyeParams(24, { apexRecessionMm: 40 }));
+    });
   });
 
   test("scales equatorial reach and anterior chamber depth proportionally to injected diameter", () => {

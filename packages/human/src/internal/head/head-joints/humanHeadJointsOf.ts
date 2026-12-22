@@ -41,8 +41,9 @@ const SKULL_DROP: number = 117 * DEGREE;
 
 /**
  * The atlas joint on the line from the neck's joint to the skull's, one of the
- * seven levels from C7 to the skull below its end. An estimate: the levels are
- * taken as equal.
+ * seven levels from C7 to the skull below its end. ESTIMATE: the levels are
+ * taken as equal and the neck as straight, though C2 is taller than the
+ * levels under it.
  */
 const ATLAS_SHARE: number = 6 / 7;
 
@@ -62,7 +63,9 @@ const GLOBE_RADIUS: number = 12;
  * Face landmarks ahead of tragion per head length and above it per head height,
  * women's and men's means of ANSUR 1988's headboard (NATICK/TR-89/044), and the
  * globe's front ahead of the outer orbital rim, mm (Migliori and Gladstone 1984,
- * Ophthalmology 91:1-5). The outer corner of the eye stands for that rim.
+ * Ophthalmology 91:1-5). ESTIMATE: the outer corner of the eye stands for that
+ * bony rim, since no relation between the two is published. A corner lying
+ * ahead of the rim places the globe too far forward by that distance.
  */
 const FACE = {
   infraorbitaleForward: [78.7 / 187.22, 81.9 / 197.11],

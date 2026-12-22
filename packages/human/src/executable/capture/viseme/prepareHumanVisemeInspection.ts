@@ -47,6 +47,8 @@ export function prepareHumanVisemeInspection(
     triangles,
     prepared.coordinates,
     prepared.owners,
+    undefined,
+    body.positions,
   );
   const upper: number[] = [];
   const lower: number[] = [];

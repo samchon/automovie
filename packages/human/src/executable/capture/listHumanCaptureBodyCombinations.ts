@@ -13,10 +13,10 @@ import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 
 /**
- * The multi-joint poses of the whole-body comparison with Luna (#5118)
- * that stress skin beyond what one joint's sweep does, in clinical degrees.
+ * The multi-joint poses of the whole-body inspection (#5118) that stress skin
+ * beyond what one joint's sweep does, in clinical degrees.
  *
- * A one-sided pose moves the right side, as in the original comparisons. The list
+ * A one-sided pose moves the right side. The list
  * follows #5118's required behavior: the arm raised overhead, forward,
  * backward and forward with adduction at the clavicle. The contact and
  * dialogue subjects fit the hand across the chest. Include the elbow at full

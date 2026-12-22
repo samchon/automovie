@@ -9,8 +9,7 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 
 /**
  * Take every joint of a skeleton to its limits and midpoints, one joint and
- * one clinical axis at a time, as #5118's whole-body comparison with
- * Luna requires.
+ * one clinical axis at a time, for the whole-body inspection (#5118).
  *
  * Sample each constrained axis at both limits and halfway from neutral to
  * each limit. If zero lies outside the interval, use the midpoint of the

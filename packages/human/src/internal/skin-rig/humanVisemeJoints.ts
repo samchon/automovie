@@ -12,8 +12,8 @@ import type { IHumanVisemeTongue } from "./IHumanVisemeTongue";
 /**
  * The joints a Human's visemes move (`IAutoMovieModel.visemeJoints`): each
  * viseme's jaw turn, and the tongue helpers' motions under its tongue pose,
- * each field's motions at the field's magnitude summed per helper, as RigLogic
- * sums a joint's control deltas and as `humanTonguePosePrepare` reads a pose.
+ * each field's motions at the field's magnitude summed per helper, as
+ * `humanTonguePosePrepare` reads a pose.
  *
  * @param jaws Each viseme's jaw motion, `viseme_<name>`
  *   (`deriveHumanVisemeJaws`).

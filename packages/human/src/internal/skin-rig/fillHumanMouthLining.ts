@@ -18,9 +18,7 @@ import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding
  * gradients with a diagonal preconditioner. Seam copies on one nanometre
  * grid point are one node. No edge crosses the lips' slit, so the field jumps
  * there as the rims do and closes round the commissures as a cut's harmonic
- * field does at its tips. MetaHuman's lining reads so: its inner lips and
- * vestibules keep their lip's share, and its cheeks and throat pass from the
- * head's to the jaw's across the occlusal plane.
+ * field does at its tips.
  *
  * Each free node keeps its four largest joints, normalized; a node with no
  * edge keeps its own weights. Reuse the same operator to extend the posed

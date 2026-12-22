@@ -4,27 +4,26 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import type { IHumanJawRig } from "./IHumanJawRig";
 
 /**
  * Prepare the common lip paths for speech and jaw opening.
  *
  * Use the carried central and corner displacements for speech. Model
- * the two free edges together, as in VocalTractLab's lip construction
- * (backend df30392f, VocalTract.cpp L2983-3008; Birkholz 2013,
- * doi:10.1371/journal.pone.0060603).
+ * the two free edges together by their centres and corners, as in Birkholz
+ * 2013 (doi:10.1371/journal.pone.0060603).
  *
- * Source: the registered HM08 `faceunits01` jawOpen target (CC0) at the central
- * free edges and both commissures.
- * Derived: the sagittal similarity mapping the lower centre's shift to
- * the incisor's travel also carries the upper centre and the corner.
- * Average both sides in one half-face frame for a symmetric opening.
- * Without a donor opening, interpolate from the fixed maxilla to the
- * moving mandible, meeting halfway at the commissures.
+ * An opening carries the centre of the lower lip with the incisors, leaves the
+ * centre of the upper lip on the maxilla and moves the corners by the shares of
+ * `HUMAN_LIP_OPENING`. Speech without carried lips interpolates from the
+ * maxilla to the mandible, meeting halfway at the commissures.
  *
- * ESTIMATE: use the lateral share of each resting half-lip as the
- * parameter of a rational quadratic. The two central controls share
- * one sagittal displacement. Narrowing is odd.
+ * From centre to corner each half-lip follows one cubic Hermite in its
+ * resting lateral share. It leaves the centre with zero slope, so the two
+ * halves join smoothly, and ends with the slope of `HUMAN_LIP_OPENING`.
+ *
+ * ESTIMATE: narrowing is odd and linear in the lateral share.
  * The lower lip turns through the jaw angle from the free edge to
  * the vermilion border. The influence fades to the donor by the subnasale
  * and menton and over a half-width into each cheek, with zero end slopes.
@@ -134,12 +133,10 @@ export function prepareHumanLipOpening(
     const t: number = u >= 1
       ? z / width
       : Math.sign(z) * (1 - (distance * u * (2 - u)) / width);
-    // VocalTractLab elliptical lip contour (Birkholz 2013): open height
-    // follows sqrt(1 - s^2), matching Luna's measured SKM_Face.dna lateral
-    // opening (0.850 at s=0.5, 0.360 at s=0.94 vs 0.164 for the old rational
-    // quadratic) while the Hermite corner blend keeps finite slope at s = 1.
+    // Cubic Hermite from 0 at the centre, level, to 1 at the corner.
     const s: number = Math.abs(t);
-    const corner: number = 1 - Math.sqrt(Math.max(0, 1 - s * s));
+    const corner: number =
+      s * s * (3 - 2 * s + HUMAN_LIP_OPENING.slope * (s - 1));
     sampleSlot[v] = sampleWeightList.length;
     sampleUpperList.push(upper ? 1 : 0);
     sampleWeightList.push(fade(radial) * fade(extent));
@@ -163,19 +160,14 @@ export function prepareHumanLipOpening(
   return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
     const opening: boolean = motion.channel === "jawOpen";
-    // Measured lip-follow shares of the lower incisor's excursion under
-    // `CTRL_expressions.jawOpen = 1` on MetaHuman SKM_Face.dna:
-    // lower lip follows (0.927, 0.947),
-    // upper lip pulls down (0, 0.045), commissures follow (0.521, 0.386) and
-    // narrow inward by 0.054 of the incisor chord.
-    const chord: number = Math.hypot(retreat, fall);
-    let lowerX: number = opening ? 0.927 * retreat : retreat;
-    let lowerY: number = opening ? 0.947 * fall : fall;
+    const [forward, up, outward] = HUMAN_LIP_OPENING.corner;
+    let lowerX: number = retreat;
+    let lowerY: number = fall;
     let upperX: number = 0;
-    let upperY: number = opening ? 0.045 * fall : 0;
-    let cornerX: number = opening ? 0.521 * retreat : retreat / 2;
-    let cornerY: number = opening ? 0.386 * fall : fall / 2;
-    let cornerZ: number = opening ? -0.054 * chord : 0;
+    let upperY: number = 0;
+    let cornerX: number = (opening ? forward : 1 / 2) * retreat;
+    let cornerY: number = (opening ? up : 1 / 2) * fall;
+    let cornerZ: number = opening ? outward * Math.hypot(retreat, fall) : 0;
     if (paired && !opening) {
       lowerX = carried[3 * lowerCentre]!;
       lowerY = carried[3 * lowerCentre + 1]!;

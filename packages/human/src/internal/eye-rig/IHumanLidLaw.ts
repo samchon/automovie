@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHelperFollowTerm,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieHelperFollowTerm } from "@automovie/interface";
 
 /**
  * How one eye's lids turn about the globe centre, on the left side: the
@@ -10,9 +7,6 @@ import type {
 export interface IHumanLidLaw {
   /** The closing sum, degrees, at which the margins meet over the pupil. */
   contact: number;
-
-  /** The globe's diameter the slides were measured on, millimetres. */
-  globe: number;
 
   /** Each lid channel's turn of both lids at one. */
   channels: Record<
@@ -30,11 +24,10 @@ export namespace IHumanLidLaw {
     lower: IRow;
   }
 
-  /** A lid's clinical angles, degrees, and slide, millimetres, at one. */
+  /** A lid's clinical angles at one, degrees. */
   export interface IRow {
     flexion: number;
     abduction: number;
     twist: number;
-    slide: IAutoMovieVector3 | null;
   }
 }

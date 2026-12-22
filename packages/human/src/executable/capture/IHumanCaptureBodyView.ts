@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-/** One camera direction of the whole-body comparison with MetaHuman. */
+/** One camera direction of the whole-body inspection. */
 export interface IHumanCaptureBodyView {
   /** Short view identifier. */
   readonly name: string;

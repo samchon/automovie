@@ -303,16 +303,19 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
 });
 
 test("viseme targets and playback agree at the registered range boundary", (): void => {
-  const jaw: IHumanJawRig = deriveRegisteredHumanJaw(createHumanSkinTubeFace().mouth, registration());
+  const input: Registration = registration();
+  const jaw: IHumanJawRig = deriveRegisteredHumanJaw(createHumanSkinTubeFace().mouth, input);
+  const condyles: AutoMovieVector3Tuple =
+    V.scale(V.add(input.leftCondyle, input.rightCondyle), 0.0005);
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(createHumanSkinTubeFrames(), jaw);
   // A quarter opening turn followed by a turn about the forward axis.
   // Both exceed the registered range. The midpoint translates independently.
   const s: number = Math.sin(0.1) * Math.SQRT1_2;
   const c: number = Math.cos(0.1) * Math.SQRT1_2;
   const rotation: AutoMovieQuaternionTuple = [s, s, -c, c];
-  const midpoint: AutoMovieVector3Tuple = V.add(jaw.facialJaw, [0.003, -0.002, 0.001]);
+  const midpoint: AutoMovieVector3Tuple = V.add(condyles, [0.003, -0.002, 0.001]);
   const translation: AutoMovieVector3Tuple =
-    V.sub(midpoint, humanSkeletonMathRotate(rotation, jaw.facialJaw));
+    V.sub(midpoint, humanSkeletonMathRotate(rotation, condyles));
   const motions: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
     jaw, (name: string): IHumanRigidMotion | null => name === "viseme_aa" ? { rotation, translation } : null,
   );
@@ -340,7 +343,7 @@ test("viseme targets and playback agree at the registered range boundary", (): v
   }
   // At maximum opening, the physical midpoint reaches the recipient's
   // observed slide, independently of the mismatched donor displacement.
-  assert.ok(V.distance(moved(jaw.facialJaw), [0.008, 1.536, 0]) < 1e-12);
+  assert.ok(V.distance(moved(condyles),[0.008, 1.536, 0]) < 1e-12);
   assert.ok(V.distance(moved(jaw.incisor), V.add(jaw.incisor, target.incisorShift)) < 1e-12);
 });
 

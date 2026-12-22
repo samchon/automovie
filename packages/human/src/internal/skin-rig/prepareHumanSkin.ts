@@ -205,8 +205,7 @@ export function prepareHumanSkin(
     root: null,
     joints: [],
   });
-  // The tongue's helpers ride the jaw, as MetaHuman's tongue joints ride
-  // FACIAL_C_TeethLower.
+  // The tongue's helpers ride the jaw, to which its root is tied.
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
   )!;
@@ -411,6 +410,7 @@ export function prepareHumanSkin(
     mesh.coordinates,
     mesh.owners,
     crease,
+    mesh.positions,
   );
   const lipContact: (z: number) => number = prepareHumanLipContact(
     mesh.positions,
@@ -452,8 +452,8 @@ export function prepareHumanSkin(
     });
   }
 
-  // Each eye's lids turn about its globe, as MetaHuman's eyelid joints do,
-  // and take MPFB2's orbicularis shares of the head weight.
+  // Each eye's lids turn about its globe and take MPFB2's orbicularis shares
+  // of the head weight.
   const tLidRig: number = emitSubStage === undefined ? 0 : performance.now();
   const lids: IHumanLidRig | null =
     eyeMeshes.length === 0
@@ -482,8 +482,6 @@ export function prepareHumanSkin(
               }];
             },
           ),
-          head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!
-            .worldRotation,
         });
   if (emitSubStage !== undefined) {
     emitSubStage({
@@ -1083,7 +1081,7 @@ export function prepareHumanSkin(
     skeleton,
     expressionJoints,
     ...(visemeJoints.length === 0 ? {} : { visemeJoints }),
-    // The gaze turns the eyes over MetaHuman's ranges.
+    // The gaze turns the eyes over their whole range of motion.
     lookAt: {
       type: "bone",
       horizontalInner: HUMAN_EYE_TURN.inner,

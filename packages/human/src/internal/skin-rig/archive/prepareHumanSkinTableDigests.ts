@@ -19,7 +19,6 @@ import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../../head/mouth-prior/HUMAN
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_INTERMOLAR } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_INTERMOLAR";
-import { HUMAN_MOUTH_PRIOR_JAW_CENTRE } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_JAW_CENTRE";
 import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_LIP_THICKNESS";
 import { HUMAN_MOUTH_PRIOR_LOWER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_LOWER";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
@@ -32,7 +31,8 @@ import { HUMAN_MOUTH_PRIOR_UPPER } from "../../head/mouth-prior/HUMAN_MOUTH_PRIO
 import { HUMAN_MOUTH_CLOSED } from "../../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PITCH } from "../../head/mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "../../head/mouth/HUMAN_MOUTH_SAMPLES";
-import { HUMAN_JAW_METAHUMAN } from "../HUMAN_JAW_METAHUMAN";
+import { HUMAN_JAW_LAW } from "../HUMAN_JAW_LAW";
+import { HUMAN_LIP_OPENING } from "../HUMAN_LIP_OPENING";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SPOKEN_VISEMES } from "../HUMAN_SPOKEN_VISEMES";
 import { HUMAN_TONGUE_METAHUMAN } from "../HUMAN_TONGUE_METAHUMAN";
@@ -80,7 +80,6 @@ export function prepareHumanSkinTableDigests(): (
           HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE,
           HUMAN_MOUTH_PRIOR_GINGIVA,
           HUMAN_MOUTH_PRIOR_INTERMOLAR,
-          HUMAN_MOUTH_PRIOR_JAW_CENTRE,
           HUMAN_MOUTH_PRIOR_LIP_THICKNESS,
           HUMAN_MOUTH_PRIOR_LOWER,
           HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT,
@@ -113,7 +112,8 @@ export function prepareHumanSkinTableDigests(): (
   function readHeadDigests(): readonly string[] {
     return (headDigests ??= [
       HUMAN_FACE_UNITS_HM08,
-      HUMAN_JAW_METAHUMAN,
+      HUMAN_JAW_LAW,
+      HUMAN_LIP_OPENING,
       HUMAN_TONGUE_METAHUMAN,
       // deriveHumanTongueRig reads the resting sections even without a tongue mesh.
       HUMAN_MOUTH_PRIOR_TONGUE,

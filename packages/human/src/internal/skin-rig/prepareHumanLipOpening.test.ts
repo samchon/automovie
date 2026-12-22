@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 
 describe("prepareHumanLipOpening", (): void => {
-  test("closure-prepare guard: skips all prepare-time input reads across motion binding and vertex application, isolates caller mutations, and matches exact analytic elliptical lip opening", (): void => {
+  test("closure-prepare guard: skips all prepare-time input reads across motion binding and vertex application, isolates caller mutations, and follows the cubic lip opening", (): void => {
     const baseMouth: IAutoMovieHumanOralAnatomy =
       createHumanSkinTubeFace().mouth;
     let mouthReads: number = 0;
@@ -175,16 +176,16 @@ describe("prepareHumanLipOpening", (): void => {
 
     // Exact analytic checks at central upper (v2), central lower (v3), and lateral lower (v4).
     const chord: number = Math.hypot(retreat, fall);
-    const lowerX: number = 0.927 * retreat;
-    const lowerY: number = 0.947 * fall;
-    const upperY: number = 0.045 * fall;
-    const cornerX: number = 0.521 * retreat;
-    const cornerY: number = 0.386 * fall;
-    const cornerZ: number = -0.054 * chord;
-    const lateralCorner: number = 1 - Math.sqrt(1 - 0.5 * 0.5);
+    const lowerX: number = retreat;
+    const lowerY: number = fall;
+    const cornerX: number = HUMAN_LIP_OPENING.corner[0] * retreat;
+    const cornerY: number = HUMAN_LIP_OPENING.corner[1] * fall;
+    const cornerZ: number = HUMAN_LIP_OPENING.corner[2] * chord;
+    // A cubic Hermite from 0 to 1 passes halfway at 1/2 less an eighth of its end slope.
+    const lateralCorner: number = 1 / 2 - HUMAN_LIP_OPENING.slope / 8;
 
     assert.ok(Math.abs(soft[3 * 2]! - 0) <= 1e-12);
-    assert.ok(Math.abs(soft[3 * 2 + 1]! - upperY) <= 1e-12);
+    assert.ok(Math.abs(soft[3 * 2 + 1]! - 0) <= 1e-12);
     assert.ok(Math.abs(soft[3 * 2 + 2]! - 0) <= 1e-12);
 
     assert.ok(Math.abs(soft[3 * 3]! - lowerX) <= 1e-12);

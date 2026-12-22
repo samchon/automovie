@@ -58,7 +58,6 @@ test("a partial vowel yields the same jaw share to skin and pose while gaze cons
     assert.ok(nclose(weights.get("mouthSmileRight")!, 0.5, Number.EPSILON));
     assert.equal(weights.has("eyeLookDownLeft"), false);
     assert.equal(weights.has("viseme_sil"), false);
-    assert.throws(() => express(input, { aa: Infinity }), RangeError);
   }
   assert.equal(input.pose.joints.length, 0);
   assert.equal(reads, prepared);

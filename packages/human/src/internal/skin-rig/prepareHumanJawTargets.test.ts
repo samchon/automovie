@@ -20,6 +20,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { humanToothLabialProfile } from "../head/mouth-construction/humanToothLabialProfile";
+import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -111,7 +112,6 @@ const OPEN: AutoMovieQuaternionTuple = turn([0, 0, -1], 20);
 const JAW: IHumanJawRig = {
   pivot: PIVOT,
   incisor: [0.1, 1.49, 0],
-  facialJaw: [0.02, 1.5, 0],
   headTurn: 0,
   reach: 0.095,
   flexionLimit: 32,
@@ -355,7 +355,7 @@ describe("prepareHumanJawTargets", (): void => {
       lipContact: (): number => mouth.stomion, followers: NO_FOLLOWERS, shape,
     }).articulation[0]!;
     const expectedGap: number =
-      -Math.sqrt(0.75) * (0.947 - 0.045) * JAW.channels[0]!.incisorShift[1];
+      -(1 / 2 + HUMAN_LIP_OPENING.slope / 8) * JAW.channels[0]!.incisorShift[1];
     const gaps: number[] = [4, 6].map((v: number): number => {
       const upper: number = height + shiftOf(target, v)[1]!;
       const opposite: number = v + 1;
@@ -560,7 +560,7 @@ describe("prepareHumanJawTargets", (): void => {
     assert.ok(Math.abs(shift + 0.001) < 1e-12, `carried shift was ${shift} m`);
   });
 
-  test("a fully jaw-weighted vertex reaches MetaHuman's motion, turn and slide, under the joint's turn", (): void => {
+  test("a fully jaw-weighted vertex reaches the channel's turn and slide under the joint's turn", (): void => {
     const left = prepareHumanJawTargets({
       jaw: JAW,
       method: "dual-quaternion",
@@ -584,7 +584,7 @@ describe("prepareHumanJawTargets", (): void => {
       assert.ok(Math.abs(skinned[a]! - wanted[a]!) < 1e-12, `axis ${a}`);
   });
 
-  test("the target's normals come from the posed surface, MetaHuman's motion, carried back by the joint's inverse turn", (): void => {
+  test("the target's normals come from the surface posed by the channel, carried back by the joint's inverse turn", (): void => {
     // The pose reads the shifts, which the caller clears after the call.
     const normal: number[] = [0.48, 0.6, 0.64];
     const read: number[][][] = [];
@@ -608,7 +608,7 @@ describe("prepareHumanJawTargets", (): void => {
         return shape(shift, moved);
       },
     });
-    // MetaHuman's opening has no residual and moves nothing; jawLeft does.
+    // The opening has no residual and moves nothing; jawLeft does.
     assert.equal(read.length, 1);
     const [posed, unweighted, back] = read[0]!;
     const wanted: number[] = about(SIDE, JAW.channels[1]!.residual, POSITIONS.slice(0, 3));
@@ -641,7 +641,7 @@ describe("prepareHumanJawTargets", (): void => {
     near(shiftOf(left!, 2), [0.001, -0.002, 0.003], 5e-13);
   });
 
-  test("the linear blend at half weight reaches the blend of MetaHuman's motion", (): void => {
+  test("the linear blend at half weight reaches the blend of the channel's motion", (): void => {
     const left = prepareHumanJawTargets({
       jaw: JAW,
       method: "linear",
@@ -657,10 +657,10 @@ describe("prepareHumanJawTargets", (): void => {
     const d: number[] = shiftOf(left!, 1);
     const moved: number[] = [0, 1, 2].map((a: number): number => rest[a]! + d[a]!);
     const joint: number[] = about(SIDE, [0, 0, 0], moved);
-    const metaHuman: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
+    const channelled: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
     for (let a: number = 0; a < 3; ++a)
       assert.ok(
-        Math.abs(0.5 * moved[a]! + 0.5 * joint[a]! - (0.5 * rest[a]! + 0.5 * metaHuman[a]!)) < 1e-12,
+        Math.abs(0.5 * moved[a]! + 0.5 * joint[a]! - (0.5 * rest[a]! + 0.5 * channelled[a]!)) < 1e-12,
         `axis ${a}`,
       );
   });
@@ -756,20 +756,20 @@ describe("prepareHumanJawTargets", (): void => {
     const d: number[] = shiftOf(left!, 1);
     const moved: number[] = [0, 1, 2].map((a: number): number => rest[a]! + d[a]!);
     const joint: number[] = about(SIDE, [0, 0, 0], moved);
-    const metaHuman: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
+    const channelled: number[] = about(SIDE, JAW.channels[1]!.residual, rest);
     const soft: number[] = [0.001, 0, 0];
     for (let a: number = 0; a < 3; ++a)
       assert.ok(
         Math.abs(
           0.5 * moved[a]! +
             0.5 * joint[a]! -
-            (0.5 * rest[a]! + 0.5 * metaHuman[a]! + soft[a]!),
+            (0.5 * rest[a]! + 0.5 * channelled[a]! + soft[a]!),
         ) < 1e-12,
         `axis ${a}`,
       );
   });
 
-  test("at jawOpen 1, lip gap matches incisor vertical travel minus measured lip follow within 0.5 mm", (): void => {
+  test("at jawOpen 1, the central lip gap is the incisors' vertical travel",(): void => {
     const { mouth } = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;
     const height: number = mouth.stomion / 1000;
@@ -805,7 +805,7 @@ describe("prepareHumanJawTargets", (): void => {
     );
     const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
     const lipGapMm: number = (upperY - lowerY) * 1000;
-    const expectedGapMm: number = -(0.947 - 0.045) * JAW.channels[0]!.incisorShift[1] * 1000;
+    const expectedGapMm: number = -JAW.channels[0]!.incisorShift[1] * 1000;
     assert.ok(
       Math.abs(lipGapMm - expectedGapMm) < 0.5,
       `lip gap ${lipGapMm.toFixed(3)} mm differs from expected ${expectedGapMm.toFixed(3)} mm`,
@@ -890,7 +890,7 @@ describe("prepareHumanJawTargets", (): void => {
     );
   });
 
-  test("an open lip rim medial of the commissure follows the unpinched elliptical arc at its mesh ring step", (): void => {
+  test("an open lip rim medial of the commissure follows the unpinched cubic arc at its mesh ring step", (): void => {
     const { mouth } = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;
     const height: number = mouth.stomion / 1000;
@@ -936,11 +936,11 @@ describe("prepareHumanJawTargets", (): void => {
     const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
     const gapMm: number = (upperY - lowerY) * 1000;
     const s: number = zTest / width;
-    const corner: number = 1 - Math.sqrt(Math.max(0, 1 - s * s));
-    const expectedGapMm: number = -(0.947 - 0.045) * (1 - corner) * JAW.channels[0]!.incisorShift[1] * 1000;
+    const corner: number = s * s * (3 - 2 * s) + HUMAN_LIP_OPENING.slope * (s ** 3 - s * s);
+    const expectedGapMm: number = -(1 - corner) * JAW.channels[0]!.incisorShift[1] * 1000;
     assert.ok(
       Math.abs(gapMm - expectedGapMm) < 0.05,
-      `open lip gap 1 mm medial of commissure is ${gapMm.toFixed(3)} mm, expected elliptical ${expectedGapMm.toFixed(3)} mm`,
+      `open lip gap 1 mm medial of commissure is ${gapMm.toFixed(3)} mm, expected ${expectedGapMm.toFixed(3)} mm`,
     );
   });
 

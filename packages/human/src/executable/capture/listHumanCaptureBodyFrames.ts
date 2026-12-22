@@ -6,15 +6,14 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanBodyCloseups } from "./listHumanBodyCloseups";
 
 /**
- * List the frames of the whole-body comparison with Luna (#5118), in
- * seek order, one frame per second of the subject.
+ * List the frames of the whole-body inspection (#5118), in seek order, one
+ * frame per second of the subject.
  *
  * The poses are `listHumanCaptureBodyEntries`'s. `matrix` draws each
  * pose from all ten `HUMAN_CAPTURE_BODY_VIEWS`, view by view within a pose.
  * `closeups` frames each region of `HUMAN_CAPTURE_BODY_REGIONS`, region by
  * region, in every pose that moves one of its bones, from its views. Neutral
  * and oblique checks follow the original sweep so its seek times stay fixed.
- * Both sides of the comparison read the same list.
  *
  * @param entries The same ordered poses for both camera selections.
  * @param kind Which subject's frames to list.

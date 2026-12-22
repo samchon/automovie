@@ -126,8 +126,6 @@ function syntheticLids(): {
     upper: Float64Array.from(upper),
     lower: Float64Array.from(lower),
     eyes,
-    head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!
-      .worldRotation,
   };
   const lids: IHumanLidRig | null = deriveHumanLidRig(input);
   assert.ok(lids !== null, "the synthetic lids rest on their globes");
@@ -135,7 +133,7 @@ function syntheticLids(): {
 }
 
 describe("deriveHumanLidRig", (): void => {
-  test("a clear lid skips globe probes while a piercing chord still projects", (): void => {
+  test("a clear lid reads the globe once a vertex while a piercing chord still projects", (): void => {
     // The section x + rho = R has its greatest radius at the pole.
     const radius: IHumanGlobeRadius = prepareHumanGlobeRadius([
       RADIUS, 0, 0, 0, RADIUS, 0, -RADIUS, 0, 0,
@@ -165,11 +163,12 @@ describe("deriveHumanLidRig", (): void => {
       },
     });
     project(samples, counted);
-    assert.equal(probes, 0);
+    // Each vertex is admitted by its own clearance, and no chord is probed.
+    assert.equal(probes, samples.size);
     const tip: AutoMovieVector3Tuple = samples.get(1)!.point;
     tip[0] = RADIUS / 2;
     project(samples, counted);
-    assert.ok(probes > 0);
+    assert.ok(probes > 2 * samples.size);
     assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
   });
 
@@ -1052,49 +1051,6 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("a full blink, squint and cheek raise slide the lid origins by the measured millimetres on a reference-size globe", (): void => {
-    const { rig, restBones, lids } = syntheticLids();
-    const skeleton: IAutoMovieSkeleton = {
-      ...rig.skeleton,
-      helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
-    };
-    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
-      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
-    const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
-      AutoMovieGeometrySkinning.prepareHelperLocals(lids.helpers);
-    const head: IAutoMovieResolvedBone = restBones.find(
-      (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
-    )!;
-    for (const side of lids.sides) {
-      const left: boolean = side.eye === "leftEye";
-      for (const [channel, bone, row] of [
-        ["eyeBlink", side.upper, HUMAN_LID_LAW.channels.blink.upper],
-        ["eyeSquint", side.lower, HUMAN_LID_LAW.channels.squint.lower],
-        ["cheekSquint", side.lower, HUMAN_LID_LAW.channels.cheek.lower],
-      ] as const) {
-        const name: string = channel + (left ? "Left" : "Right");
-        const pose: IAutoMoviePose = add(
-          { skeleton: skeleton.id, root: null, joints: [] },
-          lids.expressionJoints.map(
-            (binding: IAutoMovieExpressionJoint): number => Number(binding.channel === name),
-          ),
-        );
-        const index: number = lids.helpers.findIndex(
-          (helper: IAutoMovieHelperBone): boolean => helper.bone === bone,
-        );
-        const p: IAutoMovieVector3 = world(head, locals(pose)[index]!).position;
-        // A 24 mm globe needs no rescaling. Allow 1 nm of transform roundoff.
-        const slide: IAutoMovieVector3 = row.slide!;
-        const dx: number = 1000 * (p.x - side.centre[0]);
-        const dy: number = 1000 * (p.y - side.centre[1]);
-        const dz: number = 1000 * (p.z - side.centre[2]);
-        assert.ok(nclose(dx, slide.x, 1e-6), `${name} moves ${dx} mm forward, expected ${slide.x}`);
-        assert.ok(nclose(dy, slide.y, 1e-6));
-        assert.ok(nclose(dz, left ? slide.z : -slide.z, 1e-6));
-      }
-    }
-  });
-
   test("each lid helper turns about its globe centre, keeping every point's distance to it", (): void => {
     const { restBones, lids, positions } = syntheticLids();
     const head: IAutoMovieResolvedBone = restBones.find(
@@ -1211,10 +1167,10 @@ describe("deriveHumanLidRig", (): void => {
       // A ten-degree turn stays clear of the stops and isolates each sign
       // of the source axes. Horizontal turns mirror across the face.
       for (const [flexion, twist, upper, lower] of [
-        [10, 0, 9.77, 5.78],
-        [-10, 0, -7.31, -3.29],
-        [0, 10, -0.18, 0.34],
-        [0, -10, -0.5, 0.03],
+        [10, 0, 10, 3.2],
+        [-10, 0, -10, -3.2],
+        [0, 10, 0, 0],
+        [0, -10, 0, 0],
       ] as const) {
         const pose: IAutoMoviePose = follow({
           skeleton: rig.skeleton.id,
@@ -1494,7 +1450,6 @@ describe("blendHumanSkinMotions", (): void => {
       upper,
       lower,
       eyes: [{ bone: "leftEye", rest: eyeRest, centre, globe }],
-      head: { x: 0, y: 0, z: 0, w: 1 },
     });
     assert.ok(rig !== null);
     assert.equal(rig.sides[0]!.vertices.length, 4);

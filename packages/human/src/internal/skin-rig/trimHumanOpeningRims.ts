@@ -1,0 +1,54 @@
+/**
+ * Trim each opening until its rim passes every vertex at most once.
+ *
+ * The neighbours of a vertex form a ring. A vertex of an opening stays while
+ * exactly one run of that ring, at least two vertices long, belongs to the
+ * opening. A vertex outside keeps the longest such run. Vertices only leave an
+ * opening, so the passes end.
+ *
+ * @param labels Zero for outer skin or the opening's number, per vertex, changed
+ *   in place.
+ */
+export function trimHumanOpeningRims(indices: ArrayLike<number>, labels: Int32Array): void {
+  const near: number[] = [];
+  for (let t = 0; t < indices.length; t += 3)
+    if (labels[indices[t]!] || labels[indices[t + 1]!] || labels[indices[t + 2]!])
+      near.push(indices[t]!, indices[t + 1]!, indices[t + 2]!);
+  const corners = (visit: (v: number, a: number, b: number) => void): void => {
+    for (let t = 0; t < near.length; t += 3)
+      for (let k = 0; k < 3; ++k) visit(near[t + k]!, near[t + (k + 1) % 3]!, near[t + (k + 2) % 3]!);
+  };
+  for (;;) {
+    // The runs that end around each vertex, and whether one has two vertices.
+    const runs: Map<number, number> = new Map();
+    const wide: Set<number> = new Set();
+    corners((v, a, b) => {
+      const own: number = labels[v]!;
+      const label: number = labels[a]!;
+      if (label === 0 || (own !== 0 && label !== own)) return;
+      if (labels[b] === label) wide.add(v);
+      else runs.set(v, (runs.get(v) ?? 0) + 1);
+    });
+    const dropped: Set<number> = new Set();
+    for (const v of near)
+      if (labels[v] !== 0 && (!wide.has(v) || (runs.get(v) ?? 0) > 1)) dropped.add(v);
+    if (!dropped.size) {
+      const rings: Map<number, Map<number, number>> = new Map();
+      for (const [v, count] of runs) if (labels[v] === 0 && count > 1) rings.set(v, new Map());
+      if (!rings.size) return;
+      corners((v, a, b) => { rings.get(v)?.set(a, b); });
+      for (const ring of rings.values()) {
+        const found: number[][] = [];
+        for (const [a, start] of ring) {
+          if (labels[start] === 0 || labels[a] === labels[start]) continue;
+          const run: number[] = [];
+          for (let v = start; labels[v] === labels[start]; v = ring.get(v)!) run.push(v);
+          found.push(run);
+        }
+        found.sort((a, b) => b.length - a.length || Math.min(...a) - Math.min(...b));
+        for (const v of found.slice(1).flat()) dropped.add(v);
+      }
+    }
+    for (const v of dropped) labels[v] = 0;
+  }
+}

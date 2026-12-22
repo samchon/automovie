@@ -14,6 +14,7 @@ import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
+import { humanFacialSkinOwner } from "./humanFacialSkinOwner";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidExterior } from "./prepareHumanLidExterior";
 import { prepareHumanLidSeam } from "./prepareHumanLidSeam";
@@ -60,6 +61,7 @@ export function prepareHumanLidSurface(
     humanEyelidPortBand("eye.pocket"),
     humanEyelidPortBand("eye.pocket.mirror"),
   ]);
+  const facialOwners: readonly boolean[] = owners.map(humanFacialSkinOwner);
   const rim = new Set([...margins[0], ...margins[1]]);
   side.vertices.forEach((v: number, i: number): void => {
     const owner: string = owners[coordinates[3 * v]!]!;
@@ -67,7 +69,7 @@ export function prepareHumanLidSurface(
     // The generated chart is continuous. The exposed strip and its two
     // boundary cycles were identified before entering the weight solve.
     const continuous: boolean = owner === "eye.left" || owner === "eye.right";
-    const facial: boolean = owner === "trunk" || owner === "head.mass";
+    const facial: boolean = facialOwners[coordinates[3 * v]!]!;
     if (owner === "eye.pocket" || owner === "eye.pocket.mirror" ||
         (continuous && (rim.has(v) || !boundary.has(v)))) {
       lining.add(v);

@@ -145,6 +145,34 @@ test("the last web station anchors the toe and both palettes share the free pad 
   }
 });
 
+test("a nail turns with its toe entirely and its border does not move the web", (): void => {
+  // A strip runs from the foot along stations 0 to 6 of the toe. Its last
+  // vertex belongs to the nail, whose own station starts again at zero.
+  const count = 9;
+  const skin: IAutoMovieMeshSkin = {
+    method: "linear", joints: ["leftToes"],
+    weights: Array.from({ length: count }, () => [1, 0, 0, 0]).flat(),
+    boneIndices: new Array<number>(4 * count).fill(0),
+  };
+  const result: IAutoMovieMeshSkin = registeredToePalette(skin, {
+    owners: ["leg.left", "toe.left.2", "toe.left.2.nail"],
+    coordinates: new Float64Array([
+      0, 9, 0, 1, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 6, 0, 2, 0, 0,
+    ]),
+    bodyMesh: { indices: Array.from({ length: count - 2 }, (_, i) => [i, i + 1, i + 2]).flat() },
+  });
+  const shares: number[] = Array.from({ length: count }, (_, v) => {
+    let sum = 0;
+    for (let k = 4 * v; k < 4 * v + 4; ++k)
+      if (result.joints[result.boneIndices[k]!] === "leftToe2Proximal") sum += result.weights[k]!;
+    return sum;
+  });
+  // The web reaches station 1, so half of the free ray ends at station 3.5.
+  assert.deepEqual([shares[0], shares[1], shares[2]], [0, 0, 0]);
+  assert.ok(shares[3]! > 0 && shares[3]! < shares[4]! && shares[4]! < 1);
+  assert.deepEqual([shares[5], shares[6], shares[7], shares[8]], [1, 1, 1, 1]);
+});
+
 test("toe charts retain separate pivots without changing the normalized drawing weights", (): void => {
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(
