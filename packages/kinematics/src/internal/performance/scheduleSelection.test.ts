@@ -656,6 +656,33 @@ test("a reply pinned to the start of the answer places in either cast order whil
   }
 });
 
+test("reading a peer's hand leaves alone the peer's act that departs once the reading action ends", () => {
+  const wait = (length: number): Binding<string, string> =>
+    ({ timing: { phases: [{ name: "wait", length }] }, groups: { parts: [] } });
+  const take = call("a", { sided: {
+    by: { type: "holder", prop: "load", of: "b" },
+    left: { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } },
+    right: { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } },
+  } }, 0.5);
+  const rest = call("b", wait(0.25), 0);
+  const base = call("b", wait(2), 0);
+  // Its departure waits for the reading action, so it cannot have moved the prop yet.
+  const reply: IPerformanceCall = { ...base, ordinal: 1, action: { ...base.action, id: "reply",
+    at: { type: "join", after: [{ performer: "a", action: "act" }] } } };
+  const last: IPerformanceCall = { ...base, ordinal: 2, action: { ...base.action, id: "last", at: undefined } };
+  for (const calls of [[take, rest, reply, last], [rest, reply, last, take]]) {
+    const result = schedulePerformance(context, clock, ["a", "b"], calls, [], {
+      performers: [{ id: "a" }, { id: "b" }],
+      props: [{ id: "load", held: { subject: "b", side: "left", site: "handle" } }],
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(new Map(result.value.actions.map((row) => [row.performer + row.action, row.interval])), new Map([
+      ["aact", { start: 0.5, end: 1.5 }], ["bact", { start: 0, end: 0.25 }],
+      ["breply", { start: 1.5, end: 3.5 }], ["blast", { start: 3.5, end: 5.5 }],
+    ]));
+  }
+});
+
 test("a loaded hand omits its free gesture while retaining its custody branch", () => {
   const cue = { type: "cue", props: { entity: "a", name: "signal", time: "hold" } } as const;
   const a = call("a", { timing: { phases: [{ name: "hold", length: 1 }] }, groups: { parts: [
