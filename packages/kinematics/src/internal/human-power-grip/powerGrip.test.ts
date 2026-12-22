@@ -211,7 +211,7 @@ test("a closing hand measures a rigid target once and replays the aperture, hold
   }
   let reads = 0;
   const plan = bind();
-  assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
+  assert.deepEqual(plan.refusals, []);
   assert.equal(reads, 1);
   assert.deepEqual(plan.value.contacts.map(({ start, end }) => [start, end]), [[1, 2]]);
   const apply = plan.value.apply!;
@@ -231,12 +231,12 @@ test("a closing hand measures a rigid target once and replays the aperture, hold
   for (let i = 96; i >= 0; --i) assert.equal(angle(1 + i / 96), held);
   assert.equal(reads, 1);
   const changed = bind(0.4);
-  assert.ok(changed.success);
+  assert.deepEqual(changed.refusals, []);
   assert.equal(angle(0.4, changed.value.apply!), 10);
   assert.equal(angle(0.65), 10);
   for (const result of [bind(1), bind(undefined, 160), bind(undefined, 10, 0.08)]) {
-    assert.ok(!result.success);
-    assert.ok(["range", "reach"].includes(result.errors[0]!.kind));
+    assert.equal(result.refusals.length, 1);
+    assert.ok(["range", "reach"].includes(result.refusals[0]!.errors[0]!.kind));
   }
 });
 

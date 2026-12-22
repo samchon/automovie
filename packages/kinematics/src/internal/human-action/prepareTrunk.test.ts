@@ -154,10 +154,12 @@ test("prepared gaze evaluates partner poses only during preparation and runs zer
     const gaze = action({ type: "lookAt", props: { ...span, track,
       target: { type: "site", entity: "partner", site: "face" } } });
     const index = new Map([["a", 0], ["partner", 1]]);
-    assert.deepEqual(lookOrder(index, [gaze]), [1, 0]);
+    assert.deepEqual(lookOrder(index, [gaze]), { order: [1, 0], cyclic: [] });
     const other = action({ type: "lookAt", props: { ...span,
       target: { type: "site", entity: "a", site: "face" } } });
-    assert.equal(lookOrder(index, [gaze, { ...other, row: { ...other.row, performer: "partner" } }]), undefined);
+    // A performer outside of a cycle is still bound.
+    const mutual = [gaze, { ...other, row: { ...other.row, performer: "partner" } }];
+    assert.deepEqual(lookOrder(new Map([...index, ["third", 2]]), mutual), { order: [2], cyclic: ["a", "partner"] });
     const partnerReads: number[] = [];
     const plan = prepareHumanTracks(actor, observer, [gaze], undefined, undefined, undefined, undefined,
       (id, site) => {

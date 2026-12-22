@@ -64,5 +64,6 @@ export function bindKinematicReader(
   errors.push(...bound.value.refusals.flatMap((refusal) => refusal.errors));
   const settled = settleBodies({ references: bound.value.value, binding, reads, layers });
   if (!settled.success) errors.push(...settled.errors);
-  return errors.length ? { success: false, value: settled.value, errors } : settled;
+  // Actions that are refused together share one finding.
+  return errors.length ? { success: false, value: settled.value, errors: [...new Set(errors)] } : settled;
 }

@@ -271,9 +271,9 @@ export namespace bindPerformance {
   const projections = snapshot.gazes && gazeProjection(snapshot.gazes, rigs);
   const pending = new Set<IHumanAction.Part>();
   const index = new Map(performers.map(({ id }, i) => [id, i]));
-  const order = lookOrder(index, timing.humans ?? []);
-  if (!order) return motionFailure("motion.look", "service", selection.id,
-    "independently placed targets and supports", "The performers' carrier dependencies form a cycle.");
+  const { order, cyclic } = lookOrder(index, timing.humans ?? []);
+  if (cyclic.length) return motionFailure("motion.look", "service", cyclic.join(", "),
+    "independently placed targets and supports", "These performers look at or sit on each other in a cycle, or wait for one that does.");
   function observe(id: string, site: string, overlays: readonly GazeKeys[] = []) {
     const i = index.get(id);
     if (i === undefined) {
@@ -488,19 +488,23 @@ export namespace bindPerformance {
       return subject ? bodyMaterial(request, subject.model, subject.rig) : null;
     },
   });
-  if (!resultReader.success) return resultReader;
+  if (!resultReader.value) return resultReader.success
+    ? motionFailure("motion.goal", "service", selection.id, "a bound reader", "The binding returned no reader.")
+    : { success: false, value: null, errors: resultReader.errors };
+  const unbound: readonly IAutoMovieCompilerFinding[] = resultReader.success ? [] : resultReader.errors;
   if (snapshot.releaseOnly) {
     return {
       success: true,
       value: {
         snapshot: fitted, reader: resultReader.value, plans, rigs,
         retained: retainedPropsOf(resultReader.value) ?? retained, subjects: subjectsMap,
-        notes: notesCollected, errors: [], travelErrors: [], end: timing.interval.end,
+        notes: notesCollected, errors: unbound, travelErrors: [], end: timing.interval.end,
         hasDomains: false, hasGroups: false, hasPassages: false, pendingCount: pending.size,
       },
     };
   }
-  const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
+  const native: IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> = domains
+    ? prepareDomains(request, snapshot, resultReader.value, replay) : { success: true, value: resultReader.value };
   if (!native.value) {
     return native.success
       ? motionFailure("motion.domains", "service", selection.id, "a bound domain reader", "Domain preparation returned no reader.")
@@ -509,7 +513,7 @@ export namespace bindPerformance {
   const reader = native.value;
   if (!groups && !domains)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
-  const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
+  const errors = [...unbound, ...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
   const travelErrors: IAutoMovieCompilerFinding[] = [];
   let end = timing.interval.end;
   for (const { row, force, travel, travelOffset = 0 } of timing.humans ?? []) {

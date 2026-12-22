@@ -18,13 +18,16 @@ import type { IPartnerHold } from "./IPartnerHold";
  * takes the phase before it and the way back the phase after it, so a touch in
  * the middle of an act leaves the limb to what comes before. A leader who names
  * a delay answers the touch by that much later.
+ *
+ * @param actions Every action of the scene, among which a partner is looked for.
  */
 export function readPartnerHolds(
   context: IGoalContext,
+  { row, parts }: IHumanAction,
   actions: readonly IHumanAction[],
 ): IAutoMovieResult<IPartnerHold[], IAutoMovieCompilerFinding, null> {
   const holds: IPartnerHold[] = [];
-  for (const { row, parts } of actions) for (const part of parts) {
+  for (const part of parts) {
     if (part.type !== "meetingLink") continue;
     const { partner, role, anchor, delay } = part.props;
     const own = context.rigs.get(row.performer);

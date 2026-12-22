@@ -16,13 +16,16 @@ import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { prepareGripDriveTool } from "../human-hand/prepareGripDriveTool";
 import { prepareScore } from "../human-score/prepareScore";
 import { motionFailure } from "../motion/motionFailure";
+import { collectRefusals } from "../performance/collectRefusals";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IRefusable } from "../performance/IRefusable";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IPreparedGoals } from "./IPreparedGoals";
 import { drivenLimbs } from "./drivenLimbs";
+import { joinedActions } from "./joinedActions";
 import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareDrawAcross } from "./prepareDrawAcross";
@@ -37,6 +40,12 @@ import { prepareRepeatStroke } from "./prepareRepeatStroke";
 export { goalSites } from "./goalSites";
 export type { IGoalTrack } from "./IGoalTrack";
 
+/**
+ * Bind the goals of every limb to the performers, props and sites that they name.
+ *
+ * Each action is bound for itself, so one run names every refused one. What a
+ * refused action shares with a partner is refused with it.
+ */
 export function prepareGoals(
   snapshot: IPerformanceSnapshot,
   props: IRetainedProps,
@@ -48,11 +57,12 @@ export function prepareGoals(
   traceEntry?: IGoalContext["traceEntry"],
   carriedDrives?: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[],
   holding?: Pick<IGoalContext, "grip" | "regrip">,
-): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
+): IRefusable<IPreparedGoals> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
   const choices = new Map<string, string[]>();
   const driven = drivenLimbs(actions);
+  const refused = collectRefusals((action) => joinedActions(action, actions));
   for (const { parts } of actions) for (const part of parts) {
     if (part.type !== "limb" || !part.props.alternatives) continue;
     const { group, goals } = part.props.alternatives;
@@ -60,10 +70,14 @@ export function prepareGoals(
     choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
   }
   for (const [group, ids] of choices)
-    if (ids.length !== 1) return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
-      "one common alternative across the complete hold", ids.length
-        ? "Multiple alternatives require a coupled feasibility solve."
-        : "The limbs have no shared alternative.", ["alternatives", group]);
+    if (ids.length !== 1) {
+      const { errors } = motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
+        "one common alternative across the complete hold", ids.length
+          ? "Multiple alternatives require a coupled feasibility solve."
+          : "The limbs have no shared alternative.", ["alternatives", group]);
+      for (const action of actions) if (action.parts.some((part) => part.type === "limb" && part.props.alternatives?.group === group))
+        refused.add(action, errors);
+    }
   const context: IGoalContext = {
     actors, props, rigs, base, driven, custody, grip: holding?.grip, regrip: holding?.regrip, locators, traceEntry, terminal: snapshot.timing.interval.end,
     declarations: new Map(props.declarations.map((prop) => [prop.id, prop])),
@@ -182,7 +196,8 @@ export function prepareGoals(
     consumed.add(part);
     return { success: true, value: null };
   }
-  for (const { row, parts, score } of actions) for (const part of parts) {
+  function bindAction({ row, parts, score }: IHumanAction): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+  for (const part of parts) {
     if (score && (part.type === "voice" || part.type === "typing" ||
         (part.type === "pressSites" && part.props.arms !== "kept"))) {
       const passage = prepareScore(context, row, score);
@@ -213,7 +228,7 @@ export function prepareGoals(
       }).find(([, value]) => value !== undefined);
       if (unread) return motionFailure("motion.grip", "service", unread[0], "a flat palm on the site itself",
         "No law of a hand on its own body reads this field.", [row.action, unread[0]]);
-      const track = prepareReach(context, meetings.value, row, {
+      const track = prepareReach(context, resolvedMeetings, row, {
         side, start, back, ...(elbow ? { elbow } : {}),
         stages: [{
           type: "goal",
@@ -276,8 +291,8 @@ export function prepareGoals(
         carriedDrives.push({ row, part });
         continue;
       }
-      const result = prepareGripDrive(context, meetings.value, row, part.props);
-      if (!result.success) return result;
+      const result = prepareGripDrive(context, resolvedMeetings, row, part.props);
+      if (!result.value) return { success: false, value: null, errors: result.refusals.flatMap(({ errors }) => errors) };
       arms.push(result.value.arm);
       contacts.push(...result.value.contacts);
     } else if (part.type === "handSequence" && part.props.prop !== undefined) {
@@ -287,7 +302,7 @@ export function prepareGoals(
       const result = admitHandCustody(context, row, part.props);
       if (!result.success) return result;
     } else if (part.type === "bearingBear") {
-      const result = prepareThighBrace(context, meetings.value, row, part.props);
+      const result = prepareThighBrace(context, resolvedMeetings, row, part.props);
       if (!result.success) return result;
       arms.push(result.value.arm);
       if (result.value.contact) contacts.push(result.value.contact);
@@ -311,14 +326,24 @@ export function prepareGoals(
         !parts.some((p) => p.type === "reachArm" && part.props.effector?.type === "hand" &&
           part.props.effector.side === p.props.side && part.props.start === p.props.stages[0]?.start)) {
       if (consumed.has(part)) continue;
-      const track = prepareRepeatStroke(context, meetings.value, row, part.props);
+      const track = prepareRepeatStroke(context, resolvedMeetings, row, part.props);
       if (!track.success) return track;
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else continue;
     consumed.add(part);
   }
-  if (braced.size) return motionFailure("motion.meeting", "timing", null,
-    "two matching elbow braces and turns", "The other arm has no matching brace window or turn sequence.");
+  return { success: true, value: null };
+  }
+  for (const action of actions) {
+    if (refused.has(action)) continue;
+    const bound = bindAction(action);
+    if (!bound.success) refused.add(action, bound.errors);
+  }
+  for (const waiting of braced.values()) for (const track of waiting.values()) {
+    const action = actions.find(({ row }) => row.performer === track.performer && row.action === track.action && row.entry === track.start)!;
+    if (!refused.has(action)) refused.add(action, motionFailure("motion.meeting", "timing", null,
+      "two matching elbow braces and turns", "The other arm has no matching brace window or turn sequence.").errors);
+  }
   if (deferred.length) {
     const passOne = [...arms];
     const fits = new Map<string, ReturnType<typeof prepareLimbFit>>();
@@ -373,12 +398,15 @@ export function prepareGoals(
     for (const item of deferred) {
       const beforeCount = arms.length;
       const bound = bindReachArm(settledContext, item.row, item.parts, item.part);
-      if (!bound.success) return bound;
+      if (!bound.success) {
+        refused.add(actions.find(({ row }) => row === item.row)!, bound.errors);
+        continue;
+      }
       const followLimb = item.part.props.side === "left" ? "rightArm" as const : "leftArm" as const;
       for (let idx = beforeCount; idx < arms.length; ++idx) {
         if (!arms[idx]!.follows) arms[idx] = { ...arms[idx]!, follows: followLimb };
       }
     }
   }
-  return { success: true, value: { arms, contacts, pins, consumed } };
+  return refused.failure() ?? { success: true, value: { arms, contacts, pins, consumed } };
 }

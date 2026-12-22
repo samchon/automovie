@@ -6,9 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
@@ -19,10 +17,14 @@ import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHandOpening } from "../human-hand/prepareHandOpening";
 import { motionFailure } from "../motion/motionFailure";
+import { collectRefusals } from "../performance/collectRefusals";
+import type { IRefusable } from "../performance/IRefusable";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHoldApproach } from "./IHoldApproach";
+import type { IPartnerHold } from "./IPartnerHold";
 import type { IPreparedGoals } from "./IPreparedGoals";
+import { joinedActions } from "./joinedActions";
 import { partnerContact } from "./partnerContact";
 import { placePartnerHolds } from "./placePartnerHolds";
 import { prepareHoldApproach } from "./prepareHoldApproach";
@@ -37,24 +39,36 @@ const UP: Vector = { x: 0, y: 1, z: 0 };
  * A hand is a limb goal and any other part is a pin. Both belong on the
  * partner's own bone, so the gait of either body carries the touch and the two
  * bodies are solved together. Nothing is searched: a forearm over a shoulder and
- * the hands that hold it from below are three such places of one solve.
+ * the hands that hold it from below are three such places of one solve. Both
+ * sides of a link are refused together.
  */
 export function prepareLinkedWalk(
   context: IGoalContext,
   actions: readonly IHumanAction[],
-): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
-  const read = readPartnerHolds(context, actions);
-  if (!read.success) return read;
+): IRefusable<IPreparedGoals> {
+  const refused = collectRefusals((action) => joinedActions(action, actions));
+  const holds: IPartnerHold[] = [];
+  for (const action of actions) {
+    const read = readPartnerHolds(context, action, actions);
+    if (read.success) holds.push(...read.value);
+    else refused.add(action, read.errors);
+  }
+  // A touch of a refused link has no partner to be placed with.
+  const unread = refused.failure();
+  if (unread) return unread;
   const arms: IGoalTrack[] = [];
   const pins: IBodyPin[] = [];
   const contacts: Reader.IContact[] = [];
-  for (const placed of placePartnerHolds(context, read.value)) {
-    const { source, mate, leads, refused, at } = placed;
+  for (const placed of placePartnerHolds(context, holds)) {
+    const { source, mate, leads, at } = placed;
     const { row, hold, partner, own, on, hand, begin, arrival, departure, end } = source;
-    if (refused) return motionFailure("motion.link", "service", hold.freedom?.type ?? null,
-      "a turn about a declared line within ordered bounds", "The contact freedom needs another law.", [row.action, "freedom"]);
-    const first = at({ filmSecond: arrival });
-    if (!first.success) return first;
+    const first = placed.refused ? motionFailure("motion.link", "service", hold.freedom?.type ?? null,
+      "a turn about a declared line within ordered bounds", "The contact freedom needs another law.", [row.action, "freedom"])
+      : at({ filmSecond: arrival });
+    if (!first.success) {
+      refused.add(actions.find((action) => action.row === row)!, first.errors);
+      continue;
+    }
     contacts.push(partnerContact(source));
     // What a partner's hand takes hold of stays with its own body.
     if (leads && !hand && mate!.hand && !placed.placed) continue;
@@ -73,7 +87,7 @@ export function prepareLinkedWalk(
     if (placed.placed && !mate) pins.push(touchedPin(context, joint));
   }
   const consumed = new Set<IHumanAction.Part>(actions.flatMap(({ parts }) => parts.filter(({ type }) => type === "meetingLink")));
-  return { success: true, value: { arms, pins, contacts, consumed } };
+  return refused.failure() ?? { success: true, value: { arms, pins, contacts, consumed } };
 }
 
 interface IJoint {

@@ -16,7 +16,10 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
+import { collectRefusals } from "../performance/collectRefusals";
+import type { IRefusable } from "../performance/IRefusable";
 import { goalFrame } from "./goalFrame";
+import { joinedActions } from "./joinedActions";
 import { meetingPalm } from "./meetingPalm";
 import { placeMeeting } from "./placeMeeting";
 import { handSite } from "./handSite";
@@ -47,15 +50,35 @@ function tagValue(value: unknown): string {
   return `o:${keys.length}:{${keys.map((k) => `${tagString(k)}=${tagValue(record[k])}`).join(",")}}`;
 }
 
+/**
+ * Place the hands of every meeting. Both sides of a meeting are refused together,
+ * because neither can be played alone.
+ */
 export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
-): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
+): IRefusable<MeetingFrames> {
   const placed = new Map<string, NonNullable<ReturnType<typeof placeMeeting>>>();
   const pairs = new Map<string, Map<string, Frame>>();
+  /** The action that first placed each pair. */
+  const owners = new Map<string, IHumanAction>();
   const frames = new Map<number, Map<Meeting, Frame>>();
   const turns = new Map<string, Frame["rotation"]>();
-  for (const { row, parts } of actions) for (const part of parts) {
+  const refused = collectRefusals((action) => joinedActions(action, actions));
+  for (const action of actions) {
+    const bound = place(action);
+    if (!bound.success) refused.add(action, bound.errors);
+  }
+  for (const [key, pair] of pairs) {
+    const owner = owners.get(key)!;
+    if (pair.size !== 2 && !refused.has(owner)) refused.add(owner, motionFailure("motion.meeting", "timing", key,
+      "two roles with identical contact times", "The other palm has no matching contact window.").errors);
+  }
+  return refused.failure() ?? { success: true, value: frames };
+
+  function place(action: IHumanAction): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+  const { row, parts } = action;
+  for (const part of parts) {
     if (part.type !== "reachArm") continue;
     for (const [i, stage] of part.props.stages.entries()) {
       if (stage.type !== "goal" || stage.goal.target.type !== "meeting") continue;
@@ -188,6 +211,7 @@ export function prepareMeetings(
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
+      if (!owners.has(key)) owners.set(key, action);
       if (measured && !rim) {
         at.set(target, { position: frame.position, rotation: measured });
         continue;
@@ -268,8 +292,6 @@ export function prepareMeetings(
       });
     }
   }
-  for (const [key, pair] of pairs)
-    if (pair.size !== 2) return motionFailure("motion.meeting", "timing", key,
-      "two roles with identical contact times", "The other palm has no matching contact window.");
-  return { success: true, value: frames };
+  return { success: true, value: null };
+  }
 }

@@ -218,6 +218,9 @@ export function installPerformance(
             event.actor === against.performer && event.object === prop));
         if (!waiting.length) return { success: true, value: { success: true, value: releases } };
         if (waiting.length >= missing) {
+          // A throw that was refused leaves no launch, so its own fault is the one to report.
+          const { errors } = solved.value;
+          if (errors.length) return { success: true, value: { success: false, value: null, errors } };
           return {
             success: true,
             value: motionFailure("motion.intercept", "timing", waiting[0]!.action, "an independent launch",
@@ -658,9 +661,10 @@ export function installPerformance(
       const index = new Map<string, number>();
       for (let i = 0; i < snap.value.performers.length; ++i)
         index.set(snap.value.performers[i]!.id, i);
-      const order = lookOrder(index, timing.humans ?? []);
-      if (!order) refuse(motionFailure("motion.look", "service", selection.id,
-        "independently placed targets and supports", "The performers' carrier dependencies form a cycle.").errors);
+      const { order, cyclic } = lookOrder(index, timing.humans ?? []);
+      if (cyclic.length) refuse(motionFailure("motion.look", "service", cyclic.join(", "),
+        "independently placed targets and supports",
+        "These performers look at or sit on each other in a cycle, or wait for one that does.").errors);
       const subjects = new Map<string, bindPerformance.IPrecomputedSubject>();
       for (const row of snap.value.performers) {
         const sub = subjectQuery(context, { type: "content", input: { selection, performerId: row.id } });
@@ -671,13 +675,13 @@ export function installPerformance(
       const props = propSitesQuery(context, { type: "content", input: selection });
       if (!props.success) return props;
       if (!props.value.success) refuse(props.value.errors);
-      // Drives read the props. Every track reads both, and its order needs an open chain.
+      // Drives read the props. Every track reads both and the performers before it.
       const drivesRes = drivesQuery(context, { type: "content", input: selection });
       if (!drivesRes.success) return drivesRes;
       if (!drivesRes.value.success) refuse(drivesRes.value.errors);
 
       const tracks = new Map<string, bindPerformance.IPrecomputedTracks>();
-      if (order && drivesRes.value.success) for (const i of order) {
+      if (drivesRes.value.success) for (const i of order) {
         const row = snap.value.performers[i]!;
         const trk = performerTracksQuery(context, { type: "content", input: { selection, performerId: row.id } });
         if (!trk.success) return trk;
