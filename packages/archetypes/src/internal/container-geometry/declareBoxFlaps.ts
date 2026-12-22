@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import type { IBoxFlaps } from "./IBoxFlaps";
 
 type Dimension = AutoMovieArchetypeBox.Dimension;
@@ -84,6 +84,7 @@ export function declareBoxFlaps(): IBoxFlaps {
       | "flapRightEdge",
     part: "flapFront" | "flapBack" | "flapLeft" | "flapRight",
     align: Readonly<Partial<Record<"x" | "z", "min" | "max">>>,
+    out: { x: number; z: number },
     along: { x: number; z: number },
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
@@ -94,7 +95,7 @@ export function declareBoxFlaps(): IBoxFlaps {
       align,
       axes: "model",
       facing: {
-        out: { x: 0, y: 1, z: 0 },
+        out: { x: out.x, y: 0, z: out.z },
         along: { x: along.x, y: 0, z: along.z },
       },
     },
@@ -130,10 +131,10 @@ export function declareBoxFlaps(): IBoxFlaps {
       ),
     ],
     sites: [
-      edge("flapFrontEdge", "flapFront", { z: "min" }, { x: 1, z: 0 }),
-      edge("flapBackEdge", "flapBack", { z: "max" }, { x: 1, z: 0 }),
-      edge("flapLeftEdge", "flapLeft", { x: "min" }, { x: 0, z: 1 }),
-      edge("flapRightEdge", "flapRight", { x: "max" }, { x: 0, z: 1 }),
+      edge("flapFrontEdge", "flapFront", { z: "min" }, { x: 0, z: -1 }, { x: 1, z: 0 }),
+      edge("flapBackEdge", "flapBack", { z: "max" }, { x: 0, z: 1 }, { x: 1, z: 0 }),
+      edge("flapLeftEdge", "flapLeft", { x: "min" }, { x: -1, z: 0 }, { x: 0, z: 1 }),
+      edge("flapRightEdge", "flapRight", { x: "max" }, { x: 1, z: 0 }, { x: 0, z: 1 }),
       {
         id: "seamLine",
         kind: "bar",

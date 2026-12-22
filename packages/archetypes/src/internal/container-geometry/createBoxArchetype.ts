@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
-import { difference } from "../household-geometry/difference";
-import { quantity } from "../household-geometry/quantity";
-import { scaled } from "../household-geometry/scaled";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { BOX_LOAD } from "./BOX_LOAD";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
@@ -154,7 +154,17 @@ export function createBoxArchetype(
                 id: side.id,
                 kind: "handle",
                 symmetry: "none",
-                at: { part: "box", align: { x: side.edge }, facing },
+                at:
+                  flapped === undefined
+                    ? { part: "box", align: { x: side.edge }, facing }
+                    : {
+                        part: null,
+                        offset: {
+                          x: halfOf(width, side.out),
+                          y: halfOf(height, 1),
+                        },
+                        facing,
+                      },
                 grip: "two-hand",
                 length: depth,
               };
@@ -181,8 +191,12 @@ export function createBoxArchetype(
         id: "front",
         kind: "surface",
         at: {
-          part: "box",
-          align: { z: "max" },
+          ...(flapped === undefined
+            ? { part: "box", align: { z: "max" as const } }
+            : {
+                part: null,
+                offset: { y: halfOf(height, 1), z: halfOf(depth, 1) },
+              }),
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width,
@@ -261,7 +275,7 @@ function declareHollowCarton(): IAutoMovieModelDeclaration.INode<
 
 /** One side's round bar at half height and its two mounts to the wall. */
 function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
-  const wall = { part: "box", align: { x: side.edge } } as const;
+  const wall = { part: "box", align: { x: side.edge, y: "center" } } as const;
   const x: number = side.out * BAR_STAND;
   const along = (end: number): number => end * BAR_LENGTH / 2;
   return [
