@@ -11,11 +11,13 @@ import * as THREE from "three";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
+import { samePlainValue } from "../scene-assembly/samePlainValue";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
+import type { IContactScope } from "./IContactScope";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
@@ -141,7 +143,7 @@ function readPersistentLayerCollisions(
     );
   const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
     inspection.allowances(allowances, layer.localSeconds);
-  const scopes: Map<string, string> = new Map();
+  const scopes: Map<string, IContactScope[]> = new Map();
   for (const entry of allowances) {
     if (entry.firstJoints === undefined && entry.secondJoints === undefined)
       continue;
@@ -154,19 +156,21 @@ function readPersistentLayerCollisions(
     const id: string = ordered
       ? `${entry.first}\u0000${entry.second}`
       : `${entry.second}\u0000${entry.first}`;
-    const boundary: string = JSON.stringify([
-      ordered ? entry.firstJoints : entry.secondJoints,
-      ordered ? entry.secondJoints : entry.firstJoints,
-      entry.maxPenetration,
-    ]);
-    scopes.set(id, (scopes.get(id) ?? "") + boundary);
+    const scope: IContactScope = {
+      first: ordered ? entry.firstJoints : entry.secondJoints,
+      second: ordered ? entry.secondJoints : entry.firstJoints,
+      maxPenetration: entry.maxPenetration,
+    };
+    const active: IContactScope[] | undefined = scopes.get(id);
+    if (active === undefined) scopes.set(id, [scope]);
+    else active.push(scope);
   }
   // Contact depth and point belong to geometry. A clock change only
   // regrades that receipt. Surface witnesses can change with the scopes.
   for (const pair of world.pairCache.values()) {
-    const scope: string | undefined = scopes.get(pair.key);
-    const changed: boolean = scope !== pair.scope;
-    pair.scope = scope;
+    const active: readonly IContactScope[] | undefined = scopes.get(pair.key);
+    const changed: boolean = !samePlainValue(active, pair.scopes);
+    pair.scopes = active;
     const hit: IAutoMovieSceneCollision.IFinding | null = pair.hit;
     if (hit === null || world.dirtyPairs.has(pair)) continue;
     const allowance: number | null = depths.get(hit.first)?.get(hit.second) ??

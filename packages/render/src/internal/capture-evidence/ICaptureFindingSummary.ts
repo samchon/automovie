@@ -3,6 +3,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
+
 /**
  * One finding identity within one round.
  */
@@ -13,9 +15,14 @@ export interface ICaptureFindingSummary {
   identity: Omit<IAutoMovieCaptureFindingDiff.IIdentity, "category">;
 
   /**
+   * The identity's fields in the order that finds it in another round.
+   */
+  address: ITupleMap.Key;
+
+  /**
    * Address of the coverage shared by the findings of this obligation.
    */
-  obligation: string;
+  obligation: ITupleMap.Key;
 
   /**
    * The worst observation across the identity's episodes.

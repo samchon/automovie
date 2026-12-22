@@ -29,7 +29,8 @@ describe("loneCaptureFinding", (): void => {
   function summary(sampled: boolean): ICaptureFindingSummary {
     return {
       identity: { scope: "film", check: "reach", key: "anna", code: "far", paths: ["anna"] },
-      obligation: '["film","reach","anna"]',
+      address: ["film", "reach", "anna", "far", "anna"],
+      obligation: ["film", "reach", "anna"],
       worst: WORST,
       episodes: [
         {

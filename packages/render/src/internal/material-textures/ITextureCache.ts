@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { AutoMovieRenderTextureLoader } from "../../scene/material/AutoMovieRenderTextureLoader";
+import type { ISharedTexture } from "./ISharedTexture";
 
 /**
  * One shot's decoded texture assets, the binding wrappers issued over them and
@@ -31,8 +32,8 @@ export interface ITextureCache {
    */
   readonly uncertainRetirements: Set<THREE.Texture>;
 
-  /** Wrappers issued for shared bindings, by canonical binding text. */
-  readonly shared: Map<string, THREE.Texture>;
+  /** Wrappers issued for shared bindings, by asset id. */
+  readonly shared: Map<string, ISharedTexture[]>;
 
   /** Whether the cache refuses further work. */
   disposed: boolean;

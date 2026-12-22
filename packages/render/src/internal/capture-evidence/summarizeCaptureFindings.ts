@@ -1,17 +1,18 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
 import { compareInspectionFindings } from "../inspection-identity/compareInspectionFindings";
+import { createTupleMap } from "../inspection-identity/createTupleMap";
 import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
-import { captureFindingObligationKey } from "./captureFindingObligationKey";
 
 /**
  * Group one round's episodes by identity, keeping the worst observation and
- * every episode's span.
+ * every episode's span. The summaries are held by their `address`.
  */
 export function summarizeCaptureFindings(
   audit: IAutoMovieInspectionDiagnostics.IAudit,
-): Map<string, ICaptureFindingSummary> {
-  const output: Map<string, ICaptureFindingSummary> = new Map();
+): ITupleMap<ICaptureFindingSummary> {
+  const output: ITupleMap<ICaptureFindingSummary> = createTupleMap();
   for (const episode of audit.episodes) {
     const { finding }: IAutoMovieInspectionDiagnostics.IObservation =
       episode.worst;
@@ -22,18 +23,22 @@ export function summarizeCaptureFindings(
       code: finding.code,
       paths: [...finding.paths],
     };
-    const key: string = JSON.stringify([
+    const obligation: ITupleMap.Key = [
       identity.scope,
       identity.check,
       identity.key,
+    ];
+    const address: ITupleMap.Key = [
+      ...obligation,
       identity.code,
-      identity.paths,
-    ]);
-    const summary: ICaptureFindingSummary | undefined = output.get(key);
+      ...identity.paths,
+    ];
+    const summary: ICaptureFindingSummary | undefined = output.get(address);
     if (summary === undefined) {
-      output.set(key, {
+      output.set(address, {
         identity,
-        obligation: captureFindingObligationKey(identity.scope, identity),
+        address,
+        obligation,
         worst: episode.worst,
         episodes: [episode],
       });

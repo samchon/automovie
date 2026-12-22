@@ -1,10 +1,11 @@
 import type { AutoMovieTextureBinding } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { ISharedTexture } from "./ISharedTexture";
 import type { ITextureCache } from "./ITextureCache";
 import { assertTextureCacheLive } from "./assertTextureCacheLive";
-import { canonicalTextureBinding } from "./canonicalTextureBinding";
 import { resolveTextureCacheBinding } from "./resolveTextureCacheBinding";
+import { sameTextureBinding } from "./sameTextureBinding";
 
 /**
  * Issue one wrapper per distinct object binding and share it among equal ones.
@@ -20,10 +21,14 @@ export function resolveSharedTextureCacheBinding(
   assertTextureCacheLive(cache);
   if (typeof binding === "string")
     return resolveTextureCacheBinding(cache, binding);
-  const key: string = canonicalTextureBinding(binding);
-  const found: THREE.Texture | undefined = cache.shared.get(key);
-  if (found !== undefined) return found;
-  const issued: THREE.Texture = resolveTextureCacheBinding(cache, binding);
-  cache.shared.set(key, issued);
-  return issued;
+  const held: ISharedTexture[] = cache.shared.get(binding.asset) ?? [];
+  const found: ISharedTexture | undefined = held.find(
+    (entry: ISharedTexture): boolean =>
+      sameTextureBinding(entry.binding, binding),
+  );
+  if (found !== undefined) return found.texture;
+  const texture: THREE.Texture = resolveTextureCacheBinding(cache, binding);
+  held.push({ binding: structuredClone(binding), texture });
+  cache.shared.set(binding.asset, held);
+  return texture;
 }

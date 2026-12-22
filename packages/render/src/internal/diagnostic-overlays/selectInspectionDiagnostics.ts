@@ -1,6 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionMarks } from "../../scene/inspection/AutoMovieRenderInspectionMarks";
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
+import { createTupleMap } from "../inspection-identity/createTupleMap";
 import { sharesSample } from "./sharesSample";
 
 /**
@@ -46,12 +48,13 @@ export function selectInspectionDiagnostics(
   function address(
     owner: string,
     row: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "check" | "key">,
-  ): string {
-    return JSON.stringify([owner, row.check, row.key]);
+  ): ITupleMap.Key {
+    return [owner, row.check, row.key];
   }
-  const byFinding: Map<string, IAutoMovieInspectionDiagnostics.IEpisode[]> = new Map();
+  const byFinding: ITupleMap<IAutoMovieInspectionDiagnostics.IEpisode[]> =
+    createTupleMap();
   for (const episode of observations.episodes) {
-    const identity = address(episode.scope, episode.first.finding);
+    const identity: ITupleMap.Key = address(episode.scope, episode.first.finding);
     const previous = byFinding.get(identity);
     if (previous === undefined) byFinding.set(identity, [episode]);
     else previous.push(episode);

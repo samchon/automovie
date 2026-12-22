@@ -1,6 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import type { ITupleMap } from "../inspection-identity/ITupleMap";
 import { compareInspectionFindings } from "../inspection-identity/compareInspectionFindings";
+import { createTupleMap } from "../inspection-identity/createTupleMap";
 import { sameInspectionShotClock } from "../inspection-identity/sameInspectionShotClock";
 import type { IMutableCoverage } from "./IMutableCoverage";
 import type { IMutableEpisode } from "./IMutableEpisode";
@@ -16,21 +18,21 @@ export function appendEpisodes(
   coverage: ReadonlyMap<string, IMutableCoverage>,
   adjacent: IOpenScope | undefined,
   output: IMutableEpisode[],
-): Map<string, IMutableEpisode> {
-  const current: Map<string, IMutableEpisode> = new Map();
-  const found: Set<string> = new Set();
+): ITupleMap<IMutableEpisode> {
+  const current: ITupleMap<IMutableEpisode> = createTupleMap();
+  const found: ITupleMap<true> = createTupleMap();
   for (const finding of packet.findings) {
-    const key: string = JSON.stringify([
+    const key: ITupleMap.Key = [
       finding.check,
       finding.key,
       finding.code,
-      finding.paths,
-    ]);
-    if (found.has(key))
+      ...finding.paths,
+    ];
+    if (found.get(key) !== undefined)
       throw new Error(
         "Inspection sample has duplicate evidence for one finding.",
       );
-    found.add(key);
+    found.set(key, true);
 
     const observation: IAutoMovieInspectionDiagnostics.IObservation = {
       time: finding.witness.time ?? packet.time,
