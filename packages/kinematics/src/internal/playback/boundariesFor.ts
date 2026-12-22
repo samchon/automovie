@@ -20,6 +20,7 @@ import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IReplayInput } from "./IReplayInput";
+import { softBindingOwner } from "./softBindingOwner";
 
 export function boundariesFor(
   domain: IReplayInput["domain"], reader: Reader, path: (string | number)[], performers: readonly string[],
@@ -37,7 +38,8 @@ export function boundariesFor(
   const colliders = domain.colliders.filter((row) => row.kind === "body-capsule");
   const skin = domain.type === "lattice" ? domain.skin : undefined;
   const alwaysNeedsPose = skin !== undefined || colliders.length > 0 || moving.some(({ particle, binding }) =>
-    binding && !grips?.has(particle) && (binding.kind !== "node" || performers.includes(binding.node)));
+    binding && !grips?.has(particle) && (binding.kind === "actor-bone" ||
+      binding.kind === "node" && performers.includes(binding.node)));
   const boundaries: Boundary[] = [];
   for (let step = 0; step <= last; ++step) {
     const filmSecond = Math.min(end, step * dt);
@@ -118,9 +120,9 @@ export function boundariesFor(
         });
         continue;
       }
-      const owner = binding.kind === "node" ? binding.node : binding.actor;
-      const site = span?.sites.get(particle);
-      if (site !== undefined) {
+      const owner = softBindingOwner(binding);
+      const site = binding.kind === "site" ? binding.site : span?.sites.get(particle);
+      if (binding.kind === "site" || site !== undefined) {
         const endFrame = reader.prop(owner, { filmSecond }, site);
         if (!endFrame.success) {
           const sources = endFrame.errors.flatMap((e) => (e.source?.domain === "compiler" ? [e.source] : []));

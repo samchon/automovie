@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDraw,
   IAutoMovieModelDeclaration,
@@ -9,9 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
-import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
+import { FURNITURE_BOARD } from "../furniture-geometry/FURNITURE_BOARD";
+import { FURNITURE_FOOT } from "../furniture-geometry/FURNITURE_FOOT";
+import { FURNITURE_LIP } from "../furniture-geometry/FURNITURE_LIP";
 import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
+import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
+import { addSeatArticulations } from "./addSeatArticulations";
+import { addSeatLifts } from "./addSeatLifts";
 
 type Kind = AutoMovieArchetypeSeat.Kind;
 type Dimension = AutoMovieArchetypeSeat.Dimension;
@@ -51,6 +57,12 @@ const ARM: number = 0.05;
  */
 const BASE_RADIUS: number = 0.3;
 
+/** Height of a spoke's end over the floor, metres: picture only. */
+const SPOKE_END: number = 0.04;
+
+/** Radius and half width of a caster under each spoke's end, metres: authored. */
+const CASTER = { radius: 0.025, half: 0.012 } as const;
+
 const WOOD: string = "#a9825a";
 const CLOTH: string = "#6f7f93";
 const METAL: string = "#5b5f66";
@@ -61,6 +73,12 @@ const LEGS = [
   ["leg-front-right", -1, 1],
   ["leg-back-left", 1, -1],
   ["leg-back-right", -1, -1],
+] as const;
+
+/** The boards under a raised sofa's front and rear and their end of the plinth. */
+const BOARDS = [
+  ["board-front", "max"],
+  ["board-rear", "min"],
 ] as const;
 
 /** Each armrest, its side and the edges of the seat and of the arm that meet. */
@@ -77,7 +95,11 @@ export function createSeat(
   AutoMovieArchetypeSeat.Affordance,
   Dimension
 > {
-  return declareSeat(drawSeat(params, seed), params);
+  return addSeatLifts(
+    addSeatArticulations(declareSeat(drawSeat(params, seed), params), params),
+    params,
+    SLAB,
+  );
 }
 
 function drawSeat(
@@ -99,12 +121,42 @@ function drawSeat(
       },
     },
   });
-  const { seatHeight, seatWidth, seatDepth, armHeight, backHeight, footrestDrop, mass } = params;
+  const {
+    seatHeight,
+    seatWidth,
+    seatDepth,
+    armHeight,
+    backHeight,
+    footrestDrop,
+    footHeight,
+    mass,
+  } = params;
+  const sofa = shared("sofa");
   return {
     family: "seat",
     units: CREATE_SEAT_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { seatHeight, seatWidth, seatDepth, armHeight, backHeight, footrestDrop, mass },
+    fixed: {
+      seatHeight,
+      seatWidth,
+      seatDepth,
+      armHeight,
+      backHeight,
+      footrestDrop,
+      footHeight,
+      mass,
+    },
+    ...(footHeight === undefined
+      ? {}
+      : {
+          constraints: [
+            {
+              terms: { seatHeight: 1, footHeight: -1 },
+              minimum: 2 * SLAB + FURNITURE_LIP,
+              reason: "The plinth keeps a slab's depth between feet and seat.",
+            },
+          ],
+        }),
     choices: {
       kind: {
         value: params.kind,
@@ -116,7 +168,10 @@ function drawSeat(
           barStool: single("barStool"),
           bench: shared("bench"),
           backlessBench: shared("backlessBench"),
-          sofa: shared("sofa"),
+          sofa: {
+            ...sofa,
+            limits: { ...sofa.limits, footHeight: FURNITURE_FOOT },
+          },
         },
       },
     },
@@ -141,6 +196,12 @@ function declareSeat(
   const arm = { dimension: "armHeight" } as const;
   const arms = office || soft ? ARMS : [];
   const legs = office || kind === "sofa" ? [] : LEGS;
+  // A sofa on feet: arms and edge boards hang a lip below the plinth.
+  const raised = kind === "sofa" && params.footHeight !== undefined;
+  const foot: Value = raised ? { dimension: "footHeight" } : 0;
+  const underside: Value = raised
+    ? { operator: "+", left: foot, right: FURNITURE_LIP }
+    : 0;
   const inset = (value: Value): Value => ({
     operator: "-", left: scaled(0.5, value), right: LEG * (round ? 3 : 1),
   });
@@ -174,7 +235,11 @@ function declareSeat(
               shape: {
                 type: "box",
                 width,
-                height: { operator: "-", left: height, right: SLAB },
+                height: {
+                  operator: "-",
+                  left: { operator: "-", left: height, right: SLAB },
+                  right: underside,
+                },
                 depth,
               },
               color: CLOTH,
@@ -182,6 +247,33 @@ function declareSeat(
             } as const,
           ]
         : []),
+      ...(raised ? BOARDS : []).map(
+        ([id]): Node<IAutoMovieModelElement> => ({
+          id,
+          shape: {
+            type: "box",
+            width,
+            height: FURNITURE_LIP,
+            depth: FURNITURE_BOARD,
+          },
+          color: WOOD,
+        }),
+      ),
+      ...(raised ? LEGS : []).map(
+        ([id, sx, sz]): Node<IAutoMovieModelElement> => {
+          const at = { x: sx === 1 ? x : right, z: sz === 1 ? z : rear };
+          return {
+            id: `foot-${id}`,
+            shape: {
+              type: "strut",
+              radius: LEG,
+              from: { part: null, offset: at },
+              to: { part: null, offset: { ...at, y: underside } },
+            },
+            color: WOOD,
+          };
+        },
+      ),
       ...legs.map(
         ([id, sx, sz]): Node<IAutoMovieModelElement> => ({
           id,
@@ -237,7 +329,11 @@ function declareSeat(
             width: ARM,
             height: office
               ? PANEL
-              : { operator: "+", left: height, right: arm },
+              : {
+                  operator: "-",
+                  left: { operator: "+", left: height, right: arm },
+                  right: foot,
+                },
             depth: armDepth,
           },
           color: office ? METAL : CLOTH,
@@ -276,6 +372,12 @@ function declareSeat(
             } as const,
           ]
         : []),
+      ...(raised ? BOARDS : []).map(
+        ([id, end]): Node<IAutoMovieModelConnection> => ({
+          parent: { part: "plinth", align: { y: "min", z: end } },
+          child: { part: id, align: { y: "max", z: end } },
+        }),
+      ),
       ...(back === undefined
         ? []
         : [
@@ -370,7 +472,7 @@ function declareSeat(
   };
 }
 
-/** A column on a five-star base. */
+/** A column on a five-star base with a caster under each spoke's end. */
 function declareOfficeBase(): readonly IAutoMovieModelElement[] {
   return [
     {
@@ -392,7 +494,7 @@ function declareOfficeBase(): readonly IAutoMovieModelElement[] {
           from: { part: null, offset: { y: 0.08 } },
           to: {
             part: null,
-            offset: { y: 0.04 },
+            offset: { y: SPOKE_END },
             turn: { y: 72 * k },
             reach: { z: BASE_RADIUS },
           },
@@ -400,6 +502,24 @@ function declareOfficeBase(): readonly IAutoMovieModelElement[] {
         color: METAL,
       }),
     ),
+    ...[0, 1, 2, 3, 4].map((k): IAutoMovieModelElement => {
+      const end = (x: number): IAutoMovieModelAnchor => ({
+        part: `spoke-${k}`,
+        align: { y: "max" },
+        axes: "model",
+        offset: { x, y: CASTER.radius - SPOKE_END },
+      });
+      return {
+        id: `caster-${k}`,
+        shape: {
+          type: "strut",
+          radius: CASTER.radius,
+          from: end(-CASTER.half),
+          to: end(CASTER.half),
+        },
+        color: METAL,
+      };
+    }),
   ];
 }
 

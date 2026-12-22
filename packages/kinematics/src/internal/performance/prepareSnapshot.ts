@@ -10,6 +10,10 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
+import { separateFaces } from "../human-face/separateFaces";
+import type { ILedGaze } from "../human-layers/ILedGaze";
+import { findLedGaze } from "../human-layers/findLedGaze";
+import { prepareLayerSpans } from "../human-layers/prepareLayerSpans";
 import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
@@ -145,8 +149,8 @@ export function prepareSnapshot(
     if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
     for (const { binding } of ("anchors" in domain ? domain.anchors : undefined) ?? []) {
       if (!binding) continue;
-      if (binding.kind !== "node") domainActors.add(binding.actor);
-      else if (!propIds.has(binding.node)) dependencies.add(binding.node);
+      if (binding.kind === "actor-bone") domainActors.add(binding.actor);
+      else if (binding.kind === "node" && !propIds.has(binding.node)) dependencies.add(binding.node);
     }
     for (const collider of domain.colliders ?? [])
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);
@@ -167,7 +171,26 @@ export function prepareSnapshot(
       names.add("stature");
       measures.set(subject, names);
     }
-  const humans = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
+  const cast: separateFaces.IPerformer[] = [];
+  const additions: Map<string, IPerformanceSnapshot.IAdditions> = new Map();
+  const watched: Set<string> = new Set();
+  if (!releaseOnly) for (const id of dependencies) {
+    const row = rows.named(id);
+    if (!row) continue;
+    const layers = prepareLayerSpans(id, row.child("layers")?.value ?? [], timing.value);
+    if (!layers.success) return layers;
+    const seed: number | string | undefined = row.child("seed")?.value;
+    const led: readonly ILedGaze[] = findLedGaze(id, timing.value.performers, timing.value.humans ?? [], gazes.value);
+    cast.push({ id, seed, mix: row.child("face")?.value, layers: layers.value, led });
+    if (layers.value.some(({ layer }) => layer.type === "eyes" && layer.fixationScan === "faceTriangle"))
+      for (const { watched: other } of led) if (other !== undefined) watched.add(other);
+    const mood: IPerformanceSnapshot.IAdditions["mood"] = row.child("profile")?.child("style")?.child("mood")?.value;
+    if (mood || layers.value.length) additions.set(id, { seed, mood, layers: layers.value,
+      lines: timing.value.speech?.filter((line) => line.performer === id), led });
+  }
+  const { bodies, faces } = separateFaces(
+    timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) ?? [], cast, timing.value.speech);
+  const humans = timing.value.humans && bodies;
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {
       const id = action.row.performer;
@@ -192,11 +215,15 @@ export function prepareSnapshot(
       profile: measures.get(id)?.has("shoulderHalfWidth") ? row.child("profile")?.value : undefined,
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: undefined,
+      ...(faces.some((face) => face.performer === id) && { shown: true as const }),
+      ...(watched.has(id) && { watched: true as const }),
     });
   }
   return { success: true, value: {
     selection, releaseOnly, timing: { ...timing.value, humans }, performers,
     ...(gazes.value.length && { gazes: gazes.value }),
+    ...(faces.length && { faces }),
+    ...(additions.size && { additions }),
     environment: (!releaseOnly && launches) || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts, round: [...round],

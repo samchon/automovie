@@ -5,16 +5,14 @@ import type {
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Gymnastics skills borne on the hands on the floor, over a vault and on a bar. */
 export namespace AutoMovieMotionHumanGymnastics {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   export interface IHandstand extends IAutoMovieMotionHumanGymnastics.IParams {
     /** Time to bring both palms to the floor, seconds. */
     foldSeconds: number;
@@ -22,15 +20,13 @@ export namespace AutoMovieMotionHumanGymnastics {
     invertSeconds: number;
     /** Posture shared by the two changes of support. */
     folded: IAutoMovieMotionHumanExerciseKey.IKey;
+    /** Posture held over the planted hands. */
+    inverted: IAutoMovieMotionHumanExerciseKey.IKey;
   }
 
-  /** Transfer weight onto both palms, hold vertically and reverse the entry. */
-  export function handstand(props: IHandstand): Play {
-    const { hold, manner, foldSeconds, invertSeconds, folded } = props;
-    const inverted: IAutoMovieMotionHumanExerciseKey.IKey = {
-      pitch: 180, roll: 0, yaw: 0, lift: 0,
-      joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
-    };
+  /** Transfer weight onto both palms, hold inverted and reverse the entry. */
+  export function handstand(props: IHandstand): IAutoMovieMotionHumanPlay {
+    const { hold, manner, foldSeconds, invertSeconds, folded, inverted } = props;
     return {
       name: "handstand",
       law: {
@@ -75,7 +71,7 @@ export namespace AutoMovieMotionHumanGymnastics {
   }
 
   /** Travel through the palms with the skill's own order of hand and foot contacts. */
-  export function tumble(p: IAutoMovieMotionHumanGymnastics.Tumble & { blend: number }): Play {
+  export function tumble(p: IAutoMovieMotionHumanGymnastics.Tumble & { blend: number }): IAutoMovieMotionHumanPlay {
     const vault: boolean = p.kind === "handspringVault";
     const wheel: boolean = p.kind === "cartwheel";
     const sideways: boolean = wheel || p.kind === "roundOff";
@@ -156,7 +152,7 @@ export namespace AutoMovieMotionHumanGymnastics {
   }
 
   /** Draw to the first turning point, then let the bar and gravity time each half period. */
-  export function barSwing(props: IAutoMovieMotionHumanGymnastics.IBarSwing & { blend: number }): Play {
+  export function barSwing(props: IAutoMovieMotionHumanGymnastics.IBarSwing & { blend: number }): IAutoMovieMotionHumanPlay {
     const { holds, amplitude, count, draw, toward, blend } = props;
     const swing = AutoMovieMotionHumanBase.swing<string>({
       holds, amplitude, draw: toward, start: "swing1", end: "end",

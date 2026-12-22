@@ -124,7 +124,7 @@ export async function test_sdk_human_export(): Promise<void> {
     compiler.model.product(edited, { type: "humanoid" });
   if (!person.success) assert.fail(JSON.stringify(person.errors));
   assert.ok(person.value.skeleton);
-  const take: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare({
+  const take: ReturnType<typeof compiler.motion.author.prepare> = compiler.motion.author.prepare({
     type: "performance", id: "sdk-human-export", location,
     performers: [{
       id: subject, location, seed: "sdk-human-export",
@@ -163,7 +163,7 @@ export async function test_sdk_human_export(): Promise<void> {
   assert.ok(
     Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) < 0.2,
   );
-  const path: ReturnType<typeof compiler.motion.prepareClip> = compiler.motion.prepareClip(
+  const path: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip(
     {
       id: "walk",
       name: "walk",

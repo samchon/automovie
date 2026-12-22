@@ -8,14 +8,12 @@ import type {
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanFlightRebound,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRopeTraverseRope,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {
@@ -185,7 +183,7 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The occurrence, with the apparatus sites and hold clock.
    * @returns The hold, ending hanging from bar or rings and standing on a beam.
    */
-  export function hold(props: IHold): IPlay {
+  export function hold(props: IHold): IAutoMovieMotionHumanPlay {
     const { apparatus, left, right, prefer, approach, hold, entry } = props;
     const grips: boolean = apparatus === "bar" || apparatus === "rings";
     const beam: boolean = apparatus === "beam";
@@ -243,7 +241,7 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The occurrence with its entered grips and displayed window.
    * @returns The swing, ending hanging.
    */
-  export function swing(props: ISwing): IPlay {
+  export function swing(props: ISwing): IAutoMovieMotionHumanPlay {
     return {
       name: "swing",
       law: {
@@ -277,7 +275,7 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The occurrence, trampoline and authored bounce window.
    * @returns The bounces and the stand on the moving bed.
    */
-  export function trampolineBounce(props: ITrampolineBounce): IPlay {
+  export function trampolineBounce(props: ITrampolineBounce): IAutoMovieMotionHumanPlay {
     const { seconds, blend, ...bounce } = props;
     return {
       name: "trampolineBounce",
@@ -314,7 +312,7 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The occurrence, entered rope, landing and authored clock.
    * @returns The swing, the flight and the planted landing.
    */
-  export function ropeSwing(props: IRopeSwing): IPlay {
+  export function ropeSwing(props: IRopeSwing): IAutoMovieMotionHumanPlay {
     const { anchor, landing, rope, release, seconds, blend } = props;
     const flight = AutoMovieMotionHumanFlight.arc({
       start: "release", end: "land", launch: { type: "carried" }, land: landing, landing: "feet",
@@ -369,7 +367,7 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The hanging entry, named holds and authored clock.
    * @returns The traverse, ending hanging.
    */
-  export function ropeTraverse(props: IRopeTraverse): IPlay {
+  export function ropeTraverse(props: IRopeTraverse): IAutoMovieMotionHumanPlay {
     const { holds, body, seconds, hold } = props;
     return {
       name: "ropeTraverse",
@@ -417,7 +415,7 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The staged entry, fixed rope and requested travel.
    * @returns The crossing, ending hanging.
    */
-  export function monkeyTraverse(props: IMonkeyTraverse): IPlay {
+  export function monkeyTraverse(props: IMonkeyTraverse): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareRopeTraverse({
       ...props, kind: "traverse", style: "monkey",
     });

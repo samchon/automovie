@@ -82,7 +82,8 @@ export function validateSoftAnchors(
             "a moving anchor must leave its static world position null",
             anchor.position,
           );
-        validateSoftVector(out, `${path}.binding.offset`, anchor.binding.offset);
+        if (anchor.binding.kind !== "site")
+          validateSoftVector(out, `${path}.binding.offset`, anchor.binding.offset);
       }
     },
   );

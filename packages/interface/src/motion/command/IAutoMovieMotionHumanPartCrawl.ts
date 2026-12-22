@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionHumanCrabWalk } from "../human/templates/locomotion/IAutoMovieMotionHumanCrabWalk";
-import type { IAutoMovieMotionHumanCrawl } from "../human/templates/locomotion/IAutoMovieMotionHumanCrawl";
 
 /** Travel over the ground on the hands with the knees or feet. */
 export interface IAutoMovieMotionHumanPartCrawl<
@@ -34,20 +33,21 @@ export namespace IAutoMovieMotionHumanPartCrawl {
     end: Instant;
 
     /** Rear bearing limbs during the gait: knees or feet. */
-    rear?: "knee" | "foot";
+    rear: "knee" | "foot";
 
     /** Limb swing pairing: diagonal opposites or front/rear pairs. */
-    pairing?: "diagonal" | "paired";
+    pairing: "diagonal" | "paired";
 
-    /** Authored exit base reached at the action end (`standing` rises from `end` to `"end"`). */
-    exit?: "standing" | "kneeling" | "crouched";
+    /**
+     * Stand up from `end` to the action's end. The body stays on its crawling
+     * limbs when absent.
+     */
+    exit?: "standing";
   }
 
   /** A crawl along the entry heading, counted in cycles. */
   export interface IFaceDown<Instant extends string = string>
-    extends
-      IWindow<Instant>,
-      Pick<IAutoMovieMotionHumanCrawl.IParams, "kind"> {
+    extends IWindow<Instant> {
     /** Forward travel per full cycle in metres. */
     stride: number;
 

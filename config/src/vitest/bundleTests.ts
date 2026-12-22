@@ -43,7 +43,8 @@ export async function bundleTests(
     splitting: true,
     format: "esm",
     platform: "node",
-    target: "esnext",
+    // The oldest Node the packages support, which has no `using` of its own.
+    target: "node22",
     // Node resolves with no "module" condition, which esbuild adds by default.
     conditions: [],
     external: ["vitest"],

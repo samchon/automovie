@@ -7,6 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
@@ -19,7 +20,6 @@ import { movementModel } from "../../../internal/test/motions/entity/playMovemen
 import {
   heldPose,
   humanPerformer,
-  type IHumanPlay,
   motionSession,
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
@@ -144,11 +144,11 @@ const MISFIRE_GOAL: IAutoMovieMotionFrameTarget = buttGoal(1.38, 4);
 
 function prepareSolo(
   id: string,
-  plays: readonly IHumanPlay[],
+  plays: readonly IAutoMovieMotionHumanPlay[],
   props: readonly Prop[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
 ): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -274,6 +274,7 @@ describe("AutoMovieMotionHumanRifle", () => {
     const PRESENT = 4;
     const FIRE = 6;
     const track = Rifle.prepareVolleyTrack({
+      bpm: 120,
       beats: 8,
       orders: [
         { word: "present", time: PRESENT },
@@ -312,7 +313,7 @@ describe("AutoMovieMotionHumanRifle", () => {
         })
         .sync({ type: "cue", track: "commands", event: "fire", index: 0 });
     }
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance",
       id: "rifle-volley",
       location,

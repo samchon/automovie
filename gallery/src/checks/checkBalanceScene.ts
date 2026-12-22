@@ -7,7 +7,6 @@ import assert from "node:assert/strict";
 
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
-import { requireSceneResult } from "./requireSceneResult";
 
 /** Read distinct response plans, planted slip support and the bus's real cue. */
 export const checkBalanceScene: checkSceneTakes.IReader = {
@@ -33,7 +32,7 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
       assert(readPerformance.eventTime(responses[index]!, event) >= responses[index]!.interval.start);
 
     const brake = readPerformance.instant(performance, "bus:trajectory", "brake");
-    const aisle = readPerformance.site(performance, "bus", "aisle");
+    const aisle = readPerformance.sitePoint(performance, "bus", "aisle");
     for (const subject of ["near", "far"]) {
       const actions = readPerformance.actions(performance, subject, false);
       const ride = actions.find(({ program }) => program === "ride");
@@ -51,8 +50,8 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
       assert(beforeBrake > riding);
       assert(at(beforeBrake).z - at(riding).z > 1, "the passenger moves with the actual bus");
       assert(Math.abs(
-        at(beforeBrake).z - requireSceneResult(aisle(beforeBrake)).position.z -
-        (at(riding).z - requireSceneResult(aisle(riding)).position.z),
+        at(beforeBrake).z - aisle(beforeBrake).z -
+        (at(riding).z - aisle(riding).z),
       ) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, "the standing marker follows the aisle's world frame");
     }
   },

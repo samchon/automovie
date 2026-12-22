@@ -2,12 +2,15 @@ import {
   AutoMovieGeometryVector3 as V,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieModelProducts, IAutoMovieResult } from "@automovie/interface";
 
 import { hingeArm } from "../human-hand/hingeArm";
 import { humanSocket } from "./humanSocket";
 import { carrierGeometry } from "./carrierGeometry";
+import { clockHold } from "./clockHold";
+import type { IClockAttachment } from "./IClockAttachment";
 import type { IClockFacts } from "./IClockFacts";
+import { stageSheath } from "./stageSheath";
 import type { clockSources } from "./clockSources";
 import { motionFailure } from "../motion/motionFailure";
 
@@ -28,12 +31,14 @@ export function prepareClockFacts(
   }
   const bars: NonNullable<IClockFacts["bars"]>[number][] = [];
   const balances: NonNullable<IClockFacts["balances"]>[number][] = [];
-  for (const { actor, id, scope, bar, response, sockets, tumble } of sources.people) {
-    if (!bar && !response && !sockets.length && !tumble) continue;
+  for (const { actor, id, scope, bar, response, sockets, tumble, posed } of sources.people) {
+    if (!bar && !response && !sockets.length && !tumble && !posed) continue;
     const source = { target: "human" as const, id, scope };
+    let body: IAutoMovieModelProducts.IHumanSegments | undefined;
     if (response) {
       const profile = request.model.product(source, { type: "humanSegments" });
       if (!profile.success) return profile;
+      body = profile.value;
       // Pinocchio b4a22836 center-of-mass.hxx:146-199, unittest/com.cpp:34-66.
       // The physical segments already carry the neutral standing transforms.
       const { segments } = profile.value;
@@ -48,9 +53,9 @@ export function prepareClockFacts(
         center: V.scale(total, 1 / profile.value.mass),
         left: left.neutral.position, right: right.neutral.position });
     }
-    if (!bar && !sockets.length && !tumble) continue;
-    const body = request.model.product(source, { type: "humanoid" });
-    if (!body.success) return body;
+    if (!bar && !sockets.length && !tumble && !posed) continue;
+    const humanoid = request.model.product(source, { type: "humanoid" });
+    if (!humanoid.success) return humanoid;
     const sites = [];
     const needed = new Set(sockets);
     if (bar) needed.add("gripLeft").add("gripRight");
@@ -59,14 +64,14 @@ export function prepareClockFacts(
       if (!socket.success) return socket;
       sites.push({ name: site, ...humanSocket(socket.value) });
     }
-    const { skeleton } = body.value;
+    const { skeleton } = humanoid.value;
     if (tumble) {
       const solids = request.model.product(source, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])), solids.value);
       if (!geometry) return motionFailure("motion.tumble", "reference", actor,
         "solids bound to the rolling skeleton", "The floor envelope has an unknown carrier.");
-      bars.push({ actor, skeleton, sites, geometry });
+      bars.push({ actor, skeleton, sites, geometry, ...(body && { segments: body }) });
     } else bars.push({ actor, skeleton, sites });
   }
   const stations: IClockFacts["stations"][number][] = [];
@@ -77,13 +82,28 @@ export function prepareClockFacts(
   }
   const hinges: NonNullable<IClockFacts["hinges"]>[number][] = [];
   const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
-  const attachments: NonNullable<IClockFacts["attachments"]>[number][] = [];
-  for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed, held } of sources.props) {
+  const attachments: IClockAttachment[] = [];
+  for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed, hold, sheath } of sources.props) {
+    // `frame` places only a prop that nothing carries.
+    const carried = !fixed && !!(hold.held || hold.worn || hold.mounted || hold.mate);
     if (fixed) stations.push({ id, frame });
-    if (!held && aimed.includes(undefined)) targets.push({ id, frame, fixed });
-    if (!model || (!selected.length && !allSites)) continue;
+    if (!carried && aimed.includes(undefined)) targets.push({ id, frame, fixed });
+    if (!model || (!selected.length && !allSites)) {
+      const placed = carried ? clockHold(hold, []) : undefined;
+      if (placed) attachments.push({ id, hold: placed, sites: [] });
+      continue;
+    }
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;
+    let affordances: readonly IAutoMovieAffordance[] = sites.value;
+    if (sheath) {
+      const blade = request.model.product(sheath.blade, { type: "affordances" });
+      if (!blade.success) return blade;
+      const staged = stageSheath({ subject: id, frame, points: {}, affordances: sites.value },
+        { subject: sheath.seat.blade, frame, points: {}, affordances: blade.value }, sheath.seat);
+      if (staged) affordances = staged.carrier.affordances!.map((site) => site.id === staged.sheath.slide
+        ? { ...site, rides: staged.sheath.slider } : site);
+    }
     const loaded = sources.hinges.find((item) => item.id === id);
     if (loaded) {
       const joints = request.model.product(model, { type: "joints" });
@@ -93,17 +113,18 @@ export function prepareClockFacts(
         if (arm) hinges.push({ id, site: site.id, radius: arm.radius });
       }
     }
-    if (held) {
-      const local = sites.value.filter((site) => selected.includes(site.id)).map((site) => ({
+    if (carried) {
+      const local = affordances.filter((site) => selected.includes(site.id)).map((site) => ({
         id: site.id, frame: { position: site.frame.translation, rotation: site.frame.rotation },
         ...(site.aperture === undefined ? {} : { aperture: site.aperture }),
+        ...(site.rides === undefined ? {} : { rides: site.rides }),
       }));
-      const grip = local.find((site) => site.id === held.site);
-      if (grip) attachments.push({ id, subject: held.subject, side: held.side, grip: grip.frame, sites: local });
+      const placed = clockHold(hold, local);
+      if (placed) attachments.push({ id, hold: placed, sites: local });
       continue;
     }
     const place = Rigid.prepareCompose(frame);
-    for (const site of sites.value) if (allSites || selected.includes(site.id)) {
+    for (const site of affordances) if (allSites || selected.includes(site.id)) {
       const station = {
         id, site: site.id,
         frame: place({ position: site.frame.translation, rotation: site.frame.rotation }),
@@ -113,7 +134,8 @@ export function prepareClockFacts(
       };
       if (fixed) stations.push(station);
       if (aimed.includes(site.id)) targets.push({ id, site: site.id, frame: station.frame, fixed,
-        ...(site.aperture === undefined ? {} : { aperture: site.aperture }) });
+        ...(site.aperture === undefined ? {} : { aperture: site.aperture }),
+        ...(site.rides === undefined ? {} : { rides: site.rides }) });
     }
   }
   return { success: true, value: { measures, stations, ...(sources.animals.length && { withers }),

@@ -77,11 +77,9 @@ export function declareFieldGunTube(
       acoustic: "metal",
       balance: {
         at: {
-          part: null,
-          offset: {
-            z: -(FIELD_GUN_TUBE.preponderance * ring) / FIELD_GUN_TUBE.mass,
-          },
-          facing: { out: { x: 0, y: 0, z: 1 } },
+          about: { part: null },
+          support: { part: null, offset: { z: -ring } },
+          bears: FIELD_GUN_TUBE.preponderance,
         },
         against: ["breech", "cascabel"],
       },

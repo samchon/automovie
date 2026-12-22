@@ -99,6 +99,39 @@ export interface IAutoMovieMotionHumanWalkGait {
    * Analysis).
    */
   limp?: IAutoMovieMotionHumanWalkGait.ILimp;
+
+  /**
+   * The trunk's lean over the leg that bears the body, degrees, at the middle
+   * of its stance: a positive lean tips toward that leg, as a painful hip makes
+   * it, and a negative one away from it. Equal leans of both legs are a waddle.
+   * The trunk stays upright from side to side when absent.
+   */
+  list?: Readonly<Record<"left" | "right", number>>;
+
+  /**
+   * The sole's pitch as it meets the floor, degrees: positive lands on the
+   * heel, 0 on the flat foot and negative on the forefoot. The pace's own
+   * landing when absent.
+   */
+  landing?: number;
+
+  /**
+   * The feet's outward turn from the heading, degrees; negative turns the toes
+   * in. The performer's own standing turn when absent.
+   */
+  toeOut?: number;
+
+  /**
+   * How the body wanders about its route: a path of a stated breadth drawn from
+   * the performer's seed. It keeps to its route when absent.
+   */
+  drift?: IAutoMovieMotionHumanWalkGait.IDrift;
+
+  /**
+   * How far repeated steps differ, drawn from the performer's seed. Only
+   * `unevenness` varies the steps when absent.
+   */
+  scatter?: IAutoMovieMotionHumanWalkGait.IScatter;
 }
 
 /** Named shapes of `IAutoMovieMotionHumanWalkGait`. */
@@ -119,6 +152,57 @@ export namespace IAutoMovieMotionHumanWalkGait {
     elbow: number;
     /** Elbow flexion swing amplitude in clinical degrees. */
     swing: number;
+    /**
+     * Shoulder flexion the swing goes about, clinical degrees: arms carried
+     * forward and up. The arms swing about hanging when absent.
+     */
+    flexion?: number;
+    /**
+     * Shoulder abduction through the stride, clinical degrees: arms held out
+     * for balance. The arms stay beside the body when absent.
+     */
+    abduction?: number;
+  }
+
+  /** The `drift` of `IAutoMovieMotionHumanWalkGait`. */
+  export interface IDrift {
+    /**
+     * The greatest distance from the route to either side, hip heights.
+     *
+     * @exclusiveMinimum 0
+     */
+    across: number;
+    /**
+     * The mean count of strides from one side to the other and back.
+     *
+     * @exclusiveMinimum 1
+     */
+    strides: number;
+  }
+
+  /**
+   * The `scatter` of `IAutoMovieMotionHumanWalkGait`: standard deviations about
+   * the gait's own values.
+   */
+  export interface IScatter {
+    /**
+     * Of the step length, as a share of it.
+     *
+     * @minimum 0
+     */
+    length: number;
+    /**
+     * Of the step width, hip heights.
+     *
+     * @minimum 0
+     */
+    width: number;
+    /**
+     * Of the step period, as a share of it.
+     *
+     * @minimum 0
+     */
+    period: number;
   }
 
   /** The `limp` of `IAutoMovieMotionHumanWalkGait`. */

@@ -8,7 +8,7 @@ import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
 
 import { constraintResult } from "./constraintResult";
 
-export function prepareRig(input: Motion.IRig): ReturnType<Motion["prepareRig"]> {
+export function prepareRig(input: Motion.IRig): ReturnType<Motion["query"]["prepareRig"]> {
   return constraintResult("$input.skeleton", () => {
     const rig = structuredClone(input);
     const { skeleton, jointAxes, restFrames } = rig;
@@ -26,20 +26,17 @@ export function prepareRig(input: Motion.IRig): ReturnType<Motion["prepareRig"]>
     const locals = Skinning.prepareHelperLocals(helpers, helpers.some((bone) => bone.segmentTwist)
       ? resolve({ skeleton: skeleton.id, root: null, joints: [] }) : undefined);
 
-    function read({ pose, expression = null, visemes }: Motion.IRigPose): ReturnType<Motion.IRigReader["read"]> {
+    function read({ pose, expression = null, visemes, voiceEffort }: Motion.IRigPose): ReturnType<Motion.IRigReader["read"]> {
       return constraintResult("$input.pose", () => {
-        const { weights, joints } = channels(expression, visemes);
+        const { weights, joints, unmapped } = channels(expression, visemes, voiceEffort);
         const turned = gaze({ expression, pose: add ? add(pose, joints) : pose });
-        if (expression && expression !== turned.expression) {
-          for (const channel of Gaze.GAZE_CHANNELS) weights.delete(channel);
-          if (turned.expression?.preset !== expression.preset) weights.delete(expression.preset);
-        }
+        Gaze.dropGazeWeights(weights, expression, turned.expression);
         const applied = follow(limit ? limit(turned.pose) : turned.pose);
         const bones = resolve(applied);
         return {
           pose: structuredClone(applied),
           expression: structuredClone(turned.expression),
-          bones, helpers: structuredClone(locals(applied, bones)), weights,
+          bones, helpers: structuredClone(locals(applied, bones)), weights, unmapped,
         };
       });
     }

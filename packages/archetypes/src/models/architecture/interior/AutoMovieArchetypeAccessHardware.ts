@@ -1,0 +1,130 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { ACCESS_UNITS } from "../../../internal/access-hardware/ACCESS_UNITS";
+import { createAccessHardwareArchetype } from "../../../internal/access-hardware/createAccessHardwareArchetype";
+
+/** Declares the hardware that opens a door: key, card, keypad or bell. */
+export namespace AutoMovieArchetypeAccessHardware {
+  /**
+   * Declare a key or card lying on height zero, or a keypad or doorbell facing
+   * `+Z` with its mount face at Z zero.
+   *
+   * @param params Source location, optional scene ID, the kind and every
+   *   dimension of that kind.
+   * @param seed Compiler seed; no dimension is sampled.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+    return createAccessHardwareArchetype(params, seed);
+  }
+
+  /** A key, a keycard, a numeric keypad or a doorbell. */
+  export type Kind = "key" | "keycard" | "accessKeypad" | "doorbell";
+
+  /**
+   * - Key: `bowGrip`, `bladeTip`, `bladeAxis`.
+   * - Keycard: `pinch`, `tapFace`.
+   * - Keypad: `keys0` to `keys9`, `enterKey`, `cardZone`, `mountPlane`.
+   * - Doorbell: `button`, `mountPlane`.
+   */
+  export type Affordance =
+    | "bowGrip"
+    | "bladeTip"
+    | "bladeAxis"
+    | "pinch"
+    | "tapFace"
+    | "keys0"
+    | "keys1"
+    | "keys2"
+    | "keys3"
+    | "keys4"
+    | "keys5"
+    | "keys6"
+    | "keys7"
+    | "keys8"
+    | "keys9"
+    | "enterKey"
+    | "cardZone"
+    | "button"
+    | "mountPlane";
+
+  /** Sizes and button travel in metres and the mass in kilograms. */
+  export type Dimension =
+    | "bowSize"
+    | "bladeLength"
+    | "bladeWidth"
+    | "keyThickness"
+    | "cardWidth"
+    | "cardHeight"
+    | "cardThickness"
+    | "plateWidth"
+    | "plateHeight"
+    | "plateDepth"
+    | "keySize"
+    | "keyPitch"
+    | "buttonDiameter"
+    | "buttonDepth"
+    | "travel"
+    | "mass";
+
+  /** Source location, optional scene ID, the kind and its dimensions. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    kind: Kind;
+  }
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ACCESS_UNITS;
+
+  /** No dimension is sampled; every one is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { key: {}, keycard: {}, accessKeypad: {}, doorbell: {} };
+
+  /** One authored layout of each kind, in metres and kilograms; not measured. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = {
+    key: {
+      bowSize: 0.022,
+      bladeLength: 0.035,
+      bladeWidth: 0.008,
+      keyThickness: 0.0025,
+      mass: 0.008,
+    },
+    keycard: {
+      cardWidth: 0.086,
+      cardHeight: 0.054,
+      cardThickness: 0.0009,
+      mass: 0.005,
+    },
+    accessKeypad: {
+      plateWidth: 0.09,
+      plateHeight: 0.14,
+      plateDepth: 0.02,
+      keySize: 0.018,
+      keyPitch: 0.025,
+      travel: 0.001,
+      mass: 0.25,
+    },
+    doorbell: {
+      plateWidth: 0.06,
+      plateHeight: 0.09,
+      plateDepth: 0.015,
+      buttonDiameter: 0.02,
+      buttonDepth: 0.006,
+      travel: 0.0015,
+      mass: 0.08,
+    },
+  };
+}

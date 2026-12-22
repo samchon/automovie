@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { it } from "vitest";
 
-import { addStrainTangent } from "./addStrainTangent";
 import { fabricStrainLimit } from "./fabricStrainLimit";
+import { measureStrainCurvature } from "./measureStrainCurvature";
 import { strainPenalty } from "./strainPenalty";
 
 it("constrains extension along a bias with both yarns under the limit", () => {
@@ -39,7 +39,20 @@ it("differentiates the constrained energy through rotated and repeated principal
       a.reduce((sum, x, i) => sum + x * b[i]!, 0);
     const stress = new Float64Array(7);
     const energy = strainPenalty(limit, dot(u, u), dot(v, v), dot(u, v), stress);
-    if (local) addStrainTangent(limit, u, v, stress, local);
+    if (local) {
+      const moduli = new Float64Array(6);
+      measureStrainCurvature(limit, stress, moduli);
+      const [d11, d12, d13, d22, d23, d33] = moduli as unknown as number[];
+      const rows = [[d11!, d12!, d13!], [d12!, d22!, d23!], [d13!, d23!, d33!]];
+      const change = (k: number, i: number): number =>
+        k === 0 ? i < 3 ? u[i]! : 0 : k === 1 ? i < 3 ? 0 : v[i - 3]! : i < 3 ? v[i]! : u[i - 3]!;
+      for (let i = 0; i < 6; ++i)
+        for (let j = 0; j < 6; ++j) {
+          if (i % 3 === j % 3) local[6 * i + j]! += stress[i < 3 && j < 3 ? 0 : i >= 3 && j >= 3 ? 1 : 2]!;
+          for (let a = 0; a < 3; ++a)
+            for (let b = 0; b < 3; ++b) local[6 * i + j]! += change(a, i) * rows[a]![b]! * change(b, j);
+        }
+    }
     const gradient = values.map((_, i) => u[i % 3]! * stress[i < 3 ? 0 : 2]! +
       v[i % 3]! * stress[i < 3 ? 2 : 1]!);
     return { energy, gradient };

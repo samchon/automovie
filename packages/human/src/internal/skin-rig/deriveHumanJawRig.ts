@@ -43,9 +43,7 @@ import { humanJawAngles } from "./humanJawAngles";
  * References: MakeHuman community, MPFB2 d9648f3,
  * `src/mpfb/data/rigs/standard/rig.default.json` (CC0), the `jaw` bone;
  * MakeHuman `faceunits01` targets (CC0), `jawOpen`; A. C. Mehl et al.,
- * Clin. Oral Investig. 29:530, 2025, doi:10.1007/s00784-025-06619-4
- * (docs/sources/mehl-2025-jaw-centre-of-rotation.md);
- * docs/sources/metahuman-face-rig.md.
+ * Clin. Oral Investig. 29:530, 2025, doi:10.1007/s00784-025-06619-4.
  *
  * @param eye The eye midpoint in sagittal projection, millimetres.
  * @param mouth The mouth, millimetres.

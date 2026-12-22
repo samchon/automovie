@@ -36,7 +36,7 @@ test("handling drawFromCarrier refuses an unstaged carrier draw", (): void => {
     hand: "right",
     from: { prop: "scabbard", point: "seat", aperture: "mouth", slider: "draw", slide: "blade" },
   });
-  const prepared = motionSession().motion.prepare({
+  const prepared = motionSession().motion.author.prepare({
     type: "performance",
     id: "draw-unstaged",
     location,
@@ -58,7 +58,7 @@ test("handling harp declares the authored passage on the harp", (): void => {
   assert.deepEqual(score.props.instrument, { type: "strings", prefix: "string", prop: "harp" });
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });
 
@@ -74,7 +74,7 @@ test("handling play declares the authored score on the instrument", (): void => 
   assert.equal(play.law.policy?.decisive, "play");
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 });
 
@@ -84,8 +84,9 @@ test("handling putDownAperture refuses an unstaged receptacle", (): void => {
     prop: "sword",
     hand: "right",
     onto: { prop: "scabbard", aperture: "mouth", point: "seat" },
+    releaseSeconds: 0.2, retreat: 0.05,
   });
-  const prepared = motionSession().motion.prepare({
+  const prepared = motionSession().motion.author.prepare({
     type: "performance",
     id: "aperture-unstaged",
     location,

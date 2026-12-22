@@ -115,7 +115,7 @@ test("pace affects holds but leaves pins, action tempo and fixed spans intact", 
   }, { start: 2, tempo: 0.5 });
   assert.ok(result.success && nclose(result.value.seconds, 7, 0));
   assert.deepEqual(result.value.events.map((row) => row.name),
-    ["start", "travel", "flight", "contact", "end", "out"]);
+    ["start", "grip", "rest", "travel", "flight", "contact", "end", "out"]);
   assert.deepEqual(result.value.instants.map((row) => row.filmSecond), [0, 0, 0, 0, 1, 3, 5, 7, 7]);
 });
 
@@ -165,6 +165,20 @@ test("a missing law, backward pin or duplicate alias cannot publish a phase cloc
   for (const length of [Number.MIN_VALUE, -Number.MIN_VALUE])
     assert.ok(!preparePhaseClock({ phases: [{ name: "a", length }], manner: { pace: 2 } },
       { start: 0 }).success);
+});
+
+test("a free movement without a pace is refused by its phase and by the style that could time it", () => {
+  const pace = { amount: 1, seconds: 1 };
+  for (const [length, path] of [
+    [{ type: "transport", reach: 1 }, []],
+    [{ type: "longest", of: [{ type: "transport", reach: 1, pace }, { type: "transport", reach: 1 }] }, ["of", 1]],
+  ] satisfies [Phases.Length, (string | number)[]][]) {
+    const result = preparePhaseClock({ phases: [{ name: "recover", length }] }, { start: 0 });
+    assert.ok(!result.success);
+    const [error] = result.errors;
+    assert.deepEqual(error!.segments, ["phases", 0, "length", ...path, "pace"]);
+    assert.match(error!.fix, /recover.*style\.transport/);
+  }
 });
 
 test("agreement caps compare original spans independent of cumulative rounding", () => {

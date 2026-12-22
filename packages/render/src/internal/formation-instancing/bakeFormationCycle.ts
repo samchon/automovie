@@ -61,8 +61,8 @@ export function bakeFormationCycle(
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
       for (const gait of AutoMovieGeometryProductionModelOperations.modelGaits(input.model)) {
-        const result: ReturnType<IAutoMovieCompilerMotion["gait"]> =
-          compiler.motion.gait(skeleton.id, gait, samples);
+        const result: ReturnType<IAutoMovieCompilerMotion["author"]["gait"]> =
+          compiler.motion.author.gait(skeleton.id, gait, samples);
         if (result.success) generated.push(result.value);
         else for (const finding of result.errors)
           errors.push({

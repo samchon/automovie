@@ -2,8 +2,10 @@ import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModel
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { DOOR_BANDS } from "./DOOR_BANDS";
+import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
-import { DOOR_UNITS } from "./DOOR_UNITS";
+import type { DoorDrawDimension } from "./DoorDrawDimension";
+import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
 
 /** Declare a framed door with a moving leaf and its hardware. */
@@ -13,13 +15,14 @@ export function createDoorArchetype(
   joint: "leaf" | "hinge" = "hinge",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoor.Affordance | "leaf",
-  AutoMovieArchetypeDoor.Dimension
+  DoorDrawDimension
 > {
   const latchBackset: IAutoMovieModelChoice<
-    AutoMovieArchetypeDoor.Dimension,
+    DoorDrawDimension,
     AutoMovieArchetypeDoor.Backset
   > = { value: params.latchBackset, options: DOOR_SIZES.backset };
   const { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
+  const deadbolt = params.deadbolt;
   const bands = (hardware: keyof typeof DOOR_BANDS) => {
     const { mass: stockMass, force: stockForce, ...rest } = DOOR_BANDS[hardware];
     return {
@@ -28,11 +31,79 @@ export function createDoorArchetype(
       ...(force === undefined ? { force: stockForce! } : {}),
     };
   };
-  const draw: IAutoMovieModelDraw<AutoMovieArchetypeDoor.Dimension> = {
+  const deadboltLimits: Readonly<
+    Partial<Record<DoorDrawDimension, {
+      minimum: number | DoorDrawDimension | null;
+      maximum: number | DoorDrawDimension | null;
+      open?: "minimum" | "maximum" | "both";
+      unit: "m" | "degrees";
+      source: string;
+    }>>
+  > = {
+    deadboltRise: {
+      minimum: 0,
+      maximum: "height",
+      open: "both",
+      unit: "m",
+      source: "The deadbolt stands above the door's hardware and inside the leaf.",
+    },
+    deadboltCylinderDiameter: {
+      minimum: 0,
+      maximum: "width",
+      open: "both",
+      unit: "m",
+      source: "The lock cylinder lies on the leaf's exterior face.",
+    },
+    deadboltCylinderProjection: {
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "m",
+      source: "The cylinder stands proud of the leaf's exterior face.",
+    },
+    deadboltThumbturnLength: {
+      minimum: 0,
+      maximum: "width",
+      open: "both",
+      unit: "m",
+      source: "The thumbturn turns across the leaf's interior face.",
+    },
+    deadboltTurn: {
+      minimum: 0,
+      maximum: 360,
+      open: "both",
+      unit: "degrees",
+      source: "The thumbturn turns less than one whole circle.",
+    },
+  };
+  const draw: IAutoMovieModelDraw<DoorDrawDimension> = {
     family: "door",
-    units: DOOR_UNITS,
+    units: DOOR_DRAW_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset },
+    fixed: {
+      mass,
+      swing,
+      latchTurn,
+      force,
+      hardwareHeight,
+      grip,
+      projection,
+      backset,
+      ...(deadbolt === undefined
+        ? {}
+        : {
+            deadboltRise: deadbolt.rise,
+            deadboltCylinderDiameter: deadbolt.cylinderDiameter,
+            deadboltCylinderProjection: deadbolt.cylinderProjection,
+            deadboltThumbturnLength: deadbolt.thumbturnLength,
+            deadboltTurn: deadbolt.turn,
+          }),
+    },
+    ...(deadbolt === undefined
+      ? {}
+      : {
+          constraints: constrainDoorDeadbolt(params.hardware ?? "lever"),
+        }),
     limits: {
       ...(params.hardware === "knob" ? {
         grip: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob diameter" },
@@ -73,13 +144,14 @@ export function createDoorArchetype(
                 options: {
                   lever: {
                     bands: bands("lever"),
+                    limits: deadboltLimits,
                     choices: {
                       latchBackset,
                       lever: { value: params.lever, options: DOOR_SIZES.lever },
                     },
                   },
-                  knob: { bands: bands("knob"), choices: { latchBackset } },
-                  plate: { bands: bands("plate") },
+                  knob: { bands: bands("knob"), limits: deadboltLimits, choices: { latchBackset } },
+                  plate: { bands: bands("plate"), limits: deadboltLimits },
                 },
               },
             },

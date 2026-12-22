@@ -4,8 +4,8 @@ import { HUMAN_POPULATION_SURVEY } from "./HUMAN_POPULATION_SURVEY";
 
 /*
  * The published statistics every test person is built from and checked against:
- * the ANSUR 1988 summary statistics per sex (Gordon et al. 1989;
- * `packages/human/docs/sources/ansur-1988-boundary-people.md`), the FaceBase
+ * the ANSUR 1988 summary statistics per sex (Gordon et al. 1989,
+ * NATICK/TR-89/044, from its public working databases), the FaceBase
  * adult facial means (Weinberg et al. 2016), ANSUR II palm over hand length,
  * and the body domain the Human score declares for adult people.
  */
@@ -153,8 +153,7 @@ export namespace HumanPopulationSurvey {
 
   /*
    * ANSUR 1988 working databases, every subject with all 38 measures (2,208
-   * women, 1,774 men; `ansur-1988-boundary-people.md` lists each column). Mass
-   * is the survey's weight in kg.
+   * women, 1,774 men). Mass is the survey's weight in kg.
    */
   export const SURVEY: Record<Sex, ISurvey> = HUMAN_POPULATION_SURVEY;
 
@@ -168,8 +167,8 @@ export namespace HumanPopulationSurvey {
 
   /*
    * Adult facial means, mm, of the 3D Facial Norms database, ages 20 to 40
-   * (Weinberg et al. 2016; `weinberg-2016-3d-facial-norms.md`), for the face
-   * inputs the body survey does not measure.
+   * (Weinberg et al. 2016, doi:10.1597/15-199; FaceBase, NIDCR grant
+   * U01-DE020078), for the face inputs the body survey does not measure.
    */
   export const FACE: Record<Sex, Readonly<Record<EntryItemEntry, number>>> = {
     female: {
@@ -201,8 +200,47 @@ export namespace HumanPopulationSurvey {
   };
 
   /*
+   * Palpebral fissure height over its length: the height at the pupil of
+   * Caucasian adults (Gao 2025: 11.63 and 11.61 mm) over FACE's length.
+   */
+  export const FISSURE: Record<Sex, number> = {
+    female: 11.63 / 27.8,
+    male: 11.61 / 28.8,
+  };
+
+  /*
+   * The jaw's greatest opening and lateral excursion at 18 years, mm
+   * (Verkouteren et al. 2022).
+   */
+  export const JAW: Record<
+    Sex,
+    Readonly<{ opening: number; laterotrusion: number }>
+  > = {
+    female: { opening: 50.5, laterotrusion: 10.3 },
+    male: { opening: 55.3, laterotrusion: 10.4 },
+  };
+
+  /*
+   * Top of head above sellion over head length, the ratio of the sex's ANSUR
+   * 1988 means (105.3 / 187.22 and 112.0 / 197.11).
+   */
+  export const VERTEX: Record<Sex, number> = {
+    female: 105.3 / 187.22,
+    male: 112.0 / 197.11,
+  };
+
+  /*
+   * The auricle's mean breadth from its root, mm, both sides averaged (Cho et
+   * al. 2025). The survey takes ear breadth on another line.
+   */
+  export const EAR_BREADTH: Record<Sex, number> = {
+    female: 27.4,
+    male: 29.05,
+  };
+
+  /*
    * ANSUR II palm length over hand length, the ratio of the sex's means (108.7
-   * / 181.1 and 116.5 / 193.3; `ansur-ii.md`).
+   * / 181.1 and 116.5 / 193.3; Gordon et al. 2014, NATICK/TR-15/007).
    */
   export const PALM: Record<Sex, number> = {
     female: 108.7 / 181.1,
@@ -210,12 +248,15 @@ export namespace HumanPopulationSurvey {
   };
 
   /*
+   * Thumb length over hand length (Greiner 1991, NATICK/TR-92/011).
+   */
+  export const THUMB: Record<Sex, number> = { female: 0.351, male: 0.359 };
+
+  /*
    * The declared range of each body measure for adult people: a statement of
    * what the generator supports, not a measurement. `HumanPopulation.audit`
    * holds every person's measures inside it and every tape inside the surveyed
-   * extremes of its sex (ANSUR 1988,
-   * `packages/human/docs/sources/ansur-1988-boundary-people.md`); the public
-   * type declares no range.
+   * extremes of its sex (ANSUR 1988); the public type declares no range.
    */
   export const DOMAIN: Readonly<
     Partial<

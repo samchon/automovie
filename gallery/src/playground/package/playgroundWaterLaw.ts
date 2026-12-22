@@ -49,7 +49,7 @@ export function playgroundWaterLaw(
       );
     const cellCount: number = law.name === "AutoMovieMotionSail.prepareWake" ? 41 : 17;
     const pool = PlaygroundConstraintRefusal.located(
-      session.motion.preparePool({
+      session.motion.physics.preparePool({
         id: object.subject,
         center: { x: object.x, y: object.y ?? 0, z: object.z },
         width,

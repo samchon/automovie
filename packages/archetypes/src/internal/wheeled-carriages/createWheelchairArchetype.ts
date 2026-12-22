@@ -12,7 +12,10 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_VEHICLE } from "./WHEELCHAIR_VEHICLE";
+import { declareArmMounts } from "./declareArmMounts";
+import { declareWheelLocks } from "./declareWheelLocks";
 import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "./WHEELCHAIR_RECIPE_PLATE";
 import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
@@ -237,6 +240,10 @@ export function createWheelchairArchetype(
       },
     ],
   );
+  const fittings: readonly IWheelchairFittings[] = [
+    ...(params.wheelLocks === true ? [declareWheelLocks()] : []),
+    ...(params.removableArmrests === true ? [declareArmMounts()] : []),
+  ];
   const { parts, connections } = declareBoxes<Dimension>(boxes);
   return {
     type: "model",
@@ -260,13 +267,43 @@ export function createWheelchairArchetype(
         },
       },
       ...declareBars<Dimension>(bars),
+      ...fittings.flatMap((fitting) => fitting.parts),
     ],
-    connections,
-    joints: sides.flatMap(
+    connections: [
+      ...connections,
+      ...fittings.flatMap((fitting) => fitting.connections),
+    ],
+    joints: [
+      ...fittings.flatMap((fitting) => fitting.joints),
+      ...sides.flatMap(
       ({
         side,
         sign,
       }): Bind<IAutoMovieModelJoint<AutoMovieArchetypeWheelchair.Affordance>>[] => [
+        // Each footplate and its hanger swing out about the hanger's top.
+        ...(params.swingAwayFootplates === true
+          ? [
+              {
+                id: `footplateHinge${side === "left" ? "Left" : "Right"}` as const,
+                kind: "hinge" as const,
+                at: {
+                  part: null,
+                  offset: {
+                    x: { operator: "*" as const, left: sign, right: halfSeat },
+                    y: seatHeight,
+                    z: seatDepth,
+                  },
+                  facing: {
+                    out: { x: 0, y: sign, z: 0 },
+                    along: { x: 0, y: 0, z: 1 },
+                  },
+                },
+                travel: 90,
+                carries: [`hanger-${side}`, `footplate-${side}`],
+                rides: null,
+              },
+            ]
+          : []),
         {
           id: `${side}Footplate`,
           kind: "pedal",
@@ -303,7 +340,8 @@ export function createWheelchairArchetype(
             ]
           : []),
       ],
-    ),
+      ),
+    ],
     sites: [
       {
         id: "seat",
@@ -344,6 +382,7 @@ export function createWheelchairArchetype(
         grip: "power" as const,
         length: seatDepth,
       })),
+      ...fittings.flatMap((fitting) => fitting.sites),
     ],
     physics: {
       mass: mass,

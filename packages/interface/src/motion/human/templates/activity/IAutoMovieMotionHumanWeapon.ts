@@ -133,17 +133,12 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /**
      * Metres the effector runs on along `through` past the contact; as far as
-     * its speed carries it when absent.
+     * its speed carries it when absent. The compiler brakes the effector from
+     * its contact speed to rest over this travel, however short.
      *
      * @minimum 0
      */
     follow?: number;
-
-    /**
-     * Use a rational time map for a short follow-through. The default
-     * cubic refuses a contact speed above three times the mean speed.
-     */
-    braking?: "rational";
 
     /**
      * Brace the wrist at this clinical flexion and forearm twist in degrees while the elbow
@@ -226,6 +221,13 @@ export namespace IAutoMovieMotionHumanWeapon {
      * Henis 1991). `live` when absent.
      */
     tracking?: "live" | "corrected" | "launch";
+
+    /**
+     * The feet that bear the body from the launch to the contact: a kick stands
+     * on the other leg, and a jumping blow on none. The feet the parts beneath
+     * plant when absent.
+     */
+    support?: "both" | "left" | "right" | "none";
 
     /**
      * What the body may do to bring the point within reach, in order, each by

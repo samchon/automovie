@@ -76,9 +76,9 @@ export async function readMotionArchive(
     const source = archivePerformance();
     const submitted = compiler.replace([source]);
     if (!submitted.success) throw new Error(JSON.stringify(submitted.errors));
-    const replay = compiler.motion.replay(source.id, decoded);
+    const replay = compiler.motion.query.replay(source.id, decoded);
     if (!replay.success) {
-      const local = compiler.motion.record(source.id, [decoded.rate]);
+      const local = compiler.motion.query.record(source.id, [decoded.rate]);
       if (!local.success) throw new Error(JSON.stringify(local.errors));
       const expected = local.value.decoded[0]!;
       // Compare the payload before the source digest, which also covers the binding.
@@ -87,7 +87,7 @@ export async function readMotionArchive(
         difference: difference ?? "identical decoded payload" }));
     }
     const interval = { start: 0.25, end: 0.5 };
-    const live = compiler.motion.prepare(source.id, { interval });
+    const live = compiler.motion.author.prepare(source.id, { interval });
     if (!live.success) throw new Error(JSON.stringify(live.errors));
     if (live.value.read({ filmSecond: interval.start + 0.26 }).success)
       throw new Error("Accepted a sample outside the selected interval");
@@ -100,7 +100,7 @@ export async function readMotionArchive(
       if (!sample.success) throw new Error(JSON.stringify(sample.errors));
       return sample.value.performers;
     };
-    const audit = compiler.motion.audit(replay.value, decoded.rate);
+    const audit = compiler.motion.audit.check(replay.value, decoded.rate);
     if (!audit.success) throw new Error(JSON.stringify(audit.errors));
     for (const filmSecond of [interval.start, interval.end]) {
       const actor = (row: IAutoMoviePerformanceReader.ISubject): boolean => row.id === "actor";

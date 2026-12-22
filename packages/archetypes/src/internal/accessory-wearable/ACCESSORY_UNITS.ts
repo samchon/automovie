@@ -1,0 +1,16 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+
+/** Units of every belt measurement. */
+export const ACCESSORY_UNITS: Readonly<
+  Record<AutoMovieArchetypeAccessoryWearable.Dimension, AutoMovieModelUnit>
+> = {
+  length: "m",
+  breadth: "m",
+  depth: "m",
+  width: "m",
+  buckleWidth: "m",
+  thickness: "m",
+  mass: "kg",
+};

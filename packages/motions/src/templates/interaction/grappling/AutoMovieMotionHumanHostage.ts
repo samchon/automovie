@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type Operand = contactPlay.Operand;
-type Play = contactPlay.Play;
 type Role = contactPlay.Role;
 type Timing = contactPlay.Timing;
 
@@ -28,16 +28,16 @@ export namespace AutoMovieMotionHumanHostage {
   }
 
   /** Only the defender publishes the custody change. */
-  export function disarm(props: IDisarm): Play {
+  export function disarm(props: IDisarm): IAutoMovieMotionHumanPlay {
     return exchange(props, "defender");
   }
 
   /** Keep the weapon through a denial, otherwise open at the shared transfer. */
-  export function yieldWeapon(props: IDisarm): Play {
+  export function yieldWeapon(props: IDisarm): IAutoMovieMotionHumanPlay {
     return exchange(props, "armed");
   }
 
-  function exchange(props: IDisarm, role: "defender" | "armed"): Play {
+  function exchange(props: IDisarm, role: "defender" | "armed"): IAutoMovieMotionHumanPlay {
     const { defender, armed, weapon: prop, hand: side, outcome } = props;
     const participants = [{ ...defender, role: "defender" }, { ...armed, role: "armed" }];
     const parts: Operand[] = [];
@@ -82,16 +82,16 @@ export namespace AutoMovieMotionHumanHostage {
   }
 
   /** Lead on the authored route with the optional held point tracking its mark. */
-  export function hold(props: IHold): Play {
+  export function hold(props: IHold): IAutoMovieMotionHumanPlay {
     return escort(props, "holder");
   }
 
   /** Follow the holder's named occurrence until both release. */
-  export function held(props: IHold): Play {
+  export function held(props: IHold): IAutoMovieMotionHumanPlay {
     return escort(props, "hostage");
   }
 
-  function escort(props: IHold, role: "holder" | "hostage"): Play {
+  function escort(props: IHold, role: "holder" | "hostage"): IAutoMovieMotionHumanPlay {
     const { holder, hostage, weapon } = props;
     const participants = [{ ...holder, role: "holder" }, { ...hostage, role: "hostage" }];
     const parts: Operand[] = [];

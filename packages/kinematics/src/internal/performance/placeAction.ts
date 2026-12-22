@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionEmitOutput,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionOccurrence,
+  IAutoMovieMotionOutput,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionPlan,
   IAutoMovieMotionTrack,
@@ -18,6 +19,8 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { playLoop } from "../human-cycles/playLoop";
+import { selectLoop } from "../human-cycles/selectLoop";
 import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
@@ -44,7 +47,7 @@ export function placeAction(
   clock: ReturnType<typeof registerPhaseClock>,
   call: IPerformanceCall,
   start: number,
-  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
+  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions" | "speech">,
   tracks: IPlacedTrack[] = [],
   entities: IPerformanceTiming.IEntity[] = [],
   humans: IHumanAction[] = [],
@@ -151,7 +154,7 @@ export function placeAction(
   const evaluateFlight = prepareFlightLaws();
   const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
     track: (track, command) => { sources.set(track, command); },
-    evaluate(command, occurrence, input, slot) {
+    evaluate: function evaluate(command, occurrence, input, slot, pass?: number): IAutoMovieMotionOutput | null {
       if (command.type === "solve" && command.law.type === "movement") {
         const bound = input(command.law.movement);
         if (bound?.type !== "movement" || !("name" in bound) ||
@@ -178,11 +181,7 @@ export function placeAction(
         else if (param.default !== undefined || action.bindings.some((item) => item.name === param.name))
           return null;
       }
-      const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
-        context, clock, command, human, occurrence,
-        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
-        agree && { call, agree, get previousAerial() { return incomingAerial(); } },
-        selection && prepareHumanSelection({
+      const state = selection && prepareHumanSelection({
           performer, action: action.id, occurrence, start: cursor,
           performers: selection.performers, draw: selection.draw,
           get props() { return selection.props; },
@@ -217,8 +216,25 @@ export function placeAction(
             readPredecessor?.();
             return placed.size ? [...previous, ...placed.values()] : previous;
           },
-        }),
-      );
+        });
+      if (pass === undefined) {
+        const repeated: ReturnType<typeof selectLoop> = selectLoop(human.binding, () => state);
+        if (!repeated.success) {
+          errors.push(...repeated.errors);
+          return null;
+        }
+        if (repeated.value) {
+          const played = playLoop({ loop: repeated.value, call, prior, rows, placed, cursor: () => cursor, entry: travelEntry,
+            play: (iteration) => evaluate(command,
+              { ...occurrence, iterations: [...occurrence.iterations, iteration] }, input, slot, iteration) });
+          if (!played.success) errors.push(...played.errors);
+          return played.value;
+        }
+      }
+      const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
+        context, clock, command, human, occurrence,
+        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
+        agree && { call, agree, get previousAerial() { return incomingAerial(); } }, state);
       if (!prepared.success) {
         errors.push(...prepared.errors);
         return null;
@@ -266,6 +282,7 @@ export function placeAction(
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })).concat(marks), part.decisive, intercept);
         const item: IPlacedHuman = {
           family: part.family, eventSides: prepared.value.eventSides,
+          opening: pass ? prepared.value.opening : undefined,
           tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
@@ -385,6 +402,9 @@ export function placeAction(
       return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
         "An interrupted catch cannot claim the receiver's custody.");
     if ((parts[0]?.type === "swim" || parts[0]?.type === "immersed") && !entry && index === 0 && row.overlay === null) base = "immersed";
+    // A fall that asks for an airborne entry finds the body in the air at spawn.
+    if (parts[0]?.type === "entered" && parts[0].props.require?.base === "airborne" && !entry && index === 0 && row.overlay === null &&
+        parts.some((part) => part.type === "flightFall")) base = "airborne";
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
     const primary = parts[0];
     const kind = primary?.type;
@@ -471,6 +491,7 @@ export function placeAction(
         exit = land.props.feet === "back" || land.props.feet === "chest" ? "lying" : "standing";
       else if (glide?.type === "glide" && glide.props.on.type === "body" && reached(glide.props.on.start))
         exit = "lying";
+      else if (flight && reached(flight.props.end) && parts.some((part) => part.type === "immersed")) exit = "immersed";
       else if (flight && reached(flight.props.start)) exit = "airborne";
     }
     // A pose contribution reports uses of its own. It cannot supply inputs to
@@ -508,7 +529,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults, variations };
-    humans.push({ family: human.family, eventSides: human.eventSides,
+    humans.push({ family: human.family, eventSides: human.eventSides, opening: human.opening,
       tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
       row: { ...internal, exitBase: exit, defaults, variations }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb, ladder });
     base = exit;

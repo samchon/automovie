@@ -8,6 +8,7 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform as Rigid, 
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -15,7 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
-import { heldPose, humanPerformer, type IHumanPlay, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
+import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
@@ -37,7 +38,7 @@ const jacket = {
   sleeveWidth: 0.19, sleeveLength: 0.04, zipTravel: 0.15,
 };
 
-function prepare(plays: IHumanPlay[], props: Prop[], partner?: number) {
+function prepare(plays: IAutoMovieMotionHumanPlay[], props: Prop[], partner?: number) {
   const actors = [{ ...humanPerformer(location, "a", plays), seed: "headwear" }];
   const other = partner === undefined ? [] : [humanPerformer(location, "b", [heldPose("wait", 3)], {
     position: { x: 0, y: 0, z: partner }, rotation: IDENTITY,
@@ -45,7 +46,7 @@ function prepare(plays: IHumanPlay[], props: Prop[], partner?: number) {
   const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
   if (partner !== undefined && props.some((item) => item.id === "cuffs"))
     frames.push({ type: "site", performer: "b", path: ["wristLeft"] });
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "dressing", props, performers: [...actors, ...other],
   }, { frames });
 }
@@ -97,7 +98,7 @@ test("the jacket seats its wear socket at the neck on the selected hand's clock"
 });
 
 function headwear(item: "hat" | "glasses", side: AutoMovieHumanSide) {
-  const origin = motionSession().motion.prepare({
+  const origin = motionSession().motion.author.prepare({
     type: "performance", location, id: "origin",
     performers: [humanPerformer(location, "a", [heldPose("rest", 1)])],
   }, { frames: [
@@ -242,7 +243,7 @@ test("a missing slider, a load and a planted hand each block the zip", () => {
   }
 });
 
-function partnerTransfer(play: Wardrobe.IPlay, prop: Prop, partner: number, at: string) {
+function partnerTransfer(play: IAutoMovieMotionHumanPlay, prop: Prop, partner: number, at: string) {
   const reader = success(prepare([play], [prop], partner));
   const transfer = cue(reader, at);
   assert.equal(reader.actions.find((item) => item.performer === "a")!.decisive, transfer);

@@ -10,6 +10,7 @@ import { commonDuration } from "../path-timing/commonDuration";
 import type { IDurationDomain } from "../path-timing/IDurationDomain";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPhaseRequest } from "../performance/IPhaseRequest";
+import { paceTransport } from "../performance/paceTransport";
 import { phaseSizes } from "../performance/phaseSizes";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
@@ -69,7 +70,8 @@ export function agreePhases(
         phases.push({ ...phase, length: { ...length, after } });
       } else phases.push(phase);
     }
-    const input: IPhaseRequest = { ...request, ...sizes, start, parameters, sequence: { ...props, phases } };
+    const sequence = paceTransport({ ...props, phases }, () => role.call.transport);
+    const input: IPhaseRequest = { ...request, ...sizes, start, parameters, sequence };
     const measured: ReturnType<typeof clock> = clock(context, { type: "content", input });
     if (!measured.success) {
       for (const error of measured.errors)

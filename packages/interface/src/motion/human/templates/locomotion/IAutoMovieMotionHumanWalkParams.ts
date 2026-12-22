@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanFormation } from "../interaction/IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanTravelAvoidance } from "./IAutoMovieMotionHumanTravelAvoidance";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
@@ -31,22 +31,10 @@ export interface IAutoMovieMotionHumanWalkParams {
   steps?: IAutoMovieMotionHumanWalkParams.ISteps;
 
   /**
-   * The gait, which fixes the speed (`walk.FROUDE`; the speed model is
-   * {@link IAutoMovieMotionHumanGait}). No step exceeds 0.75 m
-   * (`walk.longestStep`):
-   *
-   * - `slow`: about 0.82 m/s, about 85 steps a minute; a stroll, a weary, sad or
-   *   cautious walk.
-   * - `normal`: about 1.5 m/s, about 120 steps a minute; ordinary walking.
-   * - `fast`: about 1.72 m/s, about 138 steps a minute; hurrying, a brisk errand.
-   *   A quicker way is a `run` jog.
-   *
-   * `normal` when both pace and steps are absent. `normal` is the metabolic minimum of ordinary limbs
-   * (PMID 21653821); `slow` and `fast` are the slow and the fast outdoor paces
-   * of healthy adults at the reference hip (Murtagh, Mair, Aguiar, Tudor-Locke
-   * and Murphy 2021, Sports Med 51:125).
+   * The speed. The body's own preferred walk, where a metre costs it least (PMID
+   * 21653821), when both pace and steps are absent. No step exceeds 0.75 m.
    */
-  pace?: IAutoMovieMotionHumanGait.WalkPace;
+  pace?: IAutoMovieMotionHumanPace;
 
   /** Floor points passed in order before `to`, world metres. */
   via?: IAutoMovieVector3[];

@@ -575,7 +575,9 @@ export function authoredFeatureStageSport(): Pick<
   const hammerPlant: IAutoMovieMotionFrameTarget = {
     type: "proportional",
     of: hammerNextHeel,
-    axes: "heading",
+    // The mark is laid out in the thrower's entry axes. The heel's frame has
+    // already turned past a half turn, so its heading would mirror the offset.
+    axes: "world",
     x: { shares: { hipHalfWidth: -2 } },
     z: { shares: { footLength: 0.55 } },
     yaw: -360,

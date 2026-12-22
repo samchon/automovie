@@ -2,8 +2,6 @@ import type {
   IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentReader, IAutoMovieMotionHumanObstacle,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { serialize } from "node:v8";
 import { test } from "vitest";
 
 import type { IEnvironmentInput } from "./IEnvironmentInput";
@@ -11,6 +9,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { createRandom } from "../counter-random/createRandom";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import { digestTestContent } from "../test/model/digestTestContent";
 import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
 import { environmentAttempt } from "./environmentAttempt";
@@ -27,7 +26,7 @@ import { walkableRegions } from "./walkableRegions";
 
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
   return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
-    (data: unknown): string => "sha256:" + createHash("sha256").update(serialize(data)).digest("hex"));
+    digestTestContent);
 }
 
 test("support reports distinguish contact above, below and a displaced shelf occupant", (): void => {

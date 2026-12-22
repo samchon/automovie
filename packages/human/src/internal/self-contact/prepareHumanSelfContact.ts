@@ -11,7 +11,6 @@ import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
-import type { IHumanContactSource } from "./IHumanContactSource";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
 import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
@@ -30,7 +29,6 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  */
 export function prepareHumanSelfContact(
   prepared: IAutoMovieHumanPreparedSkin,
-  source?: IHumanContactSource,
 ): IHumanSelfContact {
   const body: IAutoMovieMesh = prepared.bodyMesh;
   if (body.skin === null || body.skin === undefined)
@@ -210,9 +208,6 @@ export function prepareHumanSelfContact(
               ? inspectHumanContactNormals(vertices, positions, posed,
                   readPreparedMeshBuffers(body)?.normals ?? body.normals, bodyNormals)
               : null,
-            producer: part === 0 && source?.prepared === prepared
-              ? source.body(local)
-              : { kind: "unknown" },
           };
         },
       };

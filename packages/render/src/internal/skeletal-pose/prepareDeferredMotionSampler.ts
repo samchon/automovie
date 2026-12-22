@@ -6,8 +6,8 @@ import { statelessMotion } from "../compiler-services/statelessMotion";
 export function prepareDeferredMotionSampler(
   motion: IAutoMovieMotion,
 ): (seconds: number) => IAutoMovieMotionSample {
-  const prepared: ReturnType<IAutoMovieCompilerMotion["preparePlayback"]> =
-    statelessMotion().preparePlayback(motion);
+  const prepared: ReturnType<IAutoMovieCompilerMotion["query"]["preparePlayback"]> =
+    statelessMotion().query.preparePlayback(motion);
   return (seconds: number): IAutoMovieMotionSample => {
     if (!prepared.success)
       throw new Error(prepared.errors.map((error) => error.reason).join(" "), { cause: prepared.errors });

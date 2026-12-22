@@ -36,23 +36,24 @@ function span(
 }
 
 const ENDS = { from: ["near"], to: ["far"], width: 1 } as const;
+const DECK = { ...ENDS, thickness: 0.18 } as const;
 const GROUND: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
 const RAISED: IAutoMovieVector3 = { x: 0, y: 1, z: 4 };
 
 describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
   for (const [name, to, props, field] of [
-    ["a bridge between unlevel landings", RAISED, { kind: "bridge", ...ENDS }, "to"],
+    ["a bridge between unlevel landings", RAISED, { kind: "bridge", ...DECK }, "to"],
     [
       "a ramp steeper than its maximum slope",
       RAISED,
-      { kind: "ramp", maximumSlope: 1 / 8, ...ENDS },
+      { kind: "ramp", maximumSlope: 1 / 8, ...DECK },
       "form.maximumSlope",
     ],
     [
       "a ramp of no maximum slope",
       RAISED,
-      { kind: "ramp", maximumSlope: 0, ...ENDS },
+      { kind: "ramp", maximumSlope: 0, ...DECK },
       "form.maximumSlope",
     ],
     ["stairs between level landings", AHEAD, { kind: "stairs", steps: 3, ...ENDS }, "to"],
@@ -65,13 +66,13 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
       { kind: "stairs", steps: AutoMovieArchetypeStairs.STEPS + 1, ...ENDS },
       "form.steps.count",
     ],
-    ["a deck of no width", AHEAD, { kind: "bridge", ...ENDS, width: 0 }, "width"],
+    ["a deck of no width", AHEAD, { kind: "bridge", ...DECK, width: 0 }, "width"],
     ["a deck of no thickness", AHEAD, { kind: "bridge", thickness: 0, ...ENDS }, "form.thickness"],
-    ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...ENDS }, "headroom"],
+    ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...DECK }, "headroom"],
     [
       "landings at one plan position",
       { x: 0, y: 0.4, z: 0 },
-      { kind: "ramp", ...ENDS },
+      { kind: "ramp", ...DECK },
       "to",
     ],
   ] as const) {
@@ -90,9 +91,12 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     // The doorway stands at (2, 0, 0) in the wall that faces -Z.
     const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 91, column: 18 }, {
         type: "levels",
+        wallThickness: 0.15,
+        slabThickness: 0.18,
         levels: [
           {
             id: "ground",
+            height: 2.8,
             rooms: {
               hall: {
                 type: "rectangle",
@@ -137,6 +141,7 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
               from: { opening: ["house", "ground", "door"] },
               to: ["far"],
               width: 0.8,
+              thickness: 0.18,
             }),
           },
         ],
@@ -156,7 +161,7 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     const result = span(GROUND, { x: 0, y: 0.5, z: 4 }, {
       kind: "ramp",
       maximumSlope: 1 / 8,
-      ...ENDS,
+      ...DECK,
     });
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   });
@@ -195,7 +200,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
     const ends = { from: ["near"], to: ["far"], width: 2 } as const;
     const nodes = (place: ReturnType<typeof compile>): string[] =>
       place.placements.map(({ id }) => id).filter((node) => node.startsWith("town/span"));
-    const bridge = compile({ kind: "bridge", ...ends }, 0);
+    const bridge = compile({ kind: "bridge", thickness: 0.18, ...ends }, 0);
     assert.deepEqual(nodes(bridge), ["town/span/deck"]);
     const graph = requireArchetypeFixture(environmentCompiler.environment.routeGraph(bridge));
     assert.ok(graph.links.length > 0);
@@ -285,9 +290,12 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
   test("fits an opening named as one and lands a plain anchor as it stands", (): void => {
     const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 286, column: 18 }, {
         type: "levels",
+        wallThickness: 0.15,
+        slabThickness: 0.18,
         levels: [
           {
             id: "ground",
+            height: 2.8,
             rooms: {
               hall: {
                 type: "rectangle",
@@ -335,6 +343,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
               from,
               to: ["far"],
               width,
+              thickness: 0.18,
             }),
           },
         ],
@@ -361,9 +370,12 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
   test("refuses an opening end whose anchor is no opening", (): void => {
     const hall = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.passage.test.ts", line: 362, column: 18 }, {
         type: "levels",
+        wallThickness: 0.15,
+        slabThickness: 0.18,
         levels: [
           {
             id: "ground",
+            height: 2.8,
             rooms: {
               hall: {
                 type: "rectangle",
@@ -393,6 +405,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
             from: { opening: ["house", "ground", "hall"] },
             to: ["far"],
             width: 0.8,
+            thickness: 0.18,
           }),
         },
       ],

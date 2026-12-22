@@ -22,7 +22,6 @@ import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuf
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
-import { createSyntheticHumanConstructionParams } from "../test/skin-rig/createSyntheticHumanConstructionParams";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
@@ -79,7 +78,7 @@ function identify(input: Omit<IPreparation, "identity">): IPreparation {
 test("detached edits refuse before construction, while missing registration reports the actual evidence", (): void => {
   const queries: IFixture = fixture();
   const input: IPreparation = identify({
-    construction: { chord: 0.001, piecesChord: 0.001, detail: "draw" },
+    construction: { piecesChord: 0.001, detail: "draw" },
     skeleton: { bones: [], centerlines: [], helpers: [] },
     parameters: createHumanParameterExample(),
   });
@@ -106,20 +105,14 @@ test("detached edits refuse before construction, while missing registration repo
   const missing: ReturnType<typeof queries.skin> = queries.skin(context, input);
   assert.ok(!missing.success);
   assert.ok(missing.errors.some((error) => error.reason.includes("native bind")));
-  const cage: ReturnType<typeof queries.encode> = queries.encode(context, identify({
-    ...input, construction: {
-      ...input.construction, construction: "cage", grid: { trunk: { phases: 12 } }, chords: { trunk: 0.001 },
-    },
-  }));
-  assert.ok(!cage.success);
-  assert.ok(cage.errors.every((error) => error.producer === "human.encodeSkin"));
-  assert.deepEqual(cage.errors.slice(0, missing.errors.length).map(({ segments, reason }) => ({ segments, reason })),
+  const encoded: ReturnType<typeof queries.encode> = queries.encode(context, input);
+  assert.ok(!encoded.success);
+  assert.ok(encoded.errors.every((error) => error.producer === "human.encodeSkin"));
+  assert.deepEqual(encoded.errors.map(({ segments, reason }) => ({ segments, reason })),
     missing.errors.map(({ segments, reason }) => ({ segments, reason })));
-  assert.ok(cage.errors.some(({ segments }) => segments.at(-1) === "hands"));
-  assert.ok(cage.errors.some(({ segments }) => segments.at(-1) === "feet"));
-  assert.deepEqual(cage.errors.slice(missing.errors.length).map(({ segments }) => segments),
-    [["chord"], ["grid", "trunk"], ["chords", "trunk"]]);
-  assert.equal(cage.errors.some((error) => error.reason.includes("upperChest")), false);
+  assert.ok(encoded.errors.some(({ segments }) => segments.at(-1) === "hands"));
+  assert.ok(encoded.errors.some(({ segments }) => segments.at(-1) === "feet"));
+  assert.equal(encoded.errors.some((error) => error.reason.includes("upperChest")), false);
 });
 
 test("one generated calibration straightens the native limbs and maps their bind points into T", (): void => {
@@ -177,15 +170,10 @@ test("one generated calibration straightens the native limbs and maps their bind
   assert.equal(queries.executions("human.parameterRig"), 3);
   assert.equal(queries.executions("human.skin"), 0);
 
-  const cage = identify({
-    ...again.value, parameters: shape,
-    construction: { detail: "coordinates", construction: "cage", piecesChord: construction.piecesChord },
-  });
-  assert.notEqual(cage.identity, prepared.identity);
-  const encoded = queries.encode(context, structuredClone(cage));
+  const encoded = queries.encode(context, structuredClone(prepared));
   assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
-  assert.ok(verifyHumanArchive(cage, encoded.value.archive));
-  const drawn = queries.skin(context, cage);
+  assert.ok(verifyHumanArchive(prepared, encoded.value.archive));
+  const drawn = queries.skin(context, prepared);
   assert.ok(drawn.success);
   assert.equal(drawn.value.skeleton, again.value.skeleton);
   assert.equal(drawn.value.bind, encoded.value.identity);
@@ -213,11 +201,8 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.equal(identity, input.identity);
   assert.ok(verifyHumanPreparation(input, context.digest));
   assert.ok(verifyHumanArchive(input, archive));
-  assert.ok(input.construction.chord);
   const general: string = digestHumanSkinSpec({
-    revision: input.identity, specimenDigest: context.digest(input.parameters),
-    chord: input.construction.chord, piecesChord: input.construction.piecesChord,
-    construction: createSyntheticHumanConstructionParams(),
+    revision: input.identity, parameters: input.parameters, piecesChord: input.construction.piecesChord,
   });
   assert.equal(verifyHumanArchive({ identity: general }, archive), false);
   const restored: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, identity, archive.length);

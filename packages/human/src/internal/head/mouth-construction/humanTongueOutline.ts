@@ -4,7 +4,7 @@ import type { IHumanMouthTongueOutline } from "../mouth-prior/IHumanMouthTongueO
  * Prepare the height of the tongue's dorsum at the midline along its length.
  *
  * The outline extends Birkholz 2013, Figure 7, to an elliptical body
- * (docs/sources/birkholz-2013-vocal-tract.md). Its back arc leads into a
+ * (doi:10.1371/journal.pone.0060603). Its back arc leads into a
  * quadratic Bézier blade whose two control edges are tangent to the body
  * and the tip circle. The circle ends at its foremost point.
  * The blade leaves the ellipse and meets the circle along their tangents, so

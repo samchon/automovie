@@ -6,12 +6,11 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * sway, the step-touch and the box step.
  *
  * The beat comes from the author's tempo, never from audio: beat `k` falls at
- * `k 60 / bpm` seconds, 120 bpm when absent (people resonate near 120 bpm, van
- * Noorden and Moelants 1999; the spontaneous locomotor tempo is near 2 Hz,
- * MacDougall and Moore 2005). Each beat is an event `beat{k}`. With a cue track
- * (`lock`), the clock starts from its first matching cue. Exact mode retains
- * individual cue times. Regularized mode uses their mean interval and is the
- * default for a solo dance without `waltz`. Seeded anticipation changes when
+ * `k 60 / bpm` seconds (people resonate near 120 bpm, van Noorden and Moelants
+ * 1999; the spontaneous locomotor tempo is near 2 Hz, MacDougall and Moore
+ * 2005). Each beat is an event `beat{k}`. With a cue track (`lock`), the clock
+ * starts from its first matching cue. Exact mode retains individual cue times.
+ * Regularized mode uses their mean interval. Seeded anticipation changes when
  * the dancer moves while the beat events retain their times.
  *
  * - Bounce: the knees give on every beat, the hips lowest on the beat by the
@@ -68,21 +67,19 @@ export namespace IAutoMovieMotionHumanDance {
     kind: IAutoMovieMotionHumanDance.Kind;
 
     /**
-     * Beats per minute, positive; `dance.BPM` (120) when absent.
+     * Beats per minute, positive.
      *
      * @exclusiveMinimum 0
      */
-    bpm?: number;
+    bpm: number;
 
     /**
-     * How many beats, a whole number of at least 1; 8 when absent. At the
-     * default 120 beats a minute a beat is 0.5 s (`dance.BPM`), so 8 beats take
-     * 4 s plus one beat.
+     * How many beats, a whole number of at least 1.
      *
      * @minimum 1
      * @multipleOf 1
      */
-    count?: number;
+    count: number;
 
     /**
      * A cue track whose beats begin at the first matching cue at or after the
@@ -113,10 +110,8 @@ export namespace IAutoMovieMotionHumanDance {
      * `exact` keeps each supplied cue and places subdivisions in its own
      * interval. `regularized` starts on the first cue and spaces the rest at
      * the mean interval. Beyond the supplied cues both modes use that mean.
-     * Omit for exact street grooves and waltzes, or regularized timing for
-     * other dances.
      */
-    mode?: "exact" | "regularized";
+    mode: "exact" | "regularized";
   }
 
   /** The waltz timing and travel of the box step. */

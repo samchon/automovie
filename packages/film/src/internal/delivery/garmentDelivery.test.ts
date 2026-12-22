@@ -7,7 +7,7 @@ import { garmentDelivery } from "./garmentDelivery";
 test("exports the flat cut with allowances in panel space and preserves panel identity", (): void => {
   const loop = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
   const cut: IAutoMovieGarmentCut = {
-    name: "patch", solution: {}, closures: [], seams: [], density: null, topology: null, holds: [], placements: {},
+    name: "patch", solution: {}, closures: [], seams: [], density: null, topology: null, holds: [], sites: [], placements: {},
     pattern: { panels: [{ id: "front", grain: { x: 0, y: 1 },
       edges: [{ id: "seam", points: [...loop, loop[0]!], allowance: 0.125 }] }] },
     outlines: [{ panel: "front", points: [{ x: -0.125, y: -0.125 }, { x: 1.5, y: -0.125 }, { x: -0.125, y: 1.5 }],

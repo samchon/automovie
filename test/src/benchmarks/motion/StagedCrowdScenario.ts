@@ -154,7 +154,7 @@ export namespace StagedCrowdScenario {
     const ids = people.map(({ subject }) => subject);
     const compiler = new AutoMovieCompiler();
     try {
-      const result = compiler.motion.prepare({
+      const result = compiler.motion.author.prepare({
         type: "performance", id: "crowd", location, performers, groupContacts: groups,
       }, polygon ? { polygon: ids } : { keypoints: ids, shapes: [groupPeople[0]!.subject] });
       if (!result.success) throw new Error(JSON.stringify(result.errors));
@@ -180,7 +180,7 @@ export namespace StagedCrowdScenario {
     const displacement = AutoMovieGeometryVector3.subtract(position(0), position(2));
     const compiler = new AutoMovieCompiler();
     try {
-      const attempted = compiler.motion.prepare({
+      const attempted = compiler.motion.author.prepare({
         type: "performance", id: "staged-crowd-contact-refusal", location,
         performers: people.map((person, index) => performer(
           person, PlaygroundBodies.source(person.body, person.body),

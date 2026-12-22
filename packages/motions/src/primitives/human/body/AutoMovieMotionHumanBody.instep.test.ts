@@ -35,7 +35,7 @@ describe("instep sockets", () => {
       return result.value;
     };
 
-    const prepared = compiler.motion.prepare(
+    const prepared = compiler.motion.author.prepare(
       {
         type: "performance",
         id: "instep-standing",

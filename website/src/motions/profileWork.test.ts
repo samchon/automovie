@@ -146,7 +146,7 @@ test("compiler execution observer counts execute, reuse, verify, evict and servi
 
   const summary = summarizeProfiles([{
     id: "compiler:box-reuse",
-    motions: ["AutoMovieCompilerMotion.program"],
+    motions: ["AutoMovieCompilerMotion.author.program"],
     index: 0,
     total: 1,
     revision: "local",
@@ -293,7 +293,7 @@ test("default builds erase the observer and diagnostic builds wire createProfile
         import { createProfileCompiler } from "./profileCompiler";
         import { AutoMovieCompiler } from "@automovie/compiler";
         declare const PROFILE_WORK: typeof import("./profileWork").PROFILE_WORK | undefined;
-        process.send!([{ id: "compiler:probe", motions: ["AutoMovieCompilerMotion.program"], fps: 24 }]);
+        process.send!([{ id: "compiler:probe", motions: ["AutoMovieCompilerMotion.author.program"], fps: 24 }]);
         process.on("message", () => {
           PROFILE_WORK?.start("compiler:probe");
           const compiler = createProfileCompiler();
@@ -371,7 +371,7 @@ test("real scheduler progress events (C6 request-scoped observer) integrate with
       location: loc,
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }),
     });
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "perf",
       location: loc,

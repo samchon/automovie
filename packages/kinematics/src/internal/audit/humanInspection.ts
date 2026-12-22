@@ -6,7 +6,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 
-export const humanInspection: Motion["humanInspection"] = (report, performers, start = 0) => {
+export const humanInspection: Motion["audit"]["humanInspection"] = (report, performers, start = 0) => {
   const support = new Set(["floor", "slip", "lift", "balance", "skate", "loose", "afloat", "statics", "unloaded"]);
   const checks = ["timing", "tangle", "floor", "slip", "lift", "jump", "reversal", "speed",
     "balance", "skate", "loose", "afloat", "statics", "range", "unloaded", "turn"];

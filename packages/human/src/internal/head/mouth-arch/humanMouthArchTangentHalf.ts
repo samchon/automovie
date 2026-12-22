@@ -10,8 +10,7 @@
  * `(1 - t)^2` at `u = t / (1 - t)`, the arc stays behind the plane while
  * `(d - A) + 2w(d - A - B)u + (d - B)u^2 >= 0` for every `u >= 0`. At
  * tangency the discriminant vanishes, which gives `A = d - q^2` with
- * `q = 2wB / (sqrt(d - B + 4w^2 B) + sqrt(d - B))`
- * (docs/sources/makehuman-oral-proxies.md).
+ * `q = 2wB / (sqrt(d - B + 4w^2 B) + sqrt(d - B))`.
  *
  * @param distance The plane's distance from the section's centre, mm.
  * @param across The normal's projection on the mesiodistal axis, positive.

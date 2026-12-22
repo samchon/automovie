@@ -4,7 +4,7 @@ Construction, motion and clothing must refer to the same person after a measurem
 
 ## Editable form
 
-A two-dimensional sketch expresses how measurements constrain a section. The loft carries that relationship between sections. The mesh realizes the resulting surface at the requested detail.
+A two-dimensional sketch expresses how measurements constrain a section. The loft carries that relationship between sections, and joins and cuts combine the lofted parts. The mesh realizes the resulting surface at the requested detail.
 
 Preserve the distinction between an observation, a prediction from an admitted population and an artistic choice. A resolved value must retain that distinction even when the numbers coincide.
 

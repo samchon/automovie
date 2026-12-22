@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPace as Pace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -82,9 +83,9 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       }),
       NEAR,
     ),
-    ...(["slow", "normal", "fast"] as const).map((pace) =>
+    ...([["slow", Pace.SLOW], ["normal", Pace.NORMAL], ["fast", Pace.FAST]] as const).map(([name, pace]) =>
       gait(
-        `walk-${pace}`,
+        `walk-${name}`,
         AutoMovieMotionHumanChain.subject("a").play({
           id: "walk",
           location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 66, column: 11 },
@@ -127,9 +128,9 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       }),
       FAR,
     ),
-    ...(["jog", "run", "sprint"] as const).map((pace) =>
+    ...([["jog", Pace.JOG], ["run", Pace.RUN], ["sprint", Pace.SPRINT]] as const).map(([name, pace]) =>
       gait(
-        `run-${pace}`,
+        `run-${name}`,
         AutoMovieMotionHumanChain.subject("a").play({
           id: "run",
           location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 111, column: 11 },

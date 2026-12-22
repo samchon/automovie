@@ -77,14 +77,16 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     ...object("pouch", "createZipperPouch", undefined, -0.16, 0.34, 0, SceneBuild.COUNTER_TOP),
     fixed: true,
   };
-  add(act("fasten", zipper), [pouch]);
+  add(act("fasten", { ...zipper, recover: 0.45 }), [pouch]);
   add(act("workUnderCar", {
     side: "right", target: {
       type: "world",
       transform: { position: { x: -0.21, y: 0.48, z: -1.24 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
     },
     approachSeconds: 0.8, holdSeconds: 0.3, withdrawSeconds: 0.8,
-  }), [], [act("lieDown", { kind: "supine", from: "standing", stage: 1.2, hold: 0.25 })]);
+  }), [], [act("lieDown", {
+    kind: "supine", lead: "right", side: "right", from: "standing", kneel: 1.2, stage: 1.2, hold: 0.25,
+  })]);
   add(act("cprReach", {
     leftPalm: { type: "world", transform: pose(0.16, 0.53, 0.32) },
     rightPalm: { type: "world", transform: pose(-0.16, 0.53, 0.32) },

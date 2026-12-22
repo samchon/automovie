@@ -49,8 +49,9 @@ export function preparePhaseClock(
     add(name, second, emit, ["phases", index, "name"]);
     if (!sequence.names || !Object.hasOwn(sequence.names, name)) return;
     const aliases: string | readonly string[] | undefined = sequence.names[name];
-    if (typeof aliases === "string") add(aliases, second, emit, ["names", name]);
-    else aliases?.forEach((alias, i) => add(alias, second, emit, ["names", name, i]));
+    // A phase may keep its own name silent. A declared alias is always an event.
+    if (typeof aliases === "string") add(aliases, second, true, ["names", name]);
+    else aliases?.forEach((alias, i) => add(alias, second, true, ["names", name, i]));
   }
   mark("start", 0, true, 0);
   let seconds: number = 0;
@@ -95,9 +96,23 @@ export function preparePhaseClock(
     const pinned: boolean = kind === "at" || kind === "beat" || kind === "cycle" ||
       kind === "film" || kind === "until" || kind === "reaction" || kind === "action-tempo";
     if (measured === "service") {
-      errors.push(motionFinding(producer, "service", ["phases", index, "length"], kind,
-        "a supported measurement for this occurrence", "The phase has no matching timing evidence.",
-        "Bind its measured input or provide explicit seconds."));
+      /** The free movement whose missing pace left this phase without a time. */
+      function unpaced(value: Context.IData<Phases.Length>, path: (number | string)[]): (number | string)[] | null {
+        if (typeof value === "number") return null;
+        if (value.type === "transport") return value.pace ? null : path;
+        if (value.type === "part" || value.type === "split") return unpaced(value.of, [...path, "of"]);
+        if (value.type !== "longest") return null;
+        const i = value.of.findIndex((option) => typeof measurePhase(option, seconds, inputs, false, beats) !== "number");
+        return i < 0 ? null : unpaced(value.of[i]!, [...path, "of", i]);
+      }
+      const free = unpaced(length, ["phases", index, "length"]);
+      errors.push(free
+        ? motionFinding(producer, "service", [...free, "pace"], null, "a pace of the free movement",
+          `The free movement of "${phase.name}" states no pace, and the performer has no "style.transport".`,
+          `State the pace or the seconds of "${phase.name}", or the "style.transport" of the performer's profile.`)
+        : motionFinding(producer, "service", ["phases", index, "length"], kind,
+          "a supported measurement for this occurrence", "The phase has no matching timing evidence.",
+          "Bind its measured input or provide explicit seconds."));
       break;
     }
     const span: number = measured === "timing" || measured < 0 || !Number.isFinite(measured)

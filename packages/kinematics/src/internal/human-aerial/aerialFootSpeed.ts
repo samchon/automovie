@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { ISupportTrack } from "../human-support/ISupportTrack";
+import type { aerialFeet } from "./aerialFeet";
 import type { IAerialClock } from "./IAerialClock";
-import type { aerialStance } from "./aerialStance";
 
-type Stance = NonNullable<ReturnType<typeof aerialStance>["value"]>;
+type Feet = NonNullable<ReturnType<typeof aerialFeet>["value"]>["feet"];
 
 // hpp-core bc815168ed src/continuous-validation/solid-solid-collision.cc:215-247,
 // tests/test-continuous-validation.cc:134-156. Bound each surface point by
@@ -21,16 +21,14 @@ type Stance = NonNullable<ReturnType<typeof aerialStance>["value"]>;
 export function aerialFootSpeed(
   clock: IAerialClock,
   bones: IAutoMovieResolvedBones,
-  takeoff: Stance | undefined,
+  takeoff: { readonly feet: Feet; readonly lowest: number } | undefined,
   release: number,
   touch: number,
   lift: number,
   start: number,
   stop: number,
 ): NonNullable<ISupportTrack["footSpeed"]> {
-  // Under gravity the velocity is affine. With vertical quadratic drag it
-  // approaches terminal speed monotonically on either side of the apex.
-  const transport: number = Math.max(V.length(clock.launch), V.length(clock.impact));
+  const transport: number = clock.fastest;
   function limits(side: "left" | "right") {
     const ankle = bones[Index[`${side}Foot`]];
     const toes = bones[Index[`${side}Toes`]];

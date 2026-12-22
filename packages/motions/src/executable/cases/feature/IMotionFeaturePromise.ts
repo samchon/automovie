@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedContact,
@@ -19,6 +20,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `aim` | The eyes face the target while the aimed movement opens |
  * | `apart` | The hands stand a shoulder's width apart |
  * | `bend` | The knee is bent past 90 degrees at the bottom |
+ * | `show` | The brows are up at the top of a greeting |
  * | `height` | Both feet are off the floor at the apex |
  * | `contact` | The right hand holds the bottle from the grip on |
  * | `custody` | The receiver carries the ball after the catch |
@@ -33,6 +35,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IAim
   | IMotionFeaturePromise.IApart
   | IMotionFeaturePromise.IBend
+  | IMotionFeaturePromise.IShow
   | IMotionFeaturePromise.IHeight
   | IMotionFeaturePromise.IContact
   | IMotionFeaturePromise.ICustody
@@ -182,6 +185,24 @@ export namespace IMotionFeaturePromise {
      * as an arm is let out from its quiet stance. The angle when absent.
      */
     since?: IMotionFeatureCase.Instant;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /**
+   * A channel of the face has a weight within a range. A channel that nothing
+   * shows rests at 0.
+   */
+  export interface IShow extends IRange {
+    /** A facial channel. */
+    type: "show";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+
+    /** The channel, whose weight lies in `[0, 1]`. */
+    channel: AutoMovieFacialControlChannel;
 
     /** When it is judged. */
     during: IMotionFeatureCase.Span;

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieChain, IAutoMovieComposition, IAutoMovieIntent } from "@automovie/interface";
+import type { IAutoMovieComposition, IAutoMovieIntent } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieMotionChain } from "./AutoMovieMotionChain";
 import { AutoMovieMotionComposition } from "./AutoMovieMotionComposition";
 
 describe("AutoMovieMotionComposition", (): void => {
@@ -19,18 +18,18 @@ describe("AutoMovieMotionComposition", (): void => {
 
   /**
    * `AutoMovieMotionComposition` builds composition nodes from parts: an intent
-   * is wrapped, a node is kept, and a chain contributes its node.
+   * is wrapped and a node is kept.
    *
    * Scenarios:
    *
-   * 1. `of` wraps an intent, keeps a node as it is and unwraps a chain.
+   * 1. `of` wraps an intent and keeps a node as it is.
    * 2. `sequence` and `parallel` turn every part into a node, in order.
    * 3. `at` anchors a part with a zero offset by default and carries the given
    *    offset, event and occurrence index.
    * 4. Extra intent and alignment fields cannot supply a node or overwrite an
    *    anchor, and `intent` wraps an intent explicitly.
    */
-  test("AutoMovieMotionComposition builds composition nodes from parts: an intent is wrapped, a node is kept, and a chain contributes its node", (): void => {
+  test("AutoMovieMotionComposition builds composition nodes from parts: an intent is wrapped and a node is kept", (): void => {
     const act: IAutoMovieIntent = { subject: "a", capability: "reach" };
     const wrapped: IAutoMovieComposition = { type: "intent", intent: act };
     const nested: IAutoMovieComposition = { type: "sequence", parts: [wrapped] };
@@ -61,11 +60,9 @@ describe("AutoMovieMotionComposition", (): void => {
       ], "at anchors a part, offset zero by default");
 
     const extended: IExtendedIntent = { ...act, node: undefined, kind: "other" };
-    const realChain: IAutoMovieChain = AutoMovieMotionChain.of(nested);
     assert.ok(AutoMovieMotionComposition.of(extended).type === "intent" &&
         AutoMovieMotionComposition.intent(act).intent === act &&
-        AutoMovieMotionComposition.of(nested) === nested &&
-        AutoMovieMotionComposition.of(realChain) === nested, "the part's tag decides construction and keeps node identity");
+        AutoMovieMotionComposition.of(nested) === nested, "the part's tag decides construction and keeps node identity");
     const colliding: ICollidingAlignment = {
       type: "parallel",
       anchor: "replacement",

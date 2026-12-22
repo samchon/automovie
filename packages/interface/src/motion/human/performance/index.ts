@@ -64,6 +64,7 @@ export type * from "./IAutoMovieMotionHumanSceneRunTravel";
 export type * from "./IAutoMovieMotionHumanSceneStepTurnLook";
 export type * from "./IAutoMovieMotionHumanSceneStillResponse";
 export type * from "./IAutoMovieMotionHumanSceneWalkTravel";
+export type * from "./IAutoMovieMotionHumanPosturalMood";
 export type * from "./IAutoMovieMotionHumanSimulation";
 export type * from "./IAutoMovieMotionHumanSimulationWindow";
 export type * from "./IAutoMovieMotionHumanSkill";

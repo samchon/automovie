@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
 import { meetingPalm } from "./meetingPalm";
@@ -142,8 +141,8 @@ export function prepareMeetings(
           clasps ? "1" : "0",
         ].join("|");
         const resolved = placed.get(key) ?? (autoPlace ? placeMeeting(context, start, autoPlace, first, second, surface, clasps) : undefined);
-        if (!resolved) return motionFailure("motion.meeting", "reach", role, "two reachable hands on the meeting band",
-          "The meeting needs two measured arms and a shared reachable height band.", [row.action, role]);
+        if (!resolved) return motionFailure("motion.meeting", "reference", role, "two measured arms side by side",
+          "The meeting needs two measured arms and a line between the participants.", [row.action, role]);
         placed.set(key, resolved);
         frame = resolved[0];
         measured = resolved[actor === first ? 1 : 2];
@@ -238,29 +237,10 @@ export function prepareMeetings(
             ? reach : actor === first ? line : V.scale(line, -1);
           const dirUnit = V.normalize(V.addScaled(dir, vertical, -V.dot(dir, vertical)));
           // fist sockets register +Y on the knuckles and +Z on the palm side.
-          // Honor the declared tangent roll preference, then fall back within arm ROM.
-          const downAxis = V.scale(vertical, -1);
-          const inwardAxis = V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1);
-          const preferMedial = ordinary.placement?.roll === "medial";
-          let fistRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, preferMedial ? inwardAxis : downAxis, 0);
-          const rig = context.rigs.get(actor.subject);
-          const fistSite = rig?.sites.get(handSite(side, "fist"));
-          const elbow = subject?.bones?.[Index[`${side}LowerArm`]];
-          const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
-          if (subject && subject.bones && elbow && fistSite && rig?.skeleton && fit) {
-            const parent = Rigid.prepareParent(fistSite.frame);
-            const pose = subject.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
-            const bend = Rigid.preparePoint(subject.root)(elbow.worldPosition);
-            const fits = (rot: Frame["rotation"]): boolean => {
-              const w = parent({ position: frame.position, rotation: rot });
-              return fit(subject.root, pose, subject.bones!, {
-                point: w.position, rotation: w.rotation, bend, reach: "exact", contact: fistSite.frame.position,
-              }, row.action).success;
-            };
-            const altRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, preferMedial ? downAxis : inwardAxis, 0);
-            if (!fits(fistRot) && fits(altRot)) fistRot = altRot;
-          }
-          at.set(target, { position: frame.position, rotation: fistRot });
+          const palmward = ordinary.placement?.roll === "medial"
+            ? V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1) : V.scale(vertical, -1);
+          at.set(target, { position: frame.position,
+            rotation: Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, palmward, 0) });
           continue;
         }
         if (!facing) {

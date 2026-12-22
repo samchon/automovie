@@ -1,0 +1,100 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
+import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
+
+type Dimension = AutoMovieArchetypeHairClip.Dimension;
+type Affordance = AutoMovieArchetypeHairClip.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** The two ends, where the arch has closed in again below its widest place. */
+const TIPS = [
+  { id: "leftTip", sign: 1, angle: -20 },
+  { id: "rightTip", sign: -1, angle: 200 },
+] as const;
+
+/** A springy arch standing on its two tips, open between them. */
+export function createHeadband(
+  params: AutoMovieArchetypeHairClip.IHeadbandParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const thickness = quantity("thickness");
+  const tube = scaled(0.5, thickness);
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "headband",
+    name: "headband",
+    draw: {
+      family: "hairClip",
+      units: HAIR_CLIP_UNITS,
+      seed,
+      fixed: params,
+      choices: { kind: { value: "headband", options: HAIR_CLIP_LIMITS } },
+    },
+    parts: [
+      {
+        id: "arch",
+        shape: {
+          type: "path",
+          radius: tube,
+          round: true,
+          points: [
+            {
+              center: { x: 0, y: 0 },
+              radii: {
+                x: sum(scaled(0.5, quantity("width")), tube),
+                y: sum(quantity("height"), tube),
+              },
+              from: -20,
+              to: 200,
+              segments: 44,
+            },
+          ],
+        },
+        color: "#2b2620",
+        surface: "plastic",
+      },
+    ],
+    stands: true,
+    sites: [
+      ...TIPS.map(
+        ({ id, sign, angle }): Node<IAutoMovieModelSite<Affordance>> => ({
+          id,
+          kind: "handle",
+          symmetry: "round",
+          at: {
+            part: "arch",
+            station: { arc: 0, angle },
+            axes: "model",
+            facing: {
+              out: { x: sign, y: 0, z: 0 },
+              along: { x: 0, y: 1, z: 0 },
+            },
+          },
+          grip: "precision",
+          aperture: thickness,
+        }),
+      ),
+      {
+        id: "crownWear",
+        kind: "socket",
+        at: {
+          part: "arch",
+          station: { arc: 0, angle: 90 },
+          axes: "model",
+          offset: { y: scaled(-1, tube) },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
+    ],
+    physics: { mass: quantity("mass"), material: "plastic" },
+  };
+}

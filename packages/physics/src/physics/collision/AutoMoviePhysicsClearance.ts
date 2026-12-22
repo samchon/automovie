@@ -1,6 +1,9 @@
 import { certifyClearance } from "../../internal/clearance/certifyClearance";
 import { readObstacle } from "../../internal/clearance/readObstacle";
 import { sweepObstacles } from "../../internal/clearance/sweepObstacles";
+import type { ISeparationBreach as internalISeparationBreach } from "../../internal/swept-separation/ISeparationBreach";
+import type { ISeparationMotion as internalISeparationMotion } from "../../internal/swept-separation/ISeparationMotion";
+import { certifySeparation } from "../../internal/swept-separation/certifySeparation";
 
 /** Distance, first hit and continuous separation in world metres. */
 export namespace AutoMoviePhysicsClearance {
@@ -17,4 +20,14 @@ export namespace AutoMoviePhysicsClearance {
    * jumps before calling and test both one-sided poses separately.
    */
   export const certify: typeof certifyClearance = certifyClearance;
+
+  export type ISeparationBreach = internalISeparationBreach;
+  export type ISeparationMotion = internalISeparationMotion;
+
+  /**
+   * Prove that every pair of a separation set keeps its gap throughout an
+   * interval, or return where each failing pair comes closest. The caller
+   * bounds how far each bone travels.
+   */
+  export const certifyPairs: typeof certifySeparation = certifySeparation;
 }

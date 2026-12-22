@@ -284,7 +284,7 @@ function qualify(id: string): void {
     const frame: { p95: number; max: number } = latency(film, SCENE_FPS);
     // The physical witnesses of support, contact and continuity the compiler
     // reads of any performance.
-    const assessed = compiler.motion.humanVerdicts(film, {
+    const assessed = compiler.motion.audit.humanVerdicts(film, {
       numerator: SCENE_FPS,
       denominator: 1,
     });

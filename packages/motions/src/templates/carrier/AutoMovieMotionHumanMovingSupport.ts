@@ -1,8 +1,7 @@
-import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanStep } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep as Step } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Actions for a performer borne by a moving prop. */
 export namespace AutoMovieMotionHumanMovingSupport {
@@ -40,10 +39,8 @@ export namespace AutoMovieMotionHumanMovingSupport {
     settle: number;
   }
 
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Keep each foot in its destination frame from its own landing onward. */
-  export function supportTransfer({ approach, transfer, settle, ...support }: ITransfer): Play {
+  export function supportTransfer({ approach, transfer, settle, ...support }: ITransfer): IAutoMovieMotionHumanPlay {
     return {
       name: "supportTransfer",
       law: {
@@ -70,7 +67,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
   }
 
   /** Keep both soles on the carrier while leaving the head, hands and trunk turn free. */
-  export function ride({ carrier, deck, duration, sway }: IRide): Play {
+  export function ride({ carrier, deck, duration, sway }: IRide): IAutoMovieMotionHumanPlay {
     return {
       name: "rideMovingSupport",
       law: {

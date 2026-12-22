@@ -98,14 +98,16 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
     const a = Math.hypot(p.y, p.z), b = Math.hypot(t.y, t.z);
     if (!(a > 0 && b > 0)) return;
     const dx = p.x - t.x;
-    const cosine = (a * a + b * b + dx * dx - reach * reach) / (2 * a * b);
-    if (cosine > 1) return;
+    // A bar beyond the arc is met nearest where the shoulder points at it.
+    const cosine = Math.min(1, (a * a + b * b + dx * dx - reach * reach) / (2 * a * b));
     const angle = (Math.atan2(t.z, t.y) - Math.atan2(p.z, p.y)) / Q.DEG2RAD;
     minimum = Math.max(minimum, angle - Math.acos(Math.max(-1, cosine)) / Q.DEG2RAD);
     maximum = Math.min(maximum, angle);
   }
-  if (minimum > maximum) return;
-  const lean = minimum === 0 ? 0 : (minimum + maximum) / 2;
+  // Take the middle of what both arms and the back allow. Where they allow
+  // nothing in common, lean as far as the back admits and leave the rest to the
+  // whole body.
+  const lean = minimum === 0 ? 0 : Math.max(0, Math.min(maximum, (minimum + maximum) / 2));
   const joints = (share: number): IAutoMovieJointPose[] => [
     { ...spine, flexion: (spine.flexion ?? 0) + lean * share },
     { ...neck, flexion: (neck.flexion ?? 0) - lean * share / 2 },

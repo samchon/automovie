@@ -1,5 +1,5 @@
 import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeature";
-import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSweptQuery";
+import type { RefitIndexedClothSweptTree } from "../soft-body-contact/RefitIndexedClothSweptTree";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 
 /**
@@ -11,12 +11,11 @@ export function prepareFrozenGarmentTree(
   features: readonly IndexedClothFeature[],
   gap: number,
   position: Float64Array,
-  end: Float64Array,
-): (mode: "still" | "swept") => IndexedClothSweptQuery {
+): RefitIndexedClothSweptTree {
   const moment = { position, predicted: position, inverseMass: new Float64Array(0) };
   const query = prepareIndexedClothSweptTree(features, gap, true)()(moment);
-  return (mode) => {
-    moment.predicted = mode === "still" ? position : end;
+  return ({ predicted }) => {
+    moment.predicted = predicted;
     return query;
   };
 }

@@ -254,7 +254,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
         }]),
       ],
     };
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const delivered = prepared.value.cues.find(({ track, event }) => track === "horse" && event === "trot");
     assert.ok(delivered !== undefined);
@@ -360,7 +360,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
         },
       }]).actions;
       assert.ok(action?.program.type === "program");
-      const compiled = motionSession().motion.program(action.program);
+      const compiled = motionSession().motion.author.program(action.program);
       if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     }
   });

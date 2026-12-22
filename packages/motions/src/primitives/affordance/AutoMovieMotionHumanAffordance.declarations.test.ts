@@ -35,7 +35,7 @@ test("the same moving door site controls the reach and grip", () => {
     id: "open", location: door.location,
   }).actions;
   assert.ok(action?.program.type === "program");
-  const program = compiler.motion.program(action.program);
+  const program = compiler.motion.author.program(action.program);
   if (!program.success) assert.fail(JSON.stringify(program.errors));
   const [actor] = action.bindings;
   assert.ok(actor?.type === "human");
@@ -52,17 +52,18 @@ test("the same moving door site controls the reach and grip", () => {
 });
 
 test("an inserted tip either comes back in custody or is placed at depth", () => {
-  for (const withdraw of [true, false]) {
+  for (const outcome of [{ type: "withdraw" }, { type: "seat", retreat: 0.06 }] as const) {
     const play = AutoMovieMotionHumanAffordance.operate({
       type: "insert", prop: "pin", tip: "tip", depth: 0.04, side: "right",
-      socket: { type: "site", entity: "block", site: "socket" }, withdraw,
+      socket: { type: "site", entity: "block", site: "socket" }, outcome,
     });
     const parts = play.binding?.groups?.operation;
+    const withdraws = outcome.type === "withdraw";
     assert.deepEqual(parts?.map((part) => part.type),
-      withdraw ? ["reachArm", "custodyCarry"] : ["custodyPlace"]);
+      withdraws ? ["reachArm", "custodyCarry"] : ["custodyPlace"]);
     const stroke = play.binding?.timing?.phases[1]?.length;
     assert.ok(typeof stroke === "object" && stroke.type === "operation");
-    assert.equal(stroke.end, withdraw ? undefined : "home1");
+    assert.equal(stroke.end, withdraws ? undefined : "home1");
   }
 });
 
@@ -73,7 +74,6 @@ test("affordance declarations honor explicit reach pace, gripClosed, stroke and 
     target: { type: "site", entity: "panel", site: "knob" },
     effector: { type: "hand", side: "right", surface: "grip" },
     mechanism: { type: "turn", angle: 90 },
-    grip: true,
     reach: pace,
     gripClosed: 0.14,
     stroke: 0.6,
@@ -94,7 +94,7 @@ test("affordance declarations honor explicit reach pace, gripClosed, stroke and 
     depth: 0.04,
     side: "right",
     socket: { type: "site", entity: "block", site: "socket" },
-    withdraw: true,
+    outcome: { type: "withdraw" },
     reach: 0.4,
     cycleSeconds: 0.5,
     relax: 0.3,

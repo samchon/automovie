@@ -21,7 +21,7 @@ function admit(plays: readonly Play[]): void {
       location: { file: "AutoMovieMotionHumanSocial.test.ts", line: 17, column: 22 },
     }).actions;
     assert.ok(action?.program.type === "program");
-    const result = compiler.motion.program(action.program);
+    const result = compiler.motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   }
 }
@@ -97,7 +97,9 @@ test("fistBump, lowFive, pinkyPromise and toast keep exact agreed action ids", (
   const cases: readonly [string, Play][] = [
     ["fistBump", Social.fistBump({ ...spec, role: "initiator" })],
     ["lowFive", Social.lowFive({ ...spec, role: "initiator" })],
-    ["pinkyPromise", Social.pinkyPromise({ ...spec, role: "initiator" })],
+    ["pinkyPromise", Social.pinkyPromise({
+      ...timing, participants, ...Social.PINKY_PROMISE, role: "initiator",
+    })],
     ["toast", Social.toast(spec)[0]],
   ];
   admit(cases.map(([, play]) => play));

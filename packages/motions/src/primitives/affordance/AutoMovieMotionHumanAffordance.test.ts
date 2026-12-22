@@ -37,6 +37,6 @@ test("openDoor declares a handle grip on the door and admits the program through
   });
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const program = compiler.motion.program(action.program);
+  const program = compiler.motion.author.program(action.program);
   if (!program.success) assert.fail(JSON.stringify(program.errors));
 });

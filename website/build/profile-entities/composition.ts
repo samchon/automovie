@@ -46,7 +46,7 @@ function judgePlan(
   );
   const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
-    const verdict = admitted(compiler.motion.judge(moved, condition));
+    const verdict = admitted(compiler.motion.audit.judge(moved, condition));
     const body = moved[0]!.bodies[0]!;
     const duration = body.end > 0 ? body.end : 2;
     return {
@@ -75,7 +75,7 @@ function compositionPlan(build: (intent: IAutoMovieIntent) => IAutoMovieComposit
     const compiler: AutoMovieCompiler = createProfileCompiler();
     try {
       const performance = admitted(
-        compiler.motion.prepare(
+        compiler.motion.author.prepare(
           {
             type: "performance",
             id: `profile-composition-${node.type}`,
@@ -155,7 +155,7 @@ export const compositionFixtures: Record<string, ProfileEntityFactory> = {
     let verdict;
     try {
       verdict = admitted(
-        compiler.motion.judge(
+        compiler.motion.audit.judge(
           [placedA, placedB],
           AutoMovieMotionCondition.clear({
             movers: [{ subject: "a", margin: 0.1 }, { subject: "b", margin: 0.1 }],
@@ -200,7 +200,7 @@ export const compositionFixtures: Record<string, ProfileEntityFactory> = {
     let verdict;
     try {
       verdict = admitted(
-        compiler.motion.judge(
+        compiler.motion.audit.judge(
           [moved],
           AutoMovieMotionCondition.facing({
             body: { type: "root", entity: "a" },
@@ -276,7 +276,7 @@ export const compositionFixtures: Record<string, ProfileEntityFactory> = {
     let verdict;
     try {
       verdict = admitted(
-        compiler.motion.judge(
+        compiler.motion.audit.judge(
           [placedLift],
           AutoMovieMotionCondition.docked(
             { model: modelRef("lift", "supplied-model"), stops },

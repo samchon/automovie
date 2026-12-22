@@ -62,6 +62,8 @@ export namespace AutoMovieArchetypeStationery {
    * - `face`: the working face: the upper face written or read on, a pen's
    *   writing tip along `+Z`, a book's front cover riding `hinge`, or a map's
    *   moving panel riding `fold`.
+   * - `clickButton`: a retractable pen's button at its `-Z` end, pressed toward
+   *   `+Z`.
    * - `hinge`: a book cover's hinge along the spine on `-X`, opening 180 degrees.
    * - `edge`: the book cover's free edge on `+X`, pinched to open it, riding
    *   `hinge`.
@@ -79,7 +81,8 @@ export namespace AutoMovieArchetypeStationery {
 
   /**
    * Panel width along X, length along Z and thickness along Y in metres. A pen
-   * uses length and barrel diameter as `thickness`. Mass is in kilograms.
+   * uses length and barrel diameter as `thickness`, and a click pen adds the
+   * length, diameter and travel of its button. Mass is in kilograms.
    */
   export type Dimension = StationeryDrawDimension;
 

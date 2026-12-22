@@ -1,35 +1,30 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryKinematicsOperations as K,
-  AutoMovieGeometryMath,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import {
-  AutoMovieHumanDefaultHumanoidRom as Rom,
-  AutoMovieHumanoidRestFrame as Rest,
-} from "@automovie/human";
 import type {
-  AutoMovieSolverTermination,
+  AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
-  IAutoMoviePose,
   IAutoMovieMotionHumanArmWrestle as Contest,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieSolverWitness,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { IBodyFreedom } from "../body-solve/IBodyFreedom";
+import type { IBodyPin } from "../body-solve/IBodyPin";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
+import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
-import { handSite } from "./handSite";
 import { meetingPalm } from "./meetingPalm";
+import { prepareHoldApproach } from "./prepareHoldApproach";
 
 type BracedMeeting = Extract<
   Extract<IHumanAction.Part, { type: "reachArm" }>["props"]["brace"],
@@ -110,393 +105,238 @@ function bracedMeetingKey(
   return parts.join("|");
 }
 
-/** Hold the elbow centres on the pad plane and turn both wrists about
- * their common line. See aae68a6b2c^ prepareTabletopArmWrestle.place
- * for the wrist-centred forearm circle and prepareArmWrestleRole.turnHand.
+const UP: Vector = { x: 0, y: 1, z: 0 };
+const FORWARD: Vector = { x: 0, y: 0, z: 1 };
+
+/**
+ * Two hands that clasp over planted elbows and turn about the line between them.
+ *
+ * The declaration fixes the point that the clasp stands over and the angle of the
+ * turn. It leaves open where on their pads the elbows stand and how high the
+ * hands meet, so those are free within the pads and within the shorter forearm.
+ * The second hand holds to the first one, and each body leans as it must.
+ *
+ * @param pending The braces that still wait for their other arm.
  */
 export function prepareBracedMeeting(
   context: IGoalContext,
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "reachArm" }>["props"],
   pending: Map<string, Map<string, IGoalTrack>>,
-): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<prepareBracedMeeting.IArm, IAutoMovieCompilerFinding, null> {
   const { brace, side } = props;
   const target = brace?.goal.target;
-  const fail = (
-    reason: string,
-    detail?: { readonly termination?: AutoMovieSolverTermination; readonly witness?: IAutoMovieSolverWitness },
-  ) => motionFailure("motion.meeting", "reach", row.performer,
-    "two reachable hands over planted elbows", reason, [row.action, "brace"], detail);
+  const fail = (kind: "service" | "reference" | "timing" | "conflict", reason: string) =>
+    motionFailure("motion.meeting", kind, row.performer, "two hands over planted elbows", reason, [row.action, "brace"]);
   if (!brace || brace.goal.effector.type !== "elbow" || brace.goal.effector.side !== side ||
       target?.type !== "meeting" || target.contact !== "elbow" || !("elbows" in target.meeting))
-    return fail("The brace must identify the reaching arm's own elbow.");
+    return fail("service", "The brace must identify the reaching arm's own elbow.");
   const meeting = target.meeting;
   const [first, second] = meeting.roles;
   const role = meeting.roles.find((item) => item.name === target.role);
   if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject || first.name === second.name ||
-      !role || role.subject !== row.performer || role.side !== side)
-    return fail("The braced meeting requires two distinct bound arms.");
+      !role || role.subject !== row.performer || role.side !== side ||
+      typeof first.side !== "string" || typeof second.side !== "string")
+    return fail("reference", "The braced meeting requires two distinct bound arms.");
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const arrival = times.get(brace.start);
   const release = times.get(brace.end);
   const end = props.back ? times.get(props.back) : row.interval.end;
   if (arrival === undefined || release === undefined || end === undefined ||
       row.entry > arrival || arrival >= release || release > end)
-    return fail("The elbow must stay planted throughout the shared turn.");
+    return fail("timing", "The elbow must stay planted throughout the shared turn.");
   const keys: { time: number; degrees: number }[] = [];
   for (const stage of props.stages) {
     if (stage.type !== "goal" || !stage.touch || stage.goal.effector.type !== "hand" ||
         stage.goal.effector.side !== side || (stage.goal.effector.surface ?? "palm") !== "palm" ||
         stage.goal.offset || stage.goal.align !== "frame")
-      return fail("The braced arm must drive its own palm.");
+      return fail("service", "The braced arm must drive its own palm.");
     const goal = stage.goal.target;
     const base = goal.type === "turn" ? goal.of : goal;
     if (base.type !== "meeting" || base.role !== role.name || base.contact === "elbow" ||
         !("elbows" in base.meeting) || !sameBracedMeeting(base.meeting, meeting))
-      return fail("Each stage must preserve the same clasp.");
+      return fail("conflict", "Each stage must preserve the same clasp.");
     if (goal.type === "turn" && (goal.from.type !== "meeting" || goal.to.type !== "meeting" ||
         goal.from.contact !== "elbow" || goal.to.contact !== "elbow" ||
         !("elbows" in goal.from.meeting) || !sameBracedMeeting(goal.from.meeting, meeting) ||
         !("elbows" in goal.to.meeting) || !sameBracedMeeting(goal.to.meeting, meeting) ||
         goal.from.role !== first.name || goal.to.role !== second.name))
-      return fail("A turn must follow the directed line between the two planted elbows.");
+      return fail("service", "A turn must follow the directed line between the two planted elbows.");
     const degrees: number = goal.type === "turn" ? goal.degrees : 0;
     const time = times.get(stage.start);
     const stop = stage.end === undefined ? time : times.get(stage.end);
     if (time === undefined || stop === undefined ||
         time < (keys.at(-1)?.time ?? arrival) || time > stop || stop > release)
-      return fail("The braced turn needs ordered stages and representable angles.");
+      return fail("timing", "The braced turn needs ordered stages.");
     keys.push({ time, degrees });
     if (stop > time) keys.push({ time: stop, degrees });
   }
   if (keys[0]?.time !== arrival || keys.at(-1)?.time !== release)
-    return fail("The hand stages must cover the entire brace.");
+    return fail("timing", "The hand stages must cover the entire brace.");
   const key: string = bracedMeetingKey(meeting, arrival, release, keys);
   const awaiting = pending.get(key);
-  if (awaiting) {
-    const counterpart = awaiting.get(row.performer);
-    if (!counterpart) return fail("The same performer claimed both sides of the brace.");
-    pending.delete(key);
-    return { success: true, value: {
-      ...counterpart, action: row.action, start: row.entry, end,
-    } };
-  }
+  if (awaiting?.has(row.performer)) return fail("conflict", "The same performer claimed both sides of the brace.");
+
+  // ---- the place of the elbows and the clasp at the arrival
   const instant: Reader.IInstant = { filmSecond: arrival };
-  const up: Vector = { x: 0, y: 1, z: 0 };
-  function pad({ prop, point }: Contest.IParamsPad) {
-    const placed = context.declarations.get(prop);
-    const local = context.props.sites.get(prop)?.get(point);
-    const site = context.props.participants?.get(prop)?.affordances?.find((item) => item.id === point);
-    if (!placed?.fixed || !local || context.props.drives?.has(prop) || site?.kind !== "surface") return;
-    const { width, depth } = site;
-    if (!width || !depth || width <= 0 || depth <= 0) return;
-    const halfWidth: number = width / 2;
-    const halfDepth: number = depth / 2;
-    const frame = Rigid.prepareCompose(placed.frame)(local);
-    // The shoulder section is horizontal. A tilted or inverted face
-    // cannot carry the elbow at the height used by that section.
-    if (frame.rotation.x !== 0 || frame.rotation.z !== 0) return;
-    const read = Rigid.prepareLocalPoint(frame);
-    const contains = (world: Vector, radius: number): boolean => {
-      const p = read(world);
-      return Math.abs(p.x) + radius <= halfWidth && Math.abs(p.z) + radius <= halfDepth &&
-        p.y + Film.FILM_SITE >= radius;
-    };
-    return { frame, read, contains, width, depth };
-  }
-  const table = pad(meeting.surface);
-  if (!table) return fail(`The receiving face ${meeting.surface.prop}.${meeting.surface.point} must be fixed, horizontal and finite.`);
-  function arm(subject: string, hand: typeof side, support: Contest.IParamsPad) {
+  function arm(subject: string, hand: AutoMovieHumanSide, support: Contest.IParamsPad) {
+    const face = pad(context, support);
     const rig = context.rigs.get(subject);
     const palm = rig?.sites.get(handSite(hand));
     const actor = context.base(subject, instant);
     const shoulder = actor?.bones?.[Index[`${hand}UpperArm`]];
     const elbow = actor?.bones?.[Index[`${hand}LowerArm`]];
     const wrist = actor?.bones?.[Index[`${hand}Hand`]];
-    const face = support.prop === meeting.surface.prop && support.point === meeting.surface.point ? table : pad(support);
     const radius = rig?.measures?.get("forearmRadius");
-    if (!actor || !rig || !palm || !shoulder || !elbow || !wrist || !face ||
-        radius === undefined || radius <= 0) return;
-    const world = Rigid.preparePoint(actor.root);
-    const origin = world(shoulder.worldPosition);
-    const y: number = face.frame.position.y + radius;
+    if (!actor || !rig || !palm || !shoulder || !elbow || !wrist || !face || radius === undefined) return;
+    const origin: Vector = Rigid.preparePoint(actor.root)(shoulder.worldPosition);
+    const height: number = face.frame.position.y + radius;
     const upper: number = V.distance(shoulder.worldPosition, elbow.worldPosition);
-    const lower: number = V.distance(elbow.worldPosition, wrist.worldPosition);
-    const resolve = rig.resolve;
-    const skeleton = rig.skeleton;
-    const entered = actor.bones;
-    if (!resolve || !skeleton || !entered) return;
-    const base: IAutoMoviePose = actor.motion?.pose ?? { skeleton: skeleton.id, joints: [], root: null };
-    const hinges = (["spine", "chest"] as const).flatMap((bone) => {
-      const joint = skeleton.bones.find((item) => item.bone === bone);
-      const limit = joint && (joint.constraint ?? Rom[bone])?.flexion?.max;
-      const initial = base.joints.find((item) => item.bone === bone) ??
-        { bone, flexion: null, abduction: null, twist: null };
-      const angle: number = initial.flexion ?? Rest[bone]?.flexion?.neutral ?? 0;
-      return limit !== undefined && limit > angle
-        ? [{ initial, angle, travel: limit - angle }] : [];
-    });
-    const keep = base.joints.filter((joint) => !hinges.some(({ initial }) => initial.bone === joint.bone));
-    const lean = (share: number) => {
-      const joints = hinges.map(({ initial, angle, travel }) =>
-        ({ ...initial, flexion: angle + share * travel }));
-      const pose: IAutoMoviePose = share === 0 ? base : { ...base, joints: [...keep, ...joints] };
-      const bones = share === 0 ? entered : resolve(pose);
-      const point = world(bones[Index[`${hand}UpperArm`]]!.worldPosition);
-      const reach: number = Math.sqrt(upper ** 2 - (y - point.y) ** 2);
-      return { origin: { ...point, y }, reach, fitted: { pose, bones } };
-    };
-    const travel: number = hinges.reduce((sum, hinge) => sum + hinge.travel, 0);
-    return { origin, lean, travel, lower, rig, hand, palm, face, radius };
+    return { rig, hand, palm, face, radius, origin, height,
+      lower: V.distance(elbow.worldPosition, wrist.worldPosition),
+      // Metres over the pad between a shoulder and an elbow on it.
+      ahead: Math.sqrt(Math.max(0, upper ** 2 - (origin.y - height) ** 2)) };
   }
-  if (typeof first.side !== "string" || typeof second.side !== "string")
-    return fail("Both contact hands must be bound.");
   const a = arm(first.subject, first.side, meeting.elbows.first);
   const b = arm(second.subject, second.side, meeting.elbows.second);
-  if (!a || !b) return fail(`The elbow pad, palm or arm measurements for ${a ? second.subject : first.subject} are missing.`);
+  if (!pad(context, meeting.surface) || !a || !b)
+    return fail("reference", "The braced meeting needs fixed level pads and two measured arms.");
   const line: Vector = { ...V.subtract(b.origin, a.origin), y: 0 };
-  if (V.length(line) <= 0) return fail("The shoulders define no approach direction.");
-  const normal: Vector = V.scale(V.normalize(V.cross(up, line)), a.hand === "right" ? 1 : -1);
-  const facing = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, normal, up, 0);
-  const sweep: number = keys.reduce((max, item) => Math.max(max, Math.abs(item.degrees)), 0);
-  const rise: number = Math.sin(Math.min(90, sweep) * Q.DEG2RAD);
-  const tableFloor: number = table.frame.position.y - meeting.over.y;
-
-  const cosRise: number = Math.sqrt(1 - rise * rise);
-  const wristA = Rigid.prepareParent(a.palm.frame)({
-    position: meeting.over,
-    rotation: meetingPalm(facing, false, a.hand, a.rig),
-  });
-  const wristB = Rigid.prepareParent(b.palm.frame)({
-    position: meeting.over,
-    rotation: meetingPalm(facing, true, b.hand, b.rig),
-  });
-  const runA: number = a.lower * cosRise;
-  const runB: number = b.lower * cosRise;
-
-  function evaluateSection(
-    limb: NonNullable<typeof a>,
-    wrist: typeof wristA,
-    run: number,
-    share: number,
-  ) {
-    const posture = limb.lean(share);
-    const delta = V.subtract(wrist.position, posture.origin);
-    const horizontal: Vector = { ...delta, y: 0 };
-    const d: number = V.length(horizontal);
-    const r: number = posture.reach;
-    const reachMiss: number = Math.max(0, Math.abs(d - r) - run);
-    // A horizontal elbow circle intersects the wrist-centred sphere iff
-    // the projected forearm spans between |d-r| and d+r.
-    const low: number = Math.max(
-      limb.lower * rise,
-      Math.sqrt(Math.max(0, limb.lower ** 2 - (d + r) ** 2)),
-    ) - delta.y;
-    const high: number = Math.sqrt(Math.max(0, limb.lower ** 2 - (d - r) ** 2)) - delta.y;
-    function plant(lift: number): Vector {
-      const projected: number = limb.lower ** 2 - (delta.y + lift) ** 2;
-      // At the upper endpoint the circles are tangent. Avoid amplifying
-      // roundoff in the vanishing perpendicular component.
-      const along: number = lift === high ? r : (r * r + d * d - projected) / (2 * d);
-      const toward: Vector = V.scale(horizontal, 1 / d);
-      const out: Vector = V.cross(toward, up);
-      const cross: number = Math.sqrt(Math.max(0, r * r - along * along));
-      return V.addScaled(V.addScaled(posture.origin, toward, along), out, limb.hand === "right" ? cross : -cross);
-    }
-    return { wrist, low, high, plant, d, reachMiss, fitted: posture.fitted };
-  }
-
-  function evaluatePair(shareA: number, shareB: number) {
-    const left = evaluateSection(a!, wristA, runA, shareA);
-    const right = evaluateSection(b!, wristB, runB, shareB);
-    const lowerBound: number = Math.max(left.low, right.low, tableFloor);
-    const upperBound: number = Math.min(left.high, right.high);
-    const liftGap: number = Math.max(0, lowerBound - upperBound);
-    const ok: boolean =
-      left.reachMiss === 0 &&
-      right.reachMiss === 0 &&
-      left.d > 0 &&
-      right.d > 0 &&
-      !AutoMovieGeometryMath.overflowsBinary64(upperBound) &&
-      upperBound >= lowerBound;
-    return { left, right, lift: upperBound, lowerBound, liftGap, ok };
-  }
-
-  // Fast path: accept zero lean immediately when the entered seated poses already
-  // admit a common elbow lift above the table (0 LM iterations, 0 Jacobians).
-  let coupled = evaluatePair(0, 0);
-  if (!coupled.ok) {
-    const hasFreedomA: boolean = a.travel > 0;
-    const hasFreedomB: boolean = b.travel > 0;
-    if (!hasFreedomA && !hasFreedomB) {
-      return fail(
-        `The wrist height intervals [${coupled.left.low}, ${coupled.left.high}] and [${coupled.right.low}, ${coupled.right.high}] m do not admit a common lift above the table.`,
-        {
-          termination: "infeasible",
-          witness: {
-            filmSecond: arrival,
-            task: "bracedMeetingCommonLift",
-            measured: coupled.liftGap + coupled.left.reachMiss + coupled.right.reachMiss,
-            bound: 0,
-            unit: "m",
-            signedSlack: -(coupled.liftGap + coupled.left.reachMiss + coupled.right.reachMiss),
-          },
-        },
-      );
-    }
-    const clampUnit = (v: number): number => Math.max(0, Math.min(1, v));
-    const project = (x: readonly number[]): number[] => [
-      hasFreedomA ? clampUnit(x[0]!) : 0,
-      hasFreedomB ? clampUnit(x[1]!) : 0,
-    ];
-    const leverA: number = a.travel * Q.DEG2RAD * a.lower;
-    const leverB: number = b.travel * Q.DEG2RAD * b.lower;
-    const solve = K.prepareDescendDigitTasks(2, project, Film.FILM_SITE);
-    const startSeeds: readonly (readonly [number, number])[] = [
-      [0, 0],
-      [hasFreedomA ? 0.5 : 0, hasFreedomB ? 0.5 : 0],
-      [hasFreedomA ? 1 : 0, hasFreedomB ? 1 : 0],
-    ];
-    let bestSolved: ReturnType<typeof evaluatePair> | undefined;
-    let bestCost: number = Infinity;
-    let lastResult: ReturnType<typeof solve> | undefined;
-    for (const seed of startSeeds) {
-      const res = solve({
-        start: seed,
-        read: (x) => {
-          const ev = evaluatePair(x[0]!, x[1]!);
-          return {
-            primary: [ev.left.reachMiss, ev.right.reachMiss, ev.liftGap],
-            secondary: [x[0]! * leverA, x[1]! * leverB],
-          };
-        },
-        tolerance: () => 0,
-        stopAtTolerance: false,
-        maxIterations: 50,
-        skipFinalJacobian: true,
-      });
-      lastResult = res;
-      const verified = evaluatePair(res.values[0]!, res.values[1]!);
-      if (verified.ok) {
-        const leanCost: number = res.values[0]! * leverA + res.values[1]! * leverB;
-        if (leanCost < bestCost) {
-          bestCost = leanCost;
-          bestSolved = verified;
-        }
-      }
-    }
-    if (!bestSolved) {
-      const finalEv = lastResult ? evaluatePair(lastResult.values[0]!, lastResult.values[1]!) : coupled;
-      const residual: number = Math.hypot(finalEv.left.reachMiss, finalEv.right.reachMiss, finalEv.liftGap);
-      const termination: AutoMovieSolverTermination =
-        lastResult?.termination === "maxIterations" ? "exhausted"
-          : lastResult?.termination === "singular" ? "singular"
-            : lastResult?.termination === "nonfinite" ? "nonfinite"
-              : "stalled";
-      return fail(
-        `The wrist height intervals [${finalEv.left.low}, ${finalEv.left.high}] and [${finalEv.right.low}, ${finalEv.right.high}] m do not admit a common lift above the table.`,
-        {
-          termination,
-          witness: {
-            filmSecond: arrival,
-            task: "bracedMeetingCommonLift",
-            measured: residual,
-            bound: 0,
-            unit: "m",
-            signedSlack: -residual,
-            iterations: lastResult?.metrics.iterations,
-            gainRatio: lastResult?.metrics.finalGainRatio ?? null,
-          },
-        },
-      );
-    }
-    coupled = bestSolved;
-  }
-  const { left, right, lift } = coupled;
-  const from = left.plant(lift);
-  const to = right.plant(lift);
-  const axis: Vector = V.subtract(to, from);
-  if (V.length(axis) <= 0) return fail("The planted elbow centres leave no turn axis.");
-  const direction = V.normalize(axis);
-  const rotate = Q.prepareAxisAngle(direction);
-  const low = keys.reduce((min, key) => Math.min(min, key.degrees), Infinity) * Q.DEG2RAD;
-  const high = keys.reduce((max, key) => Math.max(max, key.degrees), -Infinity) * Q.DEG2RAD;
-  const localDirection = Rigid.prepareLocalDirection(table.frame);
-  // Each coordinate of the rotating endpoint is c + a cos(t) + b sin(t).
-  // Minimum jerk traverses the entire angle interval without overshoot.
-  // Bound each face half-space at the endpoints and its interior maximum.
-  const clears = (offset: Vector, radius: number, padHeight: number): boolean => {
-    const axial = V.scale(direction, V.dot(direction, offset));
-    const centre = table.read(V.add(from, axial));
-    const cosine = localDirection(V.subtract(offset, axial));
-    const sine = localDirection(V.cross(direction, offset));
-    function maximum(a: number, b: number): number {
-      const peak = Math.atan2(b, a);
-      const period = 2 * Math.PI;
-      if (peak + period * Math.ceil((low - peak) / period) <= high) return Math.hypot(a, b);
-      return Math.max(a * Math.cos(low) + b * Math.sin(low), a * Math.cos(high) + b * Math.sin(high));
-    }
-    for (const dim of ["x", "z"] as const) {
-      const margin = (dim === "x" ? table.width : table.depth) / 2 - radius;
-      if (!(centre[dim] + maximum(cosine[dim], sine[dim]) <= margin &&
-          -centre[dim] + maximum(-cosine[dim], -sine[dim]) <= margin)) return false;
-    }
-    return centre.y - maximum(-cosine.y, -sine.y) >= radius + Math.max(0, padHeight - table.frame.position.y);
-  };
-  const { share } = Sampling.prepareMinimumJerk();
-  const tracks = new Map<string, IGoalTrack>();
-  for (const [participant, limb, own, bend] of [[first, a, left, from], [second, b, right, to]] as const) {
-    const offset = V.subtract(V.addScaled(own.wrist.position, up, lift), from);
-    const { face, radius } = limb;
-    if (!face.contains(bend, radius) || !table.contains(bend, radius))
-      return fail(`The elbow of ${participant.subject} extends outside its supporting face.`);
-    if (!clears(offset, radius, face.frame.position.y))
-      return fail(`The forearm of ${participant.subject} leaves the receiving face during the turn.`);
-    tracks.set(participant.subject, {
-      action: row.action, performer: participant.subject, limb: `${limb.hand}Arm`,
-      start: row.entry, end, bearing: true,
-      freeArm: { arrival, release, digits: new Set(["spine", "chest"]),
-        base: (at) => context.base(participant.subject, at) },
-      checkFit({ filmSecond }, subject) {
-        if (filmSecond < arrival || filmSecond > release) return;
-        const elbow = subject.bones?.[Index[`${limb.hand}LowerArm`]];
-        const wrist = subject.bones?.[Index[`${limb.hand}Hand`]];
-        const world = Rigid.preparePoint(subject.root);
-        const planted = elbow && world(elbow.worldPosition);
-        const tip = wrist && world(wrist.worldPosition);
-        // A capsule lies in the convex receiving region when both
-        // endpoint balls do. Recheck the final bones after other fits.
-        if (!planted || !tip || !(V.distance(planted, bend) <= Film.FILM_SITE) ||
-            !face.contains(planted, radius) || !table.contains(planted, radius) ||
-            !table.contains(tip, radius) || tip.y + Film.FILM_SITE < face.frame.position.y + radius)
-          return motionFailure("motion.meeting", "clearance", participant.subject,
-            "a planted elbow and a clear forearm", "The fitted arm leaves its support.").errors;
-        return;
-      },
-      at({ filmSecond }) {
-        let previous = keys[0]!;
-        let angle: number = previous.degrees;
-        for (const key of keys) {
-          if (filmSecond < key.time) {
-            if (previous.time < key.time)
-              angle += (key.degrees - angle) * share((filmSecond - previous.time) / (key.time - previous.time));
-            break;
-          }
-          previous = key;
-          angle = key.degrees;
-        }
-        const turn = rotate(angle);
-        return { success: true, value: {
-          point: V.add(from, Q.rotateVector(turn, offset)),
-          rotation: Q.multiply(turn, own.wrist.rotation), bend, fitted: own.fitted,
-          contact: limb.palm.frame.position, reach: "exact",
-          ...(filmSecond >= arrival && filmSecond <= release ? { touch: true as const } : {}),
-        } };
-      },
+  if (V.length(line) <= 0) return fail("reference", "The shoulders define no line of approach.");
+  const toward: Vector = V.normalize(line);
+  const normal: Vector = V.scale(V.cross(UP, toward), a.hand === "right" ? 1 : -1);
+  const facing = Rotation.aimPlane(UP, FORWARD, normal, UP, 0);
+  const sides = ([[a, false], [b, true]] as const).map(([limb, opposed]) => {
+    const wrist: Frame = Rigid.prepareParent(limb.palm.frame)({
+      position: meeting.over, rotation: meetingPalm(facing, opposed, limb.hand, limb.rig),
     });
+    const back: Vector = V.scale(toward, opposed ? 1 : -1);
+    const gap: number = V.dot(V.subtract(limb.origin, wrist.position), back);
+    // The elbow stands as far out as the upper arm lets it, on its own side of
+    // the clasp, and no lower than where the forearm leans as far as it rises.
+    const run: number = Math.max(limb.radius, Math.min(gap - limb.ahead, limb.lower * Math.SQRT1_2));
+    const rise: number = Math.sqrt(Math.max(0, limb.lower ** 2 - run ** 2));
+    return { ...limb, wrist, back, top: limb.height + rise - wrist.position.y };
+  });
+  // Both hands meet where the lower one of the two forearms brings them.
+  const lift: number = Math.min(...sides.map(({ top }) => top));
+  const planted = sides.map(({ wrist, back, face, radius, height, lower }) => {
+    const top: Vector = V.addScaled(wrist.position, UP, lift);
+    const run: number = Math.sqrt(Math.max(0, lower ** 2 - (top.y - height) ** 2));
+    return { wrist: { position: top, rotation: wrist.rotation }, lower,
+      ...face.stand({ ...V.addScaled(top, back, run), y: height }, radius) };
+  });
+  const [from, to] = planted.map(({ elbow }) => elbow) as [Vector, Vector];
+  const axis: Vector = V.subtract(to, from);
+  if (V.length(axis) <= 0) return fail("reference", "The planted elbows leave no line to turn about.");
+  const direction: Vector = V.normalize(axis);
+  const rotate = Q.prepareAxisAngle(direction);
+
+  // ---- this performer's arm
+  const { share } = Sampling.prepareMinimumJerk();
+  function angleAt(filmSecond: number): number {
+    let previous = keys[0]!;
+    for (const next of keys) {
+      if (filmSecond < next.time) return previous.time < next.time
+        ? previous.degrees + (next.degrees - previous.degrees) * share((filmSecond - previous.time) / (next.time - previous.time))
+        : previous.degrees;
+      previous = next;
+    }
+    return previous.degrees;
   }
-  const current = tracks.get(row.performer)!;
-  tracks.delete(row.performer);
-  pending.set(key, tracks);
-  return { success: true, value: current };
+  const leads: boolean = role === first;
+  const own = planted[leads ? 0 : 1]!;
+  const limb = leads ? a : b;
+  const counterpart = leads ? second : first;
+  const arc: Vector = V.subtract(own.wrist.position, from);
+  // The way up from the elbow line, which turns along with the hand.
+  const radial: Vector = V.addScaled(arc, direction, -V.dot(arc, direction));
+  const stands: number = V.length(radial);
+  const raise: readonly IBodyFreedom.IMotion[] = leads && stands > 0 ? [{
+    type: "slide", axis: Q.rotateVector(Q.inverse(own.wrist.rotation), V.scale(radial, 1 / stands)),
+    point: { x: 0, y: 0, z: 0 }, least: -stands, most: Math.min(a.lower, b.lower) - stands,
+  }] : [];
+  const way = prepareHoldApproach(row.entry, arrival, release, end);
+  const hand = Index[`${side}Hand`];
+  const elbowBone = `${side}LowerArm` as const;
+  const name: string = `${key}:${row.performer}`;
+  const track: IGoalTrack = {
+    action: row.action, performer: row.performer, limb: `${side}Arm`, start: row.entry, end, bearing: true,
+    terms: ({ filmSecond }) => filmSecond < row.entry || filmSecond > end ? null : {
+      free: raise.length ? [{ id: `${name}:height`, share: way(filmSecond).share, motions: raise }] : [],
+      span: null,
+      // The first hand stands over the declared point, and the second one holds it.
+      on: !leads && way(filmSecond).touch
+        ? { performer: counterpart.subject, bone: `${counterpart.side as AutoMovieHumanSide}Hand` } : null,
+    },
+    at({ filmSecond }, owner) {
+      const tip = owner.bones?.[hand];
+      const middle = owner.bones?.[Index[elbowBone]];
+      if (!tip || !middle) return fail("reference", "The braced arm has no pose beneath it.");
+      const turn = rotate(angleAt(filmSecond));
+      const world = Rigid.prepareCompose(owner.root);
+      const { share: s, touch, place } = way(filmSecond);
+      const { position, rotation } = place(world(Rigid.bone(tip)), {
+        position: V.add(from, Q.rotateVector(turn, arc)), rotation: Q.multiply(turn, own.wrist.rotation),
+      });
+      return { success: true, value: {
+        point: position, rotation, reach: touch ? "exact" : "along",
+        bend: V.prepareLerp(world(Rigid.bone(middle)).position, own.elbow)(s),
+        ...(touch ? { contact: limb.palm.frame.position, touch: true as const } : {}),
+      } };
+    },
+  };
+  const elbow: IBodyPin = {
+    performer: row.performer, action: row.action, bone: elbowBone, start: row.entry, end,
+    local: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+    at(at) {
+      const owner = context.base(row.performer, at);
+      const middle = owner?.bones?.[Index[elbowBone]];
+      if (!owner || !middle || at.filmSecond < row.entry || at.filmSecond > end) return null;
+      const { share: s, touch } = way(at.filmSecond);
+      return {
+        position: V.prepareLerp(Rigid.preparePoint(owner.root)(middle.worldPosition), own.elbow)(s),
+        rotation: null, reach: touch ? "exact" : "along",
+        terms: { free: own.room.length ? [{ id: `${name}:elbow`, share: s, motions: own.room }] : [], span: null, on: null },
+      };
+    },
+  };
+  if (awaiting) pending.delete(key);
+  else pending.set(key, new Map([[row.performer, track]]));
+  return { success: true, value: { arm: track, elbow } };
+}
+
+/** Companion types of {@link prepareBracedMeeting}. */
+export namespace prepareBracedMeeting {
+  export interface IArm {
+    readonly arm: IGoalTrack;
+    /** The elbow on its pad. */
+    readonly elbow: IBodyPin;
+  }
+}
+
+/** A fixed level face, and the place of an elbow on it nearest to a wanted one. */
+function pad(context: IGoalContext, { prop, point }: Contest.IParamsPad) {
+  const placed = context.declarations.get(prop);
+  const local = context.props.sites.get(prop)?.get(point);
+  const site = context.props.participants?.get(prop)?.affordances?.find((item) => item.id === point);
+  if (!placed?.fixed || !local || context.props.drives?.has(prop) || site?.kind !== "surface") return;
+  const { width, depth } = site;
+  if (!width || !depth) return;
+  const frame: Frame = Rigid.prepareCompose(placed.frame)(local);
+  if (frame.rotation.x !== 0 || frame.rotation.z !== 0) return;
+  const read = Rigid.prepareLocalPoint(frame);
+  const world = Rigid.preparePoint(frame);
+  function stand(wanted: Vector, radius: number): { elbow: Vector; room: IBodyFreedom.IMotion[] } {
+    const at: { x: number; y: number; z: number } = { ...read(wanted) };
+    const room: IBodyFreedom.IMotion[] = [];
+    for (const [dim, size, axis] of [["x", width!, { x: 1, y: 0, z: 0 }], ["z", depth!, FORWARD]] as const) {
+      const half: number = Math.max(0, size / 2 - radius);
+      at[dim] = Math.max(-half, Math.min(half, at[dim]));
+      if (half > 0) room.push({ type: "slide", axis: Q.rotateVector(frame.rotation, axis),
+        point: { x: 0, y: 0, z: 0 }, least: -half - at[dim], most: half - at[dim] });
+    }
+    return { elbow: world(at), room };
+  }
+  return { frame, stand };
 }

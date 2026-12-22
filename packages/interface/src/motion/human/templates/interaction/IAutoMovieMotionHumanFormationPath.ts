@@ -24,10 +24,9 @@ export interface IAutoMovieMotionHumanFormationPath {
   start?: number;
 
   /**
-   * Its cruising speed, metres per second, stopping at the path's end
-   * ({@link IAutoMovieMotionHumanGait} gives a walking crowd's: 1.5 m/s, a run
-   * 3.4 m/s); or speed marks, each the speed it changes to from a film second
-   * on, the last held until it brakes to a stop at the end.
+   * Its cruising speed, metres per second, stopping at the path's end; or speed
+   * marks, each the speed it changes to from a film second on, the last held
+   * until it brakes to a stop at the end.
    */
   speed: IAutoMovieMotionHumanFormation.SpeedInput;
 

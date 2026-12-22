@@ -29,6 +29,7 @@ export function readLayerGarment(
     closures: member.field("closures")?.value,
     passages: member.field("passages")?.value,
     holds: member.field("holds")?.value,
+    sites: member.field("sites")?.value,
     limits: member.field("limits")?.value,
     spacing: member.field("spacing")?.value,
   };

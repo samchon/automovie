@@ -15,4 +15,7 @@ export const BAG_UNITS: Readonly<
   handleDiameter: "m",
   mass: "kg",
   load: "kg",
+  wheelDiameter: "m",
+  wheelWidth: "m",
+  zipPullLength: "m",
 };

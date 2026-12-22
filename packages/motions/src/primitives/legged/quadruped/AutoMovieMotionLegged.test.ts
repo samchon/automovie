@@ -56,7 +56,7 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
     : movementModel(AutoMovieArchetypeCamel.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 55, column: 21 }, ...AutoMovieArchetypeCamel.REFERENCE, id: "camel" }, 3));
   const submitted = compiler.replace([animal.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const program = compiler.motion.program({
+  const program = compiler.motion.author.program({
     type: "program", id: "walk", location,
     parameters: [{ type: "leggedTiming", name: "walk" }],
     commands: [
@@ -85,7 +85,7 @@ function fitted(tempo: number, mismatch: boolean, path = course("dog"), model = 
   onTestFinished(() => compiler.close());
   const submission = compiler.replace([model.declaration, other.declaration]);
   if (!submission.success) assert.fail(JSON.stringify(submission.errors));
-  const program = compiler.motion.program({
+  const program = compiler.motion.author.program({
     type: "program", id: "walk", location,
     parameters: [
       { type: "leggedTiming", name: "walk" },

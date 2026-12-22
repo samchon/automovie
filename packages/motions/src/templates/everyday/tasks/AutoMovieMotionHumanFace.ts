@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
@@ -15,11 +16,9 @@ import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/ga
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Hand-to-face movements, grooming and held displays. */
 export namespace AutoMovieMotionHumanFace {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
   type Operation = IAutoMovieMotionHumanOperand;
   type Target = IAutoMovieMotionFrameTarget;
 
@@ -39,7 +38,7 @@ export namespace AutoMovieMotionHumanFace {
   function play(
     name: string, p: IVisit, arrival: string, stroke: number,
     require: IAutoMovieMotionHumanBase.IEntryRequirement, work: readonly Operation[],
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const cut = [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] as const;
     return {
       name,
@@ -124,7 +123,7 @@ export namespace AutoMovieMotionHumanFace {
   } & ({ prop: string; site: string } | { prop?: never; site?: never });
 
   /** Bring a hand or held prop to a live region using the named face operation. */
-  export function handToFace(p: IHandToFace): IPlay {
+  export function handToFace(p: IHandToFace): IAutoMovieMotionHumanPlay {
     return play("handToFace", p, p.arrival, p.strokeSeconds, entry(p.hand, p.prop), [
       AutoMovieMotionHumanReach.face<string>({
         side: p.hand, region: p.region, contact: p.contact, start: "ready", end: "relax",
@@ -134,14 +133,14 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Raise the left wrist to the watch-reading frame. */
-  export function checkWatch(p: IVisit & { target: Target }): IPlay {
+  export function checkWatch(p: IVisit & { target: Target }): IAutoMovieMotionHumanPlay {
     return play("checkWatch", p, "atWatch", 0, entry("left"), [
       reach("left", { type: "hand", side: "left", surface: "wrist" }, p.target, "frame"),
     ]);
   }
 
   /** Rub twice from the bridge of the nose with the index tip. */
-  export function rubEyes(p: Hand & Sweep & { subject: string }): IPlay {
+  export function rubEyes(p: Hand & Sweep & { subject: string }): IAutoMovieMotionHumanPlay {
     return play("rubEyes", p, "atEyes", p.strokeSeconds, entry(p.hand), [
       reach(p.hand, { type: "hand", side: p.hand, surface: "indexTip" },
         { type: "site", site: "noseBridge" }, "contact", { to: p.to, count: 2 }),
@@ -159,12 +158,12 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Read the screen at the authored head flexion and viewing frame. */
-  export function checkPhone(p: IDisplay & { head: number }): IPlay {
+  export function checkPhone(p: IDisplay & { head: number }): IAutoMovieMotionHumanPlay {
     return play("checkPhone", p, "atSheet", 0, entry(p.hand, p.prop), [bow(p.head), display(p)]);
   }
 
   /** Present the screen at the extended selfie frame. */
-  export function selfie(p: IDisplay): IPlay {
+  export function selfie(p: IDisplay): IAutoMovieMotionHumanPlay {
     return play("selfie", p, "atCamera", 0, entry(p.hand, p.prop), [display(p)]);
   }
 
@@ -176,7 +175,7 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Hold the screen at the nose bridge and aim the lens while supporting the camera. */
-  export function photograph(p: IPhotograph): IPlay {
+  export function photograph(p: IPhotograph): IAutoMovieMotionHumanPlay {
     const { hand, prop, target } = p;
     const by = { type: "holder", prop } as const;
     function camera(side: AutoMovieHumanSide): readonly [Operation, Operation, Operation] {
@@ -233,7 +232,7 @@ export namespace AutoMovieMotionHumanFace {
   } & (
     | { prop: string; point: string }
     | { prop?: never; target: Target }
-  )): IPlay {
+  )): IAutoMovieMotionHumanPlay {
     const visit: Hand = {
       ...p,
       hold: p.hold ?? {
@@ -249,14 +248,14 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Stop the lighter ahead of the lips without declaring contact. */
-  export function lightCigarette(p: Tool & { target: Target }): IPlay {
+  export function lightCigarette(p: Tool & { target: Target }): IAutoMovieMotionHumanPlay {
     return play("lightCigarette", p, "atFlame", 0, entry(p.hand, p.prop), [
       reach(p.hand, tool(p, "palm"), p.target, "frame"),
     ]);
   }
 
   /** Sweep the working tip across the lips and back. */
-  export function applyLipstick(p: Tool & Sweep & { subject: string }): IPlay {
+  export function applyLipstick(p: Tool & Sweep & { subject: string }): IAutoMovieMotionHumanPlay {
     return play("applyLipstick", p, "atMouth", p.strokeSeconds, entry(p.hand, p.prop), [
       reach(p.hand, tool(p, "indexTip"), { type: "site", site: "mouth" }, "contact", { to: p.to, count: 1 }),
       ...(p.prop === undefined ? [contact(p.subject, p.hand, "mouth")] : []),
@@ -266,7 +265,7 @@ export namespace AutoMovieMotionHumanFace {
   /** Stroke each cheek twice with a flat palm. */
   export function applyCream(p: IVisit & {
     subject: string; left: Target; right: Target; strokeSeconds: number;
-  }): IPlay {
+  }): IAutoMovieMotionHumanPlay {
     const hands = ["left", "right"] as const;
     return play("applyCream", p, "atFace", p.strokeSeconds, { free: hands }, hands.flatMap((side) => {
       const site = side === "left" ? "cheekLeft" : "cheekRight";
@@ -280,7 +279,7 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Bow to the tissue or miming palm and recover after release. */
-  export function blowNose(p: Tool & { subject: string; head: number }): IPlay {
+  export function blowNose(p: Tool & { subject: string; head: number }): IAutoMovieMotionHumanPlay {
     return play("blowNose", p, "atNose", 0, entry(p.hand, p.prop), [
       bow(p.head),
       reach(p.hand, tool(p, "palm"), { type: "site", site: "nose" }, "contact"),
@@ -289,7 +288,7 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /** Fan beside the face for six strokes, using a free palm or a held fan. */
-  export function fanSelf(p: Tool & Sweep & { target: Target }): IPlay {
+  export function fanSelf(p: Tool & Sweep & { target: Target }): IAutoMovieMotionHumanPlay {
     return play("fanSelf", p, "atFace", p.strokeSeconds, entry(p.hand, p.prop), [
       reach(p.hand, tool(p, "palm"), p.target, "frame", { to: p.to, count: 6 }),
     ]);

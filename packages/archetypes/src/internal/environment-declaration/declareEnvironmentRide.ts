@@ -4,26 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
-import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
-
-/** The coarse rails' gauge unless the author states one, metres. */
-const GAUGE: number = 1.2;
-
-/** The usable waiting width beside the car, metres. */
-const PLATFORM_WIDTH: number = 1.5;
-
-/** The least length of a platform along the track, metres. */
-const PLATFORM_LENGTH: number = 3;
 
 /**
  * A tracked ride with one car, as a declaration for the environment compiler.
  *
- * The rails and the platforms have the sizes of `createTrackedRide` of automovie
- * `aae68a6b2c` (`track-construction/createTrackedRide.ts`), whose platforms were
- * surfaces without a body. The rail finish is that of `createTrackedRails` of
- * the same commit (`track-construction/createTrackedRails.ts`).
- *
- * @param input Path, car, rest distance, stops and gauge.
+ * @param input Path, car, rest distance, stops, rails and platforms.
  */
 export function declareEnvironmentRide({
   path,
@@ -31,15 +16,14 @@ export function declareEnvironmentRide({
   boarding,
   rest,
   stops,
-  gauge = GAUGE,
+  rail,
+  platform,
 }: AutoMovieArchetypeEnvironmentRide.ITrack): IAutoMovieEnvironmentRide {
   return {
     type: "ride",
     path,
     rail: {
-      gauge,
-      width: 0.1,
-      height: 0.12,
+      ...rail,
       segments: 32,
       finish: {
         color: "#696f7d",
@@ -61,9 +45,7 @@ export function declareEnvironmentRide({
         id,
         car: CAR,
         at,
-        length: PLATFORM_LENGTH,
-        width: PLATFORM_WIDTH,
-        thickness: SPAN_THICKNESS,
+        ...platform,
         finish: { color: "#b9b4a9" },
       }),
     ),

@@ -2,14 +2,15 @@
 
 Recover coefficients from a fixed mesh and regenerate an internal model from them.
 
-Use a model's existing source curves directly. Recover from a fixed mesh only where no source curves exist, and only for what the mesh cannot give:
+Use a model's existing source curves directly. Where none exist, recover from a fixed mesh for what the mesh cannot give:
 
+- the first [sketch profiles](#sketch-profiles) of a parametric form that starts from a reference mesh;
 - a parameter that conditioning cannot vary on the mesh;
 - regeneration at another resolution;
 - a smooth join to a lofted body;
 - an internal model the commission requires in place of the mesh.
 
-Recovery costs the most of any route and discards a usable rig. Nearness to the camera, or a deformation that a rig on the mesh can give, is therefore no reason for it. Keep a usable mesh and rig when conditioning meets the requirements.
+Keep a usable mesh and rig when conditioning meets the requirements. Recovery discards the rig, so nearness to the camera, or a deformation that a rig on the mesh can give, is no reason for it.
 
 ## Observation and fitting
 
@@ -17,7 +18,19 @@ The recovery package's public types and JSDoc own its inputs, operations, saved 
 
 Use a frozen, normalized mesh segmented by part. Evaluate triangles under the package's unit, frame, pose and orientation contracts. Record source, components, pose and transform. Convert conventions once and keep registration fixed.
 
-Extract observations algorithmically and fit compact coefficients that preserve parameterization, continuation and shared boundaries. Apply [Lofting](lofting.md) to section families. Exclude source defects from the fit.
+Extract observations algorithmically and fit compact coefficients that preserve parameterization, continuation and shared boundaries. Exclude source defects from the fit.
+
+## Sketch profiles
+
+Recover the smallest set of 2D profiles that a [loft](lofting.md) needs to rebuild the form:
+
+1. Split the source into parts and lay a path through each. In a jointed body, run the path along the lines between its joints.
+2. Cut the source at planes across each path. Where a cut also crosses a neighbouring part, keep only the run on this part and close the profile inside the neighbour.
+3. Draw each cut as a sketch with a few points at the features that shape it.
+4. Solve all profiles together against the source, so that the joined parts pass through its visible surface and [fair](lofting.md#fitting-and-verification) curves replace its noise and facets. Never tune single points by hand.
+5. Remove each profile and point whose absence leaves the form looking the same.
+
+When the source is a reference for a new form, judge the result by its flow and likeness in matched views. Use distances to the source to find gross misses, because a closer fit also copies its defects.
 
 ## Rounded volumes
 

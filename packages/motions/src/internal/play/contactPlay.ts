@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionHumanAgreedRole,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
-
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Bind the same phase sequence to every role, keeping each occurrence's own partners. */
 export function contactPlay(
@@ -17,16 +17,17 @@ export function contactPlay(
       { name: enter, length: timing.hold, fixed: true },
       { name: leave, length: timing.withdraw, fixed: true },
     ],
+    ...(timing.manner === undefined ? {} : { manner: timing.manner }),
   };
   return contactPlay.sequence(name, props, operations, enter, cast);
 }
 
 /** Companion types and sequence helper for {@link contactPlay}. */
 export namespace contactPlay {
-  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
+  export type Play = IAutoMovieMotionHumanPlay;
   export type Operand = IAutoMovieMotionHumanOperand<string>;
 
-  export interface Timing {
+  export interface Timing extends IAutoMovieMotionHumanTemplateParams {
     /** Seconds to contact, in contact and returning to the entered posture. */
     approach: number;
     hold: number;
@@ -43,6 +44,19 @@ export namespace contactPlay {
     role: string;
     participants: readonly Role[];
     names?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  }
+
+  /** The performers of an act under their role names, in the order given. */
+  export function roles(cast: Readonly<Record<string, Omit<Role, "role">>>): readonly Role[] {
+    return Object.entries(cast).map(([role, actor]) => ({ ...actor, role }));
+  }
+
+  /** The phases of an act, played in its manner. */
+  export function clock(
+    props: IAutoMovieMotionHumanTemplateParams,
+    phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[],
+  ): IAutoMovieMotionHumanPhases.ISequence<string, string> {
+    return { phases, ...(props.manner === undefined ? {} : { manner: props.manner }) };
   }
 
   /** Use the same authored clock for every participant, with role-specific event aliases. */

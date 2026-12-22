@@ -2,10 +2,11 @@ import type {
   IAutoMovieModelPoint, IAutoMovieModelShapeLoft, IAutoMovieProfilePoint, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
+import { add, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 import { radialDirections } from "./radialDirections";
+import { wallPatchForms } from "./wallPatchForms";
 
 export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
   const outer: IAutoMovieVector3[][] = shape.outer.map(section);
@@ -32,21 +33,7 @@ export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
       const j: number = (i + 1) % count;
       const points: IAutoMovieVector3[] = [];
       for (const k of [row - 1, row]) points.push(outer[k]![i]!, outer[k]![j]!, inner[k]![j]!, inner[k]![i]!);
-      const form: IModelForm = convexForm(points);
-      // Certify all six intended quads against actual supporting planes.
-      // A twisted patch cannot be replaced by its convex envelope.
-      const hull = form.cell!.hull;
-      for (const face of [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5],
-        [2, 3, 7, 6], [3, 0, 4, 7]]) {
-        const a: IAutoMovieVector3 = points[face[0]!]!;
-        const normal: IAutoMovieVector3 = cross(subtract(points[face[1]!]!, a), subtract(points[face[2]!]!, a));
-        const tolerance: number = length(normal) * hull.tolerance;
-        const distances: number[] = points.map((p: IAutoMovieVector3): number => dot(normal, subtract(p, a)));
-        if (!length(normal) || Math.abs(distances[face[3]!]!) > tolerance ||
-          (Math.min(...distances) < -tolerance && Math.max(...distances) > tolerance))
-          throw new RangeError(`Unverified wall interface at section ${row}, corner ${i}`);
-      }
-      forms.push(form);
+      forms.push(...wallPatchForms(points, `section ${row}, corner ${i}`));
     }
   }
   return forms;

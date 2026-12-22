@@ -9,7 +9,7 @@ import { garmentRequest } from "./garmentRequest";
 
 /** Two physical triangles share an edge across separate panel charts. */
 function layer(compiler: AutoMovieCompiler, subject: string, height: number): IAutoMovieGarmentLayer {
-  const result = compiler.motion.garment({
+  const result = compiler.motion.physics.garment({
     subject, item: subject, cut: "panels", material: "cloth",
     topology: {
       masses: [1, 1, 1, 1], particles: [0, 1, 2, 2, 1, 3], indices: [0, 1, 2, 3, 4, 5],

@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
+  AutoMovieHumanSide,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanHandSequenceContact as Contact,
@@ -14,23 +15,28 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IClosingHand } from "../finger-closure/IClosingHand";
+import { prepareClosingHand } from "../finger-closure/prepareClosingHand";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { prepareDigitContact } from "../human-digit/prepareDigitContact";
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { goalFrame } from "../human-goals/goalFrame";
 import { handSite } from "../human-goals/handSite";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
-import { rigSite } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import { admitHandCustody } from "./admitHandCustody";
 import { handPrecision } from "./handPrecision";
+import type { IHandHold } from "./IHandHold";
 import { contactHands } from "./contactHands";
+import { layHandHold } from "./layHandHold";
+import { prepareHandHolds } from "./prepareHandHolds";
 import { prepareHandKeys } from "./prepareHandKeys";
 import { prepareHeldKeys } from "./prepareHeldKeys";
 import { preparePressKeys } from "./preparePressKeys";
 import { prepareClosure } from "./prepareClosure";
-import { bindPowerDigits } from "../human-power-grip/bindPowerDigits";
 
 export { contactHands } from "./contactHands";
 export { handSites } from "./handSites";
@@ -39,9 +45,17 @@ type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "h
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
 
 interface IHandContacts {
-  contacts: readonly Reader.IContact[];
-  consumed: ReadonlySet<IHumanAction.Part>;
-  apply?: ApplyGoals;
+  readonly contacts: readonly Reader.IContact[];
+  readonly consumed: ReadonlySet<IHumanAction.Part>;
+  /** Everyone whose fingers `apply` lays. */
+  readonly performers: readonly string[];
+  readonly apply?: ApplyGoals;
+}
+
+/** What the limbs do, from which the hands that hold and bear are read. */
+interface IHolding {
+  readonly contacts: readonly Reader.IContact[];
+  readonly goals: readonly Pick<IGoalTrack, "performer" | "limb" | "start" | "end">[];
 }
 
 interface IWindow {
@@ -62,40 +76,82 @@ interface ISequence {
   readonly until: Map<Bone, number>;
 }
 
+/** The authored finger tracks of a performer. */
+interface IAuthored {
+  readonly rig: IRig;
+  readonly list: ISequence[];
+  readonly previous: Map<Bone, ISequence>;
+  readonly poses: { start: number; end: number; bone: Bone }[];
+}
+
+interface IPending {
+  readonly performer: string;
+  readonly start: number;
+  readonly row: Reader.IAction;
+  readonly part: Part;
+  readonly times: ReadonlyMap<string, number>;
+  readonly pinch?: { length: number; width: number };
+}
+
 function opposed(frame: Frame) {
   // A half turn around the surface tangent reverses +Y and preserves +Z.
   return Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 });
 }
 
 function overlay(
-  list: readonly ISequence[],
+  track: ISequence,
   base: readonly IAutoMovieJointPose[],
   time: number,
   left: boolean,
 ): readonly IAutoMovieJointPose[] {
+  if (left ? time <= track.start : time < track.start) return base;
+  const held = left ? time > track.stop : time >= track.stop;
   let result: Map<Bone, IAutoMovieJointPose> | undefined;
-  for (const track of list) {
-    if (left ? time <= track.start : time < track.start) break;
-    const held = left ? time > track.stop : time >= track.stop;
-    const joints = held ? track.exit : track.keys.read(time, left).joints;
-    for (const joint of joints) {
-      const end = track.until.get(joint.bone);
-      if (end !== undefined && (left ? time > end : time >= end)) continue;
-      result ??= new Map(base.map((item) => [item.bone, item]));
-      result.set(joint.bone, { ...joint });
-    }
+  for (const joint of held ? track.exit : track.keys.read(time, left).joints) {
+    const end = track.until.get(joint.bone);
+    if (end !== undefined && (left ? time > end : time >= end)) continue;
+    result ??= new Map(base.map((item) => [item.bone, item]));
+    result.set(joint.bone, { ...joint });
   }
   return result ? [...result.values()] : base;
 }
 
+/**
+ * Prepare the fingers of every performer on the wrists that the body has reached.
+ *
+ * The hands that hold and bear come first, closed on what they are on. What an
+ * author states for the fingers lies over them, in the order in which it starts.
+ *
+ * @param holding The contacts and the ways of the limbs. Without them only authored fingers are prepared.
+ */
 export function prepareHandContacts(
   snapshot: Pick<IPerformanceSnapshot, "timing">,
   context: IGoalContext,
+  holding?: IHolding,
 ): Result<IHandContacts, Finding, null> {
   const contacts: Reader.IContact[] = [];
   const consumed = new Set<IHumanAction.Part>();
-  const tracks = new Map<string, ISequence[]>();
+  const authored = new Map<string, IAuthored>();
+  const holds = new Map<string, IHandHold[]>();
+  const closings: { performer: string; side: AutoMovieHumanSide; start: number; end: number }[] = [];
+  const closingHands = new Map<string, ReturnType<typeof prepareClosingHand>>();
   const actions = snapshot.timing.humans ?? [];
+  const sampled = context.traceEntry ?? context.base;
+
+  if (holding) prepareHandHolds({
+    context, actions, holds, ...holding,
+    hand(performer, side) {
+      const hand = closingHand(performer, side);
+      return hand?.success ? hand.value : null;
+    },
+    read(performer, instant) {
+      const subject = context.base(performer, instant);
+      return subject && dressed(subject, instant);
+    },
+  });
+  for (const list of holds.values()) list.sort((a, b) => a.from - b.from);
+
+  const pending: IPending[] = [];
   for (const performer of context.actors) {
     const sides = contactHands(actions, performer);
     if (!sides.size) continue;
@@ -103,11 +159,8 @@ export function prepareHandContacts(
     if (!rig?.resolve || !rig.skeleton)
       return motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
         "The finger sequence cannot read its entered hand.", [performer]);
-    const pending: {
-      start: number; row: Reader.IAction; part: Part; times: Map<string, number>;
-      pinch?: { length: number; width: number };
-    }[] = [];
-    const poses: { start: number; end: number; bone: Bone }[] = [];
+    const poses: IAuthored["poses"] = [];
+    authored.set(performer, { rig, poses, list: [], previous: new Map() });
     for (const { row, parts } of actions) {
       if (row.performer !== performer) continue;
       const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
@@ -159,127 +212,172 @@ export function prepareHandContacts(
           const site = drive && context.props.participants?.get(drive.prop)?.affordances?.find((item) => item.id === drive.by.site);
           const pinch = site?.kind === "handle" && site.grip === "precision" && site.length && site.aperture
             ? { length: site.length, width: site.aperture } : undefined;
-          pending.push({ start: pinch ? times.get("start") ?? start : start, row, part, times, pinch });
+          pending.push({ performer, start: pinch ? times.get("start") ?? start : start, row, part, times, pinch });
         }
       }
     }
-    const list: ISequence[] = [];
-    const bindings = new Map<Part["props"]["side"], ReturnType<typeof bindPowerDigits>>();
-    const previous = new Map<Bone, ISequence>();
-    for (const { start, row, part, times, pinch } of pending.sort((a, b) => a.start - b.start)) {
-      const { action } = row;
-      const { side } = part.props;
-      if (!side) return motionFailure("motion.hand", "reference", action, "a pressing hand",
-        "The digit track has no selected wrist.", [action, "side"]);
-      if (part.type === "handSequence") {
-        const custody = admitHandCustody(context, row, part.props);
-        if (!custody.success) return custody;
-      }
-      const entry = (context.traceEntry ?? context.base)(performer, { filmSecond: start });
-      if (entry && "success" in entry) return entry;
-      if (!entry) return motionFailure("motion.hand", "reference", performer, "an entered hand",
-        "The finger sequence cannot read the wrist.", [action, side]);
-      const entered = overlay(list, entry.motion?.pose.joints ?? [], start, false);
-      const windows: IWindow[] = [];
-      const fits = new Map<Contact["digit"], Fit>();
-      const keys = part.type === "handSequence" ? part.props.keys : [];
-      const actors = new Map<number, Reader.ISubject>();
-      let precision: ReturnType<typeof handPrecision> | undefined;
-      if (part.type === "handClose" && !bindings.has(side)) {
-        const geometry = rig.geometry ?? rig.segments ?? rig.profile;
-        if (!geometry) return motionFailure("motion.hand", "reference", side, "measured digit solids",
-          "The closing hand has no retained phalanges.", [action, side]);
-        bindings.set(side, bindPowerDigits(rig.skeleton, geometry.segments, side));
-      }
-      const track = part.type === "pressSites"
-        ? preparePressKeys(context, row, part.props, side, times, entry, entered)
-        : part.type === "handClose"
-        ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts)
-        : part.type === "handDriveHeld"
-        ? prepareHeldKeys(context, row, part.props, times, entry, entered, pinch)
-        : prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
-        const key = keys[index]!;
-        const time = times.get(key.time);
-        const next = keys[index + 1];
-        const until = next ? times.get(next.time) : time;
-        const path = [action, "keys", index, contact.digit];
-        if (time === undefined || until === undefined || time > row.interval.end)
-          return motionFailure("motion.hand", "timing", key.time, "a key on the fitted wrist track",
-            "The finger key has no displayed wrist at its instant.", path);
-        const instant: Reader.IInstant = time === row.interval.end
-          ? { filmSecond: time, side: "left" } : { filmSecond: time };
-        const actor = actors.get(time) ?? context.base(performer, instant);
-        if (!actor) return motionFailure("motion.hand", "reference", performer, "a fitted wrist",
-          "The finger key has no carrier pose.", path);
-        actors.set(time, actor);
-        const target = goalFrame(context, contact.target, instant, actor);
-        if (!target.success) return target;
-        precision ??= handPrecision(row);
-        if (!precision.success) return precision;
-        if (contact.freedom && contact.freedom.type !== "fixed")
-          return motionFailure("motion.hand", "service", contact.freedom.type, "a fixed surface frame",
-            "This contact needs a solver for its free turns or slides.", path);
-        const site = handSite(side, contact.digit);
-        let solve = fits.get(contact.digit);
-        if (!solve) {
-          const prepared = prepareDigitContact(rig, side, contact.digit, precision.value.metres);
-          if (!prepared.success) return prepared;
-          solve = prepared.value;
-          fits.set(contact.digit, solve);
-        }
-        const posed = overlay(list, actor.motion?.pose.joints ?? [], time, instant.side === "left");
-        const fitted = solve(actor.root, posed, target.value);
-        if (!fitted.success) return fitted;
-        const { normal, forward, joints } = fitted.value;
-        const rotation = Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, forward, 0);
-        if (!(Q.angle(rotation, opposed(target.value)) <= precision.value.radians))
-          return motionFailure("motion.hand", "reach", site, "opposing normals and aligned contact tangents",
-            "The fitted digit does not meet the full target frame.", path);
-        windows.push({ site, start: time, end: contact.hold === false ? time : until,
-          target: contact.target, ...precision.value });
-        return { success: true, value: joints };
-      });
-      if (!track.success) return track;
-      const stop = Math.min(row.interval.end, track.value.end);
-      const begin = part.type === "pressSites" ? track.value.start : start;
-      const sequence: ISequence = { start: begin, stop, keys: track.value, windows,
-        exit: track.value.read(stop, true).joints, until: new Map() };
-      for (const bone of track.value.rates.keys()) {
-        const prior = previous.get(bone);
-        if ((prior && begin < prior.stop) ||
-            poses.some((pose) => pose.bone === bone && pose.start < stop && begin < pose.end))
-          return motionFailure("motion.hand", "conflict", bone, "one writer per digit",
-            "Two tracks control the same finger segment.", [action, side]);
-        if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? begin, begin));
-        for (const pose of poses) if (pose.bone === bone && pose.start >= stop)
-          sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? pose.start, pose.start));
-        previous.set(bone, sequence);
-      }
-      list.push(sequence);
-    }
-    if (list.length) tracks.set(performer, list);
   }
-  return { success: true, value: { contacts, consumed, apply: tracks.size ? apply : undefined } };
+
+  // Of two hands that clasp, the later closes on the fingers of the earlier.
+  for (const { performer, start, row, part, times, pinch } of pending.sort((a, b) => a.start - b.start)) {
+    const { rig, list, previous, poses } = authored.get(performer)!;
+    const { action } = row;
+    const { side } = part.props;
+    if (!side) return motionFailure("motion.hand", "reference", action, "a pressing hand",
+      "The digit track has no selected wrist.", [action, "side"]);
+    if (part.type === "handSequence") {
+      const custody = admitHandCustody(context, row, part.props);
+      if (!custody.success) return custody;
+    }
+    const entry = sampled(performer, { filmSecond: start });
+    if (entry && "success" in entry) return entry;
+    if (!entry) return motionFailure("motion.hand", "reference", performer, "an entered hand",
+      "The finger sequence cannot read the wrist.", [action, side]);
+    const entered = layered(performer, entry.motion?.pose.joints ?? [], start, false);
+    const windows: IWindow[] = [];
+    const fits = new Map<Contact["digit"], Fit>();
+    const keys = part.type === "handSequence" ? part.props.keys : [];
+    const actors = new Map<number, Reader.ISubject>();
+    let precision: ReturnType<typeof handPrecision> | undefined;
+    let track: ReturnType<typeof prepareHandKeys>;
+    if (part.type === "pressSites") track = preparePressKeys(context, row, part.props, side, times, entry, entered);
+    else if (part.type === "handDriveHeld") track = prepareHeldKeys(context, row, part.props, times, entry, entered, pinch);
+    else if (part.type === "handClose") {
+      const hand = closingHand(performer, side)!;
+      if (!hand.success) return hand;
+      track = prepareClosure({
+        context, row, part, times, start, entered, contacts, hand: hand.value,
+        read(id, instant) {
+          const subject = sampled(id, instant);
+          return !subject || "success" in subject ? subject : dressed(subject, instant);
+        },
+        rests: (id, of, second) =>
+          !!holds.get(id)?.some((hold) => hold.side === of && hold.start <= second && second <= hold.end) ||
+          closings.some((item) => item.performer === id && item.side === of && item.start <= second && second <= item.end),
+      });
+      closings.push({ performer, side, start: times.get(part.props.start) ?? start,
+        end: times.get(part.props.end ?? "end") ?? row.interval.end });
+    } else track = prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
+      const key = keys[index]!;
+      const time = times.get(key.time);
+      const next = keys[index + 1];
+      const until = next ? times.get(next.time) : time;
+      const path = [action, "keys", index, contact.digit];
+      if (time === undefined || until === undefined || time > row.interval.end)
+        return motionFailure("motion.hand", "timing", key.time, "a key on the fitted wrist track",
+          "The finger key has no displayed wrist at its instant.", path);
+      const instant: Reader.IInstant = time === row.interval.end
+        ? { filmSecond: time, side: "left" } : { filmSecond: time };
+      const actor = actors.get(time) ?? context.base(performer, instant);
+      if (!actor) return motionFailure("motion.hand", "reference", performer, "a fitted wrist",
+        "The finger key has no carrier pose.", path);
+      actors.set(time, actor);
+      const target = goalFrame(context, contact.target, instant, actor);
+      if (!target.success) return target;
+      precision ??= handPrecision(row);
+      if (!precision.success) return precision;
+      if (contact.freedom && contact.freedom.type !== "fixed")
+        return motionFailure("motion.hand", "service", contact.freedom.type, "a fixed surface frame",
+          "This contact needs a solver for its free turns or slides.", path);
+      const site = handSite(side, contact.digit);
+      let solve = fits.get(contact.digit);
+      if (!solve) {
+        const prepared = prepareDigitContact(rig, side, contact.digit, precision.value.metres);
+        if (!prepared.success) return prepared;
+        solve = prepared.value;
+        fits.set(contact.digit, solve);
+      }
+      const posed = layered(performer, actor.motion?.pose.joints ?? [], time, instant.side === "left");
+      const fitted = solve(actor.root, posed, target.value);
+      if (!fitted.success) return fitted;
+      const { normal, forward, joints } = fitted.value;
+      const rotation = Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, forward, 0);
+      if (!(Q.angle(rotation, opposed(target.value)) <= precision.value.radians))
+        return motionFailure("motion.hand", "reach", site, "opposing normals and aligned contact tangents",
+          "The fitted digit does not meet the full target frame.", path);
+      windows.push({ site, start: time, end: contact.hold === false ? time : until,
+        target: contact.target, ...precision.value });
+      return { success: true, value: joints };
+    });
+    if (!track.success) return track;
+    const stop = Math.min(row.interval.end, track.value.end);
+    const begin = part.type === "pressSites" ? track.value.start : start;
+    const sequence: ISequence = { start: begin, stop, keys: track.value, windows,
+      exit: track.value.read(stop, true).joints, until: new Map() };
+    for (const bone of track.value.rates.keys()) {
+      const prior = previous.get(bone);
+      if ((prior && begin < prior.stop) ||
+          poses.some((pose) => pose.bone === bone && pose.start < stop && begin < pose.end))
+        return motionFailure("motion.hand", "conflict", bone, "one writer per digit",
+          "Two tracks control the same finger segment.", [action, side]);
+      if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? begin, begin));
+      for (const pose of poses) if (pose.bone === bone && pose.start >= stop)
+        sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? pose.start, pose.start));
+      previous.set(bone, sequence);
+    }
+    for (const hold of holds.get(performer) ?? []) if (hold.side === side) {
+      // Fingers that an author moves in a hold leave it from where the author has put them.
+      if (hold.start <= begin && stop <= hold.end) {
+        hold.leaving = new Map([...hold.leaving, ...sequence.exit.map((joint) => [joint.bone, joint] as const)]);
+        for (const { bone } of sequence.exit) sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? hold.end, hold.end));
+      } else if (hold.from < stop && stop < hold.start) hold.from = stop;
+    }
+    holds.get(performer)?.sort((a, b) => a.from - b.from);
+    list.push(sequence);
+  }
+  const performers: readonly string[] = [...context.actors].filter((id) => holds.has(id) || authored.get(id)?.list.length);
+  return { success: true, value: { contacts, consumed, performers, apply: performers.length ? apply : undefined } };
+
+  function closingHand(performer: string, side: AutoMovieHumanSide): Result<IClosingHand, Finding, null> | undefined {
+    const rig = context.rigs.get(performer);
+    const key = `${side}:${performer}`;
+    const hand = closingHands.get(key) ?? (rig && prepareClosingHand(rig, side));
+    if (hand) closingHands.set(key, hand);
+    return hand;
+  }
+
+  /** The fingers of a performer, each hold and each authored track over what started before it. */
+  function layered(
+    id: string,
+    base: readonly IAutoMovieJointPose[],
+    time: number,
+    left: boolean,
+  ): readonly IAutoMovieJointPose[] {
+    const list = authored.get(id)?.list ?? [];
+    let joints = base;
+    let next = 0;
+    for (const hold of holds.get(id) ?? []) {
+      while (next < list.length && list[next]!.start < hold.from) joints = overlay(list[next++]!, joints, time, left);
+      joints = layHandHold(hold, joints, time);
+    }
+    while (next < list.length) joints = overlay(list[next++]!, joints, time, left);
+    return joints;
+  }
+
+  function dressed(actor: Reader.ISubject, instant: Reader.IInstant): Reader.ISubject {
+    const rig = context.rigs.get(actor.id);
+    if (!rig?.resolve || !rig.skeleton) return actor;
+    const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+    const joints = layered(actor.id, base.joints, instant.filmSecond,
+      instant.side === "left" || (!instant.side && instant.filmSecond === context.terminal));
+    if (joints === base.joints) return actor;
+    const pose = { ...base, joints: [...joints] };
+    return { ...actor, bones: rig.resolve(pose), motion: { pose, expression: actor.motion?.expression ?? null } };
+  }
 
   // Check the actual displayed material on a hold. No inverse solve on a read.
   function apply(instant: Reader.IInstant, actor: Reader.ISubject): ReturnType<ApplyGoals> {
-    const list = tracks.get(actor.id);
-    if (!list) return { success: true, value: actor };
+    const value = dressed(actor, instant);
+    if (value === actor || !value.bones) return { success: true, value };
     const t = instant.filmSecond;
     const left = instant.side === "left" || (!instant.side && t === context.terminal);
     const rig = context.rigs.get(actor.id)!;
-    const base = actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
-    const joints = overlay(list, base.joints, t, left);
-    if (joints === base.joints) return { success: true, value: actor };
-    const pose = { ...base, joints: [...joints] };
-    const bones = rig.resolve!(pose);
-    const value: Reader.ISubject = { ...actor, bones, motion: { pose, expression: actor.motion?.expression ?? null } };
-    for (const { windows } of list) for (const window of windows) {
+    for (const { windows } of authored.get(actor.id)?.list ?? []) for (const window of windows) {
       if (window.start === window.end ? t !== window.start :
           left ? t <= window.start || t > window.end : t < window.start || t >= window.end) continue;
       const goal = goalFrame(context, window.target, instant, value);
       if (!goal.success) return { ...goal, value };
-      const local = rigSite(rig, bones, window.site);
+      const local = rigSite(rig, value.bones, window.site);
       const actual = local && Rigid.prepareCompose(actor.root)(local);
       if (!actual || !(V.distance(actual.position, goal.value.position) <= window.metres &&
           Q.angle(actual.rotation, opposed(goal.value)) <= window.radians))

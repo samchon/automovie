@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
@@ -17,8 +17,8 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function perform(
-  entry: AutoMovieMotionHumanFloor.IPlay,
-  stretch: AutoMovieMotionHumanFloor.IPlay,
+  entry: IAutoMovieMotionHumanPlay,
+  stretch: IAutoMovieMotionHumanPlay,
   joint: string,
 ): IAutoMoviePerformanceReader {
   const compiler = new AutoMovieCompiler();
@@ -26,7 +26,7 @@ function perform(
   const track = AutoMovieMotionHumanChain.subject("actor")
     .play({ ...entry, id: "entry", location })
     .play({ ...stretch, id: "stretch", location });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance", id: "stretch", location,
     performers: [{
       id: "actor", location,
@@ -57,7 +57,7 @@ function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number
 
 test("the seated fold lowers the head and keeps the seat and both heels supported", () => {
   const reader = perform(
-    AutoMovieMotionHumanFloor.sitOnFloor({ stage: 1.2, hold: 1 }),
+    AutoMovieMotionHumanFloor.sitOnFloor({ lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 1 }),
     AutoMovieMotionHumanStretching.seatedFold({
       bend: [40, 15, 10], enter: 1.5, hold: 3, release: 1.5,
     }),
@@ -78,7 +78,9 @@ test("the seated fold lowers the head and keeps the seat and both heels supporte
 for (const side of ["left", "right"] as const)
   test(`contract-relax raises the ${side} leg farther after the isometric hold`, () => {
     const reader = perform(
-      AutoMovieMotionHumanFloor.lieStill({ kind: "supine", stage: 1.2, hold: 1 }),
+      AutoMovieMotionHumanFloor.lieStill({
+        kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 1,
+      }),
       AutoMovieMotionHumanStretching.pnfHamstring({
         side, initial: 60, relaxed: 75, raise: 1.5, acquire: 0.5,
         contract: 1, deepen: 1, hold: 1.5, release: 1.5,

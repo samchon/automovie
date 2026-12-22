@@ -29,7 +29,7 @@ test("cue reaches the cued entity's track once, at its instant", () => {
       operands: { signal: AutoMovieMotionHumanMeeting.cue({ entity: "horse", name: "legAid", time: "aid" }) },
     },
   });
-  const played = compiler.motion.prepare({
+  const played = compiler.motion.author.prepare({
     type: "performance", id: "legAid", location,
     performers: [
       { id: track.subject, location, actions: track.actions,

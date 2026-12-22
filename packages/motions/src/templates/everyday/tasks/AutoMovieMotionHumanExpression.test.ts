@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -11,10 +11,10 @@ const location: IAutoMovieCompilerLocation = {
   column: 3,
 };
 
-function admit(play: Expression.IPlay): void {
+function admit(play: IAutoMovieMotionHumanPlay): void {
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 }
 

@@ -7,6 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -19,7 +20,6 @@ import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   heldPose,
   humanPerformer,
-  type IHumanPlay,
   motionSession,
 } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
@@ -219,8 +219,8 @@ function aimGoal(pitchDegrees: number): IAutoMovieMotionFrameTarget {
   };
 }
 
-function prepare(id: string, plays: readonly IHumanPlay[], props: readonly Prop[]): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+function prepare(id: string, plays: readonly IAutoMovieMotionHumanPlay[], props: readonly Prop[]): IAutoMoviePerformanceReader {
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -313,7 +313,7 @@ describe("AutoMovieMotionHumanCrossbow", () => {
         bolt: "bolt",
         hand: "right",
         carry: 0.45,
-        placed: 0.16,
+        releaseSeconds: 0.16,
         release: 0.35,
         setback: 0.04,
         retreat: 0.04,
@@ -337,15 +337,17 @@ describe("AutoMovieMotionHumanCrossbow", () => {
     );
   });
 
-  test("loadBolt refuses through IAutoMovieResult when explicit phase timing is omitted", () => {
-    const result = motionSession().motion.prepare({
+  test("loadBolt refuses through IAutoMovieResult when the carry and withdrawal have no timing evidence", () => {
+    const result = motionSession().motion.author.prepare({
       type: "performance",
       id: "crossbow-load-bolt-no-timing",
       location,
       props: [crossbowProp(REST_FRAME, false), boltProp()],
       performers: [humanPerformer(location, "a", [
         heldPose("stand", 0.3),
-        Crossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+        Crossbow.loadBolt({
+          crossbow: "crossbow", bolt: "bolt", hand: "right", releaseSeconds: 0.16, setback: 0.04, retreat: 0.04,
+        }),
       ])],
     });
     assert.equal(result.success, false);

@@ -1,0 +1,167 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { declareKitchenDraw } from "./declareKitchenDraw";
+
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
+
+/**
+ * A Y-shaped peeler lying along `+Z`: a handle, two arms and a slotted blade
+ * across their ends whose cutting face looks out along `+Z`.
+ */
+export function createPeeler(
+  params: AutoMovieArchetypeKitchenUtensil.IPeelerParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { kind: _kind, location, id, ...fixed } = params;
+  const handleLength = quantity<Dimension>("handleLength");
+  const handleDiameter = quantity<Dimension>("handleDiameter");
+  const radius = scaled(0.5, handleDiameter);
+  const headWidth = quantity<Dimension>("headWidth");
+  const half = scaled(0.5, headWidth);
+  const headLength = quantity<Dimension>("headLength");
+  const end = sum<Dimension>(handleLength, headLength);
+  const bend = sum<Dimension>(handleLength, scaled(0.55, headLength));
+  const armRadius = scaled(0.18, handleDiameter);
+  const bladeDepth = quantity<Dimension>("bladeDepth");
+  const slotHalf = scaled(0.4, headWidth);
+  const slotRise = scaled(0.15, bladeDepth);
+  const arm = (
+    side: 1 | -1,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id: side > 0 ? "armLeft" : "armRight",
+    shape: {
+      type: "path",
+      radius: armRadius,
+      round: true,
+      points: [
+        { x: 0, y: radius, z: handleLength },
+        { x: scaled(side, half), y: radius, z: bend },
+        { x: scaled(side, half), y: radius, z: end },
+      ],
+    },
+    color: "#c5c9ce",
+    surface: "steel",
+  });
+  return {
+    type: "model",
+    location,
+    id: id ?? "kitchenUtensil",
+    name: "peeler",
+    draw: declareKitchenDraw({
+      kind: "peeler",
+      seed,
+      fixed,
+      reasons: {
+        handleLength: "The handle has a positive length.",
+        handleDiameter: "The handle is a positive diameter.",
+        headLength: "The arms reach beyond the handle.",
+        headWidth: "The blade spans between the arms.",
+        bladeDepth: "The blade has a positive depth.",
+        mass: "The peeler has a positive mass.",
+      },
+      constraints: [
+        {
+          terms: { headWidth: 1, handleDiameter: -1 },
+          minimum: 0,
+          reason: "The arms spread from the handle to the blade.",
+        },
+        {
+          terms: { handleDiameter: 1, bladeDepth: -1 },
+          minimum: 0,
+          reason: "The blade lies clear of the table beside the handle.",
+        },
+      ],
+    }),
+    parts: [
+      {
+        id: "handle",
+        shape: {
+          type: "oval",
+          across: radius,
+          along: radius,
+          sides: 16,
+          latitudes: 3,
+          from: { part: null, offset: { y: radius } },
+          to: { part: null, offset: { y: radius, z: handleLength } },
+          start: radius,
+          end: scaled(0.5, radius),
+        },
+        color: "#2b2f33",
+        surface: "plastic",
+      },
+      arm(1),
+      arm(-1),
+      {
+        id: "blade",
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: scaled(-1, half), y: scaled(-0.5, bladeDepth) },
+            { x: half, y: scaled(-0.5, bladeDepth) },
+            { x: half, y: scaled(0.5, bladeDepth) },
+            { x: scaled(-1, half), y: scaled(0.5, bladeDepth) },
+          ],
+          holes: [
+            [
+              { x: scaled(-1, slotHalf), y: scaled(-1, slotRise) },
+              { x: slotHalf, y: scaled(-1, slotRise) },
+              { x: slotHalf, y: slotRise },
+              { x: scaled(-1, slotHalf), y: slotRise },
+            ],
+          ],
+          depth: scaled(0.08, bladeDepth),
+        },
+        color: "#dfe2e6",
+        surface: "steel",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: radius, z: end } },
+        child: { part: "blade" },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "handle",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+        },
+        grip: "power",
+        aperture: handleDiameter,
+        length: handleLength,
+      },
+      {
+        id: "bladeEdge",
+        kind: "bar",
+        symmetry: "none",
+        at: {
+          part: "blade",
+          align: { z: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        length: scaled(2, slotHalf),
+      },
+    ],
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+      rests: "plastic",
+    },
+  };
+}

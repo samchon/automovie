@@ -1,0 +1,184 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { WOODWORKING_TOOLS_BANDS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_BANDS";
+import { WOODWORKING_TOOLS_REFERENCE } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_REFERENCE";
+import { WOODWORKING_TOOLS_UNITS } from "../../../internal/woodworking-tools/WOODWORKING_TOOLS_UNITS";
+import { createWoodworkingToolArchetype } from "../../../internal/woodworking-tools/createWoodworkingToolArchetype";
+
+/**
+ * Declares woodworking tools: a sanding block, a retractable measuring tape
+ * and a wood chisel.
+ */
+export namespace AutoMovieArchetypeWoodworkingTool {
+  /**
+   * Declare one woodworking tool chosen by `kind`.
+   *
+   * A sanding block rests on its separate abrasive sheet with its grit face
+   * down. A measuring tape stands on its narrow side with its mouth toward
+   * `+Z`; its curved blade is wound in at rest and is drawn as `leaves` that
+   * slide out of the case together, so it is whole at every length up to
+   * `travel`. A chisel stands along `+Y` from its strike butt: handle, ferrule,
+   * neck and a flat blade with a one-sided bevel.
+   *
+   * @param params Source location, the required kind, optional scene ID and
+   *   that kind's measurements.
+   * @param seed Compiler seed for any optional measurement.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeWoodworkingTool.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeWoodworkingTool.Affordance,
+    AutoMovieArchetypeWoodworkingTool.Dimension
+  > {
+    return createWoodworkingToolArchetype(params, seed);
+  }
+
+  /** The three woodworking-tool kinds. */
+  export type Kind = "sandingBlock" | "measuringTape" | "chisel";
+
+  /**
+   * Places and controls:
+   *
+   * - `grip`: the sanding block's top, held in a power grip.
+   * - `gritFace`: the abrasive sheet's bottom face, facing `-Y`.
+   * - `caseGrip`: the measuring tape case's `+X` side, where the palm of a power
+   *   grip lies.
+   * - `bladeExtension`: draws the hook and the measuring tape's blade out along
+   *   `+Z`.
+   * - `leaf0` and on: the blade's leaves, counted from the case, which follow
+   *   `bladeExtension`; the last one is carried by it.
+   * - `bladeLock`: the button on the case top, pressed along `-Y`.
+   * - `hookTip`: the measuring tape hook's inner face at its tip, facing `-Z`.
+   * - `handle`: the chisel's turned handle, a power grip across its diameter.
+   * - `strikeButt`: the chisel handle's butt face, facing `-Y`.
+   * - `bladeEdge`: the chisel cutting edge, facing `+Y` along `+X`.
+   */
+  export type Affordance =
+    | "grip"
+    | "gritFace"
+    | "caseGrip"
+    | "bladeExtension"
+    | `leaf${number}`
+    | "bladeLock"
+    | "hookTip"
+    | "handle"
+    | "strikeButt"
+    | "bladeEdge";
+
+  /** Measurements of the sanding block. */
+  export type SandingBlockDimension =
+    | "blockLength"
+    | "blockWidth"
+    | "blockHeight"
+    | "sheetThickness"
+    | "mass";
+
+  /** Measurements of the measuring tape. */
+  export type MeasuringTapeDimension =
+    | "caseLength"
+    | "caseWidth"
+    | "caseHeight"
+    | "caseWall"
+    | "travel"
+    | "bladeWidth"
+    | "bladeThickness"
+    | "bladeCurve"
+    | "hookDrop"
+    | "lockLength"
+    | "buttonRise"
+    | "lockTravel"
+    | "mass";
+
+  /** Measurements of the chisel. */
+  export type ChiselDimension =
+    | "handleLength"
+    | "handleDiameter"
+    | "ferruleLength"
+    | "ferruleDiameter"
+    | "neckLength"
+    | "bladeLength"
+    | "bevelLength"
+    | "bladeWidth"
+    | "bladeThickness"
+    | "mass";
+
+  /** Every measurement of the woodworking tools. */
+  export type Dimension =
+    | SandingBlockDimension
+    | MeasuringTapeDimension
+    | ChiselDimension;
+
+  /** Source location, optional scene ID and sanding-block measurements. */
+  export interface ISandingBlockParams
+    extends Record<SandingBlockDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which woodworking tool. */
+    kind: "sandingBlock";
+
+    /** Scene object ID, defaulting to `sandingBlock`. */
+    id?: string;
+  }
+
+  /** Source location, optional scene ID and measuring-tape measurements. */
+  export interface IMeasuringTapeParams
+    extends Record<MeasuringTapeDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which woodworking tool. */
+    kind: "measuringTape";
+
+    /** How many leaves the blade is drawn as. */
+    leaves: number;
+
+    /** Scene object ID, defaulting to `measuringTape`. */
+    id?: string;
+  }
+
+  /** Source location, optional scene ID and chisel measurements. */
+  export interface IChiselParams extends Record<ChiselDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which woodworking tool. */
+    kind: "chisel";
+
+    /** Scene object ID, defaulting to `chisel`. */
+    id?: string;
+  }
+
+  /** Parameters of any woodworking tool. */
+  export type IParams =
+    | ISandingBlockParams
+    | IMeasuringTapeParams
+    | IChiselParams;
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WOODWORKING_TOOLS_UNITS;
+
+  /** No kind has a sourced range; every measurement is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = WOODWORKING_TOOLS_BANDS;
+
+  /**
+   * One authored layout for each kind. No product was measured for any.
+   * Pass it, or your own values, to {@link create}.
+   */
+  export const REFERENCE: Readonly<{
+    sandingBlock: Readonly<Record<SandingBlockDimension, number>>;
+    measuringTape: Readonly<Record<MeasuringTapeDimension, number>> &
+      Readonly<{ leaves: number }>;
+    chisel: Readonly<Record<ChiselDimension, number>>;
+  }> = WOODWORKING_TOOLS_REFERENCE;
+}

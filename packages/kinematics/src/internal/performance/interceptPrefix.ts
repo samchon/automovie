@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IInterceptRequest } from "../human-intercept/IInterceptRequest";
+import { prepareSpeakers } from "../human-speech/prepareSpeakers";
 import { motionFailure } from "../motion/motionFailure";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import type { ICallList } from "./ICallList";
@@ -14,7 +15,11 @@ import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceCall } from "./IPerformanceCall";
 
 /** Collect direct cross-action timing/reference keys from one call. */
-function callDependencies(call: IPerformanceCall, emit: (performer: string, action: string) => void): void {
+function callDependencies(
+  call: IPerformanceCall,
+  emit: (performer: string, action: string) => void,
+  hear: (performer: string, line: string) => Context.IData<Performance.IStart> | undefined,
+): void {
   const { action } = call;
   if (action.overlay !== undefined) emit(call.performer, action.overlay);
   function key(ref: Performance.IActionKey): void {
@@ -24,6 +29,7 @@ function callDependencies(call: IPerformanceCall, emit: (performer: string, acti
     if (!at || typeof at === "number") return;
     if (at.type === "instant") emit(at.performer, at.anchor);
     else if (at.type === "join") at.after.forEach(key);
+    else if (at.type === "speech") visitStart(hear(at.performer, at.line));
   }
   visitStart(action.at);
   for (const pin of action.pins ?? []) visitStart(pin.at);
@@ -35,7 +41,7 @@ function callDependencies(call: IPerformanceCall, emit: (performer: string, acti
     if (input.timing) visitPhaseSizes(input.timing, input.lengths, { reference: key });
     if (input.against) {
       key(input.against.when.against);
-      binding(input.against.then);
+      binding(input.against.match);
       binding(input.against.otherwise);
     }
     if (input.sided) {
@@ -83,6 +89,8 @@ export function interceptPrefix(
     blocked.set(performer, Math.min(blocked.get(performer) ?? Infinity, ordinal));
   }
   const last = new Map<string, number>();
+  const speakers = prepareSpeakers(list.calls);
+  const heard = new Set<ICallList.ISpeech>();
   for (const { part } of requests) {
     const { performer, action } = part.props.against;
     const ordinal = index.get(performer)?.get(action);
@@ -95,7 +103,32 @@ export function interceptPrefix(
     const closure = new Map<string, number>([[performer, ordinal]]);
     const scanned = new Map<string, number>();
     const queue: string[] = [performer];
+    const lines = new Set<ICallList.ISpeech>();
     let ok = true;
+    function depend(depPerformer: string, depAction: string): void {
+      if (!ok) return;
+      const depOrd = index.get(depPerformer)?.get(depAction);
+      if (depOrd === undefined || depOrd < 0) return;
+      if (depOrd >= (blocked.get(depPerformer) ?? Infinity)) {
+        ok = false;
+        return;
+      }
+      if (depOrd > (closure.get(depPerformer) ?? -1)) {
+        closure.set(depPerformer, depOrd);
+        queue.push(depPerformer);
+      }
+    }
+    /** Follow a line to the actions that speak it, or to the cue its own track starts on. */
+    function hear(depPerformer: string, line: string): Context.IData<Performance.IStart> | undefined {
+      const own = list.speech?.find(({ track }) => track.performer === depPerformer && track.line === line);
+      if (!own) {
+        for (const { action: { id } } of speakers(depPerformer, line)) depend(depPerformer, id);
+        return undefined;
+      }
+      if (lines.has(own)) return undefined;
+      lines.add(own);
+      return own.track.start;
+    }
     while (queue.length && ok) {
       const actor = queue.pop()!;
       const limit = closure.get(actor)!;
@@ -104,23 +137,12 @@ export function interceptPrefix(
       scanned.set(actor, limit);
       for (const call of byPerformer.get(actor) ?? []) {
         if (call.ordinal <= doneThrough || call.ordinal > limit) continue;
-        callDependencies(call, (depPerformer, depAction) => {
-          if (!ok) return;
-          const depOrd = index.get(depPerformer)?.get(depAction);
-          if (depOrd === undefined || depOrd < 0) return;
-          if (depOrd >= (blocked.get(depPerformer) ?? Infinity)) {
-            ok = false;
-            return;
-          }
-          if (depOrd > (closure.get(depPerformer) ?? -1)) {
-            closure.set(depPerformer, depOrd);
-            queue.push(depPerformer);
-          }
-        });
+        callDependencies(call, depend, hear);
         if (!ok) break;
       }
     }
     if (!ok) continue;
+    for (const line of lines) heard.add(line);
     for (const [actor, limit] of closure)
       last.set(actor, Math.max(last.get(actor) ?? -1, limit));
   }
@@ -128,5 +150,6 @@ export function interceptPrefix(
   if (!calls.length)
     return motionFailure("motion.intercept", "timing", requests[0]?.action, "an independent launch",
       "This release depends on a receiver whose time still requires a release.", ["against"]);
-  return { success: true, value: { ...list, calls } };
+  return { success: true, value: { ...list, calls,
+    ...(list.speech && { speech: list.speech.filter((item) => heard.has(item)) }) } };
 }

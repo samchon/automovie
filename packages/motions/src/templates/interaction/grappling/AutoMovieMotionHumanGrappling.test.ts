@@ -25,7 +25,7 @@ test("only the accepted disarm publishes one transfer at the end of the wrist ho
         location: { file: "AutoMovieMotionHumanGrappling.test.ts", line: 23, column: 24 },
       }).actions;
       assert.ok(action?.program.type === "program");
-      const result = compiler.motion.program(action.program);
+      const result = compiler.motion.author.program(action.program);
       if (!result.success) assert.fail(JSON.stringify(result.errors));
     }
     for (const play of plays) {

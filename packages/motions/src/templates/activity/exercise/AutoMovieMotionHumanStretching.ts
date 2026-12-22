@@ -6,23 +6,21 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFloorStretch,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Stretch from an entered long sit or a supine rest. */
 export namespace AutoMovieMotionHumanStretching {
   /** Retain both heel contacts while folding out of a long sit. */
-  export function seatedFold(props: IAutoMovieMotionHumanFloorStretch.IFold): IPlay {
+  export function seatedFold(props: IAutoMovieMotionHumanFloorStretch.IFold): IAutoMovieMotionHumanPlay {
     return fold("seatedFold", props);
   }
 
   /** Place the opposite sole against the extended leg's inner thigh. */
-  export function hurdlerStretch(props: IAutoMovieMotionHumanFloorStretch.IHurdler): IPlay {
+  export function hurdlerStretch(props: IAutoMovieMotionHumanFloorStretch.IHurdler): IAutoMovieMotionHumanPlay {
     return fold("hurdlerStretch", props, props);
   }
 
@@ -30,7 +28,7 @@ export namespace AutoMovieMotionHumanStretching {
     name: string,
     { bend, enter, hold, release }: IAutoMovieMotionHumanFloorStretch.IFold,
     hurdle?: IAutoMovieMotionHumanFloorStretch.IHurdler,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const [pitch, lumbar, thoracic] = bend;
     const bent: AutoMovieHumanSide = hurdle?.side === "left" ? "right" : "left";
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
@@ -76,7 +74,7 @@ export namespace AutoMovieMotionHumanStretching {
   }
 
   /** The partner takes the calf at reachEnd1 and lets go at release. */
-  export function pnfHamstring(props: IAutoMovieMotionHumanFloorStretch.IPnf): IPlay {
+  export function pnfHamstring(props: IAutoMovieMotionHumanFloorStretch.IPnf): IAutoMovieMotionHumanPlay {
     function raised(hip: number): IAutoMovieMotionHumanExerciseKey.IShape {
       return { [props.side]: { hip, knee: 0 } };
     }
@@ -108,7 +106,7 @@ export namespace AutoMovieMotionHumanStretching {
     phases: readonly IAutoMovieMotionHumanPhases.IPhase[],
     support: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases">,
     manner?: IAutoMovieMotionManner,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -139,7 +137,7 @@ export namespace AutoMovieMotionHumanStretching {
     manner?: IAutoMovieMotionManner;
   }
 
-  /** The overhead pose also names the arm flexions in degrees. */
+  /** The overhead pose also names the arm elevation and elbow flexion in degrees. */
   export interface IOverhead extends ILateral {
     kind: "overheadSide";
     shoulder: number;
@@ -147,7 +145,7 @@ export namespace AutoMovieMotionHumanStretching {
   }
 
   /** Both feet stay planted while the upper body bends away from the named side. */
-  export function stretch(props: IOverhead | (ILateral & { kind: "neckSide" })): IPlay {
+  export function stretch(props: IOverhead | (ILateral & { kind: "neckSide" })): IAutoMovieMotionHumanPlay {
     const bend: IAutoMovieMotionHumanPose.IJointShape = {
       abduction: { type: "jointRange", share: props.side === "left" ? props.share : -props.share },
     };
@@ -156,8 +154,10 @@ export namespace AutoMovieMotionHumanStretching {
         ? { neck: bend, head: bend }
         : {
             spine: bend, chest: bend,
-            leftUpperArm: { flexion: props.shoulder },
-            rightUpperArm: { flexion: props.shoulder },
+            // The arms rise sideways: raised forward, an arm turns about its
+            // own axis and could not keep its neutral twist overhead.
+            leftUpperArm: { abduction: props.shoulder },
+            rightUpperArm: { abduction: props.shoulder },
             leftLowerArm: { flexion: props.elbow },
             rightLowerArm: { flexion: props.elbow },
           },

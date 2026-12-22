@@ -49,20 +49,9 @@ export function prepareModelSkin(
     success: false, value: null,
     errors: [humanFinding(producer, "reference", ["human"], "a registered Human", "Unknown wearer.", id)],
   };
-  const chord = skin.field("chord")?.value;
-  const grid: IAutoMovieHumanConstructionInput["grid"] = skin.field("grid")?.value;
-  const chords: IAutoMovieHumanConstructionInput["chords"] = skin.field("chords")?.value;
-  const eyeGrid: IAutoMovieHumanConstructionInput["eyeGrid"] = skin.field("eyeGrid")?.value;
-  const mouth: IAutoMovieHumanConstructionInput["mouth"] = skin.field("mouth")?.value;
   const construction: IAutoMovieModelProducts.ISkinPreparation["construction"] = {
-    ...(chord === undefined ? {} : { chord }),
     piecesChord: skin.field("piecesChord")!.value,
     detail: skin.field("detail")!.value,
-    construction: skin.field("construction")?.value ?? "conic",
-    ...(grid ? { grid } : {}),
-    ...(chords ? { chords } : {}),
-    ...(eyeGrid ? { eyeGrid } : {}),
-    ...(mouth ? { mouth } : {}),
   };
   return prepareHumanSurface(context, human, construction, calibration, skeleton, readAppearance);
 }

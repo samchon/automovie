@@ -1,6 +1,6 @@
-import type { AutoMovieArkitChannel } from "@automovie/interface";
+import type { AutoMovieFacialControlChannel } from "@automovie/interface";
 
-export const GAZE_CHANNELS: readonly AutoMovieArkitChannel[] = [
+export const GAZE_CHANNELS: readonly AutoMovieFacialControlChannel[] = [
   "eyeLookUpLeft",
   "eyeLookDownLeft",
   "eyeLookInLeft",

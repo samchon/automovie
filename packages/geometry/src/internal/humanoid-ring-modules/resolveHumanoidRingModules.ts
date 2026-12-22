@@ -698,7 +698,16 @@ export function resolveHumanoidRingModules(
         breadth,
       };
     }
-    const tread: ISection = planted(centred(midfootCentre), depth, footWidth);
+    // The midfoot's section lies on the outline from the heel to the ball.
+    const reach: IAutoMovieVector3 = subtract(forefoot, heel);
+    const share: number =
+      dot(subtract(midfootCentre, heel), footAxis) / dot(reach, footAxis);
+    const outline: IAutoMovieVector3 = addScaled(heel, reach, share);
+    const tread: ISection = planted(
+      { ...outline, y: midfootCentre.y },
+      depth,
+      heelHalf + share * (footWidth - heelHalf),
+    );
     add(
       subtalar,
       [planted(heel, subtalar.radius, heelHalf), tread],
@@ -799,10 +808,11 @@ export function resolveHumanoidRingModules(
       halfHipSpan !== undefined && halfHipSpan > 0
         ? Math.min(proximal, 0.85 * halfHipSpan)
         : proximal;
-    // Forearm belly at 0.215 of its elbow-to-stylion length (four scanned
-    // reference bodies). Calf at the mean of ANSUR 1988 men's and women's
-    // axial sites measured down from the knee: 0.346 and 0.359.
-    const middleShare: number = lowerArm ? 0.215 : lowerLeg ? 0.3525 : 0.5;
+    // The forearm's greatest girth lies 0.18 and 0.22 of the way from the elbow
+    // to the wrist on MakeHuman's average woman and man (CC0). Calf at the mean
+    // of ANSUR 1988 men's and women's axial sites measured down from the knee:
+    // 0.346 and 0.359.
+    const middleShare: number = lowerArm ? 0.2 : lowerLeg ? 0.3525 : 0.5;
     const middleRadius: number =
       upperArm || upperLeg ? (bone.radius + distal) / 2 : bone.radius;
     const middleBreadth: number = upperLeg

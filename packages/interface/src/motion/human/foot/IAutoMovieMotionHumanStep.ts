@@ -2,8 +2,6 @@ import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionErro
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
-import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
-import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
@@ -13,7 +11,6 @@ import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManne
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanVariationProfile } from "../authoring/IAutoMovieMotionHumanVariationProfile";
-import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGuard } from "../templates/interaction/IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanClimbStairs } from "../templates/locomotion/IAutoMovieMotionHumanClimbStairs";
 import type { IAutoMovieMotionHumanCrossing } from "../templates/locomotion/IAutoMovieMotionHumanCrossing";
@@ -46,18 +43,6 @@ export namespace IAutoMovieMotionHumanStep {
 
     /** The measured near edge of the named obstacle at the current entry. */
     actual: number;
-  }
-
-  /** A gait and any support that carries its whole route. */
-  export interface IGait<
-    Gait extends IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace =
-      IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace,
-  > {
-    /** The custom gait or a named running pace. */
-    gait: Gait;
-
-    /** The support prop; the fixed ground when absent. */
-    on?: IAutoMovieMotionHumanWalkParams.IOn;
   }
 
   /** One landing of a locomotion. */
@@ -511,6 +496,13 @@ export namespace IAutoMovieMotionHumanStep {
      * @exclusiveMinimum 0
      */
     by: number;
+
+    /**
+     * Metres the stepping sole rises over the floor on its way.
+     *
+     * @minimum 0
+     */
+    lift: number;
   }
 
   /**
@@ -622,12 +614,11 @@ export namespace IAutoMovieMotionHumanStep {
     cycles?: number;
 
     /**
-     * Metres per second, positive, or a walk's pace; the mode's comfortable
-     * speed when absent.
+     * Metres per second, positive; the mode's comfortable speed when absent.
      *
      * @exclusiveMinimum 0
      */
-    speed?: number | IAutoMovieMotionHumanGait.WalkPace;
+    speed?: number;
 
     /**
      * The step's scale at the same speed, in [0.6, 1.3]; 1 when absent.

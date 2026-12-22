@@ -21,6 +21,8 @@ export function prepareGarmentSystem(still: Uint8Array): {
   clear: () => void;
   /** Add a block on or below the diagonal. Blocks of still particles are ignored. */
   add: (row: number, column: number, values: Float64Array) => void;
+  /** Write the diagonal block of each free particle as it stands now. Every one has to exist. */
+  readDiagonal: (blocks: Float64Array) => void;
   /**
    * Solve for the right side in place. Return the residual's norm relative
    * to the right side, or null when the matrix is not positive definite.
@@ -250,6 +252,12 @@ export function prepareGarmentSystem(still: Uint8Array): {
       blocks[base + 6]! += values[6]!;
       blocks[base + 7]! += values[7]!;
       blocks[base + 8]! += values[8]!;
+    },
+    readDiagonal: (target): void => {
+      for (let v: number = 0; v < count; ++v) {
+        const from: number = 9 * diagSlots[v]!;
+        if (!still[v]) for (let i: number = 0; i < 9; ++i) target[9 * v + i] = blocks[from + i]!;
+      }
     },
     solve: (side): number | null => {
       // Retain the current superset sparsity pattern whenever every active

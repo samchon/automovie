@@ -4,6 +4,7 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -13,7 +14,7 @@ import { onTestFinished, test } from "vitest";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import {
-  heldPose, humanPerformer, type IHumanPlay, motionSession, readPerformance,
+  heldPose, humanPerformer, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
@@ -42,7 +43,7 @@ function fixture() {
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     return result.value;
   }
-  const rest = compiler.motion.prepare({
+  const rest = compiler.motion.author.prepare({
     type: "performance", id: "rest", location,
     performers: [humanPerformer(location, "a", [heldPose("origin", timing.hold)])],
   }, { frames: [{ type: "joint", performer: "a", path: ["leftFoot"] }] });
@@ -61,7 +62,7 @@ function perform(
   props: ReturnType<typeof fixture>, actor: IAutoMovieMotionPerformance.IPerformer,
   carriers: IAutoMovieMotionPerformance.IPerformer[] = [],
 ) {
-  return props.compiler.motion.prepare({
+  return props.compiler.motion.author.prepare({
     type: "performance", id: "seating", location, performers: [actor, ...carriers],
   }, { frames: [{ type: "joint", performer: "a", path: ["rightFoot"] }] });
 }
@@ -77,7 +78,7 @@ function cue(action: IAutoMoviePerformanceReader.IAction, name: string) {
   return event.filmSecond - action.entry;
 }
 
-function continuation(p: ReturnType<typeof fixture>, play: IHumanPlay) {
+function continuation(p: ReturnType<typeof fixture>, play: IAutoMovieMotionHumanPlay) {
   const reader = success(perform(p, humanPerformer(location, "a", [p.sit, play])));
   const [sit, action] = reader.actions;
   assert.ok(sit && action);
@@ -173,7 +174,7 @@ test("seated continuations admit the next act at the named support change", () =
   const stand = AutoMovieMotionHumanEveryday.stand({ hold: 1 });
   const raised = Seated.rise(rise);
   const crossed = Seated.crossAnkleOverKnee(cross);
-  const rows: readonly [IHumanPlay, string, IHumanPlay][] = [
+  const rows: readonly [IAutoMovieMotionHumanPlay, string, IAutoMovieMotionHumanPlay][] = [
     [p.sit, "seated", crossed],
     [crossed, "footDown", raised],
     [Seated.seatedHeelBounce(heel), "heelDown", raised],
@@ -262,11 +263,11 @@ test("fixed and moving seats bear from first contact and a distant seat refuses"
   };
   const submitted = observed.replace([performance]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const first = observed.motion.prepare(performance.id);
+  const first = observed.motion.author.prepare(performance.id);
   if (!first.success) assert.fail(JSON.stringify(first.errors));
   assert.ok(work.some(({ type, name }) => type === "execute" && name === "motion.performance"));
   work.length = 0;
-  const second = observed.motion.prepare(performance.id);
+  const second = observed.motion.author.prepare(performance.id);
   if (!second.success) assert.fail(JSON.stringify(second.errors));
   assert.equal(work.filter(({ type, name }) => type === "execute" && name === "motion.performance").length, 0);
   assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));
@@ -295,7 +296,7 @@ test("sitCarried transfers both feet from the floor onto linked carrier footrest
   }));
   const registered = compiler.replace([boatModel.declaration]);
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
-  const result = success(compiler.motion.prepare({
+  const result = success(compiler.motion.author.prepare({
     type: "performance",
     id: "seating-footrests",
     location,

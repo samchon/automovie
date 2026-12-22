@@ -10,7 +10,7 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { humanFootConstructionExpected } from "../../foot/foot-construction/humanFootConstructionExpected";
+import { humanFootDimensionsExpected } from "../../foot/foot-frame/humanFootDimensionsExpected";
 import { HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH";
 import { HUMAN_BODY_PATHS_CROTCH_ON_HIP } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_CROTCH_ON_HIP";
 import { HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH } from "../../kinematics/body-paths/HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH";
@@ -241,7 +241,7 @@ export function humanBodyAnatomyPrepare(
   function meanFoot(): IAutoMovieHumanFootFrame.IDimensions {
     if (average !== undefined) return average;
     if (feet === undefined) {
-      average = humanFootConstructionExpected(stature, k === 0 ? 1 : -1, 1);
+      average = humanFootDimensionsExpected(stature, k === 0 ? 1 : -1, 1);
       return average;
     }
     const a = foot("left");

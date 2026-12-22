@@ -58,12 +58,16 @@ export function bindGripMechanism(
       return motionFailure("motion.drive", "affordance", site.id, "a grip carried by a hinge or crank",
         "The operating site does not ride a single angular hinge or crank axis.", [...path, "target", "site"]);
     articulation = arm.articulation;
-    if (mechanism.load || mechanism.toward === "normal") {
+    if (typeof mechanism.angle === "string") {
+      if (mechanism.load) return motionFailure("motion.drive", "service", site.id, "a loaded swing by a stated angle",
+        "The force budget of a swing to a stop needs the angle left at entry.", [...path, "mechanism", "load"]);
+      travel = mechanism.angle;
+    } else if (mechanism.load || mechanism.toward === "normal") {
       if (arm.radius > 0 && (mechanism.toward !== "normal" || arm.pull)) {
         // Valid offset hinge arm.
       } else return motionFailure("motion.drive", "affordance", site.id, "an offset handle with a defined swing",
         "The hinge cannot drive this handle in the requested direction.", [...path, "mechanism"]);
-      const minimum = swingSeconds(mechanism, arm.radius);
+      const minimum = swingSeconds(mechanism.angle, mechanism.load, arm.radius);
       // Detect overflow / infinite duration from insufficient swing torque.
       if (minimum < Infinity && to - from + Number.EPSILON * Math.max(1, to, from) >= minimum) {
         // Stroke fits the applied force budget.

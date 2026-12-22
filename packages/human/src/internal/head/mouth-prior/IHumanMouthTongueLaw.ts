@@ -5,8 +5,8 @@ import type { IHumanMouthTongueOutline } from "./IHumanMouthTongueOutline";
  * shares of the length from the back (0) to the tip (1). Heights are shares of
  * the rest's floor-to-dorsum height above its floor; widths are shares of its
  * half width over the molars. The free underside uses the floor-to-tip
- * height. Each quarter's fullness is its conic shoulder
- * (`IAutoMovieConstructionFullness`, `sqrt(2) - 1` the ellipse).
+ * height. Each quarter's fullness is its conic shoulder (`sqrt(2) - 1` the
+ * ellipse).
  */
 export interface IHumanMouthTongueLaw {
   /** Length shares, increasing, strictly inside `(0, 1)`. */

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
   IAutoMovieHumanArmBones,
   IAutoMovieHumanArmPrior,
   IAutoMovieHumanFootBones,
@@ -9,7 +8,6 @@ import type {
   IAutoMovieHumanLegBones,
   IAutoMovieHumanLegConstruction,
   IAutoMovieHumanLimbRest,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
@@ -25,12 +23,6 @@ import { humanLegBonesOf } from "../../leg/leg-bones/humanLegBonesOf";
  * skeleton.
  */
 export function humanLimbRestCreate(
-  input: IAutoMovieHumanLimbRest.IAdmittedInput,
-): IAutoMovieHumanLimbRest.IAdmittedOutput;
-export function humanLimbRestCreate(
-  input: IAutoMovieHumanLimbRest.IInput,
-): IAutoMovieHumanLimbRest.IOutput;
-export function humanLimbRestCreate(
   input: IAutoMovieHumanLimbRest.IInput,
 ): IAutoMovieHumanLimbRest.IOutput {
   const arms: Map<AutoMovieHumanSide, IAutoMovieHumanLimbRest.IArm> =
@@ -38,29 +30,26 @@ export function humanLimbRestCreate(
   const legs: Map<AutoMovieHumanSide, IAutoMovieHumanLimbRest.ILeg> =
     new Map();
   return {
-    arm(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieResult<IAutoMovieHumanLimbRest.IArm, IAutoMovieGeometryError, null> {
+    arm(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.IArm {
       const previous: IAutoMovieHumanLimbRest.IArm | undefined =
         arms.get(side);
-      if (previous !== undefined) return { success: true, value: previous };
+      if (previous !== undefined) return previous;
 
       // Place the canonical arm from its direct attachment, then reflect
       // its rest/material data once; no adjoining source supplies a point.
-      const attached = input.shoulder();
-      if (!attached.success) return attached;
-      const attachment = attached.value;
+      const { shoulder, glenohumeral } = input.shoulder;
+      const projection: number = shoulder[1] - glenohumeral[1];
       const sign: 1 | -1 = side === "left" ? 1 : -1;
       const prior: IAutoMovieHumanArmPrior.IArm =
         HUMAN_ARM_PRIOR_PRIOR.arm;
       const original: IAutoMovieHumanArmBones.IBones =
         humanArmBonesPlace(
-          attachment.glenohumeral,
+          glenohumeral,
           humanArmLawDirection(prior.upper),
           humanArmLawDirection(prior.lower),
           input.arms.upper,
           input.arms.lower,
-          attachment.shoulder[1] - attachment.glenohumeral[1],
+          projection,
         );
       const hand: IAutoMovieHumanHandBones.IOutput =
         humanHandBonesSided(
@@ -83,10 +72,10 @@ export function humanLimbRestCreate(
           wrist: reflect(original.wrist),
         },
         hand,
-        projection: attachment.shoulder[1] - attachment.glenohumeral[1],
+        projection,
       };
       arms.set(side, actual);
-      return { success: true, value: actual };
+      return actual;
     },
     leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
       const previous: IAutoMovieHumanLimbRest.ILeg | undefined =
@@ -99,6 +88,7 @@ export function humanLimbRestCreate(
         humanFootBonesOf(
           input.feet[side],
           side === "left" ? 1 : -1,
+          input.sex,
         ).bones;
       const actual: IAutoMovieHumanLimbRest.ILeg = {
         ...leg(

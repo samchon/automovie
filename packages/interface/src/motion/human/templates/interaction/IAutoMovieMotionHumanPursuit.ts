@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 
 /**
  * Travel relative to another person, each a row of `approach`: the composition
@@ -25,10 +25,9 @@ export namespace IAutoMovieMotionHumanPursuit {
     target: string;
 
     /**
-     * The running gait (`IAutoMovieMotionHumanRun.IParams.pace` gives the
-     * speeds); `run` when absent. A pace the target outruns is refused.
+     * The running speed. One the target outruns is refused.
      */
-    pace?: IAutoMovieMotionHumanGait.RunPace;
+    pace: IAutoMovieMotionHumanPace;
   }
 
   /** Parameters of a flight from a person. */
@@ -44,10 +43,7 @@ export namespace IAutoMovieMotionHumanPursuit {
      */
     metres?: number;
 
-    /**
-     * The running gait (`IAutoMovieMotionHumanRun.IParams.pace` gives the
-     * speeds); `run` when absent. An escape at full effort is `sprint`.
-     */
-    pace?: IAutoMovieMotionHumanGait.RunPace;
+    /** The running speed. */
+    pace: IAutoMovieMotionHumanPace;
   }
 }

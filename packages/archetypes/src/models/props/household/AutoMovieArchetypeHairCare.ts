@@ -1,0 +1,175 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { HAIR_CARE_REFERENCE } from "../../../internal/hair-care/HAIR_CARE_REFERENCE";
+import { HAIR_CARE_UNITS } from "../../../internal/hair-care/HAIR_CARE_UNITS";
+import { createHairbrush } from "../../../internal/hair-care/createHairbrush";
+import { createHairdryer } from "../../../internal/hair-care/createHairdryer";
+
+/** Declares a paddle or round hairbrush and a pistol-grip hairdryer. */
+export namespace AutoMovieArchetypeHairCare {
+  /**
+   * Declare a hair-care tool resting on the floor at Y zero.
+   *
+   * A `hairbrush` lies along `+Z` from its handle's butt: a paddle on its back
+   * with its bristles up, a round one on its butt and bristles. The `hairdryer`
+   * stands on its handle with its nozzle toward `+Z`.
+   *
+   * @param params The required kind, source location, optional scene ID and
+   *   that kind's authored dimensions; a brush also states its `head`.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeHairCare.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeHairCare.Affordance,
+    AutoMovieArchetypeHairCare.Dimension
+  > {
+    return params.kind === "hairbrush"
+      ? createHairbrush(params, seed)
+      : createHairdryer(params, seed);
+  }
+
+  /**
+   * The two kinds of tool:
+   *
+   * - `hairbrush`: a paddle or round brush.
+   * - `hairdryer`: a handheld dryer.
+   */
+  export type Kind = "hairbrush" | "hairdryer";
+
+  /**
+   * Places and controls:
+   *
+   * - `grip`: the handle.
+   * - `bristleFace`: the brush's working face, facing up.
+   * - `powerSwitch`: the dryer's switch, sliding up the front of its handle.
+   * - `nozzle`: the air outlet, pointing along `+Z`.
+   * - `cordTail`: where the cord leaves the handle's foot.
+   */
+  export type Affordance =
+    | "grip"
+    | "bristleFace"
+    | "powerSwitch"
+    | "nozzle"
+    | "cordTail";
+
+  /** A round brush's measurements, metres except `mass` in kilograms. */
+  export type RoundBrushDimension =
+    | "handleLength"
+    | "handleWidth"
+    | "handleThickness"
+    | "headLength"
+    | "headWidth"
+    | "bristleLength"
+    | "mass";
+
+  /** A paddle brush's measurements, which add the paddle's thickness. */
+  export type PaddleDimension = RoundBrushDimension | "headThickness";
+
+  /** The dryer's measurements, metres except `mass` in kilograms. */
+  export type DryerDimension =
+    | "bodyDiameter"
+    | "bodyLength"
+    | "nozzleDiameter"
+    | "nozzleLength"
+    | "handleLength"
+    | "handleWidth"
+    | "handleDepth"
+    | "switchTravel"
+    | "mass";
+
+  /**
+   * Every measurement of either kind:
+   *
+   * - `handleLength`, `handleWidth`, `handleThickness`, `handleDepth`: the
+   *   handle.
+   * - `headLength`, `headWidth`, `headThickness`, `bristleLength`: the brush
+   *   head; a round head's width is its barrel's diameter.
+   * - `bodyDiameter`, `bodyLength`, `nozzleDiameter`, `nozzleLength`: the
+   *   dryer's housing and nozzle.
+   * - `switchTravel`: how far the switch slides.
+   * - `mass`: the whole tool.
+   */
+  export type Dimension = PaddleDimension | DryerDimension;
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAIR_CARE_UNITS;
+
+  /** No kind has a measured range; every value is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { hairbrush: {}, hairdryer: {} };
+
+  /** One authored layout of each brush head and of the dryer. */
+  export interface IReference {
+    /** One authored paddle brush, which stands for the kind. */
+    readonly hairbrush: Readonly<Record<PaddleDimension, number>> & {
+      readonly head: "paddle";
+    };
+
+    /** One authored round brush. */
+    readonly round: Readonly<Record<RoundBrushDimension, number>> & {
+      readonly head: "round";
+    };
+
+    /** One authored dryer. */
+    readonly hairdryer: Readonly<Record<DryerDimension, number>>;
+  }
+
+  /**
+   * One authored layout for each, for display and for callers without a
+   * measured specimen. Pass it, or your own, to {@link create}.
+   */
+  export const REFERENCE: IReference = HAIR_CARE_REFERENCE;
+
+  /** Source position and optional scene ID of any kind. */
+  export interface IShared {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `hairCare`. */
+    id?: string;
+  }
+
+  /** A paddle brush's parameters. */
+  export interface IPaddleParams
+    extends IShared,
+      Record<PaddleDimension, number> {
+    /** Selects the brush. */
+    kind: "hairbrush";
+
+    /** A flat cushioned paddle. */
+    head: "paddle";
+  }
+
+  /** A round brush's parameters. */
+  export interface IRoundParams
+    extends IShared,
+      Record<RoundBrushDimension, number> {
+    /** Selects the brush. */
+    kind: "hairbrush";
+
+    /** A round barrel with bristles all round. */
+    head: "round";
+  }
+
+  /** Either brush's parameters. */
+  export type IBrushParams = IPaddleParams | IRoundParams;
+
+  /** The dryer's parameters. */
+  export interface IDryerParams extends IShared, Record<DryerDimension, number> {
+    /** Selects the dryer. */
+    kind: "hairdryer";
+  }
+
+  /** Any kind's parameters. */
+  export type IParams = IBrushParams | IDryerParams;
+}

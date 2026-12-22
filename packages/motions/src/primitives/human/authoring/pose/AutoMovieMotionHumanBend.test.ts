@@ -29,6 +29,8 @@ const location: IAutoMovieCompilerLocation = {
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const BODIES = ["m-average", "f-small"] as const;
 const TARGET: IAutoMovieVector3 = { x: -0.25, y: 1.05, z: 0.35 };
+/** The right palm down with fingers forward: no forearm twist is needed. */
+const PALM_DOWN = { x: 0, y: 0, z: 1, w: 0 } as const;
 
 function reached(
   name: string,
@@ -55,7 +57,7 @@ function reached(
             end: "release",
             goal: {
               effector: { type: "hand", side: "right", surface: "palm" },
-              target: { type: "world", transform: { position: TARGET, rotation: IDENTITY } },
+              target: { type: "world", transform: { position: TARGET, rotation: PALM_DOWN } },
               align: "frame",
             },
           }],
@@ -162,7 +164,7 @@ describe("AutoMovieMotionHumanBend", () => {
       },
     }]).actions;
     assert.ok(action?.program.type === "program");
-    const compiled = motionSession().motion.program(action.program);
+    const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   });
 });

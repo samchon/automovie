@@ -39,9 +39,10 @@ function parcel(
 ): IAutoMovieTerrainRecipe {
   return {
     size: { width: 40, depth: 30 },
+    meshTolerance: 0.01,
     relief: { kind: "level" },
     regions: { lawn: { outline: box(2, 2, 4, 4), color: "#89cb89" } },
-    water: { pond: { outline: box(30, 20, 4, 4), height: -0.5 } },
+    water: { pond: { outline: box(30, 20, 4, 4), height: -0.5, shoulder: 1, slope: 0.5 } },
     paths: {
       lane: {
         points: [
@@ -49,6 +50,7 @@ function parcel(
           { type: "local", x: 35, z: 15 },
         ],
         width: 2,
+        slope: 0.5,
       },
     },
     amenities: { bench: { x: 20, z: 5 } },
@@ -152,7 +154,8 @@ describe("the ground of a terrain parcel", (): void => {
   test("stands a plane relief at its height plus its rise along X and Z", (): void => {
     const place = compile({
       size: { width: 40, depth: 30 },
-      relief: { kind: "plane", height: 1, slope: { risePerX: 0.05, risePerZ: -0.02 } },
+      meshTolerance: 0.01,
+      relief: { kind: "plane", height: 1,slope: { risePerX: 0.05, risePerZ: -0.02 } },
     });
     const heightAt = terrainHeight(place);
     for (const [x, z] of [
@@ -170,9 +173,10 @@ describe("the ground of a terrain parcel", (): void => {
   test("supports nothing inside a hole or a cut pad and the ground around both", (): void => {
     const place = compile({
       size: { width: 40, depth: 30 },
+      meshTolerance: 0.01,
       relief: { kind: "level" },
       holes: [box(5, 5, 4, 4)],
-      pads: { slab: { outline: box(25, 10, 6, 6), height: 0, cut: true } },
+      pads: { slab: { outline: box(25, 10, 6, 6), height: 0, shoulder: 1, slope: 0.5, cut: true } },
     });
     const heightAt = terrainHeight(place);
     assert.equal(heightAt(7, 7), null, "the hole holds no ground");
@@ -189,6 +193,7 @@ describe("the ground of a terrain parcel", (): void => {
 describe("a disk of trees on a terrain parcel", (): void => {
   const disk = (count: number): IAutoMovieTerrainRecipe => ({
     size: { width: 40, depth: 40 },
+    meshTolerance: 0.01,
     relief: { kind: "level" },
     trees: { grove: { center: { x: 20, z: 20 }, radius: 8, count } },
   });
@@ -253,6 +258,7 @@ describe("a sloping terrain parcel", (): void => {
             ],
             width: 2,
             maxSlope: 0.1,
+            slope: 0.5,
           },
         },
       }),
@@ -324,6 +330,7 @@ describe("the trees of a wood, each its own", (): void => {
   /** A level 120 m square holding a wood of over a hundred oaks and firs. */
   const stand = (wood: Partial<IAutoMovieTerrainRecipe.IWoods> = {}): IAutoMovieTerrainRecipe => ({
     size: { width: 120, depth: 120 },
+    meshTolerance: 0.01,
     relief: { kind: "level" },
     woods: {
       wood: {
@@ -434,6 +441,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
   test("publishes each feature under its own kind with one shared name", (): void => {
     const recipe: IAutoMovieTerrainRecipe = {
       size: { width: 40, depth: 40 },
+      meshTolerance: 0.01,
       relief: { kind: "level" },
       paths: {
         copse: {
@@ -442,6 +450,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
             { type: "local", x: 38, z: 34 },
           ],
           width: 2,
+          slope: 0.5,
         },
       },
       trees: { copse: { center: { x: 32, z: 8 }, radius: 5, count: 2 } },
@@ -449,6 +458,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
         copse: {
           outline: box(2, 2, 12, 12),
           spacing: 3,
+          species: { whiteOak: 1 },
         },
       },
       amenities: { copse: { x: 26, z: 26 } },
@@ -463,9 +473,10 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     );
   });
 
-  test("grades a pad at its height, with its shoulder and slope options changing the falloff", (): void => {
+  test("grades a pad at its height, with its shoulder and slope changing the falloff", (): void => {
     const recipe = (pad: IAutoMovieTerrainRecipe.IPad): IAutoMovieTerrainRecipe => ({
       size: { width: 40, depth: 40 },
+      meshTolerance: 0.01,
       relief: { kind: "level" },
       pads: { yard: pad },
     });
@@ -473,7 +484,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
       const place = compile(recipe(pad));
       return terrainHeight(place)(x, 20)!;
     };
-    const pad = { height: 0.5, outline: box(18, 18, 4, 4) };
+    const pad = { height: 0.5, outline: box(18, 18, 4, 4), shoulder: 1, slope: 0.5 };
     assert.ok(nclose(heightAt(pad, 20), 0.5, 1e-6), "pad centre at its height");
     const wide = { ...pad, shoulder: 4, slope: 4 };
     assert.ok(
@@ -482,17 +493,20 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     );
   });
 
-  test("returns the ground one in two past the level half of a one-metre shoulder where the author states neither, and as they state where they do", (): void => {
+  test("returns the ground at the stated slope past the level half of the stated shoulder", (): void => {
     const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) =>
       terrainHeight(
         compile({
           size: { width: 40, depth: 40 },
+          meshTolerance: 0.01,
           relief: { kind: "level" },
           pads: { yard: pad },
         }),
       )(x, 20)!;
     // The pad's +X edge stands at x = 22.
-    const plain = { height: 0.5, outline: box(18, 18, 4, 4) };
+    const plain = {
+      height: 0.5, outline: box(18, 18, 4, 4), shoulder: 1, slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+    };
     assert.ok(nclose(heightAt(plain, 22.5), 0.5, 1e-6), "level half of 1 m");
     assert.ok(nclose(heightAt(plain, 23), 0.25, 1e-6), "0.5 m on at one in two");
     const stated = { ...plain, shoulder: 3, slope: 1.5 };

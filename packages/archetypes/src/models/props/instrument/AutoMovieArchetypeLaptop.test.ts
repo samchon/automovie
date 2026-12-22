@@ -69,4 +69,15 @@ describe("AutoMovieArchetypeLaptop", (): void => {
       assert.deepEqual(stationerySite(closed, id).frame, stationerySite(open.model, id).frame, id);
     assert.ok(stationerySite(open.model, "screen").frame.translation.y > stationerySite(closed, "screen").frame.translation.y, "the screen comes down");
   });
+
+  test("adds the trackpad and palm rest only when the palm rest is stated", (): void => {
+    const plain = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 74, column: 38 }, ...KEYBOARD_INPUTS.laptop, model: "air13" }));
+    assert.equal(plain.model.affordances.some(({ id }) => id === "trackpad"), false);
+    assert.equal(plain.model.affordances.some(({ id }) => id === "palmRestSteady"), false);
+    const palmRest = { depth: 0.07, trackpadWidth: 0.1, trackpadDepth: 0.055 } as const;
+    const rested = prepareStationery(AutoMovieArchetypeLaptop.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeLaptop.test.ts", line: 78, column: 39 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest }));
+    assert.ok(stationerySite(rested.model, "trackpad").frame.translation.z > stationerySite(plain.model, "homeRow").frame.translation.z);
+    assert.ok(stationerySite(rested.model, "palmRestSteady").frame.translation.z > stationerySite(plain.model, "homeRow").frame.translation.z);
+    assert.ok(stationerySite(rested.model, "homeRow").frame.translation.z < stationerySite(plain.model, "homeRow").frame.translation.z);
+  });
 });

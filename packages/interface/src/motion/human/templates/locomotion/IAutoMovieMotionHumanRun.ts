@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanTravelAvoidance } from "./IAutoMovieMotionHumanTravelAvoidance";
 
 /**
@@ -59,20 +59,9 @@ export namespace IAutoMovieMotionHumanRun {
     to: IAutoMovieVector3;
 
     /**
-     * The gait, which fixes the speed (`run.GAITS`; the speed model is
-     * {@link IAutoMovieMotionHumanGait}):
-     *
-     * - `jog`: about 2.3 m/s, about 165 steps a minute; an easy pace held for a
-     *   long way, a warm-up.
-     * - `run`: about 3.4 m/s, about 176 steps a minute; hurrying, a chase or an
-     *   escape that is not an all-out one.
-     * - `sprint`: about 6.8 m/s, about 234 steps a minute; a charge, chase or
-     *   escape at full effort.
-     *
-     * `run` when absent. The Froude numbers and duty factors are sourced; the
-     * trunk lean and arm swing are provisional (see the namespace).
+     * The speed, with the duty factor of its flight, below one half.
      */
-    pace?: IAutoMovieMotionHumanGait.RunPace;
+    pace: IAutoMovieMotionHumanPace & Required<Pick<IAutoMovieMotionHumanPace, "duty">>;
 
     /** Floor points passed in order before `to`, world metres. */
     via?: IAutoMovieVector3[];

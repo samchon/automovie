@@ -5,12 +5,6 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import type { HumanPopulationSurvey } from "./HumanPopulationSurvey";
-import { f1 } from "./human-parameters/internal/f1";
-import { f2 } from "./human-parameters/internal/f2";
-import { m1 } from "./human-parameters/internal/m1";
-import { m2 } from "./human-parameters/internal/m2";
-
 /*
  * Reads of a person's public inputs, shared by the people's construction and by
  * the audit that checks them, so both read the same field for the same
@@ -61,18 +55,6 @@ export namespace HumanPopulationAccess {
      */
     ankleHeight: number;
   }
-
-  /*
-   * The reference people of each sex, whose inputs calibrate the trajectories the
-   * survey does not measure.
-   */
-  export const REFERENCES: Record<
-    HumanPopulationSurvey.Sex,
-    IAutoMovieHumanParameters[]
-  > = {
-    female: [f1, f2],
-    male: [m1, m2],
-  };
 
   /*
    * A person's body measures, supplied or defaulted.

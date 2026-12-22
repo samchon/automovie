@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { origin, profileEntityLocation } from "../profile-entities/plan";
+import { PROFILE_SPECIMENS } from "../profileSpecimens";
 import { bodyMeasure, inHand, pose, rigProp, shaft, site, stage, type HumanCases } from "./stage";
 
 /** A round work implement placed at the work surface so pickUp enters at working height. */
@@ -95,7 +96,7 @@ export function tasks(cases: HumanCases): void {
   }], { held: { subject: "a", side: "right", site: "grip" } })]);
   stage(cases, act("holdInfant", {
     prop: "infant", hand: "left", approachSeconds: 1.5, holdSeconds: 2,
-  }), () => [inHand("infant", "createInfant", "seat", "left")]);
+  }), () => [inHand("infant", "createInfant", "seat", "left", PROFILE_SPECIMENS.infant)]);
 
   // The rig's two handle centres follow the facing shoulders of the carriers.
   const separation: number = 0.68;
@@ -128,5 +129,7 @@ export function tasks(cases: HumanCases): void {
     by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25,
   }), () => [{
     id: "press", location: profileEntityLocation, frame: origin, points: {},
-  }], [act("lieDown", { kind: "supine", from: "standing", stage: 1.2, hold: 0.25 })]);
+  }], [act("lieDown", {
+    kind: "supine", lead: "right", side: "right", from: "standing", kneel: 1.2, stage: 1.2, hold: 0.25,
+  })]);
 }

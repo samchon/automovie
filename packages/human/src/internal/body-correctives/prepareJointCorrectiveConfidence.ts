@@ -7,10 +7,10 @@ import { HUMAN_BODY_MATCH_COSINE } from "../body-weights/HUMAN_BODY_MATCH_COSINE
  * Reduce its influence where the relaxed humerus and chest share the turn.
  * Four times the product of their masses peaks at one for an equal split.
  * Both masses are dimensionless. Two e-folds at equal sharing give the
- * exponent -2 * 4 * overlap. Before the distal taper, the F1 right shoulder mixed
- * region, reversed normals at 10/15/45/90/135 degrees fell from
- * 1/0/0/33/672 without attenuation to 0/0/0/4/15 with it. This measures
- * the shared band only. It does not establish clearance of the whole arm.
+ * exponent -2 * 4 * overlap. Without the attenuation, both correctives act in
+ * full on the band the arm and the chest share, and its triangles reverse as
+ * the arm rises past the horizontal. This attenuates the shared band only. It
+ * does not establish clearance of the whole arm.
  *
  * At a folded shoulder or hip the closest triangle can lie on the opposing
  * wall. Preserve the weight transfer's accepted normal cone, then fade
@@ -95,10 +95,10 @@ export function prepareJointCorrectiveConfidence(
 }
 
 /**
- * In the registered F1 90 and 135 degree views, the rear arm has a
- * transverse crease and the chest has a ledge beneath the axilla. At
- * either end the product has a nonzero slope against the constant gain
- * of an unmixed row. Multiply it by 1 - ((arm - carrier)/(arm + carrier))².
+ * The product alone has a nonzero slope at either end against the constant
+ * gain of an unmixed row, which creases the rear arm and ledges the chest
+ * beneath the axilla of a raised arm. Multiply it by
+ * 1 - ((arm - carrier)/(arm + carrier))².
  * This factor is one with zero slope at equal shares. The resulting
  * overlap approaches zero quadratically at both ends of the blend.
  */

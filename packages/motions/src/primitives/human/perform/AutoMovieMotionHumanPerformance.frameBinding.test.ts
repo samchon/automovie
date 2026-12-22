@@ -37,12 +37,12 @@ test("binds a displayed performer in constant work and preserves request order",
       return id;
     },
   }));
-  const original = compiler.motion.prepare({ type: "performance", id: "line", location, performers });
+  const original = compiler.motion.author.prepare({ type: "performance", id: "line", location, performers });
   if (!original.success) assert.fail(JSON.stringify(original.errors));
   const reversed = [...subjects].reverse();
   const requested = [...reversed, reversed[0]!];
   reads = 0;
-  const projection = compiler.motion.prepare(original.value, {
+  const projection = compiler.motion.author.prepare(original.value, {
     performers: requested,
     frames: [{ type: "joint", performer: reversed[0]!, path: ["head"] }],
   });
@@ -71,14 +71,14 @@ test("duplicate prop ids refuse without corrupting the last admitted placement",
     performers: [placedRig(location, "actor", actor, 1)],
     props: [prop("tray", 3), prop("cup", 2)],
   };
-  const bound = compiler.motion.prepare(source, { performers: [] });
+  const bound = compiler.motion.author.prepare(source, { performers: [] });
   if (!bound.success) assert.fail(JSON.stringify(bound.errors));
-  const duplicate = compiler.motion.prepare({
+  const duplicate = compiler.motion.author.prepare({
     ...source, props: [prop("tray", 1), prop("cup", 2), prop("tray", 3)],
   });
   assert.ok(!duplicate.success);
   assert.ok(duplicate.errors.some((error) => error.value === "tray"));
-  const collision = compiler.motion.prepare({ ...source, props: [prop("actor", 0)] });
+  const collision = compiler.motion.author.prepare({ ...source, props: [prop("actor", 0)] });
   assert.ok(!collision.success);
   assert.deepEqual(
     ["cup", "tray", "cup"].map((id) => {

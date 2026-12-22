@@ -33,7 +33,7 @@ function replacement() {
 
 test("the replacement owns the join while the source retains every earlier frame", () => {
   const compiler = motionSession();
-  const joined = compiler.motion.branch(sourceTake(), {
+  const joined = compiler.motion.author.branch(sourceTake(), {
     savedSecond: 0.5,
     after: { performer: "a", action: "first" },
     suffix: [{ performer: "a", actions: replacement() }],
@@ -59,7 +59,7 @@ test("the replacement owns the join while the source retains every earlier frame
 
 test("a missing head, tail, replacement or saved frame refuses and preserves the source", () => {
   const compiler = motionSession();
-  const original = compiler.motion.prepare(sourceTake());
+  const original = compiler.motion.author.prepare(sourceTake());
   if (!original.success) assert.fail(JSON.stringify(original.errors));
   const suffix = replacement();
   for (const [savedSecond, action, actions, field] of [
@@ -69,7 +69,7 @@ test("a missing head, tail, replacement or saved frame refuses and preserves the
     [0.5, "first", [], "suffix"],
     [1, "first", suffix, "savedSecond"],
   ] as const) {
-    const refused = compiler.motion.branch(original.value, {
+    const refused = compiler.motion.author.branch(original.value, {
       savedSecond,
       after: { performer: "a", action },
       suffix: [{ performer: "a", actions }],

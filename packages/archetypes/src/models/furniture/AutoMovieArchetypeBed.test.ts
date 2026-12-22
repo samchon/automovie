@@ -1,10 +1,15 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelPublication,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
@@ -13,6 +18,9 @@ import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
 
+const FILE = "src/models/furniture/AutoMovieArchetypeBed.test.ts";
+const { bed } = FURNITURE_INPUTS;
+
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
   Record<
@@ -20,30 +28,102 @@ const OWN: Readonly<
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  single: (seed) => AutoMovieArchetypePlatformBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 22, column: 21 },  kind: "single", ...FURNITURE_INPUTS.bed.single }, seed),
-  double: (seed) => AutoMovieArchetypePlatformBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 23, column: 21 },  kind: "double", ...FURNITURE_INPUTS.bed.double }, seed),
-  mattress: (seed) => AutoMovieArchetypeMattress.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 24, column: 23 }, ...FURNITURE_INPUTS.bed.mattress }, seed),
-  hospital: (seed) => AutoMovieArchetypeHospitalBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 25, column: 23 }, ...FURNITURE_INPUTS.bed.hospital }, seed),
-  gurney: (seed) => AutoMovieArchetypeGurney.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 26, column: 21 }, ...FURNITURE_INPUTS.bed.gurney }, seed),
-  crib: (seed) => AutoMovieArchetypeCrib.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 27, column: 19 }, ...FURNITURE_INPUTS.bed.crib }, seed),
-  bunk: (seed) => AutoMovieArchetypeBunkBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 28, column: 19 }, ...FURNITURE_INPUTS.bed.bunk }, seed),
+  single: (seed) =>
+    AutoMovieArchetypePlatformBed.create(
+      { location: { file: FILE, line: 32, column: 5 }, kind: "single", ...bed.single },
+      seed,
+    ),
+  double: (seed) =>
+    AutoMovieArchetypePlatformBed.create(
+      { location: { file: FILE, line: 37, column: 5 }, kind: "double", ...bed.double },
+      seed,
+    ),
+  mattress: (seed) =>
+    AutoMovieArchetypeMattress.create(
+      { location: { file: FILE, line: 42, column: 5 }, ...bed.mattress },
+      seed,
+    ),
+  hospital: (seed) =>
+    AutoMovieArchetypeHospitalBed.create(
+      { location: { file: FILE, line: 47, column: 5 }, ...bed.hospital },
+      seed,
+    ),
+  gurney: (seed) =>
+    AutoMovieArchetypeGurney.create(
+      { location: { file: FILE, line: 52, column: 5 }, ...bed.gurney },
+      seed,
+    ),
+  crib: (seed) =>
+    AutoMovieArchetypeCrib.create(
+      { location: { file: FILE, line: 57, column: 5 }, ...bed.crib },
+      seed,
+    ),
+  bunk: (seed) =>
+    AutoMovieArchetypeBunkBed.create(
+      { location: { file: FILE, line: 62, column: 5 }, ...bed.bunk },
+      seed,
+    ),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeBed.KINDS,
-      (kind, seed) => AutoMovieArchetypeBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 35, column: 23 },  kind, ...FURNITURE_INPUTS.bed[kind] }, seed),
+      (kind, seed) =>
+        AutoMovieArchetypeBed.create(
+          { location: { file: FILE, line: 73, column: 9 }, kind, ...bed[kind] },
+          seed,
+        ),
       OWN,
     ),
     [],
   );
 });
 
+test("adds feet and lift grips to a platform bed only with a foot height", (): void => {
+  const build = (feet: {
+    footHeight?: number;
+  }): IAutoMovieModelPublication.IRest =>
+    requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeBed.create(
+          {
+            location: { file: FILE, line: 89, column: 9 },
+            kind: "double",
+            ...bed.double,
+            ...feet,
+          },
+          1,
+        ),
+      ),
+    ).model;
+  const flat = build({});
+  const raised = build({ footHeight: 0.12 });
+  const ids = (model: IAutoMovieModelPublication.IRest): string[] =>
+    model.affordances.map(({ id }) => id);
+  assert.deepEqual(ids(flat), ["surface", "leftSide", "rightSide"]);
+  assert.deepEqual(ids(raised), [
+    ...ids(flat),
+    "frontLeftLift",
+    "frontRightLift",
+    "rearLeftLift",
+    "rearRightLift",
+  ]);
+  assert.equal(raised.dimensions.height, flat.dimensions.height);
+});
+
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeBed.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 45, column: 7 },  kind, ...FURNITURE_INPUTS.bed[kind], ...dimensions }, 1),
+      AutoMovieArchetypeBed.create(
+        {
+          location: { file: FILE, line: 118, column: 7 },
+          kind,
+          ...bed[kind],
+          ...dimensions,
+        },
+        1,
+      ),
     ),
     [],
   );

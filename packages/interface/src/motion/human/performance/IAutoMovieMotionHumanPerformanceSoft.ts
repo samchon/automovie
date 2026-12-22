@@ -9,7 +9,8 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  * `fixedStepSeconds` from film second 0 to the performance's end, it reads the
  * displayed bones at second k dt and builds that step's boundary: the world
  * point of every moving anchor (an `actor-bone` binding on its person's bone, a
- * `node` binding on a rigid prop of that subject) and the world segment of
+ * `node` binding on a rigid prop of that subject, a `site` binding on the named
+ * site of a prop at its joints' values then) and the world segment of
  * every body capsule. A hand's grip on the prop (any grip window or hold on it,
  * as the performance's grips list them) binds the particle nearest the
  * hand's grip socket when the grip closes, read from the solve as it stands

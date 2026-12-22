@@ -351,9 +351,9 @@ async function replay(
 ): Promise<IAutoMoviePhysicalPlayback> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const encoded = await compiler.motion.simulate(input, 4_000_000);
+    const encoded = await compiler.motion.physics.simulate(input, 4_000_000);
     assert.ok(encoded.success);
-    const decoded = compiler.motion.decodeSimulation(
+    const decoded = compiler.motion.physics.decodeSimulation(
       encoded.value.bytes, encoded.value.header.identity,
       { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
     );

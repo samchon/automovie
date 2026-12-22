@@ -1,0 +1,191 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
+} from "@automovie/interface";
+
+import { handGoal } from "../../../internal/social-act/handGoal";
+import { contactPlay } from "../../../internal/play/contactPlay";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+
+type Operand = IAutoMovieMotionHumanOperand<string>;
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/** Leaning, perching and squeezing past on whatever the scene offers. */
+export namespace AutoMovieMotionHumanAdHocSurface {
+  /** Degrees the trunk turns to pass each way. */
+  export const PASS_TURNS = {
+    faceLeft: { turnDegrees: 85 },
+    faceRight: { turnDegrees: -85 },
+  } as const;
+
+  /** Turn side on and walk through a narrow gap. */
+  export function braceAndPassTightSpace(props: contactPlay.Timing & {
+    route: IAutoMovieMotionHumanBase.IRoute;
+    passSide: keyof typeof PASS_TURNS;
+    armTuck: "atSides" | "handsAtChest";
+  }): IAutoMovieMotionHumanPlay {
+    const parts: Operand[] = [
+      AutoMovieMotionHumanBase.travel({
+        ...props.route, armSwing: 0, start: "walk", end: "release",
+      }),
+      { type: "trunkTurn", props: {
+        by: { type: "yaw", degrees: PASS_TURNS[props.passSide].turnDegrees },
+        share: "hips", feet: "pivot", start: "walk", end: "release",
+      } },
+    ];
+    if (props.armTuck === "handsAtChest")
+      for (const side of SIDES)
+        parts.push(handGoal({
+          side, surface: "palm", align: "contact", start: "walk", end: "release",
+          target: { type: "site", site: side === "left" ? "chestLeft" : "chestRight" },
+        }));
+    return contactPlay("braceAndPassTightSpace", props, parts, "walk", "release");
+  }
+
+  /** How the trunk and the hands rest on a perch. */
+  export const PERCHES = {
+    edgePerch: { leanDegrees: 4 },
+    casualStepSit: { leanDegrees: 15 },
+    sideLean: { leanDegrees: 10 },
+  } as const;
+
+  /** Sit on an edge or a step, the hands resting as stated, then dismount. */
+  export function perchAndPropOnSurface(props: {
+    style: keyof typeof PERCHES;
+    /** The edge the pelvis takes. */
+    seat: IAutoMovieMotionFrameTarget;
+    handPose: "braceEdge" | "elbowsOnKnees" | "armsCrossed" | "pockets";
+    /** The edge beside each hip, for `braceEdge`. */
+    edges?: Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>;
+    /** Cross the ankles, the right over the left, to this frame. */
+    crossedAnkles?: IAutoMovieMotionFrameTarget;
+    sitSeconds: number;
+    holdSeconds: number;
+    /** Seconds to stand again; stays seated when absent. */
+    dismountSeconds?: number;
+  }): IAutoMovieMotionHumanPlay {
+    const { handPose, edges } = props;
+    const stays = props.dismountSeconds === undefined;
+    const release = stays ? "end" : "rise";
+    const parts: Operand[] = [{ type: "trunkLean", props: {
+      toward: { type: "heading", azimuth: 0 }, angle: PERCHES[props.style].leanDegrees,
+      start: "seated", end: release,
+    } }];
+    for (const side of SIDES) {
+      const far = side === "left" ? "Right" : "Left";
+      const near = side === "left" ? "Left" : "Right";
+      if (handPose === "braceEdge" && edges !== undefined)
+        parts.push(handGoal({
+          side, surface: "palm", align: "contact", touch: true, target: edges[side],
+          start: "seated", end: release,
+        }));
+      if (handPose === "elbowsOnKnees")
+        parts.push({ type: "reachArm", props: {
+          side, stages: [{
+            type: "goal", start: "seated", end: release,
+            goal: {
+              effector: { type: "elbow", side },
+              target: { type: "site", site: `knee${near}` }, align: "contact",
+            },
+          }],
+        } });
+      if (handPose === "armsCrossed")
+        parts.push(handGoal({
+          side, surface: "palm", align: "contact", start: "seated", end: release,
+          target: { type: "site", site: `upperArm${far}` },
+        }));
+      if (handPose === "pockets")
+        parts.push(handGoal({
+          side, surface: "palm", align: "contact", start: "seated", end: release,
+          target: { type: "site", site: `pocketFront${near}` },
+        }));
+    }
+    if (props.crossedAnkles !== undefined)
+      parts.push({ type: "reachLeg", props: {
+        side: "right", stages: [{
+          type: "goal", start: "seated", end: release,
+          goal: {
+            effector: { type: "foot", side: "right" },
+            target: props.crossedAnkles, align: "frame",
+          },
+        }],
+      } });
+    return supported("perchAndPropOnSurface", AutoMovieMotionHumanBase.sitDown<string>({
+      times: { contact: "contact", seated: "seated" }, seat: props.seat,
+    }), [
+      { name: "approach", length: props.sitSeconds, fixed: true, event: false },
+      { name: "contact", length: props.sitSeconds, fixed: true },
+      { name: "seated", length: props.holdSeconds, fixed: true },
+      ...(stays ? [] : [{ name: "rise", length: props.dismountSeconds!, fixed: true }]),
+    ], parts, "seated");
+  }
+
+  /** Put one foot up on a step and rest on it, a forearm across the thigh. */
+  export function footPropAndStepRest(props: contactPlay.Timing & {
+    foot: AutoMovieHumanSide;
+    /** The step's surface the sole takes. */
+    support: IAutoMovieMotionFrameTarget;
+    forearmOnThigh: boolean;
+  }): IAutoMovieMotionHumanPlay {
+    const { foot } = props;
+    const standing: AutoMovieHumanSide = foot === "left" ? "right" : "left";
+    const base = AutoMovieMotionHumanBase.support<string>({
+      contacts: [
+        { effector: { type: "foot", side: standing } },
+        {
+          effector: { type: "foot", side: foot }, target: props.support,
+          start: "rest", end: "relax",
+        },
+      ],
+      keys: [
+        { time: "start", posture: "entered", stop: true },
+        { time: "rest", posture: "entered", stop: true },
+        { time: "relax", posture: "entered", stop: true },
+        { time: "end", posture: "entered", stop: true },
+      ],
+      balance: "static", ends: "standing",
+    });
+    const parts: Operand[] = [];
+    if (props.forearmOnThigh)
+      parts.push({ type: "reachArm", props: {
+        side: foot, back: "end", stages: [{
+          type: "goal", start: "rest", end: "relax",
+          goal: {
+            effector: { type: "forearm", side: foot },
+            target: {
+              type: "site", site: foot === "left" ? "thighFrontLeft" : "thighFrontRight",
+            },
+            align: "contact",
+          },
+        }],
+      } });
+    return supported("footPropAndStepRest", base, [
+      { name: "approach", length: props.approach, fixed: true, event: false },
+      { name: "rest", length: props.hold, fixed: true },
+      { name: "relax", length: props.withdraw, fixed: true },
+    ], parts, "rest");
+  }
+
+  function supported(
+    name: string,
+    base: Operand,
+    phases: { name: string; length: number; fixed: boolean; event?: false }[],
+    parts: Operand[],
+    decisive: string,
+  ): IAutoMovieMotionHumanPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: base.type, name: "support" },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: { decisive },
+      },
+      binding: { timing: { phases }, operands: { support: base }, groups: { work: parts } },
+    };
+  }
+}

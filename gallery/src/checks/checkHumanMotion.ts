@@ -24,7 +24,7 @@ import { canonicalBoneOf } from "./readStoredFigure";
  *
  * Each take is read twice: as the performance moves, at twice the film rate,
  * and with the bones of the stored track as the player decodes and interpolates
- * them via `compiler.motion.humanVerdicts`'s `IDisplayedCast` observation.
+ * them via `compiler.motion.audit.humanVerdicts`'s `IDisplayedCast` observation.
  * Shapes and mass are requested on demand here rather than during normal take
  * playback.
  */

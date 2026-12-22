@@ -1,0 +1,142 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { JEWELRY_UNITS } from "../../../internal/jewelry-small/JEWELRY_UNITS";
+import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
+import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
+import { createEarring } from "../../../internal/jewelry-small/createEarring";
+
+/** Declares an earring, a bracelet and an ornamental hairpin. */
+export namespace AutoMovieArchetypeJewelrySmall {
+  /**
+   * Declare one small piece of jewelry, standing or lying on Y zero.
+   *
+   * @param params The required kind, source location, optional scene ID and
+   *   that kind's authored dimensions.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeJewelrySmall.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeJewelrySmall.Affordance,
+    AutoMovieArchetypeJewelrySmall.Dimension
+  > {
+    if (params.kind === "earring") return createEarring(params, seed);
+    if (params.kind === "bracelet") return createBracelet(params, seed);
+    return createDecorativeHairpin(params, seed);
+  }
+
+  /** The three pieces. */
+  export type Kind = "earring" | "bracelet" | "decorativeHairpin";
+
+  /**
+   * Places:
+   *
+   * - `wearLobeLeft` or `wearLobeRight`: the inside top of an earring's hoop,
+   *   by the ear it is made for.
+   * - `wearWrist`: a bangle's opening.
+   * - `wearHair`: the tips of a hairpin's prongs, which point into the hair.
+   * - `pinchGrip`: the stone, the bangle's front or the ornament.
+   */
+  export type Affordance =
+    | "wearLobeLeft"
+    | "wearLobeRight"
+    | "wearWrist"
+    | "wearHair"
+    | "pinchGrip";
+
+  /** Lengths in metres and `mass` in kilograms. */
+  export type Dimension =
+    | "hoopDiameter"
+    | "dropLength"
+    | "stoneDiameter"
+    | "wire"
+    | "diameter"
+    | "length"
+    | "ornamentDiameter"
+    | "mass";
+
+  interface IBase {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+  }
+
+  /** The earring's parameters. */
+  export interface IEarringParams
+    extends IBase,
+      Record<
+        "hoopDiameter" | "dropLength" | "stoneDiameter" | "wire" | "mass",
+        number
+      > {
+    /** Selects the earring. */
+    kind: "earring";
+
+    /** The ear that wears it. */
+    side: "left" | "right";
+  }
+
+  /** The bracelet's parameters. */
+  export interface IBraceletParams
+    extends IBase,
+      Record<"diameter" | "wire" | "mass", number> {
+    /** Selects the bracelet. */
+    kind: "bracelet";
+  }
+
+  /** The hairpin's parameters. */
+  export interface IHairpinParams
+    extends IBase,
+      Record<"length" | "wire" | "ornamentDiameter" | "mass", number> {
+    /** Selects the hairpin. */
+    kind: "decorativeHairpin";
+  }
+
+  /** Parameters of any kind. */
+  export type IParams = IEarringParams | IBraceletParams | IHairpinParams;
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    JEWELRY_UNITS;
+
+  /** No kind has a measured range; every value is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { earring: {}, bracelet: {}, decorativeHairpin: {} };
+
+  /**
+   * One authored layout of each kind, for display and for callers without a
+   * measured specimen. No product was measured for it.
+   */
+  export const REFERENCE: {
+    readonly earring: Omit<IEarringParams, "kind" | "location" | "id" | "side">;
+    readonly bracelet: Omit<IBraceletParams, "kind" | "location" | "id">;
+    readonly decorativeHairpin: Omit<
+      IHairpinParams,
+      "kind" | "location" | "id"
+    >;
+  } = {
+    earring: {
+      hoopDiameter: 0.015,
+      dropLength: 0.02,
+      stoneDiameter: 0.008,
+      wire: 0.001,
+      mass: 0.003,
+    },
+    bracelet: { diameter: 0.07, wire: 0.004, mass: 0.02 },
+    decorativeHairpin: {
+      length: 0.09,
+      wire: 0.0015,
+      ornamentDiameter: 0.018,
+      mass: 0.008,
+    },
+  };
+}

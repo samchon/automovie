@@ -7,8 +7,8 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  * canthus, with sampling-invariant conic corner rounding at both canthi.
  *
  * Provisional representation: encoding the palpebral fissure as frontal 2D
- * control curves is an immature specimen-parameterized approximation pending
- * an anatomical lid model derived directly from tarsal plates, canthal tendons,
+ * control curves that the caller states is an approximation pending an
+ * anatomical lid model derived directly from tarsal plates, canthal tendons,
  * and spherical-globe tangent wrapping.
  */
 export interface IHumanEyelidArches {

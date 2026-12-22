@@ -4,8 +4,8 @@ import type { IHumanCardStrand } from "./IHumanCardStrand";
  * Lay out the strands of any-hair's body card, back to front.
  *
  * Ported from `make_strands`, `hash` and `random` in any-hair's
- * native/src/card_geometry.cpp at 9279ff132f (Apache-2.0, Copyright 2026 DSH
- * Studio), for tile 2: the tile its `fit` gives a body card at least 9 mm wide.
+ * native/src/card_geometry.cpp at 9279ff132f (Apache-2.0, Copyright 2026
+ * baitouwuya), for tile 2: the tile its `fit` gives a body card at least 9 mm wide.
  * The tile holds 236 strands in 7 clumps. Its flyaways belong to tiles 4 and 5
  * alone. The source's strand number only fills an output channel this package
  * does not write. The last two draws instead feed `is_white_fiber` and

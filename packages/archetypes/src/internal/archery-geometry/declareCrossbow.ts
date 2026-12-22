@@ -183,13 +183,7 @@ export function declareCrossbow(
         carries: ["nockingPoint"],
         rides: null,
         ...(spanning === "cranequin"
-          ? {
-              follows: {
-                type: "ratio" as const,
-                id: "crank" as const,
-                ratio: BOW_CROSSBOW.travel / turn,
-              },
-            }
+          ? { follows: { type: "stroke" as const, id: "crank" as const } }
           : {}),
       },
       ...limbs.map(

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieJointPose,
+  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieMotionPerformance as Performance,
@@ -26,6 +27,8 @@ export interface IPerformanceCall {
   readonly entry?: () => IAutoMovieRigidTransform | undefined;
   readonly performerEntry?: (performer: string) => IAutoMovieRigidTransform | undefined;
   readonly performer: string;
+  /** The pace of a free movement of this performer that states none. */
+  readonly transport?: Context.IData<IAutoMovieMotionHumanPhasesPaced.IPace>;
   readonly index: number;
   readonly ordinal: number;
   readonly action: Context.IData<Performance.IAction>;

@@ -4,6 +4,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { crawlGait } from "../human-floor/crawlGait";
 import { coupledStance } from "../human-stance/coupledStance";
 import { crossedSurface } from "./crossedSurface";
+import { readsStance } from "./readsStance";
 import { supportSite } from "./supportSite";
 
 export function supportSites(action: IHumanAction): readonly string[] {
@@ -71,20 +72,13 @@ export function supportSites(action: IHumanAction): readonly string[] {
       const suffix = part.props.side === "left" ? "Left" : "Right";
       names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
     }
-    if (part.type === "stepShuffle" || part.type === "stepLunge" ||
-        (part.type === "travel" && (!!part.props.gait?.heels || !!part.props.gait?.bob?.mean)))
+    if (readsStance(action, part))
+      for (const site of ["sole", "heel", "ball", "toe"]) names.add(site + "Left").add(site + "Right");
+    if (part.type === "travel" && (!!part.props.gait?.heels || !!part.props.gait?.bob?.mean))
       names.add("ballLeft").add("ballRight");
-    if (part.type === "footSlide" || (part.type === "footPlant" && !action.parts.some((p) => p.type === "ride"))) {
-      const point = part.type === "footSlide" ? part.props.part : part.props.point;
-      names.add((point ?? "sole") + (part.props.side === "left" ? "Left" : "Right"));
-      if (part.type === "footPlant" && part.props.target) visit(part.props.target);
-    } else if (part.type === "footwork") {
-      for (const step of part.props.steps) {
-        names.add((step.point ?? "ball") + (step.side === "left" ? "Left" : "Right"));
-        if (step.forefoot) names.add(step.side === "left" ? "toeLeft" : "toeRight");
-        visit(step.target);
-      }
-    } else if (part.type === "support") {
+    if (part.type === "footPlant" && part.props.target && readsStance(action, part)) visit(part.props.target);
+    else if (part.type === "footwork") for (const step of part.props.steps) visit(step.target);
+    else if (part.type === "support") {
       const { contacts, stances } = part.props;
       const footprint: boolean = coupledStance(part.props) ||
         (!!part.props.keys?.length && contacts?.some((c) => c.effector.type === "hand")) ||

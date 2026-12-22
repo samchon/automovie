@@ -50,7 +50,7 @@ export function prepareRebindableApplyPose(
   restFrames?: Readonly<
     Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
   >,
-  playback?: Pick<IAutoMovieCompilerMotion.IRig, "clampToRom" | "expressionJoints" | "visemeJoints" | "visemeTargets" | "lookAt">,
+  playback?: Pick<IAutoMovieCompilerMotion.IRig, "clampToRom" | "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels" | "lookAt">,
 ): IRebindableApplyPose {
   let activeRestFrames:
     | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>

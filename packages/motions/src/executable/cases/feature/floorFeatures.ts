@@ -21,13 +21,17 @@ import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-type Transfer = AutoMovieMotionHumanFloor.ITransfer;
+type Transfer = AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip;
 type Rise = Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0];
 type Sitting = { transfer: Transfer; rise: Rise };
 interface IFloorStage {
-  lie?: Partial<Record<"supine" | "prone" | "lateralLeft", Transfer>>;
+  lie?: {
+    supine?: Transfer;
+    prone?: AutoMovieMotionHumanFloor.IStandingTransfer;
+    lateralLeft?: AutoMovieMotionHumanFloor.IStandingTransfer;
+  };
   still?: Transfer;
-  supineSeconds?: number;
+  supine?: Transfer;
   turnSeconds?: number;
   logRollSeconds?: number;
   sitOnFloor?: Sitting;
@@ -67,16 +71,19 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 64, column: 9 },
         performers: [PERFORMER],
         get composition() {
+          const message: string = "Lying down needs stage and hold seconds.";
           return a().play({
             id: "lieDown",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 69, column: 13 },
-            ...AutoMovieMotionHumanFloor.lieDown({ ...need(stage.lie?.[position], "Lying down needs stage and hold seconds."), kind: position, from: "standing" }),
+            ...AutoMovieMotionHumanFloor.lieStill(position === "supine"
+              ? { ...need(stage.lie?.supine, message), kind: position }
+              : { ...need(stage.lie?.[position], message), kind: position }),
           });
         },
         promises: [
           {
             type: "height",
-            bones: ["hips", "spine", "chest", "upperChest"],
+            bones: TRUNK,
             during: { type: "at", instants: ["settled"] },
             minimum: -0.01,
             maximum: 0.015,
@@ -106,7 +113,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crawl",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 11 },
-          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
+          ...AutoMovieMotionHumanFloor.crawl({ count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
       promises: [
@@ -209,7 +216,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           a().play({
             id: "lieDown",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 208, column: 13 },
-            ...AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: need(stage.supineSeconds, "Lie-down needs stage seconds."), hold: 0.5 }),
+            ...AutoMovieMotionHumanFloor.lieDown({ ...need(stage.supine, "Lie-down needs stage and kneel seconds."), kind: "supine", from: "standing" }),
           }),
         );
       },
@@ -287,7 +294,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 284, column: 9 },
         performers: [PERFORMER],
         get composition() {
-          return lying(a(), stage.supineSeconds).play({
+          return lying(a(), stage.supine).play({
             id: "logRoll",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 289, column: 13 },
             ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns,
@@ -295,8 +302,8 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           });
         },
         promises: [
-          { type: "order", instants: ["rolling", "rolled", "settled"] },
-          TRUNK_ON_FLOOR,
+          { type: "order", instants: ["rolling", "rolled", settledBy("logRoll")] },
+          trunkOnFloor("logRoll"),
           // An odd count of half turns leaves the chest toward the floor, an
           // even one toward the ceiling, as it lay before the roll.
           chestFaces(halfTurns % 2 === 1 ? "down" : "up", "rolled"),
@@ -309,7 +316,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 305, column: 7 },
       performers: [PERFORMER],
       get composition() {
-        return lying(a(), stage.supineSeconds).play({
+        return lying(a(), stage.supine).play({
           id: "logRoll",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 310, column: 11 },
           ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO,
@@ -317,7 +324,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         });
       },
       promises: [
-        { type: "order", instants: ["rolling", "rolled", "settled"] },
+        { type: "order", instants: ["rolling", "rolled", settledBy("logRoll")] },
         {
           type: "meet",
           a: { type: "joint", bone: "hips" },
@@ -340,16 +347,16 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 335, column: 9 },
         performers: [PERFORMER],
         get composition() {
-          return lying(a(), stage.supineSeconds).play({
+          return lying(a(), stage.supine).play({
             id: "turnOver",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 340, column: 13 },
             ...AutoMovieMotionHumanFloor.turnOver({ ...(via === undefined ? { to } : { to, via }), stage: need(stage.turnSeconds, "Turn needs stage seconds."), hold: 0.5 }),
           });
         },
         promises: [
-          { type: "order", instants: [to, "settled"] },
-          ...(to === "lateralLeft" ? [] : [TRUNK_ON_FLOOR]),
-          ...(to === "prone" ? [chestFaces("down", "settled")] : []),
+          { type: "order", instants: [to, settledBy("turnOver")] },
+          ...(to === "lateralLeft" ? [] : [trunkOnFloor("turnOver")]),
+          ...(to === "prone" ? [chestFaces("down", settledBy("turnOver"))] : []),
           { type: "end", base: "lying" },
         ],
       }),
@@ -364,7 +371,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
  */
 function chestFaces(
   side: "down" | "up",
-  instant: string,
+  instant: IMotionFeatureCase.Instant,
 ): IMotionFeaturePromise {
   return {
     type: "aim",
@@ -379,11 +386,11 @@ function chestFaces(
 }
 
 /** The performer lying on the back at the origin, ready to roll or turn. */
-function lying(chain: AutoMovieMotionHumanChainCore, seconds: number | undefined): AutoMovieMotionHumanChainCore {
+function lying(chain: AutoMovieMotionHumanChainCore, transfer: Transfer | undefined): AutoMovieMotionHumanChainCore {
   return chain.play({
     id: "lieDown",
     location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 380, column: 5 },
-    ...AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: need(seconds, "Lie-down needs stage seconds."), hold: 0.5 }),
+    ...AutoMovieMotionHumanFloor.lieDown({ ...need(transfer, "Lie-down needs stage and kneel seconds."), kind: "supine", from: "standing" }),
   });
 }
 
@@ -473,14 +480,30 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   body: BODY,
 };
 
+/**
+ * The arrival of one action. Lying down publishes its own `settled` first, so
+ * a bare name would read the lie instead of the action under test.
+ */
+function settledBy(action: "logRoll" | "turnOver"): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event: "settled", action };
+}
+
+/**
+ * The trunk segments with colliders. The chest segment covers the whole rib
+ * cage, so the upper chest has none of its own to observe.
+ */
+const TRUNK: ["hips", "spine", "chest"] = ["hips", "spine", "chest"];
+
 /** The trunk lies on the floor once the body settles, as `lieDown` promises. */
-const TRUNK_ON_FLOOR: IMotionFeaturePromise = {
-  type: "height",
-  bones: ["hips", "spine", "chest", "upperChest"],
-  during: { type: "at", instants: ["settled"] },
-  minimum: -0.01,
-  maximum: 0.015,
-};
+function trunkOnFloor(action: "logRoll" | "turnOver"): IMotionFeaturePromise {
+  return {
+    type: "height",
+    bones: TRUNK,
+    during: { type: "at", instants: [settledBy(action)] },
+    minimum: -0.01,
+    maximum: 0.015,
+  };
+}
 
 /** A floor point a metre to the performer's left, where a log roll ends. */
 const ROLL_TO: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

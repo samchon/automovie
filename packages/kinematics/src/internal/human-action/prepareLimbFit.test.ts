@@ -116,7 +116,7 @@ test("a use fitted at closure retains its tangent and removes the second pickup 
   assert.deepEqual(result.value.handle, attachment);
   const before = resolutions;
   const goals = prepareGripGoals([{ performer: "a", action: "take", side: "right", start: 0, end: 1,
-    pickup: { opening: subject, closure: subject, fitted: result.value.pose },
+    pickup: { opening: subject, closure: subject },
     at() { return assert.fail("the admitted closure must not be fitted again"); },
   }], new Map([["a", { ...actor, human: true }]]));
   assert.ok(goals.success && goals.value[0]!.pickup);

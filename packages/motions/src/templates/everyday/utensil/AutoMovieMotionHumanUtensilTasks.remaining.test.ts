@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -30,8 +30,8 @@ const crank: Tasks.IJackCrank = {
   handle: { type: "site", entity: "jack", site: "handle" },
 };
 
-function refuseUnstaged(play: Tasks.IPlay, missing: readonly string[]): void {
-  const result = motionSession().motion.prepare({
+function refuseUnstaged(play: IAutoMovieMotionHumanPlay, missing: readonly string[]): void {
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "workshop", location,
     performers: [humanPerformer(location, "a", [play])],
   }, {});
@@ -61,7 +61,8 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     id: "service", location,
     wrench: {
       site: { type: "site", entity: "wrench", site: "mating" },
-      grip: "grip", lift: 0.1, rest: { to: { x: -0.2, y: 0.9, z: 0.4 } },
+      grip: "grip", lift: 0.1, gripClosed: 0.15,
+      rest: { to: { x: -0.2, y: 0.9, z: 0.4 }, releaseSeconds: 0.2, setback: 0.05, retreat: 0.05 },
     },
     fastener: turn.fastener, jack: crank.handle, hand: "right",
     kneel: {
@@ -82,7 +83,7 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     "kneel", "pickUp", "turnFastener", "putDown", "crankJack", "takeFromCarrier",
     "reseatWheel", "crankJack", "pickUp", "turnFastener", "putDown",
   ]);
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "service", location,
     performers: [{ ...humanPerformer(location, "a", []), actions: serviced.actions }],
   }, {});

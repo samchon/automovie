@@ -3,6 +3,7 @@ import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -12,7 +13,7 @@ import { test } from "vitest";
 
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
-import { humanPerformer, type IHumanPlay, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
+import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
@@ -111,7 +112,7 @@ test("two carriers keep their individual grips on a single shared load", () => {
     const rearPlay: Tasks.ICarryWorkLoad = rearRoute === undefined
       ? p
       : { ...p, travelSeconds: undefined, route: rearRoute };
-    return motionSession().motion.prepare({
+    return motionSession().motion.author.prepare({
       type: "performance", location, id: "carry",
       props: [{ id: "plank", location, frame: departure, subject: model.declaration, points: {} }],
       performers: [
@@ -166,21 +167,23 @@ test("two carriers keep their individual grips on a single shared load", () => {
   assert.ok(collapsed.errors.some((error) => error.kind === "parameter" && error.path.includes("path[1].time")));
 });
 
-function reach(plays: IHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] = []) {
-  return motionSession().motion.prepare({
+function reach(plays: IAutoMovieMotionHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] = []) {
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "reach", props, performers: [humanPerformer(location, "a", plays)],
   }, { frames: ["leftUpperArm", "rightUpperArm", "leftHand", "rightHand"].map((bone) => ({
     type: "joint" as const, performer: "a", path: [bone] as const,
   })) });
 }
 
-function entered(play: IHumanPlay) {
+function entered(play: IAutoMovieMotionHumanPlay) {
   const result = reach([play]);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return readPerformance(result.value, result.value.interval.end).performers[0]!.frames;
 }
 
-const lying = AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: 1.2, hold: 1 });
+const lying = AutoMovieMotionHumanFloor.lieStill({
+  kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 1,
+});
 
 test("the underbody reach uses only the free arm while the back stays supported", () => {
   const shoulder = entered(lying)[1]!.world.translation;
@@ -210,7 +213,7 @@ test("the underbody reach uses only the free arm while the back stays supported"
   assert.ok(standing.errors.some((error) => "producer" in error && error.producer === "motion.entry" &&
     error.kind === "parameter" && error.value === "a" && error.expected === "a compatible base"));
   const prone = reach([
-    AutoMovieMotionHumanFloor.lieDown({ kind: "prone", from: "standing", stage: 1.2, hold: 1 }), play,
+    AutoMovieMotionHumanFloor.lieDown({ kind: "prone", from: "standing", kneel: 1.2, stage: 1.2, hold: 1 }), play,
   ]);
   assert.equal(prone.success, false);
   assert.ok(prone.errors.some((error) => error.kind === "base" && error.value === "back"));
@@ -237,7 +240,7 @@ test("both palms reach from the supported kneel", () => {
   function target(index: number) {
     const point = shoulders[index]!.world.translation;
     return { type: "world" as const, transform: {
-      position: { x: point.x, y: point.y - 0.3, z: point.z + 0.45 }, rotation: IDENTITY,
+      position: { x: point.x, y: point.y - 0.3, z: point.z + 0.35 }, rotation: IDENTITY,
     } };
   }
   const play = Tasks.cprReach({ leftPalm: target(0), rightPalm: target(1), reachSeconds: 0.5, holdSeconds: 0.25 });
@@ -266,7 +269,7 @@ test("the casualty reads the moving press throughout the supported window", () =
   ]));
   const registered = compiler.replace([model.declaration]);
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
-  const rest = compiler.motion.prepare({
+  const rest = compiler.motion.author.prepare({
     type: "performance", location, id: "patient-entry", performers: [humanPerformer(location, "a", [lying])],
   }, { frames: [{ type: "site", performer: "a", path: ["sternum"] }] });
   if (!rest.success) assert.fail(JSON.stringify(rest.errors));
@@ -276,7 +279,7 @@ test("the casualty reads the moving press throughout the supported window", () =
   const frame = { position: { ...point, y: point.y + 0.025 * start }, rotation: IDENTITY };
   const press = placedRig(location, "press", model, end, frame);
   const response = Tasks.cprChestResponse({ by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25 });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance", location, id: "moving-press",
     performers: [humanPerformer(location, "a", [lying, response]), {
       ...press, actions: [{

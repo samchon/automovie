@@ -11,8 +11,15 @@ import { projectSkinInclination } from "./projectSkinInclination";
  * once per pose. When the two constraints conflict and the combined
  * solve ends infeasible, run an extension-only phase to restore the
  * length bound. A vertex can affect only its incident triangles. Keep
- * that support through extrapolation within the pose. See Human's
- * docs/sources/posed-surface-strain.md.
+ * that support through extrapolation within the pose.
+ *
+ * References: Wang et al., "Multi-Resolution Isotropic Strain Limiting", 2010,
+ * section 3; PositionBasedDynamics at 10a70bc1,
+ * `solve_StrainTriangleConstraint`; N. Parikh and S. Boyd, "Proximal
+ * Algorithms", section 6.7, for the projection on the spectral norm ball;
+ * O. Fercoq and Z. Qu, arXiv:1709.02300, Algorithm 3, for the restarts;
+ * SupPy at 8926ae59, `_projection_methods.py` L282-L355, for the simultaneous
+ * projection.
  */
 export function prepareStretchLimit(
   faces: Int32Array,

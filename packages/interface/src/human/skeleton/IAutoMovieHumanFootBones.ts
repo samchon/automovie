@@ -16,6 +16,12 @@ export namespace IAutoMovieHumanFootBones {
     /** Lateral and medial malleoli. */
     malleoli: IBonesMalleoli;
 
+    /**
+     * Transverse tarsal joint centre, between the hindfoot and the midfoot, on
+     * the line from the ankle to the ball.
+     */
+    transverse: AutoMovieVector3Tuple;
+
     /** Metatarsal head centres, hallux first. */
     heads: AutoMovieVector3Tuple[];
 

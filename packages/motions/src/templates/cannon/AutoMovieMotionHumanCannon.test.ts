@@ -317,7 +317,7 @@ function runSolo(
   props: readonly Prop[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
 ): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -563,7 +563,7 @@ describe("AutoMovieMotionHumanCannon", () => {
 
   test("cannon entry reach resolves explicitly paced transport and refuses omitted timing", () => {
     const stand = facing(GUN_SITES.lanyard, 0, -0.45);
-    const paced = motionSession().motion.prepare({
+    const paced = motionSession().motion.author.prepare({
       type: "performance",
       id: "cannon-pull-lanyard-paced",
       location,
@@ -581,13 +581,13 @@ describe("AutoMovieMotionHumanCannon", () => {
     const strokeEnd = cue(paced.value, "a", "pullLanyard", "strokeEnd");
     assert.ok(ready > 0 && strokeStart > ready && strokeEnd > strokeStart);
 
-    const omitted = motionSession().motion.prepare({
+    const omitted = motionSession().motion.author.prepare({
       type: "performance",
       id: "cannon-pull-lanyard-no-timing",
       location,
       props: [gunProp()],
       performers: [humanPerformer(location, "a", [
-        Cannon.pullLanyard({ gun: "gun", hand: "right" }),
+        Cannon.pullLanyard({ gun: "gun", hand: "right", gripClosed: 0.14 }),
       ], stand)],
     });
     assert.equal(omitted.success, false);
@@ -599,7 +599,7 @@ describe("AutoMovieMotionHumanCannon", () => {
 
   test("cannon-crew", () => {
     const tracks = Cannon.crew({ ...crewParams(crewChains()), duty: "sponge" });
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance",
       id: "cannon-crew",
       location,
@@ -623,7 +623,7 @@ describe("AutoMovieMotionHumanCannon", () => {
 
   test("cannon-compose-drill", () => {
     const tracks = Cannon.composeDrill(crewParams(crewChains()));
-    const result = motionSession().motion.prepare({
+    const result = motionSession().motion.author.prepare({
       type: "performance",
       id: "cannon-compose-drill",
       location,
@@ -652,16 +652,25 @@ describe("AutoMovieMotionHumanCannon", () => {
     );
   });
 
-  test("refuses one performer taking two crew stations", () => {
+  test("the compiler refuses one performer taking two crew stations", () => {
     const chains = crewChains();
     const duplicated: Cannon.IDrillChains = { ...chains, n2: chains.n1 };
-    assert.throws(
-      () => Cannon.composeDrill(crewParams(duplicated)),
-      /one performer takes two cannon crew stations: n1/,
-    );
-    assert.throws(
-      () => Cannon.crew({ ...crewParams(duplicated), duty: "sponge" }),
-      /one performer takes two cannon crew stations: n1/,
-    );
+    for (const tracks of [
+      Cannon.composeDrill(crewParams(duplicated)),
+      Cannon.crew({ ...crewParams(duplicated), duty: "sponge" }),
+    ]) {
+      const result = motionSession().motion.author.prepare({
+        type: "performance",
+        id: "cannon-doubled-station",
+        location,
+        props: crewProps(),
+        performers: tracks.map((track) => performerOf(track, STATIONS[track.subject as Cannon.CrewRole])),
+      });
+      assert.ok(!result.success);
+      assert.ok(
+        result.errors.some((finding) => finding.kind === "duplicate" && JSON.stringify(finding).includes("n1")),
+        JSON.stringify(result.errors),
+      );
+    }
   });
 });

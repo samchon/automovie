@@ -7,8 +7,7 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
 
 /**
- * Prepare where a point of the mouth's lining is bound (generalization.md,
- * Mouth).
+ * Prepare where a point of the mouth's lining is bound.
  *
  * The occlusal plane is the contact line carried back from the vestibule's
  * front wall along the cant; above it the lining lies on the maxilla, below it
@@ -31,7 +30,7 @@ import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
  * molar; the teeth's own placements give its depths.
  *
  * Reference: H. Gray, Anatomy of the Human Body, 20th ed., Lea & Febiger, 1918,
- * section XI.2a "The Mouth" (public domain; `docs/sources/gray-1918.md`).
+ * section XI.2a "The Mouth" (public domain).
  *
  * @param mouth The mouth, millimetres.
  * @returns For a point in millimetres, the jaw's share of the bone on its

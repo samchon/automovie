@@ -397,10 +397,10 @@ export function gridSolidMesh(
       // as much (`BEND`). Cut always from its first corner, a cell sheared by
       // a chart whose phase lines wind round the part took the diagonal
       // across the skin's curve, and its two triangles stood at different
-      // slopes in a check over the whole face (f1's deltoid). Cut by the sign
-      // of the Delaunay test in the cell's own form, nearly square cells took
-      // either diagonal by rounding, and where the choice changed a zigzag
-      // line ran across the face (f1's upper lip).
+      // slopes in a check over the whole face. Cut by the sign of the
+      // Delaunay test in the cell's own form, nearly square cells took either
+      // diagonal by rounding, and where the choice changed a zigzag line ran
+      // across the face.
       // A cell neither of whose splits is clearly flatter takes the diagonal its face's other such cells take, decided once for the face
       // below (`DIAGONAL`), so the rule reads the geometry alone and a chart and its mirror image cut mirror-image cells.
       const pa: AutoMovieVector3Tuple = points[i]![j]!;

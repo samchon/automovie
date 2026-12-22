@@ -1,24 +1,19 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanWalkParams,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Approach, grip and move a carrier with the walking body. */
 export namespace AutoMovieMotionHumanCarrier {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   export interface IApproachCart {
     cart: string;
     left?: string;
@@ -31,7 +26,7 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** Close both hands at the cart after the last approach footfall. */
-  export function approachCart(p: IApproachCart): Play {
+  export function approachCart(p: IApproachCart): IAutoMovieMotionHumanPlay {
     return {
       name: "approachCart",
       law: {
@@ -55,7 +50,7 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** Keep the two hands on their respective moving handles between transitions. */
-  export function holdHandles(p: IAutoMovieMotionHumanHoldHandles): Play {
+  export function holdHandles(p: IAutoMovieMotionHumanHoldHandles): IAutoMovieMotionHumanPlay {
     return {
       name: "holdHandles",
       law: {
@@ -91,22 +86,6 @@ export namespace AutoMovieMotionHumanCarrier {
     }));
   }
 
-  /** Preserve both docking surfaces until the compiler can admit their corner trajectories. */
-  export function supportTransfer(
-    value: IAutoMovieMotionHumanSupportTransfer,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return {
-      success: false, value: null,
-      errors: [{
-        domain: "motion", severity: "error", kind: "service", performer: "", instance: 0,
-        act: "supportTransfer", axis: "docking", path: "supportTransfer.docking",
-        value, feasible: null, expected: "Two level surfaces maintaining the requested docking relation",
-        reason: "Foot destinations alone cannot establish deck level or corner drift through trailing touchdown.",
-        fix: "Supply compiler support for the measured docking interval before scheduling this transfer.",
-      }],
-    };
-  }
-
   /** The destination of the walker and carrier, with independent stepping and resistance inputs. */
   export interface IParams extends IAutoMovieMotionHumanCustody.IMeasurePush {
     to: IAutoMovieVector3;
@@ -123,7 +102,7 @@ export namespace AutoMovieMotionHumanCarrier {
   export type IPushCart = Omit<IParams, "direction" | "to"> & { to?: IAutoMovieVector3 };
 
   /** Preserve the entry offset relative to the cart unless a separate floor mark is authored. */
-  export function pushCart(p: IPushCart): Play {
+  export function pushCart(p: IPushCart): IAutoMovieMotionHumanPlay {
     return transport("pushCart", { ...p, direction: "push" }, p.to === undefined
       ? {
           type: "kept", of: { type: "root" }, from: { type: "root", entity: p.carrier },
@@ -133,7 +112,7 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** Move both bodies to their paired marks on the same travel clock. */
-  export function push(p: IParams): Play {
+  export function push(p: IParams): IAutoMovieMotionHumanPlay {
     return transport("push", p, floorMark(p.to));
   }
 
@@ -141,7 +120,7 @@ export namespace AutoMovieMotionHumanCarrier {
     return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
   }
 
-  function transport(name: string, p: Omit<IParams, "to">, target: IAutoMovieMotionFrameTarget): Play {
+  function transport(name: string, p: Omit<IParams, "to">, target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanPlay {
     const { carrier, handles, direction, resistance, arrival, steps, settle = 0, retain } = p;
     const facing = direction === "pull" ? "entry" : "path";
     const stop = settle === 0 ? "end" : "stop";

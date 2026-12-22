@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -37,9 +38,14 @@ function hold(id: string, seconds: number): AutoMovieMotionHumanChainCore.IProps
   };
 }
 
+/** What a template returns: no occurrence and no position. */
+function play({ name, law, binding }: AutoMovieMotionHumanChainCore.IProps): IAutoMovieMotionHumanPlay {
+  return { name, law, binding };
+}
+
 function prepare(
   ...tracks: readonly AutoMovieMotionHumanChainCore[]
-): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
+): ReturnType<AutoMovieCompiler["motion"]["author"]["prepare"]> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const performance: IAutoMovieMotionPerformance = {
@@ -60,7 +66,7 @@ function prepare(
       actions,
     })),
   };
-  return compiler.motion.prepare(performance);
+  return compiler.motion.author.prepare(performance);
 }
 
 function played(
@@ -191,6 +197,114 @@ describe("Human action placement", () => {
     assert.equal(result.success, false);
     assert.ok(result.errors.some(({ kind, value }) =>
       kind === "duplicate" && value === "same"));
+  });
+
+  /**
+   * A play carries only its name, law and binding; the track supplies the rest.
+   *
+   * Scenarios:
+   *
+   * 1. Two uses of one play and an overlay receive different names, and all take
+   *    the position of the track.
+   * 2. Another track waits for a named instant of the second use.
+   * 3. A play without a position on a track without one is refused.
+   */
+  test("a track names and places the plays that state neither", () => {
+    const still: IAutoMovieMotionHumanPlay = play(hold("", 1));
+    const first: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a", location)
+      .play(still)
+      .over(still)
+      .play(still);
+    assert.deepEqual(first.actions.map(({ id, overlay }) => [id, overlay]), [
+      ["hold#0", undefined],
+      ["hold#1", "hold#0"],
+      ["hold#2", undefined],
+    ]);
+    assert.ok(first.actions.every((action) => action.location === location));
+
+    const second: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("b", location)
+      .play(still)
+      .sync(first.at("end", 0.5));
+    const waiting = played(first, second).find(({ performer }) => performer === "b");
+    assert.ok(waiting && nclose(waiting.entry, 2.5));
+
+    assert.throws(() => AutoMovieMotionHumanChain.subject("a").play(still), /State the location/);
+  });
+
+  /**
+   * A shared act tells each role the key of the other.
+   *
+   * Scenarios:
+   *
+   * 1. Both occurrences carry the act's name and follow both prefixes.
+   * 2. The keys handed to the act name those two occurrences.
+   */
+  test("a duet names both occurrences by the act and joins after both prefixes", () => {
+    const still: IAutoMovieMotionHumanPlay = play(hold("", 1));
+    let keys: readonly IAutoMovieMotionPerformance.IActionKey[] = [];
+    const tracks = AutoMovieMotionHumanChain.duet("greet", [
+      AutoMovieMotionHumanChain.subject("a", location).play(play(hold("", 2))),
+      AutoMovieMotionHumanChain.subject("b", location).play(still),
+    ], (first, second) => {
+      keys = [first, second];
+      return [still, still];
+    });
+    assert.deepEqual(keys, [
+      { performer: "a", action: "greet" },
+      { performer: "b", action: "greet" },
+    ]);
+    const roles = played(...tracks).filter(({ action }) => action === "greet");
+    assert.deepEqual(roles.map(({ performer }) => performer), ["a", "b"]);
+    assert.ok(roles.every(({ entry }) => nclose(entry, 2)));
+  });
+
+  /**
+   * A production changes a returned play without copying its declaration.
+   *
+   * Scenarios:
+   *
+   * 1. A posture and a freed channel join the declaration, and the given play
+   *    keeps its own parts and policy.
+   * 2. A second change keeps the first.
+   * 3. A changed play still compiles.
+   */
+  test("a changed play adds to the declaration and leaves the given play as it was", () => {
+    const still: IAutoMovieMotionHumanPlay = play(hold("", 1));
+    const tilted: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanChain.modify(still, {
+      posture: { angles: { head: [5, 0, 0] }, start: "start", end: "end" },
+      keepFree: ["leftArm"],
+    });
+    assert.equal(still.law.parts.length, 0);
+    assert.equal(still.law.policy.yields, undefined);
+    assert.deepEqual(tilted.law.policy.yields, ["leftArm"]);
+
+    const freed: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanChain.modify(tilted, {
+      posture: { angles: { neck: [5, 0, 0] }, start: "start", end: "end" },
+      keepFree: ["leftArm", "leftHand"],
+    });
+    assert.deepEqual(freed.law.policy.yields, ["leftArm", "leftHand"]);
+    assert.deepEqual(
+      Object.values(freed.binding?.groups ?? {}).map((group) => group.map(({ type }) => type)),
+      [["add"], ["add"]],
+    );
+    assert.equal(freed.law.parts.length, 2);
+    assert.equal(played(AutoMovieMotionHumanChain.subject("a", location).play(freed)).length, 1);
+
+    // Whichever inputs a side rule picks carry the mirror and the repeats.
+    const loop = {
+      count: 3,
+      closure: "spread",
+      root: {
+        heading: { motion: "stripped", origin: "preserveStart" },
+        height: { motion: "stripped", origin: "preserveStart" },
+        ground: { motion: "baked", origin: "preserveStart" },
+      },
+    } as const;
+    const sided = { by: { type: "dominant", limb: "hand" }, left: {}, right: {} } as const;
+    const image = AutoMovieMotionHumanChain.modify({ ...still, binding: { sided } }, { loop, mirror: true });
+    assert.deepEqual(image.binding, {
+      sided: { ...sided, left: { loop, mirror: true }, right: { loop, mirror: true } }, loop, mirror: true,
+    });
   });
 
   test("both partners join after the later exit, including a delayed start", () => {

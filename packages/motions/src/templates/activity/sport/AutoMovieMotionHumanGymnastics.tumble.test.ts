@@ -152,7 +152,7 @@ describe("AutoMovieMotionHumanGymnastics tumble", () => {
     test(`a ${kind} bears the palms and soles in its cue order and flies only where authored`, () => {
       const play = AutoMovieMotionHumanGymnastics.tumble({ ...course.params, blend: 0.2 });
       assert.equal(play.law.policy?.decisive, course.decisive);
-      const prepared = motionSession().motion.prepare({
+      const prepared = motionSession().motion.author.prepare({
         type: "performance",
         id: `tumble-${kind}`,
         location,
@@ -188,7 +188,7 @@ describe("AutoMovieMotionHumanGymnastics tumble", () => {
       kick: { ...floor.kick, seconds: 0 },
       blend: 0.2,
     });
-    const prepared = motionSession().motion.prepare({
+    const prepared = motionSession().motion.author.prepare({
       type: "performance",
       id: "tumble-zero-beat",
       location,

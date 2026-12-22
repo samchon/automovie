@@ -10,7 +10,7 @@ import { sameFrame } from "./sameFrame";
 import { sameJointFrames } from "./sameJointFrames";
 import { worldJoints } from "./worldJoints";
 
-export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at, halfStep, pendulumHipHeights }) => {
+export const stabilityMargin: Motion["audit"]["stabilityMargin"] = (reader, { subject, at, halfStep, pendulumHipHeights }) => {
   const t = at.filmSecond;
   const start = t - halfStep;
   const end = t + halfStep;

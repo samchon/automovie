@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanFlightCourse,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPlatformDive,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSalto,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanWater as Water } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
 
 /** Actions in the air: jumps, saltos, dives, canopy descents and landings. */
@@ -90,10 +90,8 @@ export namespace AutoMovieMotionHumanAerial {
     depth?: number;
   }
 
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Free fall, canopy inflation and descent to first contact. Play land next. */
-  export function canopyDescent(props: ICanopyDescent): Play {
+  export function canopyDescent(props: ICanopyDescent): IAutoMovieMotionHumanPlay {
     const fall = Flight.fall<CanopyInstant>({ ...props, start: "start", open: "deploy", end: "end" });
     const operation = { type: "input", name: "fall" } as const;
     return {
@@ -119,16 +117,16 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /** Leave both feet and travel to the selected spot. Play land at touchdown. */
-  export function jump(props: IJump): Play {
+  export function jump(props: IJump): IAutoMovieMotionHumanPlay {
     return launchJump(props);
   }
 
   /** Close into the authored flight shape and open to land on the feet. */
-  export function salto(props: ISalto): Play {
+  export function salto(props: ISalto): IAutoMovieMotionHumanPlay {
     return launchJump(props);
   }
 
-  function launchJump(props: IJump | ISalto): Play {
+  function launchJump(props: IJump | ISalto): IAutoMovieMotionHumanPlay {
     const { apex, to, push, depth, arms } = props;
     const launch: IAutoMovieMotionHumanFlightCourse = {
       type: "course", start: "support", apex, ...(to === undefined ? {} : { end: to }),
@@ -176,7 +174,7 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /** Line up for a hands-first entry and decelerate under the surface. */
-  export function dive(props: IAutoMovieMotionHumanPlatformDive.IParams): Play {
+  export function dive(props: IAutoMovieMotionHumanPlatformDive.IParams): IAutoMovieMotionHumanPlay {
     const { to, apex, support, depth, lineup, shape, water } = props;
     const launch: IAutoMovieMotionHumanFlightCourse = {
       type: "course", start: "support", end: to, apex,
@@ -220,7 +218,7 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /** Absorb the incoming velocity on the selected feet and return to standing. */
-  export function land({ recover, ...contact }: ILand): Play {
+  export function land({ recover, ...contact }: ILand): IAutoMovieMotionHumanPlay {
     return {
       name: "land",
       law: {

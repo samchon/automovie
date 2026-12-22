@@ -49,42 +49,59 @@ export namespace AutoMovieKinematicsMotion {
     const bindPerformance = installPerformance(registry, clock);
     const bindSimulation = installSimulation(registry);
     return (request) => {
-      const { diagnostic, performers, ...performance } = bindPerformance(request);
+      const {
+        prepare, diagnostic, performers, branch, diagnose, stepOver, ...read
+      } = bindPerformance(request);
       const { simulate, simulation } = bindSimulation(request);
-      return {
-        inspection: { ...AutoMoviePhysicsInspection, simulation },
+      const { record, replay, ...simulated } = installRecording(request, prepare);
+      const { boundWindow, ...audited } = installAudit({ prepare, performers });
+      const author: Motion["author"] = {
+        prepare: diagnostic,
+        branch,
+        ...bindProgram(request),
+        pinStance,
+        fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
+        expression: (input) => constraintResult("$input.expression",
+          () => Rig.prepareExpression(input)(input.expression, input.visemes, input.voiceEffort).weights),
+        visemes: (input) => constraintResult("$input.visemes", () => Rig.visemeChannels(input)),
+      };
+      const query: Motion["query"] = {
+        ...read,
         frame,
-        validatePose: Rig.validatePose,
+        boundWindow,
+        record,
+        replay,
         prepareRig,
         preparePlayback,
         prepareScene,
-        ballistic,
-        harmonicRelease,
-        prepareEntityDraw,
-        certifyTrackClearance,
-        prepareClothExchange,
-        prepareGarmentInspection,
-        freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
-        pinStance,
-        garment,
-        ...presentation,
-        visemes: (input) => constraintResult("$input.visemes", () => Rig.visemeChannels(input)),
-        expression: (input) => constraintResult("$input.expression",
-          () => Rig.prepareExpression(input)(input.expression, input.visemes).weights),
-        fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         prepareClip,
-        simulate,
-        ...bindProgram(request),
-        ...performance,
-        prepare: diagnostic,
-        ...installRecording(request, performance.prepare),
-        ...installAudit({ prepare: performance.prepare, performers }),
+        prepareEntityDraw,
+      };
+      const audit: Motion["audit"] = {
+        ...audited,
+        inspection: { ...AutoMoviePhysicsInspection, simulation },
+        diagnose,
+        stepOver,
+        validatePose: Rig.validatePose,
+        certifyTrackClearance,
         judge(source, condition) {
           if (movements(source)) return judgeCondition(null, source.flatMap((row) => row.bodies), condition);
-          const reader = performance.prepare(source);
+          const reader = prepare(source);
           return reader.success ? judgeCondition(reader.value, [], condition) : reader;
         },
       };
+      const physics: Motion["physics"] = {
+        ...presentation,
+        ...simulated,
+        simulate,
+        ballistic,
+        harmonicRelease,
+        freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
+        garment,
+        prepareClothExchange,
+        prepareGarmentInspection,
+      };
+      return { author, query, audit, physics };
     };
   }
 }

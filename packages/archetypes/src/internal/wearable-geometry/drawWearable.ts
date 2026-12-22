@@ -21,10 +21,17 @@ export function drawWearable(
     source: "Measured wearable span.",
   } as const;
   const mass = { ...span, unit: "kg", source: "Weighed item." } as const;
+  const { required, ...free } = span;
   const limits = {
     watch: {
-      depth: { ...span, minimum: "caseLength" },
+      // A closed strap's length follows from the wrist, so no length is asked.
+      depth: {
+        ...(fixed.wristDiameter === undefined ? span : free),
+        minimum: "caseLength",
+      },
       strapWidth: { ...span, maximum: "width" }, thickness: span,
+      wristDiameter: free,
+      crownDiameter: { ...free, maximum: "height" },
     },
     spectacles: {
       width: { ...span, minimum: 0.122, source: "Two 50 mm lenses, a 22 mm bridge and the frame." },

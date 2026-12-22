@@ -11,7 +11,11 @@ import type { IAutoMovieMotionHumanSkill } from "../../performance/IAutoMovieMot
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanLayerAffect } from "./IAutoMovieMotionHumanLayerAffect";
 import type { IAutoMovieMotionHumanLayerBreath } from "./IAutoMovieMotionHumanLayerBreath";
+import type { IAutoMovieMotionHumanLayerEyes } from "./IAutoMovieMotionHumanLayerEyes";
+import type { IAutoMovieMotionHumanLayerIdle } from "./IAutoMovieMotionHumanLayerIdle";
+import type { IAutoMovieMotionHumanLayerPosturalMood } from "./IAutoMovieMotionHumanLayerPosturalMood";
 import type { IAutoMovieMotionHumanLayerScheduled } from "./IAutoMovieMotionHumanLayerScheduled";
+import type { IAutoMovieMotionHumanLayerSpeechCadence } from "./IAutoMovieMotionHumanLayerSpeechCadence";
 import type { IAutoMovieMotionHumanLayerWholeFilm } from "./IAutoMovieMotionHumanLayerWholeFilm";
 
 /**
@@ -23,7 +27,11 @@ import type { IAutoMovieMotionHumanLayerWholeFilm } from "./IAutoMovieMotionHuma
  */
 export type IAutoMovieMotionHumanLayer =
   | IAutoMovieMotionHumanLayerAffect
-  | IAutoMovieMotionHumanLayerBreath;
+  | IAutoMovieMotionHumanLayerBreath
+  | IAutoMovieMotionHumanLayerEyes
+  | IAutoMovieMotionHumanLayerIdle
+  | IAutoMovieMotionHumanLayerPosturalMood
+  | IAutoMovieMotionHumanLayerSpeechCadence;
 
 /** How a layer is scheduled and what the compiler reads for it. */
 export namespace IAutoMovieMotionHumanLayer {
@@ -134,10 +142,14 @@ export namespace IAutoMovieMotionHumanLayer {
     end?: AutoMovieMotionHumanScheduledInstant;
 
     /**
-     * Seconds over which it comes in after `start` and goes out before `end`; an
-     * overlay's fade when absent.
+     * Seconds over which it comes in after `start` and goes out before `end`.
+     * At 0 it is there from `start` to `end` without a transition, which only
+     * the film's own start and end admit for a layer that holds the body away
+     * from its pose. A blink is never faded: it is made whole inside the window.
+     *
+     * @minimum 0
      */
-    fade?: number;
+    fade: number;
 
     /**
      * A name under which the layer's own instants are addressed like an

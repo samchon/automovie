@@ -1,12 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanOperand } from "../../command/IAutoMovieMotionHumanOperand";
+import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanHandShape } from "../hand/IAutoMovieMotionHumanHandShape";
-import type { IAutoMovieMotionHumanEffort } from "../templates/interaction/IAutoMovieMotionHumanEffort";
+import type { IAutoMovieMotionHumanTemplateParams } from "../templates/IAutoMovieMotionHumanTemplateParams";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanReachTiming } from "../timing/IAutoMovieMotionHumanReachTiming";
 import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHumanGestureStroke";
 
 /**
@@ -60,97 +59,251 @@ export namespace IAutoMovieMotionHumanGesture {
   }
 
   /**
-   * Parameters of a gesture: which gesture, which hand, what it points at or
-   * touches, how many strokes, the hold, a bow's depth and the movement
-   * quality.
+   * One gesture. Its `kind` decides which parameters it takes, and it requires
+   * every one that the compiler cannot derive.
    */
-  export interface IParams {
-    /** How the body keeps its balance; its own posture when absent. */
-    balance?: IAutoMovieMotionHumanBalance;
+  export type IParams =
+    | IPoint
+    | ITouchFace
+    | IOneHand
+    | IOneHandRepeated
+    | IFistPump
+    | IPalmsTogether
+    | ITwoHands
+    | ITwoHandsRepeated
+    | INod
+    | IShakeHead
+    | IChinLift
+    | IBow
+    | ITrunk;
 
+  /** What every gesture states. */
+  export interface IGesture extends IAutoMovieMotionHumanTemplateParams {
     /** The gesture. */
     kind: IAutoMovieMotionHumanGestureStroke.Kind;
 
-    /** The hand of a one-hand gesture; the performer's dominant hand when absent. */
-    hand?: AutoMovieHumanSide;
-
-    /** What to point at; required by `point`. */
-    target?: IAutoMovieMotionTarget;
-
-    /** The face region a `touchFace` reaches; `forehead` when absent. */
-    region?: IAutoMovieMotionHumanGestureStroke.FaceRegion;
-
     /**
-     * Stroke repetitions (waves, nods, claps). The gesture's own count when
-     * absent (three for a wave, two for a nod, four for a clap). Required by
-     * `fistPump`, which has no measured count of its own.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    count?: number;
-
-    /**
-     * Where a `fistPump` holds its fist and how far each pump drops it.
-     * Required by `fistPump` and read by no other kind: no measured fist pump
-     * fixes its place or size, so the scene states them.
-     */
-    pump?: IParamsPump;
-
-    /**
-     * Post-stroke hold in seconds. It begins at `strokeEnd` and ends at
-     * `retract`; the hand retracts at once when absent.
+     * Seconds from `strokeEnd` to `retract`, held still.
      *
      * @minimum 0
      */
-    hold?: number;
+    hold: number;
+  }
 
+  /** What every gesture of the hands states. */
+  export interface IHands extends IGesture {
     /**
-     * A bow's forward pitch in degrees, at most 82.2 (Kawabata et al. 2009).
-     * For `bow` only; 30 when absent.
-     *
-     * @maximum 82.2
-     * @exclusiveMinimum 0
+     * Seconds or steady pace from rest to the stroke. The performer's
+     * `style.transport` when absent.
      */
-    depth?: number;
+    approach?: IAutoMovieMotionHumanReachTiming;
 
-    /**
-     * Laban Effort. `time` changes the length of the moving phases. `weight` and
-     * `flow` set the gesture's size. The performer's style applies when absent.
-     */
-    effort?: IAutoMovieMotionHumanEffort.IEffort;
+    /** Seconds or steady pace from the stroke back to rest. `approach` when absent. */
+    retract?: IAutoMovieMotionHumanReachTiming;
 
     /**
      * Degrees the moving hands are turned in the plane of their own palms from
      * the gesture's attitude, the thumb's side rising for a positive turn. A
-     * quarter turn stands a held-out fist's thumb up and the opposite one points
-     * it down. No turn when absent.
+     * straight thumb lies oblique to that side, so a turn alone does not stand it
+     * upright. No turn when absent.
      */
     turn?: number;
 
     /**
      * A hand shape with a meaning of its own, taken by the moving hands in
-     * place of the gesture's working shape: a thumbs up, an OK ring, a V, a
-     * count; the gesture's own shape when absent.
+     * place of the gesture's working shape. The gesture's own shape when absent.
      */
     shape?: IAutoMovieMotionHumanHandShape.Emblem;
-
-    /**
-     * A digit of `shape` aimed straight at the world's up or down, the palm
-     * facing as the gesture has it as far as the digit allows. No aim when
-     * absent.
-     */
-    aim?: IParamsAim;
-
-    /**
-     * How much repeats of the gesture differ. `variation` scales the spread and
-     * `consistency` replaces the performer's skill for it. No spread when
-     * `variation` is absent or 0.
-     */
-    manner?: Pick<IAutoMovieMotionManner, "variation" | "consistency">;
   }
 
-  /** The fist pump of {@link IParams}. */
+  /** What a gesture states whose head or trunk reaches one attitude and leaves it. */
+  export interface IBody extends IGesture {
+    /**
+     * Seconds from the entered posture to the stroke.
+     *
+     * @exclusiveMinimum 0
+     */
+    approach: number;
+
+    /**
+     * Seconds from the stroke back to the entered posture. `approach` when
+     * absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    retract?: number;
+  }
+
+  /** The repetitions of a gesture that repeats its stroke. */
+  export interface IRepeated {
+    /**
+     * The repetitions of the stroke.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+
+    /**
+     * Seconds of one repetition, out and back.
+     *
+     * @exclusiveMinimum 0
+     */
+    cycle: number;
+  }
+
+  /** Point the forefinger at a target. */
+  export interface IPoint extends IHands {
+    kind: "point";
+
+    /** The pointing arm. */
+    side: AutoMovieHumanSide;
+
+    /** What the finger points at. */
+    target: IAutoMovieMotionFrameTarget;
+  }
+
+  /** Hold the forefinger on a region of the face. */
+  export interface ITouchFace extends IHands {
+    kind: "touchFace";
+
+    /** The touching hand. */
+    side: AutoMovieHumanSide;
+
+    /** The region it touches. */
+    region: IAutoMovieMotionHumanGestureStroke.FaceRegion;
+  }
+
+  /** Make a gesture of one hand that does not repeat. */
+  export interface IOneHand extends IHands {
+    kind: "raiseHand" | "stopPalm" | "thumbsDown";
+
+    /** The gesturing hand. */
+    side: AutoMovieHumanSide;
+  }
+
+  /** Make a gesture of one hand that repeats. */
+  export interface IOneHandRepeated extends IHands, IRepeated {
+    kind: "wave" | "beckon" | "pushGlasses" | "scratchHead";
+
+    /** The gesturing hand. */
+    side: AutoMovieHumanSide;
+  }
+
+  /** Pump one fist at a stated place. The fist keeps its own shape and attitude. */
+  export interface IFistPump extends Omit<IHands, "turn" | "shape">, IRepeated {
+    kind: "fistPump";
+
+    /** The pumping arm. */
+    side: AutoMovieHumanSide;
+
+    /** Where the fist is held and how far each pump drops it. */
+    pump: IParamsPump;
+  }
+
+  /** Press both palms together. */
+  export interface IPalmsTogether extends Omit<IHands, "turn" | "shape"> {
+    kind: "palmsTogether";
+
+    /** The position and attitude of the joined palms. */
+    site: IAutoMovieMotionFrameTarget;
+  }
+
+  /** Make a gesture of both hands that does not repeat. */
+  export interface ITwoHands extends IHands {
+    kind: "palmsUp" | "shrug";
+  }
+
+  /** Make a gesture of both hands that repeats. */
+  export interface ITwoHandsRepeated extends IHands, IRepeated {
+    kind: "clap" | "rubHands" | "cheer";
+  }
+
+  /** The repetitions of a head movement that swings about the entered attitude. */
+  export interface IHeadSwing extends IGesture, IRepeated {
+    /**
+     * The share of a repetition's size that the next one keeps, so the movement
+     * dies away. Every repetition is as large as the first when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    keep?: number;
+  }
+
+  /** Nod. The head starts and ends each repetition at the entered attitude. */
+  export interface INod extends IHeadSwing {
+    kind: "nod";
+
+    /** How far each joint bends forward at the bottom of a nod. */
+    swing: IHeadShare;
+  }
+
+  /**
+   * Shake the head. Each repetition turns to one side, across to the other and
+   * back.
+   */
+  export interface IShakeHead extends IHeadSwing {
+    kind: "shakeHead";
+
+    /** The side the head turns to first. */
+    side: AutoMovieHumanSide;
+
+    /** How far each joint turns to either side. */
+    swing: IHeadShare;
+  }
+
+  /** Lift the chin once. */
+  export interface IChinLift extends IBody {
+    kind: "chinLift";
+
+    /** How far each joint bends back. */
+    lift: IHeadShare;
+  }
+
+  /** What each joint gives to a movement of the head, degrees. */
+  export interface IHeadShare {
+    /**
+     * The head's own joint.
+     *
+     * @exclusiveMinimum 0
+     */
+    head: number;
+
+    /**
+     * The neck. Still when absent.
+     *
+     * @minimum 0
+     */
+    neck?: number;
+
+    /**
+     * The upper trunk, which joins only an emphatic movement. Still when absent.
+     *
+     * @minimum 0
+     */
+    chest?: number;
+  }
+
+  /** Bow from the hips and the trunk. */
+  export interface IBow extends IBody {
+    kind: "bow";
+
+    /**
+     * Forward pitch in degrees, at most 82.2 (Kawabata et al. 2009).
+     *
+     * @maximum 82.2
+     * @exclusiveMinimum 0
+     */
+    depth: number;
+  }
+
+  /** Change the carriage of the trunk and the shoulders. */
+  export interface ITrunk extends IBody {
+    kind: "squareShoulders" | "slump";
+  }
+
+  /** The place and the travel of a fist pump. */
   export interface IParamsPump {
     /** The fist's held place, which each pump rises back to. */
     place: IPlace;
@@ -162,14 +315,5 @@ export namespace IAutoMovieMotionHumanGesture {
      * @exclusiveMinimum 0
      */
     drop: number;
-  }
-
-  /** The aim object of {@link IParams}. */
-  export interface IParamsAim {
-    /** Digit extended for the directed hand gesture. */
-    digit: "thumb" | "forefinger";
-
-    /** Whether that digit points upward or downward. */
-    toward: "up" | "down";
   }
 }

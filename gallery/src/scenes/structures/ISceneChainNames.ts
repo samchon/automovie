@@ -19,5 +19,12 @@ export interface ISceneChainNames {
 
 interface ISharedAct {
   subject: string;
+
+  /** The occurrence's id, which the other parts name. */
+  id: string;
+
+  /** The part the subject plays. */
+  role: string;
+
   act: IAutoMovieMotionHumanMutual.IAct;
 }

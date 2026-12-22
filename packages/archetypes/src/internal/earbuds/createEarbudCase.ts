@@ -1,0 +1,203 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeEarbuds } from "../../models/props/instrument/AutoMovieArchetypeEarbuds";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
+import { EARBUDS_UNITS } from "./EARBUDS_UNITS";
+
+type Dimension = AutoMovieArchetypeEarbuds.Dimension;
+type Affordance = AutoMovieArchetypeEarbuds.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Wall thickness of the shell as a share of the lid's height. */
+const WALL = 0.125;
+
+/** Half the length of a pocket as a share of its width: the ear tip lies in it. */
+const POCKET = 0.8;
+
+const SHELL = { color: "#eceeee", surface: "plastic" } as const;
+
+/** The two bud pockets, the left one toward `+X`. */
+const POCKETS = [
+  { id: "leftSlot", x: 1 },
+  { id: "rightSlot", x: -1 },
+] as const;
+
+/** A hollow case with two open bud pockets and a hollow lid on a back hinge. */
+export function createEarbudCase(
+  params: AutoMovieArchetypeEarbuds.ICaseParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const caseWidth = quantity("caseWidth");
+  const caseHeight = quantity("caseHeight");
+  const caseDepth = quantity("caseDepth");
+  const lidHeight = quantity("lidHeight");
+  const slotDiameter = quantity("slotDiameter");
+  const halfWidth = scaled(0.5, caseWidth);
+  const halfDepth = scaled(0.5, caseDepth);
+  const corner = scaled(0.25, caseDepth);
+  const wall = scaled(WALL, lidHeight);
+  const seam = difference(caseHeight, lidHeight);
+  const roof = difference(caseHeight, wall);
+  const innerWidth = difference(halfWidth, wall);
+  const innerDepth = difference(halfDepth, wall);
+  const innerCorner = scaled(0.5, corner);
+  const outside = (y: Bind) =>
+    chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, corner);
+  const inside = (y: Bind) =>
+    chamferedSection<Dimension>("xz", y, innerWidth, innerDepth, innerCorner);
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "earbudCase",
+    name: "earbud case",
+    draw: {
+      family: "earbuds",
+      units: EARBUDS_UNITS,
+      seed,
+      fixed: params,
+      choices: { kind: { value: "chargingCase", options: EARBUDS_LIMITS } },
+      constraints: [
+        {
+          terms: { caseHeight: 1, lidHeight: -2 },
+          minimum: 0,
+          reason: "The base is at least as tall as the lid.",
+        },
+        {
+          terms: { caseWidth: 0.25, slotDiameter: -POCKET, lidHeight: -WALL },
+          minimum: 0,
+          reason: "Both pockets lie apart and inside the case's walls.",
+        },
+        {
+          terms: { caseDepth: 0.5, slotDiameter: -0.5, lidHeight: -WALL },
+          minimum: 0,
+          reason: "A pocket lies between the front and back walls.",
+        },
+      ],
+    },
+    parts: [
+      {
+        id: "floor",
+        shape: { type: "loft", outer: [inside(0), outside(wall)] },
+        ...SHELL,
+      },
+      {
+        id: "baseWall",
+        shape: {
+          type: "loft",
+          closed: true,
+          outer: [outside(wall), outside(seam)],
+          inner: [inside(wall), inside(seam)],
+        },
+        ...SHELL,
+      },
+      {
+        id: "deck",
+        shape: {
+          type: "extrusion",
+          outer: chamferedSection<Dimension>(
+            "xy",
+            0,
+            innerWidth,
+            innerDepth,
+            innerCorner,
+          ).map(({ x, y }) => ({ x, y })),
+          holes: POCKETS.map(({ x }) => [
+            {
+              center: { x: scaled(0.25 * x, caseWidth), y: 0 },
+              radii: {
+                x: scaled(POCKET, slotDiameter),
+                y: scaled(0.5, slotDiameter),
+              },
+              from: 0,
+              to: 360,
+              segments: 24,
+            },
+          ]),
+          depth: wall,
+        },
+        color: "#d9dbdc",
+        surface: "plastic",
+      },
+      {
+        id: "lidWall",
+        shape: {
+          type: "loft",
+          closed: true,
+          outer: [outside(seam), outside(roof)],
+          inner: [inside(seam), inside(roof)],
+        },
+        ...SHELL,
+      },
+      {
+        id: "lidTop",
+        shape: { type: "loft", outer: [outside(roof), inside(caseHeight)] },
+        ...SHELL,
+      },
+    ],
+    connections: [
+      {
+        parent: {
+          part: null,
+          offset: { y: difference(seam, scaled(0.5, wall)) },
+          turn: { x: 90 },
+        },
+        child: { part: "deck" },
+      },
+    ],
+    joints: [
+      {
+        id: "lid",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: seam, z: scaled(-1, halfDepth) },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: quantity("lidAngle"),
+        carries: ["lidWall", "lidTop"],
+        rides: null,
+      },
+    ],
+    sites: [
+      {
+        // Held from below, thumb in front, so that the thumb can flick the lid.
+        id: "caseGrip",
+        kind: "handle",
+        symmetry: "half",
+        at: {
+          part: null,
+          offset: { y: scaled(0.5, seam) },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "precision",
+        aperture: caseDepth,
+        length: halfWidth,
+      },
+      ...POCKETS.map(
+        ({ id, x }): Node<IAutoMovieModelSite<Affordance>> => ({
+          id,
+          kind: "socket",
+          at: {
+            part: null,
+            offset: { x: scaled(0.25 * x, caseWidth), y: seam },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          },
+          depth: difference(seam, wall),
+        }),
+      ),
+    ],
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
+  };
+}

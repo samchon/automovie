@@ -13,6 +13,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import type { placeModel } from "./placeModel";
 import { placementExtent } from "./placementExtent";
+import { shellMoments } from "./shellMoments";
 
 export function modelMass(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
@@ -55,9 +56,12 @@ export function modelMass(
   }
   const likeness: Map<string, string> = new Map();
   for (const [id, volume] of volumes) {
-    const { mass, share, density } = layout.placed.get(id)!.element;
+    const { mass, share, density, hollow } = layout.placed.get(id)!.element;
     if ([mass, share, density].filter((v) => v !== undefined).length > 1)
       throw new RangeError(`Conflicting mass assignments on ${id}`);
+    // A shell's enclosed volume weighs nothing.
+    if (hollow && mass === undefined && share === undefined && (volumes.size > 1 || physics.density !== undefined))
+      throw new RangeError(`The hollow part ${id} needs its own mass or share`);
     if (typeof density === "object") {
       likeness.set(id, density.as);
       continue;
@@ -98,14 +102,13 @@ export function modelMass(
   if (total === undefined && remaining.length)
     throw new RangeError(`No mass source for ${remaining.join(", ")}`);
   if (total !== undefined && physics.balance) {
-    const plane: IAutoMovieTransform = layout.anchor(physics.balance.at);
-    const normal: IAutoMovieVector3 = rotateVector(plane.rotation, { x: 0, y: 1, z: 0 });
+    const { origin, normal } = balancePlane(physics.balance.at, total);
     const group: Set<string> = new Set(physics.balance.against);
     for (const name of group) if (!volumes.has(name)) throw new RangeError(`Unknown balance part ${name}`);
     const a: string[] = remaining.filter((id: string): boolean => group.has(id));
     const b: string[] = remaining.filter((id: string): boolean => !group.has(id));
-    const left: number = arm(a, plane.translation, normal);
-    const right: number = arm(b, plane.translation, normal);
+    const left: number = arm(a, origin, normal);
+    const right: number = arm(b, origin, normal);
     if (allocated || left * right > 0 || left === right) throw new RangeError("Balance plane cannot separate both groups");
     const share: number = right / (right - left);
     distribute(a, share * total);
@@ -143,7 +146,8 @@ export function modelMass(
     const centerOfMass: IAutoMovieVector3 = centers.get(part.id)!;
     mass += m;
     first = add(first, scale(centerOfMass, m));
-    moments.set(part.id, { mass: m, centerOfMass, inertia: scale(form.unit, m),
+    const unit: IAutoMovieVector3 = element.hollow ? shellMoments(form, element.id) : form.unit;
+    moments.set(part.id, { mass: m, centerOfMass, inertia: scale(unit, m),
       inertiaRotation: multiply(frame.rotation, form.inertiaRotation) });
   }
   // Own total mass or first moment sum can overflow binary64.
@@ -172,6 +176,19 @@ export function modelMass(
       if (masses.has(id)) throw new RangeError(`Overlapping mass groups for ${id}`);
       masses.set(id, sum ? weights.get(id)! / sum * amount : 0);
     }
+  }
+
+  function balancePlane(
+    at: IAutoMovieModelPhysics.IBalance["at"], total: number,
+  ): { origin: IAutoMovieVector3; normal: IAutoMovieVector3 } {
+    if (!("about" in at)) {
+      const plane: IAutoMovieTransform = layout.anchor(at);
+      return { origin: plane.translation, normal: rotateVector(plane.rotation, { x: 0, y: 1, z: 0 }) };
+    }
+    // Level moments about the axis: total * reach of the centre = bears * reach of the support.
+    const axis: IAutoMovieVector3 = layout.anchor(at.about).translation;
+    const reach: IAutoMovieVector3 = { ...subtract(layout.anchor(at.support).translation, axis), y: 0 };
+    return { origin: add(axis, scale(reach, at.bears / total)), normal: reach };
   }
 
   function arm(ids: readonly string[], origin: IAutoMovieVector3, normal: IAutoMovieVector3): number {

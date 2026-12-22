@@ -30,7 +30,7 @@ export function prepareGarmentFabric(
   pattern: IAutoMovieGarmentPattern,
   fabric: IAutoMovieGarmentFabric,
   support?: { stretch: number; activation: number },
-): Fabric.Result<Fabric.IPrepared & { tighten?: (extension: number) => boolean }> {
+): Fabric.Result<Fabric.IPrepared> {
   const errors: IAutoMovieGeometryError[] = validateGarmentFabric(fabric);
   function reject(path: string, reason: string, value: unknown): void {
     errors.push(
@@ -142,6 +142,13 @@ export function prepareGarmentFabric(
           opposite,
           other.opposite,
         ),
+        // The opposite corner of each side turns its face about their edge.
+        levers: [
+          (side.along - length) / (length * side.height) - other.along / (length * other.height),
+          -side.along / (length * side.height) + (other.along - length) / (length * other.height),
+          1 / side.height,
+          1 / other.height,
+        ],
       });
     }
   }
@@ -191,20 +198,6 @@ export function prepareGarmentFabric(
     ? fabricStrainLimit(support.stretch, Math.max(fabric.warp, fabric.weft), support.activation / span) : undefined;
   return { success: true, value: {
     fabric: material, mass, averagedFaces, unresolvedFaces,
-    ...(support && limit ? {
-      tighten: (extension: number): boolean => {
-        // Preserve the current principal stress at the midpoint of the
-        // permitted approach interval, giving the next solve room to
-        // converge inside the bound. A new implicit step reevaluates
-        // both the residual and the tangent against this stiffness.
-        if (!(extension > support.stretch && Number.isFinite(extension))) return false;
-        const proposed = limit.stiffness * 2 * ((1 + extension) ** 2 - limit.start) /
-          ((1 + support.stretch) ** 2 - limit.start);
-        if (!(proposed > limit.stiffness && Number.isFinite(proposed))) return false;
-        limit.stiffness = proposed;
-        return true;
-      },
-    } : {}),
     potential: (): Fabric.IPotential => prepareFabricPotential(material, count, elements, bends, curvature, boundary, undefined, limit),
     measure: (
       positions: readonly IAutoMovieVector3[],

@@ -102,7 +102,7 @@ function clear(
     const submitted = compiler.replace(roots);
     assert.ok(submitted.success, submitted.success ? undefined : JSON.stringify(submitted.errors));
     const people: string[] = source.performers.map(({ id }) => id);
-    const prepared = compiler.motion.prepare(source, {
+    const prepared = compiler.motion.author.prepare(source, {
       keypoints: people,
       shapes: people,
     });
@@ -114,7 +114,7 @@ function clear(
     assert.ok(entries.length > 0, `${subject} takes something up`);
     const rate = { numerator: RATE, denominator: 1 } as const;
     for (const entry of entries) {
-      const report = compiler.motion.humanVerdicts(performance, rate, entry.interval);
+      const report = compiler.motion.audit.humanVerdicts(performance, rate, entry.interval);
       assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
       const tangleError = report.value.errors?.find((error) => error.axis === "tangle");
       assert.equal(tangleError, undefined, tangleError?.reason);
@@ -173,7 +173,7 @@ function clear(
           },
         })),
       ];
-      const inspected = compiler.motion.inspection.scene({
+      const inspected = compiler.motion.audit.inspection.scene({
         parts,
         seconds: gripTime,
         maxComparisons: 256,

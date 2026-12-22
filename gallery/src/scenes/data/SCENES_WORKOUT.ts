@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPace, AutoMovieMotionHumanPropActs } from "@automovie/motions";
 import type {
   AutoMovieMotionHumanCarrying,
   AutoMovieMotionHumanExpression,
@@ -404,6 +405,16 @@ const PARALLEL_SQUAT_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
     rightUpperArm: { flexion: 130, abduction: 5 },
     leftLowerArm: { flexion: 5 },
     rightLowerArm: { flexion: 5 },
+  },
+};
+/** Thighs level and shins upright against the wall. */
+const WALL_SIT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  joints: {
+    leftUpperLeg: { flexion: 90 },
+    rightUpperLeg: { flexion: 90 },
+    leftLowerLeg: { flexion: 90 },
+    rightLowerLeg: { flexion: 90 },
   },
 };
 
@@ -1305,6 +1316,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         splitSquat("right", 2),
         act("workout", {
           kind: "wallSit",
+          seated: WALL_SIT,
           lower: 0.8,
           hold: 1.5,
           rise: 0.8,
@@ -1663,9 +1675,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
       person("xen", "m2", 2.4, -3, 0, [
         // Strides: runs built up down the lane and back.
-        act("run", { to: to(2.4, 4) }),
+        act("run", { to: to(2.4, 4), pace: AutoMovieMotionHumanPace.RUN }),
         buttKicks(4),
-        act("run", { to: to(2.4, -3) }),
+        act("run", { to: to(2.4, -3), pace: AutoMovieMotionHumanPace.RUN }),
         act("aSkip", {
           pairs: 3, lead: "right", dip: 30, knee: [80, 85], arms: [45, -22, 90],
           timing: { drive: 0.15, push: 0.13, flight: 0.19, absorb: 0.13, return: 0.15 },
@@ -1721,8 +1733,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("pushPull", {
           prop: "sled",
           way: "push",
-          // The moderate setting requests 222.5 N of horizontal effort.
-          load: "moderate",
+          force: AutoMovieMotionHumanPropActs.FORCES.MODERATE,
           to: to(-1, 0.2),
           left: "left",
           right: "right",
@@ -1830,7 +1841,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rise: false,
           posture: "entered",
         }),
-        act("lieDown", { kind: "supine", from: "low", stage: 0.8, hold: 1 }),
+        act("lieDown", { kind: "supine", side: "right", from: "low", stage: 0.8, hold: 1 }),
       ]),
       person("bex", "m1", -1.2, 0, 0, [
         act("sunSalutation", {
@@ -1865,7 +1876,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         lungeExercise("right", 2, 2, 1, true),
       ]),
       person("dov", "m2", 3.6, 0, 0, [
-        act("sitOnFloor", { stage: 0.8, hold: 0.2 }),
+        act("sitOnFloor", { lead: "right", side: "right", kneel: 0.8, stage: 0.8, hold: 0.2 }),
         act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }),
         act("hurdlerStretch", { enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116] }),
       ]),
@@ -1884,7 +1895,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "partner-stretch",
     [
       person("fly", "m2", 0, 0, 0, [
-        act("lieDown", { kind: "supine", from: "standing", stage: 0.8, hold: 0 }),
+        act("lieDown", { kind: "supine", lead: "left", side: "left", from: "standing", kneel: 0.8, stage: 0.8, hold: 0 }),
         act("pnfHamstring", {
           side: "right", initial: 70, relaxed: 81,
           raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,

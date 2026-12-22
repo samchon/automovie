@@ -38,7 +38,7 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * binds, a helper's weight counting for the humanoid bone it hangs from; the
  * mouth's lining belongs to none.
  *
- * Own: the pairs are the contacts `f1@contact-matrix` declares (#5093). The
+ * Own: the pairs are the contacts the contact matrix declares (#5093). The
  * elbow and the knee are single-axis hinges whose flexion folds two regions
  * together, so their contact is a 1D function of that flexion angle and is
  * baked; multi-DOF joints (the hip and the head-neck junction, whose contact

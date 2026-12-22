@@ -8,6 +8,8 @@ import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/Au
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
+import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -56,6 +58,59 @@ export function createTransitBusArchetype(
   ]);
   const runs = bays().map(declareBays);
   const doorway: number = 2 * bus.leaf;
+  const standing =
+    params.standingFittings === undefined
+      ? undefined
+      : declareStandingRail({
+          x: 0.3,
+          start: -2.2,
+          end: 3.4,
+          height: bus.floor + 1.9,
+          ceiling: bus.ceiling,
+          radius: 0.5 * bus.pole,
+          straps: params.standingFittings.straps,
+        });
+  // The stop button faces the aisle from the rear doorway's stanchion.
+  const button =
+    params.standingFittings === undefined
+      ? undefined
+      : declareStopButton({
+          part: "rearGrabRail-pole",
+          radius: 0.5 * bus.pole,
+          out: 1,
+        });
+  // The fare reader tops a post just ahead of the front doorway.
+  const reader =
+    params.fareReader === true
+      ? {
+          posts: declareBars<BusDimension>([
+            {
+              id: "fare-post",
+              radius: 0.025,
+              from: {
+                part: "deck",
+                align: { y: "max" },
+                offset: { x: -0.6, z: 5.72 },
+              },
+              to: {
+                part: "deck",
+                align: { y: "max" },
+                offset: { x: -0.6, y: 1, z: 5.72 },
+              },
+              ...DARK,
+            },
+          ]),
+          head: declareBoxes<BusDimension>([
+            {
+              id: "fare-reader",
+              size: [0.14, 0.18, 0.12],
+              on: { part: "fare-post", align: { y: "max" } },
+              by: { y: "min" },
+              ...DARK,
+            },
+          ]),
+        }
+      : undefined;
   return {
     type: "model",
     location: params.location,
@@ -78,10 +133,25 @@ export function createTransitBusArchetype(
       ...parts,
       ...runs.flatMap((run) => run.parts),
       ...declareBars(bars()),
+      ...(standing?.parts ?? []),
+      ...(button?.parts ?? []),
+      ...(reader?.posts ?? []),
+      ...(reader?.head.parts ?? []),
     ],
-    connections: [...connections, ...runs.flatMap((run) => run.connections)],
-    repeats: runs.map((run) => run.repeat),
-    joints: DOORS.flatMap(
+    connections: [
+      ...connections,
+      ...runs.flatMap((run) => run.connections),
+      ...(standing?.connections ?? []),
+      ...(button?.connections ?? []),
+      ...(reader?.head.connections ?? []),
+    ],
+    repeats: [
+      ...runs.map((run) => run.repeat),
+      ...(standing?.repeats ?? []),
+    ],
+    joints: [
+      ...(button?.joints ?? []),
+      ...DOORS.flatMap(
       ({
         door,
       }): IAutoMovieModelJoint<AutoMovieArchetypeTransitBus.Affordance>[] =>
@@ -105,8 +175,21 @@ export function createTransitBusArchetype(
             ? {}
             : { follows: { type: "ratio", id: `${door}Door`, ratio: 1 } }),
         })),
-    ),
+      ),
+    ],
     sites: [
+      ...(standing?.sites ?? []),
+      ...(reader === undefined
+        ? []
+        : [
+            {
+              id: "fareReader" as const,
+              kind: "surface" as const,
+              at: { part: "fare-reader", align: { y: "max" as const } },
+              width: 0.14,
+              depth: 0.12,
+            },
+          ]),
       ...DOORS.flatMap(
         ({
           door,

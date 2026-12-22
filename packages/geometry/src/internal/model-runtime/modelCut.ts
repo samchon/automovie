@@ -23,7 +23,7 @@ export function modelCut(
       figures: member.field("figures")?.value, unknowns: member.field("unknowns")?.value,
       solve: member.field("solve")?.value, closures: member.field("closures")?.value,
       passages: member.field("passages")?.value, holds: member.field("holds")?.value,
-      limits: member.field("limits")?.value, spacing: member.field("spacing")?.value,
+      sites: member.field("sites")?.value, limits: member.field("limits")?.value, spacing: member.field("spacing")?.value,
     } };
   });
   if (!garment.success) return garment;

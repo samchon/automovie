@@ -63,9 +63,9 @@ export function declareSiegeEngine(
   const iron: string = "#5a5a5a";
   const cord: string = "#645139";
   const hung: boolean = kind === "trebuchet";
-  const radius: number = SIEGE_ARM_ESTIMATES.arm[kind];
+  const { butt, tip: radius } = SIEGE_ARM_ESTIMATES.arm[kind];
   const shaft: number = SIEGE_ARM_ESTIMATES.shaft[kind];
-  // The cradle is as wide as the arm and a sixth of that thick.
+  // The cradle is as wide as the arm's tip and a sixth of that thick.
   const section: number = 2 * radius;
   const board: number = section / 6;
   const stock: number = pin.aperture / 2;
@@ -104,10 +104,12 @@ export function declareSiegeEngine(
         id: "arm",
         color: wood,
         shape: {
-          type: "strut",
-          radius,
-          from: { part: null, offset: { y: axle, z: negated(short) } },
-          to: { part: null, offset: { y: axle, z: long } },
+          type: "loft",
+          outer: [
+            { y: negated(short), radius: butt, segments: 16 },
+            { y: 0, radius: butt, segments: 16 },
+            { y: long, radius, segments: 16 },
+          ],
         },
       },
       ...(hung
@@ -398,6 +400,11 @@ export function declareSiegeEngine(
           child: { part: `post-${side}`, align: { y: "min" } },
         }),
       ),
+      // The arm's own +Y runs along its long end.
+      {
+        parent: { part: null, offset: { y: axle }, turn: { x: 90 } },
+        child: { part: "arm" },
+      },
       ...(hung
         ? ([
             {

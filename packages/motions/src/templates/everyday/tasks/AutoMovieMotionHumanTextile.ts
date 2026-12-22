@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Everyday handling of cloth and cord through physical hand contacts. */
 export namespace AutoMovieMotionHumanTextile {
@@ -107,8 +107,6 @@ export namespace AutoMovieMotionHumanTextile {
     cinch: IStroke;
   }
 
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   interface IKey extends IStroke {
     name: string;
   }
@@ -119,7 +117,7 @@ export namespace AutoMovieMotionHumanTextile {
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     require: IAutoMovieMotionHumanBase.IEntryRequirement,
     work: readonly IAutoMovieMotionHumanOperand[],
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -138,7 +136,7 @@ export namespace AutoMovieMotionHumanTextile {
     keys: readonly [IKey, ...IKey[]],
     decisive: string,
     anchored?: true,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "approach", length: p.approach, fixed: true, event: false },
     ];
@@ -175,7 +173,7 @@ export namespace AutoMovieMotionHumanTextile {
   }
 
   /** Carry the free corners above the supported half before folding them down. */
-  export function foldTowel(p: IFold): IPlay {
+  export function foldTowel(p: IFold): IAutoMovieMotionHumanPlay {
     return material("foldTowel", p, [
       { ...p.lift, name: "lifted" },
       { ...p.fold, name: "folded" },
@@ -183,7 +181,7 @@ export namespace AutoMovieMotionHumanTextile {
   }
 
   /** Require the flag's hoist on the same staff that the waving hand holds. */
-  export function waveFlag(p: IWave): IPlay {
+  export function waveFlag(p: IWave): IAutoMovieMotionHumanPlay {
     return play("waveFlag", "reversed", {
       phases: [
         { name: "extend", length: p.outward.seconds, fixed: true, event: false },
@@ -207,7 +205,7 @@ export namespace AutoMovieMotionHumanTextile {
   }
 
   /** Spread and snap the sheet before checking its motion. */
-  export function shakeSheet(p: IShake): IPlay {
+  export function shakeSheet(p: IShake): IAutoMovieMotionHumanPlay {
     return material("shakeSheet", p, [
       { ...p.open, name: "opened" },
       { ...p.snap, name: "snapped" },
@@ -216,12 +214,12 @@ export namespace AutoMovieMotionHumanTextile {
   }
 
   /** Draw the two named rope particles without taking custody of the root. */
-  export function pullRope(p: IPull): IPlay {
+  export function pullRope(p: IPull): IAutoMovieMotionHumanPlay {
     return material("pullRope", p, [{ ...p.pull, name: "pulled" }], "pulled");
   }
 
   /** Cross, thread and cinch the free ends against the lace anchor. */
-  export function tieShoelace(p: ITie): IPlay {
+  export function tieShoelace(p: ITie): IAutoMovieMotionHumanPlay {
     return material("tieShoelace", p, [
       { ...p.cross, name: "crossed" },
       { ...p.thread, name: "threaded" },

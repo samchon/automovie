@@ -19,8 +19,6 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
-import { handleWraps } from "../human-custody/handleWraps";
-import { transverseWrap } from "../human-custody/transverseWrap";
 import { digitChains } from "../human-hand/digitChains";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
@@ -150,8 +148,7 @@ export function prepareDrawAcross(
       (middle ? Rigid.preparePoint(actor.root)(middle.worldPosition) : wristPos);
   };
 
-  // Both transverse directions preserve the edge normal. Only an initial
-  // symmetric grip may also rotate at the declared socket.
+  // Both transverse directions preserve the edge normal.
   const buildPropRot = (dirSign: 1 | -1) => {
     const worldEdgeDir = Q.rotateVector(tiltTurn, V.scale(barZ, dirSign));
     const worldBasis = Transform.facing({ x: 0, y: 0, z: 0 }, worldEdgeOut, worldEdgeDir).rotation;
@@ -174,6 +171,15 @@ export function prepareDrawAcross(
 
   let chosenRot = buildPropRot(1);
   let chosenSwivel = 0;
+  // A prop that was in the hand from the start is held as this stroke wants it.
+  if (context.regrip) {
+    const keys = ([[start, travel[0]], [end, travel[1]]] as const).map(([time, shareOnEdge]) =>
+      ({ time, pose: wristAtWith((pose) => pose, chosenRot, shareOnEdge, 0) }));
+    const taken = context.regrip(custody, enteredActor, keys);
+    if (!taken.success) return taken;
+    wristToProp = Rigid.prepareCompose(grip.frame)(taken.value.frame);
+    toWrist = Rigid.prepareParent(wristToProp);
+  }
   const fit = rig.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
   if (fit && enteredActor.bones) {
     const basePose = enteredActor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
@@ -226,76 +232,19 @@ export function prepareDrawAcross(
       }
       return worst;
     };
-    const decl = context.declarations.get(edge.prop);
-    const initialGrip = decl?.held?.subject === performer && decl.held.side === side && entry === 0
-      ? context.props.sites.get(edge.prop)?.get(decl.held.site) : undefined;
-    const gripAff = decl?.held
-      ? context.props.participants?.get(edge.prop)?.affordances?.find((item) => item.id === decl.held!.site) : undefined;
-    const adjustable = context.refineInitialGrip && (gripAff?.symmetry === "half" || gripAff?.symmetry === "round");
     let bestDepth = Infinity;
-    let bestChoice: { rot: Frame["rotation"]; custody: Frame; w2p: Frame; toW: (p: Frame) => Frame; swivel: number } | undefined;
-    const buildCandidates = (rot: Frame["rotation"]): Frame[] => {
-      const attachments: Frame[] = [custody.frame];
-      if (initialGrip && adjustable) {
-        const wrist = wristAtWith(toWrist, rot, (travel[0] + travel[1]) / 2, 0);
-        const world = Rigid.prepareCompose(wrist)(grip.frame);
-        const pole = poleFor(enteredActor, wrist.position);
-        for (const wrap of handleWraps(side, initialGrip, { world, elbow: pole }))
-          attachments.push(Rigid.inverse(wrap));
-        if (gripAff?.symmetry === "round" || gripAff?.symmetry === "half") {
-          const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-          const flips: readonly Frame["rotation"][] = [
-            Q.identity(),
-            { x: 0, y: 0, z: 1, w: 0 },
-            transverseWrap(1),
-            transverseWrap(-1),
-          ];
-          const rolls = gripAff.symmetry === "round"
-            ? [0, 45, -45, 90, -90, 135, -135, 180]
-            : [0, 180];
-          const halfSpan = gripAff.length !== undefined && gripAff.length > 0 ? gripAff.length / 2 : 0;
-          const alongs = halfSpan > 0 ? [0, -halfSpan, halfSpan] : [0];
-          for (const along of alongs) {
-            const shifted = along === 0
-              ? initialGrip.position
-              : Rigid.preparePoint(initialGrip)({ x: along, y: 0, z: 0 });
-            for (const flip of flips) {
-              for (const deg of rolls) {
-                attachments.push(Rigid.inverse({
-                  position: shifted,
-                  rotation: Q.multiply(initialGrip.rotation, Q.multiply(roll(deg), flip)),
-                }));
-              }
-            }
-          }
-        }
-      }
-      return attachments;
-    };
     const swivelTrials = [0, -15, 15, -30, 30, -45, 45, -60, 60];
     search: for (const swivelDeg of swivelTrials) {
       if (swivelDeg !== 0 && bestDepth <= clearLimit) break;
       for (const dirSign of [1, -1] as const) {
         const rot = buildPropRot(dirSign);
-        for (const candidateCustody of buildCandidates(rot)) {
-          const candidateW2P = Rigid.prepareCompose(grip.frame)(candidateCustody);
-          const candidateToWrist = Rigid.prepareParent(candidateW2P);
-          const depth = scoreStroke(candidateToWrist, candidateW2P, rot, swivelDeg, bestDepth);
-          if (depth < bestDepth) {
-            bestDepth = depth;
-            bestChoice = { rot, custody: candidateCustody, w2p: candidateW2P, toW: candidateToWrist, swivel: swivelDeg };
-            if (depth === 0) break search;
-          }
+        const depth = scoreStroke(toWrist, wristToProp, rot, swivelDeg, bestDepth);
+        if (depth < bestDepth) {
+          bestDepth = depth;
+          chosenRot = rot;
+          chosenSwivel = swivelDeg;
+          if (depth === 0) break search;
         }
-      }
-    }
-    if (bestChoice) {
-      chosenRot = bestChoice.rot;
-      chosenSwivel = bestChoice.swivel;
-      if (initialGrip && bestChoice.custody !== custody.frame) {
-        wristToProp = bestChoice.w2p;
-        toWrist = bestChoice.toW;
-        context.refineInitialGrip?.(custody, bestChoice.custody);
       }
     }
   }

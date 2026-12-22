@@ -155,7 +155,7 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
       for (const site of [member.seat, member.leftGrip, member.rightGrip])
         frames.push({ type: "site", performer: "shell", path: [site] });
     }
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "double",
       location,

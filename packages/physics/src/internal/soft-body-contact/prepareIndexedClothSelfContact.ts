@@ -6,16 +6,14 @@ import type {
   IAutoMovieProjectSoftClothSelfContact as Cloth,
 } from "@automovie/interface";
 
+import type { IClothNeighbours } from "./IClothNeighbours";
 import type { IIndexedClothContact } from "./IIndexedClothContact";
-import type { IndexedClothFeature } from "./IndexedClothFeature";
 import type { IndexedClothMoment } from "./IndexedClothMoment";
 import type { IndexedClothStencil } from "./IndexedClothStencil";
-import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
 import type { ProjectIndexedClothContact } from "./ProjectIndexedClothContact";
-import type { RefitIndexedClothSweptTree } from "./RefitIndexedClothSweptTree";
 import { indexedClothCoincidentNormal } from "./indexedClothCoincidentNormal";
 import { indexedClothEdgeWeights } from "./indexedClothEdgeWeights";
-import { prepareIndexedClothSweptTree } from "./prepareIndexedClothSweptTree";
+import { prepareClothNeighbours } from "./prepareClothNeighbours";
 import { separateIndexedClothStencil } from "./separateIndexedClothStencil";
 
 const FILM_REFINEMENT = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT;
@@ -49,20 +47,13 @@ export function prepareIndexedClothSelfContact({
   thickness,
   friction,
 }: IIndexedClothContact): () => ProjectIndexedClothContact {
-  const points: IndexedClothFeature[] = Array.from(
-    { length: count },
-    (_: unknown, index: number): IndexedClothFeature => [index],
-  );
   const gap: number = 2 * thickness;
   const tolerance: number = FILM_REFINEMENT;
-  const prepareFaces: ReturnType<typeof prepareIndexedClothSweptTree> =
-    prepareIndexedClothSweptTree(triangles, gap);
-  const prepareEdges: ReturnType<typeof prepareIndexedClothSweptTree> =
-    prepareIndexedClothSweptTree(edges, gap);
+  const openNeighbours: () => IClothNeighbours =
+    prepareClothNeighbours({ count, triangles, edges, gap });
 
   function preparePass(): ProjectIndexedClothContact {
-    const refitFaces: RefitIndexedClothSweptTree = prepareFaces();
-    const refitEdges: RefitIndexedClothSweptTree = prepareEdges();
+    const neighbours: IClothNeighbours = openNeighbours();
     const faceWeights: Float64Array = new Float64Array(3);
     const startA: IMutableVector3 = { x: 0, y: 0, z: 0 };
     const startB: IMutableVector3 = { x: 0, y: 0, z: 0 };
@@ -78,8 +69,7 @@ export function prepareIndexedClothSelfContact({
     const curD: IMutableVector3 = { x: 0, y: 0, z: 0 };
     const relVec: IMutableVector3 = { x: 0, y: 0, z: 0 };
     return (moment: IndexedClothMoment): Cloth.IResult => {
-      const queryFaces: IndexedClothSweptQuery = refitFaces(moment);
-      const queryEdges: IndexedClothSweptQuery = refitEdges(moment);
+      neighbours.begin(moment);
       const result: Cloth.IResult = { faces: 0, edges: 0, swept: 0 };
 
       function project(id0: number, id1: number, id2: number, id3: number, split: 1 | 2): void {
@@ -271,26 +261,16 @@ export function prepareIndexedClothSelfContact({
         }
       }
 
-      for (let point: number = 0; point < count; ++point) {
-        queryFaces(points[point]!, 0, (slot: number): void => {
+      for (let point: number = 0; point < count; ++point)
+        neighbours.faces(point, (slot: number): void => {
           const face: [number, number, number] = triangles[slot]!;
-          const f0: number = face[0];
-          const f1: number = face[1];
-          const f2: number = face[2];
-          if (f0 !== point && f1 !== point && f2 !== point)
-            project(point, f0, f1, f2, 1);
+          project(point, face[0], face[1], face[2], 1);
         });
-      }
       for (let at: number = 0; at + 1 < edges.length; ++at) {
         const edge: [number, number] = edges[at]!;
-        const e0: number = edge[0];
-        const e1: number = edge[1];
-        queryEdges(edge, at + 1, (slot: number): void => {
+        neighbours.edges(at, (slot: number): void => {
           const other: [number, number] = edges[slot]!;
-          const o0: number = other[0];
-          const o1: number = other[1];
-          if (e0 !== o0 && e1 !== o0 && e0 !== o1 && e1 !== o1)
-            project(e0, e1, o0, o1, 2);
+          project(edge[0], edge[1], other[0], other[1], 2);
         });
       }
       return result;

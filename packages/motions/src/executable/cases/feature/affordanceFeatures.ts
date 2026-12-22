@@ -101,7 +101,6 @@ const DOOR: IStaged = {
 /** Synthetic authored drive inputs matching the staged ADA hardware marks. */
 const DEFAULT_BUTTON: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
-  grip: false,
   target: { type: "world", transform: { position: { x: -0.15, y: 1.1, z: 0.5 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "indexTip" },
   mechanism: { type: "press", travel: 0.01 },
@@ -112,7 +111,6 @@ const DEFAULT_BUTTON: AutoMovieMotionHumanAffordance.IDrive = {
 
 const DEFAULT_KNOB: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
-  grip: true,
   target: { type: "world", transform: { position: { x: -0.2, y: 1.05, z: 0.35 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "grip" },
   mechanism: { type: "turn", angle: 90 },
@@ -124,7 +122,6 @@ const DEFAULT_KNOB: AutoMovieMotionHumanAffordance.IDrive = {
 
 const DEFAULT_DRAWER: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
-  grip: true,
   target: { type: "world", transform: { position: { x: -0.2, y: 1, z: 0.32 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "grip" },
   mechanism: { type: "slide", travel: 0.25 },
@@ -136,10 +133,10 @@ const DEFAULT_DRAWER: AutoMovieMotionHumanAffordance.IDrive = {
 
 const DEFAULT_DOOR: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
-  grip: true,
   target: { type: "world", transform: { position: { x: -0.25, y: 1.15, z: 0.5 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "grip" },
-  mechanism: { type: "swing", angle: 35 },
+  mechanism: { type: "swing", angle: -35, hinge: { type: "world",
+    transform: { position: { x: 0.5, y: 1.15, z: 0.5 }, rotation: IDENTITY } } },
   reach: 0.4,
   gripClosed: 0.14,
   stroke: 0.65,

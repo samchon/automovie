@@ -6,6 +6,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
@@ -16,7 +17,6 @@ import { describe, test } from "vitest";
 import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   humanPerformer,
-  type IHumanPlay,
   motionSession,
 } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
@@ -131,8 +131,8 @@ function sightTarget(y: number, pitchDegrees = 0): IAutoMovieMotionFrameTarget {
   };
 }
 
-function prepare(id: string, plays: readonly IHumanPlay[], props: readonly Prop[] = []): IAutoMoviePerformanceReader {
-  const result = motionSession().motion.prepare({
+function prepare(id: string, plays: readonly IAutoMovieMotionHumanPlay[], props: readonly Prop[] = []): IAutoMoviePerformanceReader {
+  const result = motionSession().motion.author.prepare({
     type: "performance",
     id,
     location,
@@ -193,7 +193,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
         prop: "gun",
         hand: "right",
         carry: 0.4,
-        placed: 0.16,
+        releaseSeconds: 0.16,
         release: 0.35,
         setback: 0.05,
         retreat: 0.05,
@@ -214,16 +214,19 @@ describe("AutoMovieMotionHumanFirearm", () => {
     assert.ok(reader.custody.some((entry) => entry.prop === "gun" && entry.bone === "hips"));
   });
 
-  test("draw and holster refuse through IAutoMovieResult when phase durations are omitted", () => {
+  test("draw and holster refuse through IAutoMovieResult when their travel has no timing evidence", () => {
     for (const [id, play, props] of [
       ["firearm-draw-no-timing", Firearm.draw({ prop: "gun", hand: "right", lift: 0.15 }), [pistolProp(false)]],
       ["firearm-holster-no-timing", Firearm.holster({
         prop: "gun",
         hand: "right",
+        releaseSeconds: 0.16,
+        setback: 0.05,
+        retreat: 0.05,
         on: { bone: "hips", offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } },
       }), [pistolProp(true)]],
     ] as const) {
-      const result = motionSession().motion.prepare({
+      const result = motionSession().motion.author.prepare({
         type: "performance",
         id,
         location,

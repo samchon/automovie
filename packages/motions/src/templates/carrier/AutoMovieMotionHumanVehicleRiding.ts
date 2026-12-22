@@ -1,23 +1,18 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRide,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-  type Refusal = IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
-
   /** Two successive swings between a stopped bicycle and the ground. */
   export type IBikeTransfer = IAutoMovieMotionHumanBikeTransfer & {
     /** Saddle site. */
@@ -45,12 +40,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     { mode: "dismount"; stance: IAutoMovieMotionHumanBikeTransfer.ILine } );
 
   /** Keep both grounded soles on the prescribed side of the race line. */
-  export function bikeTransfer(props: IBikeTransfer): Play;
-  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer): Refusal;
-  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer | IBikeTransfer): Play | Refusal {
-    if (!("seconds" in props))
-      return unavailable("bikeTransfer", "line", props,
-        "Testing the race line requires both pedal sites, a saddle, foot timing and sole lift.");
+  export function bikeTransfer(props: IBikeTransfer): IAutoMovieMotionHumanPlay {
     const site = (name: string): IAutoMovieMotionFrameTargetSite =>
       ({ type: "site", entity: props.on, site: name });
     return carried("bikeTransfer", Base.ride<string>({
@@ -180,7 +170,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Alternate pushes on the two runners before coasting along the route. */
-  export function rollerSkate({ leftPush, rightPush, coast, crouch, ...route }: IRollerSkate): Play {
+  export function rollerSkate({ leftPush, rightPush, coast, crouch, ...route }: IRollerSkate): IAutoMovieMotionHumanPlay {
     return carried("rollerSkate", Base.glide({
       on: {
         type: "runner", ...route, start: "start", end: "end",
@@ -198,7 +188,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Follow the saddle while the balls of the feet follow their own crank sites. */
-  export function unicycle({ duration, pedals, ...seat }: IUnicycle): Play {
+  export function unicycle({ duration, pedals, ...seat }: IUnicycle): IAutoMovieMotionHumanPlay {
     return carried("unicycle", Base.ride({ ...seat, posture: "seat" }),
       [{ name: "pedal", length: duration, fixed: true }], "pedal",
       (["left", "right"] as const).map((side) => ({
@@ -209,21 +199,21 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Hold the sail boom on a loaded deck. */
-  export function windsurf(props: IWaterGlide): Play {
+  export function windsurf(props: IWaterGlide): IAutoMovieMotionHumanPlay {
     return water("windsurf", "boomHeld", props);
   }
 
   /** Reach the kite bar while the board carries both feet. */
-  export function kitesurf(props: IWaterGlide): Play {
+  export function kitesurf(props: IWaterGlide): IAutoMovieMotionHumanPlay {
     return water("kitesurf", "barHeld", props);
   }
 
   /** Take both tow grips while keeping each foot on its own ski. */
-  export function waterSki(props: IWaterGlide): Play {
+  export function waterSki(props: IWaterGlide): IAutoMovieMotionHumanPlay {
     return water("waterSki", "towHeld", props);
   }
 
-  function water(name: string, cue: string, p: IWaterGlide): Play {
+  function water(name: string, cue: string, p: IWaterGlide): IAutoMovieMotionHumanPlay {
     return carried(name, Base.glide({
       on: { type: "deck", feet: p.feet, pull: p.pull },
       ...(p.crouch === undefined ? {} : { crouch: p.crouch }),
@@ -231,13 +221,13 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Ride astride the named support on the elephant. */
-  export function rideElephant({ duration, ...seat }: ISeatRide): Play {
+  export function rideElephant({ duration, ...seat }: ISeatRide): IAutoMovieMotionHumanPlay {
     return carried("rideElephant", Base.ride({ ...seat, posture: "astride" }),
       [{ name: "riding", length: duration, fixed: true }], "riding");
   }
 
   /** Keep one hand on the moving handle and leave the other free. */
-  export function rideMechanicalBull(p: IMechanicalBull): Play {
+  export function rideMechanicalBull(p: IMechanicalBull): IAutoMovieMotionHumanPlay {
     const { duration, approach: reach, hand, handle, ...seat } = p;
     return carried("rideMechanicalBull", Base.ride({ ...seat, posture: "astride" }),
       approach({ duration, approach: reach }, "handleHeld"), "handleHeld",
@@ -262,7 +252,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Keep the pelvis seated while both soles leave the ground and settle on their pegs. */
-  export function mountSeated(p: IMountSeated): Play {
+  export function mountSeated(p: IMountSeated): IAutoMovieMotionHumanPlay {
     const site = (name: string): IAutoMovieMotionFrameTargetSite =>
       ({ type: "site", entity: p.on, site: name });
     const leave = p.leave === 0 ? "start" : "leave";
@@ -299,16 +289,16 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Follow the carrier's own lean astride rigid pegs. */
-  export function rideMotorcycle(p: IHandlebarRide): Play {
+  export function rideMotorcycle(p: IHandlebarRide): IAutoMovieMotionHumanPlay {
     return bars("rideMotorcycle", "astride", p);
   }
 
   /** The seated rider follows the scooter's lean on its two floorboard sites. */
-  export function rideScooter(p: IHandlebarRide): Play {
+  export function rideScooter(p: IHandlebarRide): IAutoMovieMotionHumanPlay {
     return bars("rideScooter", "seat", p);
   }
 
-  function bars(name: string, posture: "seat" | "astride", p: IHandlebarRide): Play {
+  function bars(name: string, posture: "seat" | "astride", p: IHandlebarRide): IAutoMovieMotionHumanPlay {
     return carried(name, Base.ride({ site: p.site, posture, feet: p.feet, share: 0, attitude: 0 }),
       approach(p, "barHeld"), "barHeld", grips(p.grips, "barHeld"));
   }
@@ -338,24 +328,13 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     posture: "seat" | "astride";
     share: number;
     feet?: Record<AutoMovieHumanSide, string>;
-    rising?: never;
-    equestrian?: never;
-    placeFeet?: never;
   } & (
     | { hands: Partial<Record<AutoMovieHumanSide, string>>; approach: number }
     | { hands?: never; approach?: never }
   );
 
   /** Keep the rider on a root or seat and follow named grips and footrests. */
-  export function rideSeated(p: ISeated): Play;
-  export function rideSeated(p: IAutoMovieMotionHumanRide.IParams): Refusal;
-  export function rideSeated(p: ISeated | IAutoMovieMotionHumanRide.IParams): Play | Refusal {
-    if (p.rising !== undefined || p.equestrian !== undefined)
-      return unavailable("rideSeated", p.rising === undefined ? "equestrian" : "rising", p,
-        "A seat transform alone cannot express stride posting or jump posture cues.");
-    if (!("posture" in p))
-      return unavailable("rideSeated", "posture", p,
-        "The ride needs an explicit posture, lean share, paired rests and timing for named grips.");
+  export function rideSeated(p: ISeated): IAutoMovieMotionHumanPlay {
     const site = (id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: p.on, site: id });
     const ride = Base.ride({
       site: p.seat === undefined ? { type: "root", entity: p.on } : site(p.seat),
@@ -380,7 +359,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     phases: readonly Phase[],
     decisive: string,
     parts: readonly IAutoMovieMotionHumanOperand<string>[] = [],
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -393,18 +372,6 @@ export namespace AutoMovieMotionHumanVehicleRiding {
         timing: { phases }, operands: { carrier: base },
         ...(parts.length ? { groups: { contacts: parts } } : {}),
       },
-    };
-  }
-
-  function unavailable(act: string, axis: string, value: unknown, reason: string): Refusal {
-    return {
-      success: false, value: null,
-      errors: [{
-        domain: "motion", severity: "error", kind: "service", performer: "", instance: 0,
-        act, axis, path: act + "." + axis, value, feasible: null, reason,
-        expected: "A supported carrier contact and motion declaration",
-        fix: "Keep the requested carrier and supply the missing motion law or authored inputs.",
-      }],
     };
   }
 }

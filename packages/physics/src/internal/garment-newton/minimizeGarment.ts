@@ -119,6 +119,8 @@ export function minimizeGarment(props: {
       },
       gate: approach?.gate,
       relaxing: levels !== undefined,
+      // The stitches draw the pieces together from where they were placed.
+      travelling: step === 0 && stitches.length > 0,
     });
     if (done === null) return end(step, true, true);
     if (!done) return end(step, false, false);

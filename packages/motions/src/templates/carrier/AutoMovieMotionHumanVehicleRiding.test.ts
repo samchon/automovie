@@ -17,15 +17,22 @@ const GLIDE = {
   pull: { toward: { type: "root", entity: "boat" }, newtons: 120 },
 } as const;
 
-test("a race line request is preserved when sole-side admission is unavailable", () => {
-  for (const mode of ["mount", "dismount"] as const) {
-    const request = { on: "bike", mode, line: { x: 0, z: 0, heading: 0 } };
-    const refusal = AutoMovieMotionHumanVehicleRiding.bikeTransfer(request);
-    assert.equal(refusal.success, false);
-    assert.equal(refusal.value, null);
-    assert.equal(refusal.errors[0]?.value, request);
-    assert.equal(refusal.errors[0]?.kind, "service");
-    assert.equal(refusal.errors[0]?.path, "bikeTransfer.line");
+test("a bike transfer asks the ride to keep the race line in both directions", () => {
+  const line = { x: 0, z: 1, heading: 30 };
+  const stance = { x: 0, z: 0.4, heading: 30 };
+  const request = {
+    on: "bike", line, seat: "saddle", feet: { left: "pedalL", right: "pedalR" },
+    pivot: "left", seconds: 2, switchAt: 0.8, lift: 0.05,
+  } as const;
+  for (const [play, stated] of [
+    [AutoMovieMotionHumanVehicleRiding.bikeTransfer({ ...request, mode: "mount" }), undefined],
+    [AutoMovieMotionHumanVehicleRiding.bikeTransfer({ ...request, mode: "dismount", stance }), stance],
+  ] as const) {
+    const ride = play.binding?.operands?.carrier;
+    assert.ok(ride?.type === "ride");
+    assert.deepEqual(ride.props.transfer?.line, line);
+    assert.deepEqual(ride.props.transfer?.stance, stated);
+    assert.deepEqual(play.binding?.timing?.phases.map((phase) => phase.length), [0.8, 1.2]);
   }
 });
 
@@ -34,7 +41,7 @@ function absent(play: ReturnType<typeof AutoMovieMotionHumanVehicleRiding.roller
     file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts",
     line: 37, column: 18,
   };
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", location, id: "missing-carrier",
     performers: [humanPerformer(location, "rider", [play])],
   });

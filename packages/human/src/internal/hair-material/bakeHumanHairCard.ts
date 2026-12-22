@@ -17,8 +17,8 @@ import { shareHumanWhiteHair } from "./shareHumanWhiteHair";
  * Paint the strands of one hair card into a colour and a normal image.
  *
  * Ported from `rasterize_tile` and `dilate_tile` in any-hair's
- * native/src/card_geometry.cpp at 9279ff132f (Apache-2.0, Copyright 2026 DSH
- * Studio). Six samples per pixel composite coverage over the strands, while
+ * native/src/card_geometry.cpp at 9279ff132f (Apache-2.0, Copyright 2026
+ * baitouwuya). Six samples per pixel composite coverage over the strands, while
  * shade and normal come from the foremost strand. Pixels below alpha 12 of 255
  * take the colour and normal of their nearest strand, so filtering at an edge
  * meets no foreign colour.

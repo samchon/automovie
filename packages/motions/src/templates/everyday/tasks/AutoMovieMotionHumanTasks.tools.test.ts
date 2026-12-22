@@ -3,6 +3,7 @@ import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryRigidTransfo
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -43,11 +44,11 @@ function tool(id: string, side: "left" | "right"): IAutoMovieMotionPerformance.I
   };
 }
 
-function prepare(play: Tasks.IPlay, knit: boolean, held = true) {
+function prepare(play: IAutoMovieMotionHumanPlay, knit: boolean, held = true) {
   const working = tool("tool", "right");
   const { held: grip, ...loose } = working;
   assert.ok(grip);
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "work", location,
     props: [held ? working : loose, ...(knit ? [tool("resting", "left")] : [])],
     performers: [{
@@ -78,7 +79,7 @@ function marks() {
 }
 
 interface IStrokeExpectation {
-  prepare(): Tasks.IPlay;
+  prepare(): IAutoMovieMotionHumanPlay;
   points: readonly (readonly [number, IAutoMovieVector3])[];
   name: string;
   decisive: string;

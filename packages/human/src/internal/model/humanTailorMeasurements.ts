@@ -6,7 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkLandmarks as Landmarks } from "../../generation/trunk/abdomen/AutoMovieHumanTrunkLandmarks";
+import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
+import { HUMAN_TRUNK_LANDMARKS_OMPHALION } from "../trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_OMPHALION";
+import { humanTrunkLandmarksAt } from "../trunk/trunk-landmarks/humanTrunkLandmarksAt";
 import { humanFinding } from "./humanFinding";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -41,15 +43,15 @@ export function humanTailorMeasurements(
   }
   if (errors.length) return { success: false, value: null, errors };
   const crotch = tape.get("inseam")! + (left + right) / 2;
-  const height = (share: number): number => Landmarks.at(crotch, tape.get("cervicaleHeight")!, share);
+  const height = (share: number): number => humanTrunkLandmarksAt(crotch, tape.get("cervicaleHeight")!, share);
   const waist = tape.get("waistHeight")!;
-  const above = waist - height(Landmarks.OMPHALION);
+  const above = waist - height(HUMAN_TRUNK_LANDMARKS_OMPHALION);
   const back = tape.get("posteriorCrotchLength")!;
   const value: Products.ITailorMeasurements = {
     waist: tape.get("waistCircumference")! / 1000,
     waistHeight: waist / 1000,
     hip: tape.get("hipCircumference")! / 1000,
-    waistToSeat: (waist - height(Landmarks.BUTTOCK)) / 1000,
+    waistToSeat: (waist - height(HUMAN_TRUNK_LANDMARKS_BUTTOCK)) / 1000,
     crotchFront: (tape.get("crotchLength")! - back + above) / 1000,
     crotchBack: (back + above) / 1000,
     glutealFurrow: tape.get("glutealFurrowHeight")! / 1000,

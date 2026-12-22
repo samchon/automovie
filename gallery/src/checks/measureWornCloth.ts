@@ -4,7 +4,7 @@ import type { IAutoMovieCompilerGarmentInspection } from "@automovie/interface";
 /**
  * Delegate sewn-garment inspection (strain extension, body collider clearance,
  * hem drop, waist rise, and knee fold) to the compiler SDK's
- * `compiler.motion.prepareGarmentInspection` service.
+ * `compiler.motion.physics.prepareGarmentInspection` service.
  */
 export namespace measureWornCloth {
   /** The sewn surface with its flat pieces. */
@@ -21,7 +21,7 @@ export namespace measureWornCloth {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = session.motion.prepareGarmentInspection(topology);
+      const result = session.motion.physics.prepareGarmentInspection(topology);
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return result.value;

@@ -6,6 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IBodyFreedom } from "../body-solve/IBodyFreedom";
+
 export interface IHandStage {
   readonly start: number;
   readonly end: number;
@@ -17,10 +19,10 @@ export interface IHandStage {
   readonly passage?: { edge: IAutoMovieRigidTransform; above: IAutoMovieRigidTransform };
   /** Wrist-relative working frame for a rigid stroke. */
   readonly material?: IAutoMovieRigidTransform;
-  /** Decisive stage instants (knots, beat crests, stroke extrema) for swivel & span certification. */
-  readonly decisive?: readonly number[];
-  /** Solved free contact spin angle in degrees, used to preserve continuity across multi-stage reaches. */
-  readonly solvedSpin?: number;
+  /** What the contact lets the hand choose, in the wrist's own frame. The body solve chooses it. */
+  readonly free?: readonly IBodyFreedom.IMotion[];
+  /** How bent the arm has to stay while it holds. */
+  readonly margin?: { type: "share"; share: number } | { type: "bend"; least: number };
   readonly independent?: (instant: Reader.IInstant) => ReturnType<IHandStage["wrist"]>;
   wrist(
     instant: Reader.IInstant,

@@ -45,8 +45,8 @@ export function test_sdk_motion_run(): void {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const started: number = performance.now();
-    const played: ReturnType<typeof compiler.motion.prepare> =
-      compiler.motion.prepare(input(AutoMovieMotionHumanChain.subject("a")
+    const played: ReturnType<typeof compiler.motion.author.prepare> =
+      compiler.motion.author.prepare(input(AutoMovieMotionHumanChain.subject("a")
         .play({ id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }) })
         .play({ id: "cross", location, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }) })
         .play({ id: "arrive", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }) })
@@ -61,8 +61,8 @@ export function test_sdk_motion_run(): void {
     assert.ok(Math.hypot(end.x, end.z - 2) < 0.2, JSON.stringify(end));
     sdkAssertTake("stand, walk, stand", compiler, take, ["a"], prepared);
 
-    const refused: ReturnType<typeof compiler.motion.prepare> =
-      compiler.motion.prepare(input(AutoMovieMotionHumanChain.subject("a")
+    const refused: ReturnType<typeof compiler.motion.author.prepare> =
+      compiler.motion.author.prepare(input(AutoMovieMotionHumanChain.subject("a")
         .play({ id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 1, sway: -0.01 }) })
         .actions));
     assert.ok(!refused.success);

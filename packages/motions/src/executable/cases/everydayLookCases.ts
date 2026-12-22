@@ -48,7 +48,7 @@ export function* everydayLookCases(
         name, seed: "everyday", location, performers: [{ subject: "a", body }], composition,
       });
       const { motion } = compiler;
-      const played = motion.prepare(source, { polygon: ["a"], shapes: ["a"], keypoints: ["a"] });
+      const played = motion.author.prepare(source, { polygon: ["a"], shapes: ["a"], keypoints: ["a"] });
       const reader = requireValue(played);
       const times = [{ time: reader.interval.start, label: "start" }];
       const verdicts: IMotionCaptureCase.IVerdict[] = [];
@@ -62,7 +62,7 @@ export function* everydayLookCases(
         times.push({ time, label: `${action} settled` });
         for (const eye of ["leftEye", "rightEye"]) {
           const target = `${eye} on target ${index}`;
-          const aim = motion.compareFrames(reader, {
+          const aim = motion.audit.compareFrames(reader, {
             first: { type: "joint", performer: "a", path: [eye] },
             second: { type: "point", point }, at: { filmSecond: time }, measure: "aim",
           });

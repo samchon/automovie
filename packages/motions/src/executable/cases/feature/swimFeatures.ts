@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanAquatic } from "../../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 import { AutoMovieMotionHumanSwimming } from "../../../templates/activity/sport/AutoMovieMotionHumanSwimming";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -15,7 +15,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 export function swimFeatures(): readonly IMotionFeatureCase[] {
   const single = <P extends object>(
     name: string,
-    template: (params: P) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+    template: (params: P) => IAutoMovieMotionHumanPlay,
     params: P,
   ): IMotionFeatureCase => ({
     name,

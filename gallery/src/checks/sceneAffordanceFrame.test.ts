@@ -32,6 +32,9 @@ function makeAffordance(id: string, x: number, y: number, z: number): IAutoMovie
  *    multi-affordance reads.
  * 2. An articulated prop poses once per instant across multiple affordance
  *    reads and reflects state changes across instants without stale state.
+ * 3. An object that performs its own movement, which the performance casts as a
+ *    performer and refuses as a prop, reads its root and joints from its
+ *    subject row.
  */
 describe("sceneAffordanceFrame", () => {
   test("skips posing for rigid props and composes world frames across out-of-order reads", () => {
@@ -56,7 +59,9 @@ describe("sceneAffordanceFrame", () => {
         },
       },
     };
-    const performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose"> = {
+    const performance: Parameters<typeof sceneAffordanceFrame.prepare>[0] = {
+      actions: [],
+      read: () => assert.fail("a prop needs no performer sample"),
       prop: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => {
         ++propReads;
         return {
@@ -124,7 +129,9 @@ describe("sceneAffordanceFrame", () => {
         },
       },
     };
-    const performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose"> = {
+    const performance: Parameters<typeof sceneAffordanceFrame.prepare>[0] = {
+      actions: [],
+      read: () => assert.fail("a prop needs no performer sample"),
       prop: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => ({
         success: true,
         value: {
@@ -154,5 +161,45 @@ describe("sceneAffordanceFrame", () => {
     const second = read(4);
     assert.ok(vclose(second("left").pose.translation, { x: -0.2, y: 3, z: 4 }, 1e-12));
     assert.equal(modelPoseCalls, 2, "reading a later instant poses the updated state");
+  });
+
+  test("reads a moving object from its performer row", () => {
+    const model: prepareGalleryModel.IPoseable = {
+      archetype: "vehicle",
+      parts: [],
+      affordances: [],
+      affordance: (id: string): IAutoMovieAffordance => makeAffordance(id, 0, 0, 0),
+      reader: {
+        read: ({ state }) => ({
+          success: true,
+          value: { parts: [], affordances: [makeAffordance("door", state.hinge?.[0] ?? 0, 0, 0)] },
+        }),
+      },
+    };
+    const travel = {
+      joint: "hinge", channel: "hinge", unit: "deg", rate: null, driven: true,
+    } as const;
+    const performance = {
+      actions: [{ performer: "car" }],
+      read: ({ filmSecond }: IAutoMoviePerformanceReader.IInstant) => ({
+        success: true,
+        value: {
+          performers: [
+            { id: "driver", root: { position: { x: 9, y: 9, z: 9 }, rotation: IDENTITY_ROTATION }, travel: [] },
+            {
+              id: "car",
+              root: { position: { x: 0, y: 1, z: filmSecond }, rotation: IDENTITY_ROTATION },
+              travel: [{ ...travel, value: 0.5 * filmSecond }],
+            },
+          ],
+        },
+      }),
+      prop: () => assert.fail("the performance declares no prop for a performer"),
+      propPose: () => assert.fail("the performance declares no prop for a performer"),
+    } as unknown as Parameters<typeof sceneAffordanceFrame.prepare>[0];
+
+    const read = sceneAffordanceFrame.prepare(performance, model, "car");
+    for (const seconds of [2, 0, 4])
+      assert.ok(vclose(read(seconds)("door").pose.translation, { x: 0.5 * seconds, y: 1, z: seconds }, 1e-12));
   });
 });

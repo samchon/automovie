@@ -14,11 +14,15 @@ import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
 import { prepareFabricTangent } from "./prepareFabricTangent";
 import type { IFabricStrainLimit } from "./IFabricStrainLimit";
+import { holdFabricStrain } from "./holdFabricStrain";
 import { strainPenalty } from "./strainPenalty";
 import { yarnStress } from "./yarnStress";
 
 const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+
+/** Yarn strain that a solve has to tell apart, one percent as stretch limits are written. */
+const READ: number = 0.01;
 
 /**
  * St Venant-Kirchhoff energy with independent warp, weft and shear moduli.
@@ -39,7 +43,9 @@ export function prepareFabricPotential(
   const angles: Float64Array = new Float64Array(bends.length);
   const moments: Float64Array = new Float64Array(bends.length);
   const scratch: Float64Array = new Float64Array(12);
-  const diagonal: Float64Array = new Float64Array(count);
+  const resolution: Float64Array = new Float64Array(count).fill(Infinity);
+  /** What the stretch limit has given each face so far. */
+  const loads: Float64Array = new Float64Array(3 * elements.length);
   let tangent: Fabric.IPotential["tangent"] | undefined;
   let preconditioner: Fabric.IPotential["tangent"] | undefined;
   let totalArea: number = 0;
@@ -50,32 +56,62 @@ export function prepareFabricPotential(
     fabric.bending > 0 &&
     meanArea > 0 &&
     fabric.bending <= 1e-4 * Math.max(fabric.warp, fabric.weft) * meanArea;
-  // At rest each strain is a linear form on three vertex increments.
-  // Apply (a+b+c)² <= 3(a²+b²+c²) separately to the three yarn modes.
-  if (!observation)
-    for (const { vertices, area, warp, weft } of elements)
-      for (let k: number = 0; k < 3; ++k) {
-        const u: number = k ? warp[k - 1]! : -warp[0] - warp[1];
-        const v: number = k ? weft[k - 1]! : -weft[0] - weft[1];
-        diagonal[vertices[k]!]! += 3 * area *
-          ((fabric.warp +
-            fabric.shear) * u * u +
-            (fabric.weft +
-            fabric.shear) * v * v);
-      }
+  let least: number = Infinity;
+  for (const { vertices, area, warp, weft } of elements) {
+    for (const v of vertices)
+      resolution[v] = Math.min(resolution[v]!, area * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
+    // The inverse of the shape gradients gives the flat sides.
+    least = Math.min(least, 2 * area * Math.min(Math.hypot(weft[0], warp[0]), Math.hypot(weft[1], warp[1]),
+      Math.hypot(weft[0] + weft[1], warp[0] + warp[1])));
+  }
   return {
-    diagonal,
+    resolution,
+    blur: READ * least,
+    loose: limit ? Math.sqrt(limit.start) - 1 : 0,
+    stretch: limit ? Math.sqrt(limit.end) - 1 : Infinity,
     evaluate,
-    tangent: (xyz, block): boolean =>
-      (tangent ??= prepareFabricTangent(fabric, elements, bends, curvature, limit))(xyz, block),
+    tangent: (xyz, block): void =>
+      (tangent ??= prepareFabricTangent(fabric, elements, bends, curvature, limit, loads))(xyz, block),
     ...(useSparsePreconditioner
       ? {
-          preconditioner: (xyz, block): boolean =>
-            (preconditioner ??= prepareFabricTangent(fabric, elements, bends, curvature, limit, true))(xyz, block),
+          preconditioner: (xyz, block): void =>
+            (preconditioner ??= prepareFabricTangent(fabric, elements, bends, curvature, limit, loads, true))(xyz, block),
         }
       : {}),
     energy: (xyz: Float64Array): Fabric.Result<Fabric.IEnergy> => evaluate(xyz),
+    tension: (xyz): Float64Array => {
+      const strains: Float64Array = new Float64Array(elements.length);
+      visitMetrics(xyz, (i, uu, vv, uv) => {
+        const half: number = (uu - vv) / 2;
+        strains[i] = Math.max(0, Math.sqrt((uu + vv) / 2 + Math.sqrt(half * half + uv * uv)) - 1);
+      });
+      return strains;
+    },
+    hold: (xyz): void => {
+      if (limit) visitMetrics(xyz, (i, uu, vv, uv) => holdFabricStrain(limit, uu, vv, uv, loads, i));
+    },
   };
+
+  /** Visit the entries of C = FᵀF of every face. */
+  function visitMetrics(xyz: Float64Array, visit: (face: number, uu: number, vv: number, uv: number) => void): void {
+    for (let i: number = 0; i < elements.length; ++i) {
+      const { vertices, warp, weft } = elements[i]!;
+      let uu: number = 0;
+      let vv: number = 0;
+      let uv: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const origin: number = xyz[3 * vertices[0] + k]!;
+        const x: number = xyz[3 * vertices[1] + k]! - origin;
+        const y: number = xyz[3 * vertices[2] + k]! - origin;
+        const u: number = warp[0] * x + warp[1] * y;
+        const v: number = weft[0] * x + weft[1] * y;
+        uu += u * u;
+        vv += v * v;
+        uv += u * v;
+      }
+      visit(i, uu, vv, uv);
+    }
+  }
 
   function evaluate(
     xyz: Float64Array,
@@ -147,7 +183,8 @@ export function prepareFabricPotential(
       let g: number = fabric.shear * shear;
       membrane += area * ((uu - 1) * s / 2 + (vv - 1) * t / 2 + shear * g) / 2;
       if (limit) {
-        const extra = strainPenalty(limit, uu, vv, shear, stress);
+        const extra = strainPenalty(limit,
+          uu + loads[3 * i]!, vv + loads[3 * i + 1]!, shear + loads[3 * i + 2]!, stress);
         if (extra > 0) {
           membrane += area * extra;
           s += stress[0]!;

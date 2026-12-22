@@ -3,18 +3,9 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
-import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 import { ArchetypeRegistry } from "./ArchetypeRegistry";
 
 describe("ArchetypeRegistry", (): void => {
-  /**
-   * Owners whose `create` the gallery cannot place: each yields a scene
-   * environment rather than a model.
-   */
-  const COMPOSERS: ReadonlySet<string> = new Set([
-    "AutoMovieArchetypeEnvironment",
-  ]);
-
   test("resolves every root ID to the function its expression names", (): void => {
     const ids: string[] = ArchetypeRegistry.rootIds();
     assert.ok(ids.length > 0);
@@ -42,25 +33,18 @@ describe("ArchetypeRegistry", (): void => {
     );
   });
 
-  test("registers every exported owner whose create produces a model", (): void => {
-    const registered: Set<string> = new Set(
-      ArchetypeRegistry.rootIds().map(
-        (id: string): string => ArchetypeRegistry.get(id)!.expression,
-      ),
-    );
-    const unregistered: string[] = Object.values(ARCHETYPE_FAMILY_EXPORTS)
-      .flat()
-      .filter((name: string): boolean => {
-        const owner: unknown = Reflect.get(archetypes, name);
-        return (
-          typeof owner === "object" &&
-          owner !== null &&
-          typeof Reflect.get(owner, "create") === "function" &&
-          !COMPOSERS.has(name) &&
-          !registered.has(`archetypes.${name}.create`)
-        );
-      });
-    assert.deepEqual(unregistered, [], "each producer has a stable ID");
+  test("registers every model owner of the package under its public name", (): void => {
+    const unregistered: string[] = Object.values(archetypes.AutoMovieArchetypeFamilies)
+      .flatMap((family: object): [string, unknown][] => Object.entries(family))
+      .filter(([name, owner]: [string, unknown]): boolean =>
+        typeof owner === "object" &&
+        owner !== null &&
+        typeof Reflect.get(owner, "create") === "function" &&
+        ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create"))
+          ?.expression !== `archetypes.${name}.create`,
+      )
+      .map(([name]: [string, unknown]): string => name);
+    assert.deepEqual(unregistered, [], "each producer has the ID of its name");
   });
 
   test("publishes AutoMovieArchetypeBook.REFERENCE on createBook and createStationery.book without weakening required inputs", (): void => {

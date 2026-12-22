@@ -5,12 +5,10 @@ import type {
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
-import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
 
 /**
  * A bridge, ramp or flight of stairs, as a declaration for the environment
- * compiler, with the defaults of `createPassage` of automovie `aae68a6b2c`
- * (`building-construction/createPassage.ts`).
+ * compiler.
  *
  * An end named as `{ opening }` is fitted: it takes the opening's clear section
  * and is refused when the anchor has none. A path tuple or `{ anchor }` lands
@@ -46,14 +44,13 @@ function readAnchor(
 function declareForm(
   props: AutoMovieArchetypeEnvironment.IPassageProps,
 ): IAutoMovieEnvironmentPassageForm {
-  const thickness: number = props.thickness ?? SPAN_THICKNESS;
   switch (props.kind) {
     case "bridge":
-      return { type: "bridge", thickness };
+      return { type: "bridge", thickness: props.thickness };
     case "ramp":
       return {
         type: "ramp",
-        thickness,
+        thickness: props.thickness,
         ...(props.maximumSlope === undefined
           ? {}
           : { maximumSlope: props.maximumSlope }),

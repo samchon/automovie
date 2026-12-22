@@ -1,0 +1,137 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
+import { createBelt } from "../../../internal/accessory-wearable/createBelt";
+import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
+
+/**
+ * Declares a belt with a buckle, laid open or fastened round a waist.
+ *
+ * Accessories of cloth are declared apart: `AutoMovieArchetypeDressGlove`,
+ * `AutoMovieArchetypeNecktie` and `AutoMovieArchetypeScarf`.
+ */
+export namespace AutoMovieArchetypeAccessoryWearable {
+  /**
+   * Declare a belt lying flat along X with its buckle toward `+X`, or one
+   * fastened round an upright oval waist with its buckle toward `+Z`.
+   *
+   * @param params The required kind, source location, optional scene ID and
+   *   that kind's authored dimensions.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeAccessoryWearable.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeAccessoryWearable.Affordance,
+    AutoMovieArchetypeAccessoryWearable.Dimension
+  > {
+    return params.kind === "belt"
+      ? createBelt(params, seed)
+      : createFastenedBelt(params, seed);
+  }
+
+  /** A belt laid open, or the same belt fastened. */
+  export type Kind = "belt" | "fastenedBelt";
+
+  /**
+   * Places:
+   *
+   * - `buckle`: the frame, pinched across its width.
+   * - `pin`: the free end of the buckle's pin.
+   * - `tongueTip`: the strap's free end.
+   * - `strapLoops`: the keeper, entered by the tongue.
+   * - `waistWear`: the waist's place, inside the fastened belt or under the open
+   *   one.
+   */
+  export type Affordance =
+    | "buckle"
+    | "pin"
+    | "tongueTip"
+    | "strapLoops"
+    | "waistWear";
+
+  /** What both forms measure, metres except `mass` in kilograms. */
+  export type StrapDimension = "width" | "buckleWidth" | "thickness" | "mass";
+
+  /**
+   * Every measurement: an open belt adds its whole `length`, a fastened one the
+   * `breadth` and `depth` of the room inside it.
+   */
+  export type Dimension = StrapDimension | "length" | "breadth" | "depth";
+
+  interface IBase extends Record<StrapDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `belt`. */
+    id?: string;
+  }
+
+  /** The open belt's parameters. */
+  export interface IBeltParams extends IBase {
+    /** Selects the open belt. */
+    kind: "belt";
+
+    /** From the tongue's tip to the buckle's far side, metres. */
+    length: number;
+  }
+
+  /** The fastened belt's parameters. */
+  export interface IFastenedBeltParams extends IBase {
+    /** Selects the fastened belt. */
+    kind: "fastenedBelt";
+
+    /** Room inside from side to side, metres. */
+    breadth: number;
+
+    /** Room inside from front to back, metres. */
+    depth: number;
+  }
+
+  /** Parameters of either form. */
+  export type IParams = IBeltParams | IFastenedBeltParams;
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ACCESSORY_UNITS;
+
+  /** No form has a measured range; every value is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { belt: {}, fastenedBelt: {} };
+
+  /**
+   * One authored layout of each form, for display and for callers without a
+   * measured belt. No product was measured for it.
+   */
+  export const REFERENCE: {
+    readonly belt: Omit<IBeltParams, "kind" | "location" | "id">;
+    readonly fastenedBelt: Omit<
+      IFastenedBeltParams,
+      "kind" | "location" | "id"
+    >;
+  } = {
+    belt: {
+      length: 1.05,
+      width: 0.035,
+      buckleWidth: 0.05,
+      thickness: 0.004,
+      mass: 0.2,
+    },
+    fastenedBelt: {
+      breadth: 0.31,
+      depth: 0.22,
+      width: 0.035,
+      buckleWidth: 0.05,
+      thickness: 0.004,
+      mass: 0.2,
+    },
+  };
+}

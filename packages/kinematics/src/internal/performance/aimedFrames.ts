@@ -1,21 +1,27 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionFrameTarget as Target,
   IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionHumanPhasesTransport,
 } from "@automovie/interface";
 
-/** A reach between two measured prop origins or contact sites. */
-export function aimedFrames(length: Context.IData<IAutoMovieMotionHumanPhasesAimed | IAutoMovieMotionHumanPhasesTransport>) {
+import type { IAimedPoint } from "./IAimedPoint";
+import { humanSite } from "./humanSite";
+
+/** A reach between two measured prop origins, contact sites or sites of the performer's own body. */
+export function aimedFrames(
+  length: Context.IData<IAutoMovieMotionHumanPhasesAimed | IAutoMovieMotionHumanPhasesTransport>,
+): { from: IAimedPoint; to: IAimedPoint } | undefined {
   const { reach } = length;
   if (typeof reach === "number" || reach.type !== "frames" ||
-      (length.type === "aimed" && typeof length.target !== "number")) return;
-  const { from, to } = reach;
-  function point(target: typeof from) {
-    if (target.type === "world") return { frame: target.transform };
-    if ((target.type !== "root" && target.type !== "site") || !target.entity ||
-        (target.type === "site" && target.along)) return;
-    return { entity: target.entity, site: target.type === "site" ? target.site : undefined };
+      (length.type === "aimed" && typeof length.target !== "number")) return undefined;
+  function point(target: Context.IData<Target>): IAimedPoint | undefined {
+    if (target.type === "world") return { type: "world", frame: target.transform };
+    if (target.type === "root") return target.entity ? { type: "prop", entity: target.entity } : undefined;
+    if (target.type !== "site" || target.along) return undefined;
+    if (target.entity) return { type: "prop", entity: target.entity, site: target.site };
+    return humanSite(target.site) ? { type: "own", site: target.site } : undefined;
   }
-  const a = point(from), b = point(to);
-  if (a && b) return { from: a, to: b };
+  const from = point(reach.from), to = point(reach.to);
+  return from && to && { from, to };
 }

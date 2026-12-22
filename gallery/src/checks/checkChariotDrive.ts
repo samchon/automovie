@@ -10,14 +10,13 @@ import { SCENE_CHARIOT_DRIVE } from "../scenes/data/SCENE_CHARIOT_DRIVE";
 import { FILM_FPS } from "../takes/FILM_FPS";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
-import { requireSceneResult } from "./requireSceneResult";
 
 /** Check the driver, team and both wheel paths at every film frame. */
 export const checkChariotDrive: checkSceneTakes.IReader = {
   scene: SCENE_CHARIOT_DRIVE.id,
   takes: checkSceneTakes.list([SCENE_CHARIOT_DRIVE.id]).map(({ index }) => index),
   read({ composition, performance }): void {
-    const deck = readPerformance.site(performance, "chariot", "floor");
+    const deck = readPerformance.sitePoint(performance, "chariot", "floor");
     const wheels = readPerformance.state(performance, "chariot");
     const driver = composition.performers.find(({ subject }) => subject === "driver");
     assert(driver);
@@ -25,15 +24,21 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
     const sockets = (["left", "right"] as const).map((side) =>
       readPerformance.prepareBoneFootSockets(driver.body, side, "driver"),
     );
-    const horses = ["near", "off"].map((id: string) => readPerformance.prop(performance, id));
+    // A flat foot bears on its heel and ball. The toe tip clears the ground by
+    // the body's own toe spring, so each point stands as high over the deck as
+    // it does over the lowest one at rest.
+    const rest: IAutoMovieResolvedBones = readPerformance.restBones(driver.body, "driver");
+    const flat: number[] = sockets.flatMap((read) => read(rest)).map(({ point }) => point.y);
+    const heights: number[] = flat.map((height) => height - Math.min(...flat));
+    const horses =["near", "off"].map((id: string) => readPerformance.prop(performance, id));
     const origins: number[] = horses.map((horse) => horse(0).position.z);
-    const start: IAutoMovieVector3 = requireSceneResult(deck(0)).position;
+    const start: IAutoMovieVector3 = deck(0);
     const plants: IAutoMovieVector3[] = [];
     // Carter 161 has 97 cm wheels and a 107 by 50 cm deck.
     const radius: number = 0.97 / 2;
     for (let frame: number = 0; frame <= performance.interval.end * FILM_FPS; ++frame) {
       const time: number = frame / FILM_FPS;
-      const floor: IAutoMovieVector3 = requireSceneResult(deck(time)).position;
+      const floor: IAutoMovieVector3 = deck(time);
       const travel: number = floor.z - start.z;
       const braking: number = Math.min(1, Math.max(0, time - 4.5));
       const expected: number = 0.8 * Math.min(time, 5.5) - 0.4 * braking ** 2;
@@ -56,10 +61,11 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
         const local: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(socket.point, floor);
         assert(Math.abs(local.x) <= 1.07 / 2 && Math.abs(local.z) <= 0.5 / 2,
           `${socket.socket} leaves the deck at ${time} s`);
+        const lifted: number = local.y - heights[index]!;
         assert(
-          local.y >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
-            local.y <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-          `${socket.socket} is ${local.y} m above the deck at ${time} s`,
+          lifted >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
+            lifted <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          `${socket.socket} stands ${lifted} m off its flat footing on the deck at ${time} s`,
         );
         if (frame === 0) plants.push(local);
         else assert(AutoMovieGeometryVector3.distance(local, plants[index]!) <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
@@ -79,7 +85,7 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
     assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
     assert.deepEqual(report.value.findings, []);
     for (const time of [5.5, performance.interval.end])
-      assert(Math.abs(requireSceneResult(deck(time)).position.z - start.z - 4) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      assert(Math.abs(deck(time).z - start.z - 4) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         "the chariot stops four metres from its starting mark");
   },
 };

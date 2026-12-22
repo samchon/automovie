@@ -15,8 +15,11 @@ import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_REAR_DOOR } from "./CAR_RECIPE_REAR_DOOR";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
 import { CAR_RECIPE_WINDOW } from "./CAR_RECIPE_WINDOW";
+import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
+import { declareCarDoorLatch } from "./declareCarDoorLatch";
+import { declareCarDoorMirror } from "./declareCarDoorMirror";
 import { declareCarWall } from "./declareCarWall";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
@@ -59,9 +62,9 @@ interface IDoor {
  * The hinged doors with their handles and sliding windows, and a van's sliding
  * door on its kerb side.
  */
-export function declareCarDoors(l: ICarLayout): ICarGroup {
+export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
   const groups: ICarGroup[] = [
-    ...doors(l).map((door) => hinged(l, door)),
+    ...doors(l).map((door) => hinged(l, door, cockpit)),
     ...(l.kind === "van" ? [sliding(l)] : []),
   ];
   return {
@@ -128,6 +131,7 @@ function doors(l: ICarLayout): IDoor[] {
 function hinged(
   l: ICarLayout,
   { role, name, sign, hinge, end, span, behind }: IDoor,
+  cockpit: boolean,
 ): ICarGroup {
   const { half, floor, belt, top } = l;
   const x: Bind<number> = { operator: "*", left: sign, right: half };
@@ -216,10 +220,21 @@ function hinged(
     align: bar ? { z: "max" } : { y: "min" },
   };
   const lid: IAutoMovieModelAnchor["align"] = bar ? { z: "min" } : { y: "max" };
+  // Every door has an inside latch, and a front door an outside mirror.
+  const front = role === "driver" || role === "passenger";
+  const fittings: readonly ICarDoorFitting[] = cockpit
+    ? [
+        declareCarDoorLatch({ role, name, sign, end, half, height }),
+        ...(front
+          ? [declareCarDoorMirror({ role, name, sign, hinge, half, height })]
+          : []),
+      ]
+    : [];
   return {
     parts: [
       ...parts,
       ...slab,
+      ...fittings.flatMap((fitting) => fitting.parts),
       ...declareBars<CarDimension>([
         {
           id: handle,
@@ -253,8 +268,12 @@ function hinged(
           : []),
       ]),
     ],
-    connections,
+    connections: [
+      ...connections,
+      ...fittings.flatMap((fitting) => fitting.connections),
+    ],
     joints: [
+      ...fittings.flatMap((fitting) => fitting.joints),
       {
         id: `${role}Door`,
         kind: "hinge",
@@ -264,7 +283,11 @@ function hinged(
           ...upright,
           facing: { out: { x: 0, y: -sign, z: 0 }, along: AFT },
         },
-        carries: [leaf, handle],
+        carries: [
+          leaf,
+          handle,
+          ...fittings.flatMap((fitting) => fitting.fixed),
+        ],
         rides: null,
         travel: l.d.doorSwing,
       },
@@ -284,6 +307,7 @@ function hinged(
       },
     ],
     sites: [
+      ...fittings.flatMap((fitting) => fitting.sites),
       {
         id: `${role}DoorHandle`,
         kind: "handle",

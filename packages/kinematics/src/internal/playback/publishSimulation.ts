@@ -15,7 +15,7 @@ export function publishSimulation(
   reader: Reader,
   index: number,
   maximumBytes: number,
-): ReturnType<Motion["encodeSimulation"]> {
+): ReturnType<Motion["physics"]["encodeSimulation"]> {
   const item: (Reader.ISimulation & { [solvedWindow]?: Inspection.ISimulation }) | undefined =
     reader.simulations[index];
   const segments = ["simulations", index];

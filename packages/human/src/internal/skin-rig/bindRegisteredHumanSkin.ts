@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";

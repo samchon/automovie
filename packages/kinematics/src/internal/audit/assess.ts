@@ -16,7 +16,7 @@ export function assess(
   input: Reader.IInspection,
   samples: readonly number[] = [],
   enclose = prepareAuditBounds(reader, input.interval),
-): ReturnType<Motion["inspect"]> {
+): ReturnType<Motion["audit"]["inspect"]> {
   const { interval, pair, representation, clearance } = input;
   const { start, end } = interval;
   if (!(start >= reader.interval.start && end <= reader.interval.end && start <= end &&

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanWeaponPresent,
 } from "@automovie/interface";
@@ -11,7 +12,6 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 import { rangedPlay } from "../../internal/play/rangedPlay";
 
-type Play = rangedPlay.Play;
 const { freeArm, sight } = rangedPlay;
 
 /** One-handed pistol actions. State carriage at the front sight and time in seconds. */
@@ -39,15 +39,15 @@ export namespace AutoMovieMotionHumanFirearm {
   >;
 
   /** Lift the grip clear of the holster by the authored height. */
-  export function draw(props: IDraw): Play {
+  export function draw(props: IDraw): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanHandling.pickUp({ ...props, handle: "grip" }), name: "draw" };
   }
 
-  export function holster(props: AutoMovieMotionHumanHandling.IPutDown): Play {
+  export function holster(props: AutoMovieMotionHumanHandling.IPutDown): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanHandling.putDown(props), name: "holster" };
   }
 
-  export function present(p: IPresent): Play {
+  export function present(p: IPresent): IAutoMovieMotionHumanPlay {
     return rangedPlay("present", shooting(p), (hand) => ({
       decisive: "presented", yields: freeArm(hand),
       timing: { phases: [
@@ -64,7 +64,7 @@ export namespace AutoMovieMotionHumanFirearm {
   }
 
   /** The sight stays on target through lock time. Recoil starts at launch. */
-  export function fire(p: IFire): Play {
+  export function fire(p: IFire): IAutoMovieMotionHumanPlay {
     const gun: IAutoMovieMotionHumanEffectorHeld = sights(p.gun);
     return rangedPlay("fire", shooting(p), (hand) => ({
       decisive: "break", yields: freeArm(hand),
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanFirearm {
   }
 
   /** Both palms stay behind the head until the hold ends. */
-  export function surrender(p: ISurrender): Play {
+  export function surrender(p: ISurrender): IAutoMovieMotionHumanPlay {
     return {
       name: "surrender",
       law: {

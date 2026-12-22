@@ -8,8 +8,7 @@ import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /**
- * Fill the mouth's free lining with the harmonic field of its bounds
- * (generalization.md, Mouth).
+ * Fill the mouth's free lining with the harmonic field of its bounds.
  *
  * The lining between the fornices (`prepareHumanMouthLiningBinding`) takes, joint by
  * joint, the discrete harmonic function on the skin whose values on the

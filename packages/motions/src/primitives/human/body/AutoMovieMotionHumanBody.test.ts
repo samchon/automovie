@@ -380,19 +380,19 @@ describe("compiler humanoid body products", () => {
       root: null,
       joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
     };
-    assert.equal(compiler.motion.validatePose(validElbow, skeleton).success, true);
+    assert.equal(compiler.motion.audit.validatePose(validElbow, skeleton).success, true);
 
     const exceededElbow: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
       joints: [{ bone: "leftLowerArm", flexion: elbowRange.max + 40, abduction: 0, twist: 0 }],
     };
-    const elbowRefusal = compiler.motion.validatePose(exceededElbow, skeleton);
+    const elbowRefusal = compiler.motion.audit.validatePose(exceededElbow, skeleton);
     assert.equal(elbowRefusal.success, false);
     if (!elbowRefusal.success)
       assert.ok(elbowRefusal.errors.some((e) => e.kind === "rom" && e.path === "$input.joints[0].flexion"));
 
-    const immobileElbowAxis = compiler.motion.validatePose(
+    const immobileElbowAxis = compiler.motion.audit.validatePose(
       { skeleton: skeleton.id, root: null, joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 20, twist: 0 }] },
       skeleton,
     );
@@ -410,8 +410,8 @@ describe("compiler humanoid body products", () => {
       root: null,
       joints: [{ bone: "leftLowerArm", flexion: 110, abduction: 0, twist: 0 }],
     };
-    assert.equal(compiler.motion.validatePose(midRangeElbow, skeleton).success, true);
-    const narrowedElbowRefusal = compiler.motion.validatePose(midRangeElbow, narrowedElbowSkeleton);
+    assert.equal(compiler.motion.audit.validatePose(midRangeElbow, skeleton).success, true);
+    const narrowedElbowRefusal = compiler.motion.audit.validatePose(midRangeElbow, narrowedElbowSkeleton);
     assert.equal(narrowedElbowRefusal.success, false);
     if (!narrowedElbowRefusal.success) {
       assert.ok(
@@ -428,13 +428,13 @@ describe("compiler humanoid body products", () => {
       root: null,
       joints: [{ bone: "leftUpperArm", flexion: 90, abduction: 90, twist: 0 }],
     };
-    assert.equal(compiler.motion.validatePose(forwardArm, skeleton).success, true);
+    assert.equal(compiler.motion.audit.validatePose(forwardArm, skeleton).success, true);
 
     const narrowedShoulderSkeleton: IAutoMovieSkeleton = overrideBoneConstraint(skeleton, "leftUpperArm", {
       ...defaultUpperArm,
       swingTwist: { ...defaultUpperArm.swingTwist, reach: 60 },
     });
-    const narrowedShoulderRefusal = compiler.motion.validatePose(forwardArm, narrowedShoulderSkeleton);
+    const narrowedShoulderRefusal = compiler.motion.audit.validatePose(forwardArm, narrowedShoulderSkeleton);
     assert.equal(narrowedShoulderRefusal.success, false);
     if (!narrowedShoulderRefusal.success)
       assert.ok(narrowedShoulderRefusal.errors.some((e) => e.kind === "rom" && e.path === "$input.joints[0].swing"));
@@ -444,7 +444,7 @@ describe("compiler humanoid body products", () => {
       root: null,
       joints: [{ bone: "leftUpperArm", flexion: -90, abduction: 90, twist: 0 }],
     };
-    const shoulderSwingRefusal = compiler.motion.validatePose(backwardArm, skeleton);
+    const shoulderSwingRefusal = compiler.motion.audit.validatePose(backwardArm, skeleton);
     assert.equal(shoulderSwingRefusal.success, false);
     if (!shoulderSwingRefusal.success)
       assert.ok(shoulderSwingRefusal.errors.some((e) => e.kind === "rom" && e.path === "$input.joints[0].swing"));
@@ -454,7 +454,7 @@ describe("compiler humanoid body products", () => {
       root: null,
       joints: [{ bone: "leftUpperArm", flexion: 0, abduction: 90, twist: defaultUpperArm.swingTwist.twist.max + 15 }],
     };
-    const shoulderTwistRefusal = compiler.motion.validatePose(overTwistedArm, skeleton);
+    const shoulderTwistRefusal = compiler.motion.audit.validatePose(overTwistedArm, skeleton);
     assert.equal(shoulderTwistRefusal.success, false);
     if (!shoulderTwistRefusal.success)
       assert.ok(shoulderTwistRefusal.errors.some((e) => e.kind === "rom" && e.path === "$input.joints[0].twist"));
@@ -462,13 +462,13 @@ describe("compiler humanoid body products", () => {
     const clavicleRange = AutoMovieHumanDefaultHumanoidRom.leftShoulder?.flexion;
     assert.ok(clavicleRange !== undefined && clavicleRange !== null);
     assert.equal(
-      compiler.motion.validatePose(
+      compiler.motion.audit.validatePose(
         { skeleton: skeleton.id, root: null, joints: [{ bone: "leftShoulder", flexion: 10, abduction: 10, twist: 0 }] },
         skeleton,
       ).success,
       true,
     );
-    const clavicleRefusal = compiler.motion.validatePose(
+    const clavicleRefusal = compiler.motion.audit.validatePose(
       { skeleton: skeleton.id, root: null, joints: [{ bone: "leftShoulder", flexion: clavicleRange.max + 15, abduction: 0, twist: 0 }] },
       skeleton,
     );
@@ -513,7 +513,7 @@ describe("compiler humanoid body products", () => {
       assert.ok(toe.value.point.y < 0 && 0.02 + toe.value.point.y > 0);
     }
 
-    const rig = compiler.motion.prepareRig({
+    const rig = compiler.motion.query.prepareRig({
       skeleton,
       jointAxes: AutoMovieGeometryHumanoidJointAxes,
       restFrames: AutoMovieHumanoidRestFrame,
@@ -558,9 +558,9 @@ describe("compiler humanoid body products", () => {
       scale: { x: 1, y: 1, z: 1 },
     };
     const rootedPose: IAutoMoviePose = { skeleton: skeleton.id, root: validRoot, joints: [] };
-    assert.equal(compiler.motion.validatePose(rootedPose, skeleton).success, true);
+    assert.equal(compiler.motion.audit.validatePose(rootedPose, skeleton).success, true);
 
-    const badRotation = compiler.motion.validatePose(
+    const badRotation = compiler.motion.audit.validatePose(
       { ...rootedPose, root: { ...validRoot, rotation: { x: 0, y: 0, z: 0, w: 2 } } },
       skeleton,
     );
@@ -568,7 +568,7 @@ describe("compiler humanoid body products", () => {
     if (!badRotation.success)
       assert.ok(badRotation.errors.some((e) => e.kind === "range" && e.path === "$input.root.rotation"));
 
-    const badScale = compiler.motion.validatePose(
+    const badScale = compiler.motion.audit.validatePose(
       { ...rootedPose, root: { ...validRoot, scale: { x: 1, y: 0, z: 1 } } },
       skeleton,
     );
@@ -576,7 +576,7 @@ describe("compiler humanoid body products", () => {
     if (!badScale.success)
       assert.ok(badScale.errors.some((e) => e.kind === "range" && e.path === "$input.root.scale.y"));
 
-    const rig = compiler.motion.prepareRig({
+    const rig = compiler.motion.query.prepareRig({
       skeleton,
       jointAxes: AutoMovieGeometryHumanoidJointAxes,
       restFrames: AutoMovieHumanoidRestFrame,
@@ -611,7 +611,7 @@ describe("compiler humanoid body products", () => {
       ) < 1e-12,
     );
 
-    const prepared = compiler.motion.prepare(
+    const prepared = compiler.motion.author.prepare(
       {
         type: "performance",
         id: "asymmetric-floor-check",
@@ -664,7 +664,7 @@ describe("compiler humanoid body products", () => {
       assert.ok(height < lowerAnkle, `${site} is below the lower ankle`);
     }
 
-    const extent = compiler.motion.boneExtent(prepared.value, {
+    const extent = compiler.motion.audit.boneExtent(prepared.value, {
       subject: "a",
       bones: "all",
       at: { filmSecond: 0 },

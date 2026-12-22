@@ -1,3 +1,9 @@
+import type { ArmSwivelArcs as ArmSwivelArcsOwner } from "../../internal/arm-swivel/ArmSwivelArcs";
+import type { CommonArmSwivels as CommonArmSwivelsOwner } from "../../internal/arm-swivel/CommonArmSwivels";
+import type { IArmSwivelKey as IArmSwivelKeyOwner } from "../../internal/arm-swivel/IArmSwivelKey";
+import type { IArmSwivelProps as IArmSwivelPropsOwner } from "../../internal/arm-swivel/IArmSwivelProps";
+import { intersectArmSwivelArcs as intersectArmSwivelArcsOwner } from "../../internal/arm-swivel/intersectArmSwivelArcs";
+import { prepareArmSwivelArcs as prepareArmSwivelArcsOwner } from "../../internal/arm-swivel/prepareArmSwivelArcs";
 import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
 import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../../internal/joint-rom/IDistalEndSwivelArcsProps";
 import type { IHingedArmSolve as IHingedArmSolveOwner } from "../../internal/two-bone-reach/IHingedArmSolve";
@@ -21,6 +27,12 @@ import { prepareSolveChainFit as prepareSolveChainFitOwner } from "../../interna
 
 /** Shared frame, swivel and range operations used by chain fitting and pose resolution. */
 export namespace AutoMovieGeometryChainFitOperations {
+  export type ArmSwivelArcs = ArmSwivelArcsOwner;
+  export type CommonArmSwivels = CommonArmSwivelsOwner;
+  export type IArmSwivelKey = IArmSwivelKeyOwner;
+  export type IArmSwivelProps = IArmSwivelPropsOwner;
+  export const intersectArmSwivelArcs = intersectArmSwivelArcsOwner;
+  export const prepareArmSwivelArcs = prepareArmSwivelArcsOwner;
   export const clinicalDeviation = clinicalDeviationOwner;
   export type IDistalEndSwivelArcsProps = IDistalEndSwivelArcsPropsOwner;
   export type IHingedArmSolve = IHingedArmSolveOwner;

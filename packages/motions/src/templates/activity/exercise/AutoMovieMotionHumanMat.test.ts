@@ -3,6 +3,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanPlay,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -11,7 +12,6 @@ import { onTestFinished, test } from "vitest";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanMat } from "./AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanWorkout } from "./AutoMovieMotionHumanWorkout";
 
@@ -21,12 +21,12 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function prepareExercise(
-  play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: IAutoMovieMotionHumanPlay,
 ) {
   const compiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const track = AutoMovieMotionHumanChain.subject("a").play({ ...play, id: "set", location });
-  return compiler.motion.prepare({
+  return compiler.motion.author.prepare({
     type: "performance", location, id: "exercise", props: [],
     performers: [{
       id: "a", location, actions: track.actions,
@@ -40,7 +40,7 @@ function prepareExercise(
 }
 
 function perform(
-  play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: IAutoMovieMotionHumanPlay,
 ): IAutoMoviePerformanceReader {
   const result = prepareExercise(play);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
@@ -119,8 +119,9 @@ test("a staged hold refuses palm stations beyond the span of both arms", () => {
 
 test("each A-skip landing returns to the opposite foot from the driven knee", () => {
   const reader = perform(AutoMovieMotionHumanWorkout.aSkip({
-    pairs: 1, lead: "right", dip: 20, knee: [80, 90], arms: [45, 20, 90],
-    timing: { drive: 0.25, push: 0.1, flight: 0.2, absorb: 0.1, return: 0.2 },
+    pairs: 1, lead: "right", dip: 30, knee: [80, 90], arms: [45, 20, 90],
+    // The push-off dip must drop the hips enough to launch the authored flight.
+    timing: { drive: 0.25, push: 0.13, flight: 0.19, absorb: 0.13, return: 0.2 },
   }));
   const first = cue(reader, "landedRight1");
   const second = cue(reader, "landedLeft1");

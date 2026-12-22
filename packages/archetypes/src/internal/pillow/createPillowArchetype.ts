@@ -1,0 +1,102 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
+import { createCushionSections } from "../soft-cushion/createCushionSections";
+import { thicknessAt } from "../soft-cushion/thicknessAt";
+import { drawPillow } from "./drawPillow";
+
+type Affordance = AutoMovieArchetypePillow.Affordance;
+type Dimension = AutoMovieArchetypePillow.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Where fingers pinch a corner, as a share of the width and of the length. */
+const CORNER = 0.46;
+
+/** A stuffed bed pillow or throw cushion lying on its broad face. */
+export function createPillowArchetype(
+  params: AutoMovieArchetypePillow.IParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+
+  const corner = (
+    id: "leftCornerGrip" | "rightCornerGrip",
+    side: 1 | -1,
+  ): Node<IAutoMovieModelSite<Affordance>> => {
+    const x = mul<Dimension>(side * CORNER, width);
+    const z = mul<Dimension>(CORNER, length);
+    return {
+      id,
+      kind: "handle",
+      symmetry: "none",
+      at: {
+        part: "cushion",
+        axes: "model",
+        offset: { x, z },
+        facing: {
+          out: { x: side, y: 0, z: 1 },
+          along: { x: -side, y: 0, z: 1 },
+        },
+      },
+      grip: "precision",
+      aperture: thicknessAt<Dimension>("cushion", x, z),
+      length: mul(0.5 - CORNER, add<Dimension>(width, length)),
+    };
+  };
+  const face = (
+    id: "restFace" | "centerHug",
+    side: 1 | -1,
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
+    id,
+    kind: "surface",
+    at: {
+      part: "cushion",
+      align: { x: "center", y: side === 1 ? "max" : "min", z: "center" },
+      axes: "model",
+      facing: { out: { x: 0, y: side, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+    },
+    width: mul(0.5, width),
+    depth: mul(0.5, length),
+  });
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "pillow",
+    name: params.kind === "bed" ? "bed pillow" : "throw cushion",
+    draw: drawPillow(params, seed),
+    parts: [
+      {
+        id: "cushion",
+        shape: {
+          type: "loft",
+          outer: createCushionSections<Dimension>(
+            width,
+            length,
+            { dimension: "thickness" },
+            { dimension: "seam" },
+          ),
+        },
+        color: params.kind === "bed" ? "#eef0f4" : "#8f6f9f",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "cushion", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      face("restFace", 1),
+      face("centerHug", -1),
+      corner("leftCornerGrip", 1),
+      corner("rightCornerGrip", -1),
+    ],
+    physics: { mass: { dimension: "mass" }, material: "fabric" },
+  };
+}

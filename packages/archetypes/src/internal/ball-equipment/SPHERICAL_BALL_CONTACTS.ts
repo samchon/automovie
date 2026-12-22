@@ -1,7 +1,6 @@
 import type { IAutoMovieModelPhysics } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
-import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
 
 /**
  * Contact measurements and nominal rule profiles.
@@ -18,33 +17,23 @@ import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
  * m onto steel (Haron and Ismail 2012, IOP Conf. Ser.: Mater. Sci. Eng. 36
  * 012038, table 3). The basketball's rubber slides as rubber on dry concrete,
  * an outdoor court; the tennis ball's felt slides on a hard court's medium pace
- * rating. An inflated ball and a celluloid one are thin shells.
+ * rating.
  */
 export const SPHERICAL_BALL_CONTACTS: Readonly<
   Partial<
     Record<
       AutoMovieArchetypeSphericalBall.Kind,
-      Pick<IAutoMovieModelPhysics, "rests" | "restitution" | "outcome">
+      Pick<IAutoMovieModelPhysics, "rests" | "restitution">
     >
   >
 > = {
   basketball: {
     rests: "rubber",
     restitution: { type: "rebound", drop: 1.8, rise: 1.06 },
-    outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
   },
   tennis: { rests: "felt", restitution: { type: "rebound", drop: 2.54, rise: 1.41 } },
-  football: {
-    restitution: { type: "rebound", drop: 2, rise: 1.5 },
-    outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
-  },
-  tableTennis: {
-    restitution: { type: "rebound", drop: 0.305, rise: 0.2525 },
-    outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
-  },
-  futsal: { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } },
-  volleyball: { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } },
-  handball: { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } },
+  football: { restitution: { type: "rebound", drop: 2, rise: 1.5 } },
+  tableTennis: { restitution: { type: "rebound", drop: 0.305, rise: 0.2525 } },
   padel: { restitution: { type: "rebound", drop: 2.54, rise: 1.4 } },
   squash: { restitution: { type: "rebound", drop: 2.54, rise: 0.275 * 2.54 } },
   cricket: { restitution: 0.609 },

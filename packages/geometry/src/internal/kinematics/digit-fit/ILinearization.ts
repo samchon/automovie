@@ -16,6 +16,17 @@ export interface ILinearization {
   served: boolean;
 
   primarySquared: number;
+
+  /**
+   * Each inequality plus its margin. The merit, its model and the step read
+   * this value; admission and the reported violation read the raw one.
+   */
+  aimed: number[];
+
+  /** How far inside its boundary each inequality aims, in its own unit. */
+  margins: number[];
+
+  /** Squared positive part of `aimed`. */
   inequalitySquared: number;
   secondarySquared: number;
   maxInequalityViolation: number;
@@ -49,7 +60,8 @@ export interface ILinearization {
   gram: number[][];
 
   /**
-   * Clamped Marquardt diagonal entries `clamp(G[p][p], minDiagonal, maxDiagonal)`.
+   * Marquardt diagonal entries: the greatest `G[p][p]` each variable has had in
+   * this descent, clamped to `[minDiagonal, maxDiagonal]`.
    */
   diagonal: number[];
 

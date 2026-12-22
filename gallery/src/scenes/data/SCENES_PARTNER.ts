@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanMeeting,
+  AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanExpression,
   type AutoMovieMotionHumanReaction,
@@ -538,14 +539,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
             kind: "raiseHand",
             hand: "left",
             hold: (TURN_BEATS * 60) / DANCE_BPM,
-            effort: { time: -0.5 },
           }),
           { anchor: "dance-arch" },
         ),
         act("stand", { hold: 2.3 }),
         act(
           "walk",
-          { to: to(0, 2.2), pace: "slow" },
+          { to: to(0, 2.2), pace: AutoMovieMotionHumanPace.SLOW },
           { anchor: "dance-walk" },
         ),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
@@ -589,7 +589,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act(
           "walk",
-          { to: to(-0.5, 2), face: 0, pace: "slow" },
+          { to: to(-0.5, 2), face: 0, pace: AutoMovieMotionHumanPace.SLOW },
           { sync: { of: "dance-walk", event: "start" } },
         ),
         act(

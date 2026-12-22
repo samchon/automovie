@@ -22,16 +22,19 @@ import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
-import { prepareArc } from "../projectile-flight/prepareArc";
 import type { IAerialClock } from "./IAerialClock";
 import type { IAerialInput } from "./IAerialInput";
+import { aerialFeet } from "./aerialFeet";
 import { aerialFootSpeed } from "./aerialFootSpeed";
 import { aerialMassHistory } from "./aerialMassHistory";
 import { aerialPosture } from "./aerialPosture";
 import { aerialStance } from "./aerialStance";
 import { aerialSwing } from "./aerialSwing";
+import { prepareAerialCourse } from "./prepareAerialCourse";
+import { prepareAerialRest } from "./prepareAerialRest";
 import { prepareAerialTurn } from "./prepareAerialTurn";
-import { readVerticalFall } from "./readVerticalFall";
+
+type Feet = NonNullable<ReturnType<typeof aerialFeet>["value"]>;
 
 export function prepareAerialTrack(
   clock: IAerialClock,
@@ -42,7 +45,9 @@ export function prepareAerialTrack(
   enteredBones?: IAutoMovieResolvedBones,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { parts, row } = action;
-  const { entry, origin, exit, seconds, gravity, launch, impact, drag } = clock;
+  const { entry, origin, exit, seconds } = clock;
+  const course = prepareAerialCourse(clock);
+  const rest = clock.rest && prepareAerialRest(clock.rest);
   const { start, end: cut } = row.interval;
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const end = times.get("end");
@@ -59,15 +64,18 @@ export function prepareAerialTrack(
       (landing && (times.get(landing.props.end) !== end || times.get(landing.props.time) !== touch)))
     return fail("time", "The action is missing a push, flight or landing boundary.");
   // Adding a film origin rounds both endpoints. Certify via outward intervals
-  // that the placed endpoints enclose the prepared ballistic duration.
-  const flightInterval = Outward.addOutwardIntervals(
-    Outward.pointOutwardInterval(touch),
-    Outward.encloseOutwardInterval(-release, -release),
-  );
-  const flightSlack = Outward.addOutwardIntervals(
-    Outward.encloseOutwardInterval(flightInterval[0] - Number.EPSILON * Math.abs(release), flightInterval[1] + Number.EPSILON * Math.abs(touch)),
-    Outward.encloseOutwardInterval(-seconds, -seconds),
-  );
+  // that the placed endpoints enclose the prepared duration.
+  function lasts(from: number, to: number, duration: number): boolean {
+    const interval = Outward.addOutwardIntervals(
+      Outward.pointOutwardInterval(to),
+      Outward.encloseOutwardInterval(-from, -from),
+    );
+    const slack = Outward.addOutwardIntervals(
+      Outward.encloseOutwardInterval(interval[0] - Number.EPSILON * Math.abs(from), interval[1] + Number.EPSILON * Math.abs(to)),
+      Outward.encloseOutwardInterval(-duration, -duration),
+    );
+    return slack[0] <= Number.EPSILON * duration && slack[1] >= -Number.EPSILON * duration;
+  }
   const pushValid =
     clock.pushSeconds === undefined ||
     (() => {
@@ -80,8 +88,16 @@ export function prepareAerialTrack(
         clock.pushSeconds <= pushInterval[1] + Number.EPSILON * Math.abs(release)
       );
     })();
-  if (flightSlack[0] > Number.EPSILON * seconds || flightSlack[1] < -Number.EPSILON * seconds || !pushValid)
+  if (!lasts(release, touch, seconds) || !pushValid)
     return fail("end", "The placed clock changes the duration of the prepared trajectory.");
+  if (flight?.type === "flightFall" && flight.props.open !== undefined) {
+    const open = times.get(flight.props.open);
+    if (open === undefined || !lasts(release, open, clock.anchors.deploy!))
+      return fail("open", "The placed clock opens the canopy away from its height.");
+  }
+  if (!course) return fail("launch", "The prepared flight is not representable.", "range");
+  if (rest && rest.stop === undefined && !(V.distance(rest.at(end - touch).position, exit.position) <= Tolerance.FILM_SITE))
+    return fail("end", "The body is still sinking into the mat when its landing ends.");
   const knots: Set<number> = new Set([start, cut, release, touch, end]);
   for (const time of Object.values(clock.anchors)) knots.add(release + time);
   const props = flight?.type === "flight" ? flight.props : undefined;
@@ -109,24 +125,34 @@ export function prepareAerialTrack(
       { time: props.end, posture: "entered", stop: true },
     ];
   }
+  if (props?.arrival) {
+    const { shape: { joints }, held } = props.arrival;
+    const arriving: number = touch - held;
+    const before = keys?.slice(0, -1) ?? [{ time: props.start, posture: "entered", stop: true }];
+    const last = instants.find(({ name }) => name === before.at(-1)!.time)!.filmSecond;
+    if (!(held > 0 && last < arriving)) return fail("arrival", "The arrival shape must be reached after the flight's earlier postures.");
+    instants.push({ name: "arriving", filmSecond: arriving });
+    keys = [
+      ...before,
+      { time: "arriving", posture: { joints }, stop: true },
+      { time: props.end, posture: { joints }, stop: true },
+    ];
+  }
   const legs = !!keys?.length;
   if (swing && flight && !legs) keys = [
     { time: flight.props.start, posture: "entered", stop: true },
     { time: flight.props.end, posture: "entered", stop: true },
   ];
-  const turns = props?.turns;
-  const turning = !!turns && (turns.somersaults !== 0 || (turns.twists ?? 0) !== 0);
+  const { turns } = clock;
+  const turning = !!turns && (turns.somersaults !== 0 || turns.twists !== 0);
   const releaseJoints: IAutoMovieJointPose[] = [...(swing?.release ?? [])];
   const zero: Vector = { x: 0, y: 0, z: 0 };
-  const arc = flight && !drag ? prepareArc({
-    origin, velocity: launch, gravity: { ...zero, y: -gravity }, scope: { start: 0, end: seconds },
-  }) : undefined;
-  if (arc === null) return fail("launch", "The prepared flight is not representable.", "range");
   const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
   let bones = enteredBones;
   let takeoff: NonNullable<ReturnType<typeof aerialStance>["value"]> | undefined;
   let recovery: ISupportTrack | undefined;
+  let laid: Feet | undefined, landed: Feet | undefined;
   let footSpeed: ISupportTrack["footSpeed"];
   const free: ((root: Vector, u: number, limbs: ITravelPose["limbs"]) => void)[] = [];
   function append(track: ISupportTrack): void {
@@ -145,37 +171,48 @@ export function prepareAerialTrack(
           return fail("feet", "The measured soles do not meet the landing plane.", "support");
       }
     }
+    if (landing && !rest) {
+      const feet = aerialFeet(clock, row, landing, rig, bones, station);
+      if (!feet.success) return feet;
+      landed = feet.value;
+    }
     if (push) {
-      const stance = aerialStance(clock, row, push, rig, bones, times, start, release, station, swing);
-      if (!stance.success) return stance;
-      takeoff = stance.value;
-      append(takeoff);
-      const coupled = legs || turning ? takeoff.at(release, true) : undefined;
-      for (const foot of stance.value.feet) {
-        if (!foot.heel && !rise && V.distance(origin, entry.position) === 0) continue;
+      const feet = aerialFeet(clock, row, push, rig, bones, station);
+      if (!feet.success) return feet;
+      laid = feet.value;
+      for (const foot of laid.feet) {
+        // A marked foot lands on its mark, any other one under the body as it stood.
+        const mark = landing?.props.target?.[foot.side] && landed?.feet.find(({ side }) => side === foot.side);
+        if (!foot.heel && !rise && !mark && V.distance(origin, entry.position) === 0) continue;
         if (legs || turning) {
           if (rise) return fail("shape", "A held shape and a separate foot lift need a coupled fit.", "service");
           // A travelling launch leaves the leg angled back about the ball.
           // Carry that fit into the release key before computing its inertia.
           const limb = foot.side === "left" ? "leftLeg" : "rightLeg";
           const fit = prepareLimbFit(rig, limb);
-          const goal = coupled?.limbs[limb];
-          if (!fit || !goal) return fail("feet", "The release leg needs a measured chain.", "reference");
+          if (!fit) return fail("feet", "The release leg needs a measured chain.", "reference");
+          const { frame, socket } = foot.pivot;
+          const idle: boolean = push.props.feet === (foot.side === "left" ? "right" : "left");
           const released = fit({ ...entry, position: origin },
-            { skeleton: rig.skeleton.id, root: null, joints: [...entered] }, bones, goal, row.action);
+            { skeleton: rig.skeleton.id, root: null, joints: [...entered] }, bones, {
+              point: frame.position, rotation: frame.rotation, bend: V.add(origin, foot.pole),
+              reach: idle ? "along" : "exact", contact: idle ? undefined : socket,
+            }, row.action);
           if (!released.success) return { ...released, value: null };
           for (const j of released.value.pose.joints)
             if (j.bone.startsWith(foot.side) && /Leg|Foot/.test(j.bone)) releaseJoints.push(j);
           continue;
         }
         const from: Frame = foot.pivot.frame;
-        const to: Frame = foot.flat.frame;
-        const offset = V.prepareLerp(V.subtract(from.position, origin), V.subtract(to.position, entry.position));
+        const to: Frame = (mark || foot).flat.frame;
+        const offset = V.prepareLerp(V.subtract(from.position, origin),
+          V.subtract(to.position, mark ? exit.position : entry.position));
+        const turn = Q.prepareSlerp(from.rotation, to.rotation);
         free.push((root, u, limbs) => {
           const share: number = Unit.smoothstep(u);
           const point: Vector = V.add(root, offset(share));
           point.y += rise * Unit.smoothstep(2 * Math.min(u, 1 - u));
-          limbs[`${foot.side}Leg`] = { point, rotation: foot.rotate(1 - share), bend: V.add(root, foot.pole),
+          limbs[`${foot.side}Leg`] = { point, rotation: turn(share), bend: V.add(root, foot.pole),
             reach: "exact", planted: false };
         });
       }
@@ -184,54 +221,73 @@ export function prepareAerialTrack(
   const posture = keys?.length ? aerialPosture(keys, instants, entry, rig, entered, release, touch, releaseJoints) : undefined;
   if (keys?.length && !posture) return fail("keys", "The airborne posture could not be resolved.", "service");
   if (posture) for (const t of posture.times) knots.add(t);
-  let rotation: ReturnType<typeof prepareAerialTurn> = null;
+  let rotation: ReturnType<typeof prepareAerialTurn> | undefined;
+  let history: ReturnType<typeof aerialMassHistory> = null;
   if (turning) {
-    const history = aerialMassHistory(rig, entered, posture ?? null, release, touch);
+    history = aerialMassHistory(rig, entered, posture ?? null, release, touch);
     if (!history) return fail("turns", "A turn needs the posed segment mass and inertia.", "reference");
     rotation = prepareAerialTurn(history, turns, entry.rotation, posture?.times ?? [release, touch]);
-    if (!rotation) return fail("turns", "No conserved momentum meets the requested touchdown angles.", "reach");
     for (const time of rotation.times) knots.add(time);
   }
-  const slide = clock.slide;
-  if (slide && touch < cut) {
-    if (touch + slide.stopSeconds < cut) knots.add(touch + slide.stopSeconds);
-    contacts.push({
-      performer: row.performer, action: row.action, part: "back", kind: "lie",
-      start: touch, end: cut, support: { kind: "ground", height: slide.groundY }, counterpart: null,
+  /** The body in the air as it leaves or meets a stance. Without a turn its root flies the course itself. */
+  function flown(time: number, elapsed: number, left: boolean): Parameters<typeof aerialStance>[0]["flown"] {
+    const { position, velocity } = course!(elapsed);
+    if (rotation) {
+      const turn = rotation.at(time);
+      return {
+        root: { position: V.add(position, turn.offset), rotation: turn.rotation },
+        velocity: V.add(velocity, turn.velocity), angularVelocity: turn.angularVelocity, centre: history!(time).centre,
+      };
+    }
+    const pose = posture?.read(time, left);
+    return { root: { position, rotation: pose?.frame?.rotation ?? entry.rotation }, velocity,
+      angularVelocity: pose?.angularVelocity ?? zero, centre: zero };
+  }
+  if (push && laid) {
+    const stance = aerialStance({ clock, row, part: push, times, start, end: release, feet: laid, swing,
+      flown: flown(release, 0, false) });
+    if (!stance.success) return stance;
+    takeoff = stance.value;
+    append(takeoff);
+  }
+  if (clock.rest && rest && touch < cut) {
+    if (rest.stop !== undefined && touch + rest.stop < cut) knots.add(touch + rest.stop);
+    const { bearing } = clock.rest;
+    if (bearing) contacts.push({
+      performer: row.performer, action: row.action, part: bearing.part, kind: "lie",
+      start: touch, end: cut, support: bearing.support, counterpart: null,
     });
   }
   if (bones) {
-    if (posture && !slide) {
+    if (posture && !rest) {
       const arrival = posture.read(touch, true);
       const arrivingRotation = rotation ? rotation.at(touch).rotation : arrival.frame?.rotation;
       if (!arrivingRotation || !(Q.angle(arrivingRotation, exit.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
         return fail("keys", "The arriving posture changes the measured support frame.", "support");
-      if (arrival.joints.some((j) => /Leg|Foot|Toes/.test(j.bone) || j.bone === "hips") && !props?.shape)
+      if (arrival.joints.some((j) => /Leg|Foot|Toes/.test(j.bone) || j.bone === "hips") && !props?.shape && props?.landing !== "hands")
         return fail("keys", "An articulated landing needs its posed sole datum at clock preparation.", "service");
     }
-    if (landing) {
-      const stance = aerialStance(clock, row, landing, rig, bones, times, touch, end, station);
+    if (landing && landed) {
+      const stance = aerialStance({ clock, row, part: landing, times, start: touch, end, feet: landed,
+        flown: flown(touch, seconds, true) });
       if (!stance.success) return stance;
       recovery = stance.value;
       append(recovery);
     }
-    if (!legs && !rotation) footSpeed = aerialFootSpeed(clock, bones, takeoff, release, touch, rise, start, cut);
+    // The bound knows feet that stay where they were laid, not a trailing one, a mark or a sinking mat.
+    const steady: boolean = !landing?.props.target && [push, landing].every((part) =>
+      !part?.props.give && part?.props.feet !== "leftFirst" && part?.props.feet !== "rightFirst");
+    if (!legs && !rotation && steady) footSpeed = aerialFootSpeed(clock, bones,
+      laid && takeoff && { feet: laid.feet, lowest: takeoff.lowest }, release, touch, rise, start, cut);
   }
   function at(second: number, left: boolean): ITravelPose {
     const time: number = Math.min(cut, Math.max(second, start));
     if (takeoff && (time < release! || (time === release && left))) return takeoff.at(time, left);
-    if (slide && (time > touch! || (time === touch && !left))) {
-      const u = Math.min(Math.max(0, time - touch!), slide.stopSeconds);
-      const decel = slide.friction * gravity;
-      const dist = slide.speed * u - 0.5 * decel * u * u;
-      const speed = u < slide.stopSeconds ? slide.speed - decel * u : 0;
-      const touchJoints = posture ? posture.read(touch!, true).joints : [];
+    if (rest && (time > touch! || (time === touch && !left))) {
+      const { position, velocity } = rest.at(time - touch!);
       return {
-        root: { position: V.addScaled(slide.touchdownRoot, slide.direction, dist), rotation: slide.arrivalRotation },
-        velocity: V.scale(slide.direction, speed),
-        angularVelocity: zero,
-        joints: touchJoints,
-        limbs: {},
+        root: { position, rotation: exit.rotation }, velocity, angularVelocity: zero,
+        joints: posture ? posture.read(touch!, true).joints : [], limbs: {},
       };
     }
     if (recovery && (time > touch! || (time === touch && (!left || !flight)))) {
@@ -239,9 +295,7 @@ export function prepareAerialTrack(
       return posture ? { ...state, joints: posture.read(touch!, true).joints } : state;
     }
     const elapsed: number = time <= release! ? 0 : time >= touch! ? seconds : time - release!;
-    const sample = elapsed === 0 ? { position: origin, velocity: launch }
-      : elapsed === seconds ? { position: exit.position, velocity: impact }
-      : drag ? readVerticalFall(clock, drag, elapsed) : arc!.at(elapsed);
+    const sample = course!(elapsed);
     const pose = posture?.read(time, left);
     const limbs: ITravelPose["limbs"] = {};
     if (rotation && time >= release! && time <= touch!) {
@@ -257,7 +311,8 @@ export function prepareAerialTrack(
       velocity: sample.velocity, angularVelocity: pose?.angularVelocity ?? zero, joints: pose?.joints ?? [], limbs };
   }
   return { success: true, value: {
-    airborne: flight ? [{ start: release, end: touch }] : undefined,
+    // Water bears a body as air does: without a contact.
+    airborne: flight ? [{ start: release, end: clock.rest?.law.type === "water" ? end : touch }] : undefined,
     at, contacts, footfalls, footSpeed, knots: [...knots].filter((t) => t <= cut).sort((a, b) => a - b),
   } };
 }

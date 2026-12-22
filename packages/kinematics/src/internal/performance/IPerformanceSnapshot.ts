@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
+import type { IFaceSource } from "../human-face/IFaceSource";
+import type { prepareHumanLayers } from "../human-layers/prepareHumanLayers";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { scheduleGazes } from "./scheduleGazes";
 
@@ -14,8 +16,16 @@ export interface IPerformanceSnapshot {
   readonly selection: IAutoMovieCompilerSelection<"performance">;
   readonly timing: IPerformanceTiming;
   readonly gazes?: NonNullable<ReturnType<typeof scheduleGazes>["value"]>;
+  /** What the performers show on their faces. The actions of `timing` hold their bodies alone. */
+  readonly faces?: readonly IFaceSource[];
+  /** What the carriage and the layers of each performer add to the body, by performer. */
+  readonly additions?: ReadonlyMap<string, IPerformanceSnapshot.IAdditions>;
   readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
-    { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[] })[];
+    { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[];
+      /** Whether `faces` shows this performer, whose sample then needs a pose to carry it. */
+      readonly shown?: true;
+      /** Whether somebody's eyes go over this performer's face, which then needs its mouth. */
+      readonly watched?: true })[];
   readonly environment: Context.IData<Performance["environment"]>;
   readonly round?: readonly string[];
   readonly domainActors?: readonly string[];
@@ -23,4 +33,9 @@ export interface IPerformanceSnapshot {
   readonly props: Context.IData<NonNullable<Performance["props"]>>;
   readonly groupContacts: Context.IData<NonNullable<Performance["groupContacts"]>>;
   readonly forces: Context.IData<NonNullable<Performance["forces"]>>;
+}
+
+export namespace IPerformanceSnapshot {
+  /** What `prepareHumanLayers` reads of a performer. */
+  export type IAdditions = Pick<prepareHumanLayers.IProps, "seed" | "mood" | "layers" | "lines" | "led">;
 }

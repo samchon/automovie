@@ -42,9 +42,9 @@ export interface IAutoMovieModelJointTravel<
 
   /**
    * The greatest travel, as `IAutoMovieAffordance.travel`, or for a joint that
-   * turns, the place where it ends.
+   * turns, the place where it ends or the way a point on it goes.
    */
-  travel?: number | IAutoMovieModelJointTravel.IEnd;
+  travel?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
   /** How its travel is set from another joint's. */
   follows?: IAutoMovieModelCoupling;
@@ -102,6 +102,23 @@ export namespace IAutoMovieModelJointTravel {
      * @exclusiveMaximum 1
      */
     damping: number;
+  }
+
+  /** A turn measured along the arc a point makes, as a lever's throw is. */
+  export interface IArc {
+    /**
+     * The way the point goes round the axis, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    arc: number;
+
+    /**
+     * How far the point lies from the axis, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
   }
 
   /** The end of a turn where a point the joint carries first lies on a plane. */

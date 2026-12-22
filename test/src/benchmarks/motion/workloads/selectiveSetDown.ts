@@ -4,7 +4,7 @@ import {
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler, AutoMoviePerformanceBuilder } from "@automovie/compiler";
 import {
   AutoMovieArchetypeDie,
   AutoMovieArchetypeTable,
@@ -26,7 +26,6 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanHandling,
-  AutoMovieMotionHumanObject,
   type AutoMovieMotionHumanChainCore,
   AutoMovieMotionHumanSelectiveSetDown,
 } from "@automovie/motions";
@@ -36,16 +35,16 @@ import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
 import type { MotionObservation } from "./MotionObservation";
 import { worldJoint } from "./worldJoint";
 
-type Prop = IAutoMovieMotionPerformance.IProp;
+interface IStaged extends AutoMoviePerformanceBuilder.IPropPlacement {
+  readonly id: string;
+  readonly subject: AutoMoviePerformanceBuilder.ISubject<string>;
+  readonly at: IAutoMovieVector3;
+}
 
 /** Release only the pinched die while preserving palm and opposite-hand custody. */
 export async function selectiveSetDown(observe: MotionObservation): Promise<void> {
-  const compiler = new AutoMovieCompiler();
-  try {
-    placeDice(compiler, observe);
-  } finally {
-    compiler.close();
-  }
+  using compiler = new AutoMovieCompiler();
+  placeDice(compiler, observe);
 }
 
 function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): void {
@@ -61,13 +60,11 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     benchAt, sites.value.find((site) => site.id === "top")!.frame.translation,
   );
   const rotation = AutoMovieGeometryQuaternion.identity();
-  const tabletop = AutoMovieMotionHumanObject.prop({
-    id: "bench", location, subject: bench, fixed: true, frame: { position: benchAt, rotation },
-  });
+  const tabletop: IStaged = { id: "bench", subject: bench, at: benchAt, fixed: true };
   const cube = AutoMovieArchetypeDie.create({ id: "die", location, mass: 0.005 });
-  const selected = die("chosen", { x: -0.28, y: top.y, z: 0.48 });
-  const retained = die("keeper", { x: -0.18, y: top.y, z: 0.49 });
-  const other = die("other", { x: 0.26, y: top.y, z: 0.47 });
+  const selected: IStaged = { id: "chosen", subject: cube, at: { x: -0.28, y: top.y, z: 0.48 } };
+  const retained: IStaged = { id: "keeper", subject: cube, at: { x: -0.18, y: top.y, z: 0.49 } };
+  const other: IStaged = { id: "other", subject: cube, at: { x: 0.26, y: top.y, z: 0.47 } };
   const params: IAutoMovieMotionHumanSelectiveSetDown.IStage = {
     id: "two-dice",
     performer: "worker",
@@ -88,6 +85,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
     ...params, location,
     timing: { reach: 0.7, load: 0.4, stow: 0.5, carry: 0.8, open: 0.3, withdraw: 0.5 },
+    setback: 0.05, retreat: 0.05,
   });
   const follow = AutoMovieMotionHumanChain.subject(params.performer)
     .play({
@@ -97,6 +95,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
       id: "place-keeper", location,
       ...AutoMovieMotionHumanHandling.putDown({
         type: "world", prop: retained.id, hand: "right", to: retainedMark,
+        carry: 0.8, releaseSeconds: 0.2, release: 0.5, setback: 0.05, retreat: 0.05,
       }),
     });
   const performance = film(
@@ -121,7 +120,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   const hand = { carrier: params.performer, site: "gripRight" };
   const left = { carrier: params.performer, site: "gripLeft" };
   const table = { carrier: tabletop.id, site: "top" };
-  const custody = (prop: Prop, t: number) => holders(performance, prop, t);
+  const custody = (prop: IStaged, t: number) => holders(performance, prop, t);
   assert.deepEqual(custody(retained, retainedGrip - step), []);
   assert.deepEqual(custody(retained, retainedGrip + step), [hand]);
   assert.deepEqual(custody(selected, selectedGrip - step), []);
@@ -156,8 +155,8 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
       worldJoint(shown(t), side),
     )(prop);
   }
-  sameFrame(shownRetained(retainedGrip - step), retained.frame, millimetre);
-  sameFrame(shownSelected(selectedGrip - step), selected.frame, millimetre);
+  sameFrame(shownRetained(retainedGrip - step), { position: retained.at, rotation }, millimetre);
+  sameFrame(shownSelected(selectedGrip - step), { position: selected.at, rotation }, millimetre);
   const selectedLock: IAutoMovieRigidTransform = inHand(
     "rightHand",
     shownSelected(selectedGrip + step),
@@ -197,7 +196,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   ]) {
     const thumbFrame = worldJoint(shown(t), thumbBone);
     assert.ok(
-      thumbGaps.every((gap) => gap(thumbFrame, tabletop.frame) >= 0),
+      thumbGaps.every((gap) => gap(thumbFrame, { position: benchAt, rotation }) >= 0),
       `the opposite hand's thumb clears the bench at ${t.toFixed(3)} s`,
     );
     assert.deepEqual(custody(other, t), [left]);
@@ -311,7 +310,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
 
   const missing = attempt(staged.actions, [tabletop, selected]);
   assert.ok(!missing.success && missing.errors.some((error) => error.reason.includes(retained.id)));
-  const oversized: Prop = {
+  const oversized: IStaged = {
     ...retained,
     subject: {
       ...cube, id: "large-cube",
@@ -326,7 +325,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   assert.ok(oversizedTake.value);
   assert.ok(sample(oversizedTake.value, oversizedTake.value.interval.end).motion);
 
-  const stackTop: Prop = {
+  const stackTop: IStaged = {
     ...retained,
     mounted: {
       prop: selected.id,
@@ -344,6 +343,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
         id: "peel", location,
         ...AutoMovieMotionHumanHandling.putDown({
           type: "world", prop: stackTop.id, hand: "left", to: peelMark,
+          carry: 0.8, releaseSeconds: 0.2, release: 0.5, setback: 0.05, retreat: 0.05,
         }),
       }).actions,
     [tabletop, selected, stackTop],
@@ -356,48 +356,37 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
   assert.ok(vclose(frame(peeled, stackTop, peeled.interval.end).position, peelMark, 0.01));
   assert.deepEqual(holders(peeled, selected, peeled.interval.end), [hand]);
 
-  function die(id: string, position: IAutoMovieVector3): Prop {
-    return AutoMovieMotionHumanObject.prop({
-      id, location, subject: cube, frame: { position, rotation },
-    });
-  }
-
   function take(
     chain: AutoMovieMotionHumanChainCore,
-    prop: Prop,
+    prop: IStaged,
     side: "left" | "right",
     lift: number,
   ): AutoMovieMotionHumanChainCore {
     return chain.play({
       id: "take-" + prop.id, location,
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: prop.id, handle: "grip", hand: side, lift }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: prop.id, handle: "grip", hand: side, lift, gripClosed: 0.15 }),
     });
   }
 
-  function attempt(actions: readonly IAutoMovieMotionPerformance.IAction[], props: readonly Prop[]) {
-    const result = compiler.motion.prepare({
-      type: "performance", id: params.id, location, props,
-      performers: [{
-        id: params.performer, location, seed: "two-loose-dice", actions,
-        source: {
-          type: "spawn", subject: body,
-          frame: { position: { x: 0, y: 0, z: 0 }, rotation },
-        },
-        profile: { proficiency: { type: "level", level: "trained" } },
-      }],
-    }, { keypoints: [params.performer] });
+  function attempt(actions: readonly IAutoMovieMotionPerformance.IAction[], props: readonly IStaged[]) {
+    const stage = new AutoMoviePerformanceBuilder({ id: params.id, location });
+    for (const { id, subject, ...placement } of props) stage.prop(id, subject, placement);
+    stage.actor(params.performer, body, {
+      seed: "two-loose-dice", actions, profile: { proficiency: { type: "level", level: "trained" } },
+    });
+    const result = stage.compile(compiler, { keypoints: [params.performer] });
     observe("segments", actions.map(({ id }) => id), result.success
       ? [result.value.actions, result.value.custody] : result.errors);
     return result;
   }
 
-  function film(actions: readonly IAutoMovieMotionPerformance.IAction[], props: readonly Prop[]) {
+  function film(actions: readonly IAutoMovieMotionPerformance.IAction[], props: readonly IStaged[]) {
     const prepared = attempt(actions, props);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     return prepared.value;
   }
 
-  function frame(reader: IAutoMoviePerformanceReader, prop: Prop, filmSecond: number, site?: string) {
+  function frame(reader: IAutoMoviePerformanceReader, prop: IStaged, filmSecond: number, site?: string) {
     const result = reader.prop(prop.id, { filmSecond }, site);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     observe(site ? "site" : "prop", [prop.id, filmSecond, site], result.value);
@@ -410,7 +399,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     return result.value.performers[0]!;
   }
 
-  function holders(reader: IAutoMoviePerformanceReader, prop: Prop, t: number) {
+  function holders(reader: IAutoMoviePerformanceReader, prop: IStaged, t: number) {
     return reader.custody.filter(({ interval, prop: id }) =>
       id === prop.id && interval.start <= t &&
       (t < interval.end || (t === interval.end && t === reader.interval.end)),

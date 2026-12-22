@@ -6,7 +6,7 @@ import type {
 /**
  * Whether a model carries a `viseme_<name>` morph target on any mesh part,
  * so its visemes weigh their own targets rather than the expression presets
- * `compiler.motion.visemes` maps them to.
+ * `compiler.motion.author.visemes` maps them to.
  *
  * @param model The model.
  * @returns Whether a part's mesh has a target named `viseme_*`.

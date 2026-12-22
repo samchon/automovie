@@ -37,7 +37,7 @@ export function judgeMotionFeaturePromise(
     measure: Motion.IFrameComparison["measure"], from?: number,
   ): (filmSecond: number) => number | string {
     return (filmSecond) => {
-      const result = motion.compareFrames(film, {
+      const result = motion.audit.compareFrames(film, {
         first: a, second: b, measure, at: { filmSecond },
         ...(from === undefined ? {} : { firstAt: { filmSecond: from } }),
       });
@@ -105,7 +105,7 @@ export function judgeMotionFeaturePromise(
       ));
     case "height":
       return judgeRange(name, "m", promise, times, (filmSecond) => {
-        const result = motion.boneExtent(film, {
+        const result = motion.audit.boneExtent(film, {
           subject, bones: promise.bones, at: { filmSecond }, along: { x: 0, y: 1, z: 0 },
         });
         return result.success ? result.value.min : JSON.stringify(result.errors);
@@ -128,6 +128,14 @@ export function judgeMotionFeaturePromise(
         return typeof current === "string" ? current : current - base;
       });
     }
+    case "show":
+      return judgeRange(name, "weight", promise, times, (filmSecond) => {
+        const result = film.read({ filmSecond });
+        if (!result.success) return JSON.stringify(result.errors);
+        const actor = result.value.performers.find((row) => row.id === subject);
+        const shown = actor?.motion?.expression?.blendshapes?.find((row) => row.channel === promise.channel);
+        return shown?.weight ?? 0;
+      });
     case "custody": {
       for (const time of times) {
         const active = film.custody.filter(({ prop, interval }) =>
@@ -154,7 +162,7 @@ export function judgeMotionFeaturePromise(
 /** Judge every reading against its range and show the one farthest out of it. */
 function judgeRange(
   name: string,
-  unit: "deg" | "m" | "s",
+  unit: "deg" | "m" | "s" | "weight",
   range: IMotionFeaturePromise.IRange,
   times: readonly number[] | string,
   read: (t: number) => number | string,

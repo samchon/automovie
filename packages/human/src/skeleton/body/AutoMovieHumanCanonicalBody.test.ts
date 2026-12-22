@@ -149,6 +149,7 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
     for (const offset of [-40, 0, 40]) {
       const params: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
       params.body.anatomy!.biacromialBreadth = resolved.biacromialBreadth + offset;
+      params.body.anatomy!.acrossBackShoulderWidth = resolved.acrossBackShoulderWidth;
       const measures = AutoMovieHumanBodyAnatomy.resolve(params);
       assert.equal(measures.acrossBackShoulderWidth, resolved.acrossBackShoulderWidth);
       draw(`m-average ${offset} mm`, params, M_AVERAGE.mass, (_body, drawing, input): void => {

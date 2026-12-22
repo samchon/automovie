@@ -59,7 +59,7 @@ import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
-import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
@@ -946,8 +946,8 @@ export function prepareHumanSkin(
         mouth,
         thickness: (mouth.tongue.dorsum - mouth.tongue.floor) / 1000,
       };
-      // A wave one thickness long keeps half its amplitude, as on the body.
-      // See docs/sources/posed-surface-strain.md#body-length-scale.
+      // A wave one thickness long keeps half its amplitude, as on the body:
+      // the Helmholtz response is 1 / (1 + (k r)^2).
       binding = {
         weigh: tongue.weigh,
         radius: tongueRest.thickness / (2 * Math.PI),
@@ -1369,7 +1369,6 @@ function skinnedMesh(
     skin: {
       joints, boneIndices, weights: compactWeights, method,
       // One screening length across the tongue, including its jaw share.
-      // See docs/sources/tongue-polar-interpolation.md.
       ...(tongue === null ? {} : {
         strain: { maximum: 2, radii: new Array<number>(joints.length).fill(tongue.radius) },
       }),

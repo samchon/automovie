@@ -4,8 +4,6 @@ import type {
   IAutoMovieModelReader, IAutoMovieModelShape, IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { serialize } from "node:v8";
 import { test } from "vitest";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -15,6 +13,7 @@ import { assembleModel } from "../model-runtime/assembleModel";
 import { modelAttempt } from "../model-runtime/modelAttempt";
 import { modelReader } from "../model-runtime/modelReader";
 import { axis, identity } from "../rigid-transforms/transform";
+import { digestTestContent } from "../test/model/digestTestContent";
 import { prepareLines } from "./prepareLines";
 
 // A 3-4-5 triangle with a grip a quarter of the hypotenuse beyond the origin.
@@ -44,7 +43,7 @@ function compile(lines: readonly IAutoMovieModelLine[]): IModelRecord {
     const result = modelForms({ shape, physical });
     assert.ok(result.success);
     return result.value;
-  }, (value: unknown): string => createHash("sha256").update(serialize(value)).digest("hex"));
+  }, digestTestContent);
 }
 
 function cylinder(parts: readonly IAutoMovieModelPart[], id: string, height: number,

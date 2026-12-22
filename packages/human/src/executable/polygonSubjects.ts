@@ -30,8 +30,8 @@ const SUBJECT_LOCATION: IAutoMovieCompilerLocation = {
  * `AutoMovieHumanCanonicalBody.REFLECTION`) alongside optional shared-skeleton
  * bone/joint/pivot overlay marks read from the exact same `AutoMovieCompiler`
  * session. All built-in fixtures are explicitly labelled synthetic (derived
- * from ANSUR 1988 average parameters, never restricted F1 specimens and never
- * photorealistic skin).
+ * from ANSUR 1988 average parameters, never one person's measurements and
+ * never photorealistic skin).
  */
 export function subjects(
   props?: unknown,

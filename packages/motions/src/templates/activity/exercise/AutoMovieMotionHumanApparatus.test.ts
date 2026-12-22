@@ -52,7 +52,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
       assert.equal(play.binding?.timing?.phases.length, 1);
       const [action] = humanPerformer(location, "a", [play]).actions;
       assert.ok(action?.program.type === "program");
-      const result = motionSession().motion.program(action.program);
+      const result = motionSession().motion.author.program(action.program);
       if (!result.success) assert.fail(JSON.stringify(result.errors));
     }
   });
@@ -96,7 +96,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
 
     const [action] = humanPerformer(location, "a", [play]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   });
 
@@ -123,7 +123,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
 
     const [action] = humanPerformer(location, "a", [play]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   });
 
@@ -163,7 +163,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
 
     const [action] = humanPerformer(location, "a", [play]).actions;
     assert.ok(action?.program.type === "program");
-    const result = motionSession().motion.program(action.program);
+    const result = motionSession().motion.author.program(action.program);
     if (!result.success) assert.fail(JSON.stringify(result.errors));
   });
 });

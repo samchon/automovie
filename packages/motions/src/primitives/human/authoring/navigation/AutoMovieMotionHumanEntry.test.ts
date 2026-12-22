@@ -40,10 +40,10 @@ function performanceWith(require: IAutoMovieMotionHumanBase.IEntryRequirement): 
 describe("AutoMovieMotionHumanEntry", () => {
   test("base admits a matching standing entry and refuses an incompatible base", () => {
     assert.deepEqual(Entry.base(["standing", "seated"]), { base: ["standing", "seated"] });
-    const admitted = motionSession().motion.prepare(performanceWith(Entry.base(["standing", "seated"])));
+    const admitted = motionSession().motion.author.prepare(performanceWith(Entry.base(["standing", "seated"])));
     if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
 
-    const refused = motionSession().motion.prepare(performanceWith(Entry.base(["seated"])));
+    const refused = motionSession().motion.author.prepare(performanceWith(Entry.base(["seated"])));
     assert.equal(refused.success, false);
     assert.equal(refused.errors[0]?.kind, "parameter");
   });
@@ -68,7 +68,7 @@ describe("AutoMovieMotionHumanEntry", () => {
     for (const require of requirements) {
       const [action] = performanceWith(require).performers[0]!.actions;
       assert.ok(action?.program.type === "program");
-      const compiled = motionSession().motion.program(action.program);
+      const compiled = motionSession().motion.author.program(action.program);
       if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     }
   });

@@ -161,8 +161,9 @@ export interface IAutoMovieMotionHumanProp {
    * The prop's lattice or indexed sewn cloth, for a prop that bends: a towel,
    * a rope or a garment. Its particles are solved from displayed poses. Its
    * anchors may ride a performer's bone
-   * (`actor-bone`) or a rigid prop's frame (a `node` binding naming that prop's
-   * subject), its body capsules a performer's bones, and a hand's grip on the
+   * (`actor-bone`), a rigid prop's frame (a `node` binding naming that prop's
+   * subject) or a named site that follows a prop's joints (`site`), its body
+   * capsules a performer's bones, and a hand's grip on the
    * prop holds its declared material particle or the particle nearest the hand.
    * Its rest is in world metres.
    * Rigid when absent.

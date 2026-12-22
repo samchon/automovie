@@ -21,6 +21,8 @@ import { prepareVoiceClock } from "../human-score/prepareVoiceClock";
 import { prepareForceClock } from "../human-force/prepareForceClock";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
+import type { IClosedLoop } from "../human-cycles/IClosedLoop";
+import { closeLoop } from "../human-cycles/closeLoop";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { followTravelClock } from "../human-travel/followTravelClock";
 import { locomoteToRoute } from "../human-travel/locomoteToRoute";
@@ -54,6 +56,7 @@ import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { bindToolAxis } from "../human-held-reach/bindToolAxis";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
+import { unplayedField } from "../human-action/unplayedField";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { repeatSeconds } from "../phase-clock/repeatSeconds";
@@ -78,6 +81,7 @@ export function prepareComposition(
   shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
   selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
+  readonly opening?: IClosedLoop["opening"];
   readonly eventSides?: IHumanAction["eventSides"];
   readonly aerial?: IAerialClock;
   readonly force?: IHumanAction["force"];
@@ -95,6 +99,8 @@ export function prepareComposition(
     if (chosen.value !== input.binding) input = { ...input, binding: chosen.value };
   }
   const { binding } = input;
+  if (binding?.mirror) return motionFailure("motion.action", "service", "mirror", "a field the engine plays",
+    `The binding has an unsupported "mirror".`, ["binding", "mirror"]);
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
     : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
@@ -115,6 +121,11 @@ export function prepareComposition(
       branches.set(part, chosen.value);
       if (chosen.value) parts.push(chosen.value);
     } else parts.push(part);
+  }
+  for (const [index, part] of parts.entries()) {
+    const path = unplayedField(part);
+    if (path) return motionFailure("motion.action", "service", path.join("."), "a field the engine plays",
+      `The part "${part.type}" has an unsupported "${path.join(".")}".`, ["parts", index, ...path]);
   }
   // A dorsal contact is an open-hand reach. Lower it before collecting
   // frame demands so both the moving surface and its carrier are retained.
@@ -204,7 +215,7 @@ export function prepareComposition(
     let selected: Context.IData<Phases.Length>;
     if (length.type === "oneFooted") {
       if (!selection.oneFooted) return undefined;
-      selected = selection.oneFooted(input.performer) ? length.then : length.otherwise;
+      selected = selection.oneFooted(input.performer) ? length.match : length.otherwise;
     } else {
       const side = selectHumanSide(length.by, selection, ["timing", "phases", "length", "by"]);
       if (!side.success) {
@@ -499,10 +510,11 @@ export function prepareComposition(
         span += length;
       }
     }
-    const glide = parts.find((p) => p.type === "glide" && p.props.on.type === "body");
+    const settle = parts.find((p) => p.type === "immersed" || (p.type === "glide" && p.props.on.type === "body"));
+    const startName = settle?.type === "immersed" ? settle.props.start
+      : settle?.type === "glide" && settle.props.on.type === "body" ? settle.props.on.start : undefined;
     let settleSeconds: number | undefined;
-    if (glide?.type === "glide" && glide.props.on.type === "body") {
-      const startName = glide.props.on.start;
+    if (startName !== undefined) {
       const phase = sequence.phases.find((p) => {
         const names = sequence.names?.[p.name];
         return p.name === startName || (typeof names === "string" ? names === startName : names?.includes(startName));
@@ -516,7 +528,7 @@ export function prepareComposition(
       station(id, site) ?? facts?.targets?.find((item) => item.id === id && item.site === site)?.frame;
     const planned = prepareAerialClock({ parts, entry: frame, performer: input.performer,
       station: aerialStation, measure, pushSeconds, settleSeconds,
-      rig: shared?.call.bar?.()?.rig,
+      rig: shared?.call.bar?.()?.rig, joints: shared?.call.bar?.()?.joints,
       center: facts?.balances?.find((b) => b.actor === input.performer)?.center,
       velocity: shared?.previousAerial?.velocity });
     if (!planned.success) return planned;
@@ -589,10 +601,11 @@ export function prepareComposition(
   for (const part of resolved) {
     if (part.type !== "gripDrive") continue;
     const { mechanism, target, time, driveStart = time, holdEnd = "end" } = part.props;
-    if (mechanism.type !== "swing" || !mechanism.load || target.type !== "site") continue;
+    if (mechanism.type !== "swing" || !mechanism.load || typeof mechanism.angle === "string" ||
+        target.type !== "site") continue;
     const arm = facts?.hinges?.find((item) => item.id === target.entity && item.site === target.site);
     if (!arm) continue;
-    const minimum = swingSeconds(mechanism, arm.radius);
+    const minimum = swingSeconds(mechanism.angle, mechanism.load, arm.radius);
     if (!Number.isFinite(minimum)) return motionFailure("motion.drive", "range", target.site,
       "positive acceleration under the available torque", `The hinge cannot accelerate with ${mechanism.load.maxForce} N at ${arm.radius} m against ${mechanism.load.frictionTorque} Nm and inertia ${mechanism.load.inertia} kg m².`);
     const boundary = (name: string, at: string) => name === at || declared.names?.[at]?.includes(name);
@@ -865,7 +878,7 @@ export function prepareComposition(
     return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
       "The decisive instant is missing.");
   if (!placed && (base.type !== "entered" || base.props.require || base.props.releaseArm ||
-      resolved.slice(1).some((part) => part.type !== "cue") || command.law.stages?.length || command.law.each || command.law.tail?.length))
+      resolved.slice(1).some((part) => part.type !== "cue" && part.type !== "expression") || command.law.stages?.length || command.law.each || command.law.tail?.length))
     return motionFailure("motion.action", "service", base.type, "a resolved pose and part law",
       "The composition requires a pose or contact solution unavailable in the entered state.");
   const cues: IAutoMovieMotionHumanPrepared["cues"][number][] = [];
@@ -891,7 +904,9 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: bindToolAxis(resolved), eventSides: eventSides.length ? eventSides : undefined,
+  const closed = binding?.loop ? closeLoop(resolved, phases.value.instants, binding.loop) : undefined;
+  if (closed && !closed.success) return closed;
+  return { success: true, value: { parts: bindToolAxis(closed?.value.parts ?? resolved), opening: closed?.value.opening, eventSides: eventSides.length ? eventSides : undefined,
     score, step, aerial, climb, ladder, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };

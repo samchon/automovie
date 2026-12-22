@@ -1,9 +1,6 @@
-import type { IAutoMovieMotionHumanCustody } from "@automovie/interface";
+import type { IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Toss juggling on an authored action clock. */
 export namespace AutoMovieMotionHumanJuggling {
@@ -28,7 +25,7 @@ export namespace AutoMovieMotionHumanJuggling {
    *
    * @param props The staged props, pattern and phase lengths.
    */
-  export function juggle(props: IParams): IPlay {
+  export function juggle(props: IParams): IAutoMovieMotionHumanPlay {
     const { prepare, perform, ...pattern } = props;
     return {
       name: "juggle",

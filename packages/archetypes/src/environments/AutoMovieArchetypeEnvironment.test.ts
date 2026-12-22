@@ -47,7 +47,7 @@ function prepare() {
         place: { offset: { x: -10, y: 0, z: -10 } },
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 47, column: 9 }, content:
           AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 48, column: 11 },
-            { size: { width: 30, depth: 30 } },
+            { size: { width: 30, depth: 30 }, meshTolerance: 0.01 },
 
           ),
       },
@@ -57,9 +57,12 @@ function prepare() {
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 55, column: 132 },
             {
               type: "levels",
+              wallThickness: 0.15,
+              slabThickness: 0.18,
               levels: [
                 {
                   id: "ground",
+                  height: 2.8,
                   rooms: {
                     living: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } },
                     bedroom: { type: "rectangle", value: { x: 5, z: 0, width: 4, depth: 4 } },

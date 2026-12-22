@@ -26,4 +26,4 @@ Recover valleys that the tape bridges from surface profiles or landmark depths. 
 
 Vary muscle bulk independently of bone length. Distribute muscle and subcutaneous fat by site and direction around the segment. Model skin folds over those contours. A uniform scale changes the bony landmarks along with the tissue.
 
-Constrain smoothing at bony prominences, muscle insertions and creases. Remeasure their positions and relief after smoothing.
+Constrain smoothing at bony prominences, muscle insertions and creases. Remeasure their positions and depths after smoothing.

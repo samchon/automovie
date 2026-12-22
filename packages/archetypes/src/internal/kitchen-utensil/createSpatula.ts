@@ -1,0 +1,154 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { declareKitchenDraw } from "./declareKitchenDraw";
+
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
+
+/** A slotted turner lying along `+Z`: handle, neck and a flat blade. */
+export function createSpatula(
+  params: AutoMovieArchetypeKitchenUtensil.ISpatulaParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { kind: _kind, location, id, ...fixed } = params;
+  const handleLength = quantity<Dimension>("handleLength");
+  const handleWidth = quantity<Dimension>("handleWidth");
+  const handleThickness = quantity<Dimension>("handleThickness");
+  const axis = scaled(0.5, handleThickness);
+  const bladeLength = quantity<Dimension>("bladeLength");
+  const bladeHalf = scaled(0.5, quantity<Dimension>("bladeWidth"));
+  const bladeThickness = quantity<Dimension>("bladeThickness");
+  const level = scaled(0.5, bladeThickness);
+  const start = sum<Dimension>(handleLength, quantity("neckLength"));
+  const slot = (share: number) => {
+    const x = scaled(share, bladeHalf);
+    const reach = scaled(0.06, bladeHalf);
+    return [
+      { x: difference(x, reach), y: scaled(0.25, bladeLength) },
+      { x: sum(x, reach), y: scaled(0.25, bladeLength) },
+      { x: sum(x, reach), y: scaled(0.75, bladeLength) },
+      { x: difference(x, reach), y: scaled(0.75, bladeLength) },
+    ];
+  };
+  return {
+    type: "model",
+    location,
+    id: id ?? "kitchenUtensil",
+    name: "slotted spatula",
+    draw: declareKitchenDraw({
+      kind: "spatula",
+      seed,
+      fixed,
+      reasons: {
+        handleLength: "The handle has a positive length.",
+        handleWidth: "The handle has a positive width.",
+        handleThickness: "The handle has a positive thickness.",
+        neckLength: "The neck joins handle and blade.",
+        bladeLength: "The blade has a positive length.",
+        bladeWidth: "The blade has a positive width.",
+        bladeThickness: "The blade has a positive thickness.",
+        mass: "The spatula has a positive mass.",
+      },
+      constraints: [
+        {
+          terms: { handleThickness: 1, bladeThickness: -1 },
+          minimum: 0,
+          reason: "The blade is thinner than the handle.",
+        },
+      ],
+    }),
+    parts: [
+      {
+        id: "handle",
+        shape: {
+          type: "oval",
+          across: scaled(0.5, handleWidth),
+          along: axis,
+          sides: 16,
+          latitudes: 3,
+          from: { part: null, offset: { y: axis } },
+          to: { part: null, offset: { y: axis, z: handleLength } },
+          start: axis,
+        },
+        color: "#2b2f33",
+        surface: "plastic",
+      },
+      {
+        id: "neck",
+        shape: {
+          type: "strut",
+          radius: scaled(0.35, handleThickness),
+          from: { part: null, offset: { y: axis, z: handleLength } },
+          to: { part: null, offset: { y: level, z: start } },
+        },
+        color: "#c5c9ce",
+        surface: "steel",
+      },
+      {
+        id: "blade",
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: scaled(-0.55, bladeHalf), y: 0 },
+            { x: scaled(0.55, bladeHalf), y: 0 },
+            { x: bladeHalf, y: scaled(0.3, bladeLength) },
+            { x: bladeHalf, y: bladeLength },
+            { x: scaled(-1, bladeHalf), y: bladeLength },
+            { x: scaled(-1, bladeHalf), y: scaled(0.3, bladeLength) },
+          ],
+          holes: [slot(-0.5), slot(0), slot(0.5)],
+          depth: bladeThickness,
+        },
+        color: "#c5c9ce",
+        surface: "steel",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: level, z: start }, turn: { x: 90 } },
+        child: { part: "blade" },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "half",
+        at: {
+          part: "handle",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+        },
+        grip: "power",
+        aperture: handleThickness,
+        length: handleLength,
+      },
+      {
+        id: "workingFace",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: null,
+          offset: {
+            y: bladeThickness,
+            z: sum(start, scaled(0.5, bladeLength)),
+          },
+        },
+        width: quantity<Dimension>("bladeWidth"),
+        depth: bladeLength,
+      },
+    ],
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+      rests: "steel",
+    },
+  };
+}

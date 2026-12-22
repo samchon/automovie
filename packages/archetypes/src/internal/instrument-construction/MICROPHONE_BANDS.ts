@@ -55,4 +55,6 @@ export const MICROPHONE_BANDS: Readonly<
     spread: AutoMovieArchetypeBand.metres(0.65, 0.65, MICROPHONE_AURAY_SOURCE),
     mass: AutoMovieArchetypeBand.of("kg", 2, 2, MICROPHONE_AURAY_SOURCE),
   },
+  lavalier: {},
+  deskStand: {},
 };

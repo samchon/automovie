@@ -29,8 +29,8 @@ export interface IAutoMovieMotionHumanLexiconPursuitParams {
 
   /**
    * Head a moving person off: a run to where they will be when the runner gets
-   * there, stopping at arm's length of that place (the handing gap of
-   * `HumanProxemics`), not to where they are when it begins.
+   * there, stopping at arm's length of that place, not to where they are when
+   * it begins.
    *
    * The meeting instant is the one at which the run to the person's place at
    * that instant ends at that instant, found by planning the run to where they

@@ -57,7 +57,7 @@ function admit<P extends string>(
     },
   ]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 }
 
@@ -119,6 +119,7 @@ describe("AutoMovieMotionHumanCustody", () => {
       prop: "tool",
       side: "right",
       target: { type: "mount", entity: "rack", site: "hook" },
+      setback: 0.05,
       start: "hold",
       time: "pass",
       end: "end",
@@ -193,6 +194,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     const juggle = Custody.juggle<Instant>({
       pattern: "31",
       height: 0.5,
+      dwell: 0.75,
       throws: 4,
       props: ["ballRight", "ballLeft"],
       lead: "right",

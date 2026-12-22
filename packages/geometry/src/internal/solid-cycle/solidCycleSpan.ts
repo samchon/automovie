@@ -6,8 +6,7 @@ import type { IAutoMovieSolidCycle } from "@automovie/interface";
  * An empty chart gives `[Infinity, -Infinity]`. Such a cycle bounds one
  * disc, whose per-period images do not overlap, so a point is inside when
  * one of its images within the span is. A cycle wider than a period has two
- * images within the span near either end, only one inside (f1's ear: an
- * island 6.6 rad wide about 5.6, a point at 8.9 read at its image 2.6).
+ * images within the span near either end, only one inside.
  */
 export function solidCycleSpan(
   cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,

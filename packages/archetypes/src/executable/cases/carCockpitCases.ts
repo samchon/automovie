@@ -1,0 +1,300 @@
+import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { CAR_INPUTS } from "./internal/CAR_INPUTS";
+import { travelEndPromise } from "./internal/travelEndPromise";
+import { travelEndsState } from "./internal/travelEndsState";
+
+const FILE = "src/executable/cases/carCockpitCases.ts";
+
+/** A sedan with a manual cockpit, which has every control. */
+const sedan = (): ReturnType<IArchetypeCase["create"]> =>
+  AutoMovieArchetypeCar.create(
+    {
+      location: { file: FILE, line: 12, column: 3 },
+      ...CAR_INPUTS.sedan,
+      kind: "sedan",
+      model: "corolla",
+      cockpit: { transmission: "manual" },
+    },
+    7,
+  );
+
+/** A van's cab, whose belts hang on its bulkhead. */
+const van = (): ReturnType<IArchetypeCase["create"]> =>
+  AutoMovieArchetypeCar.create(
+    {
+      location: { file: FILE, line: 25, column: 3 },
+      ...CAR_INPUTS.van,
+      kind: "van",
+      model: "transitL1",
+      cockpit: { transmission: "automatic" },
+    },
+    7,
+  );
+
+/** A pickup driven from the right, whose rear belts hang on its cab's back. */
+const pickup = (): ReturnType<IArchetypeCase["create"]> =>
+  AutoMovieArchetypeCar.create(
+    {
+      location: { file: FILE, line: 38, column: 3 },
+      ...CAR_INPUTS.pickup,
+      kind: "pickup",
+      model: "ranger4x2",
+      drive: "right",
+      cockpit: { transmission: "automatic" },
+    },
+    7,
+  );
+
+/** The stowed belts stay on the body, free of the seat and the door. */
+const belts = (
+  seats: Readonly<Record<string, string>>,
+): IArchetypePromise[] =>
+  Object.entries(seats).flatMap(([belt, seat]): IArchetypePromise[] => [
+    {
+      name: `the ${belt} belt hangs beside its seat, not through it`,
+      read: {
+        type: "gap",
+        from: [`belt-webbing-${belt}`, `belt-tongue-${belt}`],
+        to: [`backrest-${seat}`, `cushion-${seat}`],
+      },
+      least: 0.02,
+    },
+    {
+      name: `the ${belt} belt hangs clear of its door`,
+      read: {
+        type: "gap",
+        from: [`belt-webbing-${belt}`, `belt-tongue-${belt}`],
+        to: [`door-${belt}`],
+      },
+      least: 0.02,
+    },
+    {
+      name: `the ${belt} buckle opens above its cushion`,
+      read: {
+        type: "distance",
+        from: { parts: [`cushion-${seat}`], align: { y: "max" } },
+        to: { parts: [`belt-buckle-${belt}`], align: { y: "max" } },
+        along: "y",
+      },
+      least: 0.04,
+    },
+  ]);
+
+/** Every control of the manual cockpit, which the ends of travel hold for. */
+const CONTROLS = [
+  "accelerator",
+  "brakePedal",
+  "clutchPedal",
+  "hornPad",
+  "ignition",
+  "turnSignalStalk",
+  "gearSelector",
+  "parkingBrake",
+  "driverDoor",
+  "passengerDoor",
+  "driverInteriorDoorLatch",
+  "passengerInteriorDoorLatch",
+] as const;
+
+const PEDALS = ["pedal-accelerator", "pedal-brake", "pedal-clutch"] as const;
+
+/** The gear lever and the parking brake never meet over the console. */
+const LEVERS_CLEAR: IArchetypePromise = {
+  name: "the gear lever and the parking brake stay clear of each other",
+  read: {
+    type: "gap",
+    from: ["gear-knob", "gear-lever"],
+    to: ["parking-lever", "parking-grip"],
+  },
+  least: 0.03,
+};
+
+/** The turning stalk keeps finger room behind the rim. */
+const STALK_CLEAR: IArchetypePromise = {
+  name: "the stalk stays clear of the rim, the hub and the shroud",
+  read: {
+    type: "gap",
+    from: ["turn-stalk"],
+    to: ["steering-rim", "steering-hub", "column-shroud"],
+  },
+  least: 0.02,
+};
+
+/** Cars with a whole cockpit at rest and at both ends of every travel. */
+export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
+  "car-cockpit-manual": {
+    create: sedan,
+    promises: [
+      LEVERS_CLEAR,
+      STALK_CLEAR,
+      ...belts({
+        driver: "driver",
+        passenger: "passenger",
+        "rear-left": "rear",
+        "rear-right": "rear",
+      }),
+      {
+        name: "the two rim grips stand a steering diameter apart",
+        read: {
+          type: "distance",
+          from: { site: "leftSteeringGrip" },
+          to: { site: "rightSteeringGrip" },
+        },
+        equals: { read: { type: "dimension", id: "steeringDiameter" } },
+      },
+      {
+        name: "the gear knob stands above the console",
+        read: { type: "gap", from: ["gear-knob"], to: ["console"] },
+        least: 0.1,
+      },
+      {
+        name: "a hand has room under the parking brake's sleeve",
+        read: { type: "gap", from: ["parking-grip"], to: ["console"] },
+        least: 0.025,
+      },
+      {
+        name: "the parking brake's grip runs forward",
+        read: {
+          type: "angle",
+          from: { site: "parkingBrakeGrip", axis: "x" },
+          to: "z",
+        },
+        most: 45,
+      },
+      {
+        name: "the fingers have room behind the inside latch",
+        read: {
+          type: "gap",
+          from: ["door-latch-driver"],
+          to: ["door-driver"],
+        },
+        least: 0.03,
+      },
+      {
+        name: "the rear-view mirror is above the driver's seat",
+        read: {
+          type: "distance",
+          from: { site: "driverSeat" },
+          to: { site: "rearviewMirror" },
+          along: "y",
+        },
+        least: 0.5,
+      },
+      {
+        name: "the rear-view mirror hangs from the roof",
+        read: { type: "gap", from: ["mirror-stem"], to: ["roof"] },
+        most: 1e-6,
+      },
+      ...(["rearviewMirror", "driverSideMirror"] as const).map(
+        (mirror): IArchetypePromise => ({
+          name: `${mirror} looks back`,
+          read: { type: "angle", from: { site: mirror, axis: "y" }, to: "z" },
+          equals: 180,
+        }),
+      ),
+      {
+        name: "the brake pedal lies left of the accelerator",
+        read: {
+          type: "distance",
+          from: { site: "accelerator" },
+          to: { site: "brakePedal" },
+          along: "x",
+        },
+        least: 0.1,
+      },
+    ],
+  },
+  "car-cockpit-travel-ends": {
+    create: sedan,
+    state: travelEndsState(
+      Object.fromEntries(CONTROLS.map((control) => [control, "travel"])),
+    ),
+    promises: [
+      ...CONTROLS.map((control) => travelEndPromise(control)),
+      LEVERS_CLEAR,
+      STALK_CLEAR,
+      {
+        name: "the pressed horn pad does not reach the hub",
+        read: {
+          type: "gap",
+          from: ["horn-pad"],
+          to: ["steering-hub", "steering-spoke"],
+        },
+        least: 0.001,
+      },
+      {
+        name: "the depressed pedals stay above the floor",
+        read: {
+          type: "gap",
+          from: PEDALS.flatMap((pedal) => [pedal, `${pedal}-stem`]),
+          to: ["floor", "bonnet"],
+        },
+        least: 0.02,
+      },
+      ...(["driver", "passenger"] as const).map(
+        (door): IArchetypePromise => ({
+          name: `the ${door}'s mirror clears the body with its door wide open`,
+          read: {
+            type: "gap",
+            from: [`door-mirror-${door}`],
+            to: [
+              "bonnet",
+              "bonnet-lid",
+              "wheel-front-left",
+              "wheel-front-right",
+            ],
+          },
+          least: 0.02,
+        }),
+      ),
+    ],
+  },
+  "car-cockpit-reverse-ends": {
+    create: sedan,
+    state: travelEndsState({
+      gearSelector: "reverse",
+      turnSignalStalk: "reverse",
+      parkingBrake: "travel",
+      driverSeatBack: "travel",
+    }),
+    promises: [
+      travelEndPromise("gearSelector", "reverse"),
+      travelEndPromise("turnSignalStalk", "reverse"),
+      LEVERS_CLEAR,
+      STALK_CLEAR,
+      ...belts({ driver: "driver" }),
+    ],
+  },
+  "car-cockpit-van": {
+    create: van,
+    promises: belts({ driver: "driver", passenger: "passenger" }),
+  },
+  "car-cockpit-pickup": {
+    create: pickup,
+    promises: [
+      ...belts({
+        driver: "driver",
+        passenger: "passenger",
+        "rear-left": "rear",
+        "rear-right": "rear",
+      }),
+      {
+        name: "the driver sits on the right",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "driverSeatbeltAnchor" },
+          along: "x",
+        },
+        most: -0.5,
+      },
+    ],
+  },
+  "car-parking-brake-past-its-stop": {
+    create: sedan,
+    state: { parkingBrake: 31 },
+    refused: true,
+  },
+};

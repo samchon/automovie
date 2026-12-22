@@ -17,6 +17,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { motionFailure } from "../motion/motionFailure";
 import { carrierGeometry } from "../performance/carrierGeometry";
 import type { IPlacedTrack } from "../performance/IPlacedTrack";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
@@ -218,7 +219,7 @@ test("continuity refinement reads the decoded cast once per distinct midpoint", 
 
 test("one performer retains a measured support check and an unresolved contact cannot pass", () => {
   const still = take(() => person());
-  const result = audit(still).audit(still, rate);
+  const result = audit(still).check(still, rate);
   assert.ok(result.success);
   assert.deepEqual(result.value.map((c) => c.condition), [["human-balance", "a"]]);
   assert.equal(result.value[0]?.verdict.type, "sampled");
@@ -226,10 +227,10 @@ test("one performer retains a measured support check and an unresolved contact c
   const report = audit(still).humanVerdicts(still, rate);
   assert.ok(report.success && report.value.clean, JSON.stringify(report));
   const falling = take(() => person(2));
-  const unbalanced = audit(falling).audit(falling, rate);
+  const unbalanced = audit(falling).check(falling, rate);
   assert.ok(unbalanced.success && unbalanced.value[0]?.verdict.type === "violation");
   const unknown = take(() => person(), []);
-  const unresolved = audit(unknown).audit(unknown, rate);
+  const unresolved = audit(unknown).check(unknown, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
   const missing = audit(unknown).humanVerdicts(unknown, rate);
   assert.ok(missing.success && !missing.value.clean && missing.value.errors?.some((e) => e.axis === "balance"));
@@ -240,11 +241,11 @@ test("synchronized rests keep the measured feet before, between and after indepe
   const actions = spans.map((interval, i) => ({ ...action, action: "stand" + i, interval, entry: interval.start }));
   const contacts = actions.flatMap((row) => feet.map((c) => ({ ...c, action: row.action, ...row.interval })));
   const still = take(() => person(), contacts, actions);
-  const result = audit(still).audit(still, rate);
+  const result = audit(still).check(still, rate);
   assert.ok(result.success && result.value[0]?.verdict.type === "sampled", JSON.stringify(result));
   assert.ok(result.value[0].samples.includes(0.5));
   const gap = take(() => person(), contacts.slice(0, 2), actions);
-  const missing = audit(gap).audit(gap, rate);
+  const missing = audit(gap).check(gap, rate);
   assert.ok(missing.success && missing.value[0]?.verdict.type === "undecided");
 });
 
@@ -309,7 +310,7 @@ test("only an unplanted sole sliding inside the bearing band skates", () => {
 
 test("an instantaneous exchange samples the incoming capture point on the departing foot", () => {
   const reader = take(() => person(), [{ ...feet[0]!, end: 0.5 }, { ...feet[1]!, start: 0.5 }]);
-  const result = audit(reader).audit(reader, rate);
+  const result = audit(reader).check(reader, rate);
   assert.ok(result.success);
   assert.equal(result.value[0]!.verdict.type, "sampled");
   assert.deepEqual(result.value[0]!.samples, [0.5]);
@@ -432,7 +433,7 @@ test("terminal entrants, owner-local shape ids and changing geometry are sampled
     assert.ok(result.success && result.value.verdict.type === "violation");
     assert.equal(result.value.verdict.witness.filmTime, 1);
     assert.ok(result.value.evidence.some((e) => "filmSecond" in e.domain && e.domain.filmSecond === 1));
-    const report = motion.audit(reader, rate);
+    const report = motion.check(reader, rate);
     assert.ok(report.success && report.value.some((row) => row.verdict.type === "violation"));
     if (!entrant) {
       const open = motion.inspect(reader, request);
@@ -697,12 +698,12 @@ test("the capture secant restarts after a flight with no extrapolation across th
   const actor = (t: number) => person(t === 0.5 ? 10 : 0);
   const grid = { numerator: 4, denominator: 1 };
   const reader = take(actor, plants, [action], [{ start: 0.25, end: 0.75 }]);
-  const result = audit(reader).audit(reader, grid);
+  const result = audit(reader).check(reader, grid);
   assert.ok(result.success);
   assert.equal(result.value[0]?.verdict.type, "sampled");
   assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.75, 1]);
   const unknown = take(actor, plants);
-  const gap = audit(unknown).audit(unknown, grid);
+  const gap = audit(unknown).check(unknown, grid);
   assert.ok(gap.success && gap.value[0]?.verdict.type === "undecided");
 });
 
@@ -721,7 +722,7 @@ test("stationary suspension uses each displayed grip and its own load without a 
   const report = audit(offset).humanVerdicts(offset, rate);
   assert.ok(report.success && report.value.findings.some((f) => f.check === "statics" && f.value === 0.5));
   const absent = take(() => person(), grips.map(({ load, ...contact }) => contact));
-  const unresolved = audit(absent).audit(absent, rate);
+  const unresolved = audit(absent).check(absent, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
 });
 
@@ -735,13 +736,13 @@ test("closed action seams refine only sparse double support and measure the new 
     times.push(t);
     return person();
   }, plants);
-  const result = audit(reader).audit(reader, { numerator: 4, denominator: 1 });
+  const result = audit(reader).check(reader, { numerator: 4, denominator: 1 });
   assert.ok(result.success);
   assert.equal(result.value[0]?.verdict.type, "sampled");
   assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.515625, 0.53125]);
   assert.deepEqual(times, [0, 0.25, 0.5, 0.515625, 0.53125, 0.75, 1]);
   const moving = take((t) => person(t === 0.515625 ? 0.5 : 0), plants);
-  const violation = audit(moving).audit(moving, rate);
+  const violation = audit(moving).check(moving, rate);
   assert.ok(violation.success && violation.value[0]?.verdict.type === "violation");
 });
 
@@ -757,7 +758,7 @@ test("a short stand surrounded by overlapping windows needs two distinct interio
       times.push(t);
       return person();
     }, plants);
-    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    const result = audit(reader).check(reader, { numerator, denominator: 1 });
     assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
     assert.deepEqual(times, [0, 0.125, 0.25, 0.375, 0.5, 0.75, 0.875, 1]);
     assert.deepEqual(result.value[0].samples, [0, 0.125, 0.375, 0.5, 0.875, 1]);
@@ -771,7 +772,7 @@ test("an unrepresentable double support between shared endpoints cannot pass", (
     { ...foot, start: 0.5, end: next },
     { ...foot, start: next },
   ]));
-  const result = audit(reader).audit(reader, rate);
+  const result = audit(reader).check(reader, rate);
   assert.ok(result.success && result.value[0]?.verdict.type === "undecided");
 });
 
@@ -783,7 +784,7 @@ test("densifying the audit grid never scans inactive bearing windows again", () 
   const reader = take(() => person(), plants);
   function measure(numerator: number) {
     reads = 0;
-    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    const result = audit(reader).check(reader, { numerator, denominator: 1 });
     assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
     return reads;
   }
@@ -869,4 +870,100 @@ test("handing off from expiring ground feet to a continuing ground seat preserve
   const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
   assert.ok(result.success);
   assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
+});
+
+test("feet on two contact planes bound the capture point by both pendulum lengths", () => {
+  const seconds = (length: number) => Math.sqrt(length / 9.80665);
+  for (const height of [-1.3877787807814457e-17, 0.25]) {
+    const treads: Reader.IContact[] = [feet[0]!, { ...feet[1]!,
+      support: { kind: "ground", frame: { ...frame, position: { ...origin, y: height } }, point: { ...origin, x: 1 } } }];
+    // Moving out, the longest pendulum reaches farthest. Moving in, the
+    // shortest one leaves the capture point farthest behind.
+    for (const [start, speed, expected] of [
+      [0.9, 0.2, 0.1 + 0.2 * seconds(1)], [1.3, -0.2, 0.3 - 0.2 * seconds(1 - Math.max(0, height))],
+    ] as const) {
+      const reader = take((t) => person(start + speed * t), treads);
+      const result = audit(reader).humanVerdicts(reader, rate);
+      assert.ok(result.success && !result.value.errors?.some((e) => e.axis === "balance"));
+      const found = result.value.findings.find((f) => f.check === "balance");
+      assert.ok(found && Math.abs(found.value - expected) < 1e-12, `${height} ${speed}: ${found?.value} ${expected}`);
+    }
+  }
+});
+
+test("a foot pressed on the performer's own body adds no external support", () => {
+  const contacts: Reader.IContact[] = [feet[1]!, { performer: "a", action: "stand", start: 0, end: 1,
+    part: "leftFoot", kind: "bear", counterpart: null,
+    support: { kind: "person", subject: "a", type: "region", region: "hipRight" } }];
+  const reader = take(() => person(), contacts);
+  const result = audit(reader).humanVerdicts(reader, rate);
+  assert.ok(result.success);
+  assert.ok(!result.value.errors?.some((e) => e.axis === "balance"), JSON.stringify(result.value.errors));
+  const alone = take(() => person(), contacts.slice(1));
+  const unsupported = audit(alone).humanVerdicts(alone, rate);
+  assert.ok(unsupported.success && unsupported.value.errors?.some((e) => e.axis === "balance"));
+});
+
+test("a momentary touch measures the secant over the foot that keeps bearing", () => {
+  for (const at of [0, 0.5]) {
+    const contacts = [feet[0]!, { ...feet[1]!, start: at, end: at }];
+    const still = take(() => person(), contacts);
+    const steady = audit(still).check(still, rate);
+    assert.ok(steady.success);
+    assert.equal(steady.value[0]!.verdict.type, "sampled");
+    assert.deepEqual(steady.value[0]!.samples, [at]);
+    const moving = take((t) => person(4 * (t - at)), contacts);
+    const thrown = audit(moving).humanVerdicts(moving, rate);
+    assert.ok(thrown.success);
+    const found = thrown.value.findings.find((f) => f.check === "balance");
+    assert.ok(found?.time === at && Math.abs(found.value - (4 * Math.sqrt(1 / 9.80665) - 1)) < 1e-12);
+  }
+});
+
+test("the ground still measures a free foot after the body is lifted onto a bar", () => {
+  const contacts: Reader.IContact[] = [...feet.map((foot) => ({ ...foot, end: 0.5 })),
+    { performer: "a", action: "stand", start: 0.5, end: 1, part: "leftHand", kind: "grip", load: 1, counterpart: null,
+      support: { kind: "prop", subject: "glass", point: "rim", carries: false } }];
+  for (const lift of [0.3, 0.002]) {
+    const reader = take((t) => {
+      const x = t > 0.5 ? 0.4 * (t - 0.5) : 0, y = t > 0.5 ? lift : 0;
+      return { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", -1 + x, y), joint("rightFoot", 1 + x, y),
+        ...["heel", "ball", "toe"].flatMap((name) => [site(name + "Left", -1 + x, y, 0), site(name + "Right", 1 + x, y, 0)])] };
+    }, contacts);
+    const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+    assert.ok(result.success);
+    assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
+    assert.equal(result.value.findings.some((f) => f.check === "skate"), lift < 0.006);
+  }
+});
+
+test("a free foot between two treads is measured from the tread it left and the tread it reaches", () => {
+  const tread = (part: "leftFoot" | "rightFoot", height: number, start: number, end: number): Reader.IContact =>
+    ({ ...feet[0]!, part, start, end, support: { kind: "ground", height } });
+  // The left foot leaves at 0.25 s, is free at 0.5 s and lands at 0.75 s.
+  for (const [from, middle, to, skates] of [
+    [-0.17, 0.3, 0.17, false], [-0.17, -0.168, 0.17, true], [-0.17, 0.172, 0.17, true],
+    [0.17, -0.1, -0.17, false], [0.17, 0.168, -0.17, true], [0.17, -0.168, -0.17, true], [0.17, -0.3, -0.17, true],
+  ] as const) {
+    const contacts = [tread("rightFoot", 0, 0, 1), tread("leftFoot", from, 0, 0.25), tread("leftFoot", to, 0.75, 1)];
+    const reader = take((t) => {
+      const u = Math.min(1, Math.max(0, 2 * t - 0.5));
+      const x = -0.2 + 0.2 * u;
+      const y = u < 0.5 ? from + (middle - from) * 2 * u : middle + (to - middle) * (2 * u - 1);
+      return { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", x, y), joint("rightFoot", 0.2),
+        ...["heel", "ball", "toe"].flatMap((name) => [site(name + "Left", x, y, 0), site(name + "Right", 0.2, 0, 0)])] };
+    }, contacts);
+    const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+    assert.ok(result.success);
+    assert.equal(result.value.findings.some((f) => f.check === "skate" && f.where === "leftFoot"), skates,
+      `${from} ${middle} ${to}: ${JSON.stringify(result.value.findings)}`);
+  }
+});
+
+test("a pose refused between two frames returns its own refusal", () => {
+  const whole = take((t) => person(t));
+  const refusal = motionFailure("motion.fit", "range", 8.64, "an admitted joint angle", "The fitted joint exceeds its range.");
+  const reader: Reader = { ...whole, read: (instant) => instant.filmSecond === 0.25 ? refusal : whole.read(instant) };
+  assert.deepEqual(audit(reader).humanVerdicts(reader, rate), refusal);
+  assert.deepEqual(audit(reader).continuity(reader, "a", interval, rate), refusal);
 });

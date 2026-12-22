@@ -4,6 +4,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanInput,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -24,9 +25,9 @@ const location = {
 const visit = { approach: 1, recover: 1 };
 type Prop = IAutoMovieMotionPerformance.IProp;
 
-function prepare(play: Face.IPlay, props: Prop[] = [], seed?: string) {
+function prepare(play: IAutoMovieMotionHumanPlay, props: Prop[] = [], seed?: string) {
   const actor = humanPerformer(location, "a", [play]);
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "contact", props,
     performers: [seed === undefined ? actor : { ...actor, seed }],
   }, { frames: [{ type: "joint", performer: "a", path: ["rightHand"] }] });
@@ -37,7 +38,7 @@ function success(result: ReturnType<typeof prepare>): IAutoMoviePerformanceReade
   return result.value;
 }
 
-function clock(reader: IAutoMoviePerformanceReader, play: Face.IPlay, arrival: string, dwell: number) {
+function clock(reader: IAutoMoviePerformanceReader, play: IAutoMovieMotionHumanPlay, arrival: string, dwell: number) {
   const action = reader.actions[0]!;
   function event(name: string): number {
     const matches = action.events.filter((item) => item.name === name);
@@ -97,7 +98,7 @@ function object(id: "cup" | "phone" | "bag"): Prop {
   const human: IAutoMovieHumanInput = analyticHuman({ id: "a-body", location });
   const length = compiler.model.product(human, { type: "bodyMeasure", name: "hand" });
   if (!length.success) assert.fail(JSON.stringify(length.errors));
-  const entry = compiler.motion.prepare({
+  const entry = compiler.motion.author.prepare({
     type: "performance", location, id: "entry", performers: [humanPerformer(location, "a", [heldPose("origin", 1)])],
   }, { frames: [
     { type: "joint", performer: "a", path: ["rightHand"] },

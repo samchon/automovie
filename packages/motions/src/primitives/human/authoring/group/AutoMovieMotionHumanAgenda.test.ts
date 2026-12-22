@@ -64,7 +64,7 @@ describe("AutoMovieMotionHumanAgenda", () => {
       commands: [{ id: "plan", location, ...command }],
       outputs: ["plan"],
     };
-    const compiled = motionSession().motion.program(program);
+    const compiled = motionSession().motion.author.program(program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
     const bound = compiled.value.bind([]);
     assert.equal(bound.success, false);

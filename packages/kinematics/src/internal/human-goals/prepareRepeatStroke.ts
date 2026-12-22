@@ -91,7 +91,7 @@ export function prepareRepeatStroke(
         }
         return {
           success: true,
-          value: { point: pose.position, rotation: pose.rotation, bend, reach: "exact", contact: from.value.contact },
+          value: { point: pose.position, rotation: pose.rotation, bend, reach: t <= stop ? "exact" : "along", contact: from.value.contact },
         };
       },
     },

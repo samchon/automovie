@@ -1,24 +1,23 @@
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
+
 import { AutoMovieMotionHumanInstrumentStroke as Stroke } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Strike an instrument with the face of an already held stick. */
 export namespace AutoMovieMotionHumanPercussion {
   export type IStick = Omit<Parameters<typeof Stroke.stickStroke>[0], "surface">;
 
   /** Raise, contact the near edge, rebound and return. */
-  export function cymbalStrike({ cymbal, ...stick }: IStick & { cymbal: string }): Play {
+  export function cymbalStrike({ cymbal, ...stick }: IStick & { cymbal: string }): IAutoMovieMotionHumanPlay {
     return strike("cymbalStrike", stick, cymbal, "edge");
   }
 
   /** Raise, contact the batter head, rebound and return. */
-  export function sideDrumStrike({ drum, ...stick }: IStick & { drum: string }): Play {
+  export function sideDrumStrike({ drum, ...stick }: IStick & { drum: string }): IAutoMovieMotionHumanPlay {
     return strike("sideDrumStrike", stick, drum, "head");
   }
 
-  function strike(name: string, p: IStick, entity: string, site: string): Play {
+  function strike(name: string, p: IStick, entity: string, site: string): IAutoMovieMotionHumanPlay {
     const stroke = Stroke.stickStroke({ ...p, surface: { type: "site", entity, site } });
     return {
       name,

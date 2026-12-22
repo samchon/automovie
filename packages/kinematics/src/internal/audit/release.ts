@@ -6,7 +6,7 @@ import { retainedPropsOf } from "../performance/retainedProps";
 import { crossing } from "./crossing";
 import { incomingRelease } from "./incomingRelease";
 
-export const release: Motion["release"] = (reader, request) => {
+export const release: Motion["audit"]["release"] = (reader, request) => {
   const { interaction } = request;
   const interactions = reader.interactions;
   let event: (typeof interactions)[number] | undefined;

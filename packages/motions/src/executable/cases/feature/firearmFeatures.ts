@@ -19,7 +19,7 @@ type Carriage = "aim" | "highReady" | "lowReady";
 interface IFirearmStage {
   pistol?: IAutoMovieModelDeclaration;
   draw?: Omit<AutoMovieMotionHumanFirearm.IDraw, "prop" | "hand">;
-  holster?: Pick<AutoMovieMotionHumanHandling.IPutDown, "carry" | "placed" | "release" | "setback" | "retreat">;
+  holster?: Pick<AutoMovieMotionHumanHandling.IPutDown, "carry" | "releaseSeconds" | "release" | "setback" | "retreat">;
   present?: Partial<Record<Carriage, Omit<AutoMovieMotionHumanFirearm.IPresent, "gun" | "hold">>>;
   fire?: Omit<AutoMovieMotionHumanFirearm.IFire, "gun">;
   surrender?: Omit<AutoMovieMotionHumanFirearm.ISurrender, "hold">;
@@ -224,7 +224,7 @@ const DRAW_STAGE = {
   carry: DRAW_CARRY,
 } as const;
 
-const HOLSTER_TIMING = { carry: 0.4, placed: 0.16, release: 0.35, setback: 0.05, retreat: 0.05 } as const;
+const HOLSTER_TIMING = { carry: 0.4, releaseSeconds: 0.16, release: 0.35, setback: 0.05, retreat: 0.05 } as const;
 
 const DEFAULT_PRESENT: Readonly<Record<Carriage, Omit<AutoMovieMotionHumanFirearm.IPresent, "gun" | "hold">>> = {
   aim: { goal: sightTarget(1.48, 0), raise: 0.6 },

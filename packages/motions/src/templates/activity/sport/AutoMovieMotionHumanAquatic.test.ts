@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
 import { describe, onTestFinished, test } from "vitest";
 
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
@@ -158,7 +158,7 @@ describe("AutoMovieMotionHumanAquatic.doubleScull", () => {
 
 /** The next action admits only an immersed entry with both hands free. */
 function swim(
-  play: AutoMovieMotionHumanAquatic.IPlay,
+  play: IAutoMovieMotionHumanPlay,
   verify?: (reader: IAutoMoviePerformanceReader, bout: IAutoMoviePerformanceReader.IAction) => void,
 ): IAutoMoviePerformanceReader.IAction {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -184,7 +184,7 @@ function swim(
         policy: {},
       },
     });
-  const result = compiler.motion.prepare({
+  const result = compiler.motion.author.prepare({
     type: "performance",
     id: "pool",
     location,

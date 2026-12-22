@@ -484,4 +484,72 @@ describe("prepareDescendDigitTasks", () => {
     );
     assert.ok(Math.sin(pureRes.values[0]!) >= 0.5 - 1e-6);
   });
+
+  test("ends inside every inequality when they share an interior", () => {
+    // Balls that share the point `inside` with some room, entered from afar.
+    // Repeated rows, rows that differ by a rounding and gentle slopes keep the
+    // same set, so they must keep the same outcome.
+    let state: number = 0.271828;
+    const next = (): number => (state = (state * 16807.13 + 0.317) % 1);
+    const point = (reach: number): number[] =>
+      Array.from({ length: 4 }, () => reach * (2 * next() - 1));
+    const solve = prepareDescendDigitTasks(4, identity);
+    for (const { copies, spread, slope } of [
+      { copies: 1, spread: 0, slope: 1 },
+      { copies: 3, spread: 0, slope: 1 },
+      { copies: 3, spread: 1e-9, slope: 1 },
+      { copies: 1, spread: 0, slope: 1e-3 },
+      { copies: 1, spread: 0, slope: 30 },
+    ])
+      for (let run: number = 0; run < 40; ++run) {
+        const inside = point(1);
+        const balls = Array.from({ length: 8 }, () => {
+          const centre = point(3);
+          const radius: number =
+            Math.hypot(...centre.map((v, i) => v - inside[i]!)) + 0.05 + 0.2 * next();
+          return Array.from({ length: copies }, () => ({
+            centre: centre.map((v) => v + spread * (2 * next() - 1)),
+            radius: radius + spread,
+          }));
+        }).flat();
+        const res = solve({
+          start: point(6),
+          read: (x): IAutoMovieFitDigitDescent.IReading => ({
+            primary: [],
+            secondary: [],
+            inequalities: balls.map(
+              ({ centre, radius }) =>
+                slope * (Math.hypot(...centre.map((v, i) => v - x[i]!)) - radius),
+            ),
+          }),
+          tolerance: () => 0,
+          stopAtTolerance: true,
+        });
+        assert.equal(res.termination, "tolerance");
+        assert.ok(res.inequalities.every((value) => value <= 0));
+        // One active row that barely turns a variable must not hold the radius.
+        assert.ok(res.metrics.iterations <= 40, `iterations=${res.metrics.iterations}`);
+      }
+  });
+
+  test("lowers a goal to its optimum on curved rows and never leaves them", () => {
+    // Nearest point to (3, 3) in the unit disc with x1 <= 0.6: (0.8, 0.6), a
+    // corner of two rows. The primary ties x2 to x0 * x1.
+    const solve = prepareDescendDigitTasks(3, identity);
+    const res = solve({
+      start: [-3, 2, 1],
+      read: ([x0, x1, x2]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [x2! - x0! * x1!],
+        secondary: [x0! - 3, x1! - 3],
+        inequalities: [Math.hypot(x0!, x1!) - 1, x1! - 0.6],
+      }),
+      secondaryAfterPrimary: true,
+      tolerance: () => 1e-6,
+    });
+    assert.ok(res.inequalities.every((value) => value <= 0));
+    assert.ok(Math.abs(res.primary[0]!) <= 1e-6);
+    assert.ok(Math.abs(res.values[0]! - 0.8) <= 1e-3, `x0=${res.values[0]}`);
+    assert.ok(Math.abs(res.values[1]! - 0.6) <= 1e-3, `x1=${res.values[1]}`);
+    assert.ok(res.metrics.iterations <= 30, `iterations=${res.metrics.iterations}`);
+  });
 });

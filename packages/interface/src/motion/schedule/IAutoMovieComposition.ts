@@ -1,4 +1,3 @@
-import type { IAutoMovieChain } from "../chain/IAutoMovieChain";
 import type { IAutoMovieCompositionAt } from "./IAutoMovieCompositionAt";
 import type { IAutoMovieCompositionIntent } from "./IAutoMovieCompositionIntent";
 import type { IAutoMovieCompositionParallel } from "./IAutoMovieCompositionParallel";
@@ -56,9 +55,8 @@ export namespace IAutoMovieComposition {
     align?: string;
   }
 
-  /** Anything a combinator accepts: a composition node, intent, or chain. */
+  /** Anything a combinator accepts: a composition node or an intent. */
   export type IPart =
     | IAutoMovieComposition
-    | IAutoMovieIntent
-    | IAutoMovieChain;
+    | IAutoMovieIntent;
 }

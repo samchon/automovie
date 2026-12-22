@@ -173,7 +173,7 @@ test("garment follow, closure and dressing execute through the public compiler a
       binding: { kind: "node", node: "actor", offset: { x: 0, y: 1, z: 0 } },
     }],
   };
-  const perf = compiler.motion.prepare({
+  const perf = compiler.motion.author.prepare({
     type: "performance",
     id: "garment-sdk",
     location,

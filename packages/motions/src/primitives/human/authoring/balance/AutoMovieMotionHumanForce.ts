@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPartAnswerForce,
   IAutoMovieMotionHumanPartExertForce,
-  IAutoMovieMotionHumanPartWarpRoot,
+  IAutoMovieMotionHumanPartNestle,
 } from "@automovie/interface";
 
 /**
@@ -54,14 +54,15 @@ export namespace AutoMovieMotionHumanForce {
    */
   export function enter<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
-  ): IAutoMovieMotionHumanPartWarpRoot<Instant> {
+  ): IAutoMovieMotionHumanPartNestle<Instant> {
     return {
-      type: "warpRoot",
+      type: "nestle",
       props: {
-        point: { type: "site", site: props.fulcrum },
-        target: { type: "site", entity: props.partner, site: props.on },
+        partner: props.partner,
+        region: props.fulcrum,
+        partnerRegion: props.on,
         start: props.start,
-        time: props.end,
+        end: props.end,
       },
     };
   }

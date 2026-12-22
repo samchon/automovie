@@ -16,6 +16,7 @@ import type {
 import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
+import type { ICarriedMotion } from "./ICarriedMotion";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFloor } from "./IFloor";
 import type { ITrajectory } from "./ITrajectory";
@@ -29,6 +30,7 @@ export function prepareTrajectory(
   release: Reader.IInteraction,
   end: number,
   floor?: IFloor,
+  carried?: Pick<ICarriedMotion, "centre" | "angular">,
 ): IAutoMovieResult<ITrajectory, IAutoMovieCompilerFinding, null> {
   const { sphere, attitude, rotation, prop } = launch;
   if (body.body?.drag && launch.aim)
@@ -38,7 +40,9 @@ export function prepareTrajectory(
     "The world frame is missing at release.");
   if (floor && !sphere) return motionFailure("motion.flight", "service", prop,
     "one measured spherical collision shape", "The swept prop requires a supported collider in this environment.");
-  const offset: Vector | undefined = sphere && Q.rotateVector(rotation, sphere.centre);
+  // The arc carries the sphere's centre, or the point a released body turns about.
+  const centre: Vector | undefined = sphere?.centre ?? carried?.centre;
+  const offset: Vector | undefined = centre && Q.rotateVector(rotation, centre);
   const spin: ((angle: number) => Rotation) | undefined = attitude?.kind === "spin" ? Q.prepareAxisAngle(attitude.axis) : undefined;
   const interactions: Reader.IInteraction[] = [release];
   const arcs: Flight[] = [];
@@ -48,8 +52,8 @@ export function prepareTrajectory(
   let start: number = release.filmSecond;
   let origin: Vector = offset ? V.add(launch.point, offset) : launch.point;
   let velocity: Vector = launch.velocity;
-  let angular: Vector = zero;
-  let gyration: number | undefined = body.body?.contact?.gyration;
+  let angular: Vector = carried?.angular ?? zero;
+  let gyration: number | undefined;
   const friction: Map<string, number> = new Map();
   for (;;) {
     const path: Parameters<typeof prepareArc>[0] = { origin, velocity, gravity, scope: { start, end } };
@@ -182,7 +186,7 @@ export function prepareTrajectory(
       const turn: Rotation = spin && attitude?.kind === "spin"
         ? Q.multiply(rotation, spin(attitude.rate * (filmSecond - release.filmSecond))) : { ...rotation };
       const position: Vector = filmSecond === release.filmSecond ? { ...launch.point }
-        : offset ? V.subtract(state.position, offset) : state.position;
+        : centre ? V.subtract(state.position, Q.rotateVector(turn, centre)) : state.position;
       return { position, velocity: state.velocity, rotation: turn };
     },
   } };

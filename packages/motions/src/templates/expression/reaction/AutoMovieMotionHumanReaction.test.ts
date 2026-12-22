@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -32,9 +33,9 @@ interface IStaging {
   props?: IAutoMovieMotionPerformance["props"];
 }
 
-function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
+function prepare(play: IAutoMovieMotionHumanPlay, staging: IStaging = {}) {
   const { body = M_AVERAGE, props, forces, frames } = staging;
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "reaction", location,
     ...(props === undefined ? {} : { props }),
     ...(forces === undefined ? {} : { forces }),
@@ -51,7 +52,7 @@ function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
   });
 }
 
-function perform(play: Reaction.IPlay, staging?: IStaging): IAutoMoviePerformanceReader {
+function perform(play: IAutoMovieMotionHumanPlay, staging?: IStaging): IAutoMoviePerformanceReader {
   const result = prepare(play, staging);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;
@@ -218,7 +219,7 @@ test("leanBack with recoil brakes from its impact angular velocity and steps cle
     ] } },
   });
   const session = motionSession();
-  const prepared = session.motion.prepare({
+  const prepared = session.motion.author.prepare({
     type: "performance", id: "recoil-lean", location,
     performers: [{
       ...humanPerformer(location, "a", [play]),
@@ -284,7 +285,7 @@ test("a duck lowers the hips and rises while a dive ends prone", () => {
   assert.ok(cue(duck, "descend") < cue(duck, "lowest") && cue(duck, "lowest") < cue(duck, "ascend"));
   assert.ok(positions(duck, cue(duck, "lowest"))[0]!.y < positions(duck, 0)[0]!.y);
   assert.equal(duck.actions[0]!.exitBase, "standing");
-  const dive = perform(Reaction.diveForCover({ stage: 1.2, hold: 1, from: "standing" }));
+  const dive = perform(Reaction.diveForCover({ kneel: 1.2, stage: 1.2, hold: 1, from: "standing" }));
   assert.ok(cue(dive, "kneeContact") < cue(dive, "handsDown") && cue(dive, "handsDown") < cue(dive, "prone"));
   assert.equal(dive.actions[0]!.exitBase, "lying");
 });

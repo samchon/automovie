@@ -4,7 +4,6 @@
  * under `@automovie/gallery/compute` and `@automovie/gallery/checks` so page
  * bundles never pull `@automovie/motions`, `@automovie/human`, or `node:*`.
  */
-export * from "./archetypes/ArchetypeFamilyExports.generated";
 export * from "./archetypes/ArchetypeRegistry";
 export * from "./baked/BakedTake";
 export * from "./playground/PlaygroundAddress";

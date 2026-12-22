@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryEllipticFunctions, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsBalance } from "../../operations/AutoMoviePhysicsBalance";
 import { freeFallTime } from "../projectile-flight/freeFallTime";
@@ -10,9 +10,7 @@ import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
  * Energy conservation gives the bottom speed `2 * sqrt(g * L) * sin(|A| / 2)`
  * without subtractive cancellation at small amplitudes `A = atan2(|ahead|, above)`.
  * The exact quarter-period is `K(sin(|A| / 2)) / omega`, where the complete
- * elliptic integral of the first kind `K(k)` is evaluated by Gauss's
- * arithmetic-geometric mean (DLMF §19.8.1; Abramowitz & Stegun §17.6; verified
- * against SciPy e29dcb6 `scipy/special/tests/data/local/ellipkm1.txt`).
+ * elliptic integral of the first kind is the geometry package's.
  * The ensuing horizontal launch falls under standard gravity.
  */
 export function harmonicRelease(
@@ -30,14 +28,7 @@ export function harmonicRelease(
     throw new RangeError("The swing length is outside the numerical range.");
   const omega: number = resolveCenterOfMassFrequency(length);
   const halfAngle: number = Math.atan2(Math.abs(ahead), above) / 2;
-  let a: number = 1;
-  let b: number = Math.cos(halfAngle);
-  while (Math.abs(a - b) > Number.EPSILON * a) {
-    const nextA: number = (a + b) / 2;
-    b = Math.sqrt(a * b);
-    a = nextA;
-  }
-  const release: number = Math.PI / (2 * omega * a);
+  const release: number = AutoMovieGeometryEllipticFunctions.firstKind(Math.cos(halfAngle) ** 2) / omega;
   const air: number = freeFallTime(drop);
   const sign: number = ahead === 0 ? 0 : ahead < 0 ? -1 : 1;
   const speed: number = sign * 2 * length * omega * Math.sin(halfAngle);

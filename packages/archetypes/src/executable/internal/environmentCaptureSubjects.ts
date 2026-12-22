@@ -184,8 +184,11 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
         AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 188, column: 9 },
           {
             size: { width: 20, depth: 20 },
+            meshTolerance: 0.01,
             pads: {
               house: {
+                shoulder: 1,
+                slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 outline: [
                   { x: 4.925, z: 4.925 },
                   { x: 15.075, z: 4.925 },
@@ -205,9 +208,12 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 210, column: 7 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 209, column: 130 },
           {
             type: "levels",
+            wallThickness: 0.15,
+            slabThickness: 0.18,
             levels: [
               {
                 id: "ground",
+                height: 2.8,
                 rooms: {
                   hall: PLANS.hall,
                   living: PLANS.front,
@@ -243,6 +249,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
               },
               {
                 id: "upper",
+                height: 2.8,
                 rooms: {
                   landing: PLANS.hall,
                   bedroom: PLANS.front,
@@ -349,9 +356,12 @@ function gatehouse(
     type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 348, column: 5 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 344, column: 128 },
         {
           type: "levels",
+          wallThickness: 0.15,
+          slabThickness: 0.18,
           levels: [
             {
               id: "room",
+              height: 2.8,
               rooms: {
                 inside: {
                   type: "rectangle",
@@ -389,6 +399,7 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
         from: ["bridge-from", "room", "gate"],
         to: ["bridge-to", "room", "gate"],
         width: 1.5,
+        thickness: 0.18,
       }),
     },
     gatehouse("ramp-from", 5, 0, 0, 1),
@@ -400,6 +411,7 @@ const PASSAGES: IAutoMovieEnvironmentDeclaration = {
         from: ["ramp-from", "room", "gate"],
         to: ["ramp-to", "room", "gate"],
         width: 1.5,
+        thickness: 0.18,
       }),
     },
     gatehouse("stairs-from", 10, 0, 0, 1),

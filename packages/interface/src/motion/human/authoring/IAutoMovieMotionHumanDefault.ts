@@ -101,7 +101,6 @@ export namespace IAutoMovieMotionHumanDefault {
     | "grip.width.slider"
     | "grip.width.hinge"
     | "grip.width.body"
-    | "place.setback"
     | "place.upward"
     | "lift.height"
     | "carry.elbow"

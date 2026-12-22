@@ -1,6 +1,4 @@
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { AutoMovieHumanSide } from "../anatomy/AutoMovieHumanSide";
 import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
@@ -38,20 +36,10 @@ export namespace IAutoMovieHumanLimbRest {
    */
   export interface IOutput {
     /** Resolve only this arm and hand from their direct attachment definition. */
-    arm(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieResult<IArm, IAutoMovieGeometryError, null>;
+    arm(side: AutoMovieHumanSide): IArm;
 
     /** Resolve only this leg and foot from the shared lower-body datum. */
     leg(side: AutoMovieHumanSide): ILeg;
-  }
-
-  /** Rest requests when the supplied shoulder is already admitted. */
-  export interface IAdmittedOutput extends IOutput {
-    /** Prepare the actual arm from its admitted attachment. */
-    arm(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieResult.ISuccess<IArm, IAutoMovieGeometryError>;
   }
 
   /** Actual side-qualified arm and hand, before any source curve. */
@@ -75,7 +63,7 @@ export namespace IAutoMovieHumanLimbRest {
     shoulder: AutoMovieVector3Tuple;
   }
 
-  /** Required public inputs and explicit numerical attachment suppliers. */
+  /** Required public inputs and the common shoulder. */
   export interface IInput {
     /** Calibration stature, mm. */
     stature: number;
@@ -95,19 +83,13 @@ export namespace IAutoMovieHumanLimbRest {
     /** Same call-owned diagnostics sink used by hand placement. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
 
-    /** Explicit common shoulder definition, requested only by an arm. */
-    shoulder(): IAutoMovieResult<IShoulder, IAutoMovieGeometryError, null>;
+    /** The common shoulder from which both arms hang. */
+    shoulder: IShoulder;
 
     /**
      * Observed hip centre forward of the ankles' midpoint, calibration mm,
      * for both legs. Absent, the legs' measured default places it.
      */
     hipForward?: number;
-  }
-
-  /** Inputs with an already admitted, fully usable shoulder supplier. */
-  export interface IAdmittedInput extends IInput {
-    /** Return the admitted shoulder on demand. */
-    shoulder(): IAutoMovieResult.ISuccess<IShoulder, IAutoMovieGeometryError>;
   }
 }

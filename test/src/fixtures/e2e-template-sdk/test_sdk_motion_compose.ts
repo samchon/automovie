@@ -139,7 +139,7 @@ export function test_sdk_motion_compose(): void {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const people = ["a", "b"];
-    const result: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input, {
+    const result: ReturnType<typeof compiler.motion.author.prepare> = compiler.motion.author.prepare(input, {
       shapes: people, keypoints: people, mass: people,
     });
     if (!result.success) assert.fail(JSON.stringify(result.errors));

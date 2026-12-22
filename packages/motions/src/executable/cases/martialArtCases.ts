@@ -105,7 +105,7 @@ export function* martialArtCases(
                   { type: "site", performer: "a", path: ["fistRight"] },
                 ]
               : [];
-          const played = motion.prepare(source, {
+          const played = motion.author.prepare(source, {
             shapes: ["a"], keypoints: ["a"], polygon: ["a"], frames,
           });
           const reader = requireValue(played);
@@ -124,13 +124,13 @@ export function* martialArtCases(
               const shoulderHalfWidth = requireValue(
                 compiler.model.product(body, { type: "bodyMeasure", name: "shoulderHalfWidth" }),
               );
-              const leftX = requireValue(motion.compareFrames(reader, {
+              const leftX = requireValue(motion.audit.compareFrames(reader, {
                 first: X_AXIS,
                 second: { type: "joint", performer: "a", path: ["leftFoot"] },
                 measure: "projection",
                 at: { filmSecond: mid },
               })).value;
-              const rightX = requireValue(motion.compareFrames(reader, {
+              const rightX = requireValue(motion.audit.compareFrames(reader, {
                 first: X_AXIS,
                 second: { type: "joint", performer: "a", path: ["rightFoot"] },
                 measure: "projection",
@@ -158,7 +158,7 @@ export function* martialArtCases(
               const upperArm = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "upperArm" }));
               const forearm = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "forearm" }));
               const arm = upperArm + forearm;
-              const peaksResult = motion.distancePeaks(reader, {
+              const peaksResult = motion.audit.distancePeaks(reader, {
                 pairs: [
                   {
                     first: { type: "site", performer: "a", path: ["fistLeft"] },
@@ -236,7 +236,7 @@ export function* martialArtCases(
               if (typeof end === "string") throw new Error(end);
               let ahead = Infinity;
               for (const side of ["left", "right"] as const) {
-                const depth = requireValue(motion.compareFrames(reader, {
+                const depth = requireValue(motion.audit.compareFrames(reader, {
                   first: { type: "joint", performer: "a", path: [`${side}UpperArm`] },
                   second: { type: "site", performer: "a", path: [side === "left" ? "palmLeft" : "palmRight"] },
                   measure: "depth",
@@ -249,7 +249,7 @@ export function* martialArtCases(
                 passed: ahead >= 0.6 * arm,
                 detail: `${(ahead * 1000).toFixed(1)} mm (want ${(0.6 * arm * 1000).toFixed(1)} mm)`,
               });
-              const fastest = requireValue(motion.peakSpeed(reader, {
+              const fastest = requireValue(motion.audit.peakSpeed(reader, {
                 frames: [
                   { type: "site", performer: "a", path: ["palmLeft"] },
                   { type: "site", performer: "a", path: ["palmRight"] },

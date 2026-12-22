@@ -14,7 +14,8 @@ import { smoothstep5 } from "./smoothstep5";
  * Fit a voiced tongue to its contact and the air side of the posed lining.
  *
  * VocalTractLab orders transverse sections before restricting them to the
- * oral profiles (docs/sources/vocaltractlab-tongue-ribs.md). Carry each
+ * oral profiles (backend df30392f, VocalTract.cpp, calcTongue L4021-4120 and
+ * calcTongueRibs L4774-5013). Carry each
  * section with the jaw, distribute the articulation over the contact region
  * and find the roof along the height of each column. A closest-point
  * projection sent several forward sections to the same patch of palate.

@@ -1,7 +1,7 @@
 import {
+  AutoMovieGeometryInterpolationOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryMotionSampling,
-  AutoMovieGeometrySolidBlend,
 } from "@automovie/geometry";
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
@@ -20,7 +20,7 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  *   ocular biometry (`humanEyeGlobeDimensions`: Bekerman 2014 CT diameters,
  *   Chen 2016 IOLMaster axial length/keratometry/ACD, Rufer 2005 white-to-white
  *   limbus radius), joined across the limbus over `params.limbalWidthMm` by an
- *   exact C2 quintic Hermite blend (`AutoMovieGeometrySolidBlend.basis`) matching
+ *   exact C2 quintic Hermite blend (`quinticHermiteBasis`) matching
  *   position, first, and second radial derivatives of the corneal sphere and
  *   scleral ellipsoid.
  * - Pole-to-equator axial recession is quadratic in normalized radial fraction
@@ -33,9 +33,9 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  *
  * Provisional limitations: the three-scalar axial recession warp and the
  * anterior visible-cap advance (`apexRecessionMm`, `equatorRecessionMm`,
- * `posteriorRecessionMm`, `visibleCapAdvanceMm`, `capBlendMm`) are immature
- * single-specimen empirical seating adjustments (`Own` / `ESTIMATE`) rather
- * than a full anatomical exophthalmometry and orbital-soft-tissue seating law.
+ * `posteriorRecessionMm`, `visibleCapAdvanceMm`, `capBlendMm`) are seating
+ * adjustments that the caller states, rather than a full anatomical
+ * exophthalmometry and orbital-soft-tissue seating law.
  */
 export function humanEyeGlobeProfile(
   params: IHumanEyeGlobeParams,
@@ -163,7 +163,10 @@ function globeAnterior(
   return (radius: number): number => {
     if (radius <= inner) return globe.cornealCentre + cornea(radius);
     if (radius >= outer) return scale * sclera(radius);
-    return AutoMovieGeometrySolidBlend.basis((radius - inner) / span)[0]!.reduce(
+    return AutoMovieGeometryInterpolationOperations.quinticHermiteBasis(
+      (radius - inner) / span,
+      0,
+    ).reduce(
       (depth: number, weight: number, i: number): number =>
         depth + weight * jets[i]!,
       0,

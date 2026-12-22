@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanSeatedTransitions,
@@ -583,7 +584,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
         // The thinker's pose is a standing rest, so she gets up first.
         act("rise", RISE),
-        act("thinking", { hold: 1.5 }),
+        act("thinking", { hold: 1.5, approach: 0.35 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
@@ -614,7 +615,6 @@ export const SCENES_DAILY: readonly IScene[] = [
           target: { type: "site", entity: "switch", site: "press" },
           effector: { type: "hand", side: "right", surface: "indexTip" },
           mechanism: { type: "press", travel: 0.003 },
-          grip: false,
           reach: 0.35,
           stroke: 0.15,
           relax: 0.35,
@@ -810,7 +810,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("gesturePalmsUp"),
         act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
         act("gestureNod"),
-        act("thinking", { hold: 1.1 }),
+        act("thinking", { hold: 1.1, approach: 0.35 }),
         act("stand", { hold: 0.75 }),
         act("gesture", galleryGestureStroke({ kind: "shrug" })),
         act("checkWatch", {
@@ -938,7 +938,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     "picnic",
     [
       person("lea", "f1", -1, 0, 45, [
-        act("sitCrossLegged", { stage: 1.2, hold: 1 }),
+        act("sitCrossLegged", { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 1 }),
         act("handToFace", {
           approach: 0.45,
           hold: 0,
@@ -951,7 +951,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
       ]),
       person("max", "m1", 1, 0, 315, [
-        act("sitOnFloor", { stage: 1.2, hold: 1 }),
+        act("sitOnFloor", { lead: "left", side: "left", kneel: 1.2, stage: 1.2, hold: 1 }),
         act("handToFace", {
           approach: 0.45,
           hold: 0,
@@ -975,7 +975,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("gestureNod"),
       ]),
       person("oto", "m2", 0, -1.2, 0, [
-        act("lieStill", { kind: "supine", stage: 1.2, hold: 2 }),
+        act("lieStill", { kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 2 }),
       ]),
     ],
   ),
@@ -1067,7 +1067,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("stand", { hold: 3 }),
         act(
           "lieDown",
-          { kind: "prone", from: "standing", stage: 1.2, hold: 1 },
+          { kind: "prone", from: "standing", kneel: 1.2, stage: 1.2, hold: 1 },
           { sync: { of: "fr-bang", event: "start", offset: 0.15 } },
         ),
         act("getUp", {
@@ -1124,6 +1124,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("tia", "f1", 0, 0, 0, [
         act("cheekKiss", {
           partner: "val",
+          cheek: "left",
           approach: 0.45,
           hold: 0.32,
           withdraw: 0.45,
@@ -1176,7 +1177,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           to: to(0, -0.595),
           face: 0,
           facing: { type: "yaw", yaw: 0 },
-          pace: "slow",
+          pace: AutoMovieMotionHumanPace.SLOW,
           armSwing: 0,
         }),
         act("stand", { hold: 0.5, sway: 0 }, { anchor: "farewell-apart" }),
@@ -1200,7 +1201,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "initiator",
-            width: 0.06,
+            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
           },
           { anchor: "farewell-pinky-tia" },
         ),
@@ -1227,6 +1228,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           "cheekKiss",
           {
             partner: "tia",
+            cheek: "left",
             approach: 0.45,
             hold: 0.32,
             withdraw: 0.45,
@@ -1267,7 +1269,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             withdraw: 0.4,
             participants: FAREWELL_PINKY,
             role: "responder",
-            width: 0.06,
+            seal: { bounces: 1, amplitudeMetres: 0.03, stampSeconds: 0.3 },
           },
           { anchor: "farewell-pinky-val" },
         ),

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -16,13 +16,13 @@ const location: IAutoMovieCompilerLocation = {
   column: 3,
 };
 
-function occurrence(id: string, play: AutoMovieMotionHumanThrowing.IPlay): IAutoMovieMotionPerformance.IAction {
+function occurrence(id: string, play: IAutoMovieMotionHumanPlay): IAutoMovieMotionPerformance.IAction {
   const [action] = AutoMovieMotionHumanChain.subject(id).play({
     ...play, id: play.name,
     location: { file: "AutoMovieMotionHumanThrowing.test.ts", line: 10, column: 20 },
   }).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return action;
 }
@@ -169,7 +169,7 @@ test("fieldGrounder prepares bare-hand and gloved crouch receptions through the 
   assert.ok(bareReceive?.type === "intercept");
   assert.deepEqual(bareReceive.props.receiver, { type: "grip", side: "left" });
 
-  const bareCompiled = compiler.motion.prepare({
+  const bareCompiled = compiler.motion.author.prepare({
     type: "performance",
     id: "grounder-bare",
     location,
@@ -203,7 +203,7 @@ test("fieldGrounder prepares bare-hand and gloved crouch receptions through the 
   const readyHips = readPerformance(reader, ready.filmSecond).performers.find((p) => p.id === "fielder")!.root.position.y;
   assert.ok(readyHips < startHips);
 
-  const missingGlove = compiler.motion.prepare({
+  const missingGlove = compiler.motion.author.prepare({
     type: "performance",
     id: "grounder-gloved-missing",
     location,
@@ -231,7 +231,7 @@ test("fieldGrounder prepares bare-hand and gloved crouch receptions through the 
   assert.equal(missingGlove.success, false);
   assert.ok(missingGlove.errors.length > 0);
 
-  const badTiming = compiler.motion.prepare({
+  const badTiming = compiler.motion.author.prepare({
     type: "performance",
     id: "grounder-bad-timing",
     location,

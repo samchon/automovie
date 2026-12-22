@@ -104,11 +104,11 @@ test("editing one performer re-solves no independent sibling and post-prepare re
       assert.ok(fresh.add(decl).success);
     }
 
-    const first = compiler.motion.prepare("duo");
+    const first = compiler.motion.author.prepare("duo");
     assert.ok(first.success, JSON.stringify(first));
     const sample0 = first.value.read({ filmSecond: 0.5 });
     assert.ok(sample0.success);
-    const freshFirst = fresh.motion.prepare("duo");
+    const freshFirst = fresh.motion.author.prepare("duo");
     assert.ok(freshFirst.success);
     assert.deepEqual(sample0, freshFirst.value.read({ filmSecond: 0.5 }));
 
@@ -118,11 +118,11 @@ test("editing one performer re-solves no independent sibling and post-prepare re
 
     // Every downstream reader & demand projection after prepare must run zero solves.
     executions.length = 0;
-    const onlyA = compiler.motion.prepare("duo", { performers: ["a"] });
+    const onlyA = compiler.motion.author.prepare("duo", { performers: ["a"] });
     assert.ok(onlyA.success);
     assert.equal(onlyA.value.read({ filmSecond: 0.5 }).value?.performers.length, 1);
 
-    const shapedA = compiler.motion.prepare("duo", {
+    const shapedA = compiler.motion.author.prepare("duo", {
       performers: ["a"],
       shapes: ["a"],
       interval: { start: 0, end: 0.5 },
@@ -130,7 +130,7 @@ test("editing one performer re-solves no independent sibling and post-prepare re
     assert.ok(shapedA.success);
     const shapedSample = shapedA.value.read({ filmSecond: 0.25 });
     assert.ok(shapedSample.success && shapedSample.value.shapes.length > 0);
-    const freshShaped = fresh.motion.prepare("duo", {
+    const freshShaped = fresh.motion.author.prepare("duo", {
       performers: ["a"],
       shapes: ["a"],
       interval: { start: 0, end: 0.5 },
@@ -138,42 +138,42 @@ test("editing one performer re-solves no independent sibling and post-prepare re
     assert.ok(freshShaped.success);
     assert.deepEqual(shapedSample, freshShaped.value.read({ filmSecond: 0.25 }));
 
-    const displayed = compiler.motion.prepare("duo", { performers: ["a"], display: ["a"] });
+    const displayed = compiler.motion.author.prepare("duo", { performers: ["a"], display: ["a"] });
     assert.ok(displayed.success);
-    const freshDisplayed = fresh.motion.prepare("duo", { performers: ["a"], display: ["a"] });
+    const freshDisplayed = fresh.motion.author.prepare("duo", { performers: ["a"], display: ["a"] });
     assert.ok(freshDisplayed.success);
     assert.deepEqual(displayed.value.read({ filmSecond: 0.25 }), freshDisplayed.value.read({ filmSecond: 0.25 }));
 
-    const recorded = compiler.motion.record("duo", [{ numerator: 4, denominator: 1 }]);
+    const recorded = compiler.motion.query.record("duo", [{ numerator: 4, denominator: 1 }]);
     assert.ok(recorded.success);
 
-    const audited = compiler.motion.audit("duo", { numerator: 4, denominator: 1 });
+    const audited = compiler.motion.audit.check("duo", { numerator: 4, denominator: 1 });
     assert.ok(audited.success);
 
-    const bounded = compiler.motion.boundWindow({
+    const bounded = compiler.motion.query.boundWindow({
       performance: "duo",
       performer: "a",
       interval: { start: 0, end: 1 },
     });
     assert.ok(bounded.success);
 
-    const played = compiler.motion.playbackWindow({
+    const played = compiler.motion.query.playbackWindow({
       performance: "duo",
       performer: "a",
       interval: { start: 0, end: 0.5 },
     });
     assert.ok(played.success);
 
-    const shapedWin = compiler.motion.shapeWindow({
+    const shapedWin = compiler.motion.query.shapeWindow({
       performance: "duo",
       performer: "a",
       interval: { start: 0, end: 0.5 },
     });
     assert.ok(shapedWin.success);
 
-    const ext = compiler.motion.extent("duo");
+    const ext = compiler.motion.query.extent("duo");
     assert.ok(ext.success);
-    const diag = compiler.motion.diagnose("duo");
+    const diag = compiler.motion.audit.diagnose("duo");
     assert.ok(diag.success);
 
     for (const query of ["motion.performanceSolve", "motion.performerTracks", "motion.subject", "motion.clockFacts"]) {
@@ -187,9 +187,9 @@ test("editing one performer re-solves no independent sibling and post-prepare re
     assert.ok(compiler.update(updatedB).success);
     assert.ok(fresh.update(updatedB).success);
 
-    const second = compiler.motion.prepare("duo");
+    const second = compiler.motion.author.prepare("duo");
     assert.ok(second.success);
-    const freshSecond = fresh.motion.prepare("duo");
+    const freshSecond = fresh.motion.author.prepare("duo");
     assert.ok(freshSecond.success);
     assert.deepEqual(second.value.read({ filmSecond: 0.5 }), freshSecond.value.read({ filmSecond: 0.5 }));
     assert.deepEqual(second.value.read({ filmSecond: 1.5 }), freshSecond.value.read({ filmSecond: 1.5 }));
@@ -214,7 +214,7 @@ test("cold audit prepares the performance once instead of twice", () => {
   });
   try {
     for (const decl of twoPerformerScene(2, 1)) assert.ok(compiler.add(decl).success);
-    const audited = compiler.motion.audit("duo", { numerator: 4, denominator: 1 });
+    const audited = compiler.motion.audit.check("duo", { numerator: 4, denominator: 1 });
     assert.ok(audited.success);
     assert.equal(executions.filter((n) => n === "motion.performanceSolve").length, 1);
     assert.equal(executions.filter((n) => n === "motion.performerTracks").length, 2);
@@ -251,7 +251,7 @@ test("work-count guard covers motion solve across performer edits", () => {
       const view = wrap(database.bind("", []));
       return (scope) => {
         const demand = scope === "part" ? { performers: ["a"] } : {};
-        const reader = view.motion.prepare("duo", demand);
+        const reader = view.motion.author.prepare("duo", demand);
         assert.ok(reader.success);
         const sample = reader.value.read({ filmSecond: 0.5 });
         assert.ok(sample.success);

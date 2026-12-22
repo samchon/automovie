@@ -1,0 +1,68 @@
+import type { ISeparation } from "./ISeparation";
+import type { ISeparationCore } from "./ISeparationCore";
+import type { ISeparationWorkspace } from "./ISeparationWorkspace";
+import { gatherSeparationFeature } from "./gatherSeparationFeature";
+import { readPolygonMiddle } from "./readPolygonMiddle";
+
+/**
+ * Read the signed separation of a placed core from a half space.
+ *
+ * A flat side or edge on the plane is witnessed at its middle.
+ *
+ * @param placedA Seven numbers a bone: the world place, then the quaternion.
+ * @param atA First number of the core's bone.
+ * @param up The world unit normal out of the half space, then its offset.
+ * @param within Give up once the pair is proven at least this far apart.
+ * @param out Receives the separation, its normal pointing into the half space.
+ *   Null only asks whether the pair is closer than `within`.
+ * @returns Whether the pair is closer than `within`.
+ */
+export function separateFromHalfSpace(
+  a: ISeparationCore,
+  placedA: Float64Array,
+  atA: number,
+  up: Float64Array,
+  within: number,
+  work: ISeparationWorkspace,
+  out: ISeparation | null,
+): boolean {
+  const x: number = up[0]!, y: number = up[1]!, z: number = up[2]!;
+  const qx: number = placedA[atA + 3]!, qy: number = placedA[atA + 4]!, qz: number = placedA[atA + 5]!, qw: number = placedA[atA + 6]!;
+  const height: number = x * placedA[atA]! + y * placedA[atA + 1]! + z * placedA[atA + 2]! - up[3]!;
+  // The plane's normal in the core's frame.
+  const hx: number = -2 * (qy * z - qz * y), hy: number = -2 * (qz * x - qx * z), hz: number = -2 * (qx * y - qy * x);
+  const nx: number = x + qw * hx - (qy * hz - qz * hy);
+  const ny: number = y + qw * hy - (qz * hx - qx * hz);
+  const nz: number = z + qw * hz - (qx * hy - qy * hx);
+  const { centre, vertices, count } = a;
+  if (height + nx * centre[0]! + ny * centre[1]! + nz * centre[2]! - a.reach >= within) return false;
+  let least: number = Infinity;
+  for (let o: number = 0; o < 3 * count; o += 3)
+    least = Math.min(least, nx * vertices[o]! + ny * vertices[o + 1]! + nz * vertices[o + 2]!);
+  const distance: number = height + least - a.radius;
+  if (distance >= within) return false;
+  if (out === null) return true;
+
+  const steep: boolean = Math.abs(nz) > Math.abs(nx) && Math.abs(nz) > Math.abs(ny);
+  const flat: number = steep ? Math.hypot(ny, nz) : Math.hypot(nx, ny);
+  const ux: number = steep ? 0 : -ny / flat, uy: number = steep ? nz / flat : nx / flat, uz: number = steep ? -ny / flat : 0;
+  const vx: number = ny * uz - nz * uy, vy: number = nz * ux - nx * uz, vz: number = nx * uy - ny * ux;
+  const [corners, middle] = work.polygons;
+  const size: number = gatherSeparationFeature(a, -nx, -ny, -nz, a.tolerance, ux, uy, uz, 0, vx, vy, vz, 0, corners);
+  readPolygonMiddle(corners, size, middle);
+  const u: number = middle[0]!, v: number = middle[1]!, w: number = least - a.radius;
+  const px: number = u * ux + v * vx + w * nx, py: number = u * uy + v * vy + w * ny, pz: number = u * uz + v * vz + w * nz;
+  const kx: number = 2 * (qy * pz - qz * py), ky: number = 2 * (qz * px - qx * pz), kz: number = 2 * (qx * py - qy * px);
+  const { normal, pointA, pointB } = out;
+  out.distance = distance;
+  normal.x = -x;
+  normal.y = -y;
+  normal.z = -z;
+  pointA.x = placedA[atA]! + px + qw * kx + qy * kz - qz * ky;
+  pointA.y = placedA[atA + 1]! + py + qw * ky + qz * kx - qx * kz;
+  pointA.z = placedA[atA + 2]! + pz + qw * kz + qx * ky - qy * kx;
+  pointB.x = pointA.x - distance * x;
+  pointB.y = pointA.y - distance * y;
+  pointB.z = pointA.z - distance * z;
+  return true;
+}

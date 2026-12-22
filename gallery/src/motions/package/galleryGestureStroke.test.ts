@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieMotionHumanHandShape } from "@automovie/interface";
+import { type IGalleryGesture, galleryGestureStroke } from "./galleryGestureStroke";
 
-import { galleryGestureStroke } from "./galleryGestureStroke";
-
-const EMBLEMS: readonly IAutoMovieMotionHumanHandShape.Emblem[] = [
+const EMBLEMS: readonly NonNullable<IGalleryGesture["shape"]>[] = [
   "thumbUp",
   "ok",
   "victory",

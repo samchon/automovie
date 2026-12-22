@@ -5,7 +5,9 @@ import type {
   IAutoMovieMotionHumanConversation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanConversation } from "../../../index";
+import { AutoMovieMotionHumanConversation, AutoMovieMotionHumanLook } from "../../../index";
+
+const habit = AutoMovieMotionHumanLook.CONVERSATION;
 
 /** The first face target and dwell mean of each authored span. */
 function faces(
@@ -31,6 +33,7 @@ describe("AutoMovieMotionHumanConversation", () => {
       AutoMovieMotionHumanConversation.gaze({
         subject: "a",
         partner: "b",
+        habit,
         turns,
       });
     assert.equal(partner.type, "gazeAlternation");
@@ -59,6 +62,7 @@ describe("AutoMovieMotionHumanConversation", () => {
       AutoMovieMotionHumanConversation.gaze({
         subject: "b",
         partner: "a",
+        habit,
         turns,
       });
     assert.equal(otherSubject.subject, "b");
@@ -76,6 +80,7 @@ describe("AutoMovieMotionHumanConversation", () => {
       AutoMovieMotionHumanConversation.gaze({
         subject: "a",
         partner: "c",
+        habit,
         turns,
       });
     assert.deepEqual(
@@ -84,7 +89,7 @@ describe("AutoMovieMotionHumanConversation", () => {
       "the partner option changes the subject's speaking turns while listening follows the speaker",
     );
     assert.deepEqual(
-      AutoMovieMotionHumanConversation.gaze({ subject: "a", partner: "b", turns }),
+      AutoMovieMotionHumanConversation.gaze({ subject: "a", partner: "b", habit, turns }),
       partner,
       "the same declaration replays identically",
     );
@@ -97,7 +102,7 @@ describe("AutoMovieMotionHumanConversation", () => {
       { speaker: "b", addressee: "a", start: 3, end: 4 },
     ];
     const speaker: IAutoMovieMotionGazeAlternation =
-      AutoMovieMotionHumanConversation.groupGaze({ subject: "a", turns });
+      AutoMovieMotionHumanConversation.groupGaze({ subject: "a", habit, turns });
     assert.equal(speaker.type, "gazeAlternation");
     assert.equal(speaker.subject, "a");
     assert.deepEqual(
@@ -123,7 +128,7 @@ describe("AutoMovieMotionHumanConversation", () => {
     );
 
     const listener: IAutoMovieMotionGazeAlternation =
-      AutoMovieMotionHumanConversation.groupGaze({ subject: "c", turns });
+      AutoMovieMotionHumanConversation.groupGaze({ subject: "c", habit, turns });
     assert.deepEqual(
       faces(listener).map(({ subject }) => subject),
       ["a", "a", "b"],
@@ -137,6 +142,7 @@ describe("AutoMovieMotionHumanConversation", () => {
     const redirected: IAutoMovieMotionGazeAlternation =
       AutoMovieMotionHumanConversation.groupGaze({
         subject: "a",
+        habit,
         turns: turns.map((turn, index) =>
           index === 1 ? { ...turn, addressee: "d" } : turn,
         ),
@@ -147,7 +153,7 @@ describe("AutoMovieMotionHumanConversation", () => {
       "changing an addressee changes the speaker's target for that span",
     );
     assert.deepEqual(
-      AutoMovieMotionHumanConversation.groupGaze({ subject: "a", turns }),
+      AutoMovieMotionHumanConversation.groupGaze({ subject: "a", habit, turns }),
       speaker,
       "the same group turns replay identically",
     );

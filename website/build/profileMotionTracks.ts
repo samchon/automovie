@@ -34,12 +34,12 @@ export function profileMotionTracks(): IProfileEntityPlan {
   };
   const compiler = createProfileCompiler();
   try {
-    const recording = admitted(compiler.motion.record(
+    const recording = admitted(compiler.motion.query.record(
       source,
       [{ numerator: FILM_FPS, denominator: 1 }],
       { keypoints: ["actor"] },
     ));
-    const replay = admitted(compiler.motion.replay(recording, recording.decoded[0]!));
+    const replay = admitted(compiler.motion.query.replay(recording, recording.decoded[0]!));
     return {
       duration: replay.interval.end,
       read(time: number) {

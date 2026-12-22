@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -13,7 +14,6 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { rangedPlay } from "../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 
-type Play = rangedPlay.Play;
 const { freeArm, opposite, sight } = rangedPlay;
 
 /** Span, load and shoot a crossbow. Phase lengths are seconds. */
@@ -52,11 +52,11 @@ export namespace AutoMovieMotionHumanCrossbow {
      */
     carry?: number;
     /**
-     * Seconds from seating the bolt until the hand releases. Omit for compiler grip timing.
+     * Seconds from seating the bolt to open fingers.
      *
      * @minimum 0
      */
-    placed?: number;
+    releaseSeconds: number;
     /**
      * Seconds to withdraw the hand after releasing the bolt. Omit for compiler aimed timing.
      *
@@ -64,17 +64,17 @@ export namespace AutoMovieMotionHumanCrossbow {
      */
     release?: number;
     /**
-     * Measured approach setback distance before seating the bolt, metres.
+     * Straight last stretch of the bolt into the nock, metres.
      *
      * @minimum 0
      */
-    setback?: number;
+    setback: number;
     /**
-     * Measured withdrawal retreat distance after releasing the bolt, metres.
+     * Straight first stretch of the hand back out after releasing, metres.
      *
      * @minimum 0
      */
-    retreat?: number;
+    retreat: number;
   }
 
   export interface IAim {
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanCrossbow {
   } & ({ bolt: string; speed: number } | { bolt?: never; speed?: never });
 
   /** Keep the stirrup planted throughout the pull. */
-  export function spanStirrup(p: ISpanStirrup): Play {
+  export function spanStirrup(p: ISpanStirrup): IAutoMovieMotionHumanPlay {
     return rangedPlay("spanStirrup", p.hand ?? { type: "dominant", limb: "hand" }, (hand) => ({
       decisive: "spanned", yields: freeArm(hand),
       timing: { phases: [
@@ -122,7 +122,7 @@ export namespace AutoMovieMotionHumanCrossbow {
   }
 
   /** Keep an entered support grip or request a brace at the fore end. */
-  export function spanCranequin(p: ISpanCranequin): Play {
+  export function spanCranequin(p: ISpanCranequin): IAutoMovieMotionHumanPlay {
     return rangedPlay("spanCranequin", p.hand ?? { type: "dominant", limb: "hand" }, (hand) => ({
       decisive: "spanned", yields: ["head"],
       timing: { phases: [
@@ -155,22 +155,21 @@ export namespace AutoMovieMotionHumanCrossbow {
     };
   }
 
-  export function loadBolt(p: ILoadBolt): Play {
+  export function loadBolt(p: ILoadBolt): IAutoMovieMotionHumanPlay {
     return {
       ...AutoMovieMotionHumanHandling.putDown({
         type: "socket", prop: p.bolt, hand: p.hand,
         onto: { prop: p.crossbow, point: "nock", via: "nock" },
         ...(p.carry === undefined ? {} : { carry: p.carry }),
-        ...(p.placed === undefined ? {} : { placed: p.placed }),
+        releaseSeconds: p.releaseSeconds,
         ...(p.release === undefined ? {} : { release: p.release }),
-        ...(p.setback === undefined ? {} : { setback: p.setback }),
-        ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
+        setback: p.setback, retreat: p.retreat,
       }),
       name: "loadBolt",
     };
   }
 
-  export function aim(p: IAim): Play {
+  export function aim(p: IAim): IAutoMovieMotionHumanPlay {
     return rangedPlay("aim", p.hand ?? { type: "holder", prop: p.crossbow }, (hand) => ({
       decisive: "aimed", yields: freeArm(hand),
       timing: { phases: [
@@ -186,7 +185,7 @@ export namespace AutoMovieMotionHumanCrossbow {
     }));
   }
 
-  export function shoot(p: IShoot): Play {
+  export function shoot(p: IShoot): IAutoMovieMotionHumanPlay {
     const bow: IAutoMovieMotionHumanEffectorHeld = stock(p.crossbow);
     return rangedPlay("shoot", p.hand ?? { type: "holder", prop: p.crossbow }, (hand) => ({
       decisive: "break", yields: freeArm(hand),

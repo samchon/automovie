@@ -21,33 +21,33 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 
 ## Parameterization and formulas
 
-Inject measurements through parameter structures. Restrict F1 and other specimen values to pure numeric presets and provenance comments. Keep specimen names and assumptions out of general builders, branches, fallback values and public helpers.
+Inject measurements through parameter structures. Resolve every body dimension, defaults included, from the body parameters, the package's own measurements or the survey priors.
 
 Ground each equation and coefficient in the relation it models. Record its basis and derivation under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 
-A first trial on one specimen establishes only that case. Generalize by replacing presets or refining the relation.
+A trial on one body establishes only that case. Generalize by refining the relation.
 
 ## Anatomical inputs
 
 Transfer a published relation under [basis and sources](../research/SKILL.md#basis-and-sources).
 
-Derive the loft path and section scaling centres independently where their definitions differ.
+Lay each loft path along the lines that join the rigging points of its part. Derive section scaling centres separately where their definition differs from the path.
 
 ## Body and surface architecture
 
-Build both sides from one law with independent measurements. Preserve frame orientation under reflection. Share loft operations while keeping regional curves with their anatomical owner.
+Build both sides from one law with independent measurements. Preserve frame orientation under reflection. Share loft and solid operations while keeping regional profiles with their anatomical owner.
 
-Loft conic sections under [one section family](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#one-section-family), splitting at folds, branches and openings. Follow [composition before lofting](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#composition-before-lofting).
+Split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#parts), loft each through its own [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#sketch-profiles), then join and cut them into one closed skin.
 
 Share one realized atlas across binding, appearance and export. Keep modelled skin free of genitals and nipples.
 
 ## Reconstruct an individual
 
-1. Read existing section curves at their original knots. Apply [mesh recovery](../../../../../.agents/skills/3d-modeling/crafting/recovery.md) only where a mesh is the sole source. Fit editable arcs to those cuts and reserve intermediate sections for verification.
-2. Absorb relief into the main loft where each ray still meets one boundary. Join an independent protrusion by union. Carve or trim an opening and continue its shared boundary into the lining.
+1. Read existing sketch profiles directly. Where a mesh is the source, recover the [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles) from it and reserve intermediate sections for verification.
+2. Join a protrusion as its own part. Cut an opening with its own cutter and continue the cut into the lining.
 3. Derive each coefficient from the individual's measurements and the anatomical relation it controls. A residual copied from another person cannot supply missing measurements.
-4. Regenerate from the parameters alone. Compare signed section errors, landmark positions and relief depths at the measured and reserved stations. [Verify the edit](measurements.md#verify-an-edit).
+4. Regenerate from the parameters alone. Compare signed section errors, landmark positions and fold depths at the measured and reserved stations to find gross misses. Judge the surface by its flow in the captures. [Verify the edit](measurements.md#verify-an-edit).
 
 ## Connections
 
-Choose the [connection, its boundary checks and the procedure to change it](connections.md) from the anatomical relationship and topology.
+Choose the [connection, its boundary checks and the procedure to change it](connections.md) from the anatomical relationship.

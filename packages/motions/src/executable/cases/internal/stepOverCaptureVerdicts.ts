@@ -8,7 +8,7 @@ export function stepOverCaptureVerdicts(
   { motion, reader }: everydayVerdicts.IPlayback,
   events: readonly [number, number, number, number],
 ): IMotionCaptureCase.IVerdict[] {
-  const observed = motion.stepOver(reader, {
+  const observed = motion.audit.stepOver(reader, {
     subject: "a", action: "stepOver", rate: { numerator: 120, denominator: 1 },
   });
   if (!observed.success)

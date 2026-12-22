@@ -134,7 +134,10 @@ export function authoredFeatureStageBody(): Pick<
   const blockChamber: IAutoMovieMotionHumanPose.IBodyShape = {
     joints: bothArms([-10, 5, 0], 90),
   };
-  const floorTransfer: AutoMovieMotionHumanFloor.ITransfer = { stage: 0.8, hold: 0.5 };
+  const floorTransfer: AutoMovieMotionHumanFloor.IStandingTransfer = { kneel: 0.8, stage: 0.8, hold: 0.5 };
+  const hipTransfer: AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip = {
+    ...floorTransfer, lead: "right", side: "right",
+  };
   const rise: Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0] = {
     lead: "right",
     route: [
@@ -189,7 +192,7 @@ export function authoredFeatureStageBody(): Pick<
           joints: {
             spine: [0, -15, 0],
             chest: [0, -10, 0],
-            rightUpperArm: [170, 10, 0],
+            rightUpperArm: [170, 10, -50],
             rightLowerArm: [10, 0, 0],
           },
         },
@@ -412,7 +415,7 @@ export function authoredFeatureStageBody(): Pick<
           "right",
         ),
         armCircles: workoutRow(
-          { joints: bothArms([175, 5, 0], 3) },
+          { joints: bothArms([175, 5, -50], 3) },
           { joints: bothArms([0, 5, 0], 3) },
         ),
         backSquat: workoutRow(
@@ -482,7 +485,7 @@ export function authoredFeatureStageBody(): Pick<
           blockChamber,
         ),
         overheadPress: workoutRow(
-          { joints: bothArms([178, 0, 0], 3) },
+          { joints: bothArms([178, 0, -50], 3) },
           { joints: bothArms([70, 20, 0], 140) },
         ),
         powerClean: workoutRow(
@@ -515,19 +518,19 @@ export function authoredFeatureStageBody(): Pick<
           { joints: { leftLowerArm: [5, 0, 0], rightLowerArm: [5, 0, 0] } },
         ),
         snatch: workoutRow(
-          { pitch: 15, joints: { ...bothLegs(98, 115, 32), ...bothArms([165, 30, 0], 3) } },
-          { joints: bothArms([172, 30, 0], 3) },
+          { pitch: 15, joints: { ...bothLegs(98, 115, 32), ...bothArms([165, 30, -50], 3) } },
+          { joints: bothArms([172, 30, -50], 3) },
         ),
         streetRock: workoutRow(
           { joints: { ...bothLegs(5, 8, 4), chest: [0, 0, -15], spine: [0, 0, -5], neck: [-5, 0, 0] } },
           { joints: { ...bothLegs(15, 25, 12), chest: [5, 0, 15], spine: [5, 0, 5], neck: [10, 0, 0] } },
         ),
         tricepsExtension: workoutRow(
-          { joints: bothArms([172, 0, 0], 5) },
-          { joints: bothArms([172, 0, 0], 135) },
+          { joints: bothArms([172, 0, -50], 5) },
+          { joints: bothArms([172, 0, -50], 135) },
         ),
         tricepsStretch: workoutRow({
-          joints: { rightUpperArm: [170, 10, 0], rightLowerArm: [130, 0, 0] },
+          joints: { rightUpperArm: [170, 10, -50], rightLowerArm: [130, 0, 0] },
         }),
       },
       stepTouch: {
@@ -576,14 +579,14 @@ export function authoredFeatureStageBody(): Pick<
       },
     },
     floor: {
-      lie: { supine: floorTransfer, prone: floorTransfer, lateralLeft: floorTransfer },
-      still: floorTransfer,
-      supineSeconds: floorTransfer.stage,
+      lie: { supine: hipTransfer, prone: floorTransfer, lateralLeft: { ...floorTransfer, lead: "left" } },
+      still: hipTransfer,
+      supine: hipTransfer,
       turnSeconds: floorTransfer.stage,
       logRollSeconds: floorTransfer.stage,
-      sitOnFloor: { transfer: floorTransfer, rise },
-      sitCrossLegged: { transfer: floorTransfer, rise },
-      sitSideways: { transfer: floorTransfer, rise },
+      sitOnFloor: { transfer: hipTransfer, rise },
+      sitCrossLegged: { transfer: hipTransfer, rise },
+      sitSideways: { transfer: hipTransfer, rise },
       getUp: rise,
       forwardRoll: roll,
       backwardRoll: roll,
@@ -606,6 +609,13 @@ export function authoredFeatureStageBody(): Pick<
           yaw: 0,
           lift: 0,
           joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
+        },
+        inverted: {
+          pitch: 180,
+          roll: 0,
+          yaw: 0,
+          lift: 0,
+          joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
         },
       },
       tuck,

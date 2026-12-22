@@ -218,7 +218,7 @@ test("strike, surface and social feature cases build admitted authored programs 
       assert.ok(actions.length > 0, feature.name);
       for (const action of actions) {
         assert.equal(action.program.type, "program", `${feature.name}:${action.id}`);
-        const admitted = compiler.motion.program(action.program);
+        const admitted = compiler.motion.author.program(action.program);
         assert.equal(admitted.success, true, `${feature.name}:${action.id}: ${admitted.success ? "" : JSON.stringify(admitted.errors)}`);
       }
     }
@@ -312,7 +312,7 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
       assert.ok(actions.length > 0, feature.name);
       for (const action of actions) {
         assert.equal(action.program.type, "program", `${feature.name}:${action.id}`);
-        const admitted = compiler.motion.program(action.program);
+        const admitted = compiler.motion.author.program(action.program);
         if (!admitted.success)
           failures.push(`${feature.name}:${action.id}: ${admitted.errors.map((e) => `${e.path}:${e.reason}`).join("; ")}`);
       }

@@ -5,13 +5,16 @@ import { AutoMovieMotionHumanGymnastics as Gymnastics } from "./AutoMovieMotionH
 
 test("the handstand reverses each authored interval around its two-palm hold", () => {
   const folded = { pitch: 95, roll: 0, yaw: 0, lift: 0, joints: {} };
+  const inverted = { pitch: 176, roll: 0, yaw: 0, lift: 0, joints: {} };
   const { binding } = Gymnastics.handstand({
-    hold: 2, folded, foldSeconds: 0.7, invertSeconds: 1.1,
+    hold: 2, folded, inverted, foldSeconds: 0.7, invertSeconds: 1.1,
   });
   assert.deepEqual(binding?.timing?.phases.map((phase) => phase.length), [0.7, 1.1, 2, 1.1, 0.7]);
   const support = binding?.operands?.balance;
   assert.ok(support?.type === "support");
   assert.equal(support.props.keys?.[0]?.posture, folded);
+  assert.equal(support.props.keys?.[1]?.posture, inverted);
+  assert.equal(support.props.keys?.[2]?.posture, inverted);
   assert.equal(support.props.keys?.[3]?.posture, folded);
   assert.equal(support.props.keys?.[4]?.posture, "entered");
   const hands = support.props.contacts?.filter((contact) => contact.effector.type === "hand");

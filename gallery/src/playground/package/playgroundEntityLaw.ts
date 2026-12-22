@@ -320,7 +320,7 @@ function draw<Link extends string>(
   const session = compiler ?? new AutoMovieCompiler();
   const reader = (() => {
     try {
-      const prepared = session.motion.prepareEntityDraw(model, plan);
+      const prepared = session.motion.query.prepareEntityDraw(model, plan);
       if (!prepared.success)
         throw new Error(prepared.errors.map((error) => error.reason).join("\n"));
       return prepared.value;

@@ -12,8 +12,8 @@ import { solidBlendJet } from "../../internal/solid-join/solidBlendJet";
  * derivatives at both ends, so the column leaves the start surface with the
  * start ribbon's jet and arrives on the end surface with the end ribbon's,
  * which with smooth, regular and compatible ribbon fields makes the blend G2 to
- * both surfaces (Hartmann 2001, parametric G^n
- * blending; the Coons-type strip of `docs/techniques/surface-composition.md`).
+ * both surfaces (E. Hartmann, "Parametric Gn blending of curves and surfaces",
+ * The Visual Computer, 2001).
  * The start ribbon's `first` points from its rail into the blend; the end
  * ribbon's `first` is the derivative at `w = 1` in increasing `w`, from the
  * blend into the end surface. Their lengths are the blend's laws: each ribbon's

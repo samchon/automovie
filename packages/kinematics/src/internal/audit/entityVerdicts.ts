@@ -25,7 +25,7 @@ export function entityVerdicts(
   rate: Rate,
   stances: readonly Entity.IStance[],
   ground: (x: number, z: number) => number,
-): ReturnType<Motion["humanVerdicts"]> {
+): ReturnType<Motion["audit"]["humanVerdicts"]> {
   const grid = auditTimes(reader, rate, reader.interval);
   const missing = (reason: string) => motionFailure("motion.entityVerdicts", "uncertain", subject,
     "posed colliders, links and declared effector sites over at least three observations", reason);
@@ -67,7 +67,9 @@ export function entityVerdicts(
         break;
       }
     }
-    if (!row || !path.observe(time, worldJoints(row))) return missing("No consistent set of link frames.");
+    const observed = row && path.observe(time, worldJoints(row));
+    if (path.failure) return path.failure;
+    if (!row || !observed) return missing("No consistent set of link frames.");
     const shapes = sample.value.shapes;
     let solidCount = 0;
     for (let i = 0; i < shapes.length; ++i) {

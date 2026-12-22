@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPace } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -57,7 +58,7 @@ export namespace householdWorkCases {
     bandage?: { body: IAutoMovieBody; lift: number };
     sew?: { body: IAutoMovieBody; lift: number };
     plank?: { body: IAutoMovieBody };
-    lieDown?: Omit<Parameters<typeof AutoMovieMotionHumanFloor.lieDown>[0], "kind" | "from">;
+    lieDown?: AutoMovieMotionHumanFloor.IStandingTransfer & AutoMovieMotionHumanFloor.IHip;
     kneelSit?: Omit<AutoMovieMotionHumanStandingTransitions.IKneel, "kind">;
   }
 }
@@ -94,7 +95,7 @@ export function* householdWorkCases(
     c.play({
       id: `pickUp-${prop}`,
       location: LOCATION,
-      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift, gripClosed: 0.15 }),
     });
   const crossing: IAutoMovieVector3 = { x: 0, y: m.shoulderHeight - m.upperArm, z: 0.5 };
   const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -181,6 +182,7 @@ export function* householdWorkCases(
                   handle: "grip",
                   hand: "right",
                   lift: spec.lift,
+                  gripClosed: 0.15,
                   use: { tip: "tip", line: "forearm" },
                 }),
               })
@@ -323,6 +325,7 @@ export function* householdWorkCases(
                   handle: "grip",
                   hand: "left",
                   lift: spec.lift,
+                  gripClosed: 0.15,
                   use: { tip: "tip", line: "forearm" },
                 }),
               })
@@ -334,6 +337,7 @@ export function* householdWorkCases(
                   handle: "grip",
                   hand: "right",
                   lift: spec.lift,
+                  gripClosed: 0.15,
                   use: { tip: "tip", line: "forearm" },
                 }),
               })
@@ -549,7 +553,7 @@ export function* householdWorkCases(
             location: LOCATION,
             ...AutoMovieMotionHumanTasks.carryWorkLoad({
               ...baseParams,
-              route: { target: level(x, 0, distance), pace: "slow" },
+              route: { target: level(x, 0, distance), pace: AutoMovieMotionHumanPace.SLOW },
             }),
           }),
         ),

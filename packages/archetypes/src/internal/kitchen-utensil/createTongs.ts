@@ -1,0 +1,210 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { declareKitchenDraw } from "./declareKitchenDraw";
+
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+const STEEL: string = "#cfd2d6";
+
+/**
+ * Spring tongs lying on their long edges along `+Z`: one bent steel strip whose
+ * two arms face each other and close together about the ends of its bend.
+ */
+export function createTongs(
+  params: AutoMovieArchetypeKitchenUtensil.ITongsParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { kind: _kind, location, id, ...fixed } = params;
+  const length = quantity<Dimension>("armLength");
+  const armWidth = quantity<Dimension>("armWidth");
+  const thickness = quantity<Dimension>("armThickness");
+  const openWidth = quantity<Dimension>("openWidth");
+  const half = scaled(0.5, openWidth);
+  const bend = scaled(0.5, armWidth);
+  const y = scaled(0.5, armWidth);
+  const tipHalf = scaled(0.03, length);
+  const tipThickness = scaled(1.5, thickness);
+  const arm = (side: 1 | -1): Node<IAutoMovieModelElement> => ({
+    id: side > 0 ? "armLeft" : "armRight",
+    shape: {
+      type: "plate",
+      width: armWidth,
+      thickness,
+      across: { x: 0, y: 1, z: 0 },
+      from: { part: null, offset: { x: scaled(side, bend), y } },
+      to: { part: null, offset: { x: scaled(side, half), y, z: length } },
+      lies: side > 0 ? "above" : "below",
+    },
+    color: STEEL,
+    surface: "steel",
+  });
+  const tip = (side: 1 | -1): Node<IAutoMovieModelElement> => ({
+    id: side > 0 ? "tipLeft" : "tipRight",
+    shape: {
+      type: "ellipsoid",
+      radii: { x: tipThickness, y, z: tipHalf },
+      latitudes: 8,
+      longitudes: 16,
+    },
+    color: STEEL,
+    surface: "steel",
+  });
+  const tipFace = (side: 1 | -1): Node<IAutoMovieModelSite<Affordance>> => ({
+    id: side > 0 ? "leftTip" : "rightTip",
+    kind: "surface",
+    direction: "normal",
+    at: {
+      part: side > 0 ? "tipLeft" : "tipRight",
+      align: { x: side > 0 ? "min" : "max" },
+      axes: "model",
+      facing: { out: { x: -side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+    },
+    width: scaled(0.5, armWidth),
+    depth: tipHalf,
+  });
+  return {
+    type: "model",
+    location,
+    id: id ?? "kitchenUtensil",
+    name: "tongs",
+    draw: declareKitchenDraw({
+      kind: "tongs",
+      seed,
+      fixed,
+      reasons: {
+        armLength: "Each arm has a positive length.",
+        armWidth: "Each arm has a positive width.",
+        armThickness: "Each arm has a positive thickness.",
+        openWidth: "The open tips stand apart.",
+        mass: "The tongs have a positive mass.",
+      },
+      constraints: [
+        {
+          terms: { openWidth: 1, armWidth: -2 },
+          minimum: 0,
+          reason: "The arms spread from the bend to the open tips.",
+        },
+        {
+          terms: { armLength: 1, openWidth: -1 },
+          minimum: 0,
+          reason: "The arms are longer than their opening.",
+        },
+        {
+          terms: { armWidth: 0.5, armThickness: -1 },
+          minimum: 0,
+          reason: "The strip bends round an open eye.",
+        },
+      ],
+    }),
+    parts: [
+      {
+        id: "spring",
+        shape: {
+          type: "tube",
+          segments: 16,
+          arc: { from: 180, to: 360 },
+          stations: [
+            { y: 0, outer: bend, inner: difference(bend, thickness) },
+            { y: armWidth, outer: bend, inner: difference(bend, thickness) },
+          ],
+        },
+        color: STEEL,
+        surface: "steel",
+      },
+      arm(1),
+      arm(-1),
+      tip(1),
+      tip(-1),
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "spring" },
+      },
+      {
+        parent: { part: null, offset: { x: half, y, z: length } },
+        child: { part: "tipLeft" },
+      },
+      {
+        parent: { part: null, offset: { x: scaled(-1, half), y, z: length } },
+        child: { part: "tipRight" },
+      },
+    ],
+    joints: [
+      {
+        id: "leftArm",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: bend, y },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: {
+          point: { part: "tipLeft", align: { x: "min" } },
+          plane: {
+            part: null,
+            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+        },
+        carries: ["armLeft", "tipLeft"],
+        rides: null,
+      },
+      {
+        // One hand closes both arms of the spring by the same angle.
+        id: "rightArm",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { x: scaled(-1, bend), y },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        follows: { type: "ratio", id: "leftArm", ratio: 1 },
+        carries: ["armRight", "tipRight"],
+        rides: null,
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "half",
+        at: {
+          part: null,
+          offset: { y, z: scaled(0.4, length) },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        // The width across both open arms at 0.4 of their length.
+        aperture: sum(scaled(0.4, openWidth), scaled(0.6, armWidth)),
+        length: scaled(0.5, length),
+        rides: null,
+      },
+      {
+        id: "tips",
+        kind: "bar",
+        symmetry: "half",
+        at: { part: null, offset: { x: scaled(-1, half), y, z: length } },
+        to: { part: null, offset: { x: half, y, z: length } },
+        rides: null,
+      },
+      tipFace(1),
+      tipFace(-1),
+    ],
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "steel",
+      rests: "steel",
+    },
+  };
+}

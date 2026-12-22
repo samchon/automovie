@@ -93,6 +93,11 @@ export function prepareHumanGlobeRadius(
     const det: number = ux * segNegDr[lo]! - ur * segNegDx[lo]!;
     return Math.abs(det) < 1e-18 ? segFallback[lo]! : segNum[lo]! / det;
   }
+  function radiusAt(angle: number, segment: number): number {
+    const det: number =
+      Math.cos(angle) * segNegDr[segment]! - Math.sin(angle) * segNegDx[segment]!;
+    return Math.abs(det) < 1e-18 ? segMaxR[segment]! : segNum[segment]! / det;
+  }
   const bound: IHumanGlobeRadiusBound = {
     maxRadius: closedMeridian ? meridianMaxR : Infinity,
     maxAlongSegment(
@@ -129,12 +134,13 @@ export function prepareHumanGlobeRadius(
         if (angles[mid]! <= aLo) lo = mid;
         else hi = mid;
       }
-      let best: number = segMaxR[lo]!;
-      for (let i: number = lo + 1; i < segCount && angles[i]! <= aHi; ++i) {
-        const v: number = segMaxR[i]!;
-        if (v > best) best = v;
+      // The largest norm lies at an end of the interval or at a ring inside.
+      let best: number = radiusAt(aLo, lo);
+      while (lo + 1 < segCount && angles[lo + 1]! <= aHi) {
+        ++lo;
+        if (segFallback[lo]! > best) best = segFallback[lo]!;
       }
-      return best;
+      return Math.max(best, radiusAt(aHi, lo));
     },
   };
   return Object.assign(radius, { bound });

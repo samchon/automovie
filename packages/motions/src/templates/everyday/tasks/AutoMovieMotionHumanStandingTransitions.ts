@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanTrunkKnee,
   IAutoMovieMotionManner,
@@ -11,13 +12,12 @@ import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Transitions from a planted stance. */
 export namespace AutoMovieMotionHumanStandingTransitions {
-  type Play = AutoMovieMotionHumanEveryday.IPlay;
   type Kneel = Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0];
   export interface IKneel extends Omit<Kneel, "rise"> {
     balance?: IAutoMovieMotionHumanBalance;
   }
 
-  function kneeling(name: string, { balance, ...p }: IKneel, rise: boolean): Play {
+  function kneeling(name: string, { balance, ...p }: IKneel, rise: boolean): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition({ ...p, rise });
     return {
       name,
@@ -47,17 +47,17 @@ export namespace AutoMovieMotionHumanStandingTransitions {
   }
 
   /** Hold the requested kneeling posture for `hold` seconds. */
-  export function takeAKnee(p: IKneel): Play {
+  export function takeAKnee(p: IKneel): IAutoMovieMotionHumanPlay {
     return kneeling("takeAKnee", p, false);
   }
 
   /** Rise after holding the requested knee supports for `hold` seconds. */
-  export function kneelBriefly(p: IKneel): Play {
+  export function kneelBriefly(p: IKneel): IAutoMovieMotionHumanPlay {
     return kneeling("kneelBriefly", p, true);
   }
 
   /** Settle on the heels with both knees down for `hold` seconds. */
-  export function kneelSit(p: Omit<IKneel, "kind">): Play {
+  export function kneelSit(p: Omit<IKneel, "kind">): IAutoMovieMotionHumanPlay {
     return kneeling("kneelSit", { ...p, kind: "sitBack" }, false);
   }
 
@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
   }
 
   /** Hold a raised-heel squat for `hold` seconds and rise. */
-  export function squatSit({ degrees, pitch, descend, hold, ascend, balance, manner }: ISquat): Play {
+  export function squatSit({ degrees, pitch, descend, hold, ascend, balance, manner }: ISquat): IAutoMovieMotionHumanPlay {
     const play = AutoMovieMotionHumanEveryday.crouch({
       depth: { type: "knee", degrees, heels: "up" }, pitch, descend, hold, ascend,
     });
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
   }
 
   /** Brace against the specified force and allow a return to standing throughout. */
-  export function braceForImpact(p: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.brace>[0], "kind">): Play {
+  export function braceForImpact(p: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.brace>[0], "kind">): IAutoMovieMotionHumanPlay {
     const play = AutoMovieMotionHumanEveryday.brace({ ...p, kind: "impact" });
     return {
       ...play, name: "braceForImpact",
@@ -119,7 +119,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
   }
 
   /** Cross the obstacle one foot at a time. Resume locomotion at the second landing. */
-  export function stepOver({ manner, ...p }: IStepOver): Play {
+  export function stepOver({ manner, ...p }: IStepOver): IAutoMovieMotionHumanPlay {
     const crossing = AutoMovieMotionHumanStep.over({
       ...p,
       times: {

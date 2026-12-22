@@ -83,7 +83,7 @@ export function measurePhase(
       return side ? measure(length[side]) : "service";
     }
     case "oneFooted": return inputs.oneFooted === undefined ? "service"
-      : measure(inputs.oneFooted ? length.then : length.otherwise);
+      : measure(inputs.oneFooted ? length.match : length.otherwise);
     case "entered": {
       const entry: IPhaseInputs["entered"] = inputs.entered;
       if (!entry || entry.family !== length.family || !Object.hasOwn(entry.events, length.event))

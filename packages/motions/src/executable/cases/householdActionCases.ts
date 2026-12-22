@@ -268,6 +268,7 @@ export function* householdActionCases(
                   handle,
                   hand: "right",
                   lift: planned.lift,
+                  gripClosed: 0.15,
                 }),
               }),
           ),

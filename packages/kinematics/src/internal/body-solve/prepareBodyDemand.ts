@@ -1,0 +1,99 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone as Bone,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
+import type { prepareAdditions } from "../human-layers/prepareAdditions";
+import type { IRig } from "../performance/retainedRigs";
+import { addTurns } from "./addTurns";
+import { BODY_LIMBS } from "./BODY_LIMBS";
+import type { FootSole } from "./FootSole";
+import type { IBodyDemand } from "./IBodyDemand";
+import type { IBodyTerms } from "./IBodyTerms";
+import type { prepareBody } from "./prepareBody";
+import { prepareBodyHolds } from "./prepareBodyHolds";
+import { supportEdges } from "./supportEdges";
+
+const FEET = ["leftFoot", "rightFoot"] as const;
+
+/**
+ * Prepare the reading of what an instant of the reference asks of the body.
+ *
+ * What the feet, the hands and the mass centre keep is read from the stated pose.
+ * The layers then add to the pose alone, so a breath moves the chest and no foot.
+ */
+export function prepareBodyDemand(props: {
+  readonly rig: IRig;
+  readonly body: ReturnType<typeof prepareBody>;
+  readonly contacts: readonly Reader.IContact[];
+  readonly soles: Readonly<Record<"leftFoot" | "rightFoot", FootSole>>;
+  readonly terminal: number;
+  /** What the layers add to the stated pose, null without one. */
+  readonly added: Pick<prepareAdditions.IOutput, "at"> | null;
+}) {
+  const { rig, body, contacts, soles, terminal, added } = props;
+  const holds = prepareBodyHolds(rig, contacts, terminal);
+  return function read(
+    subject: Reader.ISubject,
+    instant: Reader.IInstant,
+    loose: (limb: AutoMovieHumanLimb) => boolean,
+    terms: (limb: AutoMovieHumanLimb) => IBodyTerms | null,
+  ): IBodyDemand {
+    const { holds: held, loose: free, touches } = holds.read(subject, instant, loose, terms);
+    const world = Rigid.prepareCompose(subject.root);
+    const at = (bone: Bone, local: Vector): Vector =>
+      Rigid.preparePoint(world(Rigid.bone(subject.bones![Index[bone]]!)))(local);
+    const points: Vector[] = [];
+    for (const contact of touches) {
+      const { support, material, part } = contact;
+      if (material?.patch?.length && support.kind === "ground") {
+        const frame: Frame = support.frame ??
+          { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+        points.push(...material.patch.map(Rigid.preparePoint(frame)));
+        continue;
+      }
+      if (part === "leftFoot" || part === "rightFoot") {
+        // Only the part of the sole that is down bears.
+        const sole: Vector[] = soles[part].map(({ bone, local }) => at(bone, local));
+        const floor: number = Math.min(...sole.map(({ y }) => y));
+        points.push(...sole.filter(({ y }) => y <= floor + FOOT_BEARING));
+        continue;
+      }
+      const touch = holds.place(contact);
+      if (touch) points.push(at(touch.bone, touch.local));
+    }
+    const pose = subject.motion?.pose;
+    const judged = new Set<Bone>();
+    for (const { limb, goal } of held) if (limb && goal) for (const bone of BODY_LIMBS[limb]) judged.add(bone);
+    for (const limb of free) for (const bone of BODY_LIMBS[limb]) judged.add(bone);
+    const stated = {
+      root: pose?.root ? world({ position: pose.root.translation, rotation: pose.root.rotation }) : subject.root,
+      joints: body.admit(pose?.joints ?? []),
+    };
+    const sum = added?.at(instant.filmSecond);
+    return {
+      ...(sum ? {
+        root: { ...stated.root, position: V.add(stated.root.position, Q.rotateVector(subject.root.rotation, sum.pelvis)) },
+        joints: body.admit(addTurns(stated.joints, sum.joints)),
+      } : stated),
+      stated, holds: held, loose: free, judged,
+      unloaded: new Set<Bone>(FEET.filter((foot) => !touches.some(({ part }) => part === foot))),
+      support: points.length ? {
+        edges: supportEdges(points),
+        floor: Math.min(...points.map(({ y }) => y)), height: Math.max(...points.map(({ y }) => y)),
+        standing: touches.length === 2 && FEET.every((foot) => touches.some(({ part }) => part === foot)),
+      } : null,
+      airborne: !touches.length,
+    };
+  };
+}

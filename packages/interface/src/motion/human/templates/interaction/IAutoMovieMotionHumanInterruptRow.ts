@@ -7,7 +7,7 @@
  * transition:
  *
  * - `inertialize`: the target plays from its entry while the source's offset
- *   decays (Bollo 2018), over `blend` seconds (0.2 s when absent).
+ *   decays (Bollo 2018), over `blend` seconds.
  * - `redirect`: the target is the same family of movement continuing from the
  *   source's state, its effector superposing a new minimum-jerk unit toward the
  *   new goal (Flash and Henis 1991).
@@ -29,7 +29,10 @@ export interface IAutoMovieMotionHumanInterruptRow {
   /** What the transition carries unchanged. */
   keep?: readonly ("stanceFoot" | "guard" | "grip")[];
 
-  /** Offset decay time of an inertialized transition, seconds. */
+  /**
+   * Offset decay time of an inertialized transition, seconds. When absent, the
+   * row meets a rule of the other action that states any.
+   */
   blend?: number;
 
   /**

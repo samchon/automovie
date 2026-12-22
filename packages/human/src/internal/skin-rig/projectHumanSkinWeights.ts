@@ -3,12 +3,13 @@ import type { AutoMovieSkinJoint } from "@automovie/interface";
 /**
  * Project nonnegative joint scores into `slots` (4 or 8) slots before packing.
  *
- * Derived from Martins and Astudillo (2016), sparsemax, Proposition 1.
+ * Derived from Martins and Astudillo, "From Softmax to Sparsemax" (ICML 2016),
+ * Proposition 1.
  * For the `(slots + 1)`-th score t and S = sum(max(w - t, 0)), the projection
  * of w/S onto the probability simplex has threshold t/S. Subtract t here and
  * let the packer normalize the surviving scores. When `slots + 1` maxima tie,
  * S vanishes. Keep the scores for the packer's deterministic, mirror-aware
- * selection (docs/sources/sparsemax.md).
+ * selection.
  *
  * @param weights Accumulated joint scores, updated in place.
  * @param largest At least `slots + 1` entries reused across all vertices in a batch.

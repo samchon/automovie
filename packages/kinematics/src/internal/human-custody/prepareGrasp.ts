@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -9,30 +8,28 @@ import {
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { prepareLimbFit } from "../human-action/prepareLimbFit";
-import { limbFitViolation } from "../human-goals/limbFitViolation";
-import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
-import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { rigSite } from "../performance/retainedRigs";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
+import type { IFrameKey } from "./IFrameKey";
+import type { IGripWindow } from "./IGripWindow";
 import type { IHold } from "./IHold";
 import { heldFrame } from "./heldFrame";
 import { gripFrame } from "./gripFrame";
+import { gripFreedom } from "./gripFreedom";
+import { gripMount } from "./gripMount";
 import { bearingHandle } from "./bearingHandle";
 import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
-import { selectLiftGrip } from "./selectLiftGrip";
 import { prepareRigidPath } from "./prepareRigidPath";
-import { prepareUseHandle } from "./prepareUseHandle";
-import { handleWraps } from "./handleWraps";
+import { selectGrip } from "./selectGrip";
+import { stagedSpans } from "./stagedSpans";
 
 export function prepareGrasp(
   context: ICustodyAction,
@@ -110,144 +107,26 @@ export function prepareGrasp(
   const drive = props.drives?.has(prop) && site?.rides ? props.drives : undefined;
   if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
     "a driven contact without transport", "The moving handle needs its own attachment law.");
-  let fitted: IAutoMoviePose | undefined;
-  let carry: IHold["paths"][number]["carry"];
-  let solvedSwivelDeg: number | undefined;
-  let solvedEndSwivelDeg: number | undefined;
-  const stationary = request.take === false && !held && !live && !drive && !bar && !stages?.length;
-  const free = (request.take || stationary) && !live && !drive && !bar && !request.use && !request.freedom && handle === raw;
-  const opposed = request.take && !request.use && !request.freedom && handle === raw &&
-    site?.kind === "handle" && site.symmetry === "none" &&
-    (site.grip === "hook" || site.grip === "two-hand" || site.grip === "precision" || site.grip === "power");
-  const precision = free && (
-    ((site?.grip === "precision" || site?.grip === "lateral") && (site.symmetry === "round" || site.symmetry === "half")) ||
-    (site?.kind === "rein" && site.symmetry === "round")
-  );
-  const solids = props.participants?.get(prop)?.shapes;
-  const solid = solids?.length === 1
-    ? solids[0]
-    : solids?.find((shape) => shape.kind === "sphere" && shape.radius > 0 &&
-      site?.aperture === 2 * shape.radius && V.equals(shape.transform.position, raw.position));
-  const sphere = props.spheres?.get(prop);
-  const centre = solid?.kind === "sphere" ? solid.transform.position : sphere?.centre;
-  const radius = solid?.kind === "sphere" ? solid.radius : sphere?.radius;
-  const ball = free && site?.kind === "handle" && site.symmetry === "round" && radius !== undefined &&
-    radius > 0 && site.aperture === 2 * radius && centre !== undefined && V.equals(centre, raw.position);
-  const diameter = free && !ball && site?.kind === "handle" && site.symmetry === "round" &&
-    (site.grip === "power" || site.grip === "hook") && site.aperture && site.aperture > 0 ? site.aperture : undefined;
-  const opposedCarry = site?.kind === "handle" && site.symmetry === "none" && (opposed || request.use)
-    ? target.site : undefined;
-  const prepared = precision || ball || diameter || opposed || request.use
-    ? prepareHeldStages(context, owner, prop, entry, time, stages, opposedCarry) : undefined;
-  if (prepared && !prepared.success) return prepared;
-  const carryLocal = request.take && !held && prepared && prepared.value.length > 1 ? (() => {
-    const last = prepared.value.at(-1)!;
-    const atLast = base(performer, { filmSecond: last.time, side: "left" }) ?? owner;
-    const relative = Rigid.prepareRelative(atLast.root);
-    return { time: last.time, pose: relative(last.pose),
-      carrySocket: last.carrySocket && relative(last.carrySocket) };
-  })() : undefined;
-  const extraFrames = request.take && !live && !drive && !bar ? context.futureKeys?.(prop, side, carryLocal) : undefined;
-  if (request.use) {
-    const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
-      props.sites.get(prop)?.get(request.use.tip), request.use, site?.symmetry, site?.aperture,
-      prepared?.value, context, extraFrames);
-    if (!use.success) return use;
-    handle = use.value.handle;
-    fitted = use.value.pose;
-    solvedSwivelDeg = use.value.swivelDeg;
-    if (use.value.solvedSpins && context.solvedSpins) {
-      for (const [stage, angle] of use.value.solvedSpins) context.solvedSpins.set(stage, angle);
+  // A handle that something else guides, or whose hold the author fixed, takes the hand as it stands.
+  const open: boolean = !live && !drive && !bar && !request.freedom && handle === raw;
+  const opposed = open && request.take && site?.kind === "handle" && site.symmetry === "none" ? target.site : undefined;
+  const prepared = prepareHeldStages(context, owner, prop, entry, time, stages, opposed);
+  if (!prepared.success) return prepared;
+  const following: boolean = held !== undefined && !stages?.length && (release !== undefined
+    ? request.take !== true : request.take === false && held.paths.every((p) => p.stop <= start));
+  let free: IGripWindow["free"];
+  if (open) {
+    const keys: IFrameKey[] = [...prepared.value];
+    if (following && end > time) {
+      const later = base(performer, { filmSecond: end, side: "left" });
+      const pose = later && heldFrame(held!, later, end, rigs);
+      if (pose) keys.push({ time: end, pose });
     }
-    const last = stages?.at(-1);
-    if (prepared && last?.type === "goal" &&
-        (last.goal.target.type === "proportional" || (last.goal.target.type === "place" && last.goal.target.name === "carry")) &&
-        use.value.poses.length === prepared.value.length && use.value.poses.length >= 3)
-      carry = { start: prepared.value.at(-2)!.time, end: prepared.value.at(-1)!.time,
-        opening: use.value.poses.at(-2)!, closure: use.value.poses.at(-1)! };
-  } else if (prepared) {
-    // Use the true measured handle diameter even on stationary round holds
-    // so reach checks never become half-diameter optimistic. When no explicit
-    // bar station is requested, allow the coupled solver to slide strictly
-    // inside the declared handle length minus measured hand breadth.
-    const idxBone = owner.bones?.[Index[`${side}IndexProximal`]];
-    const litBone = owner.bones?.[Index[`${side}LittleProximal`]];
-    const measuredBreadth = idxBone && litBone
-      ? V.distance(idxBone.worldPosition, litBone.worldPosition) * 1.25
-      : undefined;
-    const handBreadth = rig.measures?.get("handBreadth") ?? measuredBreadth;
-    const maxAlong = diameter !== undefined && request.along === undefined && target.along === undefined &&
-      site?.length !== undefined && handBreadth !== undefined && handBreadth > 0 && site.length > handBreadth
-      ? (site.length - handBreadth) / 2
-      : undefined;
-    const transitionChecks: { readonly basePose: IAutoMoviePose; readonly restPose: IAutoMoviePose; readonly u: number }[] = [];
-    if (stationary && rig.skeleton) {
-      const skeletonId = rig.skeleton.id;
-      const poseOf = (actor: Reader.ISubject | undefined): IAutoMoviePose | undefined =>
-        actor ? (actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] }) : undefined;
-      if (start < time) {
-        const restPose = poseOf(base(performer, { filmSecond: start }));
-        if (restPose) {
-          for (const u of [0.25, 0.4, 0.5, 0.6, 0.75]) {
-            const basePose = poseOf(base(performer, { filmSecond: start + (time - start) * (1 - u) }));
-            if (basePose) transitionChecks.push({ basePose, restPose, u });
-          }
-        }
-      }
-      if (back !== undefined && returned > end) {
-        const restPose = poseOf(base(performer, { filmSecond: returned, side: "left" }));
-        if (restPose) {
-          for (const u of [0.25, 0.4, 0.5, 0.6, 0.75]) {
-            const basePose = poseOf(base(performer, { filmSecond: end + (returned - end) * u }));
-            if (basePose) transitionChecks.push({ basePose, restPose, u });
-          }
-        }
-      }
-    }
-    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter, !!opposed,
-      precision && site?.symmetry === "round", extraFrames, maxAlong,
-      transitionChecks.length ? transitionChecks : undefined);
-    if (choice.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve) {
-      return motionFailure("motion.custody", "reference", choice.target,
-        "complete articulated bones for grip selection", choice.reason, ["target", "site"],
-        { termination: "missingEvidence", witness: { task: `liftGrip:${target.site}` } });
-    }
-    if (choice.status === "undecided" && rig.human && rig.skeleton && rig.resolve) {
-      const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
-      const point = Rigid.prepareCompose(entry)(raw).position;
-      const distance = shoulder && V.distance(Rigid.preparePoint(owner.root)(shoulder.worldPosition), point);
-      const reach = distance === undefined ? "" : ` at ${distance.toFixed(3)} m from the shoulder`;
-      return motionFailure("motion.custody", "reach", target.site, "a rigid grip throughout the lift and carry",
-        `The arm cannot retain one attachment${reach} through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets (${choice.reason}).`, ["target", "site"],
-        {
-          termination: choice.termination ?? "exhausted",
-          witness: choice.witness ?? {
-            filmSecond: choice.keyTime,
-            task: `liftGrip:${target.site}`,
-            ...(choice.positionErrorMetres > 0 ? { positionMetres: choice.positionErrorMetres } : {}),
-            ...(choice.romExcessDegrees > 0 ? { romExcessDegrees: choice.romExcessDegrees } : {}),
-            ...(distance !== undefined ? { measured: distance, unit: "m" } : {}),
-            iterations: choice.triedCandidates,
-          },
-        });
-    }
-    if (choice.status === "admitted") {
-      handle = choice.handle;
-      fitted = choice.poses[0];
-      solvedSwivelDeg = choice.swivelDeg;
-      solvedEndSwivelDeg = choice.endSwivelDeg;
-      if (choice.solvedSpins && context.solvedSpins) {
-        for (const [stage, angle] of choice.solvedSpins) context.solvedSpins.set(stage, angle);
-      }
-      // After the vertical lift a free transfer to the carrying posture
-      // follows the arm. Preserve the two exact, rigid attachment endpoints.
-      const last = stages?.at(-1);
-      if (last?.type === "goal" &&
-          (last.goal.target.type === "proportional" || (last.goal.target.type === "place" && last.goal.target.name === "carry")) &&
-          choice.poses.length === prepared.value.length && choice.poses.length >= 3)
-        carry = { start: prepared.value.at(-2)!.time, end: prepared.value.at(-1)!.time,
-          opening: choice.poses.at(-2)!, closure: choice.poses.at(-1)! };
-    }
+    const choice = selectGrip({ context, rig, owner, side, prop, site: target.site, handle: raw, keys,
+      middle: request.along !== undefined, use: request.use });
+    if (!choice.success) return choice;
+    handle = choice.value.local;
+    free = choice.value.free;
   }
   const rowing = live && context.rowing?.hull === prop ? context.rowing : undefined;
   const bars = live && context.handlebars?.id === prop ? context.handlebars : undefined;
@@ -266,9 +145,14 @@ export function prepareGrasp(
   const targetFrame = atHandle({ filmSecond: time });
   if (!targetFrame) return motionFailure("motion.custody", "reference", target.site,
     "the handle at closure", "A driven handle has no frame.");
-  // A temporary supporting grip follows the hand already moving the prop,
-  // blending in from entry and back to rest after release without taking custody.
-  if (held && request.take !== true && !stages?.length && release !== undefined) {
+  const taken: IGripWindow = { side, site: target.site, local: handle, free, start: time, end,
+    ...(following && release === undefined ? { supporting: true } : {}) };
+  const { share } = Sampling.prepareMinimumJerk();
+  /** How much of the way back to rest a hand that has let go has left. */
+  const left = (t: number): number => 1 - share((t - end) / (returned - end));
+  // A supporting grip follows the hand already moving the prop. One that is
+  // released again blends in from entry and back to rest without taking custody.
+  if (following && held) {
     const opening = base(performer, { filmSecond: start });
     const from = opening && gripFrame(rigs, opening, side);
     if (!from) return motionFailure("motion.custody", "reference", side,
@@ -278,108 +162,21 @@ export function prepareGrasp(
     if (back !== undefined && !to) return motionFailure("motion.custody", "reference", back,
       "a return posture", "The return frame is missing.");
     const lead = held.grips[0]!;
-    const candidates: Frame[] = site?.kind === "handle" && site.symmetry === "none"
-      ? handleWraps(side, handle, { includeRaw: true })
-      : site?.kind === "handle" && site.symmetry === "half"
-        ? [handle, { position: handle.position, rotation: Q.multiply(handle.rotation, { x: 1, y: 0, z: 0, w: 0 }) }]
-        : [handle];
-    let offset = Rigid.prepareRelative(lead.local)(candidates[0]!);
-    const resolveFollow = (candidates.length > 1 || (site?.kind === "handle" && site.symmetry === "round")) &&
-      rig.skeleton && rig.human ? (
-      leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined,
-    ) => {
-      const fit = prepareLimbFit(rig, `${side}Arm`);
-      if (!fit) return;
-      const parent = Rigid.prepareParent(grip.frame);
-      const elbow = Index[`${side}LowerArm`];
-      const shoulderIndex = Index[`${side}UpperArm`];
-      const checkTimes: Reader.IInstant[] = [{ filmSecond: time }];
-      if (end > time) {
-        checkTimes.push({ filmSecond: (time + end) / 2 });
-        checkTimes.push({ filmSecond: end, side: "left" });
-      }
-      const samples = checkTimes.map((instant) => {
-        const actor = leadAt(instant);
-        const carrying = actor && gripFrame(rigs, actor, lead.side);
-        const middle = actor?.bones?.[elbow];
-        return actor && actor.bones && carrying && middle
-          ? { actor, bones: actor.bones, carrying, bend: Rigid.preparePoint(actor.root)(middle.worldPosition) }
-          : undefined;
-      }).filter((item): item is NonNullable<typeof item> => item !== undefined);
-      if (!samples.length) return;
-      let options = candidates;
-      const first = samples[0]!;
-      const worldHandle = Rigid.prepareCompose(first.carrying)(Rigid.prepareRelative(lead.local)(handle));
-      let baseDeg = 0;
-      if (site?.kind === "handle" && site.symmetry === "none") {
-        options = handleWraps(side, handle, { includeRaw: true, world: worldHandle, elbow: first.bend });
-      } else if (site?.kind === "handle" && site.symmetry === "round") {
-        const shoulder = first.bones[shoulderIndex];
-        const aim = shoulder ? Rigid.prepareRelative(worldHandle)({
-          position: Rigid.preparePoint(first.actor.root)(shoulder.worldPosition), rotation: first.actor.root.rotation,
-        }).position : { x: 0, y: 1, z: 0 };
-        baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
-        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-        options = [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90].map((deg) => ({
-          position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)),
-        }));
-      }
-      const candidateViolation = (candidate: Frame): number => {
-        const localOffset = Rigid.prepareRelative(lead.local)(candidate);
-        let worst = 0;
-        for (const sample of samples) {
-          const wrist = parent(Rigid.prepareCompose(sample.carrying)(localOffset));
-          const pose = sample.actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
-          const res = fit(sample.actor.root, pose, sample.bones, {
-            point: wrist.position, rotation: wrist.rotation,
-            bend: sample.bend, reach: "exact", contact: grip.frame.position,
-          }, action);
-          worst = Math.max(worst, limbFitViolation(res));
-        }
-        return worst;
-      };
-      for (const candidate of options) {
-        if (candidateViolation(candidate) === 0) {
-          offset = Rigid.prepareRelative(lead.local)(candidate);
-          return;
-        }
-      }
-      if (site?.kind === "handle" && site.symmetry === "round") {
-        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-        const chosen = solveContactSpin(-180, 180, baseDeg, (deg) =>
-          candidateViolation({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) }));
-        if (chosen !== undefined) {
-          offset = Rigid.prepareRelative(lead.local)({
-            position: handle.position, rotation: Q.multiply(handle.rotation, roll(chosen)),
-          });
-          return;
-        }
-      }
-      if (site?.kind === "handle" && site.symmetry === "none") {
-        const baseWrap = handleWraps(side, { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() })[0]!.rotation;
-        const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-        const chosen = solveContactSpin(-180, 180, 0, (deg) =>
-          candidateViolation({
-            position: handle.position,
-            rotation: Q.multiply(handle.rotation, Q.multiply(spinY(deg), baseWrap)),
-          }));
-        if (chosen !== undefined) {
-          offset = Rigid.prepareRelative(lead.local)({
-            position: handle.position,
-            rotation: Q.multiply(handle.rotation, Q.multiply(spinY(chosen), baseWrap)),
-          });
-          return;
-        }
-      }
-    } : undefined;
-    const { share } = Sampling.prepareMinimumJerk();
+    const offset = Rigid.prepareRelative(lead.local)(handle);
+    const stays: boolean = release === undefined;
+    // A later path of the prop places both hands itself.
+    const until = (): number => stays
+      ? Math.min(taken.end, held.paths.find((p) => p.start > start)?.start ?? Infinity) : end;
     arms.push({
-      performer, action, side, start, end: returned,
+      performer, action, side, start, get end() { return stays ? until() : returned; },
+      get kept() { return [{ start: time, end: until() }]; },
       station: target.site, follows: lead.side,
       base: (instant) => base(performer, instant),
-      resolveFollow,
+      terms: ({ filmSecond: t }) => t < time ? null : {
+        free: gripFreedom(performer, prop, taken, t <= until() ? 1 : left(t)), span: null,
+        on: t <= until() ? gripMount(performer, prop, lead) : null },
       freeArm: start < time && (back === undefined || end < returned) ? {
-        arrival: time, release: end, fixed: false,
+        arrival: time, get release() { return until(); }, fixed: false,
         base: (instant) => base(performer, instant),
       } : undefined,
       at(instant, posed) {
@@ -387,152 +184,23 @@ export function prepareGrasp(
         if (!carrying) return null;
         const goal = Rigid.prepareCompose(carrying)(offset);
         const t = instant.filmSecond;
-        if (t >= time && t <= end) return goal;
-        if (t < time) {
-          const u = share((t - start) / (time - start));
-          return { position: V.prepareLerp(from.position, goal.position)(u),
-            rotation: Q.prepareSlerp(from.rotation, goal.rotation)(u) };
-        }
-        if (!to || returned <= end) return goal;
-        const u = share((t - end) / (returned - end));
-        return { position: V.prepareLerp(goal.position, to.position)(u),
-          rotation: Q.prepareSlerp(goal.rotation, to.rotation)(u) };
+        if (t >= time && (!to || t <= end)) return goal;
+        const [rested, u] = t < time ? [from, share((t - start) / (time - start))] as const
+          : [to!, left(t)] as const;
+        return { position: V.prepareLerp(rested.position, goal.position)(u),
+          rotation: Q.prepareSlerp(rested.rotation, goal.rotation)(u) };
       },
     });
-    if (time < end) contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
-      kind: "grip", counterpart: prop, start: time, end,
-      support: { kind: "prop", subject: prop, point: target.site, carries: false } });
+    if (stays) {
+      held.grips.push(taken);
+      return { success: true, value: held };
+    }
+    if (time < end) {
+      contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
+        kind: "grip", counterpart: prop, start: time, end,
+        support: { kind: "prop", subject: prop, point: target.site, carries: false } });
+    }
     return { success: true, value: null };
-  }
-  // A supporting grip follows the hand already moving the prop. A new
-  // transport path here would replace the lead wrist's own reach.
-  if (held && held.paths.every((p) => p.stop <= start) && request.take === false && !stages?.length && release === undefined) {
-    const opening = base(performer, { filmSecond: start });
-    const from = opening && gripFrame(rigs, opening, side);
-    if (!from) return motionFailure("motion.custody", "reference", side,
-      "a measured opening grip", "The supporting hand has no entry pose.");
-    const lead = held.grips[0]!;
-    const candidates: Frame[] = site?.kind === "handle" && site.symmetry === "none"
-      ? handleWraps(side, handle, { includeRaw: true })
-      : site?.kind === "handle" && site.symmetry === "half"
-        ? [handle, { position: handle.position, rotation: Q.multiply(handle.rotation, { x: 1, y: 0, z: 0, w: 0 }) }]
-        : [handle];
-    let offset = Rigid.prepareRelative(lead.local)(candidates[0]!);
-    const support = { side, site: target.site, local: candidates[0]!, start: time, end, supporting: true as const };
-    const nextPathStart = (): number => held.paths.find((p) => p.start > start)?.start ?? Infinity;
-    const resolveFollow = (candidates.length > 1 || (site?.kind === "handle" && site.symmetry === "round")) &&
-      rig.skeleton && rig.human ? (
-      leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined,
-    ) => {
-      const fit = prepareLimbFit(rig, `${side}Arm`);
-      if (!fit) return;
-      const parent = Rigid.prepareParent(grip.frame);
-      const elbow = Index[`${side}LowerArm`];
-      const shoulderIndex = Index[`${side}UpperArm`];
-      const checkEnd = Math.min(row.interval.end, support.end, nextPathStart());
-      const checkTimes: Reader.IInstant[] = [{ filmSecond: time }];
-      if (checkEnd > time) {
-        checkTimes.push({ filmSecond: (time + checkEnd) / 2 });
-        checkTimes.push({ filmSecond: checkEnd, side: "left" });
-      }
-      const samples = checkTimes.map((instant) => {
-        const actor = leadAt(instant);
-        const carrying = actor && gripFrame(rigs, actor, lead.side);
-        const middle = actor?.bones?.[elbow];
-        return actor && actor.bones && carrying && middle
-          ? { actor, bones: actor.bones, carrying, bend: Rigid.preparePoint(actor.root)(middle.worldPosition) }
-          : undefined;
-      }).filter((item): item is NonNullable<typeof item> => item !== undefined);
-      if (!samples.length) return;
-      let options = candidates;
-      const first = samples[0]!;
-      const worldHandle = Rigid.prepareCompose(first.carrying)(Rigid.prepareRelative(lead.local)(handle));
-      let baseDeg = 0;
-      if (site?.kind === "handle" && site.symmetry === "none") {
-        options = handleWraps(side, handle, { includeRaw: true, world: worldHandle, elbow: first.bend });
-      } else if (site?.kind === "handle" && site.symmetry === "round") {
-        const shoulder = first.bones[shoulderIndex];
-        const aim = shoulder ? Rigid.prepareRelative(worldHandle)({
-          position: Rigid.preparePoint(first.actor.root)(shoulder.worldPosition), rotation: first.actor.root.rotation,
-        }).position : { x: 0, y: 1, z: 0 };
-        baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
-        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-        options = [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90].map((deg) => ({
-          position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)),
-        }));
-      }
-      const candidateViolation = (candidate: Frame): number => {
-        const localOffset = Rigid.prepareRelative(lead.local)(candidate);
-        let worst = 0;
-        for (const sample of samples) {
-          const wrist = parent(Rigid.prepareCompose(sample.carrying)(localOffset));
-          const pose = sample.actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
-          const res = fit(sample.actor.root, pose, sample.bones, {
-            point: wrist.position, rotation: wrist.rotation,
-            bend: sample.bend, reach: "exact", contact: grip.frame.position,
-          }, action);
-          worst = Math.max(worst, limbFitViolation(res));
-        }
-        return worst;
-      };
-      const accept = (chosen: Frame): void => {
-        support.local = chosen;
-        offset = Rigid.prepareRelative(lead.local)(chosen);
-      };
-      for (const candidate of options) {
-        if (candidateViolation(candidate) === 0) {
-          accept(candidate);
-          return;
-        }
-      }
-      if (site?.kind === "handle" && site.symmetry === "round") {
-        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-        const chosen = solveContactSpin(-180, 180, baseDeg, (deg) =>
-          candidateViolation({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) }));
-        if (chosen !== undefined) {
-          accept({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(chosen)) });
-          return;
-        }
-      }
-      if (site?.kind === "handle" && site.symmetry === "none") {
-        const baseWrap = handleWraps(side, { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() })[0]!.rotation;
-        const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-        const chosen = solveContactSpin(-180, 180, 0, (deg) =>
-          candidateViolation({
-            position: handle.position,
-            rotation: Q.multiply(handle.rotation, Q.multiply(spinY(deg), baseWrap)),
-          }));
-        if (chosen !== undefined) {
-          accept({ position: handle.position, rotation: Q.multiply(handle.rotation, Q.multiply(spinY(chosen), baseWrap)) });
-          return;
-        }
-      }
-    } : undefined;
-    held.grips.push(support);
-    const { share } = Sampling.prepareMinimumJerk();
-    arms.push({
-      performer, action, side, start, get end() { return Math.min(support.end, nextPathStart()); },
-      station: target.site, follows: lead.side,
-      base: (instant) => base(performer, instant),
-      ...(start < time ? {
-        freeArm: {
-          arrival: time,
-          get release() { return Math.min(support.end, nextPathStart()); },
-          base: (instant) => base(performer, instant),
-        },
-      } : {}),
-      resolveFollow,
-      at(instant, posed) {
-        const carrying = gripFrame(rigs, posed, lead.side);
-        if (!carrying) return null;
-        const goal = Rigid.prepareCompose(carrying)(offset);
-        if (instant.filmSecond >= time) return goal;
-        const u = share((instant.filmSecond - start) / (time - start));
-        return { position: V.prepareLerp(from.position, goal.position)(u),
-          rotation: Q.prepareSlerp(from.rotation, goal.rotation)(u) };
-      },
-    });
-    return { success: true, value: held };
   }
   let seated: Reader.ISubject | undefined = drive && context.handlebars?.id === prop
     ? context.handlebars.seated : bars?.seated;
@@ -548,35 +216,11 @@ export function prepareGrasp(
         "a measured seat and arm", "The rower's attachment is unavailable.");
     const rotation = posed.root.rotation;
     const position = V.subtract(station.position, Q.rotateVector(rotation, seat.position));
-    const root = seated?.root ?? { position, rotation };
-    const reach = V.distance(shoulder.worldPosition, elbow.worldPosition) +
-      V.distance(elbow.worldPosition, wrist.worldPosition) + V.length(grip.frame.position);
-    const distance = V.distance(Rigid.preparePoint(root)(shoulder.worldPosition), targetFrame.position);
-    if (distance > reach) return motionFailure("motion.custody", "reach", distance,
-      "an oar handle within " + reach + " m of the shoulder",
-      `The handle is ${distance} m from the shoulder at the catch using the ${seated ? "projected" : "unadjusted"} seat.`, ["target", "site"]);
-    seated = { ...posed, root };
+    seated = { ...posed, root: seated?.root ?? { position, rotation } };
   }
-  const gripParent = Rigid.prepareParent(grip.frame);
-  const { share: swivelShare } = Sampling.prepareMinimumJerk();
-  const rampStart = prepared?.value[0]?.time;
-  const rampEnd = prepared?.value.length === 2 ? prepared.value[1]!.time : undefined;
-  const solvedBend = solvedSwivelDeg !== undefined || solvedEndSwivelDeg !== undefined
-    ? (instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) => {
-      const startDeg = solvedSwivelDeg ?? 0;
-      let deg = startDeg;
-      if (solvedEndSwivelDeg !== undefined && rampStart !== undefined && rampEnd !== undefined && rampEnd > rampStart) {
-        const u = swivelShare(Math.max(0, Math.min(1, (instant.filmSecond - rampStart) / (rampEnd - rampStart))));
-        deg = startDeg + MathOps.shortestDegrees(solvedEndSwivelDeg - startDeg) * u;
-      }
-      return rotateSwivelPole(actor, side, gripParent(gripWorld).position, deg);
-    }
-    : undefined;
-  const clearPropShapes = course?.prop === prop ? props.participants?.get(prop)?.shapes : undefined;
   const approach = prepareApproach(context, side, start, time, targetFrame,
-    (request.take || bar || stationary) && !live && !drive ? owner : seated, fitted,
-    course?.prop === prop ? course.bend : solvedBend,
-    clearPropShapes?.length ? { frame: entry, shapes: clearPropShapes } : undefined);
+    !live && !drive ? owner : seated, course?.prop === prop ? course.bend : undefined,
+    { free: gripFreedom(performer, prop, taken, 1), span: null, on: null });
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.
@@ -585,7 +229,8 @@ export function prepareGrasp(
     if (held || stages?.length) return motionFailure("motion.custody", "service", prop,
       "a stationary contact", "The temporary grip needs a moving support.");
     if (time < end) {
-      arms.push({ performer, action, side, start: time, end, station: target.site, bend: solvedBend,
+      arms.push({ performer, action, side, start: time, end, station: target.site,
+        terms: () => ({ free: gripFreedom(performer, prop, taken, 1), span: null, on: null }),
         at: (instant) => drive || live ? atHandle(instant) ?? null : targetFrame });
       contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip", counterpart: prop, start: time, end,
@@ -600,9 +245,8 @@ export function prepareGrasp(
         "the handle at release", "A driven handle has no release frame.");
       const read = prepareRigidPath([{ time: end, pose: final },
         { time: returned, pose: Rigid.prepareCompose(exit.root)(approach.value) }])!;
-      const closure = exit.motion?.pose ?? (rig.skeleton && { skeleton: rig.skeleton.id, root: null, joints: [] });
-      arms.push({ performer, action, side, start: end, end: returned,
-        carry: stationary && fitted && closure ? { start: end, end: returned, opening: fitted, closure } : undefined,
+      arms.push({ performer, action, side, start: end, end: returned, kept: [{ start: end, end }],
+        terms: ({ filmSecond }) => ({ free: gripFreedom(performer, prop, taken, left(filmSecond)), span: null, on: null }),
         at: (instant) => read(instant.filmSecond) });
     }
     return { success: true, value: null };
@@ -611,14 +255,12 @@ export function prepareGrasp(
     index: custody.length, prop, performer, round: request.use?.round === true ? true : undefined,
     grips: [], paths: [], requiredUntil: time,
   };
-  const keys = prepared ?? prepareHeldStages(context, owner, prop, entry, time, stages);
-  if (!keys.success) return keys;
-  const placedKeys = keys.value.some((k) => k.carrySocket)
-    ? keys.value.map((k) => k.carrySocket ? { ...k, pose: Rigid.prepareParent(handle)(k.carrySocket) } : k)
-    : keys.value;
-  const moved = prepareHoldPath(hold, row, placedKeys, false, base, carry, solvedBend);
+  // Where the hand's own carrying posture is stated, the prop follows the hand.
+  const keys: readonly IFrameKey[] = prepared.value.map((key) => key.carrySocket
+    ? { ...key, pose: Rigid.prepareParent(handle)(key.carrySocket) } : key);
+  const moved = prepareHoldPath(hold, row, keys, false, base, [{ start: time, end: time }, ...stagedSpans(stages, times)]);
   if (!moved.success) return moved;
-  hold.grips.push({ side, site: target.site, local: handle, start: time, end });
+  hold.grips.push(taken);
   if (!held) custody.push({ interval: { start: time, end }, prop, carrier: performer,
     site: socket, bone: grip.bone, moving: false, frame: Rigid.inverse(handle) });
   return { success: true, value: hold };

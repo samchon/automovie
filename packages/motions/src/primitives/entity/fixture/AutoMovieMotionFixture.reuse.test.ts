@@ -51,7 +51,7 @@ test("a wheel push reuses its plan across reads and edits outside the selected p
   const submitted = compiler.replace([wheel.declaration, film("first", 90), film("second", 120)]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   function prepare(): IAutoMoviePerformanceReader {
-    const reader = compiler.motion.prepare("first", { performers: ["potter"] });
+    const reader = compiler.motion.author.prepare("first", { performers: ["potter"] });
     if (!reader.success) assert.fail(JSON.stringify(reader.errors));
     return reader.value;
   }
@@ -79,7 +79,7 @@ test("a wheel push reuses its plan across reads and edits outside the selected p
   assert.equal(head(prepare(), 1), 45);
   assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));
   assert.ok(!work.some(({ type, name }) => type === "execute" && name === "motion.performance"));
-  const missing = compiler.motion.prepare("first", { performers: ["missing"] });
+  const missing = compiler.motion.author.prepare("first", { performers: ["missing"] });
   assert.ok(!missing.success);
   assert.equal(head(prepare(), 1), 45);
   work.length = 0;

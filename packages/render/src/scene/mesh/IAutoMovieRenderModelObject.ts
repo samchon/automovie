@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
   IAutoMovieExpressionJoint,
@@ -68,10 +69,17 @@ export interface IAutoMovieRenderModelObject {
 
   /**
    * Whether the model carries `viseme_<name>` morph targets, which its
-   * visemes weigh in place of the expression presets `compiler.motion.visemes` maps
-   * them to; `buildModel` reads it from the parts' targets.
+   * visemes weigh in place of the expression presets `compiler.motion.author.visemes`
+   * maps them to; `buildModel` reads it from the parts' targets.
    */
   visemeTargets?: boolean;
+
+  /**
+   * The channels past ARKit's 52 the model has morph targets of its own for;
+   * the builder reads them from the targets' names. A channel outside this list
+   * plays on its neighbours, as {@link AutoMovieFacialControlChannel} states.
+   */
+  facialChannels?: readonly AutoMovieFacialControlChannel[];
 
   /** Optional VRM-style roll-constrained helper bones driven from humanoid bones. */
   rollHelpers?: readonly IAutoMovieRenderRollHelper[];

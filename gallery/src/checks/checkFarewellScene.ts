@@ -58,8 +58,9 @@ interface IFriendPair {
  *
  * 1. Tia's and Val's cheek kisses and Val's forehead kiss each meet their region
  *    through the hold and are apart at entry and exit, in that order.
- * 2. The fist bump and pinky promise each bring both fists together at the same
- *    instants, after the kisses, and part on the way in and out.
+ * 2. The fist bump brings both fists and the pinky promise both little fingers
+ *    together at the same instants, after the kisses, and part on the way in and
+ *    out.
  * 3. Uli waits for Val's hand to clear, pats the left shoulder and rests a
  *    palm on the right without moving either foot. Tia's exit ends the cut.
  * 4. No two friends pass into each other, and every segment boundary is
@@ -124,10 +125,11 @@ function checkTake(
     first < second && second < forehead,
     "the three kisses are distinct beats",
   );
-  const tiaFist = prepareFist(composition, film, "tia");
-  const valFist = prepareFist(composition, film, "val");
   let lastContact: number = forehead;
-  for (const name of ["fistBump", "pinkyPromise"]) {
+  // Two fists bump, two little fingers hook.
+  for (const [name, surface] of [["fistBump", "fist"], ["pinkyPromise", "littlePad"]] as const) {
+    const tiaHand = prepareHand(composition, film, "tia", surface);
+    const valHand = prepareHand(composition, film, "val", surface);
     const a = named(tia, name);
     const b = named(val, name);
     const meet: number = at(a, "meet");
@@ -141,15 +143,15 @@ function checkTake(
     assert(Math.abs(rebound - at(b, "rebound")) < 1e-9);
     function gap(seconds: number): number {
       return AutoMovieGeometryVector3.distance(
-        tiaFist(seconds),
-        valFist(seconds),
+        tiaHand(seconds),
+        valHand(seconds),
       );
     }
     assert(
       [meet, (meet + rebound) / 2, rebound].every(
         (seconds: number): boolean => gap(seconds) <= TOUCH,
       ),
-      name + " brings both displayed fists together",
+      name + " brings both displayed hands together",
     );
     assert(
       gap(Math.min(a.entry, b.entry)) > TOUCH &&
@@ -356,14 +358,15 @@ function at(segment: IAutoMoviePerformanceReader.IAction, name: string): number 
   return readPerformance.eventTime(segment, name);
 }
 
-/** The contact surface of the closed right hand. */
-function prepareFist(
+/** A contact surface of the right hand. */
+function prepareHand(
   composition: IPlaygroundComposition,
   film: IAutoMoviePerformanceReader,
   subject: string,
+  surface: "fist" | "littlePad",
 ): (seconds: number) => IAutoMovieVector3 {
   const body = readPerformance.bodyOf(composition, subject);
-  const site = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site("right", "fist"), subject);
+  const site = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site("right", surface), subject);
   const bones = readPerformance.bones(film, subject);
   return (seconds: number): IAutoMovieVector3 => site.at(bones(seconds)).point;
 }

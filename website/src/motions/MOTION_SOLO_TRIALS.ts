@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanSwim,
@@ -13,7 +13,7 @@ const soloOrigin: IAutoMovieMotionFrameTargetWorld = {
   type: "world",
   transform: { position: { x: 0, y: 0, z: 0 }, rotation: identityRotation },
 };
-const soloTransfer = { stage: 1.2, hold: 0.5 } as const;
+const soloTransfer = { lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 0.5 } as const;
 const guardGlove = { fist: { type: "site" as const, site: "chin" } };
 const guardGloves = {
   left: { lead: guardGlove, rear: guardGlove },
@@ -52,11 +52,11 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("crossedFingers"),
   {
     name: "dogPaddle",
-    params: {} satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
+    params: { count: 3 } satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
   {
     name: "falter",
-    params: {} satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
+    params: { count: 1 } satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
   act("fingerSnap"),
   act("frontCrawl", { count: 2, water: 1.1 }),
@@ -196,7 +196,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
   ["floating", [immersion, act("floating", { cycles: 3, water: 1.1 })]],
   ["treadWater", [immersion, act("treadWater", { cycles: 1, water: 1.1 })]],
   ["pnfHamstring", [
-    act("lieDown", { stage: 1.2, kind: "supine", from: "standing", hold: 0 }),
+    act("lieDown", { ...soloTransfer, kind: "supine", from: "standing", hold: 0 }),
     act("pnfHamstring", {
       side: "right", initial: 70, relaxed: 81,
       raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
@@ -216,7 +216,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
       enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116],
     }),
   ]],
-  ["crouchWalk", [act("crouchWalk", { target: floor(2), pelvis: -0.05, seconds: 4.5 })]],
+  ["crouchWalk", [act("crouchWalk", { target: floor(2), pace: AutoMovieMotionHumanPace.SLOW, pelvis: -0.05, seconds: 4.5 })]],
   ["burpee", [workoutBurpee(0)]],
   ["frontSalto", [act("frontSalto", { ...tuck, to: floor(1.2) }), landing]],
   ["backSalto", [act("backSalto", { ...tuck, to: floor(-0.7) }), landing]],
@@ -228,7 +228,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     feet: "both", push: 0.2, velocity: { x: 2.35, y: 1.2, z: 0.14 }, friction: 0.55, settle: 0.62,
   })]],
   ["slidingTackle", [
-    act("run", { to: SceneBuild.to(0, 3), pace: "sprint" }, {
+    act("run", { to: SceneBuild.to(0, 3), pace: AutoMovieMotionHumanPace.SPRINT }, {
       until: { type: "event", event: "leftHeelStrike1" },
     }),
     act("slidingTackle", {
@@ -238,7 +238,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
   ]],
   ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 }, count: 1, lift: 0.04, lower: 1, cycle: 1.2 })]],
   ["getUp", [
-    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }),
+    act("lieDown", { kneel: 1.2, stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }),
     act("getUp", {
       lead: "right",
       route: [

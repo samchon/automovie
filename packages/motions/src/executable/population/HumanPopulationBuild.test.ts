@@ -94,4 +94,42 @@ describe("executable human population", () => {
           1e-9,
         ), "the fat percentage, the cephalic index and the palm");
   });
+
+  test("writes what the survey does not measure from its nearest surveyed measure", () => {
+    for (const end of HumanPopulationEnds.ENDS.filter(({ name }) => name.endsWith("-average"))) {
+      const x: Record<HumanPopulationSurvey.Variable, number> =
+        HumanPopulationEnds.measures(end);
+      const { body: { anatomy }, head, extremities }: IAutoMovieHumanParameters =
+        HumanPopulationBuild.params(end);
+      assert.ok(nclose(anatomy.inseam!, x.crotchHeight - x.malleolusHeight, 1e-9));
+      // A relaxed limb is slimmer than the same limb flexed.
+      assert.ok(anatomy.upperArmCircumference! < x.bicepsFlexed);
+      assert.ok(anatomy.forearmCircumference! < x.forearmFlexed);
+      assert.ok(nclose(
+        head.height - head.faceHeight,
+        x.headLength * (end.sex === "female" ? 105.3 / 187.22 : 112 / 197.11),
+        1e-9,
+      ));
+      assert.ok(nclose(
+        extremities!.hands!.right.thumbLength,
+        x.handLength * (end.sex === "female" ? 0.351 : 0.359),
+        1e-9,
+      ));
+    }
+  });
+
+  test("leaves what no survey supplies to the Human's defaults", () => {
+    for (const end of HumanPopulationEnds.ENDS) {
+      const { body: { anatomy }, head, appearance, pigmentation, pose }: IAutoMovieHumanParameters =
+        HumanPopulationBuild.params(end);
+      assert.deepEqual([appearance, pigmentation, pose], [undefined, undefined, undefined]);
+      assert.equal(anatomy.acrossBackShoulderWidth, undefined);
+      assert.equal(anatomy.highHipCircumference, undefined);
+      assert.deepEqual(Object.keys(head).sort(), [
+        "cephalicIndex", "circumference", "earPair", "face", "faceHeight", "faceWidth",
+        "height", "length", "mandibularLaterotrusion", "mandibularWidth",
+        "minimumFrontalWidth", "mouthOpening",
+      ]);
+    }
+  });
 });

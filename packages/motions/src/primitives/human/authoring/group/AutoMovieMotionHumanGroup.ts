@@ -13,19 +13,16 @@ import type {
   IAutoMovieMotionHumanPartBearPerson,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionMovementGroup,
   IAutoMovieMotionSpacingAdvancing,
   IAutoMovieMotionSpacingAvoiding,
-  IAutoMovieMotionSpacingPace,
   IAutoMovieMotionSpacingReforming,
 } from "@automovie/interface";
 
-import { travelPace } from "../../../../internal/play/travelPace";
-import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
 
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 type Weight = IAutoMovieMotionHumanPartBearPerson<string>["props"];
 
 /** Give the compiler a single coupled support, contact clock or group path. */
@@ -45,12 +42,12 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /** The carried role can direct the head independently of the shared lift. */
-  export function borne(props: ICarry): IPlay {
+  export function borne(props: ICarry): IAutoMovieMotionHumanPlay {
     return carry("borne", props);
   }
 
   /** A bearer's coupling is an overlay on the support or gait supplying the feet. */
-  export function bearing(props: ICarry, role: "bearer" | "second"): IPlay {
+  export function bearing(props: ICarry, role: "bearer" | "second"): IAutoMovieMotionHumanPlay {
     return carry(role, props);
   }
 
@@ -67,7 +64,7 @@ export namespace AutoMovieMotionHumanGroup {
   export function assistedTransfer(
     props: ITransfer,
     partners: Record<"helper" | "helped", string>,
-  ): Record<"helper" | "helped", IPlay> {
+  ): Record<"helper" | "helped", IAutoMovieMotionHumanPlay> {
     return {
       helped: assistedTransferBody(props, "helped", partners.helper),
       helper: assistedTransferBody(props, "helper", partners.helped),
@@ -79,7 +76,7 @@ export namespace AutoMovieMotionHumanGroup {
     props: ITransfer,
     role: "helper" | "helped",
     partner: string,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { duration, hand: side, clasp } = props;
     const palm = side === "left" ? "palmLeft" : "palmRight";
     const target: IAutoMovieMotionFrameTarget = { type: "site", entity: partner, site: palm };
@@ -152,7 +149,7 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /** Keep the scene's cue target in sight during the declared reaction. */
-  export function reactToCue(props: IReaction): IPlay {
+  export function reactToCue(props: IReaction): IAutoMovieMotionHumanPlay {
     return {
       name: props.reaction,
       law: {
@@ -202,11 +199,9 @@ export namespace AutoMovieMotionHumanGroup {
 
   /** Keep all declared goals, obstacles and social groups in a single avoid query. */
   export function crowd(
-    props: Omit<IAutoMovieMotionSpacingAvoiding, "type" | "pace"> & { pace: IAutoMovieMotionSpacingPace },
+    props: Omit<IAutoMovieMotionSpacingAvoiding, "type">,
   ): readonly IAutoMovieMotionHumanFormationMember[] {
-    const { gait, ...pace } = props.pace;
-    const { froude } = travelPace(gait === "walk" ? "normal" : gait);
-    return members({ type: "avoiding", ...props, pace: { ...pace, froude } });
+    return members({ type: "avoiding", ...props });
   }
 
   /** Advance each follower to the preceding place when the head exits. */
@@ -250,7 +245,7 @@ function members(
   return spacing.members.map(({ subject }) => ({ kind: "member", group, subject }));
 }
 
-function carry(role: Weight["role"], props: AutoMovieMotionHumanGroup.ICarry): IPlay {
+function carry(role: Weight["role"], props: AutoMovieMotionHumanGroup.ICarry): IAutoMovieMotionHumanPlay {
   const { lift, hold, setDown, ...coupling } = props;
   return {
     name: role === "borne" ? "borne" : "bearing",

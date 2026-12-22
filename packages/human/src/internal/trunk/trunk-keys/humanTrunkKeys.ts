@@ -1,16 +1,14 @@
 import type {
-  IAutoMovieHumanTrunkContext,
   IAutoMovieHumanTrunkKey,
   IAutoMovieHumanTrunkKeys,
-  IAutoMovieHumanTrunkState,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_GUIDES_SHARE } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
 import { HUMAN_TRUNK_SHAPES_AXILLA } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_AXILLA";
 import { HUMAN_TRUNK_SHAPES_AXILLA_WIDTH } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_AXILLA_WIDTH";
 import { HUMAN_TRUNK_SHAPES_BUST } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_BUST";
 import { HUMAN_TRUNK_SHAPES_BUTTOCK } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_BUTTOCK";
 import { HUMAN_TRUNK_SHAPES_CROTCH } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_CROTCH";
+import { HUMAN_TRUNK_SHAPES_CROTCH_WIDTH } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_CROTCH_WIDTH";
 import { HUMAN_TRUNK_SHAPES_FOLD } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_FOLD";
 import { HUMAN_TRUNK_SHAPES_HIGH_HIP } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_HIGH_HIP";
 import { HUMAN_TRUNK_SHAPES_SHOULDER } from "../trunk-shapes/HUMAN_TRUNK_SHAPES_SHOULDER";
@@ -19,102 +17,57 @@ import { humanTrunkShapesKey } from "../trunk-shapes/humanTrunkShapesKey";
 import { humanTrunkKeysHeights } from "./humanTrunkKeysHeights";
 
 /**
- * The column's keys at the landmark stations.
+ * The trunk section's measures at each landmark station: the survey's shape at
+ * that landmark, sized by the person's half width there.
  *
- * @param ctx The context.
- * @param st The state.
- * @returns The keys by rising height, from the crotch to the neck's ring.
+ * @param inputs The person's stature, landmark heights and half widths.
+ * @returns The keys by rising height, from the crotch to the shoulder point.
  */
 export function humanTrunkKeys(
-  ctx: IAutoMovieHumanTrunkContext,
-  st: IAutoMovieHumanTrunkState,
+  inputs: IAutoMovieHumanTrunkKeys.IInputs,
 ): IAutoMovieHumanTrunkKey[] {
-  const h: IAutoMovieHumanTrunkKeys.Heights = humanTrunkKeysHeights(ctx, st);
-  const S: number = ctx.fixed.stature;
-  const share: number = HUMAN_TRUNK_GUIDES_SHARE.anteriorAxillary;
+  const { stature, stations, widths, shoulder } = inputs;
+  const heights: IAutoMovieHumanTrunkKeys.Heights = humanTrunkKeysHeights(stations);
 
   return [
     humanTrunkShapesKey(
-      ctx.fixed.crotch,
-      st.groin,
+      stations.crotch,
+      HUMAN_TRUNK_SHAPES_CROTCH_WIDTH * widths.buttock,
       HUMAN_TRUNK_SHAPES_CROTCH,
-      S,
-      share,
+      stature,
     ),
-
-    // The buttock point's back at the buttock's depth over the hip breadth
-    // (ANSUR II): the base reaches the gluteal mass's measured depth, so the
-    // gluteal relief only adds what the base still lacks there. Without
-    // this place the base's back ran through the crotch and the high hip,
-    // far inside, and the relief's peaked profile carried the whole depth
-    // as a cone with a folded band under it.
     humanTrunkShapesKey(
-      ctx.buttock,
-      st.widths.buttock,
+      stations.buttock,
+      widths.buttock,
       HUMAN_TRUNK_SHAPES_BUTTOCK,
-      S,
-      share,
+      stature,
     ),
-
-    // No front place at the high hip: its tape fixes the girth there, and the
-    // abdominal wall's front runs from the buttock row to the waist.
     {
       ...humanTrunkShapesKey(
-        h.highHip,
-        st.widths.highHip,
+        heights.highHip,
+        widths.highHip,
         HUMAN_TRUNK_SHAPES_HIGH_HIP,
-        S,
-        share,
+        stature,
       ),
       front: null,
     },
+    humanTrunkShapesKey(heights.waist, widths.waist, HUMAN_TRUNK_SHAPES_WAIST, stature),
+    humanTrunkShapesKey(heights.fold, widths.fold, HUMAN_TRUNK_SHAPES_FOLD, stature),
+    humanTrunkShapesKey(heights.bust, widths.bust, HUMAN_TRUNK_SHAPES_BUST, stature),
     humanTrunkShapesKey(
-      h.waist,
-      st.widths.waist,
-      HUMAN_TRUNK_SHAPES_WAIST,
-      S,
-      share,
-    ),
-    humanTrunkShapesKey(
-      h.fold,
-      st.widths.fold,
-      HUMAN_TRUNK_SHAPES_FOLD,
-      S,
-      share,
-    ),
-    humanTrunkShapesKey(
-      h.bust,
-      st.widths.bust,
-      HUMAN_TRUNK_SHAPES_BUST,
-      S,
-      share,
-    ),
-    humanTrunkShapesKey(
-      ctx.axilla,
-      HUMAN_TRUNK_SHAPES_AXILLA_WIDTH * st.widths.bust,
+      stations.axilla,
+      HUMAN_TRUNK_SHAPES_AXILLA_WIDTH * widths.bust,
       HUMAN_TRUNK_SHAPES_AXILLA,
-      S,
-      st.anterior,
+      stature,
     ),
     {
-      y: ctx.shoulderY,
-      width: st.shoulderZ,
-      middle: HUMAN_TRUNK_SHAPES_SHOULDER.middle * S,
-      front: HUMAN_TRUNK_SHAPES_SHOULDER.front * S,
-      back: HUMAN_TRUNK_SHAPES_SHOULDER.back * S,
+      y: stations.shoulder,
+      width: shoulder,
+      middle: HUMAN_TRUNK_SHAPES_SHOULDER.middle * stature,
+      front: HUMAN_TRUNK_SHAPES_SHOULDER.front * stature,
+      back: HUMAN_TRUNK_SHAPES_SHOULDER.back * stature,
       squareFront: HUMAN_TRUNK_SHAPES_SHOULDER.squareFront,
       squareBack: HUMAN_TRUNK_SHAPES_SHOULDER.squareBack,
-      anterior: share,
-    },
-    {
-      y: ctx.seat.y,
-      width: ctx.seat.width,
-      middle: ctx.seat.middle,
-      front: ctx.seat.front[0],
-      back: ctx.seat.back[0],
-      squareFront: HUMAN_TRUNK_SHAPES_SHOULDER.squareFront,
-      squareBack: HUMAN_TRUNK_SHAPES_SHOULDER.squareBack,
-      anterior: share,
     },
   ];
 }

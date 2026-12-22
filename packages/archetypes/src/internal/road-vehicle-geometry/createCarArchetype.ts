@@ -11,6 +11,8 @@ import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import type { ICarGroup } from "./ICarGroup";
+import { declareCarBelts } from "./declareCarBelts";
+import { declareCarCabin } from "./declareCarCabin";
 import { declareCarControls } from "./declareCarControls";
 import { declareCarSeats } from "./declareCarSeats";
 import { declareCarDoors } from "./declareCarDoors";
@@ -133,9 +135,12 @@ export function createCarArchetype(
     declareCarShell(layout),
     declareCarRear(layout),
     declareCarWheels(layout),
-    declareCarDoors(layout),
+    declareCarDoors(layout, params.cockpit !== undefined),
     declareCarSeats(layout, params.recline === undefined || params.recline > 0),
-    declareCarControls(layout),
+    declareCarControls(layout, params.cockpit),
+    ...(params.cockpit === undefined
+      ? []
+      : [declareCarCabin(layout), declareCarBelts(layout)]),
   ];
   return {
     type: "model",

@@ -57,7 +57,7 @@ function admit(operation: IAutoMovieMotionHumanOperand<Instant>): IAutoMovieMoti
   };
   const [action] = performance.performers[0]!.actions;
   assert.ok(action?.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
@@ -99,7 +99,7 @@ describe("AutoMovieMotionHumanTrunk", () => {
     assert.equal(head.type, "trunkHead");
 
     for (const op of [lean, bow, turn, crouch]) {
-      const prepared = motionSession().motion.prepare(admit(op), {
+      const prepared = motionSession().motion.author.prepare(admit(op), {
         frames: ["hips", "chest", "head", "leftFoot", "rightFoot"].map((name) => ({
           type: "joint", performer: "a", path: [name],
         })),
@@ -125,10 +125,10 @@ describe("AutoMovieMotionHumanTrunk", () => {
         if (op === bow) assert.ok(peak[0]!.translation.z < entry[0]!.translation.z);
       }
     }
-    const unsupported = motionSession().motion.prepare(admit(head));
+    const unsupported = motionSession().motion.author.prepare(admit(head));
     assert.equal(unsupported.success, false);
     assert.ok(unsupported.errors.some((error) => error.kind === "service"));
-    const excessive = motionSession().motion.prepare(admit(Trunk.turn<Instant>({
+    const excessive = motionSession().motion.author.prepare(admit(Trunk.turn<Instant>({
       ...SPAN, by: { type: "yaw", degrees: 100 },
     })));
     assert.equal(excessive.success, false);

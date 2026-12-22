@@ -51,7 +51,7 @@ export function profileCompiledPause(): IProfileEntityPlan {
   };
   const compiler = createProfileCompiler();
   try {
-    const performance = admitted(compiler.motion.prepare(source, { keypoints: ["a"] }));
+    const performance = admitted(compiler.motion.author.prepare(source, { keypoints: ["a"] }));
     return {
       duration: performance.interval.end,
       read(time: number) {

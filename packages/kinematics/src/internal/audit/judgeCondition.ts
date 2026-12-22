@@ -21,7 +21,7 @@ export function judgeCondition(
   reader: Reader | null,
   bodies: readonly Moved.IBody[],
   condition: Condition,
-): ReturnType<Motion["judge"]> {
+): ReturnType<Motion["audit"]["judge"]> {
   const missing = (value: string) => motionFailure("motion.judge", "reference", value,
     "a resolved frame, joint and interval", "A condition input is unavailable or ambiguous.");
   function time(ref: Condition["from"], fallback: number): number {

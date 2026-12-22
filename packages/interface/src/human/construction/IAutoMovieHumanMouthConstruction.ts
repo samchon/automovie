@@ -1,12 +1,6 @@
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
-import type { IAutoMovieHumanLoftAperture } from "../lofting/IAutoMovieHumanLoftAperture";
 
-/**
- * Mouth construction inputs and the combined oral-anatomy/aperture result.
- *
- * The interface package owns these declarations; AutoMovieHumanMouth in Human
- * supplies their runtime values.
- */
+/** What the mouth is placed from and what the placement returns. */
 export namespace IAutoMovieHumanMouthConstruction {
   /** What the head hands the mouth. */
   export interface IInputs {
@@ -59,12 +53,9 @@ export namespace IAutoMovieHumanMouthConstruction {
     front(y: number, z: number): number;
   }
 
-  /** Mouth and the fissure cut into the skin. */
+  /** The placed mouth. */
   export interface IOutput {
     /** The mouth. */
     mouth: IAutoMovieHumanOralAnatomy;
-
-    /** The slit along the contact line, cut by position like the nostrils. */
-    aperture: IAutoMovieHumanLoftAperture;
   }
 }

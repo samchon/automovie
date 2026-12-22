@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -39,6 +39,14 @@ const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
   yaw: 0,
   lift: 0,
   joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
+};
+
+const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 180,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
 };
 
 const FLOOR_ROLL: AutoMovieMotionHumanFloor.IRoll = {
@@ -588,8 +596,8 @@ function scene(
 
 const WARM_UP: SceneBuild.Composition = scene("warm-up", [
   person("jo", "m1", -2.4, 0, 0, [
-    { name: "run", params: { to: to(-2.4, 4), pace: "jog" } },
-    { name: "run", params: { to: to(-2.4, 0.5), pace: "jog" } },
+    { name: "run", params: { to: to(-2.4, 4), pace: AutoMovieMotionHumanPace.JOG } },
+    { name: "run", params: { to: to(-2.4, 0.5), pace: AutoMovieMotionHumanPace.JOG } },
     buttKicks(4),
     highKnees(4),
   ]),
@@ -896,6 +904,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
         foldSeconds: 0.7,
         invertSeconds: 1.0,
         folded: HANDSTAND_FOLDED,
+        inverted: HANDSTAND_INVERTED,
       },
     },
     {
@@ -928,9 +937,10 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
         foldSeconds: 0.7,
         invertSeconds: 1.0,
         folded: HANDSTAND_FOLDED,
+        inverted: HANDSTAND_INVERTED,
       },
     },
-    { name: "crawl", params: { kind: "knees", count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } },
+    { name: "crawl", params: { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } },
   ]),
 ]);
 

@@ -2,44 +2,26 @@ import { describe, expect, it } from "vitest";
 
 import { AutoMoviePhysicsMomentumOperations } from "../../operations/AutoMoviePhysicsMomentumOperations";
 import { AutoMoviePhysicsPhysicalAirOperations } from "../../operations/AutoMoviePhysicsPhysicalAirOperations";
+import { readVerticalDragFall } from "./readVerticalDragFall";
+import { solveVerticalDragFall } from "./solveVerticalDragFall";
 
 describe("Physics G8 aerial laws", () => {
   it("solves and reads 1-D quadratic drag vertical fall continuously across apex", () => {
-    const solved = AutoMoviePhysicsPhysicalAirOperations.solveVerticalDragFall(
-      2.5,
-      3.0,
-      0.7,
-      70,
-    );
+    const solved = solveVerticalDragFall(2.5, 3.0, 0.7, 70);
     expect(solved).not.toBeNull();
     expect(solved!.seconds).toBeGreaterThan(solved!.drag.ascent);
 
     const origin = { x: 1, y: 2.5, z: -2 };
     const launch = { x: 0, y: 3.0, z: 0 };
-    const atStart = AutoMoviePhysicsPhysicalAirOperations.readVerticalDragFall(
-      origin,
-      launch,
-      solved!.drag,
-      0,
-    );
+    const atStart = readVerticalDragFall(origin, launch, solved!.drag, 0);
     expect(atStart.position.y).toBeCloseTo(2.5, 12);
     expect(atStart.velocity.y).toBeCloseTo(3.0, 12);
 
-    const atApex = AutoMoviePhysicsPhysicalAirOperations.readVerticalDragFall(
-      origin,
-      launch,
-      solved!.drag,
-      solved!.drag.ascent,
-    );
+    const atApex = readVerticalDragFall(origin, launch, solved!.drag, solved!.drag.ascent);
     expect(Math.abs(atApex.velocity.y)).toBeLessThan(1e-12);
     expect(atApex.position.y).toBeCloseTo(2.5 + solved!.drag.rise, 12);
 
-    const atLand = AutoMoviePhysicsPhysicalAirOperations.readVerticalDragFall(
-      origin,
-      launch,
-      solved!.drag,
-      solved!.seconds,
-    );
+    const atLand = readVerticalDragFall(origin, launch, solved!.drag, solved!.seconds);
     expect(Math.abs(atLand.position.y)).toBeLessThan(1e-10);
     expect(atLand.velocity.y).toBeLessThan(0);
   });

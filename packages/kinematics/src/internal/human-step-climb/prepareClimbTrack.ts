@@ -146,9 +146,7 @@ export function prepareClimbTrack(
     if (t < plan[0]!.swing.leave || t >= arrival)
       return { root: t >= arrival ? exit : entry, velocity: zero, angularVelocity: zero, joints: [], limbs: {} };
     const { swing, from, to, other } = plan[locate(t)]!;
-    const z = swing.forward.at(t, before);
-    const y = swing.rise.at(t, before);
-    const moving: Station = { foot: from.foot, z: z.value, y: y.value, dz: z.rate, dy: y.rate };
+    const moving: Station = { foot: from.foot, ...swing.at(t, before) };
     const pelvis = climbPelvis(moving, other);
     const position: Vector = point(pelvis.z, pelvis.y);
     const velocity: Vector = V.scale(heading, pelvis.dz);

@@ -16,7 +16,7 @@ export function decodePhysicalArchive(
   input: Uint8Array,
   identity: string,
   limits: Motion.IArchiveLimits,
-): ReturnType<Motion["decodeSimulation"]> {
+): ReturnType<Motion["physics"]["decodeSimulation"]> {
   const { signature, digestLength, headerLength, recordLength } = archiveLayout;
   function refuse(kind: IAutoMoviePhysicalPlaybackError["kind"], reason: string):
     IAutoMovieResult.IFailure<null, IAutoMoviePhysicalPlaybackError> {

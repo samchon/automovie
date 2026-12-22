@@ -130,7 +130,12 @@ export function modelJoints(
       const { at, carries, rides, travel: stop, follows, beam, ...spec } = joint;
       const linear: boolean = ["button", "trigger", "slider", "pedal"].includes(joint.kind);
       let travel: number | undefined;
-      if (typeof stop === "object") {
+      if (typeof stop === "object" && "arc" in stop) {
+        if (linear) throw new RangeError(`Joint ${id} slides and has no arc`);
+        travel = stop.arc / stop.radius * (180 / Math.PI);
+        // Own arc over radius can overflow binary64.
+        if (travel === Infinity) throw new RangeError(`Unrepresentable turn at ${id}`);
+      } else if (typeof stop === "object") {
         if (linear || owners.get(modelPartName(stop.point.part)!) !== id)
           throw new RangeError(`Joint ${id} must turn the point that meets its stop`);
         travel = turnToPlane(frame.translation, axis(frame, "y"),

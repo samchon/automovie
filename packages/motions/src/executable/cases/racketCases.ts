@@ -151,7 +151,7 @@ export function* racketCases(
                 { interval: reader.interval, rate: { numerator: 96, denominator: 1 } },
               );
               verdicts.push(everydayVerdicts.within("deepest point below the floor", Math.max(0, -deepest), 0.01, "mm"));
-              const peak = requireValue(motion.peakSpeed(reader, {
+              const peak = requireValue(motion.audit.peakSpeed(reader, {
                 frames: [{ type: "joint", performer: "a", path: ["rightHand"] }],
                 at: { interval: reader.interval, rate: { numerator: 240, denominator: 1 } },
               }));

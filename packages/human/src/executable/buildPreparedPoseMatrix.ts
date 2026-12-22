@@ -14,11 +14,10 @@ import {
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
-import * as THREE from "three";
 
-import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanMatrixStage } from "./IHumanMatrixStage";
 import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
@@ -39,6 +38,7 @@ import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSki
 import { buildHumanDressedMatrix } from "./capture/underwear/buildHumanDressedMatrix";
 import { buildHumanUnderwearMatrix } from "./capture/underwear/buildHumanUnderwearMatrix";
 import { prepareHumanUnderwearMount } from "./capture/underwear/prepareHumanUnderwearMount";
+import { createHumanMatrixStage } from "./createHumanMatrixStage";
 
 /** Draw a prepared publication through the capture subject's actual framing and rig. */
 export function buildPreparedPoseMatrix(
@@ -47,7 +47,6 @@ export function buildPreparedPoseMatrix(
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string) => void,
   construction?: {
-    readonly source?: IHumanContactSource;
     readonly bitragionMm?: AutoMovieVector3Tuple;
   },
   author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
@@ -79,37 +78,9 @@ export function buildPreparedPoseMatrix(
     template.dispose();
   }
 
-  const rootGroup: THREE.Group = new THREE.Group();
-  rootGroup.name = person;
-  rootGroup.rotation.y = -Math.PI / 2;
-  rootGroup.add(instance.model.object);
-
-  const scene: THREE.Scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeef1f5);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const key: THREE.DirectionalLight = new THREE.DirectionalLight(
-    0xffffff,
-    1.65,
-  );
-  key.position.set(1.5, 3, 2.5);
-  const rearFill: THREE.DirectionalLight = new THREE.DirectionalLight(
-    0xffffff,
-    1.25,
-  );
-  rearFill.position.set(-1.5, 2.5, -2.5);
-  scene.add(key, key.target, rearFill, rearFill.target, rootGroup);
-
-  rootGroup.updateMatrixWorld(true);
   phase("bounds");
-  const box: THREE.Box3 = new THREE.Box3().setFromObject(rootGroup);
-  const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
-  const size: number = box.getSize(new THREE.Vector3()).length();
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-    35,
-    1,
-    0.05,
-    size * 10,
-  );
+  const { root: rootGroup, scene, camera, centre, size }: IHumanMatrixStage =
+    createHumanMatrixStage(person, instance.model.object);
 
   phase("matrix");
   if (
@@ -195,7 +166,6 @@ export function buildPreparedPoseMatrix(
             ...input,
             centre,
             neutralDistance,
-            source: construction?.source,
           });
     } catch (error) {
       dispose();

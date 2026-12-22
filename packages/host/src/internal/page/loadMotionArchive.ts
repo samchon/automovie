@@ -10,7 +10,7 @@ import { runMotionBundle } from "./runMotionBundle";
 interface IMotionSession {
   readonly replace: AutoMovieCompiler["replace"];
   readonly archive: AutoMovieCompiler["archive"];
-  readonly motion: Pick<IAutoMovieCompilerMotion, "record">;
+  readonly motion: { readonly query: Pick<IAutoMovieCompilerMotion["query"], "record"> };
 }
 
 /** Keep private query bytes on the server. Publish only detached schedules. */
@@ -33,8 +33,8 @@ export async function loadMotionArchive(
   for (const warning of adopted.warnings ?? []) write(JSON.stringify(warning));
   if (!adopted.success)
     throw new Error(JSON.stringify(adopted.errors), { cause: adopted.errors });
-  const recording: ReturnType<IAutoMovieCompilerMotion["record"]> =
-    session.motion.record(source.performance, source.rates);
+  const recording: ReturnType<IAutoMovieCompilerMotion["query"]["record"]> =
+    session.motion.query.record(source.performance, source.rates);
   for (const warning of recording.warnings ?? []) write(JSON.stringify(warning));
   if (!recording.success)
     throw new Error(JSON.stringify(recording.errors), { cause: recording.errors });

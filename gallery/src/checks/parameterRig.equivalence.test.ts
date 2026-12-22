@@ -22,7 +22,7 @@ function calibrate(id: string) {
     const skeleton = compiler.model.product(human, { type: "skeleton" });
     const skin = compiler.model.product({
       type: "skin", id: "skin", location: human.location, human,
-      detail: "draw", chord: 0.001, piecesChord: 0.001,
+      detail: "draw", piecesChord: 0.001,
     }, { type: "skinPreparation" });
     const polygon = compiler.model.product(human, { type: "polygonModules" });
     const motion = compiler.model.product(human, { type: "measure" });

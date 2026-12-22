@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -38,8 +39,8 @@ const VOCAL_ROWS = [
   },
 ] as const;
 
-function prepare(play: Expression.IPlay) {
-  return motionSession().motion.prepare({
+function prepare(play: IAutoMovieMotionHumanPlay) {
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "voice",
     performers: [humanPerformer(location, "a", [play])],
   }, { keypoints: ["a"] });
@@ -68,7 +69,7 @@ for (const { params, voice, recover, end, jaw, head } of VOCAL_ROWS) {
     assert.equal(cuts!.any!.length, 1);
     const cut = cuts!.any![0]!;
     assert.deepEqual(cut.window, { start: "recover", end: 1 });
-    assert.deepEqual([cut.kind, cut.entry, cut.blend], ["inertialize", 0, 0.15]);
+    assert.deepEqual([cut.kind, cut.entry, cut.blend], ["inertialize", 0, undefined]);
     const added = play.binding?.groups?.expression?.[0];
     assert.ok(added?.type === "add");
     assert.deepEqual(added.props.angles, angles);

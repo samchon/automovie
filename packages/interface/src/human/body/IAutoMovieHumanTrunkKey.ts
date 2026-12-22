@@ -1,10 +1,9 @@
 /**
- * The trunk column's measures at one landmark station: a key the column's
- * splines run through (`AutoMovieHumanTrunkColumn`).
+ * The trunk section's measures at one landmark station: a height where a tape
+ * is taken or a landmark stands.
  *
- * Lengths are calibration millimetres in the body frame. A key is a station
- * where a tape is taken or a landmark stands, so every channel below is
- * published at its site and the column only runs between them.
+ * Lengths are calibration millimetres in the body frame, `+X` forward and `+Y`
+ * up.
  */
 export interface IAutoMovieHumanTrunkKey {
   /** Height, mm. */
@@ -17,24 +16,17 @@ export interface IAutoMovieHumanTrunkKey {
   middle: number;
 
   /**
-   * Front midline's forward place; null where the abdominal wall's front runs
-   * through its neighbours, because the key's tape fixes a girth there and not
-   * where the wall stands (the high hip).
+   * Front midline's forward place; null at the high hip, whose tape fixes the
+   * girth and not where the abdominal wall stands.
    */
   front: number | null;
 
-  /**
-   * Back midline's forward place; null where the base's back runs through its
-   * neighbours, because a relief (the buttock) stands there.
-   */
-  back: number | null;
+  /** Back midline's forward place. */
+  back: number;
 
-  /** Squareness of the front quadrant. */
+  /** Superellipse exponent of the front quadrant. */
   squareFront: number;
 
-  /** Squareness of the back quadrant. */
+  /** Superellipse exponent of the back quadrant. */
   squareBack: number;
-
-  /** Lateral share of the half width where the anterior axillary guide stands. */
-  anterior: number;
 }

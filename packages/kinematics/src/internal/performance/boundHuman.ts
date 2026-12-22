@@ -18,8 +18,8 @@ export function boundHuman(
   interval: Interval,
 ): Reader.IBound | null {
   const motion = plan.articulated?.motion ?? plan.groupMotion;
-  if (!rig?.human || !motion || (fit && (!fit.spans || motion.speed || motion.spin ||
-      (!plan.articulated && Array.from(motion.joints.values()).some((rate) => rate !== 0))))) return null;
+  if (!rig?.human || !motion || (fit && (!fit.spans || (fit.spans.length && (motion.speed || motion.spin ||
+      (!plan.articulated && Array.from(motion.joints.values()).some((rate) => rate !== 0))))))) return null;
   const { start, end } = interval;
   const spans = fit?.spans ?? [];
   const keys = new Set([start, end]);

@@ -155,6 +155,51 @@ test("node-bound multi-anchor cloth caches prop reads per step and surfaces unde
   assert.equal(failed.errors[0]?.kind, "reach");
 });
 
+test("a cloth hung from a prop's sites follows each site and refuses an unknown one", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rotation = { ...zero, w: 1 };
+  const frame = { position: zero, rotation };
+  const cloth: IAutoMovieMotionIndexedCloth = {
+    type: "indexed-cloth", version: 1, units: "meter", id: "curtain",
+    rest: [0, 1, 0, 1, 1, 0, 0, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: {},
+    solver: {
+      fixedStepDuration: 0.25, gravity: zero, drag: 0, iterations: 2,
+      referenceSpeed: 1, maxSteps: 2, stretchCompliance: 0.001,
+    },
+    anchors: [
+      { id: "leading", particle: 0, position: null, binding: { kind: "site", prop: "rod", site: "ringA" } },
+      { id: "outer", particle: 1, position: null, binding: { kind: "site", prop: "rod", site: "ringB" } },
+    ],
+    states: [], colliders: [], wind: null, selfCollision: false,
+  };
+  const prop = { id: "curtain", points: {}, frame, soft: cloth };
+  const base = preparePerformanceReader({
+    actions: [], cues: [], events: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 0.5 }, ({ filmSecond }) => ({
+    success: true,
+    value: { filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [], performers: [] },
+  }));
+  // The rod stands still while its leading ring slides, so no root frame could carry the cloth.
+  const reader: Reader = {
+    ...base,
+    prop(id, instant, site) {
+      assert.equal(id, "rod");
+      if (site === "ringA") return { success: true, value: { position: { x: instant.filmSecond, y: 1, z: 0 }, rotation } };
+      if (site === "ringB") return { success: true, value: { position: { x: 1, y: 1, z: 0 }, rotation } };
+      return base.prop(id, instant, site);
+    },
+  };
+  const hung = prepareMaterials(reader, [prop], []);
+  assert.ok(hung.success, JSON.stringify(hung.success ? null : hung.errors));
+  assert.deepEqual([...hung.value.soft("curtain", { filmSecond: 0.5 }).value!].slice(0, 6), [0.5, 1, 0, 1, 1, 0]);
+  const torn = prepareMaterials(reader, [{ ...prop, soft: { ...cloth, anchors: [
+    { id: "leading", particle: 0, position: null, binding: { kind: "site", prop: "rod", site: "ringC" } },
+  ] } }], []);
+  assert.equal(torn.success, false);
+  const stopped = prepareMaterials(reader, [prop], [], undefined, new Set(["rod"]));
+  assert.equal(stopped.success, false);
+});
+
 test("resolveMaterial admits separately named staff and flag models with matching flag geometry and refuses mismatches", () => {
   const zero = { x: 0, y: 0, z: 0 };
   const rotation = { ...zero, w: 1 };

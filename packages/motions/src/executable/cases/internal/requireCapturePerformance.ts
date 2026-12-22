@@ -12,7 +12,7 @@ export function requireCapturePerformance(
 ): IAutoMoviePerformanceReader {
   const { source, bodies } = capturePerformance(stage);
   const ids = [...bodies.keys()];
-  return requireValue(compiler.motion.prepare(source, request ?? {
+  return requireValue(compiler.motion.author.prepare(source, request ?? {
     shapes: ids,
     keypoints: ids,
     polygon: ids,

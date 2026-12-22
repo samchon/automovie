@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieCompilerNode,
-  IAutoMovieMotionHumanBinding,
-  IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionActionCue,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
@@ -10,29 +11,54 @@ import type {
  * A modifier addresses the last carrier even after an overlay was appended.
  */
 export class AutoMovieMotionHumanChainCore {
+  /**
+   * @param subject The performer.
+   * @param actions The actions placed so far.
+   * @param location The position of every play that states none.
+   * @param offset The actions of the track before the first of these, as an
+   *   overlay counts those of its carrier's track.
+   */
   public constructor(
     public readonly subject: string,
     public readonly actions: readonly IAutoMovieMotionPerformance.IAction[] = [],
+    public readonly location?: IAutoMovieCompilerLocation,
+    private readonly offset: number = 0,
   ) {}
 
-  /** Bind a declared composition to this performer at a named occurrence. */
+  /**
+   * Append what a template returned.
+   *
+   * @example
+   *   AutoMovieMotionHumanChain.subject("ana", location)
+   *     .play(AutoMovieMotionHumanEveryday.stand({ hold: 2 }))
+   *     .over(AutoMovieMotionHumanEveryday.gesture(stroke));
+   */
   public play(
     props: AutoMovieMotionHumanChainCore.IProps,
   ): AutoMovieMotionHumanChainCore {
-    const { law, binding, name, ...placement } = props;
-    return new AutoMovieMotionHumanChainCore(this.subject, [
+    const {
+      law, binding, name,
+      id = `${name}#${this.offset + this.actions.length}`,
+      location = this.location,
+      ...placement
+    } = props;
+    if (location === undefined)
+      throw new Error(`State the location of the track of "${this.subject}" or of its play "${id}".`);
+    return this.derive([
       ...this.actions,
       {
         ...placement,
+        id,
+        location,
         program: {
           type: "program",
           id: name,
-          location: props.location,
+          location,
           parameters: [{ type: "human", name: "actor" }],
           commands: [{
             type: "compose",
             id: "action",
-            location: props.location,
+            location,
             input: "actor",
             law,
           }],
@@ -55,7 +81,13 @@ export class AutoMovieMotionHumanChainCore {
     return this.modify({ until });
   }
 
-  /** Align the carrier's start or pin one of its named instants. */
+  /**
+   * Align the carrier's start or pin one of its named instants.
+   *
+   * @example
+   *   // Ben takes the mug at the instant Ana offers it.
+   *   ben.sync(ana.at("offered"), "taken");
+   */
   public sync(
     at: IAutoMovieMotionPerformance.IStart,
     align?: string,
@@ -67,14 +99,37 @@ export class AutoMovieMotionHumanChainCore {
     });
   }
 
-  /** Build the overlay immediately. Only its declarations survive. */
+  /**
+   * Name an instant of the carrier for another track to wait for.
+   *
+   * @param name The instant. The carrier's decisive one when null.
+   * @param offset Signed film seconds after it. None when absent.
+   */
+  public at(name: string | null, offset?: number): IAutoMovieMotionActionCue {
+    return {
+      type: "instant",
+      performer: this.subject,
+      anchor: this.carrier().id,
+      name,
+      ...(offset === undefined ? {} : { offset }),
+    };
+  }
+
+  /**
+   * Lay an action over the carrier, or a track of actions one after another.
+   * Only the declarations of a built track survive.
+   */
   public over(
-    build: (chain: AutoMovieMotionHumanChainCore) => AutoMovieMotionHumanChainCore,
+    overlay:
+      | AutoMovieMotionHumanChainCore.IProps
+      | ((chain: AutoMovieMotionHumanChainCore) => AutoMovieMotionHumanChainCore),
   ): AutoMovieMotionHumanChainCore {
     const carrier: IAutoMovieMotionPerformance.IAction = this.carrier();
-    const track: AutoMovieMotionHumanChainCore = build(
-      new AutoMovieMotionHumanChainCore(this.subject),
+    const empty = new AutoMovieMotionHumanChainCore(
+      this.subject, [], this.location, this.offset + this.actions.length,
     );
+    const track: AutoMovieMotionHumanChainCore =
+      typeof overlay === "function" ? overlay(empty) : empty.play(overlay);
     if (track.subject !== this.subject)
       throw new Error("An overlay must belong to its carrier's performer.");
     let previous: IAutoMovieMotionPerformance.IAction | undefined;
@@ -96,18 +151,13 @@ export class AutoMovieMotionHumanChainCore {
                 performer: this.subject,
                 anchor: previous.id,
                 name: "end",
-                calls: [],
-                iterations: [],
               },
             }
           : { ...action, overlay: carrier.id };
       previous = placed;
       overlaid[i] = placed;
     }
-    return new AutoMovieMotionHumanChainCore(this.subject, [
-      ...this.actions,
-      ...overlaid,
-    ]);
+    return this.derive([...this.actions, ...overlaid]);
   }
 
   private carrier(): IAutoMovieMotionPerformance.IAction {
@@ -122,21 +172,32 @@ export class AutoMovieMotionHumanChainCore {
     change: Pick<IAutoMovieMotionPerformance.IAction, "at" | "until" | "pins">,
   ): AutoMovieMotionHumanChainCore {
     const carrier: IAutoMovieMotionPerformance.IAction = this.carrier();
-    return new AutoMovieMotionHumanChainCore(
-      this.subject,
+    return this.derive(
       this.actions.map((action: IAutoMovieMotionPerformance.IAction) =>
         action === carrier ? { ...action, ...change } : action,
       ),
     );
   }
+
+  private derive(
+    actions: readonly IAutoMovieMotionPerformance.IAction[],
+  ): AutoMovieMotionHumanChainCore {
+    return new AutoMovieMotionHumanChainCore(this.subject, actions, this.location, this.offset);
+  }
 }
 
 export namespace AutoMovieMotionHumanChainCore {
-  /** The occurrence id and the reusable program name are independent. */
-  export interface IProps extends IAutoMovieCompilerNode,
-    Pick<IAutoMovieMotionPerformance.IAction, "role" | "duration" | "interruptedBy"> {
-    readonly name: string;
-    readonly law: IAutoMovieMotionHumanComposition<string, string>;
-    readonly binding?: IAutoMovieMotionHumanBinding<string, string>;
+  /** A play and where it stands on its track. */
+  export interface IProps extends IAutoMovieMotionHumanPlay,
+    Partial<IAutoMovieCompilerNode>,
+    Pick<IAutoMovieMotionPerformance.IAction, "duration" | "interruptedBy"> {
+    /**
+     * Name of this occurrence, unique on the track. The play's name and the
+     * number of actions before it when absent, such as `nod#2`.
+     */
+    readonly id?: string;
+
+    /** Authored position. The track's own when absent. */
+    readonly location?: IAutoMovieCompilerLocation;
   }
 }

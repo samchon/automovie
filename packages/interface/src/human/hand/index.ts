@@ -1,9 +1,2 @@
 export type * from "./IAutoMovieHumanAnatomicalChainFinger";
-export type * from "./IAutoMovieHumanArmHandControls";
 export type * from "./IAutoMovieHumanHandFrame";
-export type * from "./IAutoMovieHumanHandParent";
-export type * from "./IAutoMovieHumanHandVector";
-export type * from "./IAutoMovieHumanHandWindow";
-export type * from "./IAutoMovieHumanNail";
-export type * from "./IAutoMovieHumanNailLoop";
-export type * from "./IAutoMovieHumanNailWindow";

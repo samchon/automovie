@@ -1,3 +1,4 @@
+export * from "./hobby";
 export * from "./AutoMovieArchetypeBroom";
 export * from "./AutoMovieArchetypeCraftTool";
 export * from "./AutoMovieArchetypeFishingRod";

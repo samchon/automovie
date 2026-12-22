@@ -8,11 +8,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanPace as Pace, AutoMovieMotionHumanPropActs, AutoMovieMotionHumanSocial,
+} from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -186,47 +189,6 @@ const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   ],
 };
 
-const HELP_UP_HELPER_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
-  contacts: [
-    { effector: { type: "foot", side: "left" } },
-    { effector: { type: "foot", side: "right" } },
-  ],
-  keys: [
-    { time: "start", posture: "entered", stop: true },
-    { time: "standing", posture: "entered", stop: true },
-    { time: "end", posture: "entered", stop: true },
-  ],
-  ends: "standing",
-};
-
-const HELP_UP_HELPED_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
-  stances: [
-    {
-      time: "clasp",
-      contacts: [
-        { effector: { type: "pelvis" } },
-        { effector: { type: "foot", side: "left" } },
-        { effector: { type: "foot", side: "right" } },
-        { effector: { type: "hand", side: "left" } },
-      ],
-    },
-    {
-      time: "standing",
-      contacts: [
-        { effector: { type: "foot", side: "left" } },
-        { effector: { type: "foot", side: "right" } },
-      ],
-    },
-  ],
-  keys: [
-    { time: "start", posture: "entered" },
-    { time: "clasp", posture: { both: { hip: 90, knee: 90 } } },
-    { time: "standing", posture: { trunk: { pitch: 0 } } },
-    { time: "end", posture: { trunk: { pitch: 0 } } },
-  ],
-  ends: "standing",
-};
-
 /** Where the shot rings out: a window across the square, world metres. */
 const REPORT: IAutoMovieMotionFrameTarget = world(-7, 3.5, 6);
 
@@ -254,7 +216,7 @@ function fleeing(
   body: string,
   x: number,
   z: number,
-  pace: "jog" | "run" | "sprint",
+  pace: IAutoMovieMotionHumanRun.IParams["pace"],
   via: IAutoMovieVector3[],
   end: IAutoMovieVector3,
 ): SceneBuild.Performer {
@@ -523,12 +485,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
     },
     "mob",
     [
-      fleeing("ari", "m1", -1.2, -1, "sprint", [to(-2.6, 3), to(-3, 6)], to(-3.2, 10)),
-      fleeing("bo", "f1", 0, -1.4, "run", [to(0.8, 3.4), to(0.4, 6.5)], to(1.2, 9.6)),
-      fleeing("cy", "m2", 1.1, -0.8, "jog", [to(2.4, 2.6), to(2.8, 5.4)], to(3.2, 8.4)),
-      fleeing("di", "f2", -0.4, -0.2, "run", [to(-1.4, 3.8), to(-0.6, 7)], to(-1.6, 10.4)),
-      fleeing("ed", "m1", 0.6, 0.4, "sprint", [to(1.6, 4.4), to(1.4, 7.6)], to(2.4, 11)),
-      fleeing("flo", "f1", -1.8, 0.2, "jog", [to(-3, 3.2), to(-3.4, 5.8)], to(-2.8, 8.6)),
+      fleeing("ari", "m1", -1.2, -1, Pace.SPRINT, [to(-2.6, 3), to(-3, 6)], to(-3.2, 10)),
+      fleeing("bo", "f1", 0, -1.4, Pace.RUN, [to(0.8, 3.4), to(0.4, 6.5)], to(1.2, 9.6)),
+      fleeing("cy", "m2", 1.1, -0.8, Pace.JOG, [to(2.4, 2.6), to(2.8, 5.4)], to(3.2, 8.4)),
+      fleeing("di", "f2", -0.4, -0.2, Pace.RUN, [to(-1.4, 3.8), to(-0.6, 7)], to(-1.6, 10.4)),
+      fleeing("ed", "m1", 0.6, 0.4, Pace.SPRINT, [to(1.6, 4.4), to(1.4, 7.6)], to(2.4, 11)),
+      fleeing("flo", "f1", -1.8, 0.2, Pace.JOG, [to(-3, 3.2), to(-3.4, 5.8)], to(-2.8, 8.6)),
     ],
     [],
     [],
@@ -607,13 +569,13 @@ export const SCENES_PLANNED: readonly IScene[] = [
         heard(),
       ]),
       person("eli", "m1", 2.6, -1.8, 0, [
-        act("walk", { to: to(2.6, 0.6), pace: "slow" }),
+        act("walk", { to: to(2.6, 0.6), pace: Pace.SLOW }),
         heard(),
       ]),
       person("fay", "f1", -1.2, 2.6, 160, [act("stand", { hold: 1 }), heard()]),
       person("gus", "m2", 1.2, -2.4, 30, [act("stand", { hold: 1 }), heard()]),
       person("hal", "f2", -2.8, -2.6, 70, [
-        act("walk", { to: to(-0.8, -2.2), pace: "slow" }),
+        act("walk", { to: to(-0.8, -2.2), pace: Pace.SLOW }),
         heard(),
       ]),
     ],
@@ -861,12 +823,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
     "dog-and-ox",
     [
       person("walker", "f2", -0.38, 0, 0, [
-        act("walk", { to: to(-0.38, 2.25), pace: "slow", unevenness: 0 }, {
+        act("walk", { to: to(-0.38, 2.25), pace: Pace.SLOW, unevenness: 0 }, {
           over: [act("leadAnimal", { on: "dog", hand: "right", duration: 2.2, transition: 0.24 })],
         }),
       ]),
       person("driver", "m1", 2.9, -0.3, 0, [
-        act("walk", { to: to(2.9, 1.15), pace: "slow" }),
+        act("walk", { to: to(2.9, 1.15), pace: Pace.SLOW }),
         act("look", { target: { type: "site", entity: "ox", site: "head" }, rise: 0.3, hold: 0.4, fall: 0.3 }),
       ]),
     ],
@@ -962,7 +924,6 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 target: { type: "site", entity: "van", site: "cargoRightDoorHandle" },
                 effector: { type: "hand", side: "right", surface: "grip" },
                 mechanism: { type: "swing", angle: REAR_DOOR_SWING },
-                grip: true,
                 reach: 0.35,
                 gripClosed: 0.14,
                 stroke: 0.55,
@@ -977,7 +938,6 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 target: { type: "site", entity: "van", site: "cargoLeftDoorHandle" },
                 effector: { type: "hand", side: "left", surface: "grip" },
                 mechanism: { type: "swing", angle: REAR_DOOR_SWING },
-                grip: true,
                 reach: 0.35,
                 gripClosed: 0.14,
                 stroke: 0.55,
@@ -1028,7 +988,6 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 target: { type: "site", entity: "pickup", site: "tailgateGrip" },
                 effector: { type: "hand", side: "left", surface: "grip" },
                 mechanism: { type: "swing", angle: tailgateSwing },
-                grip: true,
                 reach: 0.35,
                 gripClosed: 0.14,
                 stroke: 0.55,
@@ -1040,7 +999,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 to: to(tailgateGrip.x + TOOLBOX_STANCE, tailgateStance),
                 facing: { type: "yaw", yaw: 0 },
                 face: 0,
-                pace: "slow",
+                pace: Pace.SLOW,
               }),
               act("putDown", {
                 type: "world",
@@ -1068,7 +1027,6 @@ export const SCENES_PLANNED: readonly IScene[] = [
               target: { type: "site", entity: "van", site: "bonnetGrip" },
               effector: { type: "hand", side: "right", surface: "grip" },
               mechanism: { type: "swing", angle: van.travel("bonnet") },
-              grip: true,
               reach: 0.35,
               gripClosed: 0.14,
               stroke: 0.55,
@@ -1307,7 +1265,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
       ]),
       person("sol", "m2", 1.5, -1.5, 0, [
-        act("lieDown", { kind: "prone", stage: 0.6, hold: 0.4, from: "standing" }),
+        act("lieDown", { kind: "prone", kneel: 0.6, stage: 0.6, hold: 0.4, from: "standing" }),
         act("getUp", {
           lead: "right",
           route: [
@@ -1371,7 +1329,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("cid", "m2", -1.5, 0, 0, [act("stand", { hold: 0.5 })]),
       person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
       person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
-      person("fox", "m1", 1.5, 0.6, 0, [act("lieDown", { kind: "supine", stage: 0.6, hold: 0.5, from: "standing" })]),
+      person("fox", "m1", 1.5, 0.6, 0, [
+        act("lieDown", { kind: "supine", lead: "right", side: "right", kneel: 0.6, stage: 0.6, hold: 0.5, from: "standing" }),
+      ]),
       // The helper's right ribs meet the walker's left, the second helper's
       // left ribs his right: facing +Z, the helper stands on his +X side.
       person("gia", "f2", 5, 0, 0, [act("stand", { hold: 0.5 })]),
@@ -1398,7 +1358,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
           hold: 1.2,
           withdraw: 0.45,
           side: "right",
-          support: { helper: HELP_UP_HELPER_SUPPORT, helped: HELP_UP_HELPED_SUPPORT },
+          from: {
+            type: "floor", lead: "right", gatherSeconds: 0.7,
+            postures: AutoMovieMotionHumanSocial.HELP_POSTURES,
+          },
+          counter: AutoMovieMotionHumanSocial.HELP_COUNTER,
         },
       }),
       mutual({
@@ -1533,7 +1497,7 @@ function heavyHaul(): IScene {
             way: "drag",
             left: "right",
             right: "left",
-            load: "light",
+            force: AutoMovieMotionHumanPropActs.FORCES.LIGHT,
             set: 0.45,
             recover: 0.45,
             steps: CART_STEPS,
@@ -1556,7 +1520,6 @@ function heavyHaul(): IScene {
               // Mel's authored pull budget in newtons.
               load: { ...resistance, maxForce: 35 },
             },
-            grip: true,
             reach: 0.35,
             gripClosed: 0.14,
             stroke: 0.55,

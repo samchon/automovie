@@ -1,5 +1,7 @@
 import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 
+import { PROFILE_SPECIMENS } from "./profileSpecimens";
+
 const { act, object, person, to } = SceneBuild;
 
 /** Give the sport and transfer roles the props and entry actions they consume. */
@@ -76,7 +78,7 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
       swing: releaseSwing,
       recover: 0.4,
     })],
-    ["tennis", act("juggle", { props: ["ball"], pattern: "1", height: 0.9, throws: 1, prepare: 1.5, perform: 1.2 })],
+    ["tennis", act("juggle", { props: ["ball"], pattern: "1", height: 0.9, dwell: 0.75, throws: 1, prepare: 1.5, perform: 1.2 })],
     ["basketball", act("dribble", {
       ball: "ball", hand: "right", count: 3, period: 0.6, contact: 0.25,
       palm: { x: -0.25, y: 0.1, z: 0.25 }, stroke: 0.12,
@@ -87,12 +89,13 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
       action,
     ])], [object("ball", "createSphericalBall", kind, -0.2, 0.32, 0, 0.84)]);
 
-  // Match the trolley push bar travel after approachCart closes to the handle.
+  // The trolley's handle bar stands 0.575 m behind its origin: the pusher takes
+  // it from 0.92 m back and walks the cart's 0.35 m with it.
   const cartSteps = { lead: "left" as const, length: 0.65, period: 0.55, swing: 0.4, lift: 0.08 };
-  stage("push", [person("pusher", "m1", 0, -0.91, 0, [
+  stage("push", [person("pusher", "m1", 0, -1.28, 0, [
     act("approachCart", {
       cart: "cart",
-      station: world(0, 0, -0.55),
+      station: world(0, 0, -0.92),
       steps: cartSteps,
       reach: 0.45,
     }),
@@ -101,9 +104,9 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
       handles: [{ side: "left", site: "leftHandle" }, { side: "right", site: "rightHandle" }],
       resistance: { type: "weight", coefficient: 0.02, load: 23 },
       steps: cartSteps,
-      to: to(0, -0.52), arrival: { position: to(0, 0.35), rotation: identity },
+      to: to(0, -0.57), arrival: { position: to(0, 0.35), rotation: identity },
     }),
-  ])], [object("cart", "createCart", "trolley", 0, 0)]);
+  ])], [object("cart", "createCart", "trolley", 0, 0, 0, 0, PROFILE_SPECIMENS.trolley)]);
 
   const ladder = object("ladder", "createLadder", "fixed", 0, 0.35, 180, 0, {
     rungs: 8, spacing: 0.3, width: 0.41, rungDiameter: 0.03, mass: 1.5,

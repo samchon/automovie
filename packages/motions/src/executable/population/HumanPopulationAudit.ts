@@ -83,9 +83,9 @@ export namespace HumanPopulationAudit {
   /*
    * Relations between inputs measured by the survey's own definitions, each
    * band its sex's per-subject mean plus and minus
-   * HumanPopulationSurvey.BAND SD in ANSUR 1988
-   * (`ansur-1988-boundary-people.md`); the cephalic index's band also takes in
-   * Du et al. 2008's Chinese workers (`du-2008-chinese-workers.md`), since head
+   * HumanPopulationSurvey.BAND SD in ANSUR 1988 (Gordon et al. 1989,
+   * NATICK/TR-89/044); the cephalic index's band also takes in the Chinese
+   * workers of Du et al. 2008 (Ann. Occup. Hyg. 52(8):773-782), since head
    * shape varies by ancestry more than within one Army. The cephalic index per
    * sex is ANSUR 1988's, women 77.23 (3.52) and men 77.04 (3.68), united with
    * Du 2008's ratio of means and the SD of its parts taken as uncorrelated:
@@ -96,10 +96,9 @@ export namespace HumanPopulationAudit {
    * 0.0207), so over the whole perimeter its mean and SD are half those.
    *
    * Face width over head breadth (ANSUR 1988 0.909 and 0.926, SD 0.028 and
-   * 0.029) is not checked: three of the four reference people read 0.78 to
-   * 0.80, 4 SD below either sex, the same offset on each, which marks a
-   * definition gap (their face width is a zygion located on skin that shows no
-   * arch maximum, `measureDefinitions.ts`) rather than three impossible heads.
+   * 0.029) is not checked: the input's zygion is located on skin that shows no
+   * arch maximum, so a measured face width reads below the survey's bizygomatic
+   * breadth by definition.
    */
   export const RELATIONS: readonly IRelation[] = [
     survey(

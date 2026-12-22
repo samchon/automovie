@@ -87,7 +87,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     return archive(database, entry, props.identity, target, storage, (selection) =>
       selection.target === "skin"
         ? view.model.product({ ...selection, target: "skin" }, { type: "skin" })
-        : view.motion.prepare({ ...selection, target: "performance" }));
+        : view.motion.author.prepare({ ...selection, target: "performance" }));
   }
   return {
     database,

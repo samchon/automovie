@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
   IAutoMovieModelSite,
@@ -98,7 +99,20 @@ export function createBagArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBag.Affordance, Dimension> {
   const { kind } = params;
-  const fittings: Fittings = declareFittings(kind);
+  const zip = "zip" in params ? params.zip : undefined;
+  const fittings: Fittings = join(
+    declareFittings(kind),
+    ...(params.kind === "suitcase" && params.hoist === true
+      ? [declareBagHoist()]
+      : []),
+    ...(params.kind === "suitcase" && params.wheels !== undefined
+      ? [declareBagWheels()]
+      : []),
+    ...(zip === undefined ? [] : [declareBagZip()]),
+    ...(params.kind === "backpack" && params.wear === true
+      ? [declareBagWear()]
+      : []),
+  );
   return {
     type: "model",
     location: params.location,
@@ -149,6 +163,13 @@ function drawBag(
   if (params.handleDiameter !== undefined)
     fixed.handleDiameter = params.handleDiameter;
   if (params.mass !== undefined) fixed.mass = params.mass;
+  const wheels = params.kind === "suitcase" ? params.wheels : undefined;
+  if (wheels !== undefined) {
+    fixed.wheelDiameter = wheels.diameter;
+    fixed.wheelWidth = wheels.width;
+  }
+  const zip = "zip" in params ? params.zip : undefined;
+  if (zip !== undefined) fixed.zipPullLength = zip.pullLength;
 
   const option = (
     kind: AutoMovieArchetypeBag.Kind,
@@ -207,6 +228,14 @@ function drawBag(
       limits.strapDrop = positiveLimit("m", "Author-supplied tote strap drop");
     }
 
+    if (wheels !== undefined) {
+      limits.wheelDiameter = positiveLimit("m", "Author-supplied wheel diameter");
+      limits.wheelWidth = positiveLimit("m", "Author-supplied wheel width");
+    }
+    if (zip !== undefined) {
+      limits.zipPullLength = positiveLimit("m", "Author-supplied pull length");
+    }
+
     return {
       bands: BAG_BANDS[kind],
       limits,
@@ -219,6 +248,17 @@ function drawBag(
     units: BAG_UNITS,
     seed,
     fixed,
+    ...(wheels === undefined
+      ? {}
+      : {
+          constraints: [
+            {
+              terms: { width: 1, wheelWidth: -3 },
+              minimum: 0,
+              reason: "The two wheels stand apart under the case's back.",
+            },
+          ],
+        }),
     choices: {
       kind: {
         value: params.kind,
@@ -271,6 +311,306 @@ function declareFittings(kind: AutoMovieArchetypeBag.Kind): Fittings {
     default:
       return grip;
   }
+}
+
+/**
+ * A suitcase's two hoisting handles: the top one, where the carry handle is,
+ * and a second bar standing off the left (`+X`) face.
+ */
+function declareBagHoist(): Fittings {
+  const radius: Quantity = scaled(dim("handleDiameter"), 0.5);
+  const stand: Quantity = added(
+    scaled(dim("width"), 0.5),
+    added(BAG_HANDLE.clearance, radius),
+  );
+  const low: Quantity = subtracted(
+    scaled(dim("height"), 0.5),
+    BAG_HANDLE.length / 2,
+  );
+  const high: Quantity = added(
+    scaled(dim("height"), 0.5),
+    BAG_HANDLE.length / 2,
+  );
+  return {
+    parts: [
+      {
+        id: "side-handle",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { x: stand, y: low } },
+          to: { part: null, offset: { x: stand, y: high } },
+        },
+        color: WEBBING,
+      },
+      ...[
+        { id: "low", y: low },
+        { id: "high", y: high },
+      ].map(
+        (
+          end,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          id: `side-handle-riser-${end.id}`,
+          shape: {
+            type: "strut",
+            radius: scaled(radius, 0.5),
+            from: {
+              part: null,
+              offset: { x: scaled(dim("width"), 0.5), y: end.y },
+            },
+            to: { part: null, offset: { x: stand, y: end.y } },
+          },
+          color: WEBBING,
+        }),
+      ),
+    ],
+    connections: [],
+    joints: [],
+    sites: [
+      {
+        id: "topHandle",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "handle",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "power",
+        aperture: dim("handleDiameter"),
+        length: BAG_HANDLE.length,
+      },
+      {
+        id: "sideHandle",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "side-handle",
+          axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: dim("handleDiameter"),
+        length: BAG_HANDLE.length,
+      },
+    ],
+  };
+}
+
+/** Two wheels standing behind the back face, each spinning on its axle. */
+function declareBagWheels(): Fittings {
+  const radius: Quantity = scaled(dim("wheelDiameter"), 0.5);
+  const width: Quantity = dim("wheelWidth");
+  const back: Quantity = scaled(dim("depth"), -0.5);
+  const z: Quantity = subtracted(back, radius);
+  const wheels = [
+    { id: "wheel-left", joint: "wheelSpinLeft", sign: 1 },
+    { id: "wheel-right", joint: "wheelSpinRight", sign: -1 },
+  ] as const;
+  const center = (sign: number): Quantity =>
+    scaled(subtracted(scaled(dim("width"), 0.5), width), sign);
+  return {
+    parts: wheels.flatMap(
+      (
+        wheel,
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelElement,
+        Dimension
+      >[] => [
+        {
+          id: wheel.id,
+          shape: {
+            type: "strut",
+            radius,
+            from: {
+              part: null,
+              offset: {
+                x: subtracted(center(wheel.sign), scaled(width, 0.5)),
+                y: radius,
+                z,
+              },
+            },
+            to: {
+              part: null,
+              offset: {
+                x: added(center(wheel.sign), scaled(width, 0.5)),
+                y: radius,
+                z,
+              },
+            },
+          },
+          color: "#22262b",
+        },
+        {
+          id: `${wheel.id}-axle`,
+          shape: {
+            type: "strut",
+            radius: 0.004,
+            from: {
+              part: null,
+              offset: { x: center(wheel.sign), y: radius, z: back },
+            },
+            to: {
+              part: null,
+              offset: { x: center(wheel.sign), y: radius, z },
+            },
+          },
+          color: "#8a8d91",
+        },
+      ],
+    ),
+    connections: [],
+    joints: wheels.map(
+      (
+        wheel,
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelJoint<AutoMovieArchetypeBag.Affordance>,
+        Dimension
+      > => ({
+        id: wheel.joint,
+        kind: "wheel",
+        at: {
+          part: null,
+          offset: { x: center(wheel.sign), y: radius, z },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: 360,
+        carries: [wheel.id],
+        rides: null,
+      }),
+    ),
+    sites: [],
+  };
+}
+
+/** A zip track along the top, its pull sliding from one end to the other. */
+function declareBagZip(): Fittings {
+  const radius: number = 0.003;
+  const end: Quantity = scaled(dim("width"), 0.4);
+  const start: Quantity = scaled(end, -1);
+  const y: Quantity = dim("height");
+  const z: Quantity = scaled(dim("depth"), 0.3);
+  const lift: Quantity = added(y, 2 * radius);
+  return {
+    parts: [
+      {
+        id: "zip-track",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { x: start, y, z } },
+          to: { part: null, offset: { x: end, y, z } },
+        },
+        color: "#22262b",
+      },
+      {
+        id: "zip-pull",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { x: start, y: lift, z } },
+          to: {
+            part: null,
+            offset: { x: start, y: lift, z: added(z, dim("zipPullLength")) },
+          },
+        },
+        color: "#8a8d91",
+      },
+    ],
+    connections: [],
+    joints: [
+      {
+        id: "zipSlide",
+        kind: "slider",
+        at: {
+          part: null,
+          offset: { x: start, y: lift, z },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        travel: scaled(dim("width"), 0.8),
+        carries: ["zip-pull"],
+        rides: null,
+      },
+    ],
+    sites: [
+      {
+        id: "zipTrack",
+        kind: "bar",
+        symmetry: "none",
+        at: { part: null, offset: { x: start, y, z } },
+        to: { part: null, offset: { x: end, y, z } },
+        rides: null,
+      },
+      {
+        id: "zipPull",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "zip-pull",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: 2 * radius,
+        length: dim("zipPullLength"),
+      },
+    ],
+  };
+}
+
+/**
+ * The places a backpack is worn at: the back panel and a loop at the top of
+ * each shoulder strap, the wearer facing `-Z`.
+ */
+function declareBagWear(): Fittings {
+  const radius: Quantity = scaled(dim("handleDiameter"), 0.5);
+  const high: Quantity = scaled(dim("height"), 0.95);
+  const behind: Quantity = scaled(radius, -1);
+  return {
+    parts: [],
+    connections: [],
+    joints: [],
+    sites: [
+      {
+        id: "wearBack",
+        kind: "surface",
+        at: {
+          part: "body",
+          align: { z: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
+        },
+        width: dim("width"),
+        depth: dim("height"),
+      },
+      ...[
+        { id: "leftShoulderLoop" as const, x: scaled(dim("width"), -0.25) },
+        { id: "rightShoulderLoop" as const, x: scaled(dim("width"), 0.25) },
+      ].map(
+        (
+          loop,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeBag.Affordance>,
+          Dimension
+        > => ({
+          id: loop.id,
+          kind: "hook",
+          symmetry: "none",
+          at: {
+            part: "body",
+            align: { y: "min", z: "min" },
+            offset: { x: loop.x, y: high, z: behind },
+            axes: "model",
+            facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+          },
+          aperture: dim("handleDiameter"),
+        }),
+      ),
+    ],
+  };
 }
 
 function join(...fittings: readonly Fittings[]): Fittings {

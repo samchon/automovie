@@ -5,10 +5,13 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesAimed,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionManner,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { reachLength } from "../../internal/play/reachLength";
 import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -16,17 +19,14 @@ import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieM
 
 /** Five stations share one field gun. The compiler schedules each change of control. */
 export namespace AutoMovieMotionHumanCannon {
-  type Play = AutoMovieMotionHumanAffordance.IPlay;
-  type ReachTiming = AutoMovieMotionHumanAffordance.ReachTiming;
-
   interface IStation {
     gun: string;
     socket?: string;
     hand: AutoMovieHumanSide;
     /** Seconds or steady pace from entry to the station site. Omit for compiler aimed timing. */
-    reach?: ReachTiming;
+    reach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to withdraw the hand. Omit to match `reach`. */
-    relax?: ReachTiming;
+    relax?: IAutoMovieMotionHumanReachTiming;
     manner?: IAutoMovieMotionManner;
     balance?: IAutoMovieMotionHumanBalance;
   }
@@ -67,33 +67,27 @@ export namespace AutoMovieMotionHumanCannon {
     charge: string;
     via?: string;
     /** Seconds or steady pace to carry the charge to the socket. Omit for compiler aimed timing. */
-    carry?: ReachTiming;
-    /**
-     * Seconds from seating to finger release. Omit for `releaseSeconds` or compiler grip timing.
-     *
-     * @minimum 0
-     */
-    placed?: number;
+    carry?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to withdraw the hand after releasing. Omit for compiler aimed timing. */
-    release?: ReachTiming;
+    release?: IAutoMovieMotionHumanReachTiming;
     /**
-     * Measured approach setback distance before seating, metres.
+     * Straight last stretch of the charge into the socket, metres.
      *
      * @minimum 0
      */
-    setback?: number;
+    setback: number;
     /**
-     * Measured withdrawal retreat distance after releasing, metres.
+     * Straight first stretch of the hand back out after releasing, metres.
      *
      * @minimum 0
      */
-    retreat?: number;
+    retreat: number;
     /**
-     * Seconds from placement to open fingers. Omit for compiler grip timing.
+     * Seconds from placement to open fingers.
      *
      * @minimum 0
      */
-    releaseSeconds?: number;
+    releaseSeconds: number;
   }
 
   export interface IPrimePrick extends IStation {
@@ -148,11 +142,11 @@ export namespace AutoMovieMotionHumanCannon {
     /** Signed screw turn in degrees. */
     turn: number;
     /**
-     * Seconds to close the grip on the screw handle before turning. Omit for compiler grip timing.
+     * Seconds to close the grip on the screw handle before turning.
      *
      * @minimum 0
      */
-    gripClosed?: number;
+    gripClosed: number;
     /**
      * Seconds to turn the elevating screw. Omit for compiler operation timing.
      *
@@ -177,11 +171,11 @@ export namespace AutoMovieMotionHumanCannon {
     /** Metres from entry. Omit to pull to the toggle stop. */
     travel?: number;
     /**
-     * Seconds to close the grip on the lanyard toggle before pulling. Omit for compiler grip timing.
+     * Seconds to close the grip on the lanyard toggle before pulling.
      *
      * @minimum 0
      */
-    gripClosed?: number;
+    gripClosed: number;
     /**
      * Seconds to draw the lanyard toggle. Omit for compiler operation timing.
      *
@@ -191,21 +185,21 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Sponge a field gun's bore and withdraw the staff. */
-  export function sponge(p: ISponge): Play {
+  export function sponge(p: ISponge): IAutoMovieMotionHumanPlay {
     return insert("sponge", p, p.rammer, p.tip ?? "sponge", "muzzle");
   }
 
   /** Ram the charge home and withdraw the staff. */
-  export function ram(p: IRam): Play {
+  export function ram(p: IRam): IAutoMovieMotionHumanPlay {
     return insert("ram", p, p.rammer, p.tip ?? "rammer", "muzzle");
   }
 
   function insert(
     name: string, p: IBoreInsert | IPrimePrick, prop: string, tip: string, socket: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
-        type: "insert", prop, tip, side: p.hand, withdraw: true,
+        type: "insert", prop, tip, side: p.hand, outcome: { type: "withdraw" },
         socket: { type: "site", entity: p.gun, site: p.socket ?? socket },
         ...(p.depth === undefined ? {} : { depth: p.depth }),
         ...(p.reach === undefined ? {} : { reach: p.reach }),
@@ -221,16 +215,14 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Seat a held charge in the muzzle socket and release it. */
-  export function load(p: ILoad): Play {
-    const place: Play = AutoMovieMotionHumanHandling.putDown({
+  export function load(p: ILoad): IAutoMovieMotionHumanPlay {
+    const place: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.putDown({
       type: "socket", prop: p.charge, hand: p.hand,
       onto: { prop: p.gun, point: p.socket ?? "muzzle", ...(p.via === undefined ? {} : { via: p.via }) },
       ...(p.carry === undefined ? {} : { carry: p.carry }),
-      ...(p.placed === undefined ? {} : { placed: p.placed }),
       ...(p.release === undefined ? {} : { release: p.release }),
-      ...(p.setback === undefined ? {} : { setback: p.setback }),
-      ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
-      ...(p.releaseSeconds === undefined ? {} : { releaseSeconds: p.releaseSeconds }),
+      setback: p.setback, retreat: p.retreat,
+      releaseSeconds: p.releaseSeconds,
     });
     return {
       ...place, name: "load",
@@ -245,7 +237,7 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Cover the vent, withdraw a pricking wire or leave a primer seated. */
-  export function prime(p: IPrime): Play {
+  export function prime(p: IPrime): IAutoMovieMotionHumanPlay {
     switch (p.kind) {
       case "prick": return insert("prime", p, p.wire, p.tip ?? "face", "vent");
       case "seat": {
@@ -260,13 +252,13 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /** Turn the elevating screw or hold the trail handspike. */
-  export function point(p: IPoint): Play {
+  export function point(p: IPoint): IAutoMovieMotionHumanPlay {
     if (p.kind === "traverse") return hold("point", p, "handspike", "grip");
     return drive("point", p, "screw", { type: "turn", angle: p.turn });
   }
 
   /** Draw the lanyard toggle to fire the piece. */
-  export function pullLanyard(p: IPullLanyard): Play {
+  export function pullLanyard(p: IPullLanyard): IAutoMovieMotionHumanPlay {
     return drive("pullLanyard", p, "lanyard", { type: "slide", travel: p.travel ?? "forwardStop" });
   }
 
@@ -275,14 +267,13 @@ export namespace AutoMovieMotionHumanCannon {
     p: IPointElevate | IPullLanyard,
     site: string,
     mechanism: AutoMovieMotionHumanAffordance.IDrive["mechanism"],
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
-        type: "drive", grip: true, mechanism,
+        type: "drive", mechanism, gripClosed: p.gripClosed,
         target: { type: "site", entity: p.gun, site: p.socket ?? site },
         effector: { type: "hand", side: p.hand, surface: "grip" },
         ...(p.reach === undefined ? {} : { reach: p.reach }),
-        ...(p.gripClosed === undefined ? {} : { gripClosed: p.gripClosed }),
         ...(p.stroke === undefined ? {} : { stroke: p.stroke }),
         ...(p.relax === undefined ? {} : { relax: p.relax }),
         ...(p.manner === undefined ? {} : { manner: p.manner }),
@@ -294,7 +285,7 @@ export namespace AutoMovieMotionHumanCannon {
 
   function hold(
     name: string, p: IPrimeCover | IPointTraverse, site: string, surface: "indexTip" | "grip",
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: p.gun, site: p.socket ?? site };
     const effector = { type: "hand" as const, side: p.hand, surface };
     const reach: IAutoMovieMotionHumanPhasesAimed = {
@@ -302,10 +293,10 @@ export namespace AutoMovieMotionHumanCannon {
       reach: { type: "effector", side: p.hand, limb: `${p.hand}Arm`, effector, target },
       target: 0,
     };
-    const approachLength: IAutoMovieMotionHumanPhases.Length = timedReach(p.reach, reach);
+    const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(p.reach, reach);
     const relaxLength: IAutoMovieMotionHumanPhases.Length = p.relax === undefined
       ? approachLength
-      : timedReach(p.relax, reach);
+      : reachLength(p.relax, reach);
     return {
       name,
       law: {
@@ -339,16 +330,6 @@ export namespace AutoMovieMotionHumanCannon {
     };
   }
 
-  function timedReach(
-    authored: ReachTiming | undefined,
-    aimed: IAutoMovieMotionHumanPhasesAimed,
-  ): IAutoMovieMotionHumanPhases.Length {
-    if (authored === undefined) return aimed;
-    return typeof authored === "number"
-      ? authored
-      : { type: "transport", reach: aimed.reach, pace: authored };
-  }
-
   export type CrewRole = "n1" | "n2" | "n3" | "gunner" | "n4";
   export type IDrillChains = Readonly<Record<CrewRole, AutoMovieMotionHumanChainCore>>;
 
@@ -362,25 +343,8 @@ export namespace AutoMovieMotionHumanCannon {
     lanyard: IPullLanyard;
   }
 
-  const CREW_ROLES: readonly CrewRole[] = ["n1", "n2", "n3", "gunner", "n4"];
-
-  function assertDistinctCrew(chains: IDrillChains): void {
-    const seen = new Set<string>();
-    for (const role of CREW_ROLES) {
-      const subject: string = chains[role].subject;
-      if (seen.has(subject))
-        throw new Error(`one performer takes two cannon crew stations: ${subject}`);
-      seen.add(subject);
-    }
-  }
-
-  /**
-   * Join the five stations after their prefixes.
-   *
-   * @throws {Error} When one performer takes two stations.
-   */
+  /** Join the five stations after their prefixes, one performer to a station. */
   export function crew(p: ICrew & { duty: "sponge" | "ram" }): readonly AutoMovieMotionHumanChainCore[] {
-    assertDistinctCrew(p.chains);
     const { chains, location } = p;
     return AutoMovieMotionHumanChain.together([
       { chain: chains.n1, playing: { id: p.duty, location, ...({ sponge, ram })[p.duty](p.bore) } },
@@ -398,15 +362,10 @@ export namespace AutoMovieMotionHumanCannon {
     anchorPrefix?: string;
   }
 
-  /**
-   * Each station waits for the preceding duty to finish. A command can pin the pull.
-   *
-   * @throws {Error} When one performer takes two stations.
-   */
+  /** Each station waits for the preceding duty to finish. A command can pin the pull. */
   export function composeDrill(p: IDrillComposition): readonly AutoMovieMotionHumanChainCore[] {
-    assertDistinctCrew(p.chains);
     const { chains, location, anchorPrefix = "" } = p;
-    function play(chain: AutoMovieMotionHumanChainCore, act: Play, id: string): AutoMovieMotionHumanChainCore {
+    function play(chain: AutoMovieMotionHumanChainCore, act: IAutoMovieMotionHumanPlay, id: string): AutoMovieMotionHumanChainCore {
       return chain.play({ ...act, location, id: anchorPrefix + id });
     }
     function after(chain: AutoMovieMotionHumanChainCore, id: string): IAutoMovieMotionPerformance.IStart {

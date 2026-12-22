@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -16,11 +16,11 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 function response(kind: "supine" | "prone", depth: number) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", location, id: "compression",
     props: [{ id: "press", location, frame: movementRig.ORIGIN, points: {} }],
     performers: [humanPerformer(location, "patient", [
-      AutoMovieMotionHumanFloor.lieDown({ kind, from: "standing", stage: 1.2, hold: 1 }),
+      AutoMovieMotionHumanFloor.lieStill({ kind, side: "right", kneel: 1.2, stage: 1.2, hold: 1 }),
       AutoMovieMotionHumanTasks.cprChestResponse({
         by: { type: "root", entity: "press" }, depth, seconds: 1.25,
       }),
@@ -77,7 +77,7 @@ describe("tasks hold infant plan", () => {
     line: 74, column: 3,
   };
 
-  function cradle(play: AutoMovieMotionHumanTasks.IPlay, held: boolean) {
+  function cradle(play: IAutoMovieMotionHumanPlay, held: boolean) {
     const infant = AutoMovieMotionHumanObject.prop({
       location, id: "infant",
       frame: { position: { x: 0, y: 1, z: 0 }, rotation: movementRig.ORIGIN.rotation },
@@ -87,7 +87,7 @@ describe("tasks hold infant plan", () => {
       }),
       ...(held ? { held: { subject: "a", side: "right" as const, site: "seat" } } : {}),
     });
-    return motionSession().motion.prepare({
+    return motionSession().motion.author.prepare({
       type: "performance", location, id: "cradle", props: [infant],
       performers: [humanPerformer(location, "a", [play])],
     }, { frames: [{ type: "joint", performer: "a", path: ["rightLowerArm"] }] });

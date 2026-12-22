@@ -56,14 +56,10 @@ export namespace AutoMovieMotionHumanCut {
     return result;
   }
 
-  /** Keep the planted foot through a shared phase marker unless directed otherwise. */
+  /** Leave and enter two cycles at the marker they share. */
   export function phase(
     props: IAutoMovieMotionHumanCut.IPhase,
   ): IAutoMovieMotionHumanCut.IRow {
-    return {
-      target: props.target, kind: "phase", window: props.window ?? "anytime",
-      marker: props.marker, entry: props.marker, blend: props.blend ?? "smooth",
-      keep: props.keep ?? ["stanceFoot"],
-    };
+    return { ...props, kind: "phase", entry: props.marker };
   }
 }

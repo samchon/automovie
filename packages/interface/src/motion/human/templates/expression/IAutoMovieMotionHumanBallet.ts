@@ -39,12 +39,12 @@ export namespace IAutoMovieMotionHumanBallet {
     movement?: Movement;
 
     /**
-     * Each foot's turn out, the hip's external rotation, degrees, at least 0;
-     * the law's own turn-out when absent. Refused beyond the hip's range.
+     * Each foot's turn out, the hip's external rotation, degrees, at least 0.
+     * Refused beyond the hip's range.
      *
      * @minimum 0
      */
-    turnout?: number;
+    turnout: number;
 
     /** A pirouette's whole turns, 1 or 2; 1 when absent. */
     turns?: number;
@@ -54,8 +54,8 @@ export namespace IAutoMovieMotionHumanBallet {
 
     /**
      * A grand jeté's split at the apex, the front hip's flexion plus the back
-     * hip's extension, degrees, positive; 150 when absent. Refused beyond the
-     * hips' range.
+     * hip's extension, degrees, positive. A grand jeté states it, and it is
+     * refused beyond the hips' range.
      *
      * @exclusiveMinimum 0
      */
@@ -68,20 +68,19 @@ export namespace IAutoMovieMotionHumanBallet {
     side?: AutoMovieHumanSide;
 
     /**
-     * Beats per minute, positive; the dance law's `BPM` when absent.
+     * Beats per minute, positive.
      *
      * @exclusiveMinimum 0
      */
-    bpm?: number;
+    bpm: number;
 
     /**
-     * How many beats a position is danced over, a whole number of at least 1; 4
-     * when absent, at the dance law's tempo (`dance.BPM`, 0.5 s a beat): 2 s.
+     * How many beats a position is danced over, a whole number of at least 1.
      *
      * @minimum 1
      * @multipleOf 1
      */
-    count?: number;
+    count: number;
 
     /** A cue track to lock the beats to, as the dance law's. */
     lock?: IAutoMovieMotionHumanDance.IParams["lock"];

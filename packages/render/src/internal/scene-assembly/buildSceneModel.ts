@@ -42,6 +42,7 @@ import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
+import { readModelFacialChannels } from "./readModelFacialChannels";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
@@ -602,6 +603,7 @@ export function buildSceneModel(
           ? {}
           : { visemeJoints: model.visemeJoints }),
         ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
+        facialChannels: readModelFacialChannels(model),
       };
     },
   );

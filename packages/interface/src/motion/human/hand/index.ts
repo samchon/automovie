@@ -1,4 +1,5 @@
 export type * from "./AutoMovieHumanDigit";
+export type * from "./AutoMovieMotionHumanFingerJoint";
 export type * from "./AutoMovieMotionHumanHandAxis";
 export type * from "./IAutoMovieHumanDigitGoal";
 export type * from "./IAutoMovieMotionHumanGrasp";

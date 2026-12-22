@@ -1,8 +1,8 @@
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import type {
-  IAutoMovieMotionPerformance,
   IAutoMovieConstraintError,
   IAutoMovieError,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieResult,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain, type AutoMovieMotionHumanChainCore } from "@automovie/motions";
@@ -11,6 +11,8 @@ import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { playMovement } from "./playMovement";
+import { playgroundActionIds } from "./playgroundActionIds";
+import { playgroundCues } from "./playgroundCues";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
@@ -28,26 +30,18 @@ export namespace PlaygroundChain {
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
 
-    const anchors = new Map<string, string>();
-    function index(subject: string, actions: readonly IPlaygroundComposition.IAction[]): void {
-      for (const action of actions) {
-        if (action.anchor !== undefined) {
-          if (anchors.has(action.anchor))
-            errors.push(PlaygroundConstraintRefusal.finding(subject, "anchor", action.anchor,
-              "Two actions use the same anchor.", "Give each occurrence a unique anchor."));
-          anchors.set(action.anchor, subject);
-        }
-        if (action.over) index(subject, action.over);
+    const cues = playgroundCues(data.performers);
+    const identified = playgroundActionIds(data.performers);
+    const anchored = new Set<string>();
+    for (const [subject, rows] of identified)
+      for (const { action: { anchor } } of rows) {
+        if (anchor === undefined) continue;
+        if (anchored.has(anchor))
+          errors.push(PlaygroundConstraintRefusal.finding(subject, "anchor", anchor,
+            "Two actions use the same anchor.", "Give each occurrence a unique anchor."));
+        anchored.add(anchor);
       }
-    }
-    for (const person of data.performers) index(person.subject, person.actions);
-    function cue(of: string, event?: string, occurrence = 0, offset?: number): IAutoMovieMotionPerformance.ICue {
-      const performer = anchors.get(of);
-      return performer === undefined
-        ? { type: "cue", track: of, event: event ?? "", index: occurrence, offset }
-        : { type: "instant", performer, anchor: of, calls: [], iterations: [], name: event ?? null, offset };
-    }
-    let occurrence = 0;
+    const positions = new Map<string, number>();
     function prefix(
       chain: AutoMovieMotionHumanChainCore,
       actions: readonly IPlaygroundComposition.IAction[],
@@ -72,7 +66,9 @@ export namespace PlaygroundChain {
           errors.push(...result.errors);
           break;
         }
-        const id = action.anchor ?? `action-${++occurrence}`;
+        const position = positions.get(subject) ?? 0;
+        positions.set(subject, position + 1);
+        const { id } = identified.get(subject)![position]!;
         if (action.catching && !Object.values(result.value.binding?.operands ?? {}).some(
           (operand) => operand.type === "intercept" && operand.props.prop === action.catching!.prop,
         )) {
@@ -81,21 +77,14 @@ export namespace PlaygroundChain {
           break;
         }
         next = next.play({ ...result.value, id, location: playMovement.location });
-        if (action.until !== undefined) {
-          const cut = AutoMovieKinematicsScheduleCut.normalize(action.until);
-          next = next.until(cut.type === "anchor-event"
-            ? cue(cut.of, cut.event, cut.index)
-            : cut.type === "event"
-              ? { type: "instant", performer: subject, anchor: id, calls: [], iterations: [], name: cut.event }
-              : cut);
-        }
+        if (action.until !== undefined)
+          next = next.until(cues.until(AutoMovieKinematicsScheduleCut.normalize(action.until), subject, id));
         const over = action.over;
         if (over !== undefined && over.length !== 0)
           next = next.over((overlay) => prefix(overlay, over, subject));
         if (action.sync !== undefined) {
-          const { hit, of, event, index, align, latency, offset } = action.sync;
-          if (hit) next = next.sync({ type: "hit", ...hit, offset, latency }, align);
-          else if (of) next = next.sync({ ...cue(of, event, index, offset), latency }, align);
+          const at = cues.sync(action.sync);
+          if (at !== undefined) next = next.sync(at, action.sync.align);
           else errors.push(PlaygroundConstraintRefusal.finding(subject, "sync", action.sync,
             "A sync needs a track, action or hit.", "Name the event source."));
         }
@@ -150,7 +139,7 @@ export namespace PlaygroundChain {
     role: string;
     subject: string;
     id: string;
-    play: MotionInventory.Play;
+    play: IAutoMovieMotionHumanPlay;
     act: { readonly name: string };
   }
 

@@ -365,7 +365,8 @@ export namespace IAutoMoviePerformanceReader {
   export interface ILimb {
     readonly limb: AutoMovieHumanLimb;
     readonly action: string;
-    readonly reach: "exact" | "toward";
+    /** `exact` at a contact, `along` on the way to or from one, `toward` as far as it reaches. */
+    readonly reach: "exact" | "along" | "toward";
     readonly branch: number;
     /** Degrees about the line from the root joint to the effector. */
     readonly swivel: number;

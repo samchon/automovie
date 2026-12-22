@@ -1,28 +1,10 @@
-import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovieLoftChain";
-import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieHumanBodyCalibration } from "../anthropometry/IAutoMovieHumanBodyCalibration";
-import type { IAutoMovieHumanCalibrationBone } from "../anthropometry/IAutoMovieHumanCalibrationBone";
 import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
 import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
-import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
-import type { IAutoMovieHumanHermiteCurve } from "../lofting/IAutoMovieHumanHermiteCurve";
-import type { IAutoMovieHumanHandBones } from "../skeleton/IAutoMovieHumanHandBones";
-import type { IAutoMovieHumanBodyLane } from "./IAutoMovieHumanBodyLane";
-import type { IAutoMovieHumanBodyPreparation } from "./IAutoMovieHumanBodyPreparation";
 
-/**
- * Calibration limb inputs and shared body source assembly before final solid
- * realization. Runtime construction and admission remain with
- * AutoMovieHumanBodyLaw in Human.
- */
+/** The limb measurements that place a person's joints. */
 export namespace IAutoMovieHumanBodyLaw {
-  /**
-   * Public limb definitions shared by construction and source-curve inspection,
-   * before any skin.
-   */
+  /** Arm, leg and foot measurements of one person. */
   export interface ILimbInputs {
     /** Stature in calibration mm. */
     stature: number;
@@ -38,56 +20,5 @@ export namespace IAutoMovieHumanBodyLaw {
 
     /** Crotch height by the inseam definition, calibration mm. */
     crotch: number;
-  }
-
-  /** Calibrations for one parameter set. */
-  export interface IOutput {
-    /** Body chains, events, poles, apertures and globes in calibration mm. */
-    body: IAutoMovieHumanBodyCalibration;
-
-    /** Exterior lip boundary in the same frame. */
-    vermilion: IAutoMovieHumanHermiteCurve;
-  }
-
-  /**
-   * The shared production source assembly, explicitly before final solid
-   * realization.
-   */
-  export interface IDefinition {
-    /**
-     * Identical invocation context for explicit original/raw requests and
-     * legacy receiver observations.
-     */
-    prepared: IAutoMovieHumanBodyPreparation.IOutput;
-
-    /** The exact body tree and source premises consumed by calibration. */
-    lane: IAutoMovieHumanBodyLane.IDefinition;
-
-    /** Existing neck/trunk metadata retained for the completed calibration. */
-    standing: IAutoMovieHumanBodyCalibration;
-
-    /** The actual generating head, including its identical composer source. */
-    head: IAutoMovieHumanHeadLane.IOutput;
-
-    /** Anatomically placed bind joints used by these same source parts. */
-    skeleton: IAutoMovieHumanCalibrationBone[];
-
-    /**
-     * Identical hand definitions shared by bind joints and original digit
-     * curves.
-     */
-    hands: Record<"left" | "right", IAutoMovieHumanHandBones.IOutput>;
-
-    /** Stature in the calibration's millimetres. */
-    stature: number;
-
-    /**
-     * Explicit engine-evaluated legacy neck interval; ordinary source/metadata
-     * reads do not request raw geometry.
-     */
-    neckRaw(): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null>;
-
-    /** Anatomy and source assembly diagnostics; final joins have not run. */
-    diagnostics: IAutoMovieLoftContract.IDiagnostic[];
   }
 }

@@ -4,8 +4,6 @@ import type {
   IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBox,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { serialize } from "node:v8";
 import { test } from "vitest";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -14,6 +12,7 @@ import type { IModelInput } from "../model-runtime/IModelInput";
 import { assembleModel } from "../model-runtime/assembleModel";
 import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
+import { digestTestContent } from "../test/model/digestTestContent";
 
 function reader(input: Pick<IModelInput, "parts" | "connections" | "joints">): IAutoMovieModelReader {
   return modelReader(assembleModel({
@@ -25,7 +24,7 @@ function reader(input: Pick<IModelInput, "parts" | "connections" | "joints">): I
     const result = modelForms({ shape, physical });
     assert.ok(result.success);
     return result.value;
-  }, (value: unknown): string => createHash("sha256").update(serialize(value)).digest("hex")),
+  }, digestTestContent),
   { tables: ["sweep"], sites: [] });
 }
 

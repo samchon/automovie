@@ -16,22 +16,22 @@ import { prepareApplySceneExpression } from "./prepareApplySceneExpression";
  * Skinned meshes then start a new pose revision, because morphs precede
  * skinning and move their bounds.
  *
- * Optional dialogue viseme weights layer over the authored expression: each
- * MPEG-4 viseme maps onto one of the five mouth presets, and the presets'
- * ARKit channels are summed by weight, so `{ aa: 0.5, O: 0.5 }` opens
- * `jawOpen` to 0.5 × 1 + 0.5 × 0.6 = 0.8. The mouth layer's channels replace
- * the authored values of the same channels.
+ * Optional dialogue viseme weights layer over the authored expression. As far as
+ * they speak, the voice takes `jawOpen` and the channels of the joints that
+ * visemes move, so a held viseme alone sets the jaw and the tongue. Every other
+ * channel keeps its authored weight.
  *
  * A model that carries `viseme_<name>` targets (`visemeTargets`) takes its
- * visemes' own shapes instead: each viseme weighs its target, 0 outside a
- * line, and the channels of the joints its visemes own yield by the speaking
- * share, so a held viseme alone sets the jaw and the tongue.
- * Every other channel keeps its authored weight.
+ * visemes' own shapes: each viseme weighs its target, 0 outside a line. On any
+ * other model each MPEG-4 viseme maps onto one of the five mouth presets, whose
+ * ARKit channels are summed by weight and added to the authored ones, so
+ * `{ aa: 0.5, O: 0.5 }` opens `jawOpen` to 0.5 × 1 + 0.5 × 0.6 = 0.8.
  */
 export function applySceneExpression(
   target: IAutoMovieRenderModelObject,
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
+  voiceEffort?: number,
 ): void {
-  prepareApplySceneExpression(statelessMotion(), target)(expression, visemes);
+  prepareApplySceneExpression(statelessMotion().author, target)(expression, visemes, voiceEffort);
 }

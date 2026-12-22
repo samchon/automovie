@@ -11,7 +11,7 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  *   // Put the raised foot down first when the action before left it up.
  *   const recover: IAutoMovieMotionHumanPartOneFooted = {
  *     type: "oneFooted",
- *     then: { type: "footPlant", props: plant },
+ *     match: { type: "footPlant", props: plant },
  *   };
  */
 export interface IAutoMovieMotionHumanPartOneFooted<
@@ -21,7 +21,7 @@ export interface IAutoMovieMotionHumanPartOneFooted<
   readonly type: "oneFooted";
 
   /** What is done when exactly one foot bears. */
-  readonly then: IAutoMovieMotionHumanOperand<Instant>;
+  readonly match: IAutoMovieMotionHumanOperand<Instant>;
 
   /** What is done otherwise; nothing when absent. */
   readonly otherwise?: IAutoMovieMotionHumanOperand<Instant>;

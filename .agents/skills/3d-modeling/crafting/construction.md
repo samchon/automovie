@@ -17,12 +17,12 @@ Craft a form in code when controlled dimensions, functional parts or a designed 
 | Representation | The form |
 | --- | --- |
 | Code CAD | Made of dimensions, such as furniture or a building |
-| Lofted sections | Section changes along an axis, as in a limb or bottle |
+| Lofted parts | Sections change along a path, as in a limb or bottle, or several such parts join, as in a body |
 | Procedural grammar or scattering | Repeats such as fences or foliage |
 | Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
-Build dimensioned primitives, extrusions and sweeps. For rotational symmetry, revolve a radius profile about its axis. Use rational quadratic arcs for exact conics.
+Build dimensioned primitives, extrusions and sweeps. For rotational symmetry, revolve a radius profile about its axis.
 
 Request Booleans and offsets from the shared operation. Display the construction alongside the result to trace defects.
 
@@ -30,7 +30,7 @@ Request Booleans and offsets from the shared operation. Display the construction
 
 <!-- @reference [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
 
-Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section or guide must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
+Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
 
 Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing.
 
@@ -50,7 +50,7 @@ Identify which geometry supplies mass, collision and contact sites.
 
 ### Generating definition
 
-Use one generating definition for sections, guides and parameter directions. Evaluate placements, attachments, weights, UVs, joins and measurements before display tessellation. Measure subdivision geometry on its limit surface.
+Use one generating definition for paths, sections and parameter directions. Evaluate placements, attachments, weights, UVs, joins and measurements before display tessellation. Measure subdivision geometry on its limit surface.
 
 Measure the triangles themselves where no generating definition exists. That covers a mesh used or generated as it is, an imported mesh's weights and a mesh recovery's fixed source.
 

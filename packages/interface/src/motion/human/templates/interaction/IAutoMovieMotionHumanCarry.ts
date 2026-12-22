@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotionHumanPace";
 import type { IAutoMovieMotionHumanCarryPlaceResultValue } from "./IAutoMovieMotionHumanCarryPlaceResultValue";
 
 /**
@@ -45,10 +45,10 @@ export namespace IAutoMovieMotionHumanCarry {
     load?: number;
 
     /**
-     * The walk's pace (`IAutoMovieMotionHumanWalkParams.pace` gives the
-     * speeds); `normal` when absent. A held load slows it as measured.
+     * The walk's speed; the body's own preferred walk when absent. A held load
+     * slows it as measured.
      */
-    pace?: IAutoMovieMotionHumanGait.WalkPace;
+    pace?: IAutoMovieMotionHumanPace;
 
     /**
      * How the walk is performed, read as the walk reads it

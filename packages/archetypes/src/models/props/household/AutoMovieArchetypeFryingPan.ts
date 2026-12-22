@@ -1,0 +1,134 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { FRYING_PAN_BANDS } from "../../../internal/frying-pan/FRYING_PAN_BANDS";
+import { FRYING_PAN_REFERENCE } from "../../../internal/frying-pan/FRYING_PAN_REFERENCE";
+import { FRYING_PAN_UNITS } from "../../../internal/frying-pan/FRYING_PAN_UNITS";
+import { createFryingPanArchetype } from "../../../internal/frying-pan/createFryingPanArchetype";
+
+/** Declares a sloped skillet with a long handle and an optional helper loop. */
+export namespace AutoMovieArchetypeFryingPan {
+  /**
+   * Declare a skillet standing on its base at Y zero, its rim at `depth` and
+   * its long handle leaving the wall below the rim toward `+Z`.
+   *
+   * The pan has a flat cooking floor and a wall that widens to the rim. The
+   * long handle leaves a bracket on the wall below the rim by a short metal
+   * tang and rises by `handleRise`; `handleLength` is its reach from the wall.
+   * With `helperHandle`, a short round loop leaves the opposite side of the
+   * wall.
+   *
+   * @param params Source location, optional scene ID, the authored dimensions
+   *   and the optional helper handle.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeFryingPan.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeFryingPan.Affordance,
+    AutoMovieArchetypeFryingPan.Dimension
+  > {
+    return createFryingPanArchetype(params, seed);
+  }
+
+  /**
+   * Places and controls of the skillet:
+   *
+   * - `handle`: the long grip along the `+Z` handle bar, taken from above.
+   * - `helperHandle`: the hook grip on the outer run of the `-Z` helper loop,
+   *   present only when the helper handle is requested.
+   * - `cookingSurface`: the flat inner floor, facing up.
+   * - `rim`: the open mouth over the rim, facing up.
+   * - `tossPivot`: the bar across the middle of the handle about which the
+   *   wrist turns the pan.
+   */
+  export type Affordance =
+    | "handle"
+    | "helperHandle"
+    | "cookingSurface"
+    | "rim"
+    | "tossPivot";
+
+  /**
+   * Authored measurements of the skillet, metres except `mass` in kilograms:
+   *
+   * - `diameter`: the outer rim diameter.
+   * - `depth`: the rim above the pan's base.
+   * - `floorDiameter`: the flat inner cooking floor.
+   * - `wallThickness`: the wall and floor thickness.
+   * - `handleLength`: the long handle's reach beyond its root inside the wall.
+   * - `handleRise`: how far the long handle's far end stands above its root.
+   * - `handleWidth`: the handle's width across.
+   * - `handleThickness`: the handle's thickness.
+   * - `helperHandleLength`: how far the helper loop reaches beyond the wall,
+   *   present only with the helper handle.
+   * - `helperHandleWidth`: clear width across the helper loop, present only
+   *   with the helper handle.
+   * - `helperHandleThickness`: wire diameter of the helper loop, present only
+   *   with the helper handle.
+   * - `mass`: the whole pan.
+   */
+  export type Dimension =
+    | PrimaryDimension
+    | "helperHandleLength"
+    | "helperHandleWidth"
+    | "helperHandleThickness";
+
+  /** The measurements the pan always has. */
+  export type PrimaryDimension =
+    | "diameter"
+    | "depth"
+    | "floorDiameter"
+    | "wallThickness"
+    | "handleLength"
+    | "handleRise"
+    | "handleWidth"
+    | "handleThickness"
+    | "mass";
+
+  /** Every measurement of the skillet. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    FRYING_PAN_UNITS;
+
+  /** No dimension has a measured range; every value is authored. */
+  export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> =
+    FRYING_PAN_BANDS;
+
+  /**
+   * One authored skillet layout for display and for callers without a measured
+   * pan. No product was measured for it. Pass it, or your own, to
+   * {@link create}.
+   */
+  export const REFERENCE: Readonly<Record<PrimaryDimension, number>> =
+    FRYING_PAN_REFERENCE;
+
+  /** The short loop handle opposite the long handle. */
+  export interface IHelperHandle {
+    /** Overall reach of the loop beyond the pan wall, metres. */
+    length: number;
+
+    /** Clear width across the loop, metres. */
+    width: number;
+
+    /** Wire diameter of the loop, metres. */
+    thickness: number;
+  }
+
+  /** Source location, optional scene ID, authored dimensions and the helper handle. */
+  export interface IParams extends Record<PrimaryDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `fryingPan`. */
+    id?: string;
+
+    /** Adds the short helper loop opposite the long handle. Absent, none. */
+    helperHandle?: IHelperHandle;
+  }
+}

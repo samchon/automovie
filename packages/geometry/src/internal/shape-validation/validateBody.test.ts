@@ -48,16 +48,15 @@ describe("validateBody", (): void => {
     ]);
   });
 
-  test("drag, embed, fracture and gyration have their own bounds", (): void => {
-    const items = check({ mass: 1, drag: { coefficient: 0, area: -1 }, contact: { embed: -0.1, fracture: 0, gyration: 0.7 } });
+  test("drag, embed and fracture have their own bounds", (): void => {
+    const items = check({ mass: 1, drag: { coefficient: 0, area: -1 }, contact: { embed: -0.1, fracture: 0 } });
     assert.deepEqual(items, [
       ["range", "$b.drag.coefficient", 0],
       ["range", "$b.drag.area", -1],
       ["range", "$b.contact.embed", -0.1],
       ["range", "$b.contact.fracture", 0],
-      ["range", "$b.contact.gyration", 0.7],
     ]);
-    // A thin shell's 2/3 is the largest admitted gyration; zero embed is a depth.
-    assert.deepEqual(check({ mass: 1, contact: { embed: 0, gyration: 2 / 3 } }), []);
+    // Zero embed is a depth.
+    assert.deepEqual(check({ mass: 1, contact: { embed: 0 } }), []);
   });
 });

@@ -78,7 +78,7 @@ test("a bare skeleton serves clinical and anatomical requests without surface wo
     assert.ok(!compiler.model.product(subject, { type: "humanoidSite", site: "sternum" }).success);
     assert.ok(!compiler.model.product(subject, { type: "polygonModules" }).success);
     const skin = compiler.model.product({
-      type: "skin", id: "skin", location: human.location, human, detail: "draw", chord: 0.001, piecesChord: 0.001,
+      type: "skin", id: "skin", location: human.location, human, detail: "draw", piecesChord: 0.001,
     }, { type: "skinPreparation" });
     assert.ok(!skin.success && skin.errors.some((error) => error.segments.includes("parameters")));
   } finally {

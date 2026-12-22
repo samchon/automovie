@@ -12,7 +12,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
  * water after the line-up.
  */
 export function gymnasticsFeatures(stage: {
-  handstand?: Pick<AutoMovieMotionHumanGymnastics.IHandstand, "foldSeconds" | "invertSeconds" | "folded">;
+  handstand?: Pick<AutoMovieMotionHumanGymnastics.IHandstand, "foldSeconds" | "invertSeconds" | "folded" | "inverted">;
   tuck?: Exclude<AutoMovieMotionHumanAerial.ISalto["shape"], "straight">;
 } = {}): readonly IMotionFeatureCase[] {
   return [

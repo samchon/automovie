@@ -27,9 +27,9 @@ import { STATIONS } from "./STATIONS";
 import { prepareHumanSites } from "./prepareHumanSites";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
+import { humanSurfaceFinding } from "./humanSurfaceFinding";
 import { bindDressingFit } from "./bindDressingFit";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
@@ -91,7 +91,6 @@ export function installHumanModel(
       humanResult("human.anthropometry", humanAnthropometry(key.input.anatomy, key.input.prior)),
   });
   const calibration = installHumanParameters(registry, body);
-  let sections: ReturnType<typeof AutoMovieHumanBodyLaw.prepareSections> | undefined;
   const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding, "content">({
     name: "human.skeleton", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>): IProjection<"skeleton"> =>
@@ -332,8 +331,7 @@ export function installHumanModel(
               prepared = prepareHumanSurface(context, human, {
                 piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
                 detail: "coordinates",
-                construction: "cage",
-              }, calibration, skeleton);
+              },calibration, skeleton);
             } else if (type === "skin") {
               const owners = readHumanScope(local, scope, (path) =>
                 context.member("skin", target.id, path) ? path : undefined);
@@ -416,7 +414,7 @@ export function installHumanModel(
               if (direct.success || member.child("prior") || !direct.errors.every((e) => e.kind === "unsupported"))
                 return direct;
               // A fully parameterized Human without a survey prior resolves omitted
-              // tapes through the same body-anatomy law as skeleton and bodySections.
+              // tapes through the same body-anatomy law as the skeleton.
               const admitted = calibration.admit(context, member);
               if (!admitted.success) return direct;
               return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
@@ -427,10 +425,7 @@ export function installHumanModel(
               if (!member) return unavailable("bodySections", "a registered Human");
               const admitted = calibration.admit(context, member);
               if (!admitted.success) return admitted;
-              const result = (sections ??= AutoMovieHumanBodyLaw.prepareSections())(admitted.value);
-              if (result.success) return { success: true, value: result.value };
-              return { success: false, value: null, errors: result.errors.map((error) =>
-                humanFinding("human.bodySections", "unsupported", ["parameters"], error.expected, error.reason)) };
+              return { success: false, value: null, errors: [humanSurfaceFinding("human.bodySections")] };
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
               prepareModelSkin(context, source, calibration, skeleton),

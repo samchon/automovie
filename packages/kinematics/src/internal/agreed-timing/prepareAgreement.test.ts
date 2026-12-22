@@ -113,7 +113,9 @@ test("asymmetric arrivals clear both shifted gaps and preserve silent and coinci
     }
     const offer: Reader.IAction = result.value.actions.find((row) => row.performer === "a")!;
     assert.ok(nclose(offer.instants.find((e) => e.name === "silent")!.filmSecond, 2, 0));
-    assert.ok(!offer.events.some((e) => e.name === "silent" || e.name === "reach"));
+    // The flag silences the phase's own name. Its declared alias is an event.
+    assert.ok(nclose(offer.events.find((e) => e.name === "silent")!.filmSecond, 2, 0));
+    assert.ok(!offer.events.some((e) => e.name === "reach"));
     assert.ok(nclose(offer.events.find((e) => e.name === "letGo")!.filmSecond, 8, 0));
   }
 });

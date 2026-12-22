@@ -28,6 +28,8 @@ import type { ISupportTrack } from "./ISupportTrack";
 import { prepareBearings } from "./prepareBearings";
 import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootBounce } from "./prepareFootBounce";
+import { prepareFootPlant } from "./prepareFootPlant";
+import { prepareFootSlide } from "./prepareFootSlide";
 import { prepareFootwork } from "./prepareFootwork";
 import { prepareLegReach } from "./prepareLegReach";
 import { prepareSeating } from "./prepareSeating";
@@ -197,8 +199,8 @@ export function prepareSupport(
     : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
     : part.type === "stepLunge" ? prepareStepLunge(input, part.props)
-    : part.type === "footPlant" || part.type === "footSlide"
-      ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
+    : part.type === "footPlant" ? prepareFootPlant(input, part.props)
+    : part.type === "footSlide" ? prepareFootSlide(input, part.props)
     : braced
       ? prepareBracedSteps(input, part.props, action.parts, retained)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);

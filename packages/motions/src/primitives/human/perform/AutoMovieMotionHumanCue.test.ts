@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
 
 /** Prepare unreferenced tracks as well as those driving actions. */
 function prepare(track: IAutoMovieMotionHumanCueTrack) {
-  return motionSession().motion.prepare({
+  return motionSession().motion.author.prepare({
     type: "performance", id: "score",
     location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts", line: 10, column: 10 },
     performers: [],

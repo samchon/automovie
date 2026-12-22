@@ -95,8 +95,8 @@ export function correspondenceConstructionPortCurveLengths(
   }
   // Where round the ring the loop's first column lands: of every sample, the one at which the loop's points and the ring's points taken
   // at the same shares of their lengths stand closest about their own centroids (the least sum of squared distances), the start a loft
-  // between two closed curves takes so that the band does not twist. Read by the angle of the loop's first point about the ring's
-  // centroid, every toe's band of f1's foot turned 14 to 18 degrees about its toe on average.
+  // between two closed curves takes so that the band does not twist. The angle of the loop's first point about the ring's centroid
+  // would turn the whole band wherever that one point stands off the ring's shape.
   let anchor: number = 0;
   let least: number = Infinity;
   for (let j: number = 0; j < samples; ++j) {

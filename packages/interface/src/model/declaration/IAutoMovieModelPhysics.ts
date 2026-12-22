@@ -202,8 +202,11 @@ export namespace IAutoMovieModelPhysics {
    * groups' centres is refused.
    */
   export interface IBalance {
-    /** The point of balance; the plane stands square to the anchor's `+Y`. */
-    at: IAutoMovieModelAnchor;
+    /**
+     * The point of balance, whose plane stands square to the anchor's `+Y`, or
+     * the weight the model bears on a support while it hangs on a level axis.
+     */
+    at: IAutoMovieModelAnchor | IAutoMovieModelPhysics.IBearing;
 
     /**
      * Ids of the parts and lines of one group.
@@ -211,5 +214,26 @@ export namespace IAutoMovieModelPhysics {
      * @minItems 1
      */
     against: readonly string[];
+  }
+
+  /**
+   * A weight measured on a support while the model hangs on a level axis, as a
+   * gun's breech on a scale with its trunnions borne. The model stands as it is
+   * declared, `+Y` up. The support's moment about the axis equals the whole
+   * weight's, which gives the upright plane the centre of mass lies in.
+   */
+  export interface IBearing {
+    /** A point on the level axis it hangs on. */
+    about: IAutoMovieModelAnchor;
+
+    /** Where the support bears it, level with or square to the axis. */
+    support: IAutoMovieModelAnchor;
+
+    /**
+     * What the support bears, kilograms.
+     *
+     * @minimum 0
+     */
+    bears: number;
   }
 }

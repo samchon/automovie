@@ -43,8 +43,30 @@ export namespace AutoMovieArchetypeBox {
    *   round handles, at half height.
    * - `top`: the upper face, on which another object rests.
    * - `front`: the `+Z` face, pushed or leaned on.
+   *
+   * With `flaps`, also:
+   *
+   * - `flapFront`, `flapBack`, `flapLeft`, `flapRight`: the top flaps' hinges,
+   *   each opening 180 degrees; the front and back flaps lie over the side ones.
+   * - `flapFrontEdge`, `flapBackEdge`, `flapLeftEdge`, `flapRightEdge`: a pinch
+   *   on each flap's free edge.
+   * - `seamLine`: the taped seam along the top where the front and back flaps
+   *   meet, from `-X` to `+X`.
    */
-  export type Affordance = "left" | "right" | "top" | "front";
+  export type Affordance =
+    | "left"
+    | "right"
+    | "top"
+    | "front"
+    | "flapFront"
+    | "flapBack"
+    | "flapLeft"
+    | "flapRight"
+    | "flapFrontEdge"
+    | "flapBackEdge"
+    | "flapLeftEdge"
+    | "flapRightEdge"
+    | "seamLine";
 
   /**
    * The free dimensions, metres unless stated:
@@ -52,16 +74,41 @@ export namespace AutoMovieArchetypeBox {
    * - `width`, `height`, `depth`: along `+X`, `+Y` and `+Z`.
    * - `mass`: the empty carton, kilograms.
    * - `load`: the contents, kilograms.
+   * - `board`, `minorReach`: with flaps, the board's thickness and how far the
+   *   side flaps reach over the top.
    */
-  export type Dimension = "width" | "height" | "depth" | "mass" | "load";
+  export type Dimension =
+    | "width"
+    | "height"
+    | "depth"
+    | "mass"
+    | "load"
+    | "board"
+    | "minorReach";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BOX_UNITS;
 
+  /** The top flaps of an openable carton, metres. */
+  export interface IFlaps {
+    /** Thickness of the corrugated board. */
+    board: number;
+
+    /** Reach of each side flap over the top from its wall. */
+    minorReach: number;
+  }
+
   /** Box dimensions, load and the optional supported side handles. */
-  export interface IParams extends Record<Exclude<Dimension, "load">, number> {
+  export interface IParams
+    extends Record<"width" | "height" | "depth" | "mass", number> {
     location: IAutoMovieCompilerLocation;
+
+    /**
+     * Adds the four hinged top flaps, which make the carton hollow and close its
+     * top at its height. Absent, the carton is one solid with no flaps.
+     */
+    flaps?: IFlaps;
     /** Scene model id. Uses `box` when omitted. */
     id?: string;
 

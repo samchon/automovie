@@ -346,7 +346,7 @@ export function prepareSkinEvaluation(
       const offset: number = 3 * vertex;
       // The first pass and its requested boundary read disjoint points.
       // For the same affine blend S(x + e) − S(x) = A e. A residual
-      // carries no translation. See posed-surface-strain.md.
+      // carries no translation.
       if (vectors) {
         const a: number = vectors[offset]!;
         const b: number = vectors[offset + 1]!;

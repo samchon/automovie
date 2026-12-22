@@ -93,8 +93,8 @@ test("uses the final driver result and refuses the same pose if a driver is unre
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished((): void => compiler.close());
-  const prepared: ReturnType<typeof compiler.motion.prepareScene> =
-    compiler.motion.prepareScene({
+  const prepared: ReturnType<typeof compiler.motion.query.prepareScene> =
+    compiler.motion.query.prepareScene({
       nodes: [node("van", null, 8), node("handle", "van", 6), node("token", "van", 2)],
       clip: null, limits: [], drivers: [copy],
     });

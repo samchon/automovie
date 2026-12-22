@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
-import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { markHumanSkinRows } from "./markHumanSkinRows";
 
 /**

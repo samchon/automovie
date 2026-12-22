@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPartStanceSupport,
   IAutoMovieMotionHumanPartStepLocomote,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -13,11 +14,9 @@ import type {
 
 import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Footfalls, stairs and changes of weight-bearing support. */
 export namespace AutoMovieMotionHumanTerrain {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
   type Stances = IAutoMovieMotionHumanPartStanceSupport.IProps;
   type Contact = IAutoMovieMotionHumanSupport.IContact;
   type Clock = IAutoMovieMotionHumanPhases.ISequence<string, string>;
@@ -31,7 +30,7 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Keep wind, water and deformable ground on the compiler's locomotion request. */
-  export function mediumWalk({ to, via, ...p }: IMediumWalk): Play {
+  export function mediumWalk({ to, via, ...p }: IMediumWalk): IAutoMovieMotionHumanPlay {
     const walk = Step.prepareLocomote({ ...p, mode: "walk", path: [...(via ?? []), to] });
     return play("mediumWalk", walk.operation, {
       phases: [{ name: "travel", length: span(), event: false, fixed: true }],
@@ -40,7 +39,7 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** The selected stance sequence supplies its own timing and support events. */
-  export function support(p: Stances | IAutoMovieMotionHumanSupport.ISided<Stances>): Play {
+  export function support(p: Stances | IAutoMovieMotionHumanSupport.ISided<Stances>): IAutoMovieMotionHumanPlay {
     return stancePlay("support", "sided" in p ? {
       type: "sided", by: p.sided.by,
       left: Base.support(p.sided.left), right: Base.support(p.sided.right),
@@ -68,7 +67,7 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Plant both palms, free the right foot for the knee, step up, free the knee for the right foot, then rise clear. */
-  export function scramble({ durations, lift, insets, ...p }: IScramble): Play {
+  export function scramble({ durations, lift, insets, ...p }: IScramble): IAutoMovieMotionHumanPlay {
     const palms: Contact[] = [
       { ...top("leftHand"), inset: insets.palms },
       { ...top("rightHand"), inset: insets.palms },
@@ -108,7 +107,7 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Retain both hands on the ledge until both soles bear on the floor. */
-  export function slideOff({ durations, bear, insets, ...p }: ISlideOff): Play {
+  export function slideOff({ durations, bear, insets, ...p }: ISlideOff): IAutoMovieMotionHumanPlay {
     const palms = [top("leftHand"), top("rightHand")].map((contact) => ({ ...contact, inset: insets.palms }));
     return stancePlay("slideOff", Base.support({
       ...p, ends: { kind: "standing" },
@@ -138,7 +137,7 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Keep a sliding foot loaded through its step and hold the last contact frame. */
-  export function traverse({ steps, settle, ...p }: ITraverse): Play {
+  export function traverse({ steps, settle, ...p }: ITraverse): IAutoMovieMotionHumanPlay {
     const at = (i: number): string => i === 0 ? "start" : `footfall${i}`;
     return play("traverse", Base.footwork<string>({
       ...p, start: "start", end: at(steps.length),
@@ -157,7 +156,7 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Time ascent and settling against the same stair request. */
-  export function climbStairs({ manner, ...params }: IAutoMovieMotionHumanClimbStairs.IParams): Play {
+  export function climbStairs({ manner, ...params }: IAutoMovieMotionHumanClimbStairs.IParams): IAutoMovieMotionHumanPlay {
     return play("climbStairs", Step.climb({ ...params, end: "arrived" }), {
       ...(manner === undefined ? {} : { manner }),
       phases: [
@@ -171,13 +170,13 @@ export namespace AutoMovieMotionHumanTerrain {
     return { type: "operation", operation: { type: "input", name: "terrain" } };
   }
 
-  function stancePlay(name: string, operation: IAutoMovieMotionHumanOperand): Play {
+  function stancePlay(name: string, operation: IAutoMovieMotionHumanOperand): IAutoMovieMotionHumanPlay {
     return play(name, operation, {
       phases: [{ name: "transfer", length: span(), fixed: true, event: false }],
     }, "end");
   }
 
-  function play(name: string, terrain: IAutoMovieMotionHumanOperand, timing: Clock, decisive: string): Play {
+  function play(name: string, terrain: IAutoMovieMotionHumanOperand, timing: Clock, decisive: string): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

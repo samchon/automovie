@@ -5,8 +5,8 @@ import { humanJointAxes } from "./humanJointAxes";
 /**
  * Keep the sourced clinical ranges separate from the preview clamps.
  *
- * See docs/anatomy/joint-range.md and docs/sources/soucie-2011.md. These
- * are population reference arcs. Neither endpoint establishes drive effort.
+ * These are population reference arcs (Soucie et al. 2011, Haemophilia 17(3),
+ * where measured). Neither endpoint establishes drive effort.
  */
 export function humanJointTable(
   skeleton: { readonly bones: readonly Pick<IAutoMovieHumanSharedSkeleton.IBone, "bone">[] },

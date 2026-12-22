@@ -14,9 +14,10 @@
  *
  * - Resting rate 12 to 20 breaths a minute, the adult normal range (Cretikos et
  *   al. 2008, Med J Aust 188:657); each performer's rate is a seeded draw from
- *   a normal of mean 15 and SD 2 truncated to that band. Children breathe
- *   faster; the centiles of Fleming et al. 2011 (Lancet 377:1011) apply below
- *   18 years, and a caller passes such a rate as `rate`.
+ *   a normal of mean 15 and SD 2 truncated to that band. A performer without a
+ *   seed breathes at 15, starts a breath with the layer and never sighs.
+ *   Children breathe faster; the centiles of Fleming et al. 2011 (Lancet
+ *   377:1011) apply below 18 years, and a caller passes such a rate as `rate`.
  * - Inspiration takes 0.42 of each cycle (Ti/Ttot of quiet breathing, Tobin et
  *   al. 1983, Chest 84:202); inhalation and exhalation each follow a
  *   minimum-jerk profile, so the layer is continuous in value and velocity.
@@ -34,20 +35,24 @@
  *   ventilation rises and recovers roughly exponentially, and a polynomial
  *   keeps the computation exact in ECMAScript). Overlapping bouts do not add:
  *   the hardest one drives the breathing at each instant, so no number of bouts
- *   passes the level-1 rate and amplitude. The phase is the closed-form
- *   integral of the rate, so a rate change never jumps the phase.
+ *   passes the level-1 rate and amplitude. A breath keeps the rate and the
+ *   depth that the exertion has when it starts, so neither changes inside it.
  * - Angles at one tidal breath (provisional; no located study gives the trunk
  *   joint angles of quiet breathing): chest extension 1.5 degrees, upper chest
  *   1 degree, lumbar spine 0.5 degrees and each shoulder girdle raised 1
  *   degree.
  *
- * The phase runs on film seconds from a seeded offset, so breathing continues
- * smoothly across action boundaries.
+ * The first breath is under way by a seeded share when the layer starts, and
+ * breathing goes on smoothly across action boundaries.
  */
 export namespace IAutoMovieMotionHumanBreath {
   /** The breathing layer. Layer options. */
   export interface IOptions {
-    /** Breaths a minute at rest; a seeded draw from the adult band when absent. */
+    /**
+     * Breaths a minute at rest; the performer's own adult rate when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     rate?: number;
 
     /** Bouts of exertion. */
@@ -70,7 +75,11 @@ export namespace IAutoMovieMotionHumanBreath {
      */
     level: number;
 
-    /** Recovery seconds; 60 when absent, the onset's span (Whipp and Ward 1990). */
+    /**
+     * Recovery seconds; 60 when absent, the onset's span (Whipp and Ward 1990).
+     *
+     * @exclusiveMinimum 0
+     */
     recovery?: number;
   }
 }

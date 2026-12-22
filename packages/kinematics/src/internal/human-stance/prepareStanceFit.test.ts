@@ -108,7 +108,7 @@ test("a seat schedules only its declared linked stations and rejects missing tar
         { type: "footrest", side: "right", start: "load" },
         { type: "handhold", side: "left", start: "load" },
       ],
-    } }] }, true);
+    } }] });
   const placed = windows(true);
   assert.ok(placed.success);
   assert.deepEqual(placed.value.bearings.map((b) => [b.site, b.start]), [["seat", 0], ["ballRight", 0.5]]);
@@ -123,7 +123,7 @@ test("a heel and ball can share an instant but cannot overlap during a pivot", (
     times: new Map([["release", 0.5], ["land", start]]) }, { contacts: [
       { effector: { type: "foot", side: "right", point: "heel" }, kind: "pivot", end: "release" },
       { effector: { type: "foot", side: "right", point: "ball" }, kind: "pivot", start: "land" },
-    ] }, true);
+    ] });
   const joined = windows(0.5);
   assert.ok(joined.success);
   assert.deepEqual(joined.value.bearings.map((b) => b.site), ["heelRight", "ballRight"]);

@@ -119,7 +119,7 @@ test("only a retained strike at the named performer supplies a struck region or 
     ] };
   }
   function pick(when: IAutoMovieMotionHumanAgainst, ...rows: IHumanAction[]) {
-    return selectHumanBinding({ against: { when, then: misfire, otherwise: discharge } },
+    return selectHumanBinding({ against: { when, match: misfire, otherwise: discharge } },
       entry({ against: () => rows }));
   }
   const blade = attack("cheekLeft", true);

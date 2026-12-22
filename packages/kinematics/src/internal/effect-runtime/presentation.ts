@@ -39,7 +39,7 @@ function stream<T>(
   });
 }
 
-export const presentation: Pick<Motion, "water" | "preparePool" | "effects" | "effect"> = {
+export const presentation: Pick<Motion["physics"], "water" | "preparePool" | "effects" | "effect"> = {
   water: (input) => stream("motion.water", () => AutoMoviePhysicsFluid.prepare(input)),
   preparePool: AutoMoviePhysicsFluid.preparePool,
   effects: (input) => admit("motion.effects", () => materializeCompiledEffects(input)),

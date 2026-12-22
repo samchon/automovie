@@ -4,7 +4,7 @@ import type { IHumanMouthSacLaw } from "./IHumanMouthSacLaw";
  * The oral sac's sections behind the vestibule.
  *
  * Birkholz 2013, Figure 6, gives the upper and lower covers
- * (docs/sources/birkholz-2013-vocal-tract.md). Here `roof`, `floor` and
+ * (doi:10.1371/journal.pone.0060603). Here `roof`, `floor` and
  * `width` give their heights, depths and half widths along the tract.
  * The fitted `vault` conic runs from the upper gum to the midline.
  *

@@ -37,7 +37,7 @@ export namespace SceneBuild {
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = session.motion.harmonicRelease({
+      const result = session.motion.physics.harmonicRelease({
         hips,
         pivot,
         drop,

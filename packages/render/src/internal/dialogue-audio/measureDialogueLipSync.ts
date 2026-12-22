@@ -95,8 +95,8 @@ export function measureDialogueLipSync(
         )?.visemes;
         if (weights === undefined) mouth.push(0);
         else {
-          const result: ReturnType<IAutoMovieCompilerMotion["visemes"]> =
-            statelessMotion().visemes(weights);
+          const result: ReturnType<IAutoMovieCompilerMotion["author"]["visemes"]> =
+            statelessMotion().author.visemes(weights);
           if (!result.success)
             throw new Error("Cannot read drawn visemes", { cause: result.errors });
           mouth.push(result.value.get("jawOpen") ?? 0);

@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
@@ -74,7 +74,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     recover: 0.35,
     angles: { jaw: [18, 0, 0], head: [-8, 0, 0] },
   }));
-  solo(act("signOfCross", { hand: "right", rite: "latin" }));
+  solo(act("signOfCross", { hand: "right", rite: "latin", recover: 0.45 }));
   solo(act("genuflect", { step: 0.45, lower: 0.6, settle: 0.35, posture: "entered" }));
   solo(act("mountainPose", { hold: 1, sway: 0 }));
   solo(act("fingerspell", {
@@ -181,7 +181,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("crouchWalk", {
     version: 3, seed: "crouchWalk",
     performers: [person("a", "f2", 1, -2.5, 0, [
-      act("crouchWalk", { target: floor(0.8, -0.6), pelvis: -0.05, seconds: 4 }),
+      act("crouchWalk", { target: floor(0.8, -0.6), pace: AutoMovieMotionHumanPace.SLOW, pelvis: -0.05, seconds: 4 }),
     ])],
     mutuals: [],
   });
@@ -193,9 +193,9 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("butterfly", { cycles: 2, water: 0.8 }), enterPool(0.8));
   solo(act("immersed", { duration: 0.83, water: { surface: 1.2, density: 1500 } }), enterPool(1.2));
   solo(act("turnOver", { stage: 1.2, hold: 0.5, to: "supine", via: "left" }),
-    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
+    act("lieDown", { kneel: 1.2, stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
   solo(act("logRoll", { type: "halfTurns", halfTurns: 2, toward: "left", seconds: 2.4 }),
-    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
+    act("lieDown", { kneel: 1.2, stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
   const sitTiming = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 } as const;
   const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming });
   const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming, posture: { trunk: { pitch: 12 } } });
@@ -231,7 +231,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3, seed: "whisper",
     performers: [
       person("a", "m1", 0, 0, 0, [act("whisper", {
-        partner: "b", approach: 0.5, hold: 1, withdraw: 0.5,
+        partner: "b", ear: "left", approach: 0.5, hold: 1, withdraw: 0.5,
         offset: { position: { x: 0, y: 0, z: 0.04 }, rotation: identity },
       })]),
       person("b", "m1", 0, 0.45, 90, [act("stand", { hold: 6 })]),
@@ -325,10 +325,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   ] as const) solo(act(name, blowBase(trunk)));
   for (const name of ["armada", "spinningHookKick"] as const)
     solo(act(name, spinBlow(trunk)));
-  solo(act("jumpingSideKick", {
-    ...blowTiming(trunk),
-    contacts: standingSupport("right"),
-  }));
+  const { delivery: _delivery, ...kick } = blowTiming(trunk);
+  solo(act("jumpingSideKick", { ...kick, feet: "both", apex: 0.44, absorb: 0.25 }));
   for (const name of ["leadKnee", "rearKnee"] as const) solo(act(name, blowBase(close)));
   solo(act("stagePalmStrike", { hand: "right", at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 5 }));
   solo(act("stageHeadbutt", { at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 4 }));
@@ -437,7 +435,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "loadBolt",
     performers: [person("a", "m1", 0, 0, 0, [
       act("pickUp", { prop: "bolt", handle: "nockGrip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right", carry: 0.45, placed: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
+      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
     ])],
     objects: [
       { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98, { triggerTravel: 0.004 }), fixed: true },

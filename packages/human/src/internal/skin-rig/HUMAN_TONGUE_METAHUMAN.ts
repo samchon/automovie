@@ -15,8 +15,8 @@ import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
  *   definition, 45.05 mm, so a tongue scales MetaHuman's slides by its own
  *   length over it.
  * - `joints`: the chain's sagittal offsets from the tip divided by anatomical
- *   length, and the remaining surface landmarks in local section coordinates
- *   (docs/sources/tongue-polar-interpolation.md). Each rest frame uses the
+ *   length, and the remaining surface landmarks in local section coordinates.
+ *   Each rest frame uses the
  *   turn about +Z (MetaHuman's every tongue joint turns only in the sagittal
  *   plane). `FACIAL_C_Tongue1` .. `FACIAL_C_Tongue4` are the chain;
  *   `FACIAL_C_TongueUpper2/3`, `FACIAL_C_TongueLower3` and
@@ -44,7 +44,7 @@ import type { IHumanTongueMetaHuman } from "./IHumanTongueMetaHuman";
  *
  * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1),
  * `data/dna_files/Ada.dna`, the `FACIAL_*_Tongue*` joints and
- * `CTRL_expressions.tongue*` controls; docs/sources/metahuman-face-rig.md.
+ * `CTRL_expressions.tongue*` controls.
  */
 export const HUMAN_TONGUE_METAHUMAN: IHumanTongueMetaHuman = {
   length: 45.05,

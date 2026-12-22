@@ -196,8 +196,8 @@ export namespace preparePhysicalSupportInput {
     const humanoid = compiler.model.product(human, { type: "humanoid" });
     if (!humanoid.success) throw new Error(JSON.stringify(humanoid.errors));
     if (!humanoid.value.skeleton) throw new Error("Stand requires an articulated skeleton");
-    const prepared: ReturnType<typeof compiler.motion.prepare> =
-      compiler.motion.prepare({
+    const prepared: ReturnType<typeof compiler.motion.author.prepare> =
+      compiler.motion.author.prepare({
         type: "performance",
         id: "physical-support-geometry",
         location,
@@ -247,11 +247,11 @@ export namespace preparePhysicalSupportInput {
       seconds,
       settled,
       duration: film.interval.end,
-      clinical: compiler.motion.validatePose(actor.motion.pose, humanoid.value.skeleton),
-      authored: observePhysicalPose(compiler.motion.inspection, profile, poses),
+      clinical: compiler.motion.audit.validatePose(actor.motion.pose, humanoid.value.skeleton),
+      authored: observePhysicalPose(compiler.motion.audit.inspection, profile, poses),
     };
-    const fit: ReturnType<typeof compiler.motion.fitStanding> =
-      compiler.motion.fitStanding({
+    const fit: ReturnType<typeof compiler.motion.author.fitStanding> =
+      compiler.motion.author.fitStanding({
         profile,
         targets: poses,
         floor: 0,
@@ -270,7 +270,7 @@ export namespace preparePhysicalSupportInput {
       return { profile, observation };
     }
     const strict: IPhysicalPoseObservation = observePhysicalPose(
-      compiler.motion.inspection,
+      compiler.motion.audit.inspection,
       profile,
       targets,
     );

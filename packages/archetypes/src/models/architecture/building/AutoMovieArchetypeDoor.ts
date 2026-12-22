@@ -12,6 +12,7 @@ import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE_HEIGHT";
 import { CREATE_DOOR_MEASURES_PULL } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
+import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
@@ -53,7 +54,7 @@ export namespace AutoMovieArchetypeDoor {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDoor.Affordance,
-    AutoMovieArchetypeDoor.Dimension
+    DoorDrawDimension
   > {
     return createDoorArchetype(params, seed);
   }
@@ -93,6 +94,14 @@ export namespace AutoMovieArchetypeDoor {
    * - `latch`: the spindle that joins the two levers or knobs, a `knob`
    *   articulation on the face its axis points out of; its travel presses both
    *   levers down or turns both knobs, and `pull` and `push` ride it.
+   * - `keyhole`: the optional deadbolt's lock cylinder socket on the `+Z` face,
+   *   its `+Y` out along the insertion and turn axis; exists with a deadbolt.
+   * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
+   *   `knob` articulation whose `+Y` points out of the interior face; exists
+   *   with a deadbolt.
+   * - `knockPanel`: the middle of the exterior `+Z` face at chest-to-eye height, a
+   *   surface a hand knocks on, clear of the hardware and the lock at the latch
+   *   edge.
    */
   export type Affordance =
     | "hinge"
@@ -101,7 +110,10 @@ export namespace AutoMovieArchetypeDoor {
     | "aperture"
     | "pull"
     | "push"
-    | "latch";
+    | "latch"
+    | "keyhole"
+    | "deadboltThumbturn"
+    | "knockPanel";
 
   /**
    * The free dimensions, metres unless stated:
@@ -167,11 +179,41 @@ export namespace AutoMovieArchetypeDoor {
    */
   export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
 
+  /** An optional deadbolt lock: its cylinder, thumbturn, rise and turn. */
+  export interface IDeadbolt {
+    /**
+     * Height from the lever, knob or pull bar's centre up to the cylinder's
+     * centre, metres.
+     */
+    rise: number;
+
+    /** Diameter of the cylinder on the exterior leaf face, metres. */
+    cylinderDiameter: number;
+
+    /** How far the cylinder stands out of the exterior face, metres. */
+    cylinderProjection: number;
+
+    /** Length of the thumbturn's bar across its axis, metres. */
+    thumbturnLength: number;
+
+    /** Turn of the thumbturn from unlocked to locked, degrees. */
+    turn: number;
+  }
+
   /** A hinged leaf, selected by its hardware. */
   export type IHingedParams = ILeverParams | IKnobParams | IPlateParams;
 
+  /** The parameters of a hinged leaf, which may carry a deadbolt. */
+  interface IHingedSharedParams extends ISharedParams {
+    /**
+     * An optional deadbolt with its cylinder, thumbturn and joint. Absent, the
+     * door has no deadbolt and nothing is built for it.
+     */
+    deadbolt?: IDeadbolt;
+  }
+
   /** A hinged leaf with a lever, the default hardware. */
-  export interface ILeverParams extends ISharedParams {
+  export interface ILeverParams extends IHingedSharedParams {
     /** A hinged door; hinged when absent. */
     kind?: "hinged";
 
@@ -180,7 +222,7 @@ export namespace AutoMovieArchetypeDoor {
   }
 
   /** A hinged leaf with a knob, which has no lever style. */
-  export interface IKnobParams extends ISharedParams {
+  export interface IKnobParams extends IHingedSharedParams {
     /** A hinged door; hinged when absent. */
     kind?: "hinged";
 
@@ -198,7 +240,7 @@ export namespace AutoMovieArchetypeDoor {
   }
 
   /** A hinged leaf with a push plate and pull bar, which has no latch. */
-  export interface IPlateParams extends ISharedParams {
+  export interface IPlateParams extends IHingedSharedParams {
     /** A hinged door; hinged when absent. */
     kind?: "hinged";
 
@@ -224,6 +266,9 @@ export namespace AutoMovieArchetypeDoor {
 
     /** A sliding leaf has no lever style. */
     lever?: never;
+
+    /** A sliding leaf has no deadbolt. */
+    deadbolt?: never;
   }
 
   /** The band of each free dimension, by hardware, and for a sliding door. */

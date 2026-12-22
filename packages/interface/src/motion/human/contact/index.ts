@@ -6,6 +6,7 @@ export type * from "./IAutoMovieMotionHumanClearanceEntity";
 export type * from "./IAutoMovieMotionHumanClearanceObstacles";
 export type * from "./IAutoMovieMotionHumanClearanceOwn";
 export type * from "./IAutoMovieMotionHumanClearancePerformer";
+export type * from "./IAutoMovieMotionHumanContactTravel";
 export type * from "./IAutoMovieMotionHumanContactWindow";
 export type * from "./IAutoMovieMotionHumanContactWindowGround";
 export type * from "./IAutoMovieMotionHumanContactWindowNamedSocket";

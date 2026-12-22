@@ -1,0 +1,67 @@
+import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
+import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
+
+const R = AutoMovieArchetypeBarHospitality.REFERENCE;
+
+/** What a bartender and a barista need of their tools. */
+export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
+  "bar-hospitality-shaker-shut": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 15, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker }, 1),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tinHeight", ["tin"]), facingPromise("pourMouth", "y", 0), facingPromise("strainerTop", "y", 0),
+      { name: "the tin is closed at its foot", read: { type: "crossings", from: { site: "tinGrip" }, to: { at: { y: -0.01 } } }, least: 1 },
+      { name: "the shut cap covers the mouth", read: { type: "crossings", from: { site: "pourMouth" }, to: { site: "pourMouth", offset: { y: 0.05 } } }, least: 1 },
+    ],
+  },
+  "bar-hospitality-shaker-open": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 23, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker }, 1),
+    state: travelEndState("cap"),
+    promises: [
+      travelPromise("cap"),
+      { name: "the lifted cap clears the neck", read: { type: "distance", from: { parts: ["neck"], align: { y: "max" } }, to: { parts: ["capWall"], align: { y: "min" } }, along: "y" }, least: 0 },
+      { name: "the drink runs from the tin out through the strainer", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "pourMouth" } }, equals: 0 },
+    ],
+  },
+  "bar-hospitality-espresso": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 32, column: 19 }, kind: "espressoMachine", ...R.espressoMachine }, 1),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "width"), spanPromise("z", "depth", ["head"]),
+      facingPromise("cupTray", "y", 0), facingPromise("groupHead", "y", 180), facingPromise("portafilterGrip", "y", 0), facingPromise("brewButton", "z", 0),
+      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: 0.07 },
+      { name: "the basket holds coffee under the group", read: { type: "crossings", from: { site: "groupHead", offset: { y: 0.001 } }, to: { site: "groupHead", offset: { y: 0.018 } } }, equals: 0 },
+      { name: "the locked handle points to the front", read: { type: "angle", from: { site: "portafilterGrip", axis: "x" }, to: "z" }, equals: 0, within: 1e-6 },
+      { name: "the wand hangs above the tray", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["wand"], align: { y: "min" } }, along: "y" }, least: 0 },
+    ],
+  },
+  "bar-hospitality-espresso-unlocked": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 43, column: 19 }, kind: "espressoMachine", ...R.espressoMachine }, 1),
+    state: { portafilter: 45, steamWand: 60, brewButton: R.espressoMachine.buttonTravel, tamperLift: R.espressoMachine.tamperHeight },
+    promises: [
+      travelPromise("portafilter"), travelPromise("steamWand"), travelPromise("brewButton"), travelPromise("tamperLift"),
+      { name: "the freed handle points toward the wand's side", read: { type: "angle", from: { site: "portafilterGrip", axis: "x" }, to: "x" }, equals: 135, within: 1e-6 },
+      { name: "the raised wand stays under the head", read: { type: "distance", from: { parts: ["wand"], align: { y: "max" } }, to: { parts: ["head"], align: { y: "min" } }, along: "y" }, least: 0 },
+    ],
+  },
+  "bar-hospitality-cap-shorter-than-neck": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 52, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker, capHeight: 0.01 }, 1),
+    refused: true,
+  },
+  "bar-hospitality-neck-wider-than-tin": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 56, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker, neckDiameter: 0.1 }, 1),
+    refused: true,
+  },
+  "bar-hospitality-no-room-for-a-cup": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 60, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, groupDrop: 0.13 }, 1),
+    refused: true,
+  },
+  "bar-hospitality-handle-too-short": {
+    create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 64, column: 19 }, kind: "espressoMachine", ...R.espressoMachine, handleLength: 0.12 }, 1),
+    refused: true,
+  },
+};

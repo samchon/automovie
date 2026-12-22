@@ -1,0 +1,117 @@
+import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+
+/** What a hand, a lapel and a desk need of the microphone kinds. */
+export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
+  "microphone-handheld": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 8, column: 19 }, ...MICROPHONE_INPUTS.handheld }, 1),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the handheld grip faces up out of the handle",
+        read: { type: "angle", from: { site: "grip", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the handheld head faces along the microphone toward the mouth",
+        read: { type: "angle", from: { site: "head", axis: "y" }, to: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "microphone-boom-stand": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 27, column: 19 }, ...MICROPHONE_INPUTS.boomStand }, 1),
+    promises: [
+      {
+        name: "the shaft grip faces away from the boom side",
+        read: { type: "angle", from: { site: "shaftGrip", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the shaft grip wraps the lower tube's diameter",
+        read: { type: "size", site: "shaftGrip", of: "aperture" },
+        equals: MICROPHONE_INPUTS.boomStand.lower,
+      },
+      {
+        name: "the shaft grip spans the lower tube between hub and sleeve",
+        read: { type: "size", site: "shaftGrip", of: "length" },
+        equals: {
+          read: { type: "dimension", id: "minHeight" },
+          plus: -(MICROPHONE_INPUTS.boomStand.overlap + MICROPHONE_INPUTS.boomStand.hub),
+        },
+      },
+    ],
+  },
+  "microphone-lavalier": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 51, column: 19 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+    promises: [
+      {
+        name: "the clip's pinch faces out of its back",
+        read: { type: "angle", from: { site: "clip", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the wear socket faces from the jaws toward the cloth",
+        read: { type: "angle", from: { site: "wear", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "microphone-desk-stand": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 71, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the desk stand's base faces down onto the desk",
+        read: { type: "angle", from: { site: "base", axis: "y" }, to: "y" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the desk stand's head faces along the grille toward the front",
+        read: { type: "angle", from: { site: "head", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the mute button faces up out of the base",
+        read: { type: "angle", from: { site: "muteButton", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the mute button travels the authored distance",
+        read: { type: "size", site: "muteButton", of: "travel" },
+        equals: { read: { type: "dimension", id: "muteTravel" } },
+      },
+    ],
+  },
+  "microphone-desk-stand-muted": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 103, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand }, 1),
+    state: (model) => ({
+      muteButton: model.affordances.find(({ id }) => id === "muteButton")!.travel!,
+    }),
+    promises: [
+      {
+        name: "the mute button reaches the end of its inward travel",
+        read: { type: "travel", joint: "muteButton" },
+        equals: { read: { type: "size", site: "muteButton", of: "travel" } },
+      },
+    ],
+  },
+  "microphone-lavalier-refuses-desk-dimension": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 115, column: 19 }, kind: "lavalier", ...AutoMovieArchetypeMicrophone.REFERENCE.lavalier, baseDiameter: 0.14 }, 1),
+    refused: true,
+  },
+  "microphone-desk-stand-refuses-handheld-dimension": {
+    create: () => AutoMovieArchetypeMicrophone.create({ location: { file: "src/executable/cases/microphoneCases.ts", line: 119, column: 19 }, kind: "deskStand", ...AutoMovieArchetypeMicrophone.REFERENCE.deskStand, length: 0.18 }, 1),
+    refused: true,
+  },
+};

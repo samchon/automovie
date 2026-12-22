@@ -192,6 +192,23 @@ export function declareStairs(
       aperture: railDiameter,
       length: { operator: "*", left: steps, right: slant },
     });
+    // The glide line of a hand along the sloped bar, foot to head.
+    sites.push({
+      id: `${side}Handrail`,
+      kind: "bar",
+      symmetry: "round",
+      at: {
+        ...low,
+        axes: "model",
+        facing: {
+          out: { x: 0, y: tread, z: fall },
+          along: { x: 0, y: riser, z: tread },
+        },
+      },
+      to: high,
+      grip: "power",
+      aperture: railDiameter,
+    });
   }
   return {
     type: "model",

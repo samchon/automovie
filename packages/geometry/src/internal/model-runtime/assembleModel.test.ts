@@ -1,8 +1,6 @@
 import { nclose } from "@automovie/config";
 import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { serialize } from "node:v8";
 import { test } from "vitest";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -10,6 +8,7 @@ import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { rotateVector } from "../rotation/quaternion";
+import { digestTestContent } from "../test/model/digestTestContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
@@ -34,7 +33,7 @@ function compile(input: IModelInput): IModelRecord {
     const result: ReturnType<typeof modelForms> = modelForms({ shape, physical });
     assert.ok(result.success);
     return result.value;
-  }, (value: unknown): string => "sha256:" + createHash("sha256").update(serialize(value)).digest("hex"));
+  }, digestTestContent);
 }
 
 test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
@@ -499,12 +498,11 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
       rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
   } };
-  const digest = (input: unknown) => createHash("sha256").update(serialize(input)).digest("hex");
-  const value = suppliedModel(scene, undefined, digest, true);
+  const value = suppliedModel(scene, undefined, digestTestContent, true);
   assert.deepEqual(modelProduct(value, { type: "body" }), { ...physical, centerOfMass: { x: -1, y: 2, z: 0 } });
   assert.equal(value.model.restitution, 0.6);
   assert.equal(physical.centerOfMass.x, 1);
-  assert.equal(modelProduct(suppliedModel(scene, undefined, digest), { type: "body" }), null);
+  assert.equal(modelProduct(suppliedModel(scene, undefined, digestTestContent), { type: "body" }), null);
 });
 
 test("a child-first entity applies a world root separately and keeps model part order", (): void => {
@@ -520,7 +518,7 @@ test("a child-first entity applies a world root separately and keeps model part 
       ] },
       bodies: [{ link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] }],
     },
-  }, undefined, (input) => createHash("sha256").update(serialize(input)).digest("hex"));
+  }, undefined, digestTestContent);
   const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
   const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
   const [bad, turned] = reader.batch([
@@ -720,6 +718,27 @@ test("an inclined cast stops at the first forward plane or sphere", (): void => 
   const { translation } = record.model.affordances.find((a) => a.id === "head")!.frame;
   assert.ok(Math.abs(translation.y - 1) < 1e-12);
   assert.ok(Math.abs(translation.z + 1 / Math.tan(55 * Math.PI / 180)) < 1e-12);
+});
+
+test("the weight borne on a support while the model hangs on an axis divides its mass", (): void => {
+  const block = (id: string): IModelInput["parts"][number] =>
+    ({ id, shape: { type: "box", width: 1, depth: 1, height: 1 } });
+  const seat = (part: string, z: number): IModelInput["connections"][number] =>
+    ({ parent: { part: null, offset: { z } }, child: { part } });
+  const gun: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [block("breech"), block("chase")], connections: [seat("breech", -1), seat("chase", 1)],
+    // 2 kg borne 2 m behind the axis holds 10 kg whose centre lies 0.4 m behind it.
+    // The support's own height adds no moment to a vertical force.
+    physics: { mass: 10, material: "wood", balance: { against: ["breech"], at: {
+      about: { part: null }, support: { part: null, offset: { y: -0.7, z: -2 } }, bears: 2,
+    } } } };
+  const { masses, properties } = compile(gun).model;
+  assert.ok(Math.abs(properties!.centerOfMass.z + 0.4) < 1e-12);
+  assert.ok(Math.abs(masses.breech! - 7) < 1e-12);
+  // 6 kg there puts the centre 1.2 m behind, outside both blocks' centres.
+  assert.throws(() => compile({ ...gun, physics: { ...gun.physics!, balance: { against: ["breech"], at: {
+    about: { part: null }, support: { part: null, offset: { z: -2 } }, bears: 6,
+  } } } }), /Balance plane cannot separate/);
 });
 
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
@@ -956,6 +975,28 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   assert.ok(middle.success && middle.value.state.lip![0] === 30);
 });
 
+test("a turn follows from the arc of a point, and a follower goes its stated way within that stroke", (): void => {
+  const gun = (follows: object, travel?: number): IModelInput => ({ ...panel, joints: [
+    // A point 0.05 m off the axis goes a quarter of its circle.
+    { id: "hammer", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: { arc: 0.025 * Math.PI, radius: 0.05 } },
+    { id: "drum", kind: "knob", at: { part: null }, carries: [], ...(travel !== undefined && { travel }),
+      follows: { type: "stroke", id: "hammer", ...follows } },
+  ] });
+  const drum = (input: IModelInput, hammer: number): number => {
+    const read = modelReader(compile(input), { tables: ["state"], sites: [] }).read({ type: "state", state: { hammer: [hammer] } });
+    assert.ok(read.success);
+    return read.value.state.drum![0]!;
+  };
+  const chamber: IModelInput = gun({ travel: 60 }, 360);
+  assert.ok(Math.abs(compile(chamber).joints[0]!.axes[0]!.range![1] - 90) < 1e-12);
+  assert.ok(Math.abs(drum(chamber, 45) - 30) < 1e-12);
+  assert.ok(Math.abs(drum(gun({}, 24), 45) - 12) < 1e-12);
+  assert.throws(() => compile(gun({})), /needs the whole travel of hammer and its own way/);
+  assert.throws(() => compile({ ...panel, joints: [
+    { id: "bolt", kind: "slider", at: { part: null }, carries: ["leaf"], travel: { arc: 0.1, radius: 0.05 } },
+  ] }), /has no arc/);
+});
+
 test("a screw inherits its range from the arm resting on the rising head", (): void => {
   const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "knob", kind: "knob", at: { part: null }, carries: [] },
@@ -1156,6 +1197,19 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
   assert.equal(large.key, rock(1, seed.toUpperCase()).key);
   assert.notEqual(large.key, rock(1, "0000000000000000").key);
   assert.throws(() => rock(1, "3ff"));
+});
+
+test("a hollow ball turns as a shell of the same mass, and only a sphere is a shell", (): void => {
+  const at = (shape: IModelInput["parts"][number]["shape"], physics: IModelInput["physics"]): IModelInput =>
+    ({ ...panel, joints: [], sites: [], connections: [], physics, parts: [{ id: "ball", shape, hollow: true }] });
+  const physics: IModelInput["physics"] = { mass: 0.6, material: "composite" };
+  const { mass, inertia } = compile(at({ type: "sphere", radius: 0.12 }, physics)).model.properties!;
+  assert.equal(mass, 0.6);
+  // 2/3 of 0.6 kg times 0.12 m squared.
+  for (const moment of [inertia.xx, inertia.yy, inertia.zz]) assert.ok(Math.abs(moment - 0.00576) < 1e-15);
+  assert.throws(() => compile(at({ type: "box", width: 1, depth: 1, height: 1 }, physics)), /hollow part ball/);
+  assert.throws(() => compile(at({ type: "sphere", radius: 0.12 }, { density: 80, material: "composite" })),
+    /needs its own mass or share/);
 });
 
 test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {

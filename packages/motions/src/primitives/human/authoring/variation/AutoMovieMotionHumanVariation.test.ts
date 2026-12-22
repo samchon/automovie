@@ -39,7 +39,7 @@ function admitLength(length: IAutoMovieMotionHumanPhases.Length): void {
     binding: { timing: { phases: [{ name: "act", length, fixed: true }] } },
   }]).actions;
   assert.ok(action?.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 }
 
@@ -86,7 +86,7 @@ describe("AutoMovieMotionHumanVariation", () => {
     });
 
     const compiler = motionSession();
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "variation-scattered",
       location,
@@ -94,7 +94,7 @@ describe("AutoMovieMotionHumanVariation", () => {
     });
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     for (const target of [struck, missed]) {
-      const resolved = compiler.motion.frame(prepared.value, "a", target, { filmSecond: 0 });
+      const resolved = compiler.motion.query.frame(prepared.value, "a", target, { filmSecond: 0 });
       assert.equal(resolved.success, false);
       assert.ok(resolved.errors.some((error) => error.kind === "service"));
     }

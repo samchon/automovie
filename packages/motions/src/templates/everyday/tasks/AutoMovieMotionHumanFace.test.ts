@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -23,10 +24,10 @@ function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
   };
 }
 
-function admit(play: Face.IPlay): void {
+function admit(play: IAutoMovieMotionHumanPlay): void {
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 }
 

@@ -36,6 +36,7 @@ export function createPlayer(
       ...(target.visemeJoints && { visemeJoints: target.visemeJoints }),
       ...(target.lookAt && { lookAt: target.lookAt }),
       visemeTargets: target.visemeTargets === true,
+      ...(target.facialChannels && { facialChannels: target.facialChannels }),
     }).play,
     lastExpression: null,
     lastUpdateSeconds: null,

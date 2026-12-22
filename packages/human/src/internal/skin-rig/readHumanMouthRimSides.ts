@@ -6,7 +6,7 @@ import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
  * The port loop has positive sense on the host. On the outward-facing
  * band its upper edge advances in host phase and its lower edge retreats.
  * Both touch a single corner, which takes the upper label by convention.
- * The motion there is shared. See docs/sources/birkholz-2013-vocal-tract.md.
+ * The motion there is shared.
  *
  * @param indices The skin's triangles.
  * @param coordinates The owner, station and phase of each vertex.

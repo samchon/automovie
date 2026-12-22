@@ -5,9 +5,10 @@ import type { IAutoMovieMotionHumanJoints } from "../../body/IAutoMovieMotionHum
  * Going down to the floor into a lying or sitting position.
  *
  * The body passes through the postures people use to get down, the reverse of
- * the rise VanSant codes (1988, Phys Ther 68:185). To lie on the back it sits
- * down and rolls back, to lie on a side it rolls on from there, and to lie face
- * down it kneels, goes onto hands and knees and lowers itself forward.
+ * the rise VanSant codes (1988, Phys Ther 68:185). From standing it kneels. To
+ * lie on the back or a side, or to sit, it puts one palm down, sits onto that
+ * hip and goes on from there. To lie face down it goes onto hands and knees and
+ * lowers itself forward.
  */
 export namespace IAutoMovieMotionHumanLieDown {
   /** Parameters. */

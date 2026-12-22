@@ -80,17 +80,22 @@ export namespace AutoMovieRenderSceneMotion {
   /**
    * Apply a sampled expression and invalidate skin caches.
    *
-   * Match imported morph targets by exact or case-insensitive name. Dialogue
-   * visemes blend by weight and replace the same authored ARKit channels.
+   * Match imported morph targets by exact or case-insensitive name. As far as
+   * the visemes speak they take the jaw and the tongue from the expression, and
+   * their lips join it.
    * Set these weights before applying the pose so dynamic contact reads the
    * same surface as the renderer.
+   *
+   * @param voiceEffort How far the jaw opens in the visemes, against a voice at
+   *   conversation level. Omitted: 1.
    */
   export function applyExpression(
     target: IAutoMovieRenderModelObject,
     expression: IAutoMovieExpression | null,
     visemes?: IAutoMovieHumanVisemeWeights,
+    voiceEffort?: number,
   ): void {
-    applySceneExpression(target, expression, visemes);
+    applySceneExpression(target, expression, visemes, voiceEffort);
   }
 
   /**

@@ -105,6 +105,7 @@ export function* toolCases(
                   handle: "grip",
                   hand: "right",
                   lift,
+                  gripClosed: 0.15,
                   use: { tip: "face", line },
                 }),
               })

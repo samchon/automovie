@@ -583,8 +583,8 @@ export function constructionPortRealize(
       ]),
       // A curved rail is the exact curve the band ends on between its columns (each column ends on it, `AutoMovieGeometryConstructionSplitBand.strip`,
       // and the band's chain runs between them), so the part keeps the stations past that curve, not past the chords through the columns:
-      // on f1's arm under its armpit band those chords stood up to 0.032 mm past the band's end mid-column, a strip of the arm that belonged
-      // to neither face, and the slit cutter's host rail crossed the seam through it. A straight rail's chords are the rail itself.
+      // on a curved seam those chords stand past the band's end mid-column, which leaves a strip of the part that belongs to neither
+      // face, and a slit cutter's host rail crosses the seam through it. A straight rail's chords are the rail itself.
       ...(profile === undefined
         ? {}
         : {

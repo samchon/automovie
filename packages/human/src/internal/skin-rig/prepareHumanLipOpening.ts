@@ -11,10 +11,11 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  *
  * Use the carried central and corner displacements for speech. Model
  * the two free edges together, as in VocalTractLab's lip construction
- * (docs/sources/birkholz-2013-vocal-tract.md).
+ * (backend df30392f, VocalTract.cpp L2983-3008; Birkholz 2013,
+ * doi:10.1371/journal.pone.0060603).
  *
- * Source: the registered HM08 jawOpen target at the central free edges
- * and both commissures (docs/sources/mpfb2-face-target-transfer.md).
+ * Source: the registered HM08 `faceunits01` jawOpen target (CC0) at the central
+ * free edges and both commissures.
  * Derived: the sagittal similarity mapping the lower centre's shift to
  * the incisor's travel also carries the upper centre and the corner.
  * Average both sides in one half-face frame for a symmetric opening.
@@ -163,8 +164,8 @@ export function prepareHumanLipOpening(
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
     const opening: boolean = motion.channel === "jawOpen";
     // Measured lip-follow shares of the lower incisor's excursion under
-    // `CTRL_expressions.jawOpen = 1` on MetaHuman SKM_Face.dna
-    // (docs/sources/metahuman-face-rig.md): lower lip follows (0.927, 0.947),
+    // `CTRL_expressions.jawOpen = 1` on MetaHuman SKM_Face.dna:
+    // lower lip follows (0.927, 0.947),
     // upper lip pulls down (0, 0.045), commissures follow (0.521, 0.386) and
     // narrow inward by 0.054 of the incisor chord.
     const chord: number = Math.hypot(retreat, fall);

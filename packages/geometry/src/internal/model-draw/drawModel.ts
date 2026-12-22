@@ -239,7 +239,8 @@ export function drawModel(
       if (factor) total += factor * values.get(name)!;
     // Weighted sum of dimensions can overflow to Infinity.
     if (Math.abs(total) === Infinity || total < (row.minimum ?? -Infinity) || total > (row.maximum ?? Infinity))
-      refuse(["constraints", index], row.reason);
+      refuse(["constraints", index], row.reason, `Correct ${terms.filter(([, factor]) => factor)
+        .map(([name]) => name).join(", ")} in ${draw.family}.`);
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: {
     dimensions: Object.fromEntries(values), provenance: {
@@ -296,11 +297,13 @@ export function drawModel(
     return false;
   }
 
-  function refuse(path: (string | number)[], reason: string): void {
+  function refuse(
+    path: (string | number)[], reason: string,
+    fix: string = `Correct the named measurement or option in ${draw.family}.`,
+  ): void {
     if (typeof path[1] === "string" && ["fixed", "bands", "laws", "limits", "wearer"].includes(String(path[0])))
       blocked.add(path[1]);
-    errors.push(familyFinding("model.draw", "range", path, null, reason,
-      `Correct the named measurement or option in ${draw.family}.`));
+    errors.push(familyFinding("model.draw", "range", path, null, reason, fix));
   }
 
   // Record order is immaterial to compiler content identity.

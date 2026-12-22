@@ -192,7 +192,7 @@ test("each cast audit builds exactly one enclosure per actor across all pairs", 
   const motion = installAudit({ prepare: () => ({ success: true, value: reader }) });
   for (const numerator of [10, 120]) {
     calls.mockClear();
-    const report = motion.audit(reader, { numerator, denominator: 1 });
+    const report = motion.check(reader, { numerator, denominator: 1 });
     assert.ok(report.success);
     assert.deepEqual(report.value.map((check) => check.verdict.type),
       ["violation", "proof", "proof", "proof", "proof", "proof"]);

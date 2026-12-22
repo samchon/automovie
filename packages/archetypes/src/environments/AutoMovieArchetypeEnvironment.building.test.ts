@@ -15,12 +15,16 @@ import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
+/** Walls and slabs of a level plan. */
+const SHELL = { type: "levels", wallThickness: 0.15, slabThickness: 0.18 } as const;
+
 /** Two rooms, a door standing open between them and a window outdoors. */
 const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
-  type: "levels",
+  ...SHELL,
   levels: [
     {
       id: "ground",
+      height: 2.8,
       rooms: {
         hall: {
           type: "rectangle",
@@ -152,10 +156,11 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     const house = (
       door: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening> = {},
     ): AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps => ({
-      type: "levels",
+      ...SHELL,
       levels: [
         {
           id: "ground",
+          height: 2.8,
           rooms: {
             hall,
             office: {
@@ -172,7 +177,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
             },
           ],
         },
-        { id: "upper", elevation: 3.4, rooms: { hall } },
+        { id: "upper", elevation: 3.4, height: 2.8, rooms: { hall } },
       ],
       stairs: [
         {
@@ -230,10 +235,11 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
   const house = declare();
   const windowed = (height: number, width: number) =>
     declare({
-      type: "levels",
+      ...SHELL,
       levels: [
         {
           id: "ground",
+          height: 2.8,
           rooms: {
             hall: {
               type: "rectangle",
@@ -262,7 +268,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       "a plan of no level",
       {
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 270, column: 9 }, content: declare({
-          type: "levels",
+          ...SHELL,
           levels: [],
         }),
       },
@@ -297,10 +303,11 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     rooms: Record<string, typeof HALL | typeof STUDY | typeof APART>,
   ) =>
     ({
-      type: "levels",
+      ...SHELL,
       levels: [
         {
           id: "a",
+          height: 2.8,
           rooms,
           openings: [
             {
@@ -319,26 +326,27 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     [
       "a repeated level",
       {
-        type: "levels",
+        ...SHELL,
         levels: [
-          { id: "a", rooms: { hall: HALL } },
-          { id: "a", rooms: { hall: HALL } },
+          { id: "a", height: 2.8, rooms: { hall: HALL } },
+          { id: "a", height: 2.8, rooms: { hall: HALL } },
         ],
       },
       "levels.a",
     ],
     [
       "a level with no room",
-      { type: "levels", levels: [{ id: "a", rooms: {} }] },
+      { ...SHELL, levels: [{ id: "a", height: 2.8, rooms: {} }] },
       "levels.a.rooms",
     ],
     [
       "a storey that does not clear the one below",
       {
-        type: "levels",
+        ...SHELL,
         levels: [
-          { id: "a", rooms: { hall: HALL } },
-          { id: "b", elevation: 3, rooms: { hall: HALL } },
+          { id: "a", height: 2.8, rooms: { hall: HALL } },
+          // 2.8 m clear, a ceiling and a floor slab of 0.18 m each end at 3.16 m.
+          { id: "b", elevation: 3, height: 2.8, rooms: { hall: HALL } },
         ],
       },
       "levels.b.elevation",
@@ -346,14 +354,15 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     [
       "overlapping rooms",
       {
-        type: "levels",
+        ...SHELL,
         levels: [
           {
             id: "a",
+            height: 2.8,
             rooms: {
               hall: HALL,
               nook: {
-                type: "rectangle",
+                type: "rectangle" as const,
                 value: { x: 5, z: 1, width: 2, depth: 2 },
               },
             },
@@ -385,18 +394,18 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     [
       "a nonpositive wall thickness",
       {
-        type: "levels",
+        ...SHELL,
         wallThickness: 0,
-        levels: [{ id: "a", rooms: { hall: HALL } }],
+        levels: [{ id: "a", height: 2.8, rooms: { hall: HALL } }],
       },
       "wallThickness",
     ],
     [
       "a nonpositive slab thickness",
       {
-        type: "levels",
+        ...SHELL,
         slabThickness: -0.1,
-        levels: [{ id: "a", rooms: { hall: HALL } }],
+        levels: [{ id: "a", height: 2.8, rooms: { hall: HALL } }],
       },
       "slabThickness",
     ],
@@ -424,10 +433,11 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
 
   test("refuses a door family option and a turn past the hinge", (): void => {
     const base = {
-      type: "levels" as const,
+      ...SHELL,
       levels: [
         {
           id: "ground",
+          height: 2.8,
           rooms: {
             hall: {
               type: "rectangle" as const,
@@ -453,7 +463,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
           openings: [
             {
               ...base.levels[0]!.openings[0]!,
-              door: { hardware: "lever", latchTurn: -1 },
+              door: { hardware: "lever" as const, latchTurn: -1 },
             },
           ],
         },
@@ -538,10 +548,11 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
 
   test("stands a window anchor on its wall at the stated offset", (): void => {
     const office = {
-      type: "levels" as const,
+      ...SHELL,
       levels: [
         {
           id: "ground",
+          height: 2.8,
           rooms: {
             office: {
               type: "rectangle" as const,

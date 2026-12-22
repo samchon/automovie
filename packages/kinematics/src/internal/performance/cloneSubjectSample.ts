@@ -76,13 +76,18 @@ function cloneExpression(expr: IAutoMovieExpression): IAutoMovieExpression {
       blendshapes[i] = { channel: b.channel, weight: b.weight };
     }
   }
-  return { preset: expr.preset, intensity: expr.intensity, blendshapes };
+  return {
+    preset: expr.preset, intensity: expr.intensity, blendshapes,
+    ...(expr.leaving && { leaving: { preset: expr.leaving.preset, intensity: expr.leaving.intensity } }),
+  };
 }
 
 function cloneMotion(motion: IAutoMovieMotionSample): IAutoMovieMotionSample {
   return {
     pose: clonePose(motion.pose),
     expression: motion.expression ? cloneExpression(motion.expression) : null,
+    ...(motion.visemes && { visemes: { ...motion.visemes } }),
+    ...(motion.voiceEffort !== undefined && { voiceEffort: motion.voiceEffort }),
   };
 }
 
@@ -190,6 +195,8 @@ export function cloneSubjectSample(
     readonly frames?: readonly Reader.IFrame[];
     readonly bones?: Reader.ISubject["bones"];
     readonly polygon?: Reader.ISubject["polygon"];
+    /** What the face shows, already owned by this sample. */
+    readonly face?: Omit<IAutoMovieMotionSample, "pose">;
   },
 ): Reader.ISubject {
   const frames = overrides?.frames ?? subject.frames;
@@ -199,7 +206,9 @@ export function cloneSubjectSample(
     ...subject,
     root: cloneRigid(subject.root),
     frames: frames.length ? cloneFrames(frames) : [],
-    motion: subject.motion ? cloneMotion(subject.motion) : null,
+    motion: !subject.motion ? null : overrides?.face
+      ? { pose: clonePose(subject.motion.pose), ...overrides.face }
+      : cloneMotion(subject.motion),
     bones: bones ? cloneBones(bones) : null,
     polygon: polygon ? clonePolygon(polygon) : null,
     velocity: subject.velocity ? cloneVector(subject.velocity) : null,

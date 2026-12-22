@@ -19,7 +19,7 @@ import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
  * Own. The underside comes from one MakeHuman Community CC0 tongue01.obj
  * proxy measured at the same length shares. Each minimum rises from the floor
  * as a fraction of the height to the tip. The proxy's underside is free
- * of the surrounding mouth floor (docs/sources/makehuman-oral-proxies.md).
+ * of the surrounding mouth floor.
  *
  * Both measurements are provisional. ESTIMATE. Behind share 0.11 the root closes as
  * a rounded end where MetaHuman's descends into the pharynx, and the lower
@@ -30,7 +30,7 @@ import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
  * lateral teeth or gum, 1.3 mm (1 to 1.7 mm along the arch).
  *
  * The dorsum extends Birkholz 2013, Figure 7, to an elliptical body
- * (docs/sources/birkholz-2013-vocal-tract.md). Its parameters are fitted
+ * (doi:10.1371/journal.pone.0060603). Its parameters are fitted
  * by least squares to the cuts' tops above, which it
  * meets within 0.08 mm rms and 0.14 mm at most: the body's ellipse centred on
  * the floor 19.6 mm from the root, 26.2 mm long and 22.6 mm high in radius,

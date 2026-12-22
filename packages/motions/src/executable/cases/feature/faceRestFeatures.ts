@@ -1,11 +1,11 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -125,7 +125,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
       (place): IMotionFeatureCase =>
         rest(`rest-${place}`, { left: place, right: place }),
     ),
-    rest("rest-crossed", { left: "crossed", right: "crossed" }),
+    rest("rest-crossed", { left: "crossed", right: "crossed", close: 0.2 }),
     rest("rest-claspedFront", { left: "claspedFront", right: "claspedFront" }),
     rest("rest-claspedBehind", { left: "claspedBehind", right: "claspedBehind" }),
     rest("rest-behindHead", { left: "behindHead", right: "behindHead" }),
@@ -135,7 +135,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
 /** One face habit from quiet standing, its arm coming back to where it was. */
 function habit(
   name: string,
-  play: () => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: () => IAutoMovieMotionHumanPlay,
   arrival: string | undefined,
   promises: IMotionFeaturePromise[],
 ): IMotionFeatureCase {
@@ -181,10 +181,9 @@ function habit(
 /** Hands brought to their places stay there to the end. */
 function rest(
   name: string,
-  params: IAutoMovieMotionHumanRest.IParams,
+  params: IAutoMovieMotionHumanRest.IParams & AutoMovieMotionHumanRest.IClosing,
 ): IMotionFeatureCase {
   const claspedBehind = params.left === "claspedBehind";
-  const crossed = params.left === "crossed";
   return {
     name,
     location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 187, column: 5 },
@@ -197,7 +196,6 @@ function rest(
         hold: 1,
         approach: 0.45,
         ...(claspedBehind ? { lower: 0.3 } : {}),
-        ...(crossed ? { close: 0.2 } : {}),
       }),
     }),
     promises: [

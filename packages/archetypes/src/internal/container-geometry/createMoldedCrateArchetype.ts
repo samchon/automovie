@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
@@ -22,7 +23,27 @@ const RIBS: number = 6;
 /** The ribs of a side wall, whose corners the front and back walls hold. */
 const INNER_RIBS: number = 4;
 
-/** An open crate with a solid floor, ribbed walls and a rail round its rim. */
+/** The middle of a grip in from a side rim's end, metres: authored. */
+const GRIP: number = 0.065;
+
+/**
+ * An open crate with a solid floor, ribbed walls and a rail round its rim.
+ * Without hand holds its floor is its only site.
+ */
+export function createMoldedCrateArchetype(
+  params: AutoMovieArchetypeMoldedCrate.IParams & { handHolds?: never },
+  seed?: number,
+): IAutoMovieModelDeclaration<
+  "inside",
+  AutoMovieArchetypeMoldedCrate.Dimension
+>;
+export function createMoldedCrateArchetype(
+  params: AutoMovieArchetypeMoldedCrate.IParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeMoldedCrate.Affordance,
+  AutoMovieArchetypeMoldedCrate.Dimension
+>;
 export function createMoldedCrateArchetype(
   params: AutoMovieArchetypeMoldedCrate.IParams,
   seed?: number,
@@ -106,7 +127,8 @@ export function createMoldedCrateArchetype(
           length: short(depth, 1),
           space: "evenly",
         },
-        count: INNER_RIBS,
+        // One middle rib leaves a hand's room on either side of it.
+        count: params.handHolds === true ? 1 : INNER_RIBS,
         first: 1,
       },
     ]),
@@ -148,6 +170,15 @@ export function createMoldedCrateArchetype(
           `rib-z-${sign}`,
         ]),
       ),
+      ...(params.handHolds === true
+        ? declareLiftSites<AutoMovieArchetypeMoldedCrate.Dimension>({
+            part: (side) => (side === "max" ? "rim-z-1" : "rim-z--1"),
+            along: "z",
+            x: { operator: "*", left: 0.5, right: wall },
+            z: GRIP,
+            aperture: wall,
+          })
+        : []),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
   };

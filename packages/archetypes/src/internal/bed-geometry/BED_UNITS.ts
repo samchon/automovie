@@ -16,5 +16,6 @@ export const BED_UNITS: Readonly<
   rail: "m",
   gap: "m",
   clearance: "m",
+  footHeight: "m",
   mass: "kg",
 };

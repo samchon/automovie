@@ -7,9 +7,8 @@ import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN"
  * widest mesiodistally (`HUMAN_MOUTH_PRIOR_CROWN`, `humanToothCrownSections`).
  *
  * A crown's mesiodistal diameter is the greatest distance between the
- * contact points on its approximal surfaces (Moorrees), so space analysis
- * measures the arch through those points
- * (docs/sources/makehuman-oral-proxies.md).
+ * contact points on its approximal surfaces (Moorrees et al. 1957), so space
+ * analysis measures the arch through those points.
  *
  * @param tooth The tooth's crown.
  * @returns The contacts' height above the neck, mm.

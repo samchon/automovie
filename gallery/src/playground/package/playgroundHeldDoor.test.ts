@@ -78,7 +78,7 @@ test("boarding holds the sedan at its cue while the driver door carries the hand
   onTestFinished(() => compiler.close());
   const added = compiler.add(declaration);
   if (!added.success) assert.fail(added.errors[0]!.reason);
-  const compiled = compiler.motion.program(door(hinge));
+  const compiled = compiler.motion.author.program(door(hinge));
   if (!compiled.success) assert.fail(compiled.errors[0]!.reason);
   const plan: IAutoMovieMotionPlan = compiled.value;
   const vehicle: IAutoMovieMotionAckermannVehicleBinding = {

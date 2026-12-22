@@ -5,7 +5,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { comparisonFrames } from "./comparisonFrames";
 import { visitSamples } from "./visitSamples";
 
-export const peakSpeed: Motion["peakSpeed"] = (reader, { frames, at }) => {
+export const peakSpeed: Motion["audit"]["peakSpeed"] = (reader, { frames, at }) => {
   const name = "motion.peakSpeed";
   if (!frames.length) return motionFailure(name, "parameter", null, "at least one frame",
     "The speed observation has no frames.");

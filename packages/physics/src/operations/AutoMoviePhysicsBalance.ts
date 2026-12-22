@@ -15,6 +15,14 @@ import { resolveCenterOfMass as internalResolveCenterOfMass } from "../internal/
 import { resolveCenterOfMassEnclosure as internalResolveCenterOfMassEnclosure } from "../internal/center-of-mass/resolveCenterOfMassEnclosure";
 import { resolveCenterOfMassFrequency as internalResolveCenterOfMassFrequency } from "../internal/center-of-mass/resolveCenterOfMassFrequency";
 import { resolveCenterOfMassFromRig as internalResolveCenterOfMassFromRig } from "../internal/center-of-mass/resolveCenterOfMassFromRig";
+import type { ISupportContact as SupportContact } from "../internal/support-region/ISupportContact";
+import type { ISupportLimit as SupportLimit } from "../internal/support-region/ISupportLimit";
+import type { ISupportRegion as SupportRegion } from "../internal/support-region/ISupportRegion";
+import type { ISupportRegionCorner as SupportRegionCorner } from "../internal/support-region/ISupportRegionCorner";
+import type { ISupportRegionEdge as SupportRegionEdge } from "../internal/support-region/ISupportRegionEdge";
+import type { ISupportRegionProps as SupportRegionProps } from "../internal/support-region/ISupportRegionProps";
+import type { IUnbalancedSupport as UnbalancedSupport } from "../internal/support-region/IUnbalancedSupport";
+import { prepareSupportRegion as internalPrepareSupportRegion } from "../internal/support-region/prepareSupportRegion";
 
 /** Segment masses, posed balance and impulse recovery. */
 export namespace AutoMoviePhysicsBalance {
@@ -37,6 +45,7 @@ export namespace AutoMoviePhysicsBalance {
   export const prepareMassModel = internalPrepareMassModel;
   export const prepareResolveBalanceOutcome = internalPrepareResolveBalanceOutcome;
   export const prepareResolveCenterOfMassExtrapolate = internalPrepareResolveCenterOfMassExtrapolate;
+  export const prepareSupportRegion = internalPrepareSupportRegion;
   export const resolveCapturePoint = internalResolveCapturePoint;
   export const resolveCenterOfMass = internalResolveCenterOfMass;
   export const resolveCenterOfMassEnclosure = internalResolveCenterOfMassEnclosure;
@@ -48,4 +57,11 @@ export namespace AutoMoviePhysicsBalance {
   export type ICenterOfMassEnclosureResult = CenterOfMassEnclosureResult;
   export type IPreparedMassModel = Prepared;
   export type ISupportMarginEvaluation = SupportMarginEvaluation;
+  export type ISupportContact = SupportContact;
+  export type ISupportLimit = SupportLimit;
+  export type ISupportRegion = SupportRegion;
+  export type ISupportRegionCorner = SupportRegionCorner;
+  export type ISupportRegionEdge = SupportRegionEdge;
+  export type ISupportRegionProps = SupportRegionProps;
+  export type IUnbalancedSupport = UnbalancedSupport;
 }

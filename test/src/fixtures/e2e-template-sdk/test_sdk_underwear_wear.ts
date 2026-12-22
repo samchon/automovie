@@ -22,7 +22,7 @@ export function test_sdk_underwear_wear(): void {
       wearer: {
         type: "human",
         id: "wearer",
-        location: { file: "internal/F_AVERAGE_PARAMETERS.ts", line: 4, column: 1 },
+        location: { file: "internal/F_AVERAGE_PARAMETERS.ts", line: 8, column: 1 },
         parameters: F_AVERAGE_PARAMETERS,
         massKg: 61.95270373127933,
       },

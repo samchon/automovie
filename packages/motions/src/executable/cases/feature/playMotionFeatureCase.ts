@@ -12,10 +12,10 @@ export function playMotionFeatureCase(
   compiler: AutoMovieCompiler,
   feature: IMotionFeatureCase,
   stage = playMotionFeatureCase.stage(compiler, feature),
-): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
+): ReturnType<AutoMovieCompiler["motion"]["author"]["prepare"]> {
   const { source } = stage;
   const ids = [...stage.bodies.keys()];
-  return stage.entry.motion.prepare(source, {
+  return stage.entry.motion.author.prepare(source, {
     shapes: ids, keypoints: ids, polygon: ids,
     ...(feature.promises.some((promise) => promise.type === "refuse") ? {} : { mass: ids }),
     frames: prepareMotionFeaturePoint.sites(feature.promises, ids[0]!),

@@ -1,13 +1,14 @@
 /**
  * The stationery affordance ids: `grip` and `face` on every kind; a book's
  * cover `hinge` and its free `edge`, and its leaf's `page` hinge and
- * `page-edge`; and a folded map's crease `fold`, the moving panel's
- * `fold-edge` and the fixed layer's `support-grip`. The public
- * `AutoMovieArchetypeStationery.Affordance` states each one's place.
+ * `page-edge`; a click pen's `clickButton`; and a folded map's crease `fold`,
+ * the moving panel's `fold-edge` and the fixed layer's `support-grip`. The
+ * public `AutoMovieArchetypeStationery.Affordance` states each one's place.
  */
 export type StationeryDrawAffordance =
   | "grip"
   | "face"
+  | "clickButton"
   | "hinge"
   | "edge"
   | "page"

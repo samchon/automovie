@@ -1121,8 +1121,8 @@ describe("AutoMovieFilmSound contact footsteps", (): void => {
   test("A footstep is a contact between the foot and the surface under it, as fast as the stance planting saw the foot land", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished((): void => compiler.close());
-    const result: ReturnType<typeof compiler.motion.pinStance> =
-      compiler.motion.pinStance({
+    const result: ReturnType<typeof compiler.motion.author.pinStance> =
+      compiler.motion.author.pinStance({
         legs: [
           { foot: "leftFoot", upper: "leftUpperLeg", lower: "leftLowerLeg" },
           { foot: "rightFoot", upper: "rightUpperLeg", lower: "rightLowerLeg" },

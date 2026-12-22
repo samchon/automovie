@@ -8,12 +8,13 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartOf,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesPaced,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanReachTiming,
 } from "@automovie/interface";
 
+import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Action templates for props handed over and hands offered between partners. */
 export namespace AutoMovieMotionHumanExchange {
@@ -23,12 +24,10 @@ export namespace AutoMovieMotionHumanExchange {
     "transfer"
   >;
 
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
-
-  /** Explicit seconds or a steady pace over the compiler-measured travel. */
-  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
-
-  /** Both calls take one description of the transfer and the same meeting frames. */
+  /**
+   * Both calls take one description of the transfer and the same meeting frames.
+   * Both hands hold the prop for the meeting's `dwell` before the giver lets go.
+   */
   export interface IHandover {
     giver: string;
     receiver: string;
@@ -41,28 +40,22 @@ export namespace AutoMovieMotionHumanExchange {
     handle: string;
     outcome: IAutoMovieMotionHumanHandover.Outcome;
     /** Seconds or steady pace for each role's approach. Omit for compiler aimed timing. */
-    approach?: ReachTiming;
+    approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace for each role's release. Omit to match `approach`. */
-    release?: ReachTiming;
-    /**
-     * Minimum two-hand overlap during a transfer, seconds. Omit for compiler handover timing.
-     *
-     * @minimum 0
-     */
-    overlap?: number;
+    release?: IAutoMovieMotionHumanReachTiming;
   }
 
   /** Offer the held object. A withdrawal or decline retains its grip. */
-  export function handOver(props: IHandover): IPlay {
+  export function handOver(props: IHandover): IAutoMovieMotionHumanPlay {
     return handover(props, "giver");
   }
 
   /** Grasp the named free handle, stop short of it or decline the offer. */
-  export function receive(props: IHandover): IPlay {
+  export function receive(props: IHandover): IAutoMovieMotionHumanPlay {
     return handover(props, "receiver");
   }
 
-  function handover(props: IHandover, role: "giver" | "receiver"): IPlay {
+  function handover(props: IHandover, role: "giver" | "receiver"): IAutoMovieMotionHumanPlay {
     const { prop, handle, outcome, meeting, giverHand, receiverHand } = props;
     const gives = role === "giver";
     const name = gives ? "handOver" : "receive";
@@ -80,20 +73,14 @@ export namespace AutoMovieMotionHumanExchange {
         type: "effector" as const, limb: side === "left" ? "leftArm" as const : "rightArm" as const,
         side, target: meeting.frames[part]!, effector: { type: "hand" as const, side, surface: "grip" as const },
       };
-      const travel = (authored: ReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
+      const travel = (authored: IAutoMovieMotionHumanReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
         part === "receiver" && outcome === "decline"
           ? 0
-          : authored === undefined
-            ? { type: "aimed", target: meeting.width, reach }
-            : typeof authored === "number"
-              ? authored
-              : { type: "transport", reach, pace: authored };
+          : reachLength(authored, { type: "aimed", target: meeting.width, reach });
       const approachLength: IAutoMovieMotionHumanPhases.Length = travel(props.approach);
       const releaseLength: IAutoMovieMotionHumanPhases.Length = props.release === undefined
         ? approachLength
         : travel(props.release);
-      const overlapLength: IAutoMovieMotionHumanPhases.Length =
-        props.overlap ?? { type: "default", key: "handover.overlap" };
       return {
         action: part === "giver" ? "handOver" : "receive",
         props: {
@@ -101,10 +88,7 @@ export namespace AutoMovieMotionHumanExchange {
             { name: "approach", length: approachLength, event: false },
             {
               name: "contact", still: true, event: false,
-              length: outcome === "withdraw" ? 0 : outcome === "decline" ? meeting.dwell : {
-                type: "longest",
-                of: [meeting.dwell, overlapLength],
-              },
+              length: outcome === "withdraw" ? 0 : meeting.dwell,
             },
             { name: "release", length: releaseLength, event: part === "giver" && outcome === "transfer" },
           ],
@@ -160,10 +144,10 @@ export namespace AutoMovieMotionHumanExchange {
     partnerAction?: string;
     hand: AutoMovieHumanSide;
     hold: number;
-    /** Seconds or steady pace to extend the hand. Omit for compiler transport timing. */
-    approach?: ReachTiming;
+    /** Seconds or steady pace to extend the hand of an `offer` or `shake`. Omit for the performer's `style.transport`. */
+    approach?: IAutoMovieMotionHumanReachTiming;
     /** Seconds or steady pace to withdraw the hand. Omit to match `approach`. */
-    release?: ReachTiming;
+    release?: IAutoMovieMotionHumanReachTiming;
   } & (
     | {
         outcome: "offer" | "refuse";
@@ -183,7 +167,7 @@ export namespace AutoMovieMotionHumanExchange {
   /** Both roles agree on the clock. A refusal keeps the entered posture. */
   export function handshake(
     props: IHandshakeParams,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role"> {
+  ): IAutoMovieMotionHumanPlay {
     const { partner, subject, hand } = props;
     const role = props.outcome === "shake" ? props.role
       : props.outcome === "offer" ? "initiator" : "responder";
@@ -217,14 +201,10 @@ export namespace AutoMovieMotionHumanExchange {
         side: hand, target: target(name),
         effector: { type: "hand" as const, side: hand, surface: "palm" as const },
       };
-      const travel = (authored: ReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
+      const travel = (authored: IAutoMovieMotionHumanReachTiming | undefined): IAutoMovieMotionHumanPhases.Length =>
         name === "responder" && !pump
           ? 0
-          : authored === undefined
-            ? { type: "transport", reach }
-            : typeof authored === "number"
-              ? authored
-              : { type: "transport", reach, pace: authored };
+          : reachLength(authored, { type: "transport", reach });
       const approachLength: IAutoMovieMotionHumanPhases.Length = travel(props.approach);
       const releaseLength: IAutoMovieMotionHumanPhases.Length = props.release === undefined
         ? approachLength

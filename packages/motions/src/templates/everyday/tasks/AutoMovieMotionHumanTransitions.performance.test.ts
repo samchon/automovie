@@ -23,7 +23,7 @@ test("a genuflection rises immediately and the next kneel holds before returning
     step: 0.5, lower: 0.5, settle: 0.5,
     posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
   };
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "kneeling", location,
     performers: [humanPerformer(location, "actor", [
       AutoMovieMotionHumanRitual.genuflect(course),
@@ -57,7 +57,7 @@ test("a genuflection rises immediately and the next kneel holds before returning
 });
 
 test("a seated rise rejects a standing entry before the authored seat release", () => {
-  const result = motionSession().motion.prepare({
+  const result = motionSession().motion.author.prepare({
     type: "performance", id: "rise", location,
     performers: [humanPerformer(location, "actor", [
       AutoMovieMotionHumanSeatedTransitions.rise({ seatOff: 0.9, standing: 2.15, seconds: 2.5 }),

@@ -75,8 +75,6 @@ export function bindReleases(
       if ((releases.has(id) ? take !== grip.interval.start : props.start !== undefined) || (next && !caught))
         return motionFailure("motion.flight", "conflict", id, "one release followed by uninterrupted flight",
           "Another grip or launch requires an admitted handover.", path);
-      if (aim.type === "inherit") return motionFailure("motion.flight", "service", id,
-        "measured velocity and spin at the releasing grip", "Root velocity does not determine hand velocity.", [...path, "aim"]);
       const frame: ReturnType<Reader["prop"]> = reader.prop(id, { filmSecond: time, side: "left" });
       if (!frame.success) return motionFailure("motion.flight", "reference", id, "a measured left limit of the prop",
         frame.errors[0]!.reason, path);

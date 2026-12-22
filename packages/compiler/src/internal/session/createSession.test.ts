@@ -87,7 +87,7 @@ test("retain an independent clip across pin release, caller edits and compiler c
   const session: ISession = createSession({}, productionServices);
   const pin: IAutoMovieCompilerPin = session.pin("clip");
   const values: number[] = [0, 0, 0, 4, 0, 0];
-  const prepared: ReturnType<IAutoMovieCompilerMotion["prepareClip"]> = pin.motion.prepareClip({
+  const prepared: ReturnType<IAutoMovieCompilerMotion["query"]["prepareClip"]> = pin.motion.query.prepareClip({
     id: "cross", name: null, loop: "none", duration: 2,
     tracks: [{
       channel: { kind: "node", node: "actor", path: "translation" },
@@ -101,7 +101,7 @@ test("retain an independent clip across pin release, caller edits and compiler c
   assert.ok(middle.success);
   middle.value[0]!.value.fill(-1);
   pin.release();
-  const stale: ReturnType<IAutoMovieCompilerMotion["prepare"]> = pin.motion.prepare("missing");
+  const stale: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = pin.motion.author.prepare("missing");
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
   session.database.close();

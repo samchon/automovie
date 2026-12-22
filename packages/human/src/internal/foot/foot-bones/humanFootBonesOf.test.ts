@@ -6,10 +6,22 @@ import { humanFootBonesOf } from "./humanFootBonesOf";
 
 describe("humanFootBonesOf", () => {
   const dimensions: IAutoMovieHumanFootFrame.IDimensions = { length: 260, breadth: 100, ankle: 70 };
-  const left: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, 1);
-  const right: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, -1);
+  const left: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, 1, "female");
+  const right: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, -1, "female");
 
-
+  test("puts the transverse tarsal joint on the ankle-to-ball line at the calcaneus' front", () => {
+    const { ankle, ball } = left.bones;
+    // The unturned foot lies along +X and its ankle stands `ankleSite[0]` of the length ahead of the heel.
+    for (const [sex, share] of [["female", 0.289], ["male", 0.302]] as const) {
+      const { transverse } = humanFootBonesOf(dimensions, 1, sex).bones;
+      const heel: number = -left.frame.ankleSite[0] * dimensions.length;
+      assert.ok(Math.abs(transverse[0] - heel - share * dimensions.length) <= 1e-9, `${sex} ${transverse}`);
+      const t: number = (transverse[0] - ankle[0]) / (ball[0] - ankle[0]);
+      assert.ok(t > 0 && t < 1, `${sex} ${t}`);
+      assert.ok(transverse.every((v: number, i: number): boolean =>
+        Math.abs(v - ankle[i]! - t * (ball[i]! - ankle[i]!)) <= 1e-9), `${sex} ${transverse}`);
+    }
+  });
 
   test("puts the lateral malleolus lateral of the medial one", () => {
     const lateral: AutoMovieVector3Tuple = left.bones.malleoli.lateral;
@@ -34,6 +46,7 @@ describe("humanFootBonesOf", () => {
     assert.deepEqual(right.bones.malleoli.medial, mirror(left.bones.malleoli.medial));
     assert.deepEqual(right.bones.heads, left.bones.heads.map(mirror));
     assert.deepEqual(right.bones.ball, mirror(left.bones.ball));
+    assert.deepEqual(right.bones.transverse, mirror(left.bones.transverse));
     assert.deepEqual(
       right.bones.toes,
       left.bones.toes.map((toe: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => toe.map(mirror)),

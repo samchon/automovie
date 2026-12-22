@@ -14,7 +14,7 @@ import type {
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanBodyAnatomyPrepare } from "../../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
-import { humanBodyLawSourcesFromDefinition } from "../../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
+import { humanBodySourcesCreate } from "../../body-anatomy/body-sources/humanBodySourcesCreate";
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { humanCanonicalBindFromSources } from "../canonical-bind/humanCanonicalBindFromSources";
 import { humanCanonicalProfileBuild } from "../canonical-profile/humanCanonicalProfileBuild";
@@ -52,7 +52,7 @@ export function humanCanonicalBodyPrepare(
   options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
 ): IAutoMovieHumanCanonicalBody.IBody {
   const definition = humanBodyAnatomyPrepare(params);
-  const sources = humanBodyLawSourcesFromDefinition(definition);
+  const sources = humanBodySourcesCreate(definition);
   const anatomy: AutoMovieHumanCanonicalBind.IOutput =
     humanCanonicalBindFromSources(sources);
   const { measures } = definition;

@@ -16,8 +16,14 @@ import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
 import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { responseDelay } from "../human-selection/responseDelay";
+import type { ISpokenLine } from "../human-speech/ISpokenLine";
+import { gatherSpeech } from "../human-speech/gatherSpeech";
+import { prepareSpeakers } from "../human-speech/prepareSpeakers";
+import { speechSeconds } from "../human-speech/speechSeconds";
+import { spokenBy } from "../human-speech/spokenBy";
 import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
+import type { ICallList } from "./ICallList";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { indexBeatCues } from "./indexBeatCues";
@@ -37,6 +43,7 @@ export function schedulePerformance(
   cues: readonly Reader.ICue[],
   selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
   diagnose = false,
+  speech: readonly ICallList.ISpeech[] = [],
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const errors: IScheduleFinding[] = [];
   const humans: IHumanAction[] = [];
@@ -80,7 +87,54 @@ export function schedulePerformance(
     if (consumer && !rows.length && call !== consumer) depend(consumer, call);
     return rows;
   }
-  function when(at: Performance.IStart, call: IPerformanceCall): number | null {
+  const speakers = prepareSpeakers(calls);
+  const voices = new Map<ICallList.ISpeech, ISpokenLine | null>();
+  const voicing = new Set<ICallList.ISpeech>();
+  /** Place a line of the performance's own, null when its cue has no time or returns to it. */
+  function voice(item: ICallList.ISpeech, consumer?: IPerformanceCall): ISpokenLine | null {
+    const known = voices.get(item);
+    if (known !== undefined) return known;
+    if (voicing.has(item)) return null;
+    const { index: ordinal, track } = item;
+    voicing.add(item);
+    const read = when(track.start, { performer: track.performer, index: performers.indexOf(track.performer),
+      draw: ["speech", track.line], call: consumer });
+    const start = read === null || Math3.overflowsBinary64(read) ? null : read;
+    voicing.delete(item);
+    if (start === null || start < 0)
+      errors.push(motionFinding("motion.speech", start === null ? "reference" : "timing", ["speech", ordinal, "start"],
+        start, "a resolved start inside the film", `The line "${track.line}" of ${track.performer} ${
+          start === null ? "starts on a cue without a time" : "starts before the film"}.`,
+        "Start the line on a film second or on a cue that does not wait for it."));
+    const placed = start === null || start < 0 ? null
+      : { performer: track.performer, speech: track, start, end: start + speechSeconds(track), path: ["speech", ordinal] };
+    voices.set(item, placed);
+    return placed;
+  }
+  /** Find a line wherever it is spoken: on a track of its own, or by an action. */
+  function spoken(performer: string, line: string, consumer?: IPerformanceCall): ISpokenLine | null {
+    const own = speech.find(({ track }) => track.performer === performer && track.line === line);
+    if (own) return voice(own, consumer);
+    for (const { action: { id } } of speakers(performer, line)) {
+      if (!lookup({ performer, action: id }, consumer).length) continue;
+      const found = humans.filter(({ row }) => row.performer === performer && row.action === id)
+        .flatMap(spokenBy).find((item) => item.speech.line === line);
+      if (found) return found;
+    }
+    return null;
+  }
+  interface IWaiting {
+    readonly performer: string;
+    readonly index: number;
+
+    /** What names the draws of its delay in the performer's stream. */
+    readonly draw: readonly string[];
+    readonly call?: IPerformanceCall;
+  }
+  function opens(at: Performance.IStart, call: IPerformanceCall): number | null {
+    return when(at, { performer: call.performer, index: call.index, draw: [call.action.id], call });
+  }
+  function when(at: Performance.IStart, { performer, index: seat, draw, call }: IWaiting): number | null {
     if (typeof at === "number") return at;
     if (at.type === "join") {
       let last: number = 0;
@@ -92,15 +146,17 @@ export function schedulePerformance(
       return last;
     }
 
-    const actions: readonly Reader.IAction[] = at.type === "instant"
+    const opened = at.type === "instant" ? openedAt(at) : undefined;
+    const actions: readonly Reader.IAction[] = at.type === "instant" && opened === undefined
       ? lookup({ performer: at.performer, action: at.anchor }, call) : [];
-    const time = resolveInstant({ actions, cues, interactions: [] }, at);
+    const line = at.type === "speech" ? spoken(at.performer, at.line, call) : null;
+    const time = opened ?? resolveInstant({ actions, cues, interactions: [], ...(line && { speech: [line] }) }, at);
     if (time === null || at.latency === undefined) return time;
-    const actor = selection?.performers[call.index];
+    const actor = selection?.performers[seat];
     if (at.latency !== "reaction" && at.latency.spread === 0) return time + responseDelay(at.latency, undefined);
     const stream = actor?.seed;
     const seed = stream === undefined
-      ? undefined : Random.deriveSeed(String(stream), call.performer, call.action.id, "latency");
+      ? undefined : Random.deriveSeed(String(stream), performer, ...draw, "latency");
     const profile = at.latency === "reaction" ? actor?.profile : undefined;
     let anticipation = 0;
     if (at.type === "cue" && at.latency === "reaction") {
@@ -115,6 +171,19 @@ export function schedulePerformance(
     return time + responseDelay(at.latency, seed, profile?.attributes?.morale, anticipation);
   }
   const starts = new Map<IPerformanceCall, number>();
+  const departing = new Set<IPerformanceCall>();
+  /** The start of an action depends on its departure alone, so reading it must
+   * not place the action. A departure that pins align can still move and stays
+   * a dependency on the placed action. */
+  function openedAt(at: Extract<Performance.ICue, { type: "instant" }>): number | undefined {
+    if (at.name !== "start" || at.calls?.length || at.iterations?.length) return undefined;
+    const target = index.get(at.performer)?.get(at.anchor);
+    if (!target || done.has(target) || (target.action.at === undefined && target.action.pins?.length))
+      return undefined;
+    const { commands } = target.program;
+    const entry = commands.length === 1 && commands[0]!.type === "compose" ? startOf(target) : null;
+    return entry === null ? undefined : entry + (at.offset ?? 0);
+  }
   // A diagnostic may remove an ordering edge. An overlay, interruption or
   // read of entered state still requires the actual predecessor.
   function predecessor(call: IPerformanceCall) {
@@ -136,17 +205,22 @@ export function schedulePerformance(
   function startOf(call: IPerformanceCall): number | null {
     const known = starts.get(call);
     if (known !== undefined) return known;
-    if (active.has(call) || done.has(call)) return null;
+    if (active.has(call) || done.has(call) || departing.has(call)) return null;
+    departing.add(call);
+    const time = departure(call);
+    departing.delete(call);
+    if (time !== null) starts.set(call, time);
+    return time;
+  }
+  function departure(call: IPerformanceCall): number | null {
     const { action } = call;
     const { parent, chain } = predecessor(call);
     if (!parent && action.overlay !== undefined) return null;
     if (parent && !chain.length) return null;
     const opening = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
-    const time = action.at === undefined ? opening : when(action.at, call);
-    if (time === null || Math3.overflowsBinary64(time) || time < opening) return null;
-    starts.set(call, time);
-    return time;
+    const time = action.at === undefined ? opening : opens(action.at, call);
+    return time === null || Math3.overflowsBinary64(time) || time < opening ? null : time;
   }
   // Resolve a peer's wait only when its selected phase is evaluated. A
   // duration-only phase has no dependency on unrelated prior action rows.
@@ -271,10 +345,30 @@ export function schedulePerformance(
     },
     beforeHands(actor: string, start: number): void {
       // An earlier grip can belong to a performer declared later in the cast.
+      // Base actions never overlap, so none after the first one to reach the
+      // requested instant can begin before it. Their starts may depend on
+      // the action being placed and must not be resolved here.
+      let reached = false;
+      const later = new Set<string>();
       for (const other of index.get(actor)?.values() ?? []) {
-        if (done.has(other) || active.has(other)) continue;
-        const opening = startOf(other);
-        if (opening !== null && opening < start) place(other);
+        const { id, overlay } = other.action;
+        if (overlay === undefined ? reached : later.has(overlay)) {
+          later.add(id);
+          continue;
+        }
+        if (!done.has(other)) {
+          const pending = active.has(other);
+          const opening = pending ? starts.get(other) : startOf(other);
+          if (typeof opening === "number" && opening >= start) {
+            later.add(id);
+            if (overlay === undefined) reached = true;
+            continue;
+          }
+          if (pending || typeof opening !== "number") continue;
+          place(other);
+        }
+        const rows = done.get(other);
+        if (overlay === undefined && rows?.length && rows[rows.length - 1]!.interval.end >= start) reached = true;
       }
     },
   };
@@ -316,7 +410,7 @@ export function schedulePerformance(
     let targets: Map<string, number> | undefined;
     for (const pin of action.pins ?? []) {
       targets ??= new Map();
-      const target = when(pin.at, call);
+      const target = opens(pin.at, call);
       if (target === null)
         return refuse("reference", "The pin cue is unresolved.", "pins");
       if (targets.has(pin.name) && targets.get(pin.name) !== target)
@@ -324,7 +418,7 @@ export function schedulePerformance(
       targets.set(pin.name, target);
     }
     const start: number | null = action.at === undefined ? targets?.get("start") ?? opening
-      : starts.get(call) ?? when(action.at, call);
+      : starts.get(call) ?? opens(action.at, call);
     if (start === null) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
     starts.set(call, start);
@@ -333,6 +427,9 @@ export function schedulePerformance(
     const cut = action.until?.type === "instant" &&
       (action.until.performer !== performer || action.until.anchor !== action.id)
       ? lookup({ performer: action.until.performer, action: action.until.anchor }, call) : [];
+    // An action cut within its own line reads the line once it is placed.
+    const heard = action.until?.type === "speech" && !speakers(action.until.performer, action.until.line).includes(call)
+      ? spoken(action.until.performer, action.until.line, call) : null;
     if (blocked?.has(call)) return refuse("dependency", "The required cut action was dropped.", "until");
     const prior = cut === chain ? chain : [...chain, ...cut];
     const pendingTracks: IPlacedTrack[] = [];
@@ -348,7 +445,7 @@ export function schedulePerformance(
         activePerformer = performer;
         try {
           return placeAction(context, measure, call, entry,
-            { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state,
+            { actions: prior, cues, interactions: [], ...(heard && { speech: [heard] }) }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state,
             alignment, skipped && (() => depend(call, skipped)));
         } finally {
           activePerformer = savedPerformer;
@@ -470,6 +567,11 @@ export function schedulePerformance(
     const rowEnd = actions[i]!.interval.end;
     if (rowEnd > end) end = rowEnd;
   }
+  const lines = gatherSpeech(speech.flatMap((item) => voice(item) ?? []), humans, ({ performer, action }) => {
+    const { until, interruptedBy } = index.get(performer)!.get(action)!.action;
+    return until !== undefined || interruptedBy !== undefined;
+  }, errors);
+  for (const line of lines) end = Math.max(end, line.end);
   const events: Reader.IEvent[] = [];
   for (let i = 0; i < actions.length; ++i) {
     const rowEvents = actions[i]!.events;
@@ -480,7 +582,7 @@ export function schedulePerformance(
   }
   events.sort((a, b) => a.filmSecond - b.filmSecond);
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues: delivered, events, interactions: [],
-    humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+    humans, entities, tracks, ...(lines.length && { speech: lines }), calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }

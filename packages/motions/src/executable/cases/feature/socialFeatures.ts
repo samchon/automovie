@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -48,10 +49,11 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
             ? AutoMovieMotionHumanSocial.whisper({
                 ...timing,
                 partner: "b",
+                ear: "left",
                 offset: stage.whisperOffset ?? DEFAULT_WHISPER_OFFSET,
               })
             : name === "cheekKiss"
-              ? AutoMovieMotionHumanSocial.cheekKiss({ ...timing, partner: "b" })
+              ? AutoMovieMotionHumanSocial.cheekKiss({ ...timing, partner: "b", cheek: "left" })
               : AutoMovieMotionHumanSocial.foreheadKiss({ ...timing, partner: "b" });
           return [
             stood(0.4)
@@ -386,7 +388,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
 function together(
   cast: readonly string[],
   actions: readonly string[],
-  roles: readonly Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">[],
+  roles: readonly IAutoMovieMotionHumanPlay[],
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.together(roles.map((role, index) => ({
     chain: AutoMovieMotionHumanChain.subject(cast[index]!).play(STAND_1),
@@ -452,7 +454,6 @@ const EMBRACES: readonly {
 /** A meeting of two hands or fists and the part that meets. */
 const MEETINGS = [
   { name: "fistBump", template: AutoMovieMotionHumanSocial.fistBump, side: "fist" },
-  { name: "pinkyPromise", template: AutoMovieMotionHumanSocial.pinkyPromise, side: "fist" },
   { name: "lowFive", template: AutoMovieMotionHumanSocial.lowFive, side: "palm" },
 ] as const;
 

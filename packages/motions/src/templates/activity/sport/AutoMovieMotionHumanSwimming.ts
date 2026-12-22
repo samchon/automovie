@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanSwimImmersed } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanSwimImmersed } from "@automovie/interface";
 
 import { AutoMovieMotionHumanWater } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
 import { AutoMovieMotionHumanAquatic } from "./AutoMovieMotionHumanAquatic";
@@ -8,7 +8,7 @@ export namespace AutoMovieMotionHumanSwimming {
   /** Float, glide head first or make one immersed breaststroke for a fixed duration. */
   export function immersed(
     props: IAutoMovieMotionHumanSwimImmersed,
-  ): AutoMovieMotionHumanAquatic.IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { duration, ...motion } = props;
     return {
       name: "immersed",
@@ -37,7 +37,7 @@ export namespace AutoMovieMotionHumanSwimming {
   }
 
   /** The stroke owns the measured cadence of Chollet et al. (2006), Tables 1–3. */
-  export function butterfly(props: IButterfly): AutoMovieMotionHumanAquatic.IPlay {
+  export function butterfly(props: IButterfly): IAutoMovieMotionHumanPlay {
     return AutoMovieMotionHumanAquatic.swim({
       kind: "butterfly",
       water: props.water,

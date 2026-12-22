@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStep } from "@automovie/motions";
+import { AutoMovieMotionHumanPace, AutoMovieMotionHumanStep } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
@@ -539,7 +539,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           { target: at("joe", "palmRight"), speed: 0.8 },
           { sync: { of: "shove" } },
         ),
-        act("walk", { to: to(0, MAC_MARK), face: 180, pace: "fast" }),
+        act("walk", { to: to(0, MAC_MARK), face: 180, pace: AutoMovieMotionHumanPace.FAST }),
         act(
           "slapped",
           {
@@ -575,7 +575,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           left: flinchCover("left"),
           right: flinchCover("right"),
         }),
-        act("diveForCover", { stage: 1.2, hold: 1, from: "standing" }),
+        act("diveForCover", { kneel: 1.2, stage: 1.2, hold: 1, from: "standing" }),
       ]),
     ],
   ),

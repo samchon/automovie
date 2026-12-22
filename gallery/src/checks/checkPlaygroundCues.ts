@@ -54,18 +54,18 @@ export function checkPlaygroundCues(): void {
     );
     assert.equal(
       requireSceneResult(
-        compiler.motion.instant(built.performance, { type: "cue", track: "stage", event: "charge", index: 0 }),
+        compiler.motion.query.instant(built.performance, { type: "cue", track: "stage", event: "charge", index: 0 }),
       ),
       6,
       "an authored track's instant resolves at its second",
     );
     assert.ok(
       requireSceneResult(
-        compiler.motion.instant(built.performance, { type: "cue", track: "h0:gaits", event: "gait:walk-trot", index: 0 }),
+        compiler.motion.query.instant(built.performance, { type: "cue", track: "h0:gaits", event: "gait:walk-trot", index: 0 }),
       ) > DEPART,
       "the ridden horse's own gait change resolves on its gaits track after it sets off",
     );
-    const absent = compiler.motion.instant(
+    const absent = compiler.motion.query.instant(
       built.performance,
       { type: "cue", track: "missing", event: "charge", index: 0 },
     );

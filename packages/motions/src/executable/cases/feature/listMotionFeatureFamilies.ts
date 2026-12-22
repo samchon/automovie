@@ -1,5 +1,13 @@
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
+import { buildingTopicFeatures } from "./topics/buildingTopicFeatures";
+import { devicesTopicFeatures } from "./topics/devicesTopicFeatures";
+import { faceTopicFeatures } from "./topics/faceTopicFeatures";
+import { gestureTopicFeatures } from "./topics/gestureTopicFeatures";
+import { householdTopicFeatures } from "./topics/householdTopicFeatures";
+import { socialTopicFeatures } from "./topics/socialTopicFeatures";
+import { workTopicFeatures } from "./topics/workTopicFeatures";
+import { wornTopicFeatures } from "./topics/wornTopicFeatures";
 
 export namespace listMotionFeatureFamilies {
   /** Independent staging for cases whose inputs are supplied by the caller. */
@@ -85,7 +93,11 @@ export namespace listMotionFeatureFamilies {
   }
 }
 
-/** List families in report order and retain both import and declaration failures. */
+/**
+ * List families in report order and retain both import and declaration
+ * failures. A family that states its own inputs is listed by the file of its
+ * subject in `topics`.
+ */
 export async function listMotionFeatureFamilies(stage: listMotionFeatureFamilies.IStaging = {}): Promise<readonly IMotionFeatureFamily[]> {
   const families: IMotionFeatureFamily[] = [];
   for (const [family, list] of FAMILIES) {
@@ -105,6 +117,14 @@ export async function listMotionFeatureFamilies(stage: listMotionFeatureFamilies
 type Family = readonly [string, (stage: listMotionFeatureFamilies.IStaging) => Promise<readonly IMotionFeatureCase[]>];
 
 const FAMILIES: readonly Family[] = [
+  ...buildingTopicFeatures,
+  ...devicesTopicFeatures,
+  ...faceTopicFeatures,
+  ...gestureTopicFeatures,
+  ...householdTopicFeatures,
+  ...socialTopicFeatures,
+  ...workTopicFeatures,
+  ...wornTopicFeatures,
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
   ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
   ["climb", async (stage) => (await import("./climbFeatures")).climbFeatures(stage.climb)],

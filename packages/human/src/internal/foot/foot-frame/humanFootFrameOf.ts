@@ -20,8 +20,7 @@ export function humanFootFrameOf(
     !Number.isFinite(ankle) || ankle <= 0
   )
     throw new Error("A foot needs positive dimensions");
-  // The feet stand parallel in the Neutral-0 position
-  // (`docs/sources/dguv-f4030-neutral-zero.md`).
+  // The feet stand parallel in the Neutral-0 position (DGUV Form F 4030).
   const yaw: number = d.yaw ?? 0;
   const [heel, inside]: readonly [number, number] =
     d.ankleSite ?? HUMAN_FOOT_PRIOR_PRIOR.ankle;
@@ -53,7 +52,6 @@ export function humanFootFrameOf(
     B: breadth,
     H: ankle,
     ankleSite: [heel, inside],
-    ...(d.toeProfiles === undefined ? {} : { toeProfiles: d.toeProfiles }),
     at,
     lateral: [-s, 0, c],
   };

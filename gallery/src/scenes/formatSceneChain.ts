@@ -2,6 +2,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
+import { playgroundCues, type IPlaygroundCues } from "../playground/package/playgroundCues";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { sceneFrame } from "./data/sceneFrame";
 import { SceneArchetype } from "./package/SceneArchetype";
@@ -30,14 +31,14 @@ export function formatSceneChain(
       if (planner !== undefined) trajectories.set(object, planner);
     }
   }
-  const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
+  const imports: Set<string> = new Set<string>();
   const declarationsBody: string[] = [];
   const sessionBody: string[] = [];
   const requiredParts: string[] = [];
   const seats: ISeatSource[] = [];
   const seatsBySubject: Map<string, Map<string | undefined, ISeatSource>> = new Map();
   const bindings: Set<string> = new Set([
-    "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "scene", "props", "garments", "input", "value",
+    "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "props", "garments", "input", "value",
     "prepared", "performance", "AutoMovieCompiler", "compiler", "archetypes", "Object", "undefined", "seconds", "location",
     "roots", "reader", "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
@@ -90,7 +91,9 @@ export function formatSceneChain(
     );
     return name;
   }
-  const { calls, playing, templates, use } = actionSource(names.rows, imports, value, claim);
+  const { calls, playing, templates, use } = actionSource(
+    names.rows, imports, composition.performers, value, claim,
+  );
 
   // The human declaration of the performer a fitted costume piece is worn by.
   function wearer(subject: string): string {
@@ -279,53 +282,54 @@ export function formatSceneChain(
   if (objects.length !== 0) sessionBody.push("");
   const beforeActions: number = sessionBody.length;
 
+  // The variable that holds each performer's track so far.
+  const tracks: Map<string, string> = new Map();
+  function opening(subject: string): string {
+    imports.add("AutoMovieMotionHumanChain");
+    return `AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)}, location)`;
+  }
+
   for (const performer of composition.performers) {
     if (performer.actions.length === 0) continue;
     sessionBody.push(
       `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
-      `const ${nameOf(performer.subject)} = AutoMovieMotionHumanChain.subject(${JSON.stringify(performer.subject)})`,
-      ...calls(performer.actions, "  "),
+      `const ${nameOf(performer.subject)} = ${opening(performer.subject)}`,
+      ...calls(performer.subject, performer.actions, "  "),
     );
     sessionBody[sessionBody.length - 1] += ";";
     sessionBody.push("");
+    tracks.set(performer.subject, nameOf(performer.subject));
   }
 
-  const acting: string[] = composition.performers
-    .filter(
-      (p: IPlaygroundComposition.IPerformer): boolean => p.actions.length !== 0,
-    )
-    .map((p: IPlaygroundComposition.IPerformer): string =>
-      nameOf(p.subject),
-    );
-  const mutuals: string[] = composition.mutuals.map((mutual, index) => {
-    const parts = names.mutuals[index];
-    if (parts === null || parts === undefined) {
+  // Each shared act starts once every track placed before it has ended.
+  composition.mutuals.forEach((mutual, index): void => {
+    const parts = names.mutuals[index] ?? undefined;
+    const cast: readonly string[] = parts?.map(({ subject }) => subject) ?? Object.values(mutual.cast);
+    imports.add("AutoMovieMotionHumanChain");
+    let together: string;
+    if (parts === undefined) {
       const name: string = claim(`mutualParts${index}`);
       requiredParts.push(
-        `declare const ${name}: readonly AutoMovieMotionHumanChain.IPart[]; // ${JSON.stringify(mutual.name)}`,
+        `declare const ${name}: readonly AutoMovieMotionHumanChain.IPart[]; // ${JSON.stringify(mutual.name)}: ${cast.join(", ")}`,
       );
-      return `AutoMovieMotionHumanChain.together(${name})`;
-    }
-    return `AutoMovieMotionHumanChain.together([
-${parts.map(({ subject, act }) =>
-  `  { chain: AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)}), playing: ${indent(playing(act.name, act.params), "  ")} },`,
+      together = `AutoMovieMotionHumanChain.together(${name})`;
+    } else together = `AutoMovieMotionHumanChain.together([
+${parts.map(({ subject, id, role, act }) =>
+  `  { chain: ${tracks.get(subject) ?? opening(subject)}, playing: ${indent(playing(act.name, act.params, { id, role }), "  ")} },`,
 ).join("\n")}
 ])`;
+    if ([...tracks.keys()].some((subject) => !cast.includes(subject))) {
+      const before: string = claim(`before${index}`);
+      sessionBody.push(
+        `const ${before} = [${[...tracks.values()].join(", ")}].flatMap(({ subject, actions }) =>`,
+        "  actions.map(({ id }) => ({ performer: subject, action: id })));",
+      );
+      together += `.map((track) =>\n  track.sync({ type: "join", after: [${before}[0]!, ...${before}.slice(1)] }))`;
+    }
+    const shared: string[] = cast.map((subject): string => claim(`${nameOf(subject)}Shared`));
+    sessionBody.push(`const [${shared.join(", ")}] = ${together};`, "");
+    cast.forEach((subject, part): void => { tracks.set(subject, shared[part]!); });
   });
-  const people: string | undefined =
-    acting.length === 0
-      ? undefined
-      : acting.length === 1
-        ? acting[0]!
-        : `${acting[0]}.with(${acting.slice(1).join(", ")})`;
-  const head: string =
-    people ?? mutuals[0] ?? 'AutoMovieMotionHumanChain.subject("a")';
-  const rest: string[] = people === undefined ? mutuals.slice(1) : mutuals;
-  sessionBody.push(
-    rest.length === 0
-      ? `const scene = ${head};`
-      : `const scene = ${head}.next(\n  ${rest.map((m: string): string => indent(m, "  ")).join(",\n  ")},\n);`,
-  );
 
   if (objects.length !== 0) {
     imports.add("AutoMovieMotionHumanObject");
@@ -433,7 +437,7 @@ ${parts.map(({ subject, act }) =>
     "  performers: [",
     ...composition.performers.map((p: IPlaygroundComposition.IPerformer): string => {
       const rotation = sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, p.yaw);
-      return `    { id: ${JSON.stringify(p.subject)}, location, seed: ${JSON.stringify(composition.seed)}, source: { type: "spawn", subject: bodies[${JSON.stringify(p.body)}]!, frame: { position: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, rotation: ${literal(rotation, imports)} } }, profile: { proficiency: { type: "level", level: ${JSON.stringify(p.proficiency)} } }, actions: scene.actions.filter(({ performer }) => performer === ${JSON.stringify(p.subject)}) },`;
+      return `    { id: ${JSON.stringify(p.subject)}, location, seed: ${JSON.stringify(composition.seed)}, source: { type: "spawn", subject: bodies[${JSON.stringify(p.body)}]!, frame: { position: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, rotation: ${literal(rotation, imports)} } }, profile: { proficiency: { type: "level", level: ${JSON.stringify(p.proficiency)} } }, actions: ${tracks.has(p.subject) ? `${tracks.get(p.subject)}.actions` : "[]"} },`;
     }),
     "  ],",
     ...(composition.forces === undefined
@@ -448,7 +452,7 @@ ${parts.map(({ subject, act }) =>
         : "  props,"]),
     ...(hasCues ? ["  cues,"] : []),
     "};",
-    "const reader = readResult(compiler.motion.prepare(input));",
+    "const reader = readResult(compiler.motion.author.prepare(input));",
     "if (reader !== null) reader.read({ filmSecond: 0 });",
     "return errors.length === 0",
     "  ? { success: true as const, value: reader, warnings }",
@@ -457,14 +461,16 @@ ${parts.map(({ subject, act }) =>
 
   const header: string[] = [
     'import { AutoMovieCompiler } from "@automovie/compiler";',
-    `import type { IAutoMovieError, IAutoMovieHumanDeclaration, IAutoMovieMotionPerformance, IAutoMoviePerformanceReader, IAutoMovieResult${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionMovement, IAutoMovieMotionTrajectory"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"} } from "@automovie/interface";`,
-    `import { ${[...imports].sort(compareCodeUnits).join(", ")} } from "@automovie/motions";`,
+    `import type { IAutoMovieError, IAutoMovieHumanDeclaration, IAutoMovieMotionPerformance, IAutoMoviePerformanceReader, IAutoMovieResult${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionMovement, IAutoMovieMotionTrajectory"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanPlay"} } from "@automovie/interface";`,
+    ...(imports.size === 0
+      ? []
+      : [`import { ${[...imports].sort(compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
     ...(objects.length === 0
       ? []
       : ['import * as archetypes from "@automovie/archetypes";']),
     "",
     ...Array.from(templates, ([name, template]) =>
-      `declare const ${template}: IAutoMovieMotionHumanTemplate; // ${JSON.stringify(name)}`,
+      `declare const ${template}: (params: object) => IAutoMovieMotionHumanPlay; // ${JSON.stringify(name)}`,
     ),
     ...requiredParts,
     ...(templates.size === 0 && requiredParts.length === 0 ? [] : [""]),
@@ -519,9 +525,15 @@ interface ILiteralBindings {
 }
 
 export namespace formatSceneChain {
-  /** Format independent portions of the named performer chains for display. */
+  /**
+   * Format independent portions of the named performer chains for display.
+   *
+   * @param chains The portion of each chain to print.
+   * @param cast Every performer's whole chain, whose anchors the portions name.
+   */
   export function excerpt(
     chains: readonly ICastActions[],
+    cast: readonly ICastActions[],
     rows: ISceneChainNames["rows"],
     module: string,
     previous?: string,
@@ -531,15 +543,16 @@ export namespace formatSceneChain {
     const { calls, templates } = actionSource(
       rows,
       imports,
+      cast,
       (value): string => literal(value, imports).replace(/\n\s*/gu, " "),
     );
     if (previous === undefined) imports.add("AutoMovieMotionHumanChain");
     const body: string[] = chains.flatMap(({ subject, actions }): string[] => {
       const name: string = identifier(subject);
       const start: string = previous === undefined
-        ? `AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)})`
+        ? `AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)}, location)`
         : `${previous}.${name}`;
-      const lines: string[] = [`  ${name}: ${start}`, ...calls(actions, "    ")];
+      const lines: string[] = [`  ${name}: ${start}`, ...calls(subject, actions, "    ")];
       lines[lines.length - 1] += ",";
       return lines;
     });
@@ -549,6 +562,9 @@ export namespace formatSceneChain {
       ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
       ...(previous === undefined ? [] : [`import { ${previous} } from "./${previous}";`]),
       "",
+      ...(previous === undefined
+        ? [`const location = { file: "${module}.ts", line: 1, column: 1 } as const;`, ""]
+        : []),
       ...notes,
       `export const ${module} = {`,
       ...body,
@@ -556,20 +572,23 @@ export namespace formatSceneChain {
     ];
   }
 
-  interface ICastActions {
-    subject: string;
-    actions: readonly IPlaygroundComposition.IAction[];
-  }
+  type ICastActions = Pick<IPlaygroundComposition.IPerformer, "subject" | "actions">;
 }
 
-/** Bind the public action names and collect the imports used by their source. */
+/**
+ * Bind the public action names and collect the imports used by their source.
+ * The performers are the whole cast, whose anchors a printed action may name.
+ */
 function actionSource(
   rows: ISceneChainNames["rows"],
   imports: Set<string>,
+  performers: Parameters<typeof playgroundCues>[0],
   value: (input: unknown) => string,
   claim: (name: string) => string = (name) => name,
 ) {
   const templates: Map<string, string> = new Map();
+  const cues: IPlaygroundCues = playgroundCues(performers);
+  let cuts: number = 0;
 
   // The namespace a qualified name such as `HumanSocial.toast` is imported by.
   function use(expression: string): string {
@@ -577,35 +596,47 @@ function actionSource(
     return expression;
   }
 
+  // What a template returns, with the occurrence's own id or role when it has one.
   function playing(
     name: string,
     params: object,
-    anchor?: string,
-    catching?: IPlaygroundComposition.IAction["catching"],
+    placed: { id?: string; role?: string } = {},
   ): string {
     const row = Object.hasOwn(rows, name) ? rows[name] : undefined;
     const bound: string = value({ ...params, ...row?.fixed });
-    const label: string = JSON.stringify(name);
-    const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
-    const catchProp: string = catching === undefined ? "" : `, catching: ${value(catching)}`;
-    if (row?.public)
-      return `{ ...${use(row.expression)}(${bound}), name: ${label}${id}${catchProp} }`;
-    if (!templates.has(name)) templates.set(name, claim(`template${templates.size}`));
-    const template: string = templates.get(name)!;
-    return `{ ...${template}(${bound}), name: ${label}${id}${catchProp} }`;
+    if (row?.public !== true && !templates.has(name)) templates.set(name, claim(`template${templates.size}`));
+    const play: string = `${row?.public === true ? use(row.expression) : templates.get(name)!}(${bound})`;
+    const own: string = Object.entries(placed)
+      .map(([key, stated]): string => `, ${key}: ${JSON.stringify(stated)}`)
+      .join("");
+    return own === "" ? play : `{ ...${play}${own} }`;
   }
 
-  function calls(actions: readonly IPlaygroundComposition.IAction[], by: string): string[] {
+  function calls(
+    subject: string,
+    actions: readonly IPlaygroundComposition.IAction[],
+    by: string,
+  ): string[] {
     return actions.flatMap((action): string[] => {
-      const out: string[] = [
-        `${by}.play(${indent(playing(action.name, action.params, action.anchor, action.catching), by)})`,
-      ];
-      if (action.until !== undefined)
-        out.push(`${by}.until(${indent(value(action.until), by)})`);
-      if (action.over !== undefined && action.over.length !== 0)
-        out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(action.over, `${by}    `), `${by})`);
-      if (action.sync !== undefined)
-        out.push(`${by}.sync(${indent(value(action.sync), by)})`);
+      const { anchor, over = [], sync, until } = action;
+      // A cut at the action's own event names the action, so it needs an id.
+      const id: string | undefined =
+        anchor ?? (until?.type === "event" ? `${action.name}-cut-${++cuts}` : undefined);
+      const play: string = indent(
+        playing(action.name, action.params, id === undefined ? {} : { id }), by,
+      );
+      const out: string[] = [`${by}.play(${play})`];
+      if (until !== undefined)
+        out.push(`${by}.until(${indent(value(cues.until(until, subject, id ?? "")), by)})`);
+      const [first] = over;
+      if (over.length === 1 && first!.until === undefined && first!.sync === undefined && !first!.over?.length) {
+        const placed = first!.anchor === undefined ? {} : { id: first!.anchor };
+        out.push(`${by}.over(${indent(playing(first!.name, first!.params, placed), by)})`);
+      } else if (over.length !== 0)
+        out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(subject, over, `${by}    `), `${by})`);
+      const at = sync === undefined ? undefined : cues.sync(sync);
+      if (at !== undefined)
+        out.push(`${by}.sync(${indent(value(at), by)}${sync?.align === undefined ? "" : `, ${JSON.stringify(sync.align)}`})`);
       return out;
     });
   }

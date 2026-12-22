@@ -1,0 +1,23 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+
+type Dimension = AutoMovieArchetypeTurnstile.Dimension;
+type Affordance = AutoMovieArchetypeTurnstile.Affordance;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/** One group of a gate's parts with what places, moves and bounds them. */
+export interface ITurnstileAssembly {
+  parts: readonly Node<IAutoMovieModelElement>[];
+  connections: readonly Node<IAutoMovieModelConnection>[];
+  joints: readonly Node<IAutoMovieModelJoint<Affordance>>[];
+  sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
+  constraints: readonly IAutoMovieModelConstraint<Dimension>[];
+}

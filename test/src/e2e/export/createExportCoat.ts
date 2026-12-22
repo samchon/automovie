@@ -30,7 +30,7 @@ export function createExportCoat(): ICoat {
   const modelReader = compiler.model.prepare(built.value, { tables: ["entityPose"], sites: [] });
   if (!modelReader.success) assert.fail(JSON.stringify(modelReader.errors));
   const reader = modelReader.value;
-  const program = compiler.motion.program({
+  const program = compiler.motion.author.program({
     type: "program", id: "trot", location,
     parameters: [
       { type: "leggedTiming", name: "course" },

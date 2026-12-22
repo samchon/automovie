@@ -6,13 +6,23 @@ export interface IAutoMovieMotionHumanGripSwing {
   /** The variant's tag. */
   type: "swing";
 
-  /** The swing, degrees, positive in the sense `toward` names. */
-  angle: number;
+  /**
+   * How far it swings.
+   *
+   * - A number: degrees from where it stands as the drive starts, positive in the
+   *   sense `toward` names.
+   * - `forwardStop`: to the upper stop of the hinge the target rides, as a lid is
+   *   shut.
+   * - `rest`: back to that hinge's zero.
+   *
+   * A swing to a stop takes no `load` and no `hinge` of its own.
+   */
+  angle: number | "forwardStop" | "rest";
 
   /**
-   * Which way a positive swing goes: right-handed about the hinge's +Y, or the
-   * way that first carries the target along its outward normal, as a pull does;
-   * `hinge` when absent.
+   * Which way a positive number of degrees goes: right-handed about the hinge's
+   * +Y, or the way that first carries the target along its outward normal, as a
+   * pull does; `hinge` when absent. A swing to a stop does not read it.
    */
   toward?: "hinge" | "normal";
 

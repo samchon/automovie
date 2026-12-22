@@ -1,76 +1,60 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanCalibrationBone } from "../anthropometry/IAutoMovieHumanCalibrationBone";
-import type { IAutoMovieHumanTrunkLandmarks } from "../anthropometry/IAutoMovieHumanTrunkLandmarks";
-import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
-import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
-import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
 import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
-import type { AutoMovieHumanSex } from "../parameters/AutoMovieHumanSex";
-import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
 
 /**
- * Parent-before-child bind bone records and the shared anatomical inputs used
- * to place them. Runtime construction and admission remain with
- * AutoMovieHumanSkeletonLaw in Human.
+ * The joint places from which the bind skeleton is laid out. Points are
+ * calibration millimetres: `+X` forward, `+Y` up and `+Z` left, from the
+ * ankles' midpoint on the floor.
  */
 export namespace IAutoMovieHumanSkeletonLaw {
-  /** Body inputs whose attached arm requests have an admitted shoulder. */
-  export interface IAdmittedBodyInputs extends IBodyInputs {
-    /** Already admitted arm rest supplier. */
-    limbs?: IAutoMovieHumanLimbRest.IAdmittedOutput;
-  }
-  /**
-   * Bind bones and the identical pure hand records from which their joints were
-   * placed.
-   */
-  export interface IOutput {
-    /** Parent-before-child bone records. */
-    bones: IAutoMovieHumanCalibrationBone[];
-
-    /** Actual sided joint/material-frame definitions, before any digit skin. */
-    hands: Record<"left" | "right", IAutoMovieHumanHandBones.IOutput>;
-  }
-
-  /** What the skeleton reads besides the root. */
+  /** The person whose bones are placed. */
   export interface IInputs {
-    /** The arms' lengths, tapes and hands. */
-    arms: IAutoMovieHumanArmConstruction.IInputs;
+    /** Stature. */
+    stature: number;
 
-    /** The feet's dimensions. */
-    feet: IAutoMovieHumanFootConstruction.IInputs;
+    /** The arm, hand, leg and foot joints of each side. */
+    limbs: IAutoMovieHumanLimbRest.IOutput;
 
-    /** The legs' tapes and controls. */
-    legs: IAutoMovieHumanLegConstruction.IInputs;
+    /** The left clavicle's joint with the breastbone. */
+    sternoclavicular: AutoMovieVector3Tuple;
 
-    /**
-     * The trunk's defining landmarks the skeleton reads, canonical left side:
-     * the column's axis, the crotch height and the shoulder's two points.
-     */
-    trunk: Pick<
-      IAutoMovieHumanTrunkLandmarks,
-      "axis" | "crotch" | "shoulder" | "glenohumeral"
-    >;
-
-    /** The generating head lane's joint and eye references. */
-    head: Pick<IAutoMovieHumanHeadLane.IOutput, "skeleton" | "eyes">;
-
-    /** The resolved anatomical sex used by digit dimensions. */
-    sex: AutoMovieHumanSex;
+    /** The neck's and the head's joints. */
+    head: IHead;
   }
 
-  /**
-   * Body-owned joints and their true neck attachment datum; no head mass or eye
-   * placement is needed.
-   */
-  export interface IBodyInputs extends Omit<IInputs, "head"> {
-    /** Shared world neck-base position in calibration mm. */
-    neckBase: AutoMovieVector3Tuple;
+  /** The joints and ends of the neck and head. */
+  export interface IHead {
+    /** The joint between the last neck vertebra and the trunk. */
+    neck: AutoMovieVector3Tuple;
 
-    /** Shared normal-neck lateral scale in calibration mm. */
-    neckRadius: number;
+    /** The joint between the first two neck vertebrae. */
+    atlas: AutoMovieVector3Tuple;
 
-    /** This invocation's limb rest; omitted, a new one is built from inputs. */
-    limbs?: IAutoMovieHumanLimbRest.IOutput;
+    /** The joint between the skull and the first neck vertebra. */
+    skull: AutoMovieVector3Tuple;
+
+    /** The vertex, over the skull's joint. */
+    crown: AutoMovieVector3Tuple;
+
+    /** The middle of the jaw's two hinges. */
+    jaw: AutoMovieVector3Tuple;
+
+    /** Menton, the jaw's end. */
+    chin: AutoMovieVector3Tuple;
+
+    /** The middle of the two tragia. */
+    tragion: AutoMovieVector3Tuple;
+
+    /** The eyeballs. */
+    eyes: Record<"left" | "right", IEye>;
+  }
+
+  /** One eyeball. */
+  export interface IEye {
+    /** The globe's centre. */
+    centre: AutoMovieVector3Tuple;
+
+    /** The globe's foremost point in a straight gaze. */
+    front: AutoMovieVector3Tuple;
   }
 }

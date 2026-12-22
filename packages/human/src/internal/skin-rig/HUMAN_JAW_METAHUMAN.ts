@@ -27,8 +27,7 @@ import type { IHumanJawMetaHuman } from "./IHumanJawMetaHuman";
  * of rotation of an opening below the condyle, as `faceunits01`'s `jawOpen`
  * turns HM08's lower teeth (CC0) and Mehl et al. 2025 measure; and the
  * `jawForward`, `jawLeft` and `jawRight` slides `faceunits01` gives the lower
- * teeth. These values set that hinge's centre, turns and slides
- * (docs/sources/metahuman-face-rig.md).
+ * teeth. These values set that hinge's centre, turns and slides.
  *
  * Immature: one rig, the archetype every MetaHuman's controls drive.
  */

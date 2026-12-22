@@ -1,0 +1,6 @@
+import type { MotionTopicFamily } from "../MotionTopicFamily";
+
+/** Offices, trades, crafts, rites and personal habits. */
+export const workTopicFeatures: readonly MotionTopicFamily[] = [
+  ["office", async () => (await import("../officeFeatures")).officeFeatures()],
+];

@@ -32,7 +32,7 @@ describe("FamilyCaseKit", () => {
       location,
       performers: [humanPerformer(location, "a", [heldPose("stand", 0.5)])],
     };
-    const prepared = compiler.motion.prepare(performance, {
+    const prepared = compiler.motion.author.prepare(performance, {
       frames: [{ type: "joint", performer: "a", path: ["rightHand"] }],
     });
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
@@ -42,7 +42,7 @@ describe("FamilyCaseKit", () => {
       point: { x: 0, y: 1, z: 0 },
     };
     const interval = { start: 0, end: 0.5 };
-    const expected = compiler.motion.compareFrames(reader, {
+    const expected = compiler.motion.audit.compareFrames(reader, {
       first: { type: "joint", performer: "a", path: ["rightHand"] },
       second: target,
       measure: "distance",
@@ -90,7 +90,7 @@ describe("FamilyCaseKit", () => {
         ]),
       ],
     };
-    const prepared = compiler.motion.prepare(performance);
+    const prepared = compiler.motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     assert.ok(nclose(FamilyCaseKit.event(prepared.value, "peak"), 3.25, 1e-12));
     assert.ok(throwsError(() => FamilyCaseKit.event(prepared.value, "jump")));

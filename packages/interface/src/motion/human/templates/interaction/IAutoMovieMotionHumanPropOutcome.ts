@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  *   `kineticFriction`, else its static `friction`): Newton's restitution and
  *   Coulomb's impulse limit on its velocity relative to the struck surface
  *   (`AutoMovieCorePhysicalProjectile.prepareContinueFlight`), a spherical
- *   launch turning as a ball of its body's `contact.gyration` whose spin
+ *   launch turning as a ball of its model's moment of inertia whose spin
  *   carries to the next bounce, rolling on at its rolling resistance
  *   (`contact.rolling`) once a rebound would rise less than its radius, and
  *   coming to rest where it struck when it declares no rolling resistance;

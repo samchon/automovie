@@ -1,6 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieJointPose,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -9,6 +10,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
+import { prepareWaterPose } from "./prepareWaterPose";
 import { surfaceStroke } from "./surfaceStroke";
 
 /**
@@ -21,6 +23,7 @@ export function prepareImmersedTrack(
   rig: IRig,
   entry: Frame,
   times: ReadonlyMap<string, number>,
+  entered?: readonly IAutoMovieJointPose[],
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const fail = (kind: string, reason: string, axis: string = row.action) =>
     motionFailure(
@@ -45,14 +48,24 @@ export function prepareImmersedTrack(
   const strokeName: "breaststroke" | "float" =
     props.stroke === "breaststroke" ? "breaststroke" : "float";
   const stroke = surfaceStroke(strokeName)!;
-  const origin = { ...entry.position, y: props.water.surface };
-  const rotation = Q.multiply(
-    entry.rotation,
-    Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(stroke.pitchDeg),
-  );
-  const duration: number = end - start;
-  const zero = { x: 0, y: 0, z: 0 };
-
+  const pelvis = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] })[Index.hips]?.worldPosition;
+  if (!pelvis)
+    return fail("reference", "The immersed swimmer has no measured pelvis.");
+  const at = prepareWaterPose({
+    entry,
+    entered,
+    pelvis,
+    pitch: stroke.pitchDeg,
+    height: props.water.surface,
+    start,
+    settled: end,
+    joints(time: number) {
+      const u: number = (time - start) / (end - start);
+      return stroke.joints(u <= 0 || u >= 1 ? 0 : 2 * Math.PI * u);
+    },
+  });
+  if (!at)
+    return fail("reference", "The entered body lies on its side and has no heading.");
   return {
     success: true,
     value: {
@@ -60,17 +73,7 @@ export function prepareImmersedTrack(
       footfalls: [],
       airborne: [{ start, end }],
       knots: [start, end],
-      at(time: number) {
-        const u: number = Math.min(1, Math.max(0, (time - start) / duration));
-        const phase: number = u <= 0 || u >= 1 ? 0 : 2 * Math.PI * u;
-        return {
-          root: { position: { ...origin }, rotation: { ...rotation } },
-          velocity: zero,
-          angularVelocity: { ...zero },
-          limbs: {},
-          joints: stroke.joints(phase),
-        };
-      },
+      at,
     },
   };
 }

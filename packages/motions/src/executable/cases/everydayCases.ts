@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanProxemics } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanProxemics";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRest } from "../../templates/everyday/tasks/AutoMovieMotionHumanRest";
@@ -23,7 +24,7 @@ import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { requireValue } from "./requireValue";
 
-/** Hall (1966) personal interpersonal gap defined by IAutoMovieMotionHumanProxemics.Band. */
+/** The gap that the approach case asks for, metres. */
 const PERSONAL_GAP = 1.0;
 
 export namespace everydayCases {
@@ -101,7 +102,7 @@ export function* everydayCases(
                   location,
                   ...AutoMovieMotionHumanGait.approach({
                     target: { kind: "person", subject: "b", region: "sternum" },
-                    at: "personal",
+                    at: AutoMovieMotionHumanProxemics.PERSONAL,
                   }),
                 }),
                 AutoMovieMotionHumanChain.subject("b").play({
@@ -175,10 +176,10 @@ export function* everydayCases(
         const rested = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
           const places: readonly (IAutoMovieMotionHumanRest.IParams & {
             right: IAutoMovieMotionHumanRest.Place;
-          })[] = [
+          } & AutoMovieMotionHumanRest.IClosing)[] = [
             { left: "pocket", right: "pocket" },
             { left: "hip", right: "hip" },
-            { left: "crossed", right: "crossed" },
+            { left: "crossed", right: "crossed", close: 0.15 },
             { left: "claspedFront", right: "claspedFront" },
             { left: "claspedBehind", right: "claspedBehind" },
             { left: "behindHead", right: "behindHead" },

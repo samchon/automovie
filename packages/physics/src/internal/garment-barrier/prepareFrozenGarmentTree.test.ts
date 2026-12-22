@@ -12,11 +12,11 @@ test("one frozen obstacle read serves static and swept cloth passes", () => {
   } });
   const initial = new Float64Array([0, 0, 0, 1, 0, 0]);
   const end = new Float64Array([2, 0, 0, 1, 0, 0]);
-  const query = prepareFrozenGarmentTree([obstacle], 0.01, initial, end);
-  for (const mode of ["still", "swept", "still"] as const) {
+  const query = prepareFrozenGarmentTree([obstacle], 0.01, initial);
+  for (const predicted of [initial, end, initial]) {
     const candidates: number[] = [];
-    query(mode)([0], 0, (slot) => candidates.push(slot));
-    assert.deepEqual(candidates, mode === "still" ? [] : [0]);
+    query({ position: initial, predicted, inverseMass: new Float64Array(0) })([0], 0, (slot) => candidates.push(slot));
+    assert.deepEqual(candidates, predicted === initial ? [] : [0]);
   }
   assert.equal(reads, 1);
 });

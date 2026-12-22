@@ -92,6 +92,5 @@ export function prepareShuffle(
     }
   }
   const lift: number | undefined = levelStepLift(row);
-  return prepareFootwork({ ...input, times }, { start: "start", end: "end", steps, lift },
-    { type: "stepShuffle", props });
+  return prepareFootwork({ ...input, times }, { start: "start", end: "end", steps, lift });
 }

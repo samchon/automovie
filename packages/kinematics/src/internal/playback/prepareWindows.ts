@@ -178,7 +178,7 @@ function bindWindow(
       });
     }
   }
-  const result = request.motion.inspection.simulation({ ...world, duration, rate, bodies, impulses,
+  const result = request.motion.audit.inspection.simulation({ ...world, duration, rate, bodies, impulses,
     ...(forces.length ? { forces } : {}) });
   if (result.success) return { success: true, value: result.value };
   return { success: false, value: null, errors: result.errors.map((error): Finding => ({

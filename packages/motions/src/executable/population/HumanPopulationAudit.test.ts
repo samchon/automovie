@@ -4,7 +4,6 @@ import { nclose } from "@automovie/config";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { HumanPopulationAccess } from "./HumanPopulationAccess";
-import { HumanPopulationAnchors } from "./HumanPopulationAnchors";
 import { HumanPopulationAudit } from "./HumanPopulationAudit";
 import { HumanPopulationBuild } from "./HumanPopulationBuild";
 import { HumanPopulationEnds } from "./HumanPopulationEnds";
@@ -20,17 +19,32 @@ describe("executable human population audit", () => {
   const RAMANUJAN: number = (Math.PI * 15 * h * h * h) / 256;
 
   /**
-   * Exercise the stock population's measurement audit, bilateral input coverage
-   * and the unsurveyed thumb anchor. Compare a synthetic female parameter set's
-   * waist-to-hip row with the survey band, count the rows with and without
-   * extremities, and check the ellipse approximation used for perimeters.
+   * Exercise the stock population's measurement audit and bilateral input
+   * coverage. Compare a synthetic female parameter set's waist-to-hip row with
+   * the survey band, count the rows with and without extremities, and check the
+   * ellipse approximation used for perimeters.
    *
    * The waist-to-hip band uses the ANSUR 1988 women's mean of 0.7503 and standard
    * deviation of 0.0431. The upper endpoint passes and a value 0.001 past it
    * fails. The ellipse with 10 mm and 5 mm semi-axes checks the circumference
    * independently of the approximation.
    */
-  test("Exercise the stock population's measurement audit, bilateral input coverage and the unsurveyed thumb anchor", () => {
+  for (const end of HumanPopulationEnds.ENDS)
+    test(`keeps every body input of ${end.name} inside its declared domain`, () => {
+      const parameters: IAutoMovieHumanParameters = HumanPopulationBuild.params(end);
+      const written: Set<string> = new Set(
+        Object.keys(parameters.body.anatomy).map((key: string): string => `domain: ${key}`),
+      );
+      const outside: string[] = HumanPopulationAudit.audit(end.name, end.sex, parameters)
+        .filter(
+          (row: HumanPopulationAudit.IRow): boolean =>
+            written.has(row.site) && !HumanPopulationAudit.passes(row),
+        )
+        .map((row: HumanPopulationAudit.IRow): string => `${row.site} ${row.value}`);
+      assert.deepEqual(outside, []);
+    });
+
+  test("Exercise the stock population's measurement audit and bilateral input coverage", () => {
     const average: HumanPopulationEnds.IEnd = HumanPopulationEnds.ENDS.find(
       (end: HumanPopulationEnds.IEnd): boolean => end.name === "f-average",
     )!;
@@ -86,34 +100,7 @@ describe("executable human population audit", () => {
       "a row per side of a paired input",
     );
 
-    // 3. An anchor.
-    function thumb(p: IAutoMovieHumanParameters): number {
-      return (
-        p.extremities!.hands!.left.thumbLength /
-        p.extremities!.hands!.left.handLength
-      );
-    }
-    const femaleReferences: readonly IAutoMovieHumanParameters[] =
-      HumanPopulationAccess.REFERENCES.female;
-    const expectedThumbMean: number =
-      femaleReferences.reduce(
-        (sum: number, person: IAutoMovieHumanParameters): number =>
-          sum + thumb(person),
-        0,
-      ) / femaleReferences.length;
-    assert.ok(
-      nclose(
-        HumanPopulationAnchors.ratio(
-          "female",
-          HumanPopulationAnchors.ANCHORS.thumbLength,
-        ),
-        expectedThumbMean,
-        1e-12,
-      ),
-      "the mean thumb over hand length",
-    );
-
-    // 4. A perimeter.
+    // 3. A perimeter.
     assert.ok(
       nclose(HumanPopulationAccess.ellipse(10, 5), 48.4422411, RAMANUJAN),
       "the ellipse",

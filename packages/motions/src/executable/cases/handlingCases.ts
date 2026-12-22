@@ -71,7 +71,7 @@ export namespace handlingCases {
     const elbow = measure.shoulderHeight - measure.upperArm;
     const desk = elbow - 0.15;
     const surface = elbow - 0.1;
-    const rehearsal = requireValue(motion.prepare(handlingGraspPerformance(subject, steps), {
+    const rehearsal = requireValue(motion.author.prepare(handlingGraspPerformance(subject, steps), {
       frames: [shoulder], keypoints: ["a"],
     }));
     function station(filmSecond: number, height: number): IAutoMovieRigidTransform {
@@ -80,7 +80,7 @@ export namespace handlingCases {
       if (joint === undefined) throw new Error("The rehearsal requires the right shoulder.");
       const { x, z } = joint.world.translation;
       const y = glass.transform.position.y;
-      return requireValue(motion.frame(rehearsal, "a", {
+      return requireValue(motion.query.frame(rehearsal, "a", {
         type: "offset",
         of: {
           type: "extended", limb: "arm", side: "right", share: 0.85,
@@ -97,7 +97,7 @@ export namespace handlingCases {
     const place = station(stand.interval.end, desk).position;
     const target = station(rehearsal.interval.end, surface);
     const source = handlingGraspPerformance(subject, steps, { place, target: target.position, lift });
-    const reader = requireValue(motion.prepare(source, { ...handlingGraspVerdicts.demand, polygon: ["a"] }));
+    const reader = requireValue(motion.author.prepare(source, { ...handlingGraspVerdicts.demand, polygon: ["a"] }));
     function action(id: string): IAutoMoviePerformanceReader.IAction {
       const row = reader.actions.find((item) => item.performer === "a" && item.action === id);
       if (row === undefined) throw new Error(`Missing action ${id}`);
@@ -118,7 +118,7 @@ export namespace handlingCases {
       down: { start: down.entry, end: down.interval.end },
       closed, lifted, placed, target, glass,
     });
-    const overshoot = requireValue(motion.rangePeak(reader, "a", {
+    const overshoot = requireValue(motion.audit.rangePeak(reader, "a", {
       interval: reader.interval, rate: { numerator: 24, denominator: 1 },
     })).value;
     verdicts.push({

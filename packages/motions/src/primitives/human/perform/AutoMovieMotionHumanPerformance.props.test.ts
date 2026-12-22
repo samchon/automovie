@@ -69,7 +69,7 @@ test("a normal gives an aim while only a framed site supplies roll", (): void =>
   const source = stage(rod);
   const submitted = compiler.replace([rod.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const prepared = compiler.motion.prepare(source);
+  const prepared = compiler.motion.author.prepare(source);
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const reader = prepared.value;
   const instant = { filmSecond: 0.25 };
@@ -96,7 +96,7 @@ test("an empty performer selection preserves prop frames and tether sag", (): vo
   const source = stage(rod);
   const submitted = compiler.replace([rod.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const prepared = compiler.motion.prepare(source, { performers: [] });
+  const prepared = compiler.motion.author.prepare(source, { performers: [] });
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const reader = prepared.value;
   const instant = { filmSecond: 0.5 };
@@ -127,7 +127,7 @@ test("the dial turns at its keyed rate and holds its final angle", (): void => {
   const submitted = compiler.replace([model.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   const dial = placedRig(location, "indicator", model, 2);
-  const prepared = compiler.motion.prepare({
+  const prepared = compiler.motion.author.prepare({
     id: "reading", type: "performance", location,
     performers: [{
       ...dial,
@@ -170,16 +170,16 @@ test("retains only completed kinematic windows on the prepared performance", ():
       "door", model, 0.5,
     )],
   };
-  const original = compiler.motion.prepare(source);
+  const original = compiler.motion.author.prepare(source);
   if (!original.success) assert.fail(JSON.stringify(original.errors));
   const window: IAutoMovieMotionKinematicWindow = { kind: "kinematic", start: 0, end: 1 / 30 };
-  const baked = compiler.motion.prepare({ ...source, simulations: [window] });
+  const baked = compiler.motion.author.prepare({ ...source, simulations: [window] });
   if (!baked.success) assert.fail(JSON.stringify(baked.errors));
   assert.deepEqual(baked.value.simulations, [{ window, duration: window.end - window.start }]);
-  const repeated = compiler.motion.prepare({ ...source, simulations: [window] });
+  const repeated = compiler.motion.author.prepare({ ...source, simulations: [window] });
   if (!repeated.success) assert.fail(JSON.stringify(repeated.errors));
   assert.deepEqual(repeated.value.simulations, baked.value.simulations);
-  const refused = compiler.motion.prepare({
+  const refused = compiler.motion.author.prepare({
     ...source, simulations: [{ ...window, end: original.value.interval.end + 1 }],
   });
   assert.ok(!refused.success);
@@ -194,7 +194,7 @@ test("a fixed marker retains the same carry offset on both sides of a refused fr
   const submitted = compiler.replace([rod.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   const source = stage(rod);
-  const prepared = compiler.motion.prepare(source);
+  const prepared = compiler.motion.author.prepare(source);
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const reader = prepared.value;
   const first = { type: "root", entity: "marker" } as const;
@@ -203,19 +203,19 @@ test("a fixed marker retains the same carry offset on both sides of a refused fr
     interval: { start: 0.015, end: 0.153 },
     rate: { numerator: 24, denominator: 1 },
   };
-  const carry = compiler.motion.compareFrames(reader, { first, second, measure: "drift", at });
+  const carry = compiler.motion.audit.compareFrames(reader, { first, second, measure: "drift", at });
   if (!carry.success) assert.fail(JSON.stringify(carry.errors));
   assert.deepEqual(carry.value, { value: 0, filmSecond: at.interval.start });
-  const absent = compiler.motion.compareFrames(reader, {
+  const absent = compiler.motion.audit.compareFrames(reader, {
     first: { type: "root", entity: "missing" }, second, measure: "distance", at,
   });
   assert.equal(absent.success, false);
-  const separation = compiler.motion.compareFrames(reader, {
+  const separation = compiler.motion.audit.compareFrames(reader, {
     first, second, measure: "distance", at,
   });
   if (!separation.success) assert.fail(JSON.stringify(separation.errors));
   assert.deepEqual(separation.value, { value: 1, filmSecond: at.interval.start });
-  const tilt = compiler.motion.compareFrames(reader, {
+  const tilt = compiler.motion.audit.compareFrames(reader, {
     first, second: {
       type: "world",
       transform: { position: movementRig.ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } },

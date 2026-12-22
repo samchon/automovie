@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanStagger,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -15,20 +16,17 @@ import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/fo
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
 /** Staged responses to threats and physical responses to loads. */
 export namespace AutoMovieMotionHumanReaction {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   function response(
     name: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     body: IAutoMovieMotionHumanOperand,
-    policy: IPlay["law"]["policy"],
-  ): IPlay {
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -44,9 +42,9 @@ export namespace AutoMovieMotionHumanReaction {
     name: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     layers: readonly IAutoMovieMotionHumanOperand[],
-    policy: IPlay["law"]["policy"],
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
     feet?: IAutoMovieMotionHumanOperand,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -67,7 +65,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Buckle onto the seat and roll supine on the same floor. */
-  export function knockdown({ seated, roll, hold }: IKnockdown): IPlay {
+  export function knockdown({ seated, roll, hold }: IKnockdown): IAutoMovieMotionHumanPlay {
     return response("knockdown", {
       phases: [
         { name: "falling", length: seated, fixed: true, event: false },
@@ -77,7 +75,11 @@ export namespace AutoMovieMotionHumanReaction {
       names: { seated: "stroke", down: "relax" },
     }, AutoMovieMotionHumanBase.lieDown({
       start: "start",
-      route: [{ posture: "sit", time: "seated" }, { posture: "supine", time: "down" }],
+      // A knocked-down body falls onto its seat instead of lowering there.
+      route: [
+        { posture: "sit", time: "seated", balance: "free" },
+        { posture: "supine", time: "down" },
+      ],
     }), { decisive: "seated" });
   }
 
@@ -90,7 +92,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Let the body absorb the disturbance or take capture steps. */
-  export function balanceRecovery({ wait, recover, impulse }: IBalanceRecovery): IPlay {
+  export function balanceRecovery({ wait, recover, impulse }: IBalanceRecovery): IAutoMovieMotionHumanPlay {
     const play = response("balanceRecovery", {
       phases: [
         { name: "wait", length: wait, fixed: true, event: false },
@@ -121,7 +123,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Slide one bearing heel while keeping the opposite foot planted. */
-  export function slipOnIce({ side, travel, slip, recover, lean }: IIceSlip): IPlay {
+  export function slipOnIce({ side, travel, slip, recover, lean }: IIceSlip): IAutoMovieMotionHumanPlay {
     return {
       name: "slipOnIce",
       law: {
@@ -166,7 +168,7 @@ export namespace AutoMovieMotionHumanReaction {
       };
 
   /** Answer the actual load and let the response determine its duration. */
-  export function perturb(props: IPerturb): IPlay {
+  export function perturb(props: IPerturb): IAutoMovieMotionHumanPlay {
     const { manner, outcome } = props;
     return response("perturb", {
       ...(manner === undefined ? {} : { manner }),
@@ -188,7 +190,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Catch a push at the stated speed. The first landing closes the swing. */
-  export function stagger({ target, speed, manner }: IAutoMovieMotionHumanStagger.IParams): IPlay {
+  export function stagger({ target, speed, manner }: IAutoMovieMotionHumanStagger.IParams): IAutoMovieMotionHumanPlay {
     const operation = { type: "input", name: "body" } as const;
     return response("stagger", {
       ...(manner === undefined ? {} : { manner }),
@@ -207,19 +209,17 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** The staging supplies the speed imparted by the shoving hand. */
-  export function shoved(props: IAutoMovieMotionHumanStagger.IParams): IPlay {
+  export function shoved(props: IAutoMovieMotionHumanStagger.IParams): IAutoMovieMotionHumanPlay {
     return { ...stagger(props), name: "shoved" };
   }
 
   /** Drop under the threat and return to standing. */
-  export function duck(props: Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]): IPlay {
+  export function duck(props: Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanEveryday.crouch(props), name: "duck" };
   }
 
   /** Lower through the hands onto the front and remain there. */
-  export function diveForCover(
-    props: AutoMovieMotionHumanFloor.ITransfer & { from: "standing" | "low" },
-  ): IPlay {
+  export function diveForCover(props: AutoMovieMotionHumanFloor.IDescent): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanFloor.lieDown({ ...props, kind: "prone" }), name: "diveForCover" };
   }
 
@@ -234,7 +234,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Step right once without replacing the entered upper-body guard. */
-  export function dodge({ length, leadSeconds, followSeconds, turn }: IDodge): IPlay {
+  export function dodge({ length, leadSeconds, followSeconds, turn }: IDodge): IAutoMovieMotionHumanPlay {
     return response("dodge", {
       phases: [
         { name: "lead", length: leadSeconds, fixed: true, event: false },
@@ -269,7 +269,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Reach the protective peak over `rise` seconds and return over `recover` seconds. */
-  export function flinch(props: IFlinch): IPlay {
+  export function flinch(props: IFlinch): IAutoMovieMotionHumanPlay {
     const { target, rise, recover, lean, shift, duck, intensity = 1 } = props;
     const window = {
       start: "start", end: "end",
@@ -315,7 +315,7 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Use the full authored protective pose. */
-  export function startle(props: IStartle): IPlay {
+  export function startle(props: IStartle): IAutoMovieMotionHumanPlay {
     return { ...flinch({ ...props, intensity: 1 }), name: "startle" };
   }
 
@@ -352,7 +352,7 @@ export namespace AutoMovieMotionHumanReaction {
   };
 
   /** Yield on the entered support and keep both arms in their entered roles. */
-  export function give(props: IGive): IPlay {
+  export function give(props: IGive): IAutoMovieMotionHumanPlay {
     const { rise, hold, recover, intensity = 1 } = props;
     const target = props.target === undefined ? undefined : AutoMovieMotionHumanFrame.of({ target: props.target });
     const away: boolean = props.way === "away";
@@ -392,17 +392,17 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   /** Turn the head away from the passing hand. */
-  export function slapped(props: IHead): IPlay {
+  export function slapped(props: IHead): IAutoMovieMotionHumanPlay {
     return { ...give({ ...props, part: "head", way: "away" }), name: "slapped" };
   }
 
   /** Follow the grabbing hand with the trunk. */
-  export function grabbed(props: ITrunk): IPlay {
+  export function grabbed(props: ITrunk): IAutoMovieMotionHumanPlay {
     return { ...give({ ...props, part: "trunk", way: "toward" }), name: "grabbed" };
   }
 
   /** Move the trunk away from the incoming hand. */
-  export function leanBack(props: ITrunk): IPlay {
+  export function leanBack(props: ITrunk): IAutoMovieMotionHumanPlay {
     return { ...give({ ...props, part: "trunk", way: "away" }), name: "leanBack" };
   }
 }

@@ -24,7 +24,7 @@ describe("AutoMovieMotionHumanDuck", () => {
     assert.equal(Duck.bowJoints().includes("hips"), false);
   });
 
-  test("under declares a keepClear operation over head regions, admits in a program and refuses preparation as service", () => {
+  test("under declares a keepClear operation over head regions, admits in a program and refuses a passage the body cannot clear", () => {
     const edge = {
       type: "world" as const,
       transform: { position: { x: 0, y: 1.5, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
@@ -70,11 +70,13 @@ describe("AutoMovieMotionHumanDuck", () => {
     };
     const [action] = performance.performers[0]!.actions;
     assert.ok(action?.program.type === "program");
-    const compiled = motionSession().motion.program(action.program);
+    const compiled = motionSession().motion.author.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     assert.equal(prepared.success, false);
-    assert.ok(prepared.errors.some((error) => error.kind === "service"));
+    // The keep only certifies: the body standing still cannot clear an edge
+    // at head height, so the compiler refuses the passage.
+    assert.ok(prepared.errors.some((error) => error.kind === "clearance"));
   });
 });

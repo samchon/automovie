@@ -42,7 +42,7 @@ export namespace StanceVerdicts {
    */
   export function included(
     { motion, reader }: {
-      readonly motion: Pick<IAutoMovieCompilerMotion, "compareFrames">;
+      readonly motion: { readonly audit: Pick<IAutoMovieCompilerMotion["audit"], "compareFrames"> };
       readonly reader: IAutoMoviePerformanceReader;
     },
     subject: string,
@@ -51,7 +51,7 @@ export namespace StanceVerdicts {
     distal: AutoMovieHumanoidBone,
     at: IAutoMoviePerformanceReader.IInstant,
   ): number {
-    return requireValue(motion.compareFrames(reader, {
+    return requireValue(motion.audit.compareFrames(reader, {
       first: { type: "segment", performer: subject, bones: [middle, proximal] },
       second: { type: "segment", performer: subject, bones: [middle, distal] },
       measure: "tilt",
@@ -65,7 +65,7 @@ export namespace StanceVerdicts {
    */
   export function includedRange(
     { motion, reader }: {
-      readonly motion: Pick<IAutoMovieCompilerMotion, "compareFrames">;
+      readonly motion: { readonly audit: Pick<IAutoMovieCompilerMotion["audit"], "compareFrames"> };
       readonly reader: IAutoMoviePerformanceReader;
     },
     subject: string,
@@ -81,8 +81,8 @@ export namespace StanceVerdicts {
       type: "segment", performer: subject, bones: [middle, distal],
     };
     return {
-      min: requireValue(motion.compareFrames(reader, { first, second, measure: "tilt", extremum: "minimum", at })),
-      max: requireValue(motion.compareFrames(reader, { first, second, measure: "tilt", extremum: "maximum", at })),
+      min: requireValue(motion.audit.compareFrames(reader, { first, second, measure: "tilt", extremum: "minimum", at })),
+      max: requireValue(motion.audit.compareFrames(reader, { first, second, measure: "tilt", extremum: "maximum", at })),
     };
   }
 }

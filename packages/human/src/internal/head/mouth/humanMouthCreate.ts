@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanLoftAperture,
   IAutoMovieHumanMouthArch,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
@@ -34,39 +33,14 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 import type { IHumanMouthSacLaw } from "../mouth-prior/IHumanMouthSacLaw";
-import { HUMAN_MOUTH_CLOSED } from "./HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
-import { humanMouthContactAt } from "./humanMouthContactAt";
 
-/** Place the mouth from the head, eagerly computing both oral anatomy and fissure aperture. */
+/** Place the mouth's teeth, lining and tongue from the head. */
 export function humanMouthCreate(
   inputs: IAutoMovieHumanMouthConstruction.IInputs,
-): IAutoMovieHumanMouthConstruction.IOutput;
-
-/**
- * Internal demand-only path for callers that consume only the oral anatomy
- * (`mouth`) and never read the 512-sample Fourier slit `aperture`.
- */
-export function humanMouthCreate(
-  inputs: IAutoMovieHumanMouthConstruction.IInputs,
-  options: { readonly aperture: false },
-): { readonly mouth: IAutoMovieHumanOralAnatomy };
-
-/** Place the mouth from the head, skipping the Fourier aperture only when explicitly disabled. */
-export function humanMouthCreate(
-  inputs: IAutoMovieHumanMouthConstruction.IInputs,
-  options?: { readonly aperture?: boolean; readonly sac?: IHumanMouthConstructionParams["sac"] },
-):
-  | IAutoMovieHumanMouthConstruction.IOutput
-  | { readonly mouth: IAutoMovieHumanOralAnatomy };
-
-export function humanMouthCreate(
-  inputs: IAutoMovieHumanMouthConstruction.IInputs,
-  options?: { readonly aperture?: boolean; readonly sac?: IHumanMouthConstructionParams["sac"] },
-):
-  | IAutoMovieHumanMouthConstruction.IOutput
-  | { readonly mouth: IAutoMovieHumanOralAnatomy } {
+  options?: { readonly sac?: IHumanMouthConstructionParams["sac"] },
+): IAutoMovieHumanMouthConstruction.IOutput {
   const contact: number[] = Array.from(
     { length: HUMAN_MOUTH_SAMPLES + 1 },
     (_: unknown, i: number): number => inputs.contact(i / HUMAN_MOUTH_SAMPLES),
@@ -180,9 +154,9 @@ export function humanMouthCreate(
       HUMAN_MOUTH_PRIOR_MUCOSA;
   const centre: number = edge[1] + overlap / 2;
   // The lower cover shares the placed jaw landmark with the teeth as in
-  // VocalTractLab (docs/sources/birkholz-2013-vocal-tract.md). The neck
+  // VocalTractLab (backend df30392f, VocalTract.cpp L576-L751). The neck
   // already includes the crown tilt, occlusal cant and bite clearance.
-  // Turn at the gum cover. humanOralSac adds the floor's mucosa below it.
+  // Turn at the gum cover. The floor's mucosa lies below it.
   const lowerReach: number =
     centre - lowerIncisor.neck[1] +
       HUMAN_MOUTH_PRIOR_GINGIVA +
@@ -416,93 +390,5 @@ export function humanMouthCreate(
     palate: [vault.x, vault.y + vault.up],
     tongue,
   };
-  if (options?.aperture === false) return { mouth };
-  return { mouth, aperture: aperture(mouth, inputs) };
+  return { mouth };
 }
-
-/**
- * The slit as a Fourier margin facing forward: a stadium about the contact
- * line, as tall as the slit from end to end and closed by half circles at
- * the cheilia, walked by its length. An ellipse thinned toward the cheilia
- * below one station's height, and there the skin's edges stepped over it
- * whole: on f2 the skin bridged it 6 mm from each corner and the rim fell
- * into three loops. The stadium's curvature jumps only where its circles
- * meet its sides, so the series converges as the cube of its order.
- */
-function aperture(
-  mouth: IAutoMovieHumanOralAnatomy,
-  inputs: IAutoMovieHumanMouthConstruction.IInputs,
-): IAutoMovieHumanLoftAperture {
-  const count: number = 4 * ORDER;
-  const g: number = mouth.slit;
-  const straight: number = mouth.width - g;
-  const length: number = 4 * straight + 2 * Math.PI * g;
-  const points: [number, number, number][] = Array.from(
-    { length: count },
-    (_: unknown, i: number): [number, number, number] => {
-      // From the right (+Z) cheilion up, along the upper side, round the
-      // left cheilion and back along the lower side.
-      let s: number = (length * i) / count;
-      let z: number;
-      let up: number;
-      function arc(centre: number, from: number): void {
-        const phi: number = from + s / g;
-        z = centre + g * Math.cos(phi);
-        up = g * Math.sin(phi);
-      }
-      if (s < (Math.PI / 2) * g) arc(straight, 0);
-      else if ((s -= (Math.PI / 2) * g) < 2 * straight) {
-        z = straight - s;
-        up = g;
-      } else if ((s -= 2 * straight) < Math.PI * g) arc(-straight, Math.PI / 2);
-      else if ((s -= Math.PI * g) < 2 * straight) {
-        z = -straight + s;
-        up = -g;
-      } else {
-        s -= 2 * straight;
-        arc(straight, (3 * Math.PI) / 2);
-      }
-      const y: number = humanMouthContactAt(mouth, z!) + up!;
-      return [inputs.front(y, z!), y, z!];
-    },
-  );
-  const coefficients: number[] = [0, 1, 2].flatMap((c: number): number[] => {
-    const out: number[] = [
-      points.reduce(
-        (v: number, p: [number, number, number]): number => v + p[c]!,
-        0,
-      ) / count,
-    ];
-    for (let k: number = 1; k <= ORDER; k++) {
-      let a: number = 0;
-      let b: number = 0;
-      points.forEach((p: [number, number, number], i: number): void => {
-        const t: number = (2 * Math.PI * k * i) / count;
-        a += (2 * p[c]! * Math.cos(t)) / count;
-        b += (2 * p[c]! * Math.sin(t)) / count;
-      });
-      out.push(a, b);
-    }
-    return out;
-  });
-  return {
-    name: "mouth",
-    order: ORDER,
-    coefficients,
-    forward: [1, 0, 0],
-    depth: DEPTH,
-    // The lips meet at rest: the rim the slit leaves closes on the contact
-    // line, its two sides a hair apart by place for the jaw's binding.
-    seam: { contact: mouth.contact, width: mouth.width, closed: HUMAN_MOUTH_CLOSED },
-  };
-}
-
-/**
- * Highest harmonic of the slit's margin.
- */
-const ORDER: number = 128;
-
-/**
- * Depth tolerance of the slit's inside test, mm.
- */
-const DEPTH: number = 3;

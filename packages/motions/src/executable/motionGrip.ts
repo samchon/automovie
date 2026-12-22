@@ -10,10 +10,9 @@ import { AutoMovieMotionHumanChain } from "../primitives/human/chain/AutoMovieMo
 import { AutoMovieMotionHumanEveryday } from "../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { capturePerformance } from "./cases/capturePerformance";
 import { requireValue } from "./cases/requireValue";
-import { f1 } from "./population/human-parameters/internal/f1";
-import { m2 } from "./population/human-parameters/internal/m2";
+import { HumanPopulation } from "./population/HumanPopulation";
 
-/** Inspect the reference hands on a regulation baseball through compiler powerGrip. */
+/** Inspect a survey-average and a large hand on a regulation baseball through compiler powerGrip. */
 const RADIUS = 0.0368;
 const CENTRE: IAutoMovieVector3 = { x: 0.22, y: RADIUS, z: 5.8 };
 const APPROACH: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
@@ -30,14 +29,13 @@ const LOCATION = {
   column: 5,
 } as const;
 
-// Preserve the reference comparison from aae68a6b2c, pick-up-grasp/WIDENED.ts.
 // This 6 mm increment is a test input, independent of the contact tolerance.
 export function inspectReferenceGrip(widened: number = 0.006): void {
   assert.ok(widened > 0);
-  for (const [name, parameters, massKg] of [
-    ["f1", f1, 60],
-    ["m2", m2, 85],
-  ] as const) {
+  for (const name of ["f-average", "m-large"] as const) {
+    const { parameters, massKg } = HumanPopulation.subject(
+      HumanPopulation.ENDS.find((end) => end.name === name)!,
+    );
     const subject = `${name}-ball`;
     const body: IAutoMovieHumanInput = {
       type: "human",
@@ -60,14 +58,14 @@ export function inspectReferenceGrip(widened: number = 0.006): void {
         }),
       });
       const reader = requireValue(
-        compiler.motion.prepare(source, {
+        compiler.motion.author.prepare(source, {
           shapes: [subject],
           frames: [{ type: "site", performer: subject, path: ["palmRight"] }],
         }),
       );
       function inspect(width: number): IAutoMovieCompilerMotion.IPowerGrip {
         const grip = requireValue(
-          compiler.motion.powerGrip(reader, {
+          compiler.motion.audit.powerGrip(reader, {
             subject,
             side: "right",
             centre: CENTRE,

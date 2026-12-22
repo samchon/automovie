@@ -121,7 +121,10 @@ test("equine ride pirouette compiles its pivot figure on the gait", (): void => 
 /** A jump folds the forelimbs and shortens the hind legs over the obstacle. */
 test("equine ride jump compiles a leap over the authored obstacle", (): void => {
   const plan = ridden(
-    AutoMovieMotionEquineRide.jump({ distance: 3, height: 0.8, spread: 1, clearance: 0.05, gather: 0.05, landing: 0.05 }),
+    AutoMovieMotionEquineRide.jump({
+      ...AutoMovieMotionEquineRide.JUMP_FORM,
+      distance: 3, height: 0.8, spread: 1, clearance: 0.05, gather: 0.05, landing: 0.05,
+    }),
   );
   assert.ok(plan.end > plan.start);
 });
@@ -298,7 +301,9 @@ test("equine ride lame compiles a lame movement that differs from a sound walk",
   );
   const lame = playMovementRig({
     ...AutoMovieMotionLegged.move({ ...horse.walk, trajectory: horse.route }),
-    lameness: AutoMovieMotionEquineRide.lame({ limb: "leftFore", excursion: 0.024 }),
+    lameness: AutoMovieMotionEquineRide.lame({
+      limb: "leftFore", excursion: 0.024, withers: AutoMovieMotionEquineRide.WITHERS_COMPENSATION,
+    }),
   }, horse.model);
   assert.ok(lame.end > lame.start);
   let differs: boolean = false;
@@ -335,9 +340,9 @@ test("equine ride plough declares its furrows as drawn work", (): void => {
     }),
     site: "collar",
     length: 2,
-    furrows: [{ start: 1, end: 2, depth: 0.15 }],
+    furrows: [{ start: 1, end: 2, depth: 0.15, entry: 0.6 }],
   });
   assert.equal(drawn.type, "drawn");
   assert.equal(drawn.works?.length, 1);
-  assert.ok(drawn.works?.[0]?.entry === 2 * 0.3048);
+  assert.equal(drawn.works?.[0]?.entry, 0.6);
 });

@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import type { IGripWindow } from "./IGripWindow";
+import type { IBodyMount } from "../body-solve/IBodyMount";
 import type { IArmTrack } from "./IArmTrack";
+import type { IGripWindow } from "./IGripWindow";
 
 export interface IHold {
   readonly index: number;
@@ -18,9 +20,15 @@ export interface IHold {
     readonly action: string;
     readonly start: number;
     readonly stop: number;
-    readonly carry?: IArmTrack["carry"];
-    readonly collar?: IArmTrack["collar"];
-    bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
+    /**
+     * The spans, ends included, in which the prop is at a stated place. Elsewhere,
+     * and once the path has stopped, the hand only carries it near.
+     */
+    readonly kept: readonly IAutoMovieMotionInterval[];
+    /** What carries the prop until the path has stopped, where another hand still does. */
+    readonly on?: IBodyMount;
+    /** Where the elbow of the carrying arm is wanted, in the world. */
+    bend?: IArmTrack["bend"];
     at(second: number, owner: Reader.ISubject): Frame;
   }[];
 }

@@ -143,5 +143,5 @@ export function integrateFreeFlightRotation(
       ] as const;
     },
   );
-  return { records, jacobian, pitch, tilt, twist };
+  return { records, tangent: state.tangent, jacobian, pitch, tilt, twist };
 }

@@ -23,6 +23,10 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
   export interface IProps extends IAutoMovieMotionHumanSelectiveSetDown.IStage {
     location: IAutoMovieCompilerLocation;
     timing: ITiming;
+    /** Straight last stretch of the selected item down onto the mark, metres. */
+    setback: number;
+    /** Straight first stretch of the hand back up after the release, metres. */
+    retreat: number;
   }
 
   /**
@@ -96,6 +100,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
                   },
                 },
                 freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 }, of: face },
+                setback: props.setback, retreat: props.retreat,
                 start: "carry", time: "settled", holdEnd: "release", end: "end",
               },
             },

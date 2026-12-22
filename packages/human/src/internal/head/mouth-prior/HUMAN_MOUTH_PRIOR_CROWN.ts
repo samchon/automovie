@@ -5,7 +5,7 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * depth at shares of its visible top from the gum (0) to the edge (1).
  *
  * Gray 1918, XI.2a, describes each permanent crown from its neck to its
- * cutting edge or cusps (docs/sources/birkholz-2013-vocal-tract.md).
+ * cutting edge or cusps.
  * Here four sections give its width and its labial and lingual reaches
  * as shares of Wheeler's crown dimensions.
  *

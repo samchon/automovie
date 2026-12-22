@@ -78,9 +78,7 @@ export function humanCanonicalBodyDimensions(
     const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(bone);
     if (toe !== null)
       return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! * scale;
-    const digit = (bone.startsWith("left") ? left : right)[part];
-    if (digit !== undefined) return digit;
-    return girth(0.03 * measures.stature);
+    return (bone.startsWith("left") ? left : right)[part]!;
   }
   return anatomy.bones.map(
     (b): IBind => ({

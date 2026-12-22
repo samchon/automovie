@@ -71,7 +71,9 @@ test("repeated extents and readers share the binding until a part changes", () =
     assert.notDeepEqual(changed, expected);
     assert.deepEqual(changed, read(fresh));
     assert.deepEqual(material(compiler), material(fresh));
-    assert.deepEqual(warm, Array.from({ length: 20 }, () => ["reuse.model.product", "reuse.model.bind"]).flat());
+    // The binding answers with the resolved declaration, and its assembly holds the built meshes.
+    assert.deepEqual(warm, Array.from({ length: 20 },
+      () => ["reuse.model.product", "reuse.model.bind", "reuse.model.assembly"]).flat());
     assert.deepEqual(materialWork, Array(60).fill("reuse.model.product"));
   } finally {
     compiler.close();

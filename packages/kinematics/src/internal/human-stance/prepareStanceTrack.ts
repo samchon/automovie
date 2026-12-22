@@ -54,7 +54,7 @@ export function prepareStanceTrack(
     motionFailure("motion.stanceSupport", kind, value, "simultaneously fitted material bearings",
       reason, ["props", "contacts", where]);
   const { selfContacts, ...external } = props;
-  const plan = supportWindows(input, external, true);
+  const plan = supportWindows(input, external);
   if (!plan.success) return plan;
   const { bearings, boundaries } = plan.value;
   const profile = rig.segments ?? rig.profile;

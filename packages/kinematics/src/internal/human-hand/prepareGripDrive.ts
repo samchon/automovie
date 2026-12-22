@@ -81,7 +81,11 @@ export function prepareGripDrive(
       const turnAxis = Q.rotateVector(target.transform.rotation, { x: 0, y: 1, z: 0 });
       endRotationDelta = Q.prepareAxisAngle(turnAxis)(mechanism.angle);
     } else {
-      const hingeAxis = Q.rotateVector(target.transform.rotation, { x: 0, y: 1, z: 0 });
+      const { angle } = mechanism;
+      if (typeof angle === "string")
+        return motionFailure("motion.grip", "affordance", action, "a joint with a travel coordinate",
+          "A free frame cannot supply an articulation stop.", ["mechanism", "angle"]);
+      const hingeAxis =Q.rotateVector(target.transform.rotation, { x: 0, y: 1, z: 0 });
       const hingeDir = Q.rotateVector(target.transform.rotation, { x: 1, y: 0, z: 0 });
       const ownerAtClose = context.base(performer, { filmSecond: close });
       const shAtClose = ownerAtClose?.bones?.[Index[`${side}UpperArm`]];
@@ -89,7 +93,7 @@ export function prepareGripDrive(
       const latchSpan = 0.75;
       const swingAt = (sign: number) => {
         const hingePos = V.addScaled(target.transform.position, hingeDir, sign * latchSpan);
-        const turnQ = Q.prepareAxisAngle(hingeAxis)(-sign * mechanism.angle);
+        const turnQ = Q.prepareAxisAngle(hingeAxis)(-sign * angle);
         const endPos = V.add(hingePos, Q.rotateVector(turnQ, V.subtract(target.transform.position, hingePos)));
         return { endPos, turnQ };
       };
@@ -138,6 +142,10 @@ export function prepareGripDrive(
     // between the two driven endpoints would bend the straight stroke.
     return { success: true, value: { arm: { ...arm.value, freeArm: {
       arrival: close, release: open, base: (instant) => context.base(performer, instant),
+    }, at(instant, owner) {
+      const goal = arm.value.at(instant, owner);
+      return goal.success && goal.value && close <= instant.filmSecond && instant.filmSecond <= open
+        ? { success: true, value: { ...goal.value, reach: "exact" } } : goal;
     } }, contacts: [] } };
   }
   if (target.type !== "site" || target.entity === undefined || !context.props.drives?.has(target.entity))

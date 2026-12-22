@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
   IAutoMovieMotionHumanWeapon,
@@ -12,22 +13,19 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanHousehold } from "../../everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
 
 /** A weapon stays in its entered grip until explicitly dropped. */
 export namespace AutoMovieMotionHumanFencing {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   export interface IArmedTravel extends AutoMovieMotionHumanLocomotion.ITravel {
     prop: string;
     side: AutoMovieHumanSide;
   }
 
   /** Keep the weapon on the travelling hand through waits and stops. */
-  export function armedTravel({ prop, side, ...route }: IArmedTravel): IPlay {
-    const travel: IPlay = AutoMovieMotionHumanLocomotion.travel(route);
+  export function armedTravel({ prop, side, ...route }: IArmedTravel): IAutoMovieMotionHumanPlay {
+    const travel: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanLocomotion.travel(route);
     return {
       name: "armedTravel",
       law: {
@@ -47,7 +45,7 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** Release with the weapon's entered motion at dropped. */
-  export function dropWeapon(props: AutoMovieMotionHumanHousehold.IDropObject): IPlay {
+  export function dropWeapon(props: AutoMovieMotionHumanHousehold.IDropObject): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanHousehold.dropObject(props), name: "dropWeapon" };
   }
 
@@ -64,7 +62,7 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** Carry the blade origin to the authored guard without changing grips. */
-  export function guard({ blade, side, guard, goal, raise, hold, support }: IGuard): IPlay {
+  export function guard({ blade, side, guard, goal, raise, hold, support }: IGuard): IAutoMovieMotionHumanPlay {
     return {
       name: "guard",
       law: {
@@ -138,18 +136,18 @@ export namespace AutoMovieMotionHumanFencing {
   export interface ITakenCut extends ITaken, ILine {}
 
   /** Drive the edge through the target from the chosen windup. */
-  export function cut({ edge = "edge", tip = "point", from, windupSeconds, windup, swing, ...attack }: ICut | ITakenCut): IPlay {
+  export function cut({ edge = "edge", tip = "point", from, windupSeconds, windup, swing, ...attack }: ICut | ITakenCut): IAutoMovieMotionHumanPlay {
     return stroke("cut", attack, tip, from, { edge, windupSeconds, windup, swing });
   }
 
   /** Drive the point along the authored line. */
-  export function thrust({ tip = "point", ...attack }: IThrust | ITaken): IPlay {
+  export function thrust({ tip = "point", ...attack }: IThrust | ITaken): IAutoMovieMotionHumanPlay {
     return stroke("thrust", attack, tip, "thrust");
   }
 
   function stroke(
     name: string, attack: IAttack | ITaken, tip: string, line: string, cut?: Omit<ILine, "from">,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { blade, side, delivery, followSeconds, recovery, footwork, handle = "grip", ...drive } = attack;
     const edge: string | undefined = cut?.edge;
     return {
@@ -184,7 +182,7 @@ export namespace AutoMovieMotionHumanFencing {
               : { type: "held", prop: blade, site: edge ?? tip },
             start: "start", time: "stroke",
             ...(cut === undefined ? {} : { windupTime: "strokeStart", windup: cut.windup, swing: cut.swing }),
-            ...(drive.follow === 0 ? {} : { throughTime: "strokeEnd", braking: drive.braking ?? ("rational" as const) }),
+            ...(drive.follow === 0 ? {} : { throughTime: "strokeEnd" }),
             ...(recovery === undefined ? {} : { end: "end" }),
           }),
         ] },

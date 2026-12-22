@@ -17,7 +17,7 @@ test("skin preparation identities exclude the envelope and distinguish requested
     },
   };
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
-    construction: { chord: 0.001, piecesChord: 0.001, detail: "draw" },
+    construction: { piecesChord: 0.001, detail: "draw" },
     skeleton: { bones: [], centerlines: [], helpers: [] },
     parameters: createHumanParameterExample(),
   };
@@ -33,34 +33,13 @@ test("skin preparation identities exclude the envelope and distinguish requested
   }), identity);
 });
 
-test("skin preparation locates independent chord, station, phase and mouth errors", (): void => {
-  const errors: ReturnType<typeof admitSkinConstruction> = admitSkinConstruction({
-    chord: 0.001, piecesChord: 0.002, detail: "draw", chords: { trunk: 0 },
-    grid: { back: { windows: [{ start: 1, end: 0, stationChord: 0.01 }] } },
-    eyeGrid: { globe: { phases: 13 } },
-    mouth: { chord: 0.001, collarColumns: 11, tongueGrid: { minStationStep: 0.1, maxStationStep: 0.05 } },
-  });
-  assert.deepEqual(errors.map((error) => error.segments), [
-    ["chords", "trunk"], ["grid", "back", "windows", 0], ["eyeGrid", "globe", "phases"],
-    ["mouth", "collarColumns"], ["mouth", "tongueGrid", "maxStationStep"],
-  ]);
-});
-
-test("only conic bodies take sampling controls and both constructions need a piece tolerance", (): void => {
-  const input = { detail: "draw", piecesChord: 0.001 } as const;
-  const cage = { ...input, construction: "cage" } as const;
-  assert.deepEqual(admitSkinConstruction(cage), []);
-  assert.deepEqual(admitSkinConstruction({ ...input, chord: 0.001 }), []);
-  for (const conic of [input, { ...input, construction: "conic" } as const]) {
-    assert.deepEqual(admitSkinConstruction(conic).map(({ segments }) => segments), [["chord"]]);
-    for (const chord of [0, -1, NaN, Infinity])
-      assert.deepEqual(admitSkinConstruction({ ...conic, chord }).map(({ segments }) => segments), [["chord"]]);
-  }
-  assert.deepEqual(admitSkinConstruction({
-    ...cage, chord: 0.001, grid: { trunk: { phases: 12 } }, chords: { trunk: 0.002 }, piecesChord: 0,
-  }).map(({ segments }) => segments), [["chord"], ["grid", "trunk"], ["chords", "trunk"], ["piecesChord"]]);
-  assert.deepEqual(admitSkinConstruction({ ...cage, grid: {}, chords: {} }).map(({ segments }) => segments),
-    [["grid"], ["chords"]]);
+test("skin preparation needs a positive finite piece tolerance", (): void => {
+  assert.deepEqual(admitSkinConstruction({ detail: "draw", piecesChord: 0.001 }), []);
+  for (const piecesChord of [0, -1, NaN, Infinity])
+    assert.deepEqual(
+      admitSkinConstruction({ detail: "draw", piecesChord }).map(({ segments }) => segments),
+      [["piecesChord"]],
+    );
 });
 
 test("a skin cannot borrow another head's opening or lateral limit", (): void => {

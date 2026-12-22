@@ -440,7 +440,8 @@ const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
  * one entry for each kind, named `<export>/<kind>`.
  *
  * A family's own `REFERENCE` stands for the dimensions it cannot draw, such as
- * a deck's length. A producer that needs a choice besides its kind, such as a
+ * a deck's length. A family that keys `BANDS` by kind keys `REFERENCE` by kind
+ * too, so no kind receives another kind's dimension. A producer that needs a choice besides its kind, such as a
  * car's model, is checked by the cases that state that choice.
  */
 export function listArchetypeFamilies(): Readonly<
@@ -462,8 +463,9 @@ export function listArchetypeFamilies(): Readonly<
   }).sort(([a], [b]): number => a.localeCompare(b));
   for (const [name, value] of exported) {
     if (!isArchetypeFamily(value)) continue;
-    const base: Record<string, unknown> =
-      { ...(value as { REFERENCE?: Record<string, unknown> }).REFERENCE, ...SPECIMENS[name] };
+    const reference: Readonly<Record<string, unknown>> | undefined = (
+      value as { REFERENCE?: Readonly<Record<string, unknown>> }
+    ).REFERENCE;
     const bands: Record<string, unknown> = value.BANDS;
     const nested: boolean = !Object.values(bands).every(isBand);
     const choices: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
@@ -474,6 +476,7 @@ export function listArchetypeFamilies(): Readonly<
           )
         : {});
     if (Object.keys(choices).length === 0) {
+      const base: Record<string, unknown> = { ...reference, ...SPECIMENS[name] };
       listed[name] = {
         create: (params, seed) => value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 182, column: 35 },  ...base, ...params }, seed),
         alternatives: alternativesOf(name, value, base),
@@ -483,7 +486,11 @@ export function listArchetypeFamilies(): Readonly<
       };
       continue;
     }
-    for (const [key, choice] of Object.entries(choices))
+    for (const [key, choice] of Object.entries(choices)) {
+      const base: Record<string, unknown> = {
+        ...((nested ? reference?.[key] : reference) as Record<string, unknown> | undefined),
+        ...SPECIMENS[name],
+      };
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
           value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 193, column: 11 },  ...base, ...choice, ...params }, seed),
@@ -516,6 +523,7 @@ export function listArchetypeFamilies(): Readonly<
           (nested ? bands[key] : bands) as Record<string, unknown>,
         ),
       };
+    }
   }
   return listed;
 }

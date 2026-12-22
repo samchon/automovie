@@ -1,0 +1,68 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import { scaled } from "../authored-measures/scaled";
+
+/** The four corner grips of a piece of furniture two or more people lift. */
+type LiftSite =
+  | "frontLeftLift"
+  | "frontRightLift"
+  | "rearLeftLift"
+  | "rearRightLift";
+
+/** Free length a hand takes of an edge, metres: an authored hand breadth. */
+const HAND: number = 0.1;
+
+/**
+ * One hook grip on the lower edge near each corner, taken from below. The frame
+ * stands in the middle of the wrapped thickness with `+Y` down toward the hand.
+ * Left is `+X`, front is `+Z`.
+ *
+ * @param props `part` names what the grip on a side (`max` is left) and an end
+ *   (`max` is front) holds. `along` is the axis the hand closes along: `z` on a
+ *   side edge, `x` on a front or rear edge. `x` and `z` are the grip's distances
+ *   in from that part's faces, metres. `aperture` is the thickness the fingers
+ *   wrap.
+ */
+export function declareLiftSites<Dimension extends string>(props: {
+  part: (side: "min" | "max", end: "min" | "max") => string;
+  along: "x" | "z";
+  x: IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  z: IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  aperture: IAutoMovieModelDeclaration.IBind<number, Dimension>;
+}): IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<LiftSite>,
+  Dimension
+>[] {
+  return (
+    [
+      ["frontLeftLift", "max", "max"],
+      ["frontRightLift", "min", "max"],
+      ["rearLeftLift", "max", "min"],
+      ["rearRightLift", "min", "min"],
+    ] as const
+  ).map(([id, side, end]) => ({
+    id,
+    kind: "handle",
+    symmetry: "none",
+    at: {
+      part: props.part(side, end),
+      align: { x: side, y: "min", z: end },
+      offset: {
+        x: scaled(side === "max" ? -1 : 1, props.x),
+        y: scaled(0.5, props.aperture),
+        z: scaled(end === "max" ? -1 : 1, props.z),
+      },
+      facing: {
+        out: { x: 0, y: -1, z: 0 },
+        along:
+          props.along === "x" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
+      },
+    },
+    grip: "hook",
+    aperture: props.aperture,
+    length: HAND,
+  }));
+}

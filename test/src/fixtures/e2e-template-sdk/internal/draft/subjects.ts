@@ -22,7 +22,7 @@ const moving: IAutoMovieRenderFilm = {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     // Split the 3.25 radian turn so each arc follows the intended direction.
     const keys: number[] = [0, 2.5, 5];
-    const clip: ReturnType<typeof compiler.motion.prepareClip> = compiler.motion.prepareClip({
+    const clip: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip({
       id: "traverse", name: "traverse", loop: "none", duration: 5,
       tracks: [
         {

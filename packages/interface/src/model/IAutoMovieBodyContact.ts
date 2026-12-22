@@ -1,7 +1,7 @@
 /**
  * How a body in flight ends against what it strikes, beyond its restitution:
- * sticking depth, rolling, spin grip, pass-through loss, fracture energy and
- * glancing angle.
+ * sticking depth, rolling, pass-through loss, fracture energy and glancing
+ * angle.
  */
 export interface IAutoMovieBodyContact {
   /**
@@ -18,19 +18,6 @@ export interface IAutoMovieBodyContact {
    * source measured.
    */
   rolling?: number;
-
-  /**
-   * A round body's moment of inertia about a diameter, over its mass times its
-   * radius squared; above 0, at most 2/3.
-   *
-   * 2/5 is a uniform solid ball and 2/3 a thin hollow shell. A gripping bounce
-   * keeps `1 / (1 + gyration)` of the speed along the surface. Absent, a ball's
-   * bounce reads a uniform solid's 2/5.
-   *
-   * @maximum 0.6666666666666666
-   * @exclusiveMinimum 0
-   */
-  gyration?: number;
 
   /**
    * Share of its speed the body loses passing through one body, `0` to `1`;

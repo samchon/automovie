@@ -18,7 +18,7 @@ export const PLAYGROUND_BODIES: Readonly<
   Record<string, PLAYGROUND_BODIES.IEntry>
 > = {
   f1: {
-    label: "Woman, 1.70 m",
+    label: "Woman, 1.69 m",
     mass: 63,
     parameters: PLAYGROUND_BODY_F1,
   },

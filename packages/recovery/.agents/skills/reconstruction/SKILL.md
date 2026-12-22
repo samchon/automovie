@@ -19,11 +19,11 @@ Break a span at every feature the approximation must not smooth over: span seams
 
 ## Approximate curves
 
-Fit positive-weight rational quadratics, which represent conic sections exactly, with endpoint weights of one. Take one-sided derivatives at each break and check samples excluded from the fit.
+Represent a section by the fewest cubic pieces that keep its form. Take one-sided derivatives at each break and check samples excluded from the fit. Turn cuts into loft input under [sketch profiles](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#sketch-profiles).
 
 Keep a compact refit of a smooth chart only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. Source breaks still split the result. Source knots only place samples, so the pieces carry no source span identity.
 
-Qualified arcs or pieces survive an undecided interval as a partial result. A work limit that stops refinement records the omitted intervals. Callback or admission failure returns no arcs.
+Qualified pieces survive an undecided interval as a partial result. A work limit that stops refinement records the omitted intervals. Callback or admission failure returns no pieces.
 
 ## Fit rounded volumes
 

@@ -55,8 +55,8 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  * driven by the lower lid's angle, serve it too.
  *
  * MakeHuman's lid and gaze targets carried from HM08 move the lid band as
- * translations that cut through the globe, by up to 4.2 mm at the blink on
- * the specimen, and cross the margins, which the closed lid showed bunched.
+ * translations that cut through the globe, by millimetres at the blink, and
+ * cross the margins, which bunches the closed lid.
  * The lids' motion is the helpers' and these keys' instead, and the carried
  * targets keep only the face beyond the lids: a vertex keeps its carried
  * shift outside the bound port. The face stage has already applied the

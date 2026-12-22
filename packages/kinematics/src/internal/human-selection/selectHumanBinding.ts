@@ -25,7 +25,7 @@ export function selectHumanBinding(
       const match: ReturnType<typeof humanAgainst> = humanAgainst(binding.against.when, state,
         [...path, "against", "when"]);
       if (!match.success) return match;
-      const branch: "then" | "otherwise" = match.value ? "then" : "otherwise";
+      const branch: "match" | "otherwise" = match.value ? "match" : "otherwise";
       path.push("against", branch);
       binding = binding.against[branch];
     } else if (binding.instead) {

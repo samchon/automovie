@@ -5,23 +5,21 @@ import type {
   IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Household actions on the performer's entered supports. */
 export namespace AutoMovieMotionHumanHousehold {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   function action(
     name: string,
     decisive: string,
     phases: IAutoMovieMotionHumanPhases.IPhase<string>[],
     work: readonly IAutoMovieMotionHumanOperand[],
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -36,7 +34,7 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /** Seat the bundle at its base site, steady it, then release and retract. */
-  export function loadLaundry(p: ILoadLaundry): IPlay {
+  export function loadLaundry(p: ILoadLaundry): IAutoMovieMotionHumanPlay {
     return action("loadLaundry", "loaded", [
       { name: "approach", length: p.approachSeconds, fixed: true, event: false },
       { name: "loaded", length: p.dwellSeconds, fixed: true },
@@ -52,7 +50,7 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /** Scrub out and back against the dish before lifting the sponge clear. */
-  export function washDish(p: IWashDish): IPlay {
+  export function washDish(p: IWashDish): IAutoMovieMotionHumanPlay {
     return action("washDish", "scrubStart", [
       { name: "approach", length: p.approachSeconds, fixed: true, event: false },
       { name: "scrubStart", length: p.outSeconds, fixed: true },
@@ -72,7 +70,7 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /** Raise the knife, cut on the board and lift clear without releasing it. */
-  export function chopOnBoard(p: IChopOnBoard): IPlay {
+  export function chopOnBoard(p: IChopOnBoard): IAutoMovieMotionHumanPlay {
     return action("chopOnBoard", "cut", [
       { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
       { name: "raised", length: p.cutSeconds, fixed: true },
@@ -90,7 +88,7 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /** Tip the held cup at the lips and dwell before lowering it. */
-  export function takeMedicine(p: ITakeMedicine): IPlay {
+  export function takeMedicine(p: ITakeMedicine): IAutoMovieMotionHumanPlay {
     return action("takeMedicine", "tipped", [
       { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
       { name: "atLips", length: p.tipSeconds, fixed: true },
@@ -110,7 +108,7 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /** Keep the mouthpiece sealed throughout the digit press and return. */
-  export function useInhaler(p: IUseInhaler): IPlay {
+  export function useInhaler(p: IUseInhaler): IAutoMovieMotionHumanPlay {
     return action("useInhaler", "actuated", [
       { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
       { name: "sealed", length: p.pressSeconds, fixed: true },
@@ -133,7 +131,7 @@ export namespace AutoMovieMotionHumanHousehold {
   }
 
   /** Release at the displayed grip velocity and relax the hand as the prop falls. */
-  export function dropObject(p: IDropObject): IPlay {
+  export function dropObject(p: IDropObject): IAutoMovieMotionHumanPlay {
     return action("dropObject", "dropped", [
       { name: "hold", length: p.holdSeconds, fixed: true, event: false },
       { name: "dropped", length: p.openSeconds, fixed: true },

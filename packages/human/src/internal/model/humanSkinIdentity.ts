@@ -2,7 +2,6 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieModelProducts } from "@a
 
 import { PREPARED_SKIN_VERSION } from "../skin-rig/archive/PREPARED_SKIN_VERSION";
 import { digestHumanSkinTables } from "../skin-rig/archive/digestHumanSkinTables";
-import { registeredChartDigest } from "./registeredChartDigest";
 
 /** Keep the compiler digest spelling used by the skin archive header. */
 export function humanSkinIdentity(
@@ -10,10 +9,9 @@ export function humanSkinIdentity(
   input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity">,
 ): string {
   return context.digest({
-    // Revise this producer when the registered chart or palette laws change.
-    producer: "human.registeredSkin/3",
+    // Revise this producer when the registered palette laws change.
+    producer: "human.registeredSkin/4",
     version: PREPARED_SKIN_VERSION,
-    charts: registeredChartDigest(),
     data: digestHumanSkinTables("construction"),
     parameters: input.parameters,
     skeleton: input.skeleton,

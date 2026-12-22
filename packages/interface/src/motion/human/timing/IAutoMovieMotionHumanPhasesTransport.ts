@@ -13,9 +13,9 @@ export interface IAutoMovieMotionHumanPhasesTransport {
   reach: number | IAutoMovieMotionHumanPhasesTravel;
 
   /**
-   * Metres covered in the stated seconds at a steady pace. Without a
-   * measured pace the compiler needs an independent timing law or a
-   * bound phase duration. Distance alone does not determine time.
+   * Metres covered in the stated seconds at a steady pace. The performer's
+   * `style.transport` when absent. Distance alone does not determine time, so
+   * the compiler refuses a movement that has neither.
    */
   pace?: IAutoMovieMotionHumanPhasesPaced.IPace;
 }

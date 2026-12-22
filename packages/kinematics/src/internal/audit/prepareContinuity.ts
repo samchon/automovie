@@ -18,10 +18,14 @@ export function prepareContinuity(
   displayed?: (subject: string, time: number) => Map<string, Frame> | null,
 ) {
   const findings = new Map<string, Human.IFinding>();
+  let failure: Extract<ReturnType<Reader["read"]>, { success: false }> | undefined;
   function sample(filmSecond: number) {
     if (displayed) return displayed(subject, filmSecond);
     const row = reader.read({ filmSecond });
-    if (!row.success) return null;
+    if (!row.success) {
+      failure ??= row;
+      return null;
+    }
     const performers = row.value.performers;
     for (let i = 0; i < performers.length; ++i) {
       if (performers[i]!.id === subject) return worldJoints(performers[i]!);
@@ -65,5 +69,9 @@ export function prepareContinuity(
     from = time;
     return true;
   }
-  return { observe, findings, sample };
+  return {
+    observe, findings, sample,
+    /** The first refused pose between two observations. */
+    get failure() { return failure; },
+  };
 }

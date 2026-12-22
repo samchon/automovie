@@ -27,11 +27,11 @@ export namespace IAutoMovieMotionHumanTapDance {
     step: Step;
 
     /**
-     * Beats per minute, positive; the dance law's `BPM` when absent.
+     * Beats per minute, positive.
      *
      * @exclusiveMinimum 0
      */
-    bpm?: number;
+    bpm: number;
 
     /**
      * How many times the step is danced, a whole number of at least 1, the

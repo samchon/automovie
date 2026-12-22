@@ -5,7 +5,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { comparisonFrames } from "./comparisonFrames";
 import { visitSamples } from "./visitSamples";
 
-export const distancePeaks: Motion["distancePeaks"] = (reader, { pairs, at, above }) => {
+export const distancePeaks: Motion["audit"]["distancePeaks"] = (reader, { pairs, at, above }) => {
   const name = "motion.distancePeaks";
   if (!pairs.length || !Number.isFinite(above))
     return motionFailure(name, "parameter", null, "frame pairs and a finite threshold",

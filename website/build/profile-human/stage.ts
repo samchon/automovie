@@ -95,7 +95,7 @@ export function humanPlan(
     };
     const compiler = createProfileCompiler();
     try {
-      const film: IAutoMoviePerformanceReader = admitted(compiler.motion.prepare(source, {
+      const film: IAutoMoviePerformanceReader = admitted(compiler.motion.author.prepare(source, {
         keypoints: performers.map(({ subject }) => subject),
       }));
       const articulated: string[] = [];

@@ -5,7 +5,7 @@ import { auditTimes } from "./auditTimes";
 import { prepareContinuity } from "./prepareContinuity";
 import { worldJoints } from "./worldJoints";
 
-export const continuity: Motion["continuity"] = (reader, subject, interval, rate) => {
+export const continuity: Motion["audit"]["continuity"] = (reader, subject, interval, rate) => {
   const times = auditTimes(reader, rate, interval);
   if (!times) return motionFailure("motion.continuity", "range", subject, "a covered positive-rate grid",
     "The requested interval or sampling rate is invalid.");
@@ -22,7 +22,9 @@ export const continuity: Motion["continuity"] = (reader, subject, interval, rate
         break;
       }
     }
-    if (!row || !path.observe(filmSecond, worldJoints(row)))
+    const observed = row && path.observe(filmSecond, worldJoints(row));
+    if (path.failure) return path.failure;
+    if (!observed)
       return motionFailure("motion.continuity", "reference", subject, "the same retained joints at each instant",
         "An observation is missing or its joint set changed at " + filmSecond + ".");
   }

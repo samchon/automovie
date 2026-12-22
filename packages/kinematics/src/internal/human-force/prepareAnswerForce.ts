@@ -4,12 +4,13 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding, IAutoMovieJointPose, IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult, IAutoMovieRigidTransform as Frame,
+  IAutoMovieResult, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPhysicalBalance as Balance } from "@automovie/physics";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
+import { supportSwing } from "../human-support/supportSwing";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
@@ -37,7 +38,19 @@ export function prepareAnswerForce(
     const hip = toWorld(rigSite(rig, bones, side + "UpperLeg")!).position;
     const knee = toWorld(rigSite(rig, bones, side + "LowerLeg")!).position;
     const reach = V.distance(hip, knee) + V.distance(knee, ankle.position);
-    const swings = refusal ? [] : span.swings.filter((step) => step.bone === foot);
+    // Perry and Burnfield gait lift on Winter segment lengths, as in
+    // 2765abcd3784 motions/src/internal/walk-foot-contacts/WALK_NATIVE_SWING_LIFT.ts.
+    // A single push leaves and lands every recovery step at rest.
+    const lift = 0.063 * (hip.y - support.height);
+    const swings = refusal ? [] : span.swings.filter((step) => step.bone === foot).map(({ start, end, from, to }) => ({
+      start, sample: supportSwing(
+        { position: { ...from.position, y: ankle.position.y }, rotation: ankle.rotation },
+        { position: { ...to, y: ankle.position.y }, rotation: ankle.rotation },
+        start, end, lift, undefined, undefined, true),
+    }));
+    function place(time: number): Vector {
+      return swings.filter((swing) => time > swing.start).at(-1)?.sample?.(time).frame.position ?? ankle.position;
+    }
     let start = row.interval.start;
     function plant(until: number): void {
       const end = Math.min(row.interval.end, until);
@@ -54,8 +67,11 @@ export function prepareAnswerForce(
     }
     plant(refusal ? row.entry + push : row.interval.end);
     return { foot, ankle, hip, thigh: V.distance(hip, knee), shank: V.distance(knee, ankle.position),
-      reach, swings, side };
+      reach, swings, place, side };
   });
+  if (legs.some(({ swings }) => swings.some(({ sample }) => !sample)))
+    return motionFailure("motion.answerForce", "range", part.props.start, "a representable recovery step",
+      "A recovery swing exceeds the representable time or distance range.");
   function at(second: number): ITravelPose {
     const time = second - row.entry;
     if (refusal || time <= push) return { root: placement, joints: [], limbs: {}, velocity: zero, angularVelocity: zero };
@@ -65,24 +81,15 @@ export function prepareAnswerForce(
     // hips over the ankle midpoint, as in IHMC 4d2cfccb
     // MovingMidFootZUpGroundFrame.java:47-84 and its test:37-90.
     if (span.swings.length) {
-      for (const { foot, ankle } of legs) {
-        const placed = state.feet[foot] ?? ankle.position;
+      for (const { ankle, place } of legs) {
+        const placed = place(time);
         shift.x += (placed.x - ankle.position.x) / 2;
         shift.z += (placed.z - ankle.position.z) / 2;
       }
     }
     const limbs: ITravelPose["limbs"] = {};
-    for (const { side, ankle, hip, foot, swings, reach } of legs) {
-      const placed = state.feet[foot] ?? ankle.position;
-      const point = { ...placed, y: ankle.position.y };
-      const swing = swings.find((step) => time > step.start && time < step.end);
-      if (swing) {
-        // Perry and Burnfield gait lift on Winter segment lengths, as in
-        // 2765abcd3784 motions/src/internal/walk-foot-contacts/WALK_NATIVE_SWING_LIFT.ts.
-        const u = (time - swing.start) / (swing.end - swing.start);
-        const bell = 4 * u * (1 - u);
-        point.y += 0.063 * (hip.y - support.height) * bell * bell;
-      }
+    for (const { side, ankle, hip, place, reach } of legs) {
+      const point = place(time);
       const radius = Math.hypot(point.x - hip.x - shift.x, point.z - hip.z - shift.z);
       const height = Math.sqrt(Math.max(0, (reach - radius) * (reach + radius)));
       shift.y = Math.min(shift.y, point.y + height - hip.y);

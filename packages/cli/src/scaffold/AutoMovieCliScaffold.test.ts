@@ -62,7 +62,7 @@ describe("AutoMovieCliScaffold.create", (): void => {
       const skill: string = ".agents/skills/motion/";
       const model: string = ".agents/skills/3d-modeling/custom-models.md";
       const entry: string = files[`${skill}SKILL.md`]!;
-      for (const page of ["passage", "custom-actions", "playback", "shot"])
+      for (const page of ["passage", "examples", "custom-actions", "playback", "shot"])
         assert.ok(entry.includes(`](${page}.md)`), page);
       const passage: string = files[`${skill}passage.md`]!;
       assert.match(passage, /\]\(\.\.\/development\/sdk\.md\)/u);

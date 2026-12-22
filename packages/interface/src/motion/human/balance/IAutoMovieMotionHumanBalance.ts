@@ -1,8 +1,5 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
-import type { IAutoMovieMotionHumanBalanceForce } from "./IAutoMovieMotionHumanBalanceForce";
-import type { IAutoMovieMotionHumanBalanceLoad } from "./IAutoMovieMotionHumanBalanceLoad";
-import type { IAutoMovieMotionHumanBalanceWeight } from "./IAutoMovieMotionHumanBalanceWeight";
 import type { IAutoMovieMotionHumanBalanceWindow } from "./IAutoMovieMotionHumanBalanceWindow";
 
 /**
@@ -62,60 +59,6 @@ export namespace IAutoMovieMotionHumanBalance {
   > extends IAutoMovieMotionPhases.IInfluence<Instant> {
     /** Metres, positive to the performer's left. */
     by: number;
-  }
-
-  /**
-   * The centre of mass kept over the bearing soles between two instants.
-   *
-   * @template Instant The named instants of the clock.
-   */
-  export interface IKeep<Instant extends string = string> {
-    /** What shifts to keep it; the hips when absent. */
-    by?: Part;
-    /**
-     * The share of the needed shift applied; 1 when absent.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    weight?: number;
-    /** The blends inside the window; the phases' default ramps when absent. */
-    ramp?: IRamp;
-    /** The instant the balance is first kept. */
-    start: Instant;
-    /** The instant it is last kept. */
-    end: Instant;
-    /** The author's bound in place of `start`; none when absent. */
-    from?: IBound;
-    /** The author's bound in place of `end`; none when absent. */
-    to?: IBound;
-  }
-
-  /** A force leaned into. */
-  export type IForce =
-    | IAutoMovieMotionHumanBalanceLoad
-    | IAutoMovieMotionHumanBalanceForce
-    | IAutoMovieMotionHumanBalanceWeight;
-
-  /**
-   * A sustained force leaned into over a window.
-   *
-   * @template Instant The named instants of the clock.
-   */
-  export interface ILeanInto<Instant extends string = string> {
-    /** The force. */
-    force: IForce;
-    /** The instant the lean starts. */
-    start: Instant;
-    /** The instant it ends. */
-    end: Instant;
-    /**
-     * What leans: the whole body over the ankles (`root`, the hips carried
-     * along the floor), or the trunk tipped about the hips (`trunk`, the
-     * head, arms and trunk leaning away from a load held at the side or
-     * before the body); `root` when absent.
-     */
-    by?: "root" | "trunk";
   }
 
   /** A closed interval in seconds on the prepared action clock. */

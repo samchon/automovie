@@ -1,0 +1,11 @@
+/** Closed triangle mesh of a composition. */
+export interface ILoftMesh {
+  readonly positions: Float64Array;
+  readonly normals: Float64Array;
+  readonly indices: Uint32Array;
+  /** Part that shapes each vertex most, as an index into `parts`. */
+  readonly owners: Int32Array;
+  /** Sketch number along that part and share around it, per vertex. */
+  readonly charts: Float64Array;
+  readonly parts: readonly string[];
+}

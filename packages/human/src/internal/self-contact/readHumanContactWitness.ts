@@ -21,11 +21,8 @@ export function readHumanContactWitness(
     const owners: Set<string> = new Set();
     for (const corner of face.corners)
       if (corner.material !== null) owners.add(corner.material.owner);
-    const source: string = face.producer.kind === "bound"
-      ? face.producer.rows[0]!.declaration!.type
-      : face.producer.kind;
     const { openEdges, invalidEdges, folds, collapsed } = face.topology;
-    return `${face.part} triangle ${face.triangle} (${[...owners].join(", ") || "no chart"}, producer ${source}, ${openEdges} open, ${invalidEdges} invalid, ${folds} folded${collapsed ? ", collapsed" : ""})`;
+    return `${face.part} triangle ${face.triangle} (${[...owners].join(", ") || "no chart"}, ${openEdges} open, ${invalidEdges} invalid, ${folds} folded${collapsed ? ", collapsed" : ""})`;
   }
   return {
     paths,

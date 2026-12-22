@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
  * - Compare each subject's pose as exact JSON in forward, reverse and shuffled
  *   order. Include the 30 Hz grid, the last pose, action boundaries and events
  *   within each played interval.
- * - The shipped verdict report (`compiler.motion.audit`) over the
+ * - The shipped verdict report (`compiler.motion.audit.check`) over the
  *   whole take at 24 Hz is clean.
  * - The console line states the preparation milliseconds, the forward pass's
  *   sampling milliseconds and their sum over the take's duration. The ratio is
@@ -95,8 +95,8 @@ export function sdkAssertTake(
     [],
   );
 
-  const report: ReturnType<typeof compiler.motion.audit> =
-    compiler.motion.audit(take, { numerator: 24, denominator: 1 });
+  const report: ReturnType<typeof compiler.motion.audit.check> =
+    compiler.motion.audit.check(take, { numerator: 24, denominator: 1 });
   if (!report.success) assert.fail(JSON.stringify(report.errors));
   for (const subject of subjects)
     assert.ok(report.value.some(({ condition }) =>

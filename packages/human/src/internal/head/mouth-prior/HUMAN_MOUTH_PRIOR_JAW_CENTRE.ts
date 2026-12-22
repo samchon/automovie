@@ -7,7 +7,7 @@
  *
  * Birkholz 2013, Figure 7, rotates the lower jaw about an effective
  * transverse axis and permits translation. This landmark fits a pure
- * opening to one fixed axis (docs/sources/birkholz-2013-vocal-tract.md).
+ * opening to one fixed axis (doi:10.1371/journal.pone.0060603).
  *
  * Own. The location comes from MetaHuman Ada (LOD 0), evaluated locally
  * under Epic's licence. No mesh data is kept. The fixed point of the lower

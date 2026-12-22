@@ -50,7 +50,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
     roles: { archer: "mounted archer" },
     needs: [],
     view: "three-quarter",
-    // The saddle's 0.675 m stirrup leathers are fitted to the 1.70 m f1 rider.
+    // The saddle's 0.675 m stirrup leathers are fitted to a rider 1.70 m tall.
     bodySwap: false,
   },
   "mounted-archery",

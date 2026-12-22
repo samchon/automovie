@@ -1,0 +1,64 @@
+import type { IAutoMovieModelOption } from "@automovie/interface";
+
+import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
+
+/**
+ * The limits of each prop's measurements. A prop refuses a measurement that
+ * only another prop has.
+ */
+export const TABLETOP_SOCIAL_PROPS_OPTIONS: Readonly<
+  Record<
+    AutoMovieArchetypeTabletopSocialProps.Kind,
+    IAutoMovieModelOption<AutoMovieArchetypeTabletopSocialProps.Dimension>
+  >
+> = {
+  cardDeck: {
+    limits: authoredLimits(TABLETOP_SOCIAL_PROPS_UNITS, {
+      cardWidth: "The hand spans a card's width.",
+      cardLength: "A card has a long edge.",
+      cardThickness: "A card is a stiff sheet.",
+      cut: "The upper half slides off the lower one.",
+      fanInset: "The thumb holds the fan inside the cards' corner.",
+      fanAngle: "The cards spread into a fan.",
+      mass: "The deck weighs something.",
+    }),
+  },
+  matchbox: {
+    limits: authoredLimits(TABLETOP_SOCIAL_PROPS_UNITS, {
+      width: "The fingers pinch the box across its width.",
+      height: "The box holds a layer of matches.",
+      length: "The box is as long as its matches.",
+      wall: "The box is folded card.",
+      trayTravel: "The tray slides out of the sleeve.",
+      stickLength: "The matches have a length.",
+      stickWidth: "The matches are split sticks.",
+      headLength: "The head covers the stick's end.",
+      headDiameter: "The head is round.",
+      mass: "The box weighs something.",
+    }),
+  },
+  matchStick: {
+    limits: authoredLimits(TABLETOP_SOCIAL_PROPS_UNITS, {
+      stickLength: "The match has a length.",
+      stickWidth: "The match is a split stick.",
+      headLength: "The head covers the stick's end.",
+      headDiameter: "The head is round.",
+      mass: "The match weighs something.",
+    }),
+  },
+  chessClock: {
+    limits: authoredLimits(TABLETOP_SOCIAL_PROPS_UNITS, {
+      width: "The clock sets two players' times side by side.",
+      height: "The clock's front holds the displays.",
+      depth: "The clock stands on its base.",
+      displayWidth: "Each display shows a time across it.",
+      displayHeight: "Each display shows digits.",
+      buttonDiameter: "A finger strikes the button.",
+      buttonRise: "The released button stands above the case.",
+      buttonTravel: "The struck button sinks.",
+      mass: "The clock weighs something.",
+    }),
+  },
+};

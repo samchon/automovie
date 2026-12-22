@@ -1,5 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
 import type {
   AutoMovieHumanSide,
@@ -80,6 +80,14 @@ const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
   yaw: 0,
   lift: 0,
   joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
+};
+
+const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 180,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
 };
 
 const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
@@ -573,20 +581,22 @@ function stepParams(
     direction === "forward" || direction === "left" ? 1 : -1;
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
   const footfalls: IAutoMovieMotionHumanBase.IFootfall<string>[] = [];
-  let prev: string = "start";
   for (let i: number = 0; i < steps; i++) {
     const dist: number = sign * length * (i + 1);
-    const mid: string = `lead${i + 1}`;
-    const land: string = i + 1 === steps ? "set" : `follow${i + 1}`;
+    // A phase name marks its opening: each foot leaves there and lands as the
+    // next phase opens.
+    const lead: string = `lead${i + 1}`;
+    const follow: string = `follow${i + 1}`;
+    const land: string = i + 1 === steps ? "set" : `lead${i + 2}`;
     phases.push(
-      { name: mid, length: 0.2, fixed: true, event: false },
-      { name: land, length: 0.2, fixed: true, event: i + 1 === steps },
+      { name: lead, length: 0.2, fixed: true, event: false },
+      { name: follow, length: 0.2, fixed: true, event: false },
     );
     footfalls.push(
       {
         side: first,
-        leave: prev,
-        time: mid,
+        leave: lead,
+        time: follow,
         point: "sole",
         target: {
           type: "proportional",
@@ -600,7 +610,7 @@ function stepParams(
       },
       {
         side: second,
-        leave: mid,
+        leave: follow,
         time: land,
         point: "sole",
         target: {
@@ -614,10 +624,9 @@ function stepParams(
         },
       },
     );
-    prev = land;
   }
   return {
-    timing: { phases },
+    timing: { phases, names: { end: "set" } },
     feet: { steps: footfalls, lift: 0.05 },
     lead: "left",
     gloves: STEP_GLOVES,
@@ -1279,7 +1288,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         bounceBeats(4),
         act("stand", { hold: 0.9 }),
-        act("run", { to: to(0, 1), pace: "sprint" }),
+        act("run", { to: to(0, 1), pace: Pace.SPRINT }),
         act(
           "kickRight",
           {
@@ -1327,7 +1336,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 4.5 }),
         act(
           "run",
-          { to: to(2.2, 7), pace: "sprint" },
+          { to: to(2.2, 7), pace: Pace.SPRINT },
           { sync: { of: "pen-kick", event: "start" }, until: { type: "event", event: "leftHeelStrike2" } },
         ),
         act("slidingTackle", {
@@ -1497,6 +1506,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           foldSeconds: 0.7,
           invertSeconds: 1.0,
           folded: HANDSTAND_FOLDED,
+          inverted: HANDSTAND_INVERTED,
         }),
         act("stand", { hold: 0.3 }),
         act("forwardRoll", FLOOR_ROLL),
@@ -1551,7 +1561,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           {
             to: to(-0.62, 0.3),
             via: [to(-3.2, -1.25), to(-2.1, -0.86), to(-1.35, -0.28)],
-            pace: "run",
+            pace: Pace.RUN,
           },
           { until: { type: "event", event: "rightHeelStrike2" } },
         ),
@@ -1580,7 +1590,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
         }),
         act("athletics", { ...SPRINT_START, hold: 1 }),
-        act("run", { to: to(1, 4), pace: "sprint" }),
+        act("run", { to: to(1, 4), pace: Pace.SPRINT }),
         act("stand", { hold: 2 }),
         act("gestureClap", {}, { sync: { of: "hj-clap" } }),
         act("look", {
@@ -1875,7 +1885,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "th" },
         ),
-        act("run", { to: to(0, 1.6), pace: "jog" }),
+        act("run", { to: to(0, 1.6), pace: Pace.JOG }),
         act("gestureBeckon"),
         ...leap(0, 1.8, 0),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),

@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSeatedHeelBounce,
 } from "@automovie/interface";
 
@@ -44,13 +45,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     hold: number;
   }
 
-  type Play = AutoMovieMotionHumanEveryday.IPlay;
-
   function cut(start: string): IAutoMovieMotionHumanInterruptRow[] {
     return [{ window: { start, end: 1 }, kind: "inertialize", entry: 0 }];
   }
 
-  function seat(name: string, props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
+  function seat(name: string, props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): IAutoMovieMotionHumanPlay {
     const play = AutoMovieMotionHumanEveryday.sit(props);
     return {
       ...play, name,
@@ -69,12 +68,12 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   }
 
   /** Transfer weight to the seat before settling. */
-  export function sit(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
+  export function sit(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): IAutoMovieMotionHumanPlay {
     return seat("sit", props);
   }
 
   /** Follow the seat's named carrier from first contact, transferring feet to its footrests when requested. */
-  export function sitCarried(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
+  export function sitCarried(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): IAutoMovieMotionHumanPlay {
     return seat("sitCarried", props);
   }
 
@@ -82,8 +81,8 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     name: string,
     operation: IAutoMovieMotionHumanOperand,
     phases: IAutoMovieMotionHumanPhases.IPhase[],
-    policy: Play["law"]["policy"],
-  ): Play {
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -96,7 +95,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   }
 
   /** Release the seat at seatOff and permit walking from standing. */
-  export function rise({ push, seatOff, standing, seconds }: IRise): Play {
+  export function rise({ push, seatOff, standing, seconds }: IRise): IAutoMovieMotionHumanPlay {
     return change("rise", AutoMovieMotionHumanBase.standUp({
       times: { seatOff: "seatOff", standing: "standing" },
       ...(push === undefined ? {} : { push }),
@@ -110,7 +109,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   }
 
   /** Leave unspecified intervals to the compiler's measurement of this shift. */
-  export function shift({ seatOff, seatContact, seconds, ...move }: IShift): Play {
+  export function shift({ seatOff, seatContact, seconds, ...move }: IShift): IAutoMovieMotionHumanPlay {
     const operation = AutoMovieMotionHumanBase.scoot({
       ...move, times: { seatOff: "seatOff", seatContact: "seatContact" },
     });
@@ -145,7 +144,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     movement: IAutoMovieMotionHumanOperand,
     decisive: string,
     down: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -162,7 +161,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   }
 
   /** Rest the ankle end of the shin on the other knee and return to entry. */
-  export function crossAnkleOverKnee(p: ICross): Play {
+  export function crossAnkleOverKnee(p: ICross): IAutoMovieMotionHumanPlay {
     return seated("crossAnkleOverKnee", {
       phases: [
         { name: "lift", length: p.travel, event: false },
@@ -180,7 +179,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   }
 
   /** Keep the ball planted and mark the first peak half a beat after entry. */
-  export function seatedHeelBounce(p: IAutoMovieMotionHumanSeatedHeelBounce): Play {
+  export function seatedHeelBounce(p: IAutoMovieMotionHumanSeatedHeelBounce): IAutoMovieMotionHumanPlay {
     return seated("seatedHeelBounce", {
       phases: [
         { name: "lift", length: 0.5 / p.cadence, fixed: true, event: false },

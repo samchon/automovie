@@ -47,13 +47,13 @@ function admit<P extends string>(
   };
   const action = performance.performers[0]!.actions[0]!;
   assert.ok(action.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
 
 describe("AutoMovieMotionHumanBearing", () => {
-  test("bear, compress and couple declare bearing operations that admit in programs and refuse unbound preparation as service", () => {
+  test("bear, compress and couple declare bearing operations that admit in programs, prepare a compression and refuse unbound preparation", () => {
     const bear = Bearing.bear<"reach" | "bear" | "start" | "end">({
       effector: { type: "hand", side: "right" },
       target: world({ x: -0.2, y: 1.4, z: 0.35 }),
@@ -66,7 +66,7 @@ describe("AutoMovieMotionHumanBearing", () => {
       { name: "reach", length: 0.5, fixed: true, event: false },
       { name: "bear", length: 1, fixed: true },
     ]);
-    const preparedBear = motionSession().motion.prepare(bearPerf);
+    const preparedBear = motionSession().motion.author.prepare(bearPerf);
     assert.equal(preparedBear.success, false);
     assert.ok(preparedBear.errors.some((error) => error.kind === "service"));
 
@@ -80,9 +80,8 @@ describe("AutoMovieMotionHumanBearing", () => {
     assert.equal(compress.type, "bearingCompress");
     assert.equal(compress.props.depth, 0.02);
     const compressPerf = admit(compress, [{ name: "press", length: 1, fixed: true }]);
-    const preparedCompress = motionSession().motion.prepare(compressPerf);
-    assert.equal(preparedCompress.success, false);
-    assert.ok(preparedCompress.errors.some((error) => error.kind === "service"));
+    const preparedCompress = motionSession().motion.author.prepare(compressPerf);
+    if (!preparedCompress.success) assert.fail(JSON.stringify(preparedCompress.errors));
 
     const couple = Bearing.couple<"hold" | "start" | "end">({
       role: "bearer",
@@ -102,7 +101,7 @@ describe("AutoMovieMotionHumanBearing", () => {
     assert.equal(couple.type, "bearPerson");
     assert.equal(couple.props.role, "bearer");
     const couplePerf = admit(couple, [{ name: "hold", length: 1, fixed: true }]);
-    const preparedCouple = motionSession().motion.prepare(couplePerf);
+    const preparedCouple = motionSession().motion.author.prepare(couplePerf);
     assert.equal(preparedCouple.success, false);
     assert.ok(preparedCouple.errors.some((error) => error.kind === "reference"));
 
@@ -112,7 +111,7 @@ describe("AutoMovieMotionHumanBearing", () => {
       role: "borne",
     });
     const unboundCouplePerf = admit(unboundCouple, [{ name: "hold", length: 1, fixed: true }]);
-    const preparedUnboundCouple = motionSession().motion.prepare(unboundCouplePerf);
+    const preparedUnboundCouple = motionSession().motion.author.prepare(unboundCouplePerf);
     assert.equal(preparedUnboundCouple.success, false);
     assert.ok(preparedUnboundCouple.errors.some((error) => error.kind === "service"));
   });

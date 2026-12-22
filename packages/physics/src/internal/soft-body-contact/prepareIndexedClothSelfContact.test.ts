@@ -55,7 +55,8 @@ describe("prepareIndexedClothSelfContact", () => {
       assert.equal(predicted[29], crossing ? 5 / 8 : 2);
       assert.deepEqual(predicted.subarray(0, 29), position.subarray(0, 29));
       assert.equal(stencils, contacts);
-      assert.equal(positionReads, 4 + 10 + contacts);
+      // The search takes the positions once per run, each contact once more.
+      assert.equal(positionReads, 1 + contacts);
     }
   });
 

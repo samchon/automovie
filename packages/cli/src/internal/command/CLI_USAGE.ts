@@ -266,7 +266,7 @@ Prepared motion:
   directories under src/ one at a time in Node. Each must default-export
   { declarations, performance, rates } and depend only on static imports.
   Import the decoded archive and pass each rate's entry to
-  compiler.motion.replay once per mount.
+  compiler.motion.query.replay once per mount.
   Supply every requested second, including inspection and shutter samples.
   Keep a live performance for arbitrary seeks, bone and custody queries.
 `;

@@ -1,3 +1,4 @@
+export * from "./worn";
 export * from "./AutoMovieArchetypePattern";
 export * from "./AutoMovieArchetypeShirt";
 export * from "./AutoMovieArchetypeSkirt";

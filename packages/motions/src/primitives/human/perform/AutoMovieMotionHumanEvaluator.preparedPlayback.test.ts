@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -7,7 +8,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  type IHumanPlay,
   humanPerformer,
   motionSession,
   readPerformance,
@@ -78,7 +78,7 @@ test("a prepared brace reads the same posture in any order without consulting th
 });
 
 /** Both rebuilding and serializing the action must trip the same witness. */
-function verifyPlayback(play: IHumanPlay, decisive: string): void {
+function verifyPlayback(play: IAutoMovieMotionHumanPlay, decisive: string): void {
   const compiler = motionSession();
   const actor = humanPerformer(location, "a", [play]);
   const occurrence = actor.actions[0]!;
@@ -98,7 +98,7 @@ function verifyPlayback(play: IHumanPlay, decisive: string): void {
       }],
     }],
   };
-  const result = compiler.motion.prepare(source);
+  const result = compiler.motion.author.prepare(source);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   const reader: IAutoMoviePerformanceReader = result.value;
   const action = reader.actions[0]!;
@@ -119,6 +119,6 @@ function verifyPlayback(play: IHumanPlay, decisive: string): void {
   assert.notDeepEqual(initial, final);
   assert.deepEqual(read(first), initial);
   assert.deepEqual(read(last), final);
-  assert.throws(() => motionSession().motion.prepare(source), /fixed occurrence read during playback/u);
+  assert.throws(() => motionSession().motion.author.prepare(source), /fixed occurrence read during playback/u);
   assert.throws(() => JSON.stringify(source), /fixed occurrence read during playback/u);
 }

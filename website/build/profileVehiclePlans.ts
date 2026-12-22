@@ -161,7 +161,7 @@ function entryFrames(film: IAutoMoviePerformanceReader, filmSecond: number): Rec
 function standing(frames: IAutoMoviePerformanceReader.IFrameRequest[]): Record<string, IAutoMovieTransform> {
   const compiler = createProfileCompiler();
   try {
-    const performance = admitted(compiler.motion.prepare({
+    const performance = admitted(compiler.motion.author.prepare({
       type: "performance",
       id: "profile-vehicle-standing",
       location: profileEntityLocation,
@@ -259,7 +259,7 @@ function stageVehicle(
       const compiler = createProfileCompiler();
       try {
         admitted(compiler.replace(roots));
-        const film = admitted(compiler.motion.prepare(source, { keypoints: ["a"] }));
+        const film = admitted(compiler.motion.author.prepare(source, { keypoints: ["a"] }));
         const subjects = source.performers.map(({ id }) => id);
         return {
           duration: film.interval.end,
@@ -363,7 +363,7 @@ export function profileVehiclePlans(cases: HumanCases): void {
         performers: [person("a", "m1", 0, 0, 0, entry)],
         mutuals: [],
       }));
-      const seated = admitted(compiler.motion.prepare({
+      const seated = admitted(compiler.motion.author.prepare({
         type: "performance",
         id: "profile-vehicle-motorcycle-entry",
         location: profileEntityLocation,

@@ -91,8 +91,29 @@ export namespace AutoMovieArchetypeSeat {
    *   names them as its footrests.
    * - `lie`: the whole sitting surface as a place to lie; the benches and the
    *   sofa.
+   * - `swivel`: an office chair's joint (a `hinge` about `+Y` through the
+   *   column) with 180 degrees of yaw each way and no stop where the ends meet;
+   *   it carries the seat, arms and arm posts, and the back through `recline`,
+   *   while the column and the five-star base stay fixed.
+   * - `recline`: an office chair's backrest hinge along `-X` at the lower rear
+   *   edge of the seat, riding `swivel`; its travel leans the back up to 25
+   *   degrees backward and carries the back.
+   * - `leftCornerSeat`, `rightCornerSeat`: on the sofa and armchair, seats at
+   *   the left (`+X`) and right (`-X`) ends between arm and back, facing
+   *   diagonally out of the corner.
+   * - `backTopDrape`: on the sofa and armchair, the top face of the back, `+Y`
+   *   up, where an arm lies.
+   * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
+   *   grips near the corners, `+Y` down, to carry the seat between people, left
+   *   `+X`, front `+Z`. A bench is taken by the slab's side edges, an armchair
+   *   by its front and rear edges, and a sofa with a `footHeight` by the boards
+   *   under its front and rear. A sofa flat on the floor has none.
    */
   export type Affordance =
+    | "frontLeftLift"
+    | "frontRightLift"
+    | "rearLeftLift"
+    | "rearRightLift"
     | "seat"
     | "back"
     | "grip"
@@ -101,7 +122,12 @@ export namespace AutoMovieArchetypeSeat {
     | "footrest"
     | "leftFootrest"
     | "rightFootrest"
-    | "lie";
+    | "lie"
+    | "swivel"
+    | "recline"
+    | "leftCornerSeat"
+    | "rightCornerSeat"
+    | "backTopDrape";
 
   /**
    * The free dimensions, metres unless stated:
@@ -114,6 +140,8 @@ export namespace AutoMovieArchetypeSeat {
    * - `backHeight`: the top of the backrest above the sitting surface.
    * - `armHeight`: the armrest pads above the sitting surface.
    * - `footrestDrop`: a bar stool's footrest below the sitting surface.
+   * - `footHeight`: a sofa's lower edge above the floor when it stands on feet,
+   *   at least 0.05; absent, it stands flat on the floor.
    * - `mass`: kilograms per place.
    */
   export type Dimension =
@@ -123,6 +151,7 @@ export namespace AutoMovieArchetypeSeat {
     | "backHeight"
     | "armHeight"
     | "footrestDrop"
+    | "footHeight"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

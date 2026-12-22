@@ -89,7 +89,7 @@ describe("AutoMovieMotionHumanIntercept", () => {
     });
     for (const { filmSecond, right } of samples.reverse())
       assert.deepEqual(reader.prop("ball", { filmSecond, side: "right" }), right);
-    const audit = stage.entry.motion.humanVerdicts(reader, { numerator: 240, denominator: 1 });
+    const audit = stage.entry.motion.audit.humanVerdicts(reader, { numerator: 240, denominator: 1 });
     assert.ok(audit.success && audit.value.clean, JSON.stringify(audit));
   });
 

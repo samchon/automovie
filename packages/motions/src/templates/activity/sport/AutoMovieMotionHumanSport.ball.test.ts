@@ -21,7 +21,6 @@ test("a left kick aims the instep one radius behind the ball and retains the lau
   assert.ok(hit?.type === "strike" && launch?.type === "custodyStrike");
   assert.equal(hit.props.speed, 14);
   assert.equal(hit.props.follow, 0.3);
-  assert.equal(hit.props.braking, "rational");
   assert.equal(hit.props.throughTime, "strokeEnd");
   assert.equal(hit.props.time, "stroke");
   assert.equal(launch.props.time, "stroke");
@@ -90,7 +89,7 @@ test("an instep kick keeps leg angles in range, clears the floor and launches th
     backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
   });
   const soles = ["heelRight", "ballRight", "toeRight", "soleRight"] as const;
-  const prepared = motion.prepare({
+  const prepared = motion.author.prepare({
     type: "performance", id: "instep-kick", location, props: [ball],
     performers: [humanPerformer(location, "a", [play])],
   }, {

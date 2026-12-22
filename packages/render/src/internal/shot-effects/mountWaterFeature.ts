@@ -19,7 +19,7 @@ import type { IMountedWaterFeature } from "./IMountedWaterFeature";
  * release joins `retirements` as soon as it exists.
  */
 export function mountWaterFeature(
-  motion: IAutoMovieCompilerMotion,
+  physics: Pick<IAutoMovieCompilerMotion["physics"], "water">,
   shot: string,
   feature: IAutoMovieWaterFeature,
   declared: IAutoMovieRenderFilmProduction.IShotEffects,
@@ -41,7 +41,7 @@ export function mountWaterFeature(
   const material: THREE.Material | undefined = declared.materials?.resolve(
     feature.material,
   );
-  const prepared: ReturnType<typeof motion.water> = motion.water({ feature, domain });
+  const prepared: ReturnType<typeof physics.water> = physics.water({ feature, domain });
   if (!prepared.success)
     throw new Error(`Cannot prepare water "${feature.id}" in shot "${shot}"`, { cause: prepared.errors });
   const reader = prepared.value;

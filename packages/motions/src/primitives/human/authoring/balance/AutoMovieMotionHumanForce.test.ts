@@ -45,7 +45,7 @@ function admit<Phase extends string>(
     },
   ]).actions;
   assert.ok(action?.program.type === "program");
-  const result = motionSession().motion.program(action.program);
+  const result = motionSession().motion.author.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
 }
 
@@ -93,8 +93,9 @@ describe("AutoMovieMotionHumanForce declarations", () => {
       start: "start",
       end: "end",
     });
-    assert.equal(enter.type, "warpRoot");
-    assert.deepEqual(enter.props.point, { type: "site", site: "hipRight" });
+    assert.equal(enter.type, "nestle");
+    assert.equal(enter.props.region, "hipRight");
+    assert.equal(enter.props.partnerRegion, "abdomen");
     assert.equal(pivot.type, "answerForce");
     assert.equal(pivot.props.over?.by, "b");
     admit(enter, [{ name: "enter", length: 1, fixed: true, event: false }]);

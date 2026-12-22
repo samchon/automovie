@@ -26,7 +26,7 @@ export function conditioningFeatures(): readonly IMotionFeatureCase[] {
             pairs: 1,
             lead,
             timing: TIMING,
-            dip: 20,
+            dip: 30,
             knee: KNEE,
             arms: [45, 20, 90],
           }),
@@ -82,8 +82,8 @@ const KNEE = [80, 90] as const;
 /** Seconds the case asks of each part of a repetition. */
 const TIMING = {
   drive: 0.25,
-  push: 0.1,
-  flight: 0.2,
-  absorb: 0.1,
+  push: 0.13,
+  flight: 0.19,
+  absorb: 0.13,
   return: 0.2,
 } as const;

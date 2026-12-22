@@ -1,7 +1,6 @@
 /**
- * Points of the midline and beside it, `[x, y]`, calibration millimetres.
- *
- * The owning layout retains only fixed-size numeric tuples.
+ * Points of the midline and beside it, `[x, y]`, forward and up, calibration
+ * millimetres.
  */
 export interface IAutoMovieHumanHeadLandmarks {
   /** Glabella. */
@@ -19,16 +18,10 @@ export interface IAutoMovieHumanHeadLandmarks {
   /** Stomion. */
   stomion: IAutoMovieHumanHeadLandmarks.P2;
 
-  /**
-   * Shared upper vermilion border; its chord to stomion is the public upper
-   * height.
-   */
+  /** Upper vermilion border, the upper vermilion height from stomion. */
   labraleSuperius: IAutoMovieHumanHeadLandmarks.P2;
 
-  /**
-   * Shared lower vermilion border; its chord to stomion is the public lower
-   * height.
-   */
+  /** Lower vermilion border, the lower vermilion height from stomion. */
   labraleInferius: IAutoMovieHumanHeadLandmarks.P2;
 
   /** Pogonion, the chin's most prominent point. */
@@ -40,30 +33,21 @@ export interface IAutoMovieHumanHeadLandmarks {
   /** Gnathion, where the chin's turn faces forward and down. */
   gnathion: IAutoMovieHumanHeadLandmarks.P2;
 
-  /** Tragion, `[x, y]`, at the cranial base's half width. */
+  /** The middle of the two tragia. */
   tragion: IAutoMovieHumanHeadLandmarks.P2;
 
-  /** Zygion, `[x, y]`. */
+  /** Zygion. */
   zygion: IAutoMovieHumanHeadLandmarks.P2;
 
-  /** Frontotemporale, `[x, y]`. */
+  /** Frontotemporale. */
   frontal: IAutoMovieHumanHeadLandmarks.P2;
 
-  /** Gonion, `[x, y]`, before the jaw is built. */
+  /** Gonion. */
   gonion: IAutoMovieHumanHeadLandmarks.P2;
-
-  /**
-   * Retained posterior profile's horizontal-tangent reference height; the
-   * maximum-caliper point is found on the actual source and need not be here.
-   */
-  occiput: number;
 }
 
-/**
- * Type contracts exchanged by IAutoMovieHumanHeadLandmarks; runtime evaluation
- * remains in Human.
- */
+/** Named shapes of `IAutoMovieHumanHeadLandmarks`. */
 export namespace IAutoMovieHumanHeadLandmarks {
-  /** A point of a section. */
+  /** A landmark's forward place and height. */
   export type P2 = [number, number];
 }

@@ -51,6 +51,7 @@ export function jugglingFeatures(models?: { left: IAutoMovieModelDeclaration; ri
           ...AutoMovieMotionHumanJuggling.juggle({
             pattern: "31",
             height: 0.5,
+            dwell: 0.75,
             throws: 6,
             props: ["ballRight", "ballLeft"],
             lead: "right",

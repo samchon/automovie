@@ -37,7 +37,7 @@ export function checkMotionFeatureCase(
       };
     const reader = requireValue(played);
     const cast = performers.map(({ subject }) => subject);
-    const audit = stage.entry.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
+    const audit = stage.entry.motion.audit.humanVerdicts(reader, { numerator: 24, denominator: 1 });
     const report = audit.success ? audit.value : undefined;
     return captureFigures(stage.entry, reader, stage.bodies, {
       name,
@@ -58,11 +58,15 @@ export function checkMotionFeatureCase(
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     });
   } catch (error) {
+    const missing: boolean = error instanceof MissingMotionFeatureInput;
+    // A finding names its own path; an unexpected throw is found only by its trace.
+    const unexpected: boolean = !missing && !(error instanceof AggregateError);
     return {
       name, times: [], performers: [],
       verdicts: [{
-        name: error instanceof MissingMotionFeatureInput ? "missing authored input" : "planned",
-        passed: false, detail: String(error),
+        name: missing ? "missing authored input" : "planned",
+        passed: false,
+        detail: unexpected && error instanceof Error ? error.stack ?? String(error) : String(error),
       }],
       ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
     };
@@ -100,12 +104,7 @@ function listNamed(
   function add(instant: IMotionFeatureCase.Instant): void {
     const time: number | string = readMotionFeatureInstant(film, instant, first);
     if (typeof time === "string") return;
-    const label: string =
-      typeof instant === "string"
-        ? instant
-        : instant.type === "film"
-          ? `film ${instant.bound}`
-          : instant.event;
+    const label: string = nameOf(instant);
     const known: string | undefined = named.get(time);
     if (known === undefined) named.set(time, label);
     else if (!known.split(", ").includes(label))
@@ -120,6 +119,14 @@ function listNamed(
     else [promise.during.from, promise.during.to].forEach(add);
   }
   return [...named];
+}
+
+/** An instant's name on a drawn frame. */
+function nameOf(instant: IMotionFeatureCase.Instant): string {
+  if (typeof instant === "string") return instant;
+  if (instant.type === "film") return `film ${instant.bound}`;
+  if (instant.type === "event") return instant.event;
+  return `${instant.share} from ${nameOf(instant.from)} to ${nameOf(instant.to)}`;
 }
 
 /** The colour props are drawn in. */

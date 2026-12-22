@@ -10,424 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareGalleryModel } from "./prepareGalleryModel";
-import { ARCHETYPE_FAMILY_EXPORTS, ARCHETYPE_VALIDATING_FACTORIES } from "./ArchetypeFamilyExports.generated";
 
-/** Stable authored IDs whose package owners are namespaces with `.create`. */
-const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
-  AutoMovieArchetypeCargoPod: "createCargoPod",
-  AutoMovieArchetypeScenicContainer: "createScenicContainer",
-  AutoMovieArchetypeDesktopKeyboard: "createDesktopKeyboard",
-  AutoMovieArchetypeLaptop: "createLaptop",
-  AutoMovieArchetypeRadio: "createRadio",
-  AutoMovieArchetypeBookcase: "createBookcase",
-  AutoMovieArchetypeSeat: "createSeat",
-  AutoMovieArchetypeRing: "createRing",
-  AutoMovieArchetypeCar: "createCar",
-  AutoMovieArchetypeTransitBus: "createTransitBus",
-  AutoMovieArchetypeBicycle: "createBicycle",
-  AutoMovieArchetypeMotorcycle: "createMotorcycle",
-  AutoMovieArchetypeBoat: "createBoat",
-  AutoMovieArchetypeCamera: "createCamera",
-  AutoMovieArchetypeDinghy: "createDinghy",
-  AutoMovieArchetypeKayak: "createKayak",
-  AutoMovieArchetypePhone: "createPhone",
-  AutoMovieArchetypeRemote: "createRemote",
-  AutoMovieArchetypeTablet: "createTablet",
-
-  AutoMovieArchetypeCarriage: "createCarriage",
-  AutoMovieArchetypeChariot: "createChariot",
-  AutoMovieArchetypeHorseCart: "createHorseCart",
-  AutoMovieArchetypeLimber: "createLimber",
-  AutoMovieArchetypeRickshaw: "createRickshaw",
-  AutoMovieArchetypeShoppingTrolley: "createShoppingTrolley",
-  AutoMovieArchetypeWagon: "createWagon",
-  AutoMovieArchetypeWheelbarrow: "createWheelbarrow",
-
-  AutoMovieArchetypeDiscus: "createDiscus",
-  AutoMovieArchetypeHammerThrow: "createHammerThrow",
-  AutoMovieArchetypeJavelin: "createJavelin",
-  AutoMovieArchetypeOvalBall: "createOvalBall",
-  AutoMovieArchetypePuck: "createPuck",
-  AutoMovieArchetypeShot: "createShot",
-  AutoMovieArchetypeShuttlecock: "createShuttlecock",
-  AutoMovieArchetypeSphericalBall: "createSphericalBall",
-
-  AutoMovieArchetypeBeerTap: "createBeerTap",
-  AutoMovieArchetypeKerb: "createKerb",
-  AutoMovieArchetypeValve: "createValve",
-  AutoMovieArchetypeAtm: "createAtm",
-  AutoMovieArchetypeBollard: "createBollard",
-  AutoMovieArchetypeCrosstie: "createCrosstie",
-  AutoMovieArchetypeCrowdBarrier: "createCrowdBarrier",
-  AutoMovieArchetypeFireHydrant: "createFireHydrant",
-  AutoMovieArchetypeJerseyBarrier: "createJerseyBarrier",
-  AutoMovieArchetypeLampPost: "createLampPost",
-  AutoMovieArchetypePayStation: "createPayStation",
-  AutoMovieArchetypeRopeStanchions: "createRopeStanchions",
-  AutoMovieArchetypeSandbag: "createSandbag",
-  AutoMovieArchetypeSignPost: "createSignPost",
-  AutoMovieArchetypeTrafficCone: "createTrafficCone",
-  AutoMovieArchetypeVendingMachine: "createVendingMachine",
-
-  AutoMovieArchetypeBunkBed: "createBunkBed",
-  AutoMovieArchetypeCrib: "createCrib",
-  AutoMovieArchetypeDrawerUnit: "createDrawerUnit",
-  AutoMovieArchetypeGurney: "createGurney",
-  AutoMovieArchetypeHingedCabinet: "createHingedCabinet",
-  AutoMovieArchetypeHospitalBed: "createHospitalBed",
-  AutoMovieArchetypeMattress: "createMattress",
-  AutoMovieArchetypePlatformBed: "createPlatformBed",
-  AutoMovieArchetypeGolfClub: "createGolfClub",
-  AutoMovieArchetypeGolfTee: "createGolfTee",
-  AutoMovieArchetypePoloMallet: "createPoloMallet",
-
-  AutoMovieArchetypeMicrowave: "createMicrowave",
-  AutoMovieArchetypeRange: "createRange",
-  AutoMovieArchetypeRefrigerator: "createRefrigerator",
-  AutoMovieArchetypeWashingMachine: "createWashingMachine",
-  AutoMovieArchetypeBathtub: "createBathtub",
-  AutoMovieArchetypeShower: "createShower",
-  AutoMovieArchetypeToilet: "createToilet",
-  AutoMovieArchetypeWashbasin: "createWashbasin",
-  AutoMovieArchetypeBanknote: "createBanknote",
-  AutoMovieArchetypeChessBoard: "createChessBoard",
-  AutoMovieArchetypeChessPiece: "createChessPiece",
-  AutoMovieArchetypeDie: "createDie",
-  AutoMovieArchetypeGamingChip: "createGamingChip",
-  AutoMovieArchetypePlayingCard: "createPlayingCard",
-  AutoMovieArchetypeChopsticks: "createChopsticks",
-  AutoMovieArchetypeCraftTool: "createCraftTool",
-  AutoMovieArchetypeEasel: "createEasel",
-  AutoMovieArchetypeFireExtinguisher: "createFireExtinguisher",
-  AutoMovieArchetypeHoseLine: "createHoseLine",
-  AutoMovieArchetypeFoodPortion: "createFoodPortion",
-  AutoMovieArchetypeFoldingKnife: "createFoldingKnife",
-  AutoMovieArchetypePalette: "createPalette",
-  AutoMovieArchetypePotteryWheel: "createPotteryWheel",
-  AutoMovieArchetypeScissors: "createScissors",
-  AutoMovieArchetypeTorch: "createTorch",
-  AutoMovieArchetypeStageJacket: "createStageJacket",
-  AutoMovieArchetypeStageFootwear: "createStageFootwear",
-  AutoMovieArchetypeBook: "createBook",
-  AutoMovieArchetypeBroom: "createBroom",
-  AutoMovieArchetypeCigarette: "createCigarette",
-  AutoMovieArchetypeComb: "createComb",
-  AutoMovieArchetypeForestAxe: "createForestAxe",
-  AutoMovieArchetypeFork: "createFork",
-  AutoMovieArchetypeHammer: "createHammer",
-  AutoMovieArchetypeHandSaw: "createHandSaw",
-  AutoMovieArchetypeCyclingHelmet: "createCyclingHelmet",
-  AutoMovieArchetypeHat: "createHat",
-  AutoMovieArchetypeLadle: "createLadle",
-  AutoMovieArchetypeLipstick: "createLipstick",
-  AutoMovieArchetypeMop: "createMop",
-  AutoMovieArchetypePen: "createPen",
-  AutoMovieArchetypeScrewdriver: "createScrewdriver",
-  AutoMovieArchetypeShovel: "createShovel",
-  AutoMovieArchetypeSpectacles: "createSpectacles",
-  AutoMovieArchetypeSpoon: "createSpoon",
-  AutoMovieArchetypeStageAtlatl: "createStageAtlatl",
-  AutoMovieArchetypeStagePrimingWire: "createStagePrimingWire",
-  AutoMovieArchetypeStageSling: "createStageSling",
-  AutoMovieArchetypeStageSpongeRammer: "createStageSpongeRammer",
-  AutoMovieArchetypeStageTrailHandspike: "createStageTrailHandspike",
-  AutoMovieArchetypeStageWorm: "createStageWorm",
-  AutoMovieArchetypeTissue: "createTissue",
-  AutoMovieArchetypeToothbrush: "createToothbrush",
-  AutoMovieArchetypeWatch: "createWatch",
-  AutoMovieArchetypeAshtray: "createAshtray",
-  AutoMovieArchetypeCane: "createCane",
-  AutoMovieArchetypeCarryBasket: "createCarryBasket",
-  AutoMovieArchetypeCookingPot: "createCookingPot",
-  AutoMovieArchetypeFireTorch: "createFireTorch",
-  AutoMovieArchetypeInfusionStand: "createInfusionStand",
-  AutoMovieArchetypeLantern: "createLantern",
-  AutoMovieArchetypeLiddedCase: "createLiddedCase",
-  AutoMovieArchetypeMoldedCrate: "createMoldedCrate",
-  AutoMovieArchetypePendantLamp: "createPendantLamp",
-  AutoMovieArchetypePlankCoffer: "createPlankCoffer",
-  AutoMovieArchetypeScenicBasket: "createScenicBasket",
-  AutoMovieArchetypeServingTray: "createServingTray",
-  AutoMovieArchetypeStandingLamp: "createStandingLamp",
-  AutoMovieArchetypeWalker: "createWalker",
-  AutoMovieArchetypeStageFencingProp: "createStageFencingProp",
-  AutoMovieArchetypeStageHammerProp: "createStageHammerProp",
-  AutoMovieArchetypeStageLinkedProp: "createStageLinkedProp",
-  AutoMovieArchetypeStageMaceProp: "createStageMaceProp",
-  AutoMovieArchetypeStagePoleBladeProp: "createStagePoleBladeProp",
-  AutoMovieArchetypeStagePracticeSwordProp: "createStagePracticeSwordProp",
-  AutoMovieArchetypeStageShaftProp: "createStageShaftProp",
-  AutoMovieArchetypeStageTwoHandedSwordProp: "createStageTwoHandedSwordProp",
-  AutoMovieArchetypeShowcase: "createShowcase",
-  AutoMovieArchetypeScenicShip: "createScenicShip",
-  AutoMovieArchetypeCanoe: "createCanoe",
-  AutoMovieArchetypePullingBoat: "createPullingBoat",
-  AutoMovieArchetypeRowboat: "createRowboat",
-  AutoMovieArchetypeCamel: "createCamel",
-  AutoMovieArchetypeCat: "createCat",
-  AutoMovieArchetypeDeer: "createDeer",
-  AutoMovieArchetypeDog: "createDog",
-  AutoMovieArchetypeHalter: "createHalter",
-  AutoMovieArchetypeHobble: "createHobble",
-  AutoMovieArchetypeLungeWhip: "createLungeWhip",
-  AutoMovieArchetypeMule: "createMule",
-  AutoMovieArchetypePony: "createPony",
-  AutoMovieArchetypeWeaponLoop: "createWeaponLoop",
-  AutoMovieArchetypeWeaponRack: "createWeaponRack",
-  AutoMovieArchetypePracticeBaton: "createPracticeBaton",
-  AutoMovieArchetypeCostumeCuirass: "createCostumeCuirass",
-  AutoMovieArchetypeCostumeGauntlet: "createCostumeGauntlet",
-  AutoMovieArchetypeCostumeGreave: "createCostumeGreave",
-  AutoMovieArchetypeCostumeHelmet: "createCostumeHelmet",
-  AutoMovieArchetypeCostumeMail: "createCostumeMail",
-  AutoMovieArchetypeCostumeVambrace: "createCostumeVambrace",
-  AutoMovieArchetypeStageBallProp: "createStageBallProp",
-  AutoMovieArchetypeStageBayonet: "createStageBayonet",
-  AutoMovieArchetypeStageBladeCarrier: "createStageBladeCarrier",
-  AutoMovieArchetypeStageCartridgeProp: "createStageCartridgeProp",
-  AutoMovieArchetypeStageCasing: "createStageCasing",
-  AutoMovieArchetypeStageGrenadeProp: "createStageGrenadeProp",
-  AutoMovieArchetypeStageHandBowProp: "createStageHandBowProp",
-  AutoMovieArchetypeStageHolster: "createStageHolster",
-  AutoMovieArchetypeStageMatchlock: "createStageMatchlock",
-  AutoMovieArchetypeStagePercussionRifle: "createStagePercussionRifle",
-  AutoMovieArchetypeStagePouch: "createStagePouch",
-  AutoMovieArchetypeStageQuiver: "createStageQuiver",
-  AutoMovieArchetypeStageRoundProp: "createStageRoundProp",
-  AutoMovieArchetypeStageShaftToken: "createStageShaftToken",
-  AutoMovieArchetypeStageStockBowProp: "createStageStockBowProp",
-  AutoMovieArchetypeStageStoneProp: "createStageStoneProp",
-  AutoMovieArchetypeDumbbell: "createDumbbell",
-  AutoMovieArchetypeExerciseMat: "createExerciseMat",
-  AutoMovieArchetypeClimbingRope: "createClimbingRope",
-  AutoMovieArchetypeTightrope: "createTightrope",
-  AutoMovieArchetypeBalancePole: "createBalancePole",
-  AutoMovieArchetypeStilt: "createStilt",
-  AutoMovieArchetypeRack: "createRack",
-  AutoMovieArchetypeGlove: "createGlove",
-  AutoMovieArchetypeIceSkate: "createIceSkate",
-  AutoMovieArchetypeIcePatch: "createIcePatch",
-  AutoMovieArchetypePoolWater: "createPoolWater",
-  AutoMovieArchetypePuttingGreen: "createPuttingGreen",
-  AutoMovieArchetypeSnowboard: "createSnowboard",
-  AutoMovieArchetypeRunnerSled: "createRunnerSled",
-  AutoMovieArchetypeSurfboard: "createSurfboard",
-  AutoMovieArchetypeBasketballHoop: "createBasketballHoop",
-  AutoMovieArchetypeFieldGoal: "createFieldGoal",
-  AutoMovieArchetypeLacrosseCrosse: "createLacrosseCrosse",
-  AutoMovieArchetypeLariat: "createLariat",
-  AutoMovieArchetypeTennisNet: "createTennisNet",
-  AutoMovieArchetypeBowlingPin: "createBowlingPin",
-  AutoMovieArchetypeVolleyballNet: "createVolleyballNet",
-  AutoMovieArchetypeBugle: "createBugle",
-  AutoMovieArchetypeGuitar: "createGuitar",
-  AutoMovieArchetypeSideDrum: "createSideDrum",
-  AutoMovieArchetypeUprightPiano: "createUprightPiano",
-  AutoMovieArchetypeViolin: "createViolin",
-  AutoMovieArchetypeCue: "createCue",
-  AutoMovieArchetypeBaseballBat: "createBaseballBat",
-  AutoMovieArchetypeCueTable: "createCueTable",
-  AutoMovieArchetypeRacket: "createRacket",
-  AutoMovieArchetypeCricketBat: "createCricketBat",
-  AutoMovieArchetypeFieldHockeyStick: "createFieldHockeyStick",
-  AutoMovieArchetypeIceHockeyStick: "createIceHockeyStick",
-  AutoMovieArchetypeBowl: "createBowl",
-  AutoMovieArchetypeCandle: "createCandle",
-  AutoMovieArchetypeVase: "createVase",
-  AutoMovieArchetypeFireRing: "createFireRing",
-  AutoMovieArchetypeBar: "createBar",
-  AutoMovieArchetypeBellFrame: "createBellFrame",
-  AutoMovieArchetypeBoard: "createBoard",
-  AutoMovieArchetypeControl: "createControl",
-  AutoMovieArchetypeEscalator: "createEscalator",
-  AutoMovieArchetypeMovingWalkway: "createMovingWalkway",
-  AutoMovieArchetypeClimbingHold: "createClimbingHold",
-  AutoMovieArchetypeLoadingTower: "createLoadingTower",
-  AutoMovieArchetypeObstacle: "createObstacle",
-  AutoMovieArchetypeStreetFixture: "createStreetFixture",
-  AutoMovieArchetypeDoor: "createDoor",
-  AutoMovieArchetypeElevator: "createElevator",
-
-  AutoMovieArchetypeStageFittedCarrier: "createStageFittedCarrier",
-
-  AutoMovieArchetypeDevice: "createDevice",
-  AutoMovieArchetypeKeyboard: "createKeyboard",
-  AutoMovieArchetypeSmoking: "createSmoking",
-  AutoMovieArchetypeStationery: "createStationery",
-  AutoMovieArchetypeWearable: "createWearable",
-
-  AutoMovieArchetypeDonkey: "createDonkey",
-  AutoMovieArchetypeFoal: "createFoal",
-  AutoMovieArchetypeGroomingBrush: "createGroomingBrush",
-  AutoMovieArchetypeBin: "createBin",
-  AutoMovieArchetypeCellFront: "createCellFront",
-  AutoMovieArchetypeGate: "createGate",
-  AutoMovieArchetypeHandhold: "createHandhold",
-  AutoMovieArchetypeHatch: "createHatch",
-  AutoMovieArchetypeLadder: "createLadder",
-  AutoMovieArchetypeMirror: "createMirror",
-  AutoMovieArchetypeRamp: "createRamp",
-  AutoMovieArchetypeRoundabout: "createRoundabout",
-  AutoMovieArchetypeSaloonDoor: "createSaloonDoor",
-  AutoMovieArchetypeStairs: "createStairs",
-  AutoMovieArchetypeSwitch: "createSwitch",
-  AutoMovieArchetypeTap: "createTap",
-  AutoMovieArchetypeWall: "createWall",
-  AutoMovieArchetypeWindow: "createWindow",
-  AutoMovieArchetypeBarrel: "createBarrel",
-  AutoMovieArchetypeConsole: "createConsole",
-  AutoMovieArchetypeHighChair: "createHighChair",
-  AutoMovieArchetypeLectern: "createLectern",
-  AutoMovieArchetypeLoad: "createLoad",
-  AutoMovieArchetypeSafe: "createSafe",
-  AutoMovieArchetypeBalanceBeam: "createBalanceBeam",
-  AutoMovieArchetypeBarbell: "createBarbell",
-  AutoMovieArchetypeBench: "createBench",
-  AutoMovieArchetypeBoxingGlove: "createBoxingGlove",
-  AutoMovieArchetypeExerciseBike: "createExerciseBike",
-  AutoMovieArchetypeHeavyBag: "createHeavyBag",
-  AutoMovieArchetypeKettlebell: "createKettlebell",
-  AutoMovieArchetypeParallelBars: "createParallelBars",
-  AutoMovieArchetypePlyoBox: "createPlyoBox",
-  AutoMovieArchetypePullUpBar: "createPullUpBar",
-  AutoMovieArchetypeRhythmicBall: "createRhythmicBall",
-  AutoMovieArchetypeRowingMachine: "createRowingMachine",
-  AutoMovieArchetypeSled: "createSled",
-  AutoMovieArchetypeSpringboard: "createSpringboard",
-  AutoMovieArchetypeStillRings: "createStillRings",
-  AutoMovieArchetypeTrampoline: "createTrampoline",
-  AutoMovieArchetypeUnevenBars: "createUnevenBars",
-  AutoMovieArchetypeWoodenDummy: "createWoodenDummy",
-  AutoMovieArchetypeMicrophone: "createMicrophone",
-  AutoMovieArchetypeRock: "createRock",
-  AutoMovieArchetypeTent: "createTent",
-  AutoMovieArchetypeTree: "createTree",
-  AutoMovieArchetypeAxillaryCrutch: "createAxillaryCrutch",
-  AutoMovieArchetypeBox: "createBox",
-  AutoMovieArchetypeChoppingBlock: "createChoppingBlock",
-  AutoMovieArchetypeCleaning: "createCleaning",
-  AutoMovieArchetypeCrutch: "createCrutch",
-  AutoMovieArchetypeDiveMask: "createDiveMask",
-  AutoMovieArchetypeFeedingBottle: "createFeedingBottle",
-  AutoMovieArchetypeFingerRing: "createFingerRing",
-  AutoMovieArchetypeFood: "createFood",
-  AutoMovieArchetypeInfant: "createInfant",
-  AutoMovieArchetypeLongCane: "createLongCane",
-  AutoMovieArchetypeLure: "createLure",
-  AutoMovieArchetypeMedal: "createMedal",
-  AutoMovieArchetypeNecklace: "createNecklace",
-  AutoMovieArchetypeRake: "createRake",
-  AutoMovieArchetypeScenicParadeBanner: "createScenicParadeBanner",
-  AutoMovieArchetypeScenicStandard: "createScenicStandard",
-  AutoMovieArchetypeScubaSet: "createScubaSet",
-  AutoMovieArchetypeSledgehammer: "createSledgehammer",
-  AutoMovieArchetypeSnorkel: "createSnorkel",
-  AutoMovieArchetypeSpinningRod: "createSpinningRod",
-  AutoMovieArchetypeSwimFin: "createSwimFin",
-  AutoMovieArchetypeTableware: "createTableware",
-  AutoMovieArchetypeUmbrella: "createUmbrella",
-  AutoMovieArchetypeHighJump: "createHighJump",
-  AutoMovieArchetypeHurdle: "createHurdle",
-  AutoMovieArchetypeJumpPit: "createJumpPit",
-  AutoMovieArchetypeKendoArmour: "createKendoArmour",
-  AutoMovieArchetypeLandingMat: "createLandingMat",
-  AutoMovieArchetypePoolEdge: "createPoolEdge",
-  AutoMovieArchetypeRaceRail: "createRaceRail",
-  AutoMovieArchetypeRelayBaton: "createRelayBaton",
-  AutoMovieArchetypeSkateboard: "createSkateboard",
-  AutoMovieArchetypeSki: "createSki",
-  AutoMovieArchetypeStartingBlock: "createStartingBlock",
-  AutoMovieArchetypeStartingGate: "createStartingGate",
-  AutoMovieArchetypeThrowingCircle: "createThrowingCircle",
-  AutoMovieArchetypeTransitionRack: "createTransitionRack",
-  AutoMovieArchetypeVaultingTable: "createVaultingTable",
-  AutoMovieArchetypeWaterPoloBall: "createWaterPoloBall",
-  AutoMovieArchetypeWaterPoloGoal: "createWaterPoloGoal",
-  AutoMovieArchetypeCanoePaddle: "createCanoePaddle",
-  AutoMovieArchetypeDeck: "createDeck",
-  AutoMovieArchetypeDoubleScull: "createDoubleScull",
-  AutoMovieArchetypeKayakPaddle: "createKayakPaddle",
-  AutoMovieArchetypePram: "createPram",
-  AutoMovieArchetypeRailCarriage: "createRailCarriage",
-  AutoMovieArchetypeSpacecraft: "createSpacecraft",
-  AutoMovieArchetypeMagazine: "createMagazine",
-  AutoMovieArchetypePolearm: "createPolearm",
-  AutoMovieArchetypeShield: "createShield",
-
-  AutoMovieArchetypeProjectile: "createProjectile",
-  AutoMovieArchetypeCart: "createCart",
-  AutoMovieArchetypeJumpRope: "createJumpRope",
-  AutoMovieArchetypeStick: "createStick",
-  AutoMovieArchetypeGoal: "createGoal",
-  AutoMovieArchetypeBall: "createBall",
-  AutoMovieArchetypeTool: "createTool",
-  AutoMovieArchetypeLongTool: "createLongTool",
-  AutoMovieArchetypeStageWeaponProp: "createStageWeaponProp",
-  AutoMovieArchetypeStageBladeProp: "createStageBladeProp",
-  AutoMovieArchetypeLight: "createLight",
-  AutoMovieArchetypeDrinkware: "createDrinkware",
-  AutoMovieArchetypeCareItem: "createCareItem",
-  AutoMovieArchetypeBag: "createBag",
-  AutoMovieArchetypeMobilityAid: "createMobilityAid",
-  AutoMovieArchetypeVessel: "createVessel",
-  AutoMovieArchetypeTray: "createTray",
-  AutoMovieArchetypeInstrument: "createInstrument",
-  AutoMovieArchetypeTable: "createTable",
-  AutoMovieArchetypeStorage: "createStorage",
-  AutoMovieArchetypeBed: "createBed",
-  AutoMovieArchetypeOx: "createOx",
-  AutoMovieArchetypeAppliance: "createAppliance",
-  AutoMovieArchetypeMachine: "createMachine",
-  AutoMovieArchetypeSanitary: "createSanitary",
-  AutoMovieArchetypeSwing: "createSwing",
-  AutoMovieArchetypeSeesaw: "createSeesaw",
-  AutoMovieArchetypeHorse: "createHorse",
-  AutoMovieArchetypeVaultingPole: "createVaultingPole",
-  AutoMovieArchetypeSword: "createSword",
-  AutoMovieArchetypeSiegeEngine: "createSiegeEngine",
-  AutoMovieArchetypeArmour: "createArmour",
-  AutoMovieArchetypeLongGun: "createLongGun",
-  AutoMovieArchetypeHolster: "createHolster",
-  AutoMovieArchetypeHandcuffs: "createHandcuffs",
-  AutoMovieArchetypeHandgun: "createHandgun",
-  AutoMovieArchetypeClub: "createClub",
-  AutoMovieArchetypeCannon: "createCannon",
-  AutoMovieArchetypeWheelchair: "createWheelchair",
-  AutoMovieArchetypeBow: "createBow",
-  AutoMovieArchetypeArrow: "createArrow",
-  AutoMovieArchetypePell: "createPell",
-  AutoMovieArchetypeDragged: "createDragged",
-  AutoMovieArchetypeClipboard: "createClipboard",
-  AutoMovieArchetypeFishingRod: "createFishingRod",
-  AutoMovieArchetypeShavingRazor: "createShavingRazor",
-  AutoMovieArchetypeSqueezeTube: "createSqueezeTube",
-
-  AutoMovieArchetypeQuadruped: "createQuadruped",
-  AutoMovieArchetypeJumpRopeHandle: "createJumpRopeHandle",
-  AutoMovieArchetypePourVessel: "createPourVessel",
-  AutoMovieArchetypeFootballFlag: "createFootballFlag",
-  AutoMovieArchetypePadelCourt: "createPadelCourt",
-  AutoMovieArchetypeSquashCourt: "createSquashCourt",
-  AutoMovieArchetypeTableTennisTable: "createTableTennisTable",
-  AutoMovieArchetypeBowlingLane: "createBowlingLane",
-  AutoMovieArchetypeCricketWicket: "createCricketWicket",
-  AutoMovieArchetypeLighter: "createLighter",
-  AutoMovieArchetypeTableKnife: "createTableKnife",
-  AutoMovieArchetypeZipperPouch: "createZipperPouch",
-  AutoMovieArchetypePaper: "createPaper",
-  AutoMovieArchetypeCloth: "createCloth",
-  AutoMovieArchetypeCord: "createCord",
-  AutoMovieArchetypeLaceUpShoe: "createLaceUpShoe",
-  AutoMovieArchetypeAircraft: "createAircraft",
-  AutoMovieArchetypeHelicopter: "createHelicopter",
-  AutoMovieArchetypeBird: "createBird",
-  AutoMovieArchetypeFish: "createFish",
-  AutoMovieArchetypeInsect: "createInsect",
-  AutoMovieArchetypeSnake: "createSnake",
-  AutoMovieArchetypeFlower: "createFlower",
-  AutoMovieArchetypeGrass: "createGrass",
-  AutoMovieArchetypeShrub: "createShrub",
-};
+/** What every public archetype owner's name starts with. */
+const OWNER_PREFIX: string = "AutoMovieArchetype";
 
 /**
  * Stable authored IDs of producers an owner publishes beside `.create`, by
@@ -467,8 +52,6 @@ export namespace ArchetypeRegistry {
     expression: string;
     /** The installed producer with its declared construction outcome. */
     call: InstalledFactory;
-    /** Whether the public function exposes a validation result. */
-    validates: boolean;
     /** The selector parameter and supported variant IDs. */
     variant: IVariant;
     /** Parameters stated by the package for a gallery reference. */
@@ -502,7 +85,7 @@ export namespace ArchetypeRegistry {
   export interface IFamily {
     /** Stable group ID. */
     id: string;
-    /** Factories in package export order. */
+    /** Factories in the order the family lists their owners. */
     factories: readonly IFactory[];
   }
 
@@ -528,6 +111,8 @@ export namespace ArchetypeRegistry {
     families: IFamilyRoots[];
     byId: ReadonlyMap<string, IRoot>;
     ids: readonly string[];
+    /** Each owner's public name by its `create`, which dispatcher tables cite. */
+    owners: ReadonlyMap<InstalledFactory, string>;
   }
 
   let registration: IRegistration | undefined;
@@ -536,22 +121,21 @@ export namespace ArchetypeRegistry {
   function registered(): IRegistration {
     if (registration !== undefined) return registration;
     const byId: Map<string, IRoot> = new Map();
+    const owners: Map<InstalledFactory, string> = new Map();
     const ids: string[] = [];
-    const families: IRegistration["families"] = Object.entries(
-      ARCHETYPE_FAMILY_EXPORTS,
-    ).flatMap(([id, names]): IFamilyRoots[] => {
+    const families: IFamilyRoots[] = Object.entries(
+      archetypes.AutoMovieArchetypeFamilies,
+    ).map(([family, exports]): IFamilyRoots => {
       const roots: IRoot[] = [];
-      for (const name of names) {
-        // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
-        const owner: unknown = Reflect.get(archetypes, name);
+      for (const [name, owner] of Object.entries<unknown>(exports)) {
         if (!isRecord(owner)) continue;
-        const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
-        const members = Object.entries<string>(
-          STABLE_MEMBER_IDS[name] ?? {},
-        );
-        if (stableId !== undefined) members.unshift(["create", stableId]);
+        // The public name states the ID, so publishing an owner registers it.
+        const members: [string, string][] = [
+          ["create", `create${name.slice(OWNER_PREFIX.length)}`],
+          ...Object.entries<string>(STABLE_MEMBER_IDS[name] ?? {}),
+        ];
         for (const [member, id] of members) {
-          const factory: unknown = Reflect.get(owner, member);
+          const factory: unknown = owner[member];
           if (!isFactory(factory)) continue;
           const root: IRoot = {
             id,
@@ -561,12 +145,12 @@ export namespace ArchetypeRegistry {
           roots.push(root);
           ids.push(id);
           if (!byId.has(id)) byId.set(id, root);
+          if (member === "create") owners.set(factory, name);
         }
       }
-      // Composition-only families have no model a visitor can place.
-      return roots.length === 0 ? [] : [{ id, roots }];
+      return { id: family, roots };
     });
-    return (registration = { families, byId, ids });
+    return (registration = { families, byId, ids, owners });
   }
 
   /** Resolves the package's model-producing exports by their source family. */
@@ -628,7 +212,7 @@ export namespace ArchetypeRegistry {
   /**
    * Build only the validated model declaration without running a compiler
    * session, for callers that hand the declaration directly to another compiler
-   * service (such as `compiler.motion.prepare`).
+   * service (such as `compiler.motion.author.prepare`).
    */
   export function declare(
     id: string,
@@ -685,7 +269,7 @@ export namespace ArchetypeRegistry {
   ): IAutoMovieResult<IAutoMovieModelDeclaration, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
-    if (producer.validates && key !== "" && variant !== undefined) {
+    if (key !== "" && variant !== undefined) {
       if (typeof variant !== "string" || !values.includes(variant))
         return { success: false, value: null, errors: [{
           domain: "archetype",
@@ -704,7 +288,7 @@ export namespace ArchetypeRegistry {
     try {
       const declaration: IAutoMovieModelDeclaration = producer.call({
         ...params,
-        location: { file: "gallery/src/archetypes/ArchetypeRegistry.ts", line: 674, column: 55 },
+        location: { file: "gallery/src/archetypes/ArchetypeRegistry.ts", line: 291, column: 55 },
       }, seed);
       return {
         success: true,
@@ -796,40 +380,13 @@ export namespace ArchetypeRegistry {
     seconds: number;
   }
 
-  /** Find the namespace metadata by the function used in dispatcher tables. */
-  const NAMESPACE_OWNERS: ReadonlyMap<InstalledFactory, string> = new Map(
-    Object.keys(STABLE_PRODUCER_IDS).flatMap(
-      (name: string) => {
-        const owner: unknown = Reflect.get(archetypes, name);
-        if (!isRecord(owner)) return [];
-        const create: unknown = Reflect.get(owner, "create");
-        return isFactory(create) ? [[create, name] as const] : [];
-      },
-    ),
-  );
-
-  /** Installed factories that expose typed admission instead of a bare model. */
-  const VALIDATING: ReadonlySet<unknown> = new Set(
-    // The generated table names what the sources declared when it was last
-    // refreshed; only an owner and method the installed package still exports
-    // can be admitted.
-    Object.entries<readonly string[]>(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
-      const namespace: unknown = Reflect.get(archetypes, owner);
-      if (!isRecord(namespace)) return [];
-      return methods.flatMap((name: string): unknown[] => {
-        const factory: unknown = Reflect.get(namespace, name);
-        return isFactory(factory) ? [factory] : [];
-      });
-    }),
-  );
-
   /** Reads exact producer metadata and child factory references. */
   function record(
     id: string,
     expression: string,
     factory: InstalledFactory,
   ): IFactory {
-    const owner: string | undefined = NAMESPACE_OWNERS.get(factory);
+    const owner: string | undefined = registered().owners.get(factory);
     const table: string =
       owner === undefined ? expression : `archetypes.${owner}`;
     const metadata: IFactoryMetadata = factoryMetadata(
@@ -857,7 +414,6 @@ export namespace ArchetypeRegistry {
       id,
       expression: owner === undefined ? expression : `${table}.create`,
       call: factory,
-      validates: VALIDATING.has(factory),
       variant,
       ...(metadata.REFERENCE === undefined
         ? {}

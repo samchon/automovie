@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanPace as Pace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanExpression,
   type AutoMovieMotionHumanReaction,
@@ -44,7 +45,7 @@ function floor(x: number, z: number): IAutoMovieMotionFrameTargetWorld {
 const LIMP: Pick<
   IAutoMovieMotionHumanWalkParams,
   "pace" | "stride" | "limp"
-> = { pace: "slow", stride: 0.85, limp: { side: "right", share: 0.15 } };
+> = { pace: Pace.SLOW, stride: 0.85, limp: { side: "right", share: 0.15 } };
 
 /** A sad walk: slow, small and bound, the motion manner's `sad` preset. */
 const SAD: IAutoMovieMotionManner = {
@@ -67,7 +68,7 @@ const PROUD: IAutoMovieMotionManner = {
 const MARCH: Pick<
   IAutoMovieMotionHumanWalkParams,
   "pace" | "armSwing" | "unevenness"
-> = { pace: "normal", armSwing: 17 / 15, unevenness: 0.5 };
+> = { pace: Pace.NORMAL, armSwing: 17 / 15, unevenness: 0.5 };
 
 /**
  * Double time, 180 steps a minute on the same 30-inch step: a jog, about 2.3
@@ -76,7 +77,7 @@ const MARCH: Pick<
 const DOUBLE_TIME: Pick<
   IAutoMovieMotionHumanRun.IParams,
   "pace" | "stride"
-> = { pace: "jog", stride: 0.91 };
+> = { pace: Pace.JOG, stride: 0.91 };
 
 const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
 const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
@@ -436,7 +437,7 @@ export const SCENES_STREET: readonly IScene[] = [
           { anchor: "spotted" },
         ),
         // Seven metres straight away from the officer, who stands behind him.
-        act("run", { to: to(0, 7.5), pace: "run" }, { anchor: "bolt" }),
+        act("run", { to: to(0, 7.5), pace: Pace.RUN }, { anchor: "bolt" }),
         act("flinch", { ...FLINCH_POSE, intensity: 1 }),
         act("gestureCheer", { hold: 1 }),
         act("kneel", {
@@ -497,7 +498,7 @@ export const SCENES_STREET: readonly IScene[] = [
         }),
         act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
         // Heads him off just beyond where his flight ends, facing him.
-        act("run", { to: to(0.2, 8.7), pace: "run", face: 180 }),
+        act("run", { to: to(0.2, 8.7), pace: Pace.RUN, face: 180 }),
         act("gestureStopPalm", { hold: 2 }),
         act(
           "gesture",
@@ -584,6 +585,7 @@ export const SCENES_STREET: readonly IScene[] = [
         // A prowl: the pelvis carried 0.12 hip heights low on deeply bent knees.
         act("crouchWalk", {
           target: floor(-1, -0.5),
+          pace: Pace.SLOW,
           pelvis: -0.12,
           seconds: 4,
         }),
@@ -616,6 +618,7 @@ export const SCENES_STREET: readonly IScene[] = [
         // A sneak: slow short steps, the pelvis 0.05 hip heights low.
         act("crouchWalk", {
           target: floor(0.8, -0.6),
+          pace: Pace.SLOW,
           pelvis: -0.05,
           seconds: 4,
         }),

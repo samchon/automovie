@@ -1,9 +1,11 @@
 import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionFrameTargetSite as Site,
@@ -217,7 +219,17 @@ test("a stopped transfer checks both sole projections once before arbitrary seek
       const { point, rotation, contact } = sample.value;
       assert.ok(vclose(Rigid.preparePoint({ position: point, rotation })(contact), peg, tolerance));
       if (i === (mode === "mount" ? 0 : 32)) assert.ok(point.y > peg.y);
-      if (i === (mode === "mount" ? 32 : 0)) assert.ok(nclose(point.y, peg.y, tolerance));
+      // Seated 0.45 m above the peg, a flat foot would need 30 degrees of
+      // ankle flexion. The heel rises until the ankle rests at its unloaded
+      // 20 degree limit, where the knee closes the 0.25 m thigh.
+      if (i === (mode === "mount" ? 32 : 0)) {
+        const flexion = Rom.ANKLE_DORSIFLEXION.unloaded * Q.DEG2RAD;
+        const knee = Rigid.preparePoint({ position: point, rotation })({
+          x: 0, y: 0.5 * Math.cos(flexion), z: 0.5 * Math.sin(flexion) });
+        const hip = Rigid.preparePoint(root.value.root)({ x: 0.25, y: 0.75, z: 0 });
+        assert.ok(point.y > peg.y);
+        assert.ok(nclose(V.distance(knee, hip), 0.25, 1e-12));
+      }
     }
     assert.equal(reads, count);
   }

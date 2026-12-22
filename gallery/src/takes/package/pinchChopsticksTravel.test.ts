@@ -68,7 +68,7 @@ test("the held chopsticks' pinch travel stays within its admitted interval at ev
   try {
     const replaced = compiler.replace([declaration]);
     assert.ok(replaced.success, replaced.success ? undefined : JSON.stringify(replaced.errors));
-    const prepared = compiler.motion.prepare({
+    const prepared = compiler.motion.author.prepare({
       type: "performance",
       id: "pinchChopsticks",
       location: playMovement.location,

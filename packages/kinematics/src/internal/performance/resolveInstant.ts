@@ -3,9 +3,12 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import { resolveSpeech } from "../human-speech/resolveSpeech";
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+
 /** Select the outer iteration before interpreting an inner first or last. */
 export function resolveInstant(
-  data: Pick<Reader, "actions" | "cues" | "interactions">,
+  data: Pick<IPerformanceTiming, "actions" | "cues" | "interactions" | "speech">,
   cue: IAutoMovieMotionPerformance.ICue,
   capture?: (row: Reader.IAction) => void,
 ): number | null {
@@ -36,8 +39,9 @@ export function resolveInstant(
       break;
     }
     case "instant": {
-      const iterLen = cue.iterations.length;
-      const callsLen = cue.calls.length;
+      const { calls = [], iterations = [] } = cue;
+      const iterLen = iterations.length;
+      const callsLen = calls.length;
       let rows: Reader.IAction[] = [];
       for (let i = 0; i < data.actions.length; ++i) {
         const row = data.actions[i]!;
@@ -46,7 +50,7 @@ export function resolveInstant(
             row.occurrence.path.length !== callsLen + 1) continue;
         let sameCalls = true;
         for (let j = 0; j < callsLen; ++j) {
-          if (cue.calls[j] !== row.occurrence.path[j]) {
+          if (calls[j] !== row.occurrence.path[j]) {
             sameCalls = false;
             break;
           }
@@ -66,7 +70,7 @@ export function resolveInstant(
       }
       for (let i = 0; i < iterLen; ++i) {
         if (!rows.length) return null;
-        const selector = cue.iterations[i]!;
+        const selector = iterations[i]!;
         let ordinal: number = rows[0]!.occurrence.iterations[i]!;
         if (typeof selector === "number") ordinal = selector;
         else for (let r = 0; r < rows.length; ++r) {
@@ -96,6 +100,11 @@ export function resolveInstant(
         at = matched;
       }
       capture?.(row);
+      break;
+    }
+    case "speech": {
+      const spoken = data.speech?.find(({ performer, speech }) => performer === cue.performer && speech.line === cue.line);
+      at = spoken && (resolveSpeech(spoken, cue) ?? undefined);
       break;
     }
   }

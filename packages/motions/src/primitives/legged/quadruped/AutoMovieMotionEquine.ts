@@ -564,15 +564,25 @@ export namespace AutoMovieMotionEquine {
   }
 
   /**
+   * Where a horse's skin twitches from the touch, and when it slides furthest.
+   *
+   * The middle lies 7.7 to 12.8 cm below the touch and from 6.6 cm ahead of it to
+   * 3.1 cm behind (Essig et al. 2013, Am J Vet Res 74:1428-1432), here at the
+   * middle of both ranges, metres. The slide is greatest about 0.15 s after a
+   * pinprick in the mouse (Ronzano et al. 2026, PMC13192636, figure 1B), seconds.
+   */
+  export const TWITCH: Readonly<Pick<IAutoMovieMotionEquine.ITwitch, "offset" | "rise">> = {
+    offset: { down: 0.1025, forward: 0.0175 },
+    rise: 0.15,
+  };
+
+  /**
    * Twitch the skin under a touch, the whole body standing.
    *
-   * The twitch is local. Its middle lies 7.7 to 12.8 cm below the touch and from
-   * 6.6 cm ahead of it to 3.1 cm behind (Essig et al. 2013, Am J Vet Res
-   * 74:1428-1432); the middle of both ranges is taken. It is greatest about 0.15 s
-   * after a pinprick in the mouse (Ronzano et al. 2026, PMC13192636, figure 1B).
-   * No opened source gives how far a horse's skin moves or when it lies still
-   * again, so the caller states both. A guinea pig's moves 1.2 mm (Borgens et al.
-   * 2002, J Exp Biol 205:1-12, table 2).
+   * The twitch is local, and {@link TWITCH} holds the measured place and rise. No
+   * opened source gives how far a horse's skin moves or when it lies still again.
+   * A guinea pig's moves 1.2 mm (Borgens et al. 2002, J Exp Biol 205:1-12, table
+   * 2).
    */
   export function twitch(
     props: IPlaced<IAutoMovieMotionEquine.ITwitch>,
@@ -585,19 +595,7 @@ export namespace AutoMovieMotionEquine {
         { time: start, posture: "stand", stop: true },
         { time: start + duration, posture: "stand", stop: true },
       ],
-      twitches: [
-        {
-          at,
-          offset: offset ?? {
-            down: (0.077 + 0.128) / 2,
-            forward: (0.066 - 0.031) / 2,
-          },
-          start,
-          rise: rise ?? 0.15,
-          duration,
-          amplitude,
-        },
-      ],
+      twitches: [{ at, offset, start, rise, duration, amplitude }],
     };
   }
 

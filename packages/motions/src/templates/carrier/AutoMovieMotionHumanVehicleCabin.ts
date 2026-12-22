@@ -3,16 +3,14 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLook as Look } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Seated performances that combine a live primary control and one lever stroke. */
 export namespace AutoMovieMotionHumanVehicleCabin {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** The seated entry and the action's fixed cues. */
   export interface ICabin {
     /** The moving seat and the rider's optional response to its movement. */
@@ -101,12 +99,12 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    *
    * @mechanics delegated
    */
-  export function drive(p: IDrive): Play {
+  export function drive(p: IDrive): IAutoMovieMotionHumanPlay {
     return operate("drive", p, p.wheel, p.mirror, p.selector, "mirrorCheck", "shiftGear");
   }
 
   /** Hold the yoke through the instrument scan, throttle stroke and hand return. */
-  export function pilot(p: IPilot): Play {
+  export function pilot(p: IPilot): IAutoMovieMotionHumanPlay {
     return operate("pilot", p, p.yoke, p.instrument, p.throttle, "instrumentScan", "adjustThrottle");
   }
 
@@ -118,7 +116,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
     lever: ILever,
     scan: string,
     stroke: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

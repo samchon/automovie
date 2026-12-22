@@ -1,0 +1,57 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
+import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
+
+/** Declares a coin that is flipped, palmed or paid. */
+export namespace AutoMovieArchetypeCoin {
+  /**
+   * Declare a coin lying flat on height zero, obverse up.
+   *
+   * @param params Source location, optional scene ID and every dimension.
+   * @param seed Compiler seed; no dimension is sampled.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+    return createCoinArchetype(params, seed);
+  }
+
+  /**
+   * - `edge`: the pinch across the rim.
+   * - `faceObverse`, `faceReverse`: the two faces a thumb or table takes.
+   */
+  export type Affordance = "edge" | "faceObverse" | "faceReverse";
+
+  /** Diameter and thickness in metres and the mass in kilograms. */
+  export type Dimension = "diameter" | "thickness" | "mass";
+
+  /** Source location, optional scene ID and every dimension. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+  }
+
+  /** Units of every dimension. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    COIN_UNITS;
+
+  /** No dimension is sampled; every one is authored. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand>>
+  > = {};
+
+  /** One authored coin in metres and kilograms; not measured. */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    diameter: 0.024,
+    thickness: 0.002,
+    mass: 0.0057,
+  };
+}

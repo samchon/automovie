@@ -13,6 +13,7 @@ test("the pinch sets down only the selected die on the named face", (): void => 
     selected: { prop: "red", grip: "sides" },
     table: { prop: "desk", face: "top", mark },
     timing: { reach: 0.5, load: 0.1, stow: 0.3, carry: 0.4, open: 0.2, withdraw: 0.3 },
+    setback: 0.05, retreat: 0.05,
   });
   assert.equal(chain.subject, "dealer");
   const [action] = chain.actions;

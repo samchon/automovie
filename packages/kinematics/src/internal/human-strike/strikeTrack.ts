@@ -1,20 +1,17 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryInterpolationOperations as Interpolation,
-  AutoMovieGeometryJointRomOperations as Rom,
-  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
-  AutoMovieHumanoidBone,
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget as Target,
+  IAutoMovieMotionHumanReach as Reach,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieQuaternion as Quaternion,
   IAutoMovieResult,
@@ -22,776 +19,360 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { preparePairs } from "../audit/preparePairs";
-import { prepareArmPath } from "../human-action/prepareArmPath";
-import { prepareLimbFit } from "../human-action/prepareLimbFit";
-import { prepareRigidPath } from "../human-custody/prepareRigidPath";
-import { digitChains } from "../human-hand/digitChains";
+import { FRAMES } from "../body-solve/FRAMES";
+import type { IBodyFreedom } from "../body-solve/IBodyFreedom";
+import type { IBodyMount } from "../body-solve/IBodyMount";
+import type { IBodyTerms } from "../body-solve/IBodyTerms";
+import { levelLimbPole } from "../human-action/levelLimbPole";
 import { goalFrame } from "../human-goals/goalFrame";
-import type { IArmSwivelKey } from "../human-goals/IArmSwivelKey";
 import type { IGoalContext } from "../human-goals/IGoalContext";
-import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
-import { solveArmSwivelConstraint } from "../human-goals/solveArmSwivelConstraint";
+import { targetMount } from "../human-goals/targetMount";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { motionFailure } from "../motion/motionFailure";
+import type { IStrikeCover } from "./IStrikeCover";
 import type { IStrikeMaterial } from "./IStrikeMaterial";
 import type { IStrikePlan } from "./IStrikePlan";
 import type { IStrikeTrack } from "./IStrikeTrack";
+import { partSpan } from "./partSpan";
 import { prepareBracedHand } from "./prepareBracedHand";
-import type { prepareOfferBlocks } from "./prepareOfferBlocks";
+import { shadowFrame } from "./shadowFrame";
 
+type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding, null>;
+
+const UP: Vector = { x: 0, y: 1, z: 0 };
+const FORWARD: Vector = { x: 0, y: 0, z: 1 };
+
+/** One instant of the path. */
+interface IStation {
+  readonly pose: Frame;
+  /** 0 in the entered pose and back in the pose beneath, 1 at the contact. */
+  readonly share: number;
+}
+
+/**
+ * The path of a striking part as one closed curve: to the chamber, through the
+ * contact at the declared velocity, to the turn and back.
+ *
+ * The curve is stated for the part alone, on whichever bone it lies. The rest of
+ * the body follows in the solve.
+ */
 export function strikeTrack(
   context: IGoalContext,
   row: Reader.IAction,
   plan: IStrikePlan,
   material: IStrikeMaterial,
-  block?: prepareOfferBlocks.IStrikeBlock,
-): IAutoMovieResult<IStrikeTrack, IAutoMovieCompilerFinding, null> {
+  /** Contact speed in m/s, null for a delivery of constant acceleration. */
+  stated: number | null,
+  cover?: IStrikeCover,
+): Result<IStrikeTrack> {
   const { performer, action } = row;
-  const { limb, side, goal, start, delivery, contact, turn, end, back, direction, speed, follow, swing } = plan;
-  const { frame, alignment } = material;
-  const path: string[] = [action, limb];
-  const arm: boolean = limb.endsWith("Arm");
-  const bone: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
-  const lower: AutoMovieHumanoidBone = arm ? `${side}LowerArm` : `${side}LowerLeg`;
-  const baseBone: AutoMovieHumanoidBone = arm ? `${side}UpperArm` : `${side}UpperLeg`;
-  function joint(instant: Reader.IInstant): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> | undefined {
-    const sampled = goal.effector.type === "held" && context.traceEntry
+  const { limb, side, goal, start, delivery, contact, turn, end, back, direction, swing } = plan;
+  const { bone, frame, alignment } = material;
+  const path: string[] = [action, limb ?? bone];
+  const held: string | undefined = goal.effector.type === "held" ? goal.effector.prop : undefined;
+  function refuse(kind: "range" | "timing" | "reference" | "conflict", value: string, expected: string, reason: string) {
+    return motionFailure("motion.strike", kind, value, expected, reason, path);
+  }
+  /** The striking part in the pose beneath, with the root that carries it. */
+  function beneath(instant: Reader.IInstant): Result<{ root: Frame; pose: Frame }> {
+    const sampled = held !== undefined && context.traceEntry
       ? context.traceEntry(performer, instant) : context.base(performer, instant);
-    if (sampled && "success" in sampled) return sampled;
-    const tip = sampled?.bones?.[Index[bone]];
-    return sampled && tip ? { success: true, value: Rigid.prepareCompose(sampled.root)(Rigid.bone(tip)) } : undefined;
+    if (sampled && "success" in sampled) {
+      if (!sampled.success) return sampled;
+      if (!sampled.value) return refuse("reference", bone, "a tool in the striking hand", "The delivery has no starting pose.");
+      const root = context.base(performer, instant)?.root;
+      return root ? { success: true, value: { root, pose: Rigid.prepareCompose(sampled.value)(frame) } }
+        : refuse("reference", performer, "the placed base", "The delivery has no carrier.");
+    }
+    const joint = sampled?.bones?.[Index[bone]];
+    return sampled && joint ? { success: true, value: { root: sampled.root,
+      pose: Rigid.prepareCompose(Rigid.prepareCompose(sampled.root)(Rigid.bone(joint)))(frame) } }
+      : refuse("reference", bone, "the joint that carries the striking part", "The delivery has no starting pose.");
   }
-  function locate(target: Target, instant: Reader.IInstant, base?: Reader.ISubject): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
-    if (target.type === "world") return { success: true, value: target.transform };
-    const owner = base ?? context.base(performer, instant);
-    return owner ? goalFrame(context, target, instant, owner) : motionFailure("motion.strike", "reference",
-      performer, "the placed base at the strike instant", "No target frame can be resolved.", path);
-  }
-  const entryRes = joint({ filmSecond: start, ...(goal.effector.type === "held" ? { side: start > 0 ? "left" : "right" } : {}) });
-  if (entryRes && !entryRes.success) return entryRes;
-  const entry = entryRes?.value;
-  if (!entry) return motionFailure("motion.strike", "reference", bone, "the entered end joint",
-    "The delivery has no starting pose.", path);
-  const entered: Frame = Rigid.prepareCompose(entry)(frame);
-  const parent = Rigid.prepareParent(frame);
-  const forward: Vector = { x: 0, y: 0, z: 1 };
-  const up: Vector = { x: 0, y: 1, z: 0 };
-  const axis = alignment === "shaft" || alignment === "axis" ? prepareAxisWrist(frame, entry) : undefined;
+  const entry = beneath({ filmSecond: start, ...(held !== undefined ? { side: start > 0 ? "left" : "right" } : {}) });
+  if (!entry.success) return entry;
+  const entered: Frame = entry.value.pose;
+
   // ozz-animation 744eb9d9 src/animation/runtime/ik_aim_job.cc:123-183,
   // test/animation/runtime/ik_aim_job_tests.cc:157-191. A cut turns the
   // edge into the stroke while the shaft lies along the target's +Z.
   if ((alignment === "edge" || swing) && Math.abs(direction.z) > 128 * Number.EPSILON)
-    return motionFailure("motion.strike", "range", action, "a stroke perpendicular to the working line",
-      "The cutting direction and shaft cannot share a rigid frame.", path);
-  const turnLocal: Quaternion = alignment === "edge" ? Rotation.aimPlane(forward, up, forward, direction, 0)
-    : alignment === "shaft" ? Rotation.shortestArcBetween(forward, direction)
+    return refuse("range", action, "a stroke perpendicular to the working line",
+      "The cutting direction and shaft cannot share a rigid frame.");
+  const turnLocal: Quaternion = alignment === "edge" ? Rotation.aimPlane(FORWARD, UP, FORWARD, direction, 0)
+    : alignment === "shaft" ? Rotation.shortestArcBetween(FORWARD, direction)
     : alignment === "contact" ? { x: 0, y: 0, z: 1, w: 0 } : Q.identity();
-  const impact = { filmSecond: contact, side: "left" } as const;
-  const actor = plan.feint === undefined && contact <= end && goal.effector.type !== "held"
-    ? context.base(performer, impact) : undefined;
-  function landing(target: Frame): Frame {
-    const placed: Frame = goal.offset ? Rigid.prepareCompose(target)(goal.offset) : target;
-    const position: Vector = plan.clearance === undefined ? placed.position
-      : V.addScaled(placed.position, Q.rotateVector(placed.rotation, up), plan.clearance);
+  const shaft = alignment === "shaft" || alignment === "axis"
+    ? prepareAxisWrist(frame, Rigid.prepareParent(frame)(entered)) : undefined;
+
+  // ---- the landing
+  const impact: Reader.IInstant = { filmSecond: contact, side: "left" };
+  const shadow = goal.target.type === "surfacePatch" && "kind" in goal.target.of && goal.target.of.kind === "none"
+    ? { of: goal.target.of, placement: goal.target.placement } : undefined;
+  function locate(target: Target, instant: Reader.IInstant): Result<Frame> {
+    if (target.type === "world") return { success: true, value: target.transform };
+    const owner = context.base(performer, instant);
+    return owner ? goalFrame(context, target, instant, owner)
+      : refuse("reference", performer, "the placed base at the strike instant", "No target frame can be resolved.");
+  }
+  let target: Result<Frame>;
+  if (cover) target = { success: true, value: cover.frame };
+  else if (shadow) {
+    const actor = context.base(performer, { filmSecond: start });
+    const placed = actor && shadow.placement.type === "offset"
+      ? shadowFrame(shadow.of, shadow.placement, actor, context.rigs.get(performer)) : null;
+    target = placed ? { success: true, value: placed } : refuse("reference", performer,
+      "a measured performer and an offset in the plane", "The virtual opponent has no place.");
+  } else target = locate(goal.target, plan.launch ? { filmSecond: start } : impact);
+  if (!target.success) return target;
+  const drive: Vector = Q.rotateVector(target.value.rotation, direction);
+  let beside: Vector = { x: 0, y: 0, z: 0 };
+  if (plan.graze) {
+    // Across the line in the plane of the surface. A straight blow leaves that
+    // direction to the surface's own tangent.
+    const across: Vector = V.cross(Q.rotateVector(target.value.rotation, UP), drive);
+    const aside: Vector = V.length(across) > 0 ? V.normalize(across)
+      : Q.rotateVector(target.value.rotation, { x: 1, y: 0, z: 0 });
+    const attitude: Quaternion = Rigid.prepareParent(frame)(landing(target.value)).rotation;
+    const width: number | null = partSpan(context.rigs.get(performer), bone, Q.rotateVector(Q.inverse(attitude), aside));
+    if (width === null) return refuse("reference", bone, "the solids of the striking part",
+      "A glancing blow passes by the width of the part that strikes.");
+    beside = V.scale(aside, width);
+  }
+  function landing(placed: Frame): Frame {
+    const aimed: Frame = goal.offset ? Rigid.prepareCompose(placed)(goal.offset) : placed;
+    const above: Vector = plan.clearance === undefined ? aimed.position
+      : V.addScaled(aimed.position, Q.rotateVector(aimed.rotation, UP), plan.clearance);
     // The target frame already carries its tangent. Oppose the normal
     // without replacing that tangent with a body heading.
-    const pose: Frame = { position, rotation: Q.multiply(placed.rotation, turnLocal) };
-    return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
+    const pose: Frame = { position: V.add(above, beside), rotation: Q.multiply(aimed.rotation, turnLocal) };
+    return shaft ? Rigid.prepareCompose(shaft(pose))(frame) : pose;
   }
-  const target = block ? { success: true as const, value: block.frame }
-    : plan.launch ? locate(goal.target, { filmSecond: start }) : locate(goal.target, impact, actor);
-  if (!target.success) return target;
   const hit: Frame = landing(target.value);
-  // A two-link chain cannot span more than the sum of its measured links,
-  // even with a completely free wrist or ankle. Test the material point
-  // before playback, retaining the same 1 mm endpoint bound as prepareLimbFit.
-  const upper = actor?.bones?.[Index[baseBone]]?.worldPosition;
-  const middle = actor?.bones?.[Index[lower]]?.worldPosition;
-  const tip = actor?.bones?.[Index[bone]]?.worldPosition;
-  if (actor && upper && middle && tip) {
-    let protraction = 0;
-    if (arm && plan.brace !== undefined) {
-      const collarBone: AutoMovieHumanoidBone = `${side}Shoulder`;
-      const collarPos = actor.bones?.[Index[collarBone]]?.worldPosition;
-      const rig = context.rigs.get(performer);
-      const collarConstraint = rig?.skeleton?.bones.find((item) => item.bone === collarBone)?.constraint ?? Range[collarBone];
-      const maxFlex = collarConstraint?.flexion?.max ?? 0;
-      if (collarPos && maxFlex > 0) {
-        const collarLen = V.distance(collarPos, upper);
-        protraction = 2 * collarLen * Math.sin(0.5 * maxFlex * Q.DEG2RAD);
-      }
-    }
-    const reach = V.distance(upper, middle) + V.distance(middle, tip) + V.length(frame.position) + protraction;
-    const distance = V.distance(Rigid.preparePoint(actor.root)(upper), hit.position);
-    if (distance > reach + 0.001)
-      return motionFailure("motion.strike", "reach", distance, `a landing within ${reach} metres of the joint`,
-        "Even the extended limb cannot reach the landing.", [...path, arm ? "elbow" : "knee"]);
+  const live: boolean = !cover && !shadow && goal.target.type !== "world" && goal.track !== "frozen" && !plan.launch;
+  /** The landing on a moving target, the planned one where the target has no place of its own. */
+  function mark(instant: Reader.IInstant, owner: Reader.ISubject): Frame {
+    const moving = live ? goalFrame(context, goal.target, instant, owner) : undefined;
+    return moving?.success ? landing(moving.value) : hit;
   }
-  const drive: Vector = Q.rotateVector(target.value.rotation, direction);
-  const velocity: Vector = V.scale(drive, speed);
-  const live: boolean = goal.target.type !== "world" && goal.track !== "frozen";
+  const lands: boolean = plan.feint === undefined && plan.clearance === undefined && !plan.extend;
+  const mount: IBodyMount | null = !lands ? null : cover ? cover.mount
+    : live ? targetMount(context, goal.target, impact, performer) : null;
+
+  // ---- the chamber
   // Keep the signed arc, including turns larger than half a revolution.
   // three.js 7817146 src/math/Quaternion.js:378-389 and
   // test/unit/src/math/Quaternion.tests.js:417-438.
-  const normal: Vector | undefined = swing ? V.cross(Q.rotateVector(hit.rotation, forward), drive) : undefined;
-  if (normal && V.length(normal) <= 0)
-    return motionFailure("motion.strike", "range", action, "a swing plane",
-      "The leading direction is parallel to the shaft.", path);
-  const arc = normal && Q.prepareAxisAngle(normal);
-  const inverseHit: Quaternion | undefined = live ? Q.inverse(hit.rotation) : undefined;
+  const plane: Vector | undefined = swing ? V.cross(Q.rotateVector(hit.rotation, FORWARD), drive) : undefined;
+  if (plane && V.length(plane) <= 0) return refuse("range", action, "a swing plane",
+    "The leading direction is parallel to the shaft.");
+  const arc = plane && Q.prepareAxisAngle(plane);
   let chamber: Frame = entered;
+  let wound: boolean = false;
+  let chamberRoot: Frame | null = entry.value.root;
   if (plan.windup || swing) {
-    const place = plan.windup?.target && locate(plan.windup.target, { filmSecond: delivery });
+    const windup: Reach.IWindup | undefined = plan.windup;
+    if (swing && windup?.rotation) return refuse("conflict", action, "one windup orientation",
+      "A swing and a joint rotation both set the windup.");
+    const place = windup?.target && locate(windup.target, { filmSecond: delivery });
     if (place && !place.success) return place;
-    if (swing && plan.windup?.rotation)
-      return motionFailure("motion.strike", "conflict", action, "one windup orientation",
-        "A swing and a joint rotation both set the windup.", path);
+    const root = context.base(performer, { filmSecond: delivery })?.root ?? null;
     // For positive swing the point leads along drive. Rotate the shaft
     // backwards from impact about shaft x drive to recover the windup.
-    const rotation: Quaternion = arc && swing
-      ? Q.multiply(arc(-swing), hit.rotation)
-      : plan.windup?.rotation ? Q.multiply(plan.windup.rotation, frame.rotation)
-      : !arm ? entered.rotation : hit.rotation;
+    const rotation: Quaternion = arc && swing ? Q.multiply(arc(-swing), hit.rotation)
+      : windup?.rotation ? Q.multiply(windup.rotation, frame.rotation)
+      : limb?.endsWith("Arm") ? hit.rotation : entered.rotation;
     chamber = { position: place ? place.value.position : entered.position, rotation };
+    wound = true;
+    chamberRoot = !place || ownFrame(windup!.target!, performer) ? root : null;
     if (delivery === start && (V.distance(entered.position, chamber.position) !== 0 ||
         Q.angle(entered.rotation, chamber.rotation) !== 0))
-      return motionFailure("motion.strike", "timing", action, "time to enter the windup",
-        "The entered pose differs from the requested windup.", path);
+      return refuse("timing", action, "time to enter the windup", "The entered pose differs from the requested windup.");
   }
+  // What the body carries at the start of a span moves with it until the span
+  // ends. The weights of the span take that share out with zero slope.
+  const enteredBy = carried(entered, entry.value.root);
+  const chamberBy = wound ? carried(chamber, chamberRoot) : enteredBy;
+
+  // ---- the delivery
   const duration: number = contact - delivery;
   const travel: number = turn - contact;
-  // A short chamber can also reverse a cubic on the incoming side.
-  // u = t / (t + k * (1 - t)) has derivative k at contact. Limit the normalized
-  // end tangent and restore world speed via this map.
-  const chord = V.subtract(hit.position, chamber.position);
-  const span = V.length(chord);
-  const along = V.dot(chord, drive);
-  const forwardSpan = along > 0 ? Math.min(span, along) : span;
-  const gain = forwardSpan <= 0 ? 1
-    : plan.braking === "rational" ? Math.max(1, speed * duration / span / 2)
-    : speed * duration > 2 * forwardSpan ? speed * duration / forwardSpan * 2 : 1;
-  // Drake a09e1934 common/trajectories/piecewise_polynomial.cc:942-977,
-  // test/piecewise_polynomial_generation_test.cc:469-497. Match the two
-  // material velocities in metres per second, before inverting the grip.
-  // A stop has an incoming tangent only. On positive follow the derivative
-  // has Bernstein controls speed, 3 * follow / travel - speed, 0.
-  const run = speed * travel;
-  const ratio = travel > 0 && plan.braking === "rational" ? run / follow / 2 : undefined;
-  // Detect overflow in own speed-duration or braking-ratio products.
-  if (Math3.overflowsBinary64(speed * duration) || Math3.overflowsBinary64(gain) ||
-      Math3.overflowsBinary64(run) ||
-      (ratio === undefined ? run > 3 * follow : ratio <= 0 || Math3.overflowsBinary64(ratio)))
-    return motionFailure("motion.strike", "timing", action, "a representable, forward follow-through",
-      "The requested speed and turn time would overshoot the stated travel.", path);
-  // Reparameterize constant deceleration s = follow * u * (2 - u).
-  // u = r*t/(1-t+r*t) maps [0,1] onto itself with positive derivative
-  // r/(1-t+r*t)^2. Thus ds/dsecond starts at 2*follow*r/travel and
-  // ends at zero, even when a cubic would reverse before the turn.
-  // A defensive block arrests the blow at contact instead of passing through the guard.
-  const effectiveFollow = block ? 0 : follow;
-  const onward = block ? undefined
-    : ratio !== undefined ? (t: number): number => {
-        const scaled = ratio * t;
-        const u = scaled / (1 - t + scaled);
-        return follow * (u * (2 - u));
-      }
-    : travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
-  // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
-  const position = V.prepareLerp(chamber.position, hit.position);
-  const attitude = arc && swing
-    ? (share: number): Quaternion => Q.multiply(arc((share - 1) * swing), hit.rotation)
-    : Q.prepareSlerp(chamber.rotation, hit.rotation);
-  const finish: Frame = plan.feint === undefined
-    ? { position: V.addScaled(hit.position, drive, effectiveFollow), rotation: hit.rotation }
-    : { position: position(plan.feint), rotation: attitude(plan.feint) };
-  const brace = plan.brace === undefined ? undefined : prepareBracedHand(
-    context.rigs.get(performer), side, plan.brace, frame.position, actor, hit.position, finish.position);
-  if (plan.brace !== undefined && (!brace || delivery <= start))
+  const span: number = V.distance(hit.position, chamber.position);
+  const speed: number = plan.feint !== undefined ? 0 : stated ?? 2 * span / duration;
+  const velocity: Vector = V.scale(drive, speed);
+  // On u = f / (f + g (1 - f)) a cubic with end slope 2 is u^2: the part starts
+  // at rest, never turns back on a straight line and meets the contact at speed.
+  const gain: number = span > 0 ? Math.max(1, speed * duration / span / 2) : 1;
+  const follow: number = cover || plan.feint !== undefined ? 0
+    : plan.follow ?? (travel > 0 ? speed * travel / 2 : 0);
+  // Even braking s = d u (2 - u), on a clock that leaves the contact at speed.
+  const ratio: number = follow > 0 ? speed * travel / follow / 2 : 1;
+  const parting: number = plan.follow === null && travel === 0 && !cover && (!lands || plan.graze) ? speed : 0;
+  const jerk = Sampling.prepareMinimumJerk();
+  function delivered(instant: Reader.IInstant, owner: Reader.ISubject): IStation {
+    const f: number = (instant.filmSecond - delivery) / duration;
+    const u: number = f / (f + gain * (1 - f));
+    const [h00, , h01, h11] = Interpolation.cubicHermiteBasis(u, 0);
+    const from: Frame = chamberBy(owner.root);
+    const seen: Frame = mark(instant, owner);
+    // The displacement of a moving target enters with a weight that has no value
+    // and no slope at the contact, so its speed adds nothing to the declared one.
+    const to: Vector = V.addScaled(hit.position, V.subtract(seen.position, hit.position), h00);
+    const share: number = h01 * (plan.feint ?? 1);
+    const aim: Quaternion = seen === hit ? hit.rotation : Q.prepareSlerp(hit.rotation, seen.rotation)(h00);
+    return { share, pose: {
+      position: V.addScaled(V.prepareLerp(from.position, to)(share), velocity, duration / gain * h11),
+      rotation: arc && swing ? Q.multiply(arc((share - 1) * swing), aim) : Q.prepareSlerp(from.rotation, aim)(share),
+    } };
+  }
+  /** The part pressed on past the contact, on the target as it moves. */
+  function pressed(instant: Reader.IInstant, owner: Reader.ISubject): IStation {
+    if (plan.feint !== undefined) return delivered(impact, owner);
+    const t: number = travel > 0 ? Math.min(1, (instant.filmSecond - contact) / travel) : 1;
+    const u: number = ratio * t / (1 - t + ratio * t);
+    const on: Frame = mount ? mark(instant, owner) : hit;
+    return { share: 1, pose: { position: V.addScaled(on.position, drive, follow * (u * (2 - u))), rotation: on.rotation } };
+  }
+
+  // ---- the return
+  let rest: ((root: Frame) => Frame) | undefined;
+  let finish: IStation | undefined;
+  if (turn < end) {
+    const owner = context.base(performer, { filmSecond: turn, side: "left" });
+    if (!owner) return refuse("reference", performer, "the placed base at the turn", "The blow has no end.");
+    finish = pressed({ filmSecond: turn, side: "left" }, owner);
+    if (back !== undefined) {
+      const home = beneath({ filmSecond: back, side: "left" });
+      if (!home.success) return home;
+      rest = carried(home.value.pose, home.value.root);
+    }
+  }
+  function returned(filmSecond: number, owner: Reader.ISubject): IStation {
+    if (!rest || back === undefined) return finish!;
+    const t: number = Math.min(1, (filmSecond - turn) / (back - turn));
+    const [h00, h10, h01] = Interpolation.cubicHermiteBasis(t, 0);
+    const to: Frame = rest(owner.root);
+    const place: Vector = V.prepareLerp(finish!.pose.position, to.position)(h01);
+    return { share: h00 * finish!.share, pose: {
+      position: V.addScaled(place, drive, parting * (back - turn) * h10),
+      rotation: Q.prepareSlerp(finish!.pose.rotation, to.rotation)(h01),
+    } };
+  }
+  function station(instant: Reader.IInstant, owner: Reader.ISubject): IStation {
+    const t: number = instant.filmSecond;
+    if (t < delivery) {
+      const u: number = jerk.share((t - start) / (delivery - start));
+      const from: Frame = enteredBy(owner.root);
+      const to: Frame = chamberBy(owner.root);
+      return { share: 0, pose: { position: V.prepareLerp(from.position, to.position)(u),
+        rotation: Q.prepareSlerp(from.rotation, to.rotation)(u) } };
+    }
+    if (t < contact) return delivered(instant, owner);
+    if (t <= turn) return pressed(instant, owner);
+    return returned(t, owner);
+  }
+
+  // ---- what the contact leaves open
+  const spin: Vector | null = alignment === "contact" ? UP : alignment === "shaft" || alignment === "axis" ? FORWARD : null;
+  const motions: readonly IBodyFreedom.IMotion[] = spin ? [{
+    type: "turn", axis: Q.rotateVector(frame.rotation, spin), point: frame.position, least: -180, most: 180,
+  }] : [];
+  const id: string = `${action}:${bone}:${contact}`;
+  function terms(filmSecond: number, share: number): IBodyTerms | null {
+    const on: IBodyMount | null = contact - 1 / FRAMES <= filmSecond && filmSecond <= turn ? mount : null;
+    return on || motions.length ? { free: motions.length ? [{ id, share, motions }] : [], span: null, on } : null;
+  }
+  const exact = (filmSecond: number): boolean =>
+    lands && contact - 1 / FRAMES <= filmSecond && filmSecond <= contact;
+  const point: IStrikeTrack["point"] = { bone, side, effector: goal.effector, frame,
+    axis: alignment === "shaft" ? "z" : "y", velocity };
+
+  if (!limb || bone !== (limb.endsWith("Arm") ? `${side!}Hand` : `${side!}Foot`))
+    return { success: true, value: { type: "pin", point, pin: {
+      performer, action, bone, local: frame, start, end,
+      at(instant) {
+        const owner = context.base(performer, instant);
+        if (!owner || instant.filmSecond < start || instant.filmSecond > end) return null;
+        const { pose, share } = station(instant, owner);
+        // A contact by its normal alone fixes no attitude of a joint or a head.
+        const turned: boolean = alignment === "frame";
+        const given = terms(instant.filmSecond, share);
+        return { position: pose.position, rotation: turned ? pose.rotation : null,
+          reach: exact(instant.filmSecond) ? "exact" : "along", terms: given && { ...given, free: [] } };
+      },
+    } } };
+
+  const lower: Bone = limb.endsWith("Arm") ? `${side!}LowerArm` : `${side!}LowerLeg`;
+  const upper: Bone = limb.endsWith("Arm") ? `${side!}UpperArm` : `${side!}UpperLeg`;
+  /** Where the middle joint bends to: the declared pole, or the entered plane. */
+  function bendOf(bend: Reach.IElbow | undefined, instant: Reader.IInstant, owner: Reader.ISubject, tip: Vector): Result<Vector> {
+    const middle = owner.bones?.[Index[lower]];
+    if (!middle) return refuse("reference", lower, "the posed middle joint", "The strike has no bend plane.");
+    if (bend?.type === "pole") {
+      const pole = goalFrame(context, bend.target, instant, owner);
+      return pole.success ? { success: true, value: pole.value.position } : pole;
+    }
+    const root = owner.bones?.[Index[upper]];
+    const last = owner.bones?.[Index[bone]];
+    if ((bend?.type === "level" || bend?.type === "forearmLevel") && root && last) {
+      const from: Vector = Rigid.preparePoint(owner.root)(root.worldPosition);
+      return { success: true, value: levelLimbPole(from, tip,
+        V.distance(root.worldPosition, middle.worldPosition), V.distance(middle.worldPosition, last.worldPosition),
+        bend.type === "level" ? from.y : tip.y,
+        Q.rotateVector(owner.root.rotation, { x: side === "left" ? 1 : -1, y: 0, z: 0 })) };
+    }
+    return { success: true, value: Rigid.preparePoint(owner.root)(middle.worldPosition) };
+  }
+  const brace = plan.brace && prepareBracedHand(context.rigs.get(performer), side!, plan.brace, frame.position);
+  if (plan.brace && (!brace || delivery <= start))
     return motionFailure("motion.strike", "range", action, "a measured arm and admitted wrist and forearm angles",
       "The hand cannot brace for this chamber.", [...path, "brace"]);
-  const bracedPose = (instantSecond: number, targetPos: Vector, share: number): Frame | undefined => {
-    if (!brace) return undefined;
-    const sampleOwner = context.base(performer, { filmSecond: instantSecond, side: "left" });
-    const sampleMiddle = sampleOwner?.bones?.[Index[lower]];
-    if (!sampleOwner || !sampleMiddle) return undefined;
-    const samplePole = plan.pole && goalFrame(context, plan.pole, { filmSecond: instantSecond, side: "left" }, sampleOwner);
-    const sampleBend = samplePole && samplePole.success
-      ? samplePole.value.position
-      : Rigid.preparePoint(sampleOwner.root)(sampleMiddle.worldPosition);
-    const solved = brace(sampleOwner, targetPos, sampleBend, share);
-    return solved?.rotation
-      ? Rigid.prepareCompose({ position: solved.point, rotation: solved.rotation })(frame)
-      : undefined;
-  };
-  const approachTarget: Frame = bracedPose(delivery, chamber.position, 0) ?? chamber;
-  const approach = delivery > start ? prepareRigidPath([
-    { time: start, pose: entered }, { time: delivery, pose: approachTarget },
-  ]) : null;
-  const windup = plan.windup?.target;
-  const carrier = brace && windup?.type === "offset" && windup.of.type === "root" && !windup.of.entity
-    ? context.base(performer, { filmSecond: delivery })?.root.position : undefined;
-  // Detect overflow in own computed strike key frames or velocity.
-  if ([entered, chamber, hit, finish].some((pose: Frame) =>
-    [...Object.values(pose.position), ...Object.values(pose.rotation)].some(Math3.overflowsBinary64)) ||
-      Object.values(velocity).some(Math3.overflowsBinary64))
-    return motionFailure("motion.strike", "range", action, "representable strike frames and speed",
-      "The stroke exceeds the available coordinate range.", path);
-  const holdUntil: number = block ? Math.min(end, Math.max(turn, block.release)) : turn;
-  let recovery: ((second: number) => Frame) | null = null;
-  if (back !== undefined && holdUntil < end) {
-    const restRes = joint({ filmSecond: back, side: "left" });
-    if (restRes && !restRes.success) return restRes;
-    const rest = restRes?.value;
-    if (!rest) return motionFailure("motion.strike", "reference", bone, "the base at recovery",
-      "The terminal joint has no return pose.", path);
-    const recoveryStart: Frame = bracedPose(holdUntil, finish.position, 1) ?? finish;
-    recovery = prepareRigidPath([{ time: holdUntil, pose: recoveryStart },
-      { time: back, pose: Rigid.prepareCompose(rest)(frame) }]);
-  }
-  // Solve one shared 1D swivel angle on S^1 about the shoulder-to-wrist chord
-  // across the strike's decisive keys (ozz-animation@744eb9d). When single-stage
-  // Cartesian delivery exits clinical ROM or requires extreme time-warping (short
-  // along-drive projection from a resting chamber), lift the arm in clinical
-  // joint space to a straight-line chamber behind hit and drive straight along
-  // +drive with C^1 zero-velocity handoff and exact authored contact speed.
-  let swivelDegrees = 0;
-  let chamberHandoff: number | undefined;
-  let chamberLiftPath: ReturnType<typeof prepareArmPath> | undefined;
-  let snapOrigin: Vector | undefined;
-  let snapBack = 0;
-  let snapGain = 1;
-  let recoveryHandoff: number | undefined;
-  let recoveryPath: ReturnType<typeof prepareArmPath> | undefined;
-  const strikeRig = context.rigs.get(performer);
-  if (arm && !plan.pole && !brace && strikeRig?.skeleton && strikeRig.resolve && strikeRig.human) {
-    const sampleSwivelKey = (filmSecond: number, materialPose: Frame): IArmSwivelKey | undefined => {
-      const keyInstant: Reader.IInstant = { filmSecond };
-      const keyOwner = context.base(performer, keyInstant);
-      if (!keyOwner?.bones) return undefined;
-      const keyTip = parent(materialPose);
-      return {
-        instant: keyInstant,
-        owner: keyOwner,
-        wrist: () => ({ success: true, value: keyTip }),
-        ...(filmSecond === contact && plan.feint === undefined && plan.clearance === undefined
-          ? { contact: frame.position } : {}),
-      };
-    };
-    const deliveryPoseAtU = (u: number): { readonly frac: number; readonly h01: number; readonly pose: Frame } => {
-      const frac = (u * gain) / (1 + (gain - 1) * u);
-      const [, , h01, h11] = Interpolation.cubicHermiteBasis(u, 0);
-      const share = h01 * (plan.feint ?? 1);
-      return {
-        frac,
-        h01,
-        pose: {
-          position: plan.feint === undefined
-            ? V.addScaled(position(share), velocity, duration / gain * h11)
-            : position(share),
-          rotation: attitude(share),
-        },
-      };
-    };
-    const swivelKeys: IArmSwivelKey[] = [];
-    for (const u of [0.5, 0.85, 0.9, 0.95]) {
-      const { frac, pose: dPose } = deliveryPoseAtU(u);
-      const k = sampleSwivelKey(delivery + frac * duration, dPose);
-      if (k) swivelKeys.push(k);
-    }
-    const contactKey = sampleSwivelKey(contact, plan.feint === undefined ? hit : finish);
-    if (contactKey) swivelKeys.push(contactKey);
-    if (effectiveFollow > 0 && turn > contact) {
-      const turnKey = sampleSwivelKey(turn, finish);
-      if (turnKey) swivelKeys.push(turnKey);
-    }
-    if (swivelKeys.length) {
-      const solved = solveArmSwivelConstraint({
-        rig: strikeRig,
-        row,
-        side,
-        keys: swivelKeys,
-      });
-      if (solved.success) swivelDegrees = solved.value.swivelDegrees;
-    }
-
-    // Verify delivery branch continuity under the actual applied poleWeight(u)
-    // across the full Hermite delivery tail so a silent analytical-to-search IK
-    // branch flip or ROM gap cannot slip past Stage A.
-    const limbFit = prepareLimbFit(strikeRig, limb);
-    if (limbFit) {
-      const skelId = strikeRig.skeleton.id;
-      const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
-      const geo = strikeRig.profile ?? strikeRig.segments ?? strikeRig.geometry;
-      const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
-      for (const chain of Object.values(digitChains(side))) {
-        for (const b of chain) armBones.add(b);
-      }
-      const selfPairs = geo ? preparePairs(geo, null, armBones, true) : undefined;
-      const slots = geo ? geo.segments.filter((s) => s.shapes.length)
-        .map(({ bone: b }) => ({ bone: b, index: Index[b as AutoMovieHumanoidBone] })) : [];
-
-      const turnCheck: {
-        readonly owner: Reader.ISubject;
-        readonly tip: Frame;
-      } | undefined = effectiveFollow > 0 && turn > contact
-        ? (() => {
-            const turnOwner = context.base(performer, { filmSecond: turn, side: "left" });
-            return turnOwner?.bones ? { owner: turnOwner, tip: parent(finish) } : undefined;
-          })()
-        : undefined;
-
-      const lowerIdx = Index[lower];
-      const selfDepthOf = (bones: NonNullable<Reader.ISubject["bones"]>): number => {
-        if (!selfPairs) return 0;
-        const frames = new Map<string, Frame>();
-        for (const { bone: b, index } of slots) {
-          const r = bones[index];
-          if (r) frames.set(b, Rigid.bone(r));
-        }
-        return selfPairs(frames, frames)?.depth ?? 0;
-      };
-
-      const checkAnalyticalAt = (
-        pt: { readonly owner: Reader.ISubject; readonly tip: Frame },
-        angleDeg: number,
-        maxSelf: number,
-      ): boolean => {
-        const basePose = pt.owner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-        const middle = pt.owner.bones?.[lowerIdx];
-        if (!middle) return false;
-        const baseBend = Rigid.preparePoint(pt.owner.root)(middle.worldPosition);
-        const bend = (angleDeg !== 0
-          ? rotateSwivelPole(pt.owner, side, pt.tip.position, angleDeg)
-          : undefined) ?? baseBend;
-        const fitted = limbFit(pt.owner.root, basePose, pt.owner.bones!, {
-          point: pt.tip.position, rotation: pt.tip.rotation, bend, reach: "exact",
-        }, action);
-        if (!fitted.success || !fitted.value) return false;
-        if (fitted.value.observation.swivel !== 0 || fitted.value.observation.branch !== 1) return false;
-        const romExcess = fitted.value.observation.limits.reduce((w, l) => Math.max(w, l.excessDegrees), 0);
-        if (romExcess > Rom.ROM_TOLERANCE) return false;
-        return selfDepthOf(fitted.value.bones) <= maxSelf;
-      };
-
-      const buildRecoveryFor = (phi: number, maxSelf: number = clearanceLimit) => {
-        const baseRecovery = recovery;
-        if (!baseRecovery || back === undefined || holdUntil >= end || back <= holdUntil) return undefined;
-        const fitCartesianAt = (filmSecond: number, pathFn: (second: number) => Frame, checkSelf: boolean) => {
-          const sampleOwner = context.base(performer, { filmSecond, side: "left" });
-          const sampleMid = sampleOwner?.bones?.[lowerIdx];
-          if (!sampleOwner?.bones || !sampleMid) return undefined;
-          const sampleTip = parent(pathFn(filmSecond));
-          const sampleBase = sampleOwner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-          const sampleBend = (phi !== 0
-            ? rotateSwivelPole(sampleOwner, side, sampleTip.position, phi)
-            : undefined) ?? Rigid.preparePoint(sampleOwner.root)(sampleMid.worldPosition);
-          const fitted = limbFit(sampleOwner.root, sampleBase, sampleOwner.bones, {
-            point: sampleTip.position, rotation: sampleTip.rotation, bend: sampleBend, reach: "exact",
-          }, action);
-          if (!fitted.success || !fitted.value) return undefined;
-          const romExcess = fitted.value.observation.limits.reduce((w, l) => Math.max(w, l.excessDegrees), 0);
-          if (romExcess > Rom.ROM_TOLERANCE) return undefined;
-          if (checkSelf && selfDepthOf(fitted.value.bones) > maxSelf) return undefined;
-          return fitted.value.pose;
-        };
-        const restOwner = context.base(performer, { filmSecond: back, side: "left" });
-        if (!restOwner) return undefined;
-        const mid = holdUntil + (back - holdUntil) / 2;
-        const startFrame = baseRecovery(holdUntil);
-        const clearCartesianSpan = (tHandoff: number) => {
-          const span = tHandoff - holdUntil;
-          const segPath = (span > 0
-            ? prepareRigidPath([{ time: holdUntil, pose: startFrame }, { time: tHandoff, pose: baseRecovery(tHandoff) }])
-            : null) ?? baseRecovery;
-          const atHandoff = fitCartesianAt(tHandoff, segPath, span > Film.FILM_REFINEMENT);
-          if (!atHandoff) return undefined;
-          if (span > Film.FILM_REFINEMENT) {
-            for (const frac of [0.25, 0.5, 0.75]) {
-              if (!fitCartesianAt(holdUntil + span * frac, segPath, true)) return undefined;
-            }
-          }
-          return atHandoff;
-        };
-        let handoffTime = mid;
-        let handoffPose = clearCartesianSpan(mid);
-        if (!handoffPose) {
-          let clearT = holdUntil;
-          let blockedT = mid;
-          let bestPose = fitCartesianAt(holdUntil, baseRecovery, false);
-          if (bestPose) {
-            for (let iter = 0; iter < 8 && blockedT - clearT > Film.FILM_REFINEMENT; ++iter) {
-              const trial = (clearT + blockedT) / 2;
-              const p = clearCartesianSpan(trial);
-              if (p) {
-                clearT = trial;
-                bestPose = p;
-              } else blockedT = trial;
-            }
-            handoffTime = clearT;
-            handoffPose = bestPose;
-          }
-        }
-        if (!handoffPose || handoffTime >= back) return undefined;
-        const armPath = prepareArmPath(
-          side, strikeRig.resolve!, handoffTime, back, handoffPose, restOwner.motion?.pose,
-        );
-        let recoveryClear = true;
-        if (selfPairs) {
-          for (const frac of [0.25, 0.5, 0.75]) {
-            const sampleT = handoffTime + (back - handoffTime) * frac;
-            const ownerAt = context.base(performer, { filmSecond: sampleT, side: "left" });
-            if (!ownerAt) continue;
-            const baseAt = ownerAt.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-            const step = armPath(sampleT, baseAt, ownerAt.root);
-            if (selfDepthOf(step.bones) > maxSelf) {
-              recoveryClear = false;
-              break;
-            }
-          }
-        }
-        return { handoffTime, armPath, recoveryClear };
-      };
-
-      // Single-stage rational time-warping inflates lateral speed when the
-      // chamber-to-hit chord has a tiny projection along drive. Hand off to
-      // two-stage chamber-and-snap delivery whenever single-stage speed
-      // exceeds the 30 m/s film joint-rate limit.
-      const singleStageOverspeed: boolean = plan.feint === undefined && !plan.windup && !swing &&
-        !approach && gain > 1 && duration > Film.FILM_REFINEMENT * 4 &&
-        [0.25, 0.5, 0.75, 0.9].some((u: number): boolean => {
-          const denom = 1 + (gain - 1) * u;
-          const dudf = (denom * denom) / gain;
-          const h01p = 6 * u * (1 - u);
-          const h11p = u * (3 * u - 2);
-          const vel = V.scale(
-            V.addScaled(V.scale(chord, h01p), velocity, (duration / gain) * h11p),
-            dudf / duration,
-          );
-          return V.length(vel) > 30;
-        });
-
-      if (singleStageOverspeed) {
-        const entryOwner = context.base(performer, { filmSecond: delivery });
-        const midTime = delivery + duration * 0.7;
-        const snapDur = contact - midTime;
-        const midOwner = context.base(performer, { filmSecond: midTime, side: "left" });
-        const impactOwner = context.base(performer, { filmSecond: contact, side: "left" });
-        if (entryOwner?.bones && midOwner?.bones && impactOwner?.bones) {
-          const entryPose = entryOwner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-          const impactTip = parent(hit);
-          const impactMid = impactOwner.bones[lowerIdx];
-          const impactBase = impactOwner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-          const rawPhis: number[] = [swivelDegrees, 0];
-          const impactSh = impactOwner.bones[Index[baseBone]];
-          if (impactSh && impactMid) {
-            const toWorld = Rigid.preparePoint(impactOwner.root);
-            const shW = toWorld(impactSh.worldPosition);
-            const basePoleW = toWorld(impactMid.worldPosition);
-            const impFit = limbFit(impactOwner.root, impactBase, impactOwner.bones, {
-              point: impactTip.position, rotation: impactTip.rotation, bend: basePoleW, reach: "exact",
-              ...(plan.clearance === undefined ? { contact: frame.position } : {}),
-            }, action);
-            const solvedEl = impFit.value?.bones[lowerIdx];
-            if (impFit.success && solvedEl) {
-              const solvedElW = toWorld(solvedEl.worldPosition);
-              const ch = V.subtract(impactTip.position, shW);
-              const chLen = V.length(ch);
-              if (chLen > 1e-6) {
-                const ax = V.scale(ch, 1 / chLen);
-                const v0 = V.subtract(basePoleW, shW);
-                const p0 = V.subtract(v0, V.scale(ax, V.dot(v0, ax)));
-                const v1 = V.subtract(solvedElW, shW);
-                const p1 = V.subtract(v1, V.scale(ax, V.dot(v1, ax)));
-                if (V.length(p0) > 1e-6 && V.length(p1) > 1e-6) {
-                  const u0 = V.normalize(p0);
-                  const u1 = V.normalize(p1);
-                  const exactDeg = Math.atan2(V.dot(ax, V.cross(u0, u1)), V.dot(u0, u1)) / Q.DEG2RAD;
-                  for (const offset of [0, 5, -5, 10, -10])
-                    rawPhis.push(Math3.shortestDegrees(exactDeg + offset));
-                }
-              }
-            }
-          }
-          for (let deg = 5; deg <= 180; deg += 5) {
-            rawPhis.push(deg);
-            if (deg < 180) rawPhis.push(-deg);
-          }
-          // Pre-filter swivel candidates once at impact (u = 1) so chamber
-          // distances only test impact-feasible analytical angles.
-          const seenPhi = new Set<number>();
-          const hitFeasible: { readonly phi: number; readonly selfDepth: number }[] = [];
-          for (const phi of rawPhis) {
-            const key = Math.round(phi * 100);
-            if (seenPhi.has(key)) continue;
-            seenPhi.add(key);
-            if (!impactMid) continue;
-            const sBend = (phi !== 0
-              ? rotateSwivelPole(impactOwner, side, impactTip.position, phi)
-              : undefined) ?? Rigid.preparePoint(impactOwner.root)(impactMid.worldPosition);
-            const fitted = limbFit(impactOwner.root, impactBase, impactOwner.bones, {
-              point: impactTip.position, rotation: impactTip.rotation, bend: sBend, reach: "exact",
-              ...(plan.clearance === undefined ? { contact: frame.position } : {}),
-            }, action);
-            if (!fitted.success || !fitted.value ||
-                fitted.value.observation.swivel !== 0 || fitted.value.observation.branch !== 1 ||
-                fitted.value.observation.limits.some((l) => l.excessDegrees > Rom.ROM_TOLERANCE)) continue;
-            const depth = selfDepthOf(fitted.value.bones);
-            if (depth <= Film.FILM_SELF) hitFeasible.push({ phi, selfDepth: depth });
-          }
-          const upperLimit = (strikeRig.skeleton?.bones.find((b) => b.bone === baseBone)?.constraint ?? Range[baseBone])?.abduction;
-          const rateBones = [Index[bone], Index[`${side}LittleProximal`], Index[`${side}IndexDistal`]] as const;
-          const liftMonotone = (candidate: ReturnType<typeof prepareArmPath>, maxSelf: number): boolean => {
-            const steps = Math.max(4, Math.ceil((midTime - delivery) * 24));
-            const prevPos: (Vector | undefined)[] = [undefined, undefined, undefined];
-            const prevDelta: (Vector | undefined)[] = [undefined, undefined, undefined];
-            for (let k = 0; k <= steps; ++k) {
-              const lt = k === 0 ? delivery : k === steps ? midTime : delivery + (midTime - delivery) * (k / steps);
-              const lOwner = context.base(performer, { filmSecond: lt, side: "left" });
-              if (!lOwner) continue;
-              const lBase = lOwner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-              const step = candidate(lt, lBase, lOwner.root);
-              if (k > 0 && k < steps && selfPairs && selfDepthOf(step.bones) > maxSelf) return false;
-              const toWorld = Rigid.preparePoint(lOwner.root);
-              for (let i = 0; i < rateBones.length; ++i) {
-                const b = step.bones[rateBones[i]!];
-                if (!b) continue;
-                const p = toWorld(b.worldPosition);
-                const pp = prevPos[i];
-                if (pp) {
-                  const delta = V.subtract(p, pp);
-                  const pd = prevDelta[i];
-                  if (pd) {
-                    const dot = V.dot(pd, delta);
-                    const denom = Math.max(V.length(pd), V.length(delta));
-                    if (dot < 0 && denom > 0 && -dot / denom > 0.045) return false;
-                  }
-                  prevDelta[i] = delta;
-                }
-                prevPos[i] = p;
-              }
-            }
-            return true;
-          };
-          const tryTwoStage = (maxSelf: number, requireRecClear: boolean, allowBow: boolean): boolean => {
-            const midBase = midOwner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
-            const midEl = midOwner.bones?.[lowerIdx];
-            if (!midEl || !impactMid) return false;
-            for (const backDist of [0.16, 0.12, 0.08, 0.06, 0.04, 0.025]) {
-              const cOrigin = V.addScaled(hit.position, drive, -backDist);
-              const cGain = Math.max(1, speed * snapDur / (2 * backDist));
-              const cTip = parent({ position: cOrigin, rotation: hit.rotation });
-              for (const { phi, selfDepth } of hitFeasible) {
-                if (selfDepth > maxSelf) continue;
-                if (turnCheck && !checkAnalyticalAt(turnCheck, phi, maxSelf)) continue;
-                let snapOk = true;
-                let chamberPose: ReturnType<typeof limbFit>["value"] | undefined;
-                for (const u of [0, 0.25, 0.5, 0.75]) {
-                  const frac = (u * cGain) / (1 + (cGain - 1) * u);
-                  const sampleT = u === 0 ? midTime : midTime + frac * snapDur;
-                  const sampleOwner = u === 0 ? midOwner
-                    : context.base(performer, { filmSecond: sampleT, side: "left" });
-                  const sampleEl = sampleOwner?.bones?.[lowerIdx];
-                  if (!sampleOwner?.bones || !sampleEl) { snapOk = false; break; }
-                  const [, , h01, h11] = Interpolation.cubicHermiteBasis(u, 0);
-                  const sPos = u === 0 ? cOrigin
-                    : V.addScaled(cOrigin, drive, backDist * h01 + (speed * snapDur / cGain) * h11);
-                  const sTip = u === 0 ? cTip : parent({ position: sPos, rotation: hit.rotation });
-                  const sBase = u === 0 ? midBase
-                    : (sampleOwner.motion?.pose ?? { skeleton: skelId, root: null, joints: [] });
-                  const sBend = (phi !== 0
-                    ? rotateSwivelPole(sampleOwner, side, sTip.position, phi)
-                    : undefined) ?? Rigid.preparePoint(sampleOwner.root)(sampleEl.worldPosition);
-                  const fitted = limbFit(sampleOwner.root, sBase, sampleOwner.bones, {
-                    point: sTip.position, rotation: sTip.rotation, bend: sBend, reach: "exact",
-                  }, action);
-                  if (!fitted.success || !fitted.value ||
-                      fitted.value.observation.swivel !== 0 || fitted.value.observation.branch !== 1 ||
-                      fitted.value.observation.limits.some((l) => l.excessDegrees > Rom.ROM_TOLERANCE) ||
-                      selfDepthOf(fitted.value.bones) > maxSelf) {
-                    snapOk = false;
-                    break;
-                  }
-                  if (u === 0) chamberPose = fitted.value;
-                }
-                if (!snapOk || !chamberPose) continue;
-                const bows: (undefined | { readonly abduction: number })[] = allowBow ? [] : [undefined];
-                if (allowBow && upperLimit) {
-                  const entryAbd = entryPose.joints.find((j) => j.bone === baseBone)?.abduction ?? 0;
-                  const chamberAbd = chamberPose.pose.joints.find((j) => j.bone === baseBone)?.abduction ?? 0;
-                  const midAbd = (entryAbd + chamberAbd) / 2;
-                  for (const d of [20, 35]) {
-                    if (midAbd + d <= upperLimit.max - Rom.ROM_TOLERANCE) bows.push({ abduction: d });
-                  }
-                }
-                let lift: ReturnType<typeof prepareArmPath> | undefined;
-                for (const bow of bows) {
-                  const candidate = prepareArmPath(
-                    side, strikeRig.resolve!, delivery, midTime, entryPose, chamberPose.pose,
-                    undefined, false, false, false, undefined, bow,
-                  );
-                  if (liftMonotone(candidate, maxSelf)) { lift = candidate; break; }
-                }
-                if (!lift) continue;
-                if (requireRecClear) {
-                  const rec = buildRecoveryFor(phi, maxSelf);
-                  if (rec && !rec.recoveryClear) continue;
-                }
-                swivelDegrees = phi;
-                chamberHandoff = midTime;
-                chamberLiftPath = lift;
-                snapOrigin = cOrigin;
-                snapBack = backDist;
-                snapGain = cGain;
-                return true;
-              }
-            }
-            return false;
-          };
-          tryTwoStage(clearanceLimit, true, false) || tryTwoStage(Film.FILM_SELF, true, false)
-            || tryTwoStage(clearanceLimit, true, true) || tryTwoStage(Film.FILM_SELF, true, true)
-            || tryTwoStage(clearanceLimit, false, false) || tryTwoStage(Film.FILM_SELF, false, false)
-            || tryTwoStage(clearanceLimit, false, true) || tryTwoStage(Film.FILM_SELF, false, true);
-        }
-      }
-
-      const builtRecovery = buildRecoveryFor(swivelDegrees, clearanceLimit)
-        ?? buildRecoveryFor(swivelDegrees, Film.FILM_SELF);
-      if (builtRecovery && recovery) {
-        if (builtRecovery.handoffTime > holdUntil) {
-          const handoffFrame = recovery(builtRecovery.handoffTime);
-          const startFrame = recovery(holdUntil);
-          recovery = prepareRigidPath([
-            { time: holdUntil, pose: startFrame },
-            { time: builtRecovery.handoffTime, pose: handoffFrame },
-          ]);
-        }
-        recoveryHandoff = builtRecovery.handoffTime;
-        recoveryPath = builtRecovery.armPath;
-      }
-    }
-  }
-  return { success: true, value: {
-    point: { bone, side, effector: goal.effector, frame, axis: alignment === "shaft" ? "z" : "y", velocity },
-    track: {
-      performer, action, limb, start, end,
-      bearing: !!brace,
-      freeArm: brace ? { guard: true, collar: true, arrival: delivery, release: holdUntil,
-        base: (instant) => context.base(performer, instant) } : undefined,
-      held: goal.effector.type === "held" ? goal.effector.prop : undefined,
-      at(instant, owner) {
-        const t: number = instant.filmSecond;
-        if (t < start || t > end) return { success: true, value: null };
-        const middle = owner.bones?.[Index[lower]];
-        if (!middle) return motionFailure("motion.strike", "reference", lower, "the posed middle joint",
-          "The strike has no bend plane.", path);
-        const pole = plan.pole && goalFrame(context, plan.pole, instant, owner);
-        if (pole && !pole.success) return pole;
-        // ozz-animation 744eb9d src/animation/runtime/ik_two_bone_job.cc:231-279
-        // and test/animation/runtime/ik_two_bone_job_tests.cc:264-338.
-        // Preserve the entered bend plane unless the author supplies a pole.
-        const bend = pole ? pole.value.position : Rigid.preparePoint(owner.root)(middle.worldPosition);
-        let pose: Frame;
-        let advance = 0;
-        let poleWeight = 0;
-        if (approach && t < delivery) pose = approach(t);
-        else if (t < contact) {
-          if (chamberLiftPath && chamberHandoff !== undefined && snapOrigin && strikeRig?.skeleton) {
-            if (t <= chamberHandoff) {
-              const basePose = owner.motion?.pose ?? { skeleton: strikeRig.skeleton.id, root: null, joints: [] };
-              const step = chamberLiftPath(Math.max(delivery, t), basePose, owner.root);
-              return {
-                success: true,
-                value: { ...step.goal, fitted: { pose: step.pose, bones: step.bones } },
-              };
-            }
-            const snapDur = contact - chamberHandoff;
-            const fraction = (t - chamberHandoff) / snapDur;
-            const u = fraction / (fraction + snapGain * (1 - fraction));
-            const [h00, , h01, h11] = Interpolation.cubicHermiteBasis(u, 0);
-            poleWeight = 1;
-            const moving = live && goalFrame(context, goal.target, instant, owner);
-            if (moving && !moving.success) return moving;
-            const mark: Frame = moving ? landing(moving.value) : hit;
-            let point: Vector = V.addScaled(snapOrigin, drive, snapBack * h01 + (speed * snapDur / snapGain) * h11);
-            if (moving) point = V.addScaled(point, V.subtract(mark.position, hit.position), h01 * h00);
-            if (carrier) point = V.addScaled(point, V.subtract(owner.root.position, carrier), h00);
-            pose = {
-              position: point,
-              rotation: moving && inverseHit
-                ? Q.multiply(Q.prepareSlerp(Q.identity(), Q.multiply(mark.rotation, inverseHit))(h01 * h00), hit.rotation)
-                : hit.rotation,
-            };
-          } else {
-            const moving = live && goalFrame(context, goal.target, instant, owner);
-            if (moving && !moving.success) return moving;
-            const mark: Frame = moving ? landing(moving.value) : hit;
-            const fraction = (t - delivery) / duration;
-            const u = fraction / (fraction + gain * (1 - fraction));
-            const [h00, , h01, h11] = Interpolation.cubicHermiteBasis(u, 0);
-            poleWeight = h01;
-            const share: number = h01 * (plan.feint ?? 1);
-            // Release the live displacement with the Hermite start weight.
-            // Its value and derivative vanish at impact, so the carrier's
-            // speed cannot add to the requested world contact velocity.
-            let point: Vector = moving
-              ? V.addScaled(position(share), V.subtract(mark.position, hit.position), share * h00)
-              : position(share);
-            if (carrier) point = V.addScaled(point, V.subtract(owner.root.position, carrier), h00);
-            pose = {
-              position: plan.feint === undefined ? V.addScaled(point, velocity, duration / gain * h11) : point,
-              rotation: moving && inverseHit
-                ? Q.multiply(Q.prepareSlerp(Q.identity(), Q.multiply(mark.rotation, inverseHit))(share * h00), attitude(share))
-                : attitude(share),
-            };
-          }
-        } else if (onward && t < turn) {
-          const metres = onward((t - contact) / travel);
-          advance = metres / follow;
-          poleWeight = 1;
-          pose = { position: V.addScaled(hit.position, drive, metres), rotation: hit.rotation };
-        } else if (t <= holdUntil) {
-          advance = 1;
-          poleWeight = 1;
-          pose = finish;
-        } else {
-          if (recoveryPath && recoveryHandoff !== undefined && t > recoveryHandoff && strikeRig?.skeleton) {
-            const basePose = owner.motion?.pose ?? { skeleton: strikeRig.skeleton.id, root: null, joints: [] };
-            const step = recoveryPath(Math.min(t, back!), basePose, owner.root);
-            return {
-              success: true,
-              value: { ...step.goal, fitted: { pose: step.pose, bones: step.bones } },
-            };
-          }
-          advance = 1;
-          poleWeight = recoveryPath ? 1
-            : Unit.smoothstep(back !== undefined && back > holdUntil
-              ? Math.min(1, Math.max(0, (back - t) / (back - holdUntil))) : 1);
-          pose = recovery ? recovery(t) : finish;
-        }
-        if (brace && delivery <= t && t <= holdUntil) {
-          const goal = brace(owner, pose.position, bend, advance, poleWeight);
-          return goal ? { success: true, value: { ...goal, ...(t === contact ? { contact: frame.position, touch: true } : {}) } }
-            : motionFailure("motion.strike", "reach", action, "a nonsingular elbow and wrist",
-              "The striking hand lacks a measurable bend plane.", path);
-        }
-        const tip: Frame = parent(pose);
-        // Detect overflow in own parent-frame composition.
-        if ([...Object.values(tip.position), ...Object.values(tip.rotation)].some(Math3.overflowsBinary64))
-          return motionFailure("motion.strike", "range", action, "a representable end-joint frame",
-            "The strike exceeds the available coordinate range.", path);
-        const solvedBend = pole
-          ? pole.value.position
-          : (arm && swivelDegrees !== 0 && poleWeight > 0
-              ? rotateSwivelPole(owner, side, tip.position, swivelDegrees * poleWeight)
-              : undefined)
-            ?? bend;
-        return { success: true, value: {
-          point: tip.position, rotation: tip.rotation, bend: solvedBend, reach: "exact",
-          ...(t === contact && plan.feint === undefined && plan.clearance === undefined
-            ? { contact: frame.position, touch: true } : {}),
-        } };
-      },
+  const parent = Rigid.prepareParent(frame);
+  return { success: true, value: { type: "goal", point, track: {
+    performer, action, limb, start, end, held,
+    terms(instant) {
+      const owner = context.base(performer, instant);
+      return owner ? terms(instant.filmSecond, station(instant, owner).share) : null;
     },
-  } };
+    at(instant, owner) {
+      const t: number = instant.filmSecond;
+      if (t < start || t > end) return { success: true, value: null };
+      let { pose } = station(instant, owner);
+      const wind = plan.windup?.bend ? bendOf(plan.windup.bend, instant, owner, parent(pose).position) : undefined;
+      if (wind && !wind.success) return wind;
+      const main = bendOf(plan.bend, instant, owner, parent(pose).position);
+      if (!main.success) return main;
+      const u: number = t < delivery ? 0 : t >= contact ? 1 : (t - delivery) / duration;
+      const bend: Vector = wind ? V.prepareLerp(wind.value, main.value)(jerk.share(u)) : main.value;
+      if (brace) {
+        const locked: Quaternion | null = brace(owner, pose.position, bend);
+        if (!locked) return refuse("reference", action, "a posed shoulder and a bend plane",
+          "The braced hand has no arm to aim it.");
+        const weight: number = t < delivery ? jerk.share((t - start) / (delivery - start))
+          : t <= turn || back === undefined ? 1 : 1 - Interpolation.cubicHermiteBasis((t - turn) / (back - turn), 0)[2];
+        const free: Quaternion = t < delivery ? enteredBy(owner.root).rotation : rest?.(owner.root).rotation ?? pose.rotation;
+        const firm: Quaternion = Q.multiply(locked, frame.rotation);
+        pose = { position: pose.position, rotation: weight < 1 ? Q.prepareSlerp(free, firm)(weight) : firm };
+      }
+      const tip: Frame = parent(pose);
+      return { success: true, value: { point: tip.position, rotation: tip.rotation, bend,
+        reach: exact(t) ? "exact" : "along",
+        ...(t === contact && lands ? { contact: frame.position, touch: true } : {}) } };
+    },
+  } } };
+}
+
+/** A frame that a root carries, null for one that stands in the world. */
+function carried(frame: Frame, root: Frame | null): (root: Frame) => Frame {
+  if (!root) return () => frame;
+  const local: Frame = Rigid.prepareRelative(root)(frame);
+  return (now) => Rigid.prepareCompose(now)(local);
+}
+
+/** Whether a target belongs to the performer's own body. */
+function ownFrame(target: Target, performer: string): boolean {
+  if (target.type === "root" || target.type === "site" || target.type === "link" || target.type === "place")
+    return target.entity === undefined || target.entity === performer;
+  return (target.type === "offset" || target.type === "turn" || target.type === "proportional" ||
+    target.type === "extended") && ownFrame(target.of, performer);
 }

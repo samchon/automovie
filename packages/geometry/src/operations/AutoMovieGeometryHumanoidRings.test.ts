@@ -78,7 +78,8 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   assert.ok(upper[0]!.breadth > upper[1]!.breadth && upper[1]!.breadth > upper[2]!.breadth);
   assert.deepEqual(upper[2]!.centre, forearm[1]!.centre);
   assert.deepEqual(forearm[3]!.centre, palm[1]!.centre);
-  near(forearm[2]!.centre.z, 0.50945);
+  // A fifth of the 0.23 m from the elbow at 0.46 m to the wrist.
+  near(forearm[2]!.centre.z, 0.506);
   near(forearm[2]!.breadth, 0.04);
   checksHinge(upper[3]!, forearm[0]!, upper[2]!, 0.04);
   checksHinge(forearm[4]!, palm[0]!, forearm[3]!, 0.03);
@@ -341,10 +342,14 @@ test("plants the heel and ball together without lowering the ankle or instep, th
   // and the forefoot on the ball's middle, as broad as the ball.
   near(rear.rings[0]!.centre.z, 0.115);
   near(rear.rings[0]!.breadth, 0.032);
-  for (const ring of front.rings) {
-    near(ring.centre.z, 0.12);
-    near(ring.breadth, 0.04);
-  }
+  const [tread, ball] = front.rings as [Ring, Ring];
+  near(ball.centre.z, 0.12);
+  near(ball.breadth, 0.04);
+  // The section between them lies on the outline from the heel to the ball.
+  const share: number = (tread.centre.x + 0.04) / (ball.centre.x + 0.04);
+  assert.ok(share > 0 && share < 1);
+  near(tread.centre.z, 0.115 + 0.005 * share);
+  near(tread.breadth, 0.032 + 0.008 * share);
   // The 30 mm girth radius and 35 mm toe reach define the ball's
   // original half-depth by equal area. The ankle top stays at 125 mm, and
   // every section reaches down to the heel's floor.

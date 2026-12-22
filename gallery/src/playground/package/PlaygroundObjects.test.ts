@@ -110,7 +110,7 @@ describe("PlaygroundObjects", (): void => {
           subject: PlaygroundBodies.source(person.body, person.subject),
         },
       }));
-      const prepared = compiler.motion.prepare({
+      const prepared = compiler.motion.author.prepare({
         type: "performance", id: "costumes", location: playMovement.location,
         performers: participants, props,
       });
@@ -259,7 +259,7 @@ describe("PlaygroundObjects", (): void => {
     assert.match(code, /const warnings: IAutoMovieError\[\] =/);
     assert.match(code, /const warnings_ = .*AutoMovieArchetypeSeat\.create\(/);
     assert.match(code, /const warnings__ = .*AutoMovieArchetypeSeat\.create\(/);
-    assert.match(code, /const readResult_ = AutoMovieMotionHumanChain\.subject\("readResult"\)/);
+    assert.match(code, /const readResult_ = AutoMovieMotionHumanChain\.subject\("readResult", location\)/);
     assert.match(code, /const warnings_Seat0 = AutoMovieMotionHumanObject\.prepareSeat\("warnings"\);/);
     assert.match(code, /seat: warnings_Seat0/);
   });
@@ -304,7 +304,7 @@ describe("PlaygroundObjects", (): void => {
     try {
       const roots = compiler.replace([...result.value.models.values()].map((model) => model.declaration));
       assert.ok(roots.success);
-      const prepared = compiler.motion.prepare({
+      const prepared = compiler.motion.author.prepare({
         type: "performance", id: "missing-mouth", location: playMovement.location,
         performers: composition.performers.map((person) => ({
           id: person.subject, location: playMovement.location, actions: [],

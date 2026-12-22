@@ -52,7 +52,7 @@ describe("compiler performance sampling", (): void => {
         }]),
       ],
     };
-    const prepared = compiler.motion.prepare(performance, { keypoints: ["a"] });
+    const prepared = compiler.motion.author.prepare(performance, { keypoints: ["a"] });
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const first = readPerformance(prepared.value, 0.2).performers[0]!;
     const second = readPerformance(prepared.value, 0.2).performers[0]!;

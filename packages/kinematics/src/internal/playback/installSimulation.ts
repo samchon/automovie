@@ -10,7 +10,7 @@ import { AutoMoviePhysicsSimulation } from "@automovie/physics";
 import { encodePhysicalArchive, preparePhysicalPlayback } from "./physicalArchive";
 
 interface IBindings {
-  simulate: Motion["simulate"];
+  simulate: Motion["physics"]["simulate"];
   simulation: Inspection["simulation"];
 }
 

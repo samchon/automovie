@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
@@ -76,7 +77,6 @@ function washerDoor(
     target: { type: "site", entity: "washer", site: "doorHandle" },
     effector: { type: "hand", side: hand, surface: "grip" },
     mechanism: { type: "swing", angle: swing },
-    grip: true,
     reach: 0.35,
     gripClosed: 0.14,
     stroke: 0.55,
@@ -244,7 +244,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         act("walk", {
           to: to(0.02, -0.08),
           facing: { type: "yaw", yaw: 0 },
-          pace: "slow",
+          pace: AutoMovieMotionHumanPace.SLOW,
         }),
         act("stand", { hold: 0.2 }),
         // The hand carries the cloth about 0.6 m from its carry to the drum
@@ -264,7 +264,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         act("walk", {
           to: to(0.12, -0.13),
           facing: { type: "yaw", yaw: 0 },
-          pace: "slow",
+          pace: AutoMovieMotionHumanPace.SLOW,
         }),
         act("stand", { hold: 0.2 }),
         washerDoor("right", -94),

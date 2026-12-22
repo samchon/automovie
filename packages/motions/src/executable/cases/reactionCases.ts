@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -70,7 +71,7 @@ export function* reactionCases(
           const head = requireValue(stature) * 0.93;
           const at = label === "side" ? { x: 1, y: head, z: 0 } : { x: 0, y: head, z: 1 };
           const target = { kind: "point", at, frame: "world" } as const;
-          let play: Reaction.IPlay;
+          let play: IAutoMovieMotionHumanPlay;
           if (action === "flinch") {
             const radius = compiler.model.product(body, { type: "bodyMeasure", name: "forearmRadius" });
             const hand = compiler.model.product(body, { type: "bodyMeasure", name: "hand" });
@@ -96,7 +97,7 @@ export function* reactionCases(
             composition: AutoMovieMotionHumanChain.subject("a").play({ id: action, location, ...play }),
           });
           const { motion } = compiler;
-          const played = motion.prepare(source, {
+          const played = motion.author.prepare(source, {
             shapes: ["a"], keypoints: ["a"], polygon: ["a"],
             frames: action === "flinch" ? [{ type: "site", performer: "a", path: ["face"] }] : [],
           });
@@ -115,7 +116,7 @@ export function* reactionCases(
               const bearing: Motion.IBearing = {
                 type: "bearing", from: at, to: { x: 0, y: 0, z: 0 }, direction: "along",
               };
-              const hips = (filmSecond: number) => requireValue(motion.compareFrames(reader, {
+              const hips = (filmSecond: number) => requireValue(motion.audit.compareFrames(reader, {
                 first: bearing, second: { type: "joint", performer: "a", path: ["hips"] },
                 at: { filmSecond }, measure: "projection",
               })).value;
@@ -153,7 +154,7 @@ function floor(
 ): IMotionCaptureCase.IVerdict[] {
   const checks: IMotionCaptureCase.IVerdict[] = [];
   function check(name: string, bones: Motion.IBoneExtent["bones"], filmSecond?: number): void {
-    const result = motion.boneExtent(reader, {
+    const result = motion.audit.boneExtent(reader, {
       subject: "a", bones, along: { x: 0, y: 1, z: 0 },
       at: filmSecond === undefined
         ? { interval: reader.interval, rate: { numerator: 120, denominator: 1 } }
@@ -185,12 +186,12 @@ function cover(
   peak: number,
 ): IMotionCaptureCase.IVerdict[] {
   const head = { type: "joint", performer: "a", path: ["head"] } as const;
-  const gap = (filmSecond: number) => requireValue(motion.compareFrames(reader, {
+  const gap = (filmSecond: number) => requireValue(motion.audit.compareFrames(reader, {
     first: head, second: { type: "point", point }, at: { filmSecond }, measure: "distance",
   })).value;
   const start = gap(reader.interval.start);
   const end = gap(peak);
-  const travel = requireValue(motion.compareFrames(reader, {
+  const travel = requireValue(motion.audit.compareFrames(reader, {
     first: head, second: head, firstAt: { filmSecond: reader.interval.start },
     at: { filmSecond: peak }, measure: "distance",
   })).value;
@@ -202,7 +203,7 @@ function cover(
     },
   ];
   for (const side of ["left", "right"] as const) {
-    const observe = (measure: "projection" | "distance") => requireValue(motion.compareFrames(reader, {
+    const observe = (measure: "projection" | "distance") => requireValue(motion.audit.compareFrames(reader, {
       first: { type: "site", performer: "a", path: ["face"] },
       second: { type: "joint", performer: "a", path: [`${side}Hand`] },
       at: { filmSecond: peak }, measure,

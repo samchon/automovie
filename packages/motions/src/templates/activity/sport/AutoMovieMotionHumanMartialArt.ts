@@ -6,12 +6,12 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanMartialArt,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Solo forms entered from quiet standing and recovered on the original footprints. */
 export namespace AutoMovieMotionHumanMartialArt {
@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanMartialArt {
   /** Step out, hold or transfer weight on the planted soles, then step back. */
   export function martialArt(
     p: IForm,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "shift", length: p.shift, event: false },
       { name: "step", length: p.enter },

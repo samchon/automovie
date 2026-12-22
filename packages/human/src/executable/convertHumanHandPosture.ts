@@ -1,8 +1,7 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 /**
  * Generate the bind's hand posture from NVIDIA's SOMA-X template rig, the body
- * whose weights the bind carries, and the sizes of its skin the posture's
- * places are shares of.
+ * whose weights the bind carries.
  *
  * Run
  * `pnpm exec ttsx --no-plugins --noCheck src/executable/convertHumanHandPosture.ts --write`
@@ -14,10 +13,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { writeFileSync } from "node:fs";
 
 import { HUMAN_SOMA_REVISION } from "./HUMAN_SOMA_REVISION";
-import type { IHumanHm08Measure } from "./IHumanHm08Measure";
 import type { IHumanSomaRig } from "./IHumanSomaRig";
 import { fetchHumanSomaAsset } from "./fetchHumanSomaAsset";
-import { measureHumanSomaPalm } from "./measureHumanSomaPalm";
 import { readHumanSomaRig } from "./readHumanSomaRig";
 
 async function main(): Promise<void> {
@@ -94,22 +91,13 @@ async function main(): Promise<void> {
       distal: turnOf(between("Thumb3", "ThumbEnd")),
     },
   };
-  // The palm's rows are shares of the wrist's girth and the knuckles' box a
-  // share of the hand's depth at knuckle III, both read from this rig's skin;
-  // their sizes per the reach carry the posture's places into the same shares.
-  const section: IHumanHm08Measure = measureHumanSomaPalm(rig).reach as IHumanHm08Measure;
-  console.log(JSON.stringify({ ...posture, section }));
+  console.log(JSON.stringify(posture));
   if (!process.argv.includes("--write")) return;
   write("HUMAN_HAND_POSTURE_FINGERS", "IAutoMovieHumanHandFingerPosture",
     "The fingers, index to little: the knuckles' arch per the wrist-to-knuckle-III reach, and the bones in degrees.", posture.fingers);
   write("HUMAN_HAND_POSTURE_THUMB", "IAutoMovieHumanHandThumbPosture",
     "The thumb's CMC from the index finger's knuckle, per distance from the wrist to the third knuckle, and its bones in degrees.",
     posture.thumb);
-  write("HUMAN_HAND_POSTURE_SECTION", "IHumanHandPostureSection",
-    "The skin's sizes the posture's places are shares of, per the wrist-to-knuckle-III reach: the girth across the forearm at the wrist, which the palm's rows are per, and the whole hand's depth across knuckle III, which the knuckles' box splits.",
-    Object.fromEntries(Object.entries(section).map(([key, value]) =>
-      [key, Math.round(1e4 * (value as number)) / 1e4])),
-    'import type { IHumanHandPostureSection } from "./IHumanHandPostureSection";');
 }
 
 function degrees(radians: number): number {
@@ -121,10 +109,9 @@ function write(
   type: string,
   doc: string,
   value: Readonly<Record<string, number | number[]>>,
-  imports: string = `import type { ${type} } from "@automovie/interface";`,
 ): void {
   writeFileSync(`src/internal/hand/hand-posture/${name}.ts`, [
-    imports,
+    `import type { ${type} } from "@automovie/interface";`,
     "",
     "/**",
     ` * ${doc}`,

@@ -2,7 +2,7 @@
  * Pixel layout of a body card's tile.
  *
  * Source: `tile_rect` in any-hair's native/src/card_geometry.cpp at 9279ff132f
- * (Apache-2.0, Copyright 2026 DSH Studio) at its default 1024 pixel atlas of six tiles. Tile 2 spans
+ * (Apache-2.0, Copyright 2026 baitouwuya) at its default 1024 pixel atlas of six tiles. Tile 2 spans
  * columns 341 to 511 and keeps an 8 pixel gutter on every side. The image
  * holds that tile alone.
  */

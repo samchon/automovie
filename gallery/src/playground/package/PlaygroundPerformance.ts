@@ -230,7 +230,7 @@ export namespace PlaygroundPerformance {
     warnings.push(...(roots.warnings ?? []));
     if (!roots.success) return { success: false, value: null, errors: [...errors, ...roots.errors], warnings };
     const people = figures.map(({ subject }) => subject);
-    const result = compiler.motion.prepare(source, {
+    const result = compiler.motion.author.prepare(source, {
       ...(demand ?? {}),
       keypoints: demand?.keypoints ?? (hold ? [] : people),
       polygon: demand?.polygon ?? (polygon ? people : []),

@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanEffectorBack,
   IAutoMovieMotionHumanEffectorForearm,
-  IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHeadTilt,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPartEntered,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanShiftStandingWeight,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanSwipeTouchscreen,
@@ -20,19 +20,16 @@ import type {
 import { AutoMovieMotionHumanGesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Daily actions with an explicit support and one clock for the whole action. */
 export namespace AutoMovieMotionHumanEveryday {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   function action(
     name: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     support: IAutoMovieMotionHumanOperand | IAutoMovieMotionHumanPartEntered,
     layers: readonly IAutoMovieMotionHumanOperand[],
-    policy: IPlay["law"]["policy"],
-  ): IPlay {
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -53,7 +50,7 @@ export namespace AutoMovieMotionHumanEveryday {
   /** Hold the entered footing for the given seconds. Sway is measured in metres. */
   export function stand(
     props: IAutoMovieMotionHumanStand.IParams & { hold: number; settle?: number },
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     const { hold, settle, on, sway } = props;
     return {
       name: "stand",
@@ -87,13 +84,13 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Seat contact, settling and any leg crossing share the support clock. */
-  export function sit(props: Parameters<typeof AutoMovieMotionHumanBase.prepareSeating>[0]): IPlay {
+  export function sit(props: Parameters<typeof AutoMovieMotionHumanBase.prepareSeating>[0]): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareSeating(props);
     return action("sit", clock, operation, [], { decisive: "seatContact" });
   }
 
   /** Descend onto the specified knees and keep or reverse the stance. */
-  export function kneel(props: Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0]): IPlay {
+  export function kneel(props: Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0]): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition(props);
     return action("kneel", clock, operation, [], {});
   }
@@ -112,7 +109,7 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Share one turn and return between the trunk, gaze and head tilt. */
-  export function seatedHold(props: ISeatedHold): IPlay {
+  export function seatedHold(props: ISeatedHold): IAutoMovieMotionHumanPlay {
     const { rise, hold, fall, yaw, gaze, tilt } = props;
     const layers: IAutoMovieMotionHumanOperand[] = [];
     const window = { start: "start", end: "end", rise, fall };
@@ -152,7 +149,7 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Bear on the named back or forearm contact and release it over planted feet. */
-  export function leanOn(props: ILeanOn): IPlay {
+  export function leanOn(props: ILeanOn): IAutoMovieMotionHumanPlay {
     const { effector, angle, target, approach, hold, recovery } = props;
     const upright = { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} };
     const lean = { ...upright, pitch: effector.type === "back" ? -angle : angle };
@@ -182,7 +179,7 @@ export namespace AutoMovieMotionHumanEveryday {
   /** Set for a contact at a specified second of the hold. */
   export function brace(
     props: IAutoMovieMotionHumanBrace.IParams & { hold: number; prepare: number },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { hold, prepare, kind, ...anticipation } = props;
     return action("brace", { phases: [
       { name: "prepare", length: prepare, fixed: true, event: false },
@@ -213,7 +210,7 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Reach toward the target and return to the entered pose. */
-  export function pointAt({ side, target, approach, recovery }: IPointAt): IPlay {
+  export function pointAt({ side, target, approach, recovery }: IPointAt): IAutoMovieMotionHumanPlay {
     return action("pointAt", { phases: [
       { name: "approach", length: approach, fixed: true, event: false },
       { name: "point", length: recovery, fixed: true, event: false },
@@ -224,11 +221,8 @@ export namespace AutoMovieMotionHumanEveryday {
 
   /** Place the gesture on the entry posture or on a yielding carrier. */
   export function gesture(
-    props:
-      | AutoMovieMotionHumanGesture.IPalmsTogether
-      | AutoMovieMotionHumanGesture.IFistPump
-      | IAutoMovieMotionHumanGesture.IStroke,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    props: AutoMovieMotionHumanGesture.Props,
+  ): IAutoMovieMotionHumanPlay {
     const stroke = AutoMovieMotionHumanGesture.prepareStroke(props);
     return {
       name: "gesture",
@@ -254,7 +248,7 @@ export namespace AutoMovieMotionHumanEveryday {
   /** Touch a named screen at the authored fractions, then withdraw. */
   export function swipeTouchscreen(
     props: ISwipeTouchscreen & { hand: AutoMovieHumanSide; duration: number },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { prop, screen, from, to, hand, duration, approach, withdraw } = props;
     return action("swipeTouchscreen", { phases: [
       { name: "approach", length: approach, fixed: true, event: false },
@@ -271,7 +265,7 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Use the compiler's key passage for both the hands and the typing clock. */
-  export function typeText(props: IAutoMovieMotionHumanTypeText.IParams): IPlay {
+  export function typeText(props: IAutoMovieMotionHumanTypeText.IParams): IAutoMovieMotionHumanPlay {
     const keys = AutoMovieMotionHumanHand.type({ ...props, start: "start" });
     return {
       name: "typeText",
@@ -295,7 +289,7 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Tilt, hold and return in three equal parts of the authored duration. */
-  export function headTilt(props: IAutoMovieMotionHumanHeadTilt & { duration: number }): IPlay {
+  export function headTilt(props: IAutoMovieMotionHumanHeadTilt & { duration: number }): IAutoMovieMotionHumanPlay {
     const third: IAutoMovieMotionHumanPhases.Length = { type: "part", of: props.duration, share: 1 / 3 };
     return action("headTilt", {
       phases: [
@@ -314,22 +308,33 @@ export namespace AutoMovieMotionHumanEveryday {
     }], { decisive: "stroke" });
   }
 
+  /**
+   * Degrees either side of the heading that both eyes see.
+   *
+   * @see Strasburger et al. (2011), J Vis 11(5):13
+   */
+  export const BINOCULAR_FIELD: number = 60;
+
   /** The visible field and which segments turn are authored with the target. */
   export type ILook = Omit<IAutoMovieMotionHumanLook.IAt<string>, "phases" | "start" | "end" | "rise" | "fall"> &
     { rise: number; hold: number; fall: number };
 
-  /** Turn to the target and return over the entered support. */
-  export function look(props: ILook): IPlay {
-    // Binocular field on either side, Strasburger et al. (2011), J Vis 11(5):13.
-    return gaze("look", props.cue === undefined ? { field: 60, ...props } : props);
+  /**
+   * Turn to the target and return over the entered support.
+   *
+   * A look without a `cue` or a `field` starts from what the performer already
+   * sees, {@link BINOCULAR_FIELD}.
+   */
+  export function look(props: ILook): IAutoMovieMotionHumanPlay {
+    return gaze("look", props.cue === undefined ? { field: BINOCULAR_FIELD, ...props } : props);
   }
 
   /** Include trunk rotation for a target behind the shoulder. */
-  export function overShoulderGlance(props: Omit<ILook, "recruit">): IPlay {
+  export function overShoulderGlance(props: Omit<ILook, "recruit">): IAutoMovieMotionHumanPlay {
     return gaze("overShoulderGlance", { ...props, recruit: "trunk" });
   }
 
-  function gaze(name: string, { hold, ...props }: ILook): IPlay {
+  function gaze(name: string, { hold, ...props }: ILook): IAutoMovieMotionHumanPlay {
     const waiting: IAutoMovieMotionHumanPhases.IPhase<string>[] = props.cue === undefined
       ? []
       : [{
@@ -354,7 +359,7 @@ export namespace AutoMovieMotionHumanEveryday {
   /** Shift laterally on both feet. Omit the return to end on the shifted side. */
   export function shiftStandingWeight(
     props: IAutoMovieMotionHumanShiftStandingWeight & { duration: number; hold: number },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { by, duration, hold, returnDuration } = props;
     return action("shiftStandingWeight", {
       phases: [
@@ -380,7 +385,7 @@ export namespace AutoMovieMotionHumanEveryday {
     descend: number;
     hold: number;
     ascend: number;
-  }): IPlay {
+  }): IAutoMovieMotionHumanPlay {
     const { depth, pitch, descend, hold, ascend } = props;
     const layers: IAutoMovieMotionHumanOperand[] = [{
       type: "trunkCrouch",
@@ -415,7 +420,7 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Repeat a palm stroke from the clearance frame to the contact and back. */
-  export function patSurface(props: IPatSurface): IPlay {
+  export function patSurface(props: IPatSurface): IAutoMovieMotionHumanPlay {
     const { hand, above, target, count, cycleSeconds, hold } = props;
     const effector = { type: "hand", side: hand, surface: "palm" } as const;
     const pat: IAutoMovieMotionHumanOperand = {

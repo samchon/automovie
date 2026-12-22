@@ -340,7 +340,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     const primitive: Primitive = root.listMeshes()[0]!.listPrimitives()[0]!;
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished((): void => compiler.close());
-    const rig = compiler.motion.prepareRig({ skeleton: model.skeleton });
+    const rig = compiler.motion.query.prepareRig({ skeleton: model.skeleton });
     assert.ok(rig.success);
     const sample = rig.value.read({ pose: { skeleton: model.skeleton.id, root: null, joints: [] } });
     assert.ok(sample.success);

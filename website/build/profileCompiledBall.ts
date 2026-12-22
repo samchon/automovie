@@ -46,7 +46,7 @@ export function profileCompiledBall(): IProfileEntityPlan {
   };
   const compiler = createProfileCompiler();
   try {
-    const plan: IAutoMovieMotionPlan = admitted(compiler.motion.program(definition));
+    const plan: IAutoMovieMotionPlan = admitted(compiler.motion.author.program(definition));
     const [incoming, outgoing]: readonly IAutoMovieMotionOutput[] = admitted(plan.bind([
       {
         type: "flightLaunch", name: "ball",

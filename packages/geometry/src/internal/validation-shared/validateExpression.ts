@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 
 /**
- * Admit intensity/weight ranges and duplicate ARKit channels.
+ * Admit intensity/weight ranges and duplicate facial channels.
  */
 export function validateExpression<
   Sink extends IAutoMovieViolationAppendRangeSink,
@@ -34,6 +34,8 @@ export function validateExpression(
   } = props;
 
   collector.range(`${path}.intensity`, expression.intensity, 0, 1, "intensity");
+  if (expression.leaving)
+    collector.range(`${path}.leaving.intensity`, expression.leaving.intensity, 0, 1, "intensity");
 
   const seen: Set<string> = new Set<string>();
   (expression.blendshapes ?? []).forEach(

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
@@ -6,7 +7,8 @@ import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobility
 export namespace AutoMovieArchetypeWalker {
   /**
    * A walking frame on two front wheels and two rear feet with a paired hand-grip and a central floor
-   * reference.
+   * reference; or, with `variant: "rollator"`, a four-wheeled rollator with
+   * squeeze brake levers and a folding seat.
    *
    * @param params Source, model selection and measurements in metres and kilograms.
    * @param seed Stream for open choices and adjustable heights.
@@ -18,8 +20,29 @@ export namespace AutoMovieArchetypeWalker {
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWalker.Affordance,
     AutoMovieArchetypeWalker.Dimension
-  > {
-    return createWalkerArchetype(params, seed);
+  >;
+  export function create(
+    params: AutoMovieArchetypeWalker.IRollatorParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeWalker.RollatorAffordance,
+    AutoMovieArchetypeWalker.RollatorDimension
+  >;
+  export function create(
+    params: AutoMovieArchetypeWalker.IParams | AutoMovieArchetypeWalker.IRollatorParams,
+    seed?: number,
+  ):
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypeWalker.Affordance,
+        AutoMovieArchetypeWalker.Dimension
+      >
+    | IAutoMovieModelDeclaration<
+        AutoMovieArchetypeWalker.RollatorAffordance,
+        AutoMovieArchetypeWalker.RollatorDimension
+      > {
+    return params.variant === "rollator"
+      ? createRollatorArchetype(params, seed)
+      : createWalkerArchetype(params, seed);
   }
 
   /**
@@ -41,14 +64,69 @@ export namespace AutoMovieArchetypeWalker {
    */
   export type Affordance = "leftGrip" | "rightGrip" | "tip";
 
+  /**
+   * The rollator's affordance ids:
+   *
+   * - `leftGrip`, `rightGrip`, `tip`: as on the frame.
+   * - `seat`: the folding seat's top.
+   * - `leftBrakeLever`, `rightBrakeLever`: hinges that squeeze each lever up.
+   * - `seatFold`: the hinge lifting the seat about its rear edge.
+   * - `frontLeftWheelSpin` and the three like it: the wheels' cranks.
+   */
+  export type RollatorAffordance =
+    | Affordance
+    | "seat"
+    | "leftBrakeLever"
+    | "rightBrakeLever"
+    | "seatFold"
+    | "frontLeftWheelSpin"
+    | "rearLeftWheelSpin"
+    | "frontRightWheelSpin"
+    | "rearRightWheelSpin";
+
+  /** The rollator's sizes in metres and its mass in kilograms. */
+  export type RollatorDimension =
+    | "height"
+    | "width"
+    | "depth"
+    | "diameter"
+    | "wheelDiameter"
+    | "wheelWidth"
+    | "seatHeight"
+    | "seatDepth"
+    | "gripLength"
+    | "mass";
+
   /** The admitted settings and optional model ID. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    variant?: "standard";
     height?: number;
     depth: number;
     diameter: number;
     wheelWidth: number;
     model?: AutoMovieArchetypeMobilityAid.Model;
   }
+
+  /** The rollator's settings; every dimension is authored. */
+  export interface IRollatorParams extends Record<RollatorDimension, number> {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    variant: "rollator";
+  }
+
+  /** One authored rollator, in metres and kilograms; not measured. */
+  export const ROLLATOR_REFERENCE: Readonly<Record<RollatorDimension, number>> = {
+    height: 0.9,
+    width: 0.6,
+    depth: 0.68,
+    diameter: 0.025,
+    wheelDiameter: 0.2,
+    wheelWidth: 0.035,
+    seatHeight: 0.56,
+    seatDepth: 0.22,
+    gripLength: 0.13,
+    mass: 7,
+  };
 }

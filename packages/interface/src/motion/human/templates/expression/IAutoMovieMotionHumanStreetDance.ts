@@ -19,20 +19,19 @@ export namespace IAutoMovieMotionHumanStreetDance {
     groove: Groove;
 
     /**
-     * Beats per minute, positive; the dance law's `BPM` when absent.
+     * Beats per minute, positive.
      *
      * @exclusiveMinimum 0
      */
-    bpm?: number;
+    bpm: number;
 
     /**
-     * How many beats, a whole number of at least 1; 8 when absent, at the dance
-     * law's tempo (`dance.BPM`, 0.5 s a beat): 4 s plus one beat.
+     * How many beats, a whole number of at least 1.
      *
      * @minimum 1
      * @multipleOf 1
      */
-    count?: number;
+    count: number;
 
     /**
      * The rock's popping hits, in quarter beats from the first beat; one on
@@ -42,9 +41,9 @@ export namespace IAutoMovieMotionHumanStreetDance {
 
     /**
      * Bounds the seeded timing offset for a free or regularized tempo, in
-     * seconds. The nonnegative value defaults to 0.02. A novice can use the
-     * full bound, an elite one quarter. Anticipation ends at the action's
-     * start. An exact lock keeps every cue even when `vary` is positive.
+     * seconds, nonnegative; none when absent. A novice can use the full bound,
+     * an elite one quarter. Anticipation ends at the action's start. An exact
+     * lock keeps every cue even when `vary` is positive.
      *
      * @minimum 0
      */
@@ -53,7 +52,7 @@ export namespace IAutoMovieMotionHumanStreetDance {
     /** The moonwalk's first sliding foot; the dominant foot when absent. */
     side?: AutoMovieHumanSide;
 
-    /** A cue track to follow exactly, or regularize when `mode` requests it. */
+    /** A cue track to lock the beats to, as the dance law's. */
     lock?: IAutoMovieMotionHumanDance.IParams["lock"];
   }
 }

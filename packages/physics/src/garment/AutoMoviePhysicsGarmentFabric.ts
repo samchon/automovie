@@ -38,8 +38,24 @@ export namespace AutoMoviePhysicsGarmentFabric {
 
   /** Independent working storage for one equilibrium or response solve. */
   export interface IPotential {
-    /** Per-particle diagonal majorant of the flat membrane tangent in N/m. */
-    readonly diagonal: Float64Array;
+    /**
+     * Joules per particle that one percent of yarn strain stores in its smallest face.
+     * An error of a solve below it stays invisible in every strain that is read.
+     */
+    readonly resolution: Float64Array;
+    /** Metres by which one percent of strain lengthens the shortest side of a face. */
+    readonly blur: number;
+    /** Largest tensile strain of each face in any direction, zero where it is slack. */
+    readonly tension: (xyz: Float64Array) => Float64Array;
+    /** Tensile strain up to which no stretch limit acts, zero without a limit. */
+    readonly loose: number;
+    /** The stretch limit as a tensile strain, infinite without one. */
+    readonly stretch: number;
+    /**
+     * Keep in each face the stress that the stretch limit gives at these positions, so
+     * that the next solve holds a face beyond the limit closer to it.
+     */
+    readonly hold: (xyz: Float64Array) => void;
     /** Evaluate a line search candidate without differentiating the shell. */
     readonly energy: (xyz: Float64Array) => Result<IEnergy>;
     /**
@@ -54,24 +70,22 @@ export namespace AutoMoviePhysicsGarmentFabric {
     /**
      * Emit the positive semidefinite tangent in N/m at a pose that
      * `evaluate` admits, as row-major 3 by 3 particle blocks with the row
-     * at or above the column's index. A pair of particles can repeat, and
-     * the block's storage is reused. Return false when an element's
-     * semidefinite projection does not converge.
+     * at or above the column's index. The block's storage is reused.
      */
     readonly tangent: (
       xyz: Float64Array,
       block: (row: number, column: number, values: Float64Array) => void,
-    ) => boolean;
+    ) => void;
     /**
      * Optional sparse positive semidefinite tangent preconditioner retaining
-     * exact membrane blocks and diagonal bending blocks when bending stiffness
-     * is negligible relative to membrane stiffness, avoiding 2-ring fill in
+     * the membrane blocks, and on the diagonal the flat sheet's bending when bending
+     * stiffness is negligible relative to membrane stiffness. It avoids 2-ring fill in
      * sparse factorization while exact energy and gradient remain unchanged.
      */
     readonly preconditioner?: (
       xyz: Float64Array,
       block: (row: number, column: number, values: Float64Array) => void,
-    ) => boolean;
+    ) => void;
   }
 
   export interface IStep {

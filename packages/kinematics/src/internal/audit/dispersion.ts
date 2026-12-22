@@ -53,7 +53,7 @@ function spreadAxis(values: readonly { readonly x: number; readonly y: number; r
   return result === 0 ? NaN : result;
 }
 
-export const dispersion: Motion["dispersion"] = (request) => {
+export const dispersion: Motion["audit"]["dispersion"] = (request) => {
   const { unit, values } = request;
   const n = values.length;
   const value = n === 0 ? NaN

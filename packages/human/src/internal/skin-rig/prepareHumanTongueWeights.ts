@@ -16,7 +16,10 @@ import { swapSkinJointSide } from "./swapSkinJointSide";
  * pole to its full value at the nearest interior station centre. The same
  * quintic interpolation between phases keeps both derivatives zero on the
  * midline even when mirrored joints exchange rank at the four-slot cutoff.
- * See docs/sources/tongue-polar-interpolation.md.
+ *
+ * References: SciPy 1.15.3, FITPACK `spgrid.f` L3-33, conditions 1, 3 and 5,
+ * for the poles and the periodic seam; GLM 1.0.1, `detail::fade`, for the
+ * quintic.
  *
  * @param back Root position in millimetres.
  * @param length Root-to-tip length in millimetres.

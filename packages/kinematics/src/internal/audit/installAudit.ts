@@ -26,8 +26,9 @@ export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare"> & {
     readonly performers?: ReturnType<ReturnType<typeof installPerformance>>["performers"];
   },
-): Pick<Motion, "distancePeaks" | "peakSpeed" | "powerGrip" | "release" | "dispersion" | "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
-  "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> {
+): Pick<Motion["audit"], "distancePeaks" | "peakSpeed" | "powerGrip" | "release" | "dispersion" | "boneExtent" | "inspect" | "check" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
+  "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> &
+  Pick<Motion["query"], "boundWindow"> {
   return {
     powerGrip,
     distancePeaks,
@@ -73,7 +74,7 @@ export function installAudit(
       if (!result.success) return result;
       return assess(result.value!, input);
     },
-    audit(source, rate) {
+    check(source, rate) {
       let reader: Reader;
       if (typeof source !== "string" && "read" in source) {
         reader = source;

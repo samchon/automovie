@@ -5,7 +5,7 @@ import type {
 
 import type { IHumanSelfContactDeclaration } from "../../internal/self-contact/IHumanSelfContactDeclaration";
 
-/** One pose of `f1@contact-matrix` and the contacts it declares. */
+/** One pose of the contact matrix and the contacts it declares. */
 export interface IHumanCaptureContactPose {
   /** Short pose identifier. */
   readonly name: string;

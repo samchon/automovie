@@ -423,9 +423,11 @@ export namespace PlaygroundAddress {
           record(anchor) && token(anchor.id) && numeric(anchor.particle) &&
           (anchor.position === null || vector(anchor.position)) &&
           (anchor.binding === undefined || (record(anchor.binding) &&
-            vector(anchor.binding.offset) &&
-            (anchor.binding.kind === "node" && token(anchor.binding.node) ||
-              anchor.binding.kind === "actor-bone" && token(anchor.binding.actor) && token(anchor.binding.bone)))),
+            (anchor.binding.kind === "site"
+              ? token(anchor.binding.prop) && token(anchor.binding.site)
+              : vector(anchor.binding.offset) &&
+                (anchor.binding.kind === "node" && token(anchor.binding.node) ||
+                  anchor.binding.kind === "actor-bone" && token(anchor.binding.actor) && token(anchor.binding.bone))))),
         ))) &&
       (value.colliders === undefined ||
         (Array.isArray(value.colliders) && value.colliders.every(textileCollider)));

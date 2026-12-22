@@ -4,6 +4,7 @@ import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAu
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanAgainst } from "./IAutoMovieMotionHumanAgainst";
 import type { IAutoMovieMotionHumanChance } from "./IAutoMovieMotionHumanChance";
+import type { IAutoMovieMotionHumanLoop } from "./IAutoMovieMotionHumanLoop";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
 import type { IAutoMovieMotionHumanSideRule } from "./IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionHumanWhenOneFooted } from "./IAutoMovieMotionHumanWhenOneFooted";
@@ -71,6 +72,23 @@ export interface IAutoMovieMotionHumanBinding<
 
   /** Repeat one contiguous range of the bound input clock within this action. */
   readonly cycle?: IAutoMovieMotionHumanBinding.ICycle<Phase>;
+
+  /** Repeat the whole action. It plays once when absent. */
+  readonly loop?: IAutoMovieMotionHumanLoop;
+
+  /**
+   * Play the left-right mirror image of these inputs and their composition. It
+   * plays as stated when absent.
+   *
+   * Every side, limb, bone and hand changes to the other one. Turns and leans
+   * of the trunk and the head, sideways offsets and the lateral part of every
+   * direction change sign. The declaration is mirrored before anything is
+   * solved, so the image keeps every limit and contact on its own.
+   *
+   * A place fixed in the world and a site of a prop stay where they are. An
+   * action whose hand holds a prop needs that prop in the other hand.
+   */
+  readonly mirror?: true;
 
   /** Overrides in seconds for the named phases of a declared sequence. */
   readonly lengths?: Readonly<Partial<Record<Phase, number>>>;
@@ -146,7 +164,7 @@ export namespace IAutoMovieMotionHumanBinding {
     readonly when: IAutoMovieMotionHumanAgainst;
 
     /** The inputs when the fact holds. */
-    readonly then: IAutoMovieMotionHumanBinding<Phase, Alias>;
+    readonly match: IAutoMovieMotionHumanBinding<Phase, Alias>;
 
     /** The inputs when it does not. */
     readonly otherwise: IAutoMovieMotionHumanBinding<Phase, Alias>;

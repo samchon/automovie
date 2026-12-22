@@ -28,6 +28,48 @@ test("scene code emits pure archetype declarations and compiler public-facade ca
   assert.doesNotMatch(code, /@automovie\/(geometry|kinematics|physics|human)/);
 });
 
+test("scene code prints each track, its cues and a shared act as the chain takes them", (): void => {
+  const { act, person } = SceneBuild;
+  const row = { expression: "AutoMovieMotionHumanEveryday.stand", public: true };
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "chain-source",
+    performers: [
+      person("ana", "f1", 0, 0, 0, [
+        { ...act("stand", { hold: 1 }), anchor: "offer", over: [act("stand", { hold: 2 })] },
+      ]),
+      person("ben", "m1", 0, 1, 180, [
+        { ...act("stand", { hold: 3 }), until: { type: "event", event: "settled" },
+          sync: { of: "offer", event: "end", offset: 0.5, align: "settled" } },
+      ]),
+      person("cat", "f1", 2, 0, 0, [act("stand", { hold: 4 })]),
+      person("dan", "m1", 3, 0, 0, []),
+    ],
+    mutuals: [{ name: "handshake", cast: { first: "ana", second: "ben" }, params: {} }],
+  }, {
+    rows: { stand: row },
+    mutuals: [[
+      { subject: "ana", id: "shake-first", role: "first", act: { name: "stand", params: { hold: 5 } } },
+      { subject: "ben", id: "shake-second", role: "second", act: { name: "stand", params: { hold: 6 } } },
+    ]],
+    frames: [], formats: [],
+  });
+  assert.match(code, /const ana = AutoMovieMotionHumanChain\.subject\("ana", location\)/);
+  assert.match(code, /\.play\(\{ \.\.\.AutoMovieMotionHumanEveryday\.stand\(\{ hold: 1 \}\), id: "offer" \}\)/);
+  assert.match(code, /\.over\(AutoMovieMotionHumanEveryday\.stand\(\{ hold: 2 \}\)\);/);
+  // A cut at the action's own event names the action by the id it states.
+  const [, own] = /hold: 3 \}\), id: "([^"]+)" \}/.exec(code) ?? [];
+  assert.ok(own !== undefined && code.includes(`anchor: "${own}"`));
+  assert.match(code, /\.sync\(\{\s+type: "instant",\s+performer: "ana",\s+anchor: "offer",\s+name: "end",\s+offset: 0\.5,?\s+\}, "settled"\);/);
+  assert.match(code, /const \[anaShared, benShared\] = AutoMovieMotionHumanChain\.together\(\[/);
+  assert.match(code, /\{ chain: ana, playing: \{ \.\.\.AutoMovieMotionHumanEveryday\.stand\(\{ hold: 5 \}\), id: "shake-first", role: "first" \} \}/);
+  // Cat takes no part, yet the act waits for Cat's track as well.
+  assert.match(code, /const before0 = \[ana, ben, cat\]\.flatMap/);
+  assert.match(code, /id: "ana", .*actions: anaShared\.actions \}/);
+  assert.match(code, /id: "cat", .*actions: cat\.actions \}/);
+  assert.match(code, /id: "dan", .*actions: \[\] \}/);
+});
+
 test("scene code hands the performance the garment that follows its wearer", (): void => {
   const code: string = formatSceneChain({
     version: 3,

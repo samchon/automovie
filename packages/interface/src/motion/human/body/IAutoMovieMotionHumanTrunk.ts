@@ -236,6 +236,13 @@ export namespace IAutoMovieMotionHumanTrunk {
     share?: "spine" | "hips";
 
     /**
+     * What the feet do under a turn of the hips: `planted` keeps both soles
+     * where they stand, and `pivot` lets each turn on the ball of the foot, as
+     * a golfer's rear foot does. `planted` when absent.
+     */
+    feet?: "planted" | "pivot";
+
+    /**
      * Whether the neck and head take back the turn within their ranges, half
      * each, so the head keeps facing where it did (the head-righting reflex);
      * `false` when absent, when the head turns with the chest.

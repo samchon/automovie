@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import { AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
@@ -25,7 +26,6 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
     target: { type: "site" as const, entity, site: "press" },
     effector: { type: "hand" as const, side, surface: "indexTip" as const },
     mechanism: { type: "press" as const, travel: BUTTON_TRAVEL },
-    grip: false,
     reach: 0.35,
     stroke: 0.15,
     relax: 0.35,
@@ -127,7 +127,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           recover: 0.25,
           orbits: [SHOULDER_ORBIT],
         }),
-        act("run", { to: to(0, 0.04), pace: "jog", face: 0 }),
+        act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
           on: { kind: "prop", subject: "table", point: "front" },
           durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],

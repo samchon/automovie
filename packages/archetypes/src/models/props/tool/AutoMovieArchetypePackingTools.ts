@@ -1,0 +1,156 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOOLS_BANDS";
+import { PACKING_TOOLS_REFERENCE } from "../../../internal/packing-tools/PACKING_TOOLS_REFERENCE";
+import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOOLS_UNITS";
+import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
+
+/**
+ * Declares packing tools: a retractable box cutter and a hand-held packing-tape
+ * dispenser.
+ */
+export namespace AutoMovieArchetypePackingTools {
+  /**
+   * Declare one packing tool chosen by `kind`.
+   *
+   * A box cutter lies along `+Z` with its slider on top, its blade retracted to
+   * the nose. A packing-tape dispenser stands on its pistol handle with its
+   * front to `+Z`: the tape runs from the roll down under a rubber roller, which
+   * presses it on the box, and up to the cutter, where its free end waits.
+   *
+   * @param params Source location, the required kind, optional scene ID and
+   *   that kind's measurements.
+   * @param seed Compiler seed for any optional measurement.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypePackingTools.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypePackingTools.Affordance,
+    AutoMovieArchetypePackingTools.Dimension
+  > {
+    return createPackingToolsArchetype(params, seed);
+  }
+
+  /** The two packing-tool kinds. */
+  export type Kind = "boxCutter" | "packingTapeDispenser";
+
+  /**
+   * Places and controls:
+   *
+   * - `grip`: the box cutter's body, a power grip across its thickness.
+   * - `bladeSlider`: the box cutter's slider, moving the blade along `+Z`.
+   * - `bladeTip`: the box cutter's cutting tip, facing `+Z` and riding
+   *   `bladeSlider`.
+   * - `handle`: the tape dispenser's pistol handle, a power grip along `+Y` with
+   *   the palm behind it.
+   * - `roller`: the rubber roller that presses the tape on, a crank about `+X`.
+   *   A negative turn feeds tape.
+   * - `tapeRoll`: the tape's roll, which the roller turns the other way as the
+   *   tape passes both.
+   * - `cutterEdge`: the tape dispenser's toothed cutter, facing `+Z`.
+   * - `tapeLead`: the adhesive face of the tape's free end, facing `+Z`.
+   */
+  export type Affordance =
+    | "grip"
+    | "bladeSlider"
+    | "bladeTip"
+    | "handle"
+    | "roller"
+    | "tapeRoll"
+    | "cutterEdge"
+    | "tapeLead";
+
+  /** Measurements of the box cutter. */
+  export type BoxCutterDimension =
+    | "bodyLength"
+    | "bodyWidth"
+    | "bodyThickness"
+    | "bladeLength"
+    | "bladeWidth"
+    | "bladeThickness"
+    | "sliderTravel"
+    | "sliderLength"
+    | "sliderWidth"
+    | "sliderRise"
+    | "mass";
+
+  /**
+   * Measurements of the packing-tape dispenser. `rollerDrop` is how far the
+   * roller's axis lies below the roll's, and `leadLength` how far the tape's free
+   * end rises above the roller's axis.
+   */
+  export type PackingTapeDispenserDimension =
+    | "handleLength"
+    | "handleWidth"
+    | "handleDepth"
+    | "frameThickness"
+    | "rollDiameter"
+    | "rollWidth"
+    | "coreDiameter"
+    | "rollerDiameter"
+    | "rollerDrop"
+    | "leadLength"
+    | "tapeThickness"
+    | "cutterDepth"
+    | "cutterThickness"
+    | "mass";
+
+  /** Every measurement of the packing tools. */
+  export type Dimension = BoxCutterDimension | PackingTapeDispenserDimension;
+
+  /** Source location, optional scene ID and box-cutter measurements. */
+  export interface IBoxCutterParams
+    extends Record<BoxCutterDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which packing tool. */
+    kind: "boxCutter";
+
+    /** Scene object ID, defaulting to `boxCutter`. */
+    id?: string;
+  }
+
+  /** Source location, optional scene ID and dispenser measurements. */
+  export interface IPackingTapeDispenserParams
+    extends Record<PackingTapeDispenserDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Which packing tool. */
+    kind: "packingTapeDispenser";
+
+    /** Scene object ID, defaulting to `packingTapeDispenser`. */
+    id?: string;
+  }
+
+  /** Parameters of either packing tool. */
+  export type IParams = IBoxCutterParams | IPackingTapeDispenserParams;
+
+  /** Units of every measurement. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    PACKING_TOOLS_UNITS;
+
+  /** No kind has a sourced range; every measurement is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = PACKING_TOOLS_BANDS;
+
+  /**
+   * One authored layout for each kind. No product was measured for either.
+   * Pass it, or your own values, to {@link create}.
+   */
+  export const REFERENCE: Readonly<{
+    boxCutter: Readonly<Record<BoxCutterDimension, number>>;
+    packingTapeDispenser: Readonly<
+      Record<PackingTapeDispenserDimension, number>
+    >;
+  }> = PACKING_TOOLS_REFERENCE;
+}

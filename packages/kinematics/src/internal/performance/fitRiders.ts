@@ -1,4 +1,8 @@
-import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { RideRoot } from "../human-ride/RideRoot";
@@ -16,7 +20,8 @@ export function fitRiders(
   for (const [id, spans] of roots) {
     const solve = fitted.get(id);
     const rig = rigs.get(id);
-    result.set(id, (instant, actor) => {
+    const carried = (instant: Reader.IInstant, actor: Reader.ISubject):
+      IAutoMovieResult<Reader.ISubject, IAutoMovieCompilerFinding, Reader.ISubject> => {
       let placed: Reader.ISubject = actor;
       for (const span of spans) {
         const read = span(instant);
@@ -38,7 +43,8 @@ export function fitRiders(
         placed = { ...placed, motion: { pose, expression: actor.motion?.expression ?? null }, bones: rig.resolve(pose) };
       }
       return solve ? solve(instant, placed) : { success: true, value: placed };
-    });
+    };
+    result.set(id, Object.assign(carried, solve && { times: solve.times, loose: solve.loose, check: solve.check }));
   }
   return result;
 }

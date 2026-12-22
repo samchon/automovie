@@ -112,6 +112,13 @@ export namespace AutoMovieArchetypeBag {
    * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
    *   frame with `+Y` up, the inside width by the inside depth, where things
    *   put in the bag rest.
+   * - `topHandle`, `sideHandle`: with a suitcase's `hoist`, its top carry
+   *   handle and a second bar on the left (`+X`) face.
+   * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
+   * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
+   *   `+X`, the track it runs on and the pinched pull tab.
+   * - `wearBack`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
+   *   `wear`, its back panel and the loop at the top of each strap.
    */
   export type Affordance =
     | "handle"
@@ -121,7 +128,17 @@ export namespace AutoMovieArchetypeBag {
     | "telescope"
     | "pull"
     | "opening"
-    | "inside";
+    | "inside"
+    | "topHandle"
+    | "sideHandle"
+    | "wheelSpinLeft"
+    | "wheelSpinRight"
+    | "zipSlide"
+    | "zipTrack"
+    | "zipPull"
+    | "wearBack"
+    | "leftShoulderLoop"
+    | "rightShoulderLoop";
 
   /**
    * The free dimensions, metres unless stated:
@@ -135,6 +152,8 @@ export namespace AutoMovieArchetypeBag {
    *   webbing.
    * - `mass`: the empty bag, kilograms.
    * - `load`: what the bag holds, kilograms.
+   * - `wheelDiameter`, `wheelWidth`: a suitcase's wheels, given in `wheels`.
+   * - `zipPullLength`: a zip pull tab's length, given in `zip`.
    */
   export type Dimension =
     | "width"
@@ -145,7 +164,10 @@ export namespace AutoMovieArchetypeBag {
     | "pullHeight"
     | "handleDiameter"
     | "mass"
-    | "load";
+    | "load"
+    | "wheelDiameter"
+    | "wheelWidth"
+    | "zipPullLength";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -155,24 +177,88 @@ export namespace AutoMovieArchetypeBag {
    * The parameters: the kind, the load, and any free dimension fixed to a value
    * inside its band.
    */
-  export type IParams = ISuitcaseParams | IOtherBagParams;
+  export type IParams =
+    | ISuitcaseParams
+    | IBackpackParams
+    | IToteParams
+    | IOtherBagParams;
 
   /** A suitcase, with its cabin-limit model and pull height. */
   export interface ISuitcaseParams extends ISharedParams {
     /** Selects the suitcase. */
     kind: "suitcase";
+
+    /** Adds a second hoisting bar on the left face, and names the top one. */
+    hoist?: boolean;
+
+    /** Adds two wheels behind the back face. */
+    wheels?: IWheels;
+
+    /** Adds a zip track across the top with a sliding pull. */
+    zip?: IZip;
   }
 
-  /** A bag other than a suitcase, which has no model or pull height. */
-  export interface IOtherBagParams extends ISharedParams {
-    /** Any bag kind but the suitcase. */
-    kind: Exclude<Kind, "suitcase">;
+  /** A backpack, with its worn places. */
+  export interface IBackpackParams extends ISharedParams {
+    /** Selects the backpack. */
+    kind: "backpack";
+
+    /** Adds the back panel and shoulder-loop sites a wearer takes. */
+    wear?: boolean;
+
+    /** Adds a zip track across the top with a sliding pull. */
+    zip?: IZip;
 
     /** Never present: only a suitcase has a cabin-limit model. */
     model?: never;
 
     /** Never present: only a suitcase has a pull height. */
     pull?: never;
+  }
+
+  /** A tote, open at the top, which takes no zip. */
+  export interface IToteParams extends ISharedParams {
+    /** Selects the tote. */
+    kind: "tote";
+
+    /** Never present: a tote is open at the top. */
+    zip?: never;
+
+    /** Never present: only a suitcase has a cabin-limit model. */
+    model?: never;
+
+    /** Never present: only a suitcase has a pull height. */
+    pull?: never;
+  }
+
+  /** A briefcase, toolbox, handbag or duffel, without model or pull height. */
+  export interface IOtherBagParams extends ISharedParams {
+    /** A closed bag other than the suitcase and backpack. */
+    kind: Exclude<Kind, "suitcase" | "backpack" | "tote">;
+
+    /** Adds a zip track across the top with a sliding pull. */
+    zip?: IZip;
+
+    /** Never present: only a suitcase has a cabin-limit model. */
+    model?: never;
+
+    /** Never present: only a suitcase has a pull height. */
+    pull?: never;
+  }
+
+  /** A suitcase's wheels, metres. */
+  export interface IWheels {
+    /** The wheel's diameter. */
+    diameter: number;
+
+    /** The wheel's width along its axle. */
+    width: number;
+  }
+
+  /** A zip's pull tab, metres. */
+  export interface IZip {
+    /** The pull tab's length. */
+    pullLength: number;
   }
 
   /** A model's read figures, by dimension. */
@@ -229,7 +315,13 @@ export namespace AutoMovieArchetypeBag {
    * override out of its band is refused, and each dimension left out comes from
    * the chosen model or is drawn from the seed.
    */
-  interface ISharedParams extends Partial<Record<Dimension, number>> {
+  interface ISharedParams
+    extends Partial<
+      Record<
+        Exclude<Dimension, "wheelDiameter" | "wheelWidth" | "zipPullLength">,
+        number
+      >
+    > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

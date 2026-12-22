@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieQuaternion as Rotation,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
+
+import type { IAerialRest } from "./IAerialRest";
 
 export interface IAerialClock {
   readonly entry: Frame;
@@ -15,24 +17,21 @@ export interface IAerialClock {
   readonly launch: Vector;
   readonly gravity: number;
   readonly impact: Vector;
+  /** The air that slows the descent; a vacuum when absent. */
+  readonly air?: Omit<Air.IAirDescentProps, "velocity">;
+  /** Metres per second that the free course never exceeds. */
+  readonly fastest: number;
   readonly pushSeconds?: number;
   /** Seconds of horizontal drive after the standing countermovement. */
   readonly driveSeconds?: number;
-  /** Ground slide following a posed body touchdown. */
-  readonly slide?: {
-    readonly part: string;
-    readonly friction: number;
-    readonly stopSeconds: number;
-    readonly direction: Vector;
-    readonly speed: number;
-    readonly touchdownRoot: Vector;
-    readonly arrivalRotation: Rotation;
-    readonly groundY: number;
-  };
-  readonly drag?: {
-    readonly terminal: number;
-    readonly coefficient: number;
-    readonly rise: number;
-    readonly ascent: number;
+  /** The ground that a posed body slides over after its touchdown. */
+  readonly slide?: { readonly groundY: number };
+  /** How the landed or immersed body comes to rest. */
+  readonly rest?: IAerialRest;
+  /** The turns made on the way, with the pitch of an arrival shape in them. */
+  readonly turns?: {
+    readonly somersaults: number;
+    readonly twists: number;
+    readonly axis?: "transverse" | "sagittal";
   };
 }

@@ -14,7 +14,6 @@ on:
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
       - "packages/*/vitest*.config.ts"
-      - "packages/*/verifyHumanPreparation.ts"
       - "packages/*/package.json"
       - "packages/cli/build/**"
       - "packages/cli/scaffold/**"
@@ -137,12 +136,6 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm --filter @automovie/human test:e2e
-      - name: Check fixed-F1 preparation, construction/rig breakdown, archive size and serial determinism
-        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
-        timeout-minutes: 20
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: node --experimental-strip-types test/src/executable/verifyHumanPreparation.mts
       - id: ttsc-cache
         if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

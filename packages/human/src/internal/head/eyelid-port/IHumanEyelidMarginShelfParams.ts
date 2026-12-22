@@ -12,10 +12,8 @@
  *   radial frontal tuck of the posterior conjunctival border relative to the
  *   anterior lash line (`ESTIMATE`, tapering smoothly via `sin^2` toward both
  *   canthal commissures so the canthi hug the globe cleanly).
- * - `shelfSquareness` and `canthalFadeRad` shape the G2 port band's interior
- *   cross-section (`IAutoMovieConstructionBandProfile`) so the rounded quintic
- *   chamfer resolves into a flat-to-beveled ~2 mm tarsal margin shelf while
- *   retaining exact G2 seam continuity and positive globe clearance (`ESTIMATE`).
+ * - `shelfSquareness` and `canthalFadeRad` shape the margin's cross-section
+ *   into a flat-to-beveled ~2 mm tarsal margin shelf (`ESTIMATE`).
  */
 export interface IHumanEyelidMarginShelfParams {
   /**

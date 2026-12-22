@@ -67,7 +67,7 @@ function performanceOf<P extends string>(
   };
   const [action] = performance.performers[0]!.actions;
   assert.ok(action?.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = motionSession().motion.author.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
   return performance;
 }
@@ -83,8 +83,8 @@ describe("AutoMovieMotionHumanPose", () => {
     });
     assert.equal(declared.type, "poseKeys");
     const performance = performanceOf(declared, ONE_SECOND);
-    const first = motionSession().motion.prepare(performance);
-    const second = motionSession().motion.prepare(performance);
+    const first = motionSession().motion.author.prepare(performance);
+    const second = motionSession().motion.author.prepare(performance);
     if (!first.success) assert.fail(JSON.stringify(first.errors));
     if (!second.success) assert.fail(JSON.stringify(second.errors));
 
@@ -97,7 +97,7 @@ describe("AutoMovieMotionHumanPose", () => {
     assert.ok(headEnd !== undefined && Math.abs((headEnd.flexion ?? 0) - 20) < 1e-6);
     assert.deepEqual(mid.root, readPerformance(second.value, 0.5).performers[0]!.root);
 
-    const reversed = motionSession().motion.prepare(
+    const reversed = motionSession().motion.author.prepare(
       performanceOf(
         Pose.keys<"move" | "start" | "end">({
           frame: "entry",
@@ -121,7 +121,7 @@ describe("AutoMovieMotionHumanPose", () => {
       ],
     });
     assert.deepEqual(declared.props.channels, ["root"]);
-    const prepared = motionSession().motion.prepare(
+    const prepared = motionSession().motion.author.prepare(
       performanceOf(declared, ONE_SECOND, true, { x: 2, y: 0, z: 0 }),
     );
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
@@ -178,7 +178,7 @@ describe("AutoMovieMotionHumanPose", () => {
       ],
       false,
     );
-    const prepared = motionSession().motion.prepare(performance);
+    const prepared = motionSession().motion.author.prepare(performance);
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const startHand = readPerformance(prepared.value, 0).performers[0]!.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
     const peak = readPerformance(prepared.value, 0.5).performers[0]!.motion?.pose.joints;
@@ -227,7 +227,7 @@ describe("AutoMovieMotionHumanPose", () => {
         ),
       ],
     };
-    const layeredPrepared = motionSession().motion.prepare(layered);
+    const layeredPrepared = motionSession().motion.author.prepare(layered);
     if (!layeredPrepared.success) assert.fail(JSON.stringify(layeredPrepared.errors));
     const layeredMid = readPerformance(layeredPrepared.value, 0.5).performers[0]!.motion?.pose.joints.find(
       ({ bone }) => bone === "leftHand",
@@ -237,7 +237,7 @@ describe("AutoMovieMotionHumanPose", () => {
     assert.ok(Math.abs((layeredMid.abduction ?? 0) - -5) < 1e-6, String(layeredMid?.abduction));
 
     // Coupled swing-twist joint additions within clinical ROM are certified.
-    const coupled = motionSession().motion.prepare(
+    const coupled = motionSession().motion.author.prepare(
       performanceOf(
         Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftUpperArm: [20, 0, 0] } }),
         ONE_SECOND,
@@ -251,7 +251,7 @@ describe("AutoMovieMotionHumanPose", () => {
     assert.ok(coupledMid !== undefined && Math.abs((coupledMid.flexion ?? 0) - 20) < 1e-6, String(coupledMid?.flexion));
 
     // Negative: out-of-range coupled swing-twist joint additions remain refused as range.
-    const coupledOutOfRange = motionSession().motion.prepare(
+    const coupledOutOfRange = motionSession().motion.author.prepare(
       performanceOf(
         Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftUpperArm: [20, 0, 160] } }),
         ONE_SECOND,
@@ -262,7 +262,7 @@ describe("AutoMovieMotionHumanPose", () => {
     assert.ok(coupledOutOfRange.errors.some((error) => error.kind === "range"));
 
     // Negative: out-of-range joint additions remain refused as range.
-    const outOfRange = motionSession().motion.prepare(
+    const outOfRange = motionSession().motion.author.prepare(
       performanceOf(
         Pose.add<"move" | "start" | "end">({ start: "start", end: "end", angles: { leftHand: [120, 0, 0] } }),
         ONE_SECOND,

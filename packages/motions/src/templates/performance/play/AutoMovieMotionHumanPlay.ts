@@ -2,12 +2,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanPartLimb,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose as Pose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** A shared count with a separately chosen sign for each player. */
 export namespace AutoMovieMotionHumanPlay {
@@ -39,7 +39,7 @@ export namespace AutoMovieMotionHumanPlay {
   /** Prepare, pump three times and reveal on the next count. */
   export function rockPaperScissors(
     p: IRockPaperScissors,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     const arm = (flexion: number): IAutoMovieMotionHumanPartLimb.IPosture => ({
       root: { x: 0, y: 0, z: 0 }, pitch: 0, yaw: 0, roll: 0, limbs: {},
       joints: { [`${p.side}LowerArm`]: [flexion, 0, 0] },

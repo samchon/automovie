@@ -1,0 +1,157 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { HAIR_CLIP_UNITS } from "../../../internal/hair-clip/HAIR_CLIP_UNITS";
+import { createBobbyPin } from "../../../internal/hair-clip/createBobbyPin";
+import { createClawClip } from "../../../internal/hair-clip/createClawClip";
+import { createHeadband } from "../../../internal/hair-clip/createHeadband";
+
+/** Declares a claw clip, a bobby pin and a headband. */
+export namespace AutoMovieArchetypeHairClip {
+  /**
+   * Declare one of the three hair fasteners, standing on Y zero.
+   *
+   * Squeezing the claw clip's wings together opens the teeth under them, each
+   * jaw by `jawAngle`. The bobby pin lies flat with its bend at the origin and
+   * its prongs along `+Z`. The headband stands on its two tips.
+   *
+   * @param params The required kind, source location, optional scene ID and
+   *   that kind's authored dimensions.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeHairClip.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeHairClip.Affordance,
+    AutoMovieArchetypeHairClip.Dimension
+  > {
+    if (params.kind === "clawClip") return createClawClip(params, seed);
+    if (params.kind === "bobbyPin") return createBobbyPin(params, seed);
+    return createHeadband(params, seed);
+  }
+
+  /** The three fasteners. */
+  export type Kind = "clawClip" | "bobbyPin" | "headband";
+
+  /**
+   * Places and controls:
+   *
+   * - `pinchLeft`, `pinchRight`, `wear`, `jawAngle`, `jawAngleRight`: the claw
+   *   clip's wings, its underside and its two jaws.
+   * - `grip`, `tip`: the bobby pin's bend and prong ends.
+   * - `leftTip`, `rightTip`, `crownWear`: the headband's ends and inner top.
+   */
+  export type Affordance =
+    | "pinchLeft"
+    | "pinchRight"
+    | "wear"
+    | "jawAngle"
+    | "jawAngleRight"
+    | "grip"
+    | "tip"
+    | "leftTip"
+    | "rightTip"
+    | "crownWear";
+
+  /**
+   * `width`, `height`, `depth`, `length` and `thickness` in metres, `jawAngle`
+   * in degrees and `mass` in kilograms.
+   *
+   * The clip's `width` is that of its closed teeth and its `depth` runs along
+   * the hinge. The headband's `width` and `height` are the room inside it, the
+   * height measured from its widest place up. `thickness` is the diameter of a
+   * tooth, a wire or a band.
+   */
+  export type Dimension =
+    | "width"
+    | "height"
+    | "depth"
+    | "length"
+    | "thickness"
+    | "jawAngle"
+    | "mass";
+
+  interface IBase {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+  }
+
+  /** The claw clip's parameters. */
+  export interface IClawParams
+    extends IBase,
+      Record<
+        "width" | "height" | "depth" | "thickness" | "jawAngle" | "mass",
+        number
+      > {
+    /** Selects the claw clip. */
+    kind: "clawClip";
+  }
+
+  /** The bobby pin's parameters. */
+  export interface IBobbyParams
+    extends IBase,
+      Record<"width" | "length" | "thickness" | "mass", number> {
+    /** Selects the bobby pin. */
+    kind: "bobbyPin";
+  }
+
+  /** The headband's parameters. */
+  export interface IHeadbandParams
+    extends IBase,
+      Record<"width" | "height" | "thickness" | "mass", number> {
+    /** Selects the headband. */
+    kind: "headband";
+  }
+
+  /** Parameters of any kind. */
+  export type IParams = IClawParams | IBobbyParams | IHeadbandParams;
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAIR_CLIP_UNITS;
+
+  /** No kind has a measured range; every value is authored. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = { clawClip: {}, bobbyPin: {}, headband: {} };
+
+  /**
+   * One authored layout of each kind, for display and for callers without a
+   * measured specimen. No product was measured for it.
+   */
+  export const REFERENCE: {
+    readonly clawClip: Omit<IClawParams, "kind" | "location" | "id">;
+    readonly bobbyPin: Omit<IBobbyParams, "kind" | "location" | "id">;
+    readonly headband: Omit<IHeadbandParams, "kind" | "location" | "id">;
+  } = {
+    clawClip: {
+      width: 0.07,
+      height: 0.04,
+      depth: 0.04,
+      thickness: 0.004,
+      jawAngle: 25,
+      mass: 0.015,
+    },
+    bobbyPin: {
+      width: 0.006,
+      length: 0.05,
+      thickness: 0.001,
+      mass: 0.0005,
+    },
+    headband: {
+      width: 0.135,
+      height: 0.115,
+      thickness: 0.008,
+      mass: 0.02,
+    },
+  };
+}

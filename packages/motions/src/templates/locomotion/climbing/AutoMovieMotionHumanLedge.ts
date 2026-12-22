@@ -5,13 +5,11 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanLadderTreeClimb } from "./AutoMovieMotionHumanLadderTreeClimb";
-
-type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Action templates for a grippable ledge with reachable footholds on top. */
 export namespace AutoMovieMotionHumanLedge {
@@ -153,7 +151,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @param props The rim frames and hold duration.
    * @returns The held hang declaration.
    */
-  export function hang({ grips, hold }: IHang): IPlay {
+  export function hang({ grips, hold }: IHang): IAutoMovieMotionHumanPlay {
     const cut: IAutoMovieMotionHumanInterruptRow = {
       window: { start: "hanging", end: 1 },
       kind: "inertialize",
@@ -199,7 +197,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @param props Both grip pairs, leading hand and phase durations.
    * @returns The transfer declaration, decisive at `arrived`.
    */
-  export function shimmy(props: IShimmy): IPlay {
+  export function shimmy(props: IShimmy): IAutoMovieMotionHumanPlay {
     const { grips, next, lead, shift, leadReach, transfer, followReach, hold } = props;
     const follow: AutoMovieHumanSide = lead === "left" ? "right" : "left";
     const cut: IAutoMovieMotionHumanInterruptRow = {
@@ -257,7 +255,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @param props The rim, the top footholds and the crouched finish.
    * @returns The mantle declaration, decisive at `bothFeetDown`.
    */
-  export function mantle(props: IAscent): IPlay {
+  export function mantle(props: IAscent): IAutoMovieMotionHumanPlay {
     return ascend(props, "mantle", "crouched");
   }
 
@@ -271,7 +269,7 @@ export namespace AutoMovieMotionHumanLedge {
    * @param props The rim, the top footholds and the upright finish.
    * @returns The climb-up declaration, decisive at `bothFeetDown`.
    */
-  export function climbUp(props: IAscent): IPlay {
+  export function climbUp(props: IAscent): IAutoMovieMotionHumanPlay {
     return ascend(props, "climbUp", "standing");
   }
 
@@ -286,8 +284,8 @@ export namespace AutoMovieMotionHumanLedge {
    */
   export function dropDown(
     props: AutoMovieMotionHumanLadderTreeClimb.IBranchDrop,
-  ): IPlay {
-    const drop: IPlay = AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(props);
+  ): IAutoMovieMotionHumanPlay {
+    const drop: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(props);
     return {
       ...drop,
       name: "dropDown",
@@ -299,7 +297,7 @@ export namespace AutoMovieMotionHumanLedge {
     props: IAscent,
     name: "mantle" | "climbUp",
     ends: "crouched" | "standing",
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const {
       grips, feet, lead, pull, step, follow, transfer, settle,
       pressPose, stepPose, transferPose, finishPose,
@@ -340,8 +338,8 @@ export namespace AutoMovieMotionHumanLedge {
     name: string,
     ledge: IAutoMovieMotionHumanOperand,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    policy: IPlay["law"]["policy"],
-  ): IPlay {
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

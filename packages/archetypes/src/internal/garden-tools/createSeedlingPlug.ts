@@ -1,0 +1,86 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { GARDEN_TOOLS_BANDS } from "./GARDEN_TOOLS_BANDS";
+import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
+import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
+import { declareRootedShoot } from "./declareRootedShoot";
+
+/** A seedling lifted out of its pot, standing on its bare root ball. */
+export function createSeedlingPlug(
+  params: AutoMovieArchetypeGardenTool.ISeedlingPlugParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeGardenTool.Affordance,
+  AutoMovieArchetypeGardenTool.Dimension
+> {
+  const { kind: _kind, location, id, ...fixed } = params;
+  const rootTop = { dimension: "rootTopDiameter" } as const;
+  const rootBottom = { dimension: "rootBottomDiameter" } as const;
+  const rootHeight = { dimension: "rootHeight" } as const;
+  const shoot = declareRootedShoot({
+    floor: 0,
+    top: rootHeight,
+    bottomRadius: scaled(0.5, rootBottom),
+    topRadius: scaled(0.5, rootTop),
+  });
+  return {
+    type: "model",
+    location,
+    id: id ?? "seedlingPlug",
+    name: "seedling with its root ball",
+    draw: {
+      family: "gardenTool",
+      units: GARDEN_TOOLS_UNITS,
+      seed,
+      fixed,
+      bands: GARDEN_TOOLS_BANDS.seedlingPlug,
+      choices: {
+        kind: { value: "seedlingPlug", options: GARDEN_TOOLS_OPTIONS },
+      },
+      constraints: [
+        {
+          terms: { rootTopDiameter: 1, rootBottomDiameter: -1 },
+          minimum: 0,
+          reason: "The root ball keeps the shape of a pot that flares upward.",
+        },
+      ],
+    },
+    parts: shoot.parts,
+    connections: shoot.connections,
+    sites: [
+      shoot.stem,
+      {
+        id: "rootGrip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "rootball",
+          align: { y: "center" },
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: scaled(0.5, sum(rootTop, rootBottom)),
+        length: rootHeight,
+      },
+      {
+        id: "rootball",
+        kind: "surface",
+        direction: "normal",
+        symmetry: "round",
+        at: { part: "rootball", align: { y: "max" } },
+        width: rootTop,
+        depth: rootTop,
+      },
+    ],
+    stands: true,
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "soft",
+    },
+  };
+}

@@ -3,6 +3,7 @@ import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovi
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -98,7 +99,7 @@ const low: IAutoMovieRigidTransform = {
   position: { x: -0.25, y: 0.95, z: 0.2 }, rotation: movementRig.ORIGIN.rotation,
 };
 
-function guard(name: "low" | "high", pose: IAutoMovieRigidTransform): Fencing.IPlay {
+function guard(name: "low" | "high", pose: IAutoMovieRigidTransform): IAutoMovieMotionHumanPlay {
   return {
     ...Fencing.guard({
       blade: "sword", side: "right", guard: name,
@@ -108,8 +109,8 @@ function guard(name: "low" | "high", pose: IAutoMovieRigidTransform): Fencing.IP
   };
 }
 
-function prepare(plays: readonly Fencing.IPlay[], prop: IAutoMovieMotionPerformance.IProp = sword) {
-  return motionSession().motion.prepare({
+function prepare(plays: readonly IAutoMovieMotionHumanPlay[], prop: IAutoMovieMotionPerformance.IProp = sword) {
+  return motionSession().motion.author.prepare({
     type: "performance", id: "blade", location, props: [prop],
     performers: [humanPerformer(location, "a", plays)],
   }, { frames: [

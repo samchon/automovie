@@ -23,7 +23,7 @@ import { requireSceneResult } from "./requireSceneResult";
  * @returns The articulated affordance and its world frame in metres.
  */
 export function sceneAffordanceFrame(
-  performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose">,
+  performance: Pick<IAutoMoviePerformanceReader, "actions" | "prop" | "propPose" | "read">,
   model: prepareGalleryModel.IPoseable,
   subject: string,
   id: string,
@@ -56,7 +56,7 @@ export namespace sceneAffordanceFrame {
    * @returns A reader that binds one film second and resolves affordances by id.
    */
   export function prepare(
-    performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose">,
+    performance: Pick<IAutoMoviePerformanceReader, "actions" | "prop" | "propPose" | "read">,
     model: prepareGalleryModel.IPoseable,
     subject: string,
   ): (seconds: number) => AtTime {

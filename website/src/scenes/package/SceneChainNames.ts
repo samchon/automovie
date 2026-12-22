@@ -25,8 +25,10 @@ export namespace SceneChainNames {
       if (!prepared.success) return null;
       const parts = prepared.value;
       for (const { act } of parts) add(act.name);
-      return parts.map(({ subject, act }) => ({
+      return parts.map(({ subject, id, role, act }) => ({
         subject,
+        id,
+        role,
         act: { name: act.name, params: mutual.params },
       }));
     });

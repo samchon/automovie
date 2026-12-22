@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
+import type { IAutoMovieMotionFacialMixPolicy } from "../expression";
 import type { IAutoMovieHumanConstructionInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
 import type { IAutoMovieMotionGazeAlternation } from "./command/IAutoMovieMotionGazeAlternation";
@@ -33,6 +34,8 @@ import type { IAutoMovieMotionHumanSoftCord } from "./human/templates/interactio
 import type { IAutoMovieMotionPose } from "./schedule/IAutoMovieMotionPose";
 import type { IAutoMovieIntentUntilProximity } from "./schedule/IAutoMovieIntentUntilProximity";
 import type { IAutoMovieScheduleCue } from "./schedule/IAutoMovieScheduleCue";
+import type { IAutoMovieMotionSpeechCue } from "./speech/IAutoMovieMotionSpeechCue";
+import type { IAutoMovieMotionSpeechTrack } from "./speech/IAutoMovieMotionSpeechTrack";
 
 /** A performance depends only on the stage it explicitly requests. */
 export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
@@ -56,6 +59,12 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
    * the same performer and spans outside the performance.
    */
   readonly gazes?: readonly IAutoMovieMotionGazeAlternation[];
+  /**
+   * Lines spoken on the film clock, independent of action boundaries. Omit or
+   * pass an empty list for a performance without speech of its own. Refuse two
+   * lines of one performer that overlap or share an id.
+   */
+  readonly speech?: readonly IAutoMovieMotionSpeechTrack[];
   /** Named film-clock tracks independent of any action or edit. */
   readonly cues?: Readonly<Record<string, readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack>>;
   /**
@@ -144,6 +153,12 @@ export namespace IAutoMovieMotionPerformance {
     >;
     /** Whole-performance or explicitly scheduled additive movement. */
     readonly layers?: readonly IAutoMovieMotionHumanLayer.IInput[];
+    /**
+     * How this face carries several tiers at once. Omit for a face on which no
+     * two of them meet. Refuse a meeting of an expression with a passing trace
+     * or with speech on one channel without it.
+     */
+    readonly face?: IAutoMovieMotionFacialMixPolicy;
     /** No stochastic variation without a declared stream. */
     readonly seed?: number | string;
     /** An empty track holds the entry pose. */
@@ -188,7 +203,11 @@ export namespace IAutoMovieMotionPerformance {
     readonly action: string;
   }
 
-  export type ICue = IAutoMovieMotionBeat | IAutoMovieMotionActionCue | IAutoMovieMotionHitCue;
+  export type ICue =
+    | IAutoMovieMotionBeat
+    | IAutoMovieMotionActionCue
+    | IAutoMovieMotionHitCue
+    | IAutoMovieMotionSpeechCue;
 
   export type IStart =
     | number

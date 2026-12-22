@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieMotionHumanPutDown, IAutoMovieMotionHumanRest } from "@automovie/interface";
+import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
+import type { AutoMovieMotionHumanHandling } from "@automovie/motions";
 
 import { MotionInventory } from "./MotionInventory";
 
@@ -74,11 +75,34 @@ describe("MotionInventory.templates", () => {
       assert.ok(!kiss.bind({ ...timing, ...input }).success);
   });
 
+  test("plays an agreed action under the program its partners look for", () => {
+    const hold = {
+      type: "grip", effector: { type: "hand", side: "left", surface: "palm" },
+      on: { type: "site", entity: "b", site: "chest" },
+    };
+    const escort = {
+      approach: 0.4, hold: 2, withdraw: 0.4,
+      holder: { performer: "a", action: "hold1" }, hostage: { performer: "b", action: "held1" },
+      route: { target: { type: "root", entity: "b" } }, holds: [hold], follows: [hold],
+    };
+    for (const [name, role] of [["hostageHold", "holder"], ["held", "hostage"]] as const) {
+      const bound = MotionInventory.templates.get(name)!.bind(escort);
+      assert.ok(bound.success);
+      const { timing } = bound.value.law;
+      assert.ok(timing.type === "agreed");
+      assert.equal(timing.role, role);
+      assert.equal(bound.value.name, timing.roles[role]!.action);
+    }
+  });
+
   test("putDown binds the playing that carries the grasp demand", () => {
-    const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right" } = {
+    const placement: AutoMovieMotionHumanHandling.IPutDown = {
       type: "world",
       prop: "cup",
       hand: "left",
+      releaseSeconds: 0.2,
+      setback: 0.05,
+      retreat: 0.05,
       to: { x: 0, y: 0.8, z: 0.3 },
     };
     const bound = MotionInventory.templates.get("putDown")?.bind(placement);

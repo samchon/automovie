@@ -6,10 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanGesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGestureTemplates as Templates } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTemplates";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -110,13 +112,13 @@ function defaultStroke(kind: Exclude<Kind, "point" | "palmsTogether">): Stroke {
         ],
       };
     case "nod":
-      return poseStroke({ head: [14, 0, 0] });
+      return AutoMovieMotionHumanGesture.prepareStroke({ ...Templates.NODS.affirmative, kind });
     case "shakeHead":
-      return poseStroke({ head: [0, 14, 0] });
+      return AutoMovieMotionHumanGesture.prepareStroke({ ...Templates.HEAD_SHAKES.plain, kind, side: "left" });
     case "bow":
       return poseStroke({ spine: [20, 0, 0], chest: [15, 0, 0] });
     case "chinLift":
-      return poseStroke({ head: [-12, 0, 0] });
+      return AutoMovieMotionHumanGesture.prepareStroke({ ...Templates.CHIN_LIFTS.greeting, kind });
     case "shrug":
       return poseStroke({ leftShoulder: [18, 0, 0], rightShoulder: [18, 0, 0] });
     case "squareShoulders":

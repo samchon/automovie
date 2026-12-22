@@ -6,8 +6,7 @@ import type { PhotoModelGraphName } from "./PhotoModelGraphName";
  *
  * The Kaggle model records for MediaPipe's `blazepose-3d`, `face-detection`
  * and `face-landmarks-detection` TF.js variants license them Apache-2.0. The
- * folders follow each Kaggle path after `mediapipe/`, and the digests are
- * those recorded in `.wiki/architecture/photo-recovery.md`.
+ * folders follow each Kaggle path after `mediapipe/`.
  */
 export const PHOTO_MODEL_GRAPHS: Record<PhotoModelGraphName, IPhotoModelGraph> = {
   poseDetector: {
