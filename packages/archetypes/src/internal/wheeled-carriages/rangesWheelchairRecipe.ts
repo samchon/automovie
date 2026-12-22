@@ -3,44 +3,48 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
-import type { IWheelchairSheetRow } from "../mobility-aid-geometry/IWheelchairSheetRow";
 import { WHEELCHAIR_SHEET_ROWS } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
 import { WHEELCHAIR_SHEET_SOURCE } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_SOURCE";
 
 /**
- * The ranges one model's row states inside it: the footrest's reach, and the
- * overall length where a row gives one.
+ * The ranges every published model row of a wheelchair kind states inside it.
  *
- * @param kind The kind.
- * @param model The model's name.
- * @returns The bands.
+ * Each has the footrest's reach, and the overall length where its row gives two.
+ *
+ * @param kind The wheelchair kind whose sheet rows are read.
+ * @returns Bands keyed as `modelsWheelchairRecipe` keys the figures.
  */
 export function rangesWheelchairRecipe(
   kind: AutoMovieArchetypeWheelchair.Kind,
-  model: string,
 ): Readonly<
-  Partial<
-    Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieModelBand>
+  Record<
+    string,
+    Readonly<Partial<Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieModelBand>>>
   >
 > {
-  const r: IWheelchairSheetRow = WHEELCHAIR_SHEET_ROWS[kind].find(
-    (row: IWheelchairSheetRow): boolean =>
-      model.startsWith(`${row.series}-`) && model.endsWith(`-${row.caster}`),
-  )!;
-  return {
-    footDrop: AutoMovieArchetypeBand.metres(
-      r.foot[0] * AutoMovieArchetypeUnits.MILLIMETRE,
-      r.foot[1] * AutoMovieArchetypeUnits.MILLIMETRE,
-      `${WHEELCHAIR_SHEET_SOURCE}: footrest to seat distance, ${model}`,
-    ),
-    ...(r.length[0] === r.length[1]
-      ? {}
-      : {
-          length: AutoMovieArchetypeBand.metres(
-            r.length[0] * AutoMovieArchetypeUnits.MILLIMETRE,
-            r.length[1] * AutoMovieArchetypeUnits.MILLIMETRE,
-            `${WHEELCHAIR_SHEET_SOURCE}: overall length with legrest, ${model}`,
-          ),
-        }),
-  };
+  const out: Record<
+    string,
+    Partial<Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieModelBand>>
+  > = {};
+  for (const r of WHEELCHAIR_SHEET_ROWS[kind])
+    for (const [seat] of r.widths) {
+      const model: string = `${r.series}-${seat}-${r.caster}`;
+      out[model] = {
+        footDrop: AutoMovieArchetypeBand.metres(
+          r.foot[0] * AutoMovieArchetypeUnits.MILLIMETRE,
+          r.foot[1] * AutoMovieArchetypeUnits.MILLIMETRE,
+          `${WHEELCHAIR_SHEET_SOURCE}: footrest to seat distance, ${model}`,
+        ),
+        ...(r.length[0] === r.length[1]
+          ? {}
+          : {
+              length: AutoMovieArchetypeBand.metres(
+                r.length[0] * AutoMovieArchetypeUnits.MILLIMETRE,
+                r.length[1] * AutoMovieArchetypeUnits.MILLIMETRE,
+                `${WHEELCHAIR_SHEET_SOURCE}: overall length with legrest, ${model}`,
+              ),
+            }),
+      };
+    }
+  return out;
 }

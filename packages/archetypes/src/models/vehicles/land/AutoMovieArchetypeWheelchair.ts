@@ -8,11 +8,11 @@ import type {
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_RECIPE_RANGES } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_RIM } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
 import { createWheelchairArchetype } from "../../../internal/wheeled-carriages/createWheelchairArchetype";
-import { rangesWheelchairRecipe } from "../../../internal/wheeled-carriages/rangesWheelchairRecipe";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -243,19 +243,17 @@ export namespace AutoMovieArchetypeWheelchair {
   > = WHEELCHAIR_RECIPE_MODELS;
 
   /**
-   * The ranges one model's row states inside it: the footrest's reach, and the
-   * overall length where a row gives one.
+   * The ranges each read model states, under the names of `MODELS`.
    *
-   * @param kind The kind.
-   * @param model The model's name.
-   * @returns The bands.
+   * Each has the footrest's reach, and the overall length where the sheet gives
+   * two.
    */
-  export function ranges(
-    kind: Kind,
-    model: Model,
-  ): Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> {
-    return rangesWheelchairRecipe(kind, model);
-  }
+  export const RANGES: Readonly<
+    Record<
+      Kind,
+      Readonly<Record<string, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>>
+    >
+  > = WHEELCHAIR_RECIPE_RANGES;
 
   /**
    * The parameters both kinds of chair share: the id and an override for any of

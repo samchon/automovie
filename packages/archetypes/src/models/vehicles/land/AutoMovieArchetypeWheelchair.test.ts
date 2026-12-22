@@ -9,21 +9,26 @@ const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
 describe("AutoMovieArchetypeWheelchair", (): void => {
-  test("states the sheet ranges of a model and refuses a nonpositive range value", (): void => {
+  test("keys the sheet's ranges by the names of its models and refuses a nonpositive footrest reach", (): void => {
     for (const kind of ["selfPropelled", "transport"] as const) {
-      const ranges = AutoMovieArchetypeWheelchair.ranges(
-        kind,
-        "ergo3-410-7",
+      const ranges = AutoMovieArchetypeWheelchair.RANGES[kind];
+      assert.deepEqual(
+        Object.keys(ranges),
+        Object.keys(AutoMovieArchetypeWheelchair.MODELS[kind]),
       );
-      assert.ok(ranges.footDrop !== undefined, kind);
-      assert.ok(ranges.footDrop.maximum > 0, kind);
-      assert.ok(ranges.footDrop.minimum <= ranges.footDrop.maximum, kind);
+      const drop = ranges["ergo3-410-7"]!.footDrop!;
+      assert.ok(Math.abs(drop.minimum - 0.385) <= 1e-12, kind);
+      assert.ok(Math.abs(drop.maximum - 0.46) <= 1e-12, kind);
       const refused = compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 21, column: 46 },
         kind,
         model: "ergo3-410-7",
         footDrop: -1,
       }, 1));
       assert.ok(!refused.success, kind);
+      assert.ok(
+        refused.errors.some(({ segments }) => segments.includes("footDrop")),
+        kind,
+      );
     }
   });
 

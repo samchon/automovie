@@ -18,10 +18,10 @@ import { declareArmMounts } from "./declareArmMounts";
 import { declareWheelLocks } from "./declareWheelLocks";
 import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "./WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_RECIPE_RANGES } from "./WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "./WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "./WHEELCHAIR_RECIPE_UNITS";
-import { rangesWheelchairRecipe } from "./rangesWheelchairRecipe";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
@@ -408,10 +408,7 @@ function modelsOf(
               model,
               {
                 figures,
-                bands: rangesWheelchairRecipe(
-                  kind,
-                  model,
-                ),
+                bands: WHEELCHAIR_RECIPE_RANGES[kind][model],
               },
             ],
           ),
