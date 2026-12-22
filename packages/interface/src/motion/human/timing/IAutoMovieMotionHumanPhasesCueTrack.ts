@@ -9,6 +9,9 @@ export interface IAutoMovieMotionHumanPhasesCueTrack {
   /** The event's name; `beat` when absent. */
   event?: string;
 
-  /** Whether each event is a beat as it falls, or the beats are evened out. */
+  /**
+   * Whether each event is a beat as it falls, or the beats are evened out. Each
+   * event is a beat as it falls when absent.
+   */
   mode?: "exact" | "regularized";
 }

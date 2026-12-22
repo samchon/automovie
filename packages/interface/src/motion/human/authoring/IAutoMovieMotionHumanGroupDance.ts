@@ -26,11 +26,11 @@ export namespace IAutoMovieMotionHumanGroupDance {
     kind: Kind;
 
     /**
-     * Beats per minute, positive; the dance law's `BPM` when absent.
+     * Beats per minute, positive.
      *
      * @exclusiveMinimum 0
      */
-    bpm?: number;
+    bpm: number;
 
     /**
      * How many times the eight-count pattern is danced, a whole number of at
@@ -73,7 +73,7 @@ export namespace IAutoMovieMotionHumanGroupDance {
 
     /**
      * The most a member's timing strays from the beat, seconds, at least 0,
-     * drawn from its seed; 0.02 when absent.
+     * drawn from its seed; none when absent.
      *
      * @minimum 0
      */

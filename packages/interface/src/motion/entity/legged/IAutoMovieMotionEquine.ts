@@ -443,18 +443,7 @@ export namespace IAutoMovieMotionEquine {
   }
 
   /** A twitch of the skin under a touch. */
-  export interface ITwitch
-    extends ISubject, Omit<IAutoMovieMotionLeggedTwitch, "offset" | "rise"> {
-    /** From the touch to the twitch's middle; the measured middle when absent. */
-    offset?: IAutoMovieMotionLeggedTwitch["offset"];
-
-    /**
-     * Seconds from the touch to the furthest slide; 0.15 when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    rise?: number;
-  }
+  export interface ITwitch extends ISubject, IAutoMovieMotionLeggedTwitch {}
 
   /** A lead tied to a ring or rail with a halter hitch. */
   export interface ITie extends Omit<

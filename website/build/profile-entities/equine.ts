@@ -343,7 +343,9 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionEquine.twitch": () => {
     const horse = horseWalk("horse");
     const moved = compileMovement(
-      AutoMovieMotionEquine.twitch({ ...horse.subject, at: TARGET, start: 0, duration: 1, amplitude: 0.01 }),
+      AutoMovieMotionEquine.twitch({
+        ...horse.subject, ...AutoMovieMotionEquine.TWITCH, at: TARGET, start: 0, duration: 1, amplitude: 0.01,
+      }),
       [horse.model],
     );
     const body = moved.bodies.at(-1)!;

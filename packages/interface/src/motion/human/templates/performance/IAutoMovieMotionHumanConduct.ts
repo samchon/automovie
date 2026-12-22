@@ -21,11 +21,11 @@ export namespace IAutoMovieMotionHumanConduct {
     /** The meter. */
     meter: Meter;
 
-    /** Bars to beat; 2 when absent. */
-    bars?: number;
+    /** Bars to beat. */
+    bars: number;
 
-    /** Beats per minute; 120 when absent. */
-    bpm?: number;
+    /** Beats per minute. */
+    bpm: number;
 
     /**
      * A cue track whose beats the ictuses fall on, as a dance locks to it;

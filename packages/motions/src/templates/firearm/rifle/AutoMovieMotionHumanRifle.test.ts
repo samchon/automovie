@@ -274,6 +274,7 @@ describe("AutoMovieMotionHumanRifle", () => {
     const PRESENT = 4;
     const FIRE = 6;
     const track = Rifle.prepareVolleyTrack({
+      bpm: 120,
       beats: 8,
       orders: [
         { word: "present", time: PRESENT },

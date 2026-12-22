@@ -159,6 +159,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
 function volley(stage: IRifleStage): IMotionFeatureCase {
   const track: AutoMovieMotionHumanRifle.IVolleyTracked =
     AutoMovieMotionHumanRifle.prepareVolleyTrack({
+      bpm: 120,
       beats: 8,
       orders: [
         { word: "present", time: PRESENT },

@@ -23,17 +23,17 @@ export namespace IAutoMovieMotionHumanInstrumentStroke {
     ictuses: readonly [IIctus, IIctus, ...IIctus[]];
 
     /**
-     * Bars to beat. Defaults to two.
+     * Bars to beat.
      *
      * @minimum 1
      * @multipleOf 1
      */
-    bars?: number;
+    bars: number;
 
-    /** Beats per minute when unlocked. Defaults to 120. */
-    bpm?: number;
+    /** Beats per minute. A lock takes the beats from its cues and leaves this the closing beat. */
+    bpm: number;
 
-    /** Optional cue track in place of tempo. Defaults to regularized mode. */
+    /** Optional cue track in place of tempo. */
     lock?: IAutoMovieMotionHumanDance.IParams["lock"];
   }
 

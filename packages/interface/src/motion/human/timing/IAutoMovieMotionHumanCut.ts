@@ -32,8 +32,8 @@ export namespace IAutoMovieMotionHumanCut {
     entry?: IAutoMovieMotionHumanInterruptRow["entry"];
 
     /**
-     * The blend: seconds (0 or more), or a named blend whose seconds are a
-     * default (`cut.<name>`); 0.2 s for an inertialized cut when absent.
+     * The blend: seconds (0 or more), or a named blend the scene gives its
+     * seconds to; whatever the successor accepts when absent.
      */
     blend?: number | Blend;
   }
@@ -54,9 +54,8 @@ export namespace IAutoMovieMotionHumanCut {
   /**
    * A named blend, slowest last: `reflex`, a blow that overrides what the body
    * was doing; `quick`, a defence; `smooth`, a voluntary change of one
-   * gesture; `deliberate`, a change of the whole body's action. Its seconds
-   * are the defaults `cut.reflex`, `cut.quick`, `cut.smooth` and
-   * `cut.deliberate`.
+   * gesture; `deliberate`, a change of the whole body's action. The scene
+   * gives each its seconds.
    */
   export type Blend = "reflex" | "quick" | "smooth" | "deliberate";
 
@@ -71,13 +70,13 @@ export namespace IAutoMovieMotionHumanCut {
      */
     marker: string;
 
-    /** The window in which a marker may be taken; `anytime` when absent. */
-    window?: IAutoMovieMotionHumanInterruptRow.IWindow | Window;
+    /** The window in which a marker may be taken. */
+    window: IAutoMovieMotionHumanInterruptRow.IWindow | Window;
 
-    /** Seconds or a named blend after the marker; `smooth` when absent. */
-    blend?: number | Blend;
+    /** Seconds or a named blend after the marker. */
+    blend: number | Blend;
 
-    /** What the cut keeps; the stance foot when absent. */
-    keep?: IAutoMovieMotionHumanInterruptRow["keep"];
+    /** What the cut keeps, such as the stance foot. */
+    keep: NonNullable<IAutoMovieMotionHumanInterruptRow["keep"]>;
   }
 }

@@ -59,7 +59,9 @@ describe("AutoMovieMotionHumanCut", () => {
   });
 
   test("two productions can give the same transition different durations", () => {
-    const action = AutoMovieMotionHumanCut.phase({ target: "run", marker: "step" });
+    const action = AutoMovieMotionHumanCut.phase({
+      target: "run", marker: "step", window: "anytime", blend: "smooth", keep: ["stanceFoot"],
+    });
     assert.equal(AutoMovieMotionHumanCut.row(action, { ...blends, smooth: 0.75 }).blend, 0.75);
     assert.equal(AutoMovieMotionHumanCut.row(action, blends).blend, 0.2);
   });
@@ -84,20 +86,7 @@ describe("AutoMovieMotionHumanCut", () => {
     assert.deepEqual(AutoMovieMotionHumanCut.table({ rows: [] }, blends), {});
   });
 
-  test("builds a phase cut with its default marker, blend and keep, admitting overrides", () => {
-    const defaults = AutoMovieMotionHumanCut.phase({
-      target: "walk",
-      marker: "leftHeelStrike",
-    });
-    assert.deepEqual(defaults, {
-      target: "walk",
-      kind: "phase",
-      window: "anytime",
-      marker: "leftHeelStrike",
-      entry: "leftHeelStrike",
-      blend: "smooth",
-      keep: ["stanceFoot"],
-    });
+  test("a phase cut leaves and enters at the marker and keeps the scene's window, blend and contacts", () => {
     const resolved = AutoMovieMotionHumanCut.table({
       rows: [AutoMovieMotionHumanCut.phase({
         target: "run",
@@ -117,7 +106,9 @@ describe("AutoMovieMotionHumanCut", () => {
     }]);
     assert.equal(
       AutoMovieMotionHumanCut.table({
-        rows: [AutoMovieMotionHumanCut.phase({ target: "any", marker: "step", blend: 0.4 })],
+        rows: [AutoMovieMotionHumanCut.phase({
+          target: "any", marker: "step", window: "anytime", blend: 0.4, keep: ["stanceFoot"],
+        })],
       }, blends).any![0]!.blend,
       0.4,
     );

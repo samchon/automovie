@@ -24,8 +24,6 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
 
   /** Each hand has its own baton frame. Size and rise describe the rebound path. */
   export interface IBeatFigure extends IAutoMovieMotionHumanInstrumentStroke.IBeatFigure {
-    bars: number;
-    bpm: number;
     frame: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>>;
     size: number;
     rise: number;
@@ -61,7 +59,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
           : {
               type: "cues",
               entity: lock.of,
-              mode: lock.mode ?? "regularized",
+              mode: lock.mode,
               ...(lock.event === undefined ? {} : { event: lock.event }),
             },
       count: beats.length,

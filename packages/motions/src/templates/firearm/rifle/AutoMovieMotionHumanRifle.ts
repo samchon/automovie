@@ -63,8 +63,8 @@ export namespace AutoMovieMotionHumanRifle {
 
   /** The drum and the orders of a line volley. */
   export interface IVolleyTrack {
-    /** Drum beats per minute; 120, quick time, when absent (US Army TC 3-21.5). */
-    bpm?: number;
+    /** Drum beats per minute; quick time is 120 (US Army TC 3-21.5). */
+    bpm: number;
 
     /**
      * How many beats the drum plays.
@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanRifle {
       drum: {
         type: "beats",
         beats: {
-          bpm: props.bpm ?? 120,
+          bpm: props.bpm,
           count: props.beats,
           start: props.drumStart,
           meter: props.meter,

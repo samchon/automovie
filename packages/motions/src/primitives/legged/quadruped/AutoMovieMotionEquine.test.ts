@@ -106,6 +106,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
     () =>
       AutoMovieMotionEquine.twitch({
         ...horseSubject(),
+        ...AutoMovieMotionEquine.TWITCH,
         at: TARGET,
         start: 0,
         duration: 1,
