@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { BOOM_STAND_LIMITS } from "../microphone/BOOM_STAND_LIMITS";
 import { DESK_STAND_LIMITS } from "../microphone/DESK_STAND_LIMITS";
 import { LAVALIER_LIMITS } from "../microphone/LAVALIER_LIMITS";
 import { declareDeskStandMicrophone } from "../microphone/declareDeskStandMicrophone";
@@ -31,7 +32,10 @@ export function createMicrophoneArchetype(
         value: params.kind,
         options: {
           handheld: { bands: MICROPHONE_BANDS.handheld },
-          boomStand: { bands: MICROPHONE_BANDS.boomStand },
+          boomStand: {
+            bands: MICROPHONE_BANDS.boomStand,
+            limits: BOOM_STAND_LIMITS,
+          },
           lavalier: {
             bands: MICROPHONE_BANDS.lavalier,
             limits: LAVALIER_LIMITS,
