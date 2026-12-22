@@ -162,9 +162,9 @@ export function solidClipRail(
         // side; the crossing is placed when the rail's two ends there are one
         // world point within `CROSSING` mm, or when both lie on the faces'
         // shared boundary as closely as the boundary's two readings do (the
-        // sliver between them is the stretch, long where the rail runs along
-        // the boundary at a grazing angle: on f1's ear, 0.036 mm along the
-        // rail with both ends 0.006 mm off a seam whose sagitta is 0.007).
+        // sliver between them is the stretch, which grows many times longer
+        // than the ends' distance off the seam where the rail runs along the
+        // boundary at a grazing angle).
         let dead: [number, number] = [m, m];
         for (let j: number = 0; j < SOLID_CLIP_BISECTIONS; j++) {
           const a: number = (lo + dead[0]) / 2;

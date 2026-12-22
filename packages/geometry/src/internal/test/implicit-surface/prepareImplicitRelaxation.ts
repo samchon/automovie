@@ -60,9 +60,7 @@ export function prepareImplicitRelaxation(rings: IImplicitRegionRings): (
    * Own: the rings around the contact slots that ease the displacement out,
    * and the Jacobi sweeps that settle it. The paper leaves both open ("a few
    * steps"). Ten sweeps carry the mean across the three rings several times
-   * over. Measured on F1 v58 against the projection alone, these values remove
-   * about a quarter of the crossing pairs and half the flipped triangles at 140
-   * degrees of knee flexion, and add at most two pairs in any other pose.
+   * over.
    */
   const RINGS: number = 3;
   const SWEEPS: number = 10;

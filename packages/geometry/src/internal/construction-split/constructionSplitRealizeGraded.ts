@@ -32,7 +32,7 @@ export function constructionSplitRealizeGraded(
   )
     stations.push(stations.at(-1)! + h);
   // The last station is the band's length itself, never its scaled image: `s * (length / s)` may round past the length, outside the
-  // band's own domain, and its face's grid was then refused ("unavailable source physical2"), as f1's -Z little finger's band was.
+  // band's own domain, and its face's grid is then refused ("unavailable source physical2").
   const scale: number = length / stations.at(-1)!;
   return stations.map((s: number, k: number): number =>
     k === stations.length - 1 ? length : s * scale,

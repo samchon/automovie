@@ -722,13 +722,11 @@ export namespace AutoMovieGeometryConstruction {
    * planes the second ring gives it, so the fill is G1 to the skin it leaves.
    * The umbrella's weights are all one, so the system is linear and its weights
    * cannot change sign. The cotangent Laplacian (Pinkall and Polthier 1993),
-   * which keeps a planar patch where it is, was tried first: a split's bands
-   * are meshed in graded rows and fans, and round f1's forks their obtuse and
-   * folded triangles gave negative weights that turned the fill's own triangles
-   * over (edges folding by 90 degrees or more round the toes rose from 70 to
-   * 106 to 170, as the negative weights were clamped at zero or kept); the
-   * umbrella also slides each vertex toward its neighbours' mean, which evens
-   * those fans out, and folded fewer (51).
+   * which keeps a planar patch where it is, is not used: a split's bands are
+   * meshed in graded rows and fans, and the obtuse and folded triangles round a
+   * fork give it negative weights that turn the fill's own triangles over,
+   * clamped at zero or kept. The umbrella also slides each vertex toward its
+   * neighbours' mean, which evens those fans out.
    *
    * The mesh's coincident vertices are read as one (distinct IDs a shared
    * boundary may hold at one position) and moved together, so no seam opens. A

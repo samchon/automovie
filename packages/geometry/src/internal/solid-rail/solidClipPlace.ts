@@ -43,8 +43,8 @@ export function solidClipPlace(
   const { cycle, foot } = best;
 
   // A crossing found off its trim by no more than the rounding of its chart point is moved onto the trim: the bisection that placed it
-  // reads the next face's surface, and a crossing left 7e-15 off the station line of f1's ear band, where the concha's cut crosses
-  // the band's end, stood one unit in the last place inside the band and fenced a sliver no triangulation could open.
+  // reads the next face's surface, and a crossing left a few units in the last place inside a band whose end the cut crosses would
+  // fence a sliver no triangulation can open.
   if (
     foot.share > 0 &&
     foot.share < 1 &&
