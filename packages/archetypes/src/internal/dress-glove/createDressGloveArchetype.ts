@@ -1,127 +1,174 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
-import type { WornAmount } from "../worn-shared/WornAmount";
-import { wornAdd } from "../worn-shared/wornAdd";
-import { wornLimit } from "../worn-shared/wornLimit";
-import { wornScale } from "../worn-shared/wornScale";
-import { wornSize } from "../worn-shared/wornSize";
-import { wornSub } from "../worn-shared/wornSub";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { DRESS_GLOVE_UNITS } from "./DRESS_GLOVE_UNITS";
 
 type Dimension = AutoMovieArchetypeDressGlove.Dimension;
 type Affordance = AutoMovieArchetypeDressGlove.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Amount = WornAmount<Dimension>;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const LOOKS: Readonly<
-  Record<AutoMovieArchetypeDressGlove.Kind, { color: string }>
-> = {
-  leather: { color: "#4a3426" },
-  knit: { color: "#5b6b7a" },
-  medical: { color: "#8fb8e0" },
+const COLORS: Readonly<Record<AutoMovieArchetypeDressGlove.Kind, string>> = {
+  leather: "#4a3426",
+  knit: "#5b6b7a",
+  medical: "#8fb8e0",
 };
 
+/** Flat sides round each stall. */
+const SIDES: number = 12;
+
+/** Degrees the thumb stands out from the fingers. */
+const THUMB: number = 30;
+
 /**
- * A glove standing on its open cuff, palm toward `+Z`, the thumb lateral:
- * `+X` for a left glove.
+ * A hollow glove standing on its open cuff, palm toward `+Z`, the thumb
+ * lateral: `+X` for a left glove.
  */
 export function createDressGloveArchetype(
   params: AutoMovieArchetypeDressGlove.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind, location, id, side, ...fixed } = params;
-  const handLength = wornSize("handLength");
-  const palmWidth = wornSize("palmWidth");
-  const cuffLength = wornSize("cuffLength");
-  const thickness = wornSize("thickness");
-  const look = LOOKS[kind];
+  const handLength = quantity("handLength");
+  const palmWidth = quantity("palmWidth");
+  const cuffLength = quantity("cuffLength");
+  const thickness = quantity("thickness");
+  const color: string = COLORS[kind];
   const lateral: 1 | -1 = side === "left" ? 1 : -1;
-  // A finger is an eighth of the palm's width across on each side of its axis.
-  const finger = wornScale(0.125, palmWidth);
-  const stall = wornSub(finger, wornScale(0.5, thickness));
-  const palmHalf = wornScale(0.5, palmWidth);
-  const palmDeep = wornScale(0.125, palmWidth);
-  const palmTop = wornAdd(cuffLength, wornScale(0.5, handLength));
-  const middle = wornScale(0.5, handLength);
-  const index = wornSub(middle, finger);
-  const ring = wornSub(middle, finger);
-  const little = wornSub(middle, wornScale(3, finger));
-  const section = (y: Amount) => ({
-    y,
-    radius: { x: palmHalf, z: palmDeep },
-    segments: 16,
-  });
-  const hole = (y: Amount) => ({
-    y,
-    radius: {
-      x: wornSub(palmHalf, thickness),
-      z: wornSub(palmDeep, thickness),
+  // Four fingers side by side fill the palm's width.
+  const finger = scaled(0.125, palmWidth);
+  const palmHalf = scaled(0.5, palmWidth);
+  const stall = difference(finger, scaled(0.5, thickness));
+  const bore = difference(stall, thickness);
+  const palmTop = sum(cuffLength, scaled(0.5, handLength));
+  const webBottom = difference(palmTop, thickness);
+  const middle = scaled(0.5, handLength);
+  // Half a finger off each corner leaves room for the round stalls beside it.
+  const corner = scaled(0.5, finger);
+  const outer = (y: Amount) =>
+    chamferedSection("xz", y, palmHalf, finger, corner);
+  const inner = (y: Amount) =>
+    chamferedSection(
+      "xz",
+      y,
+      difference(palmHalf, thickness),
+      difference(finger, thickness),
+      corner,
+    );
+  const wall = (id: string, from: Amount, to: Amount): Node<IAutoMovieModelElement> => ({
+    id,
+    shape: {
+      type: "loft",
+      closed: true,
+      outer: [outer(from), outer(to)],
+      inner: [inner(from), inner(to)],
     },
-    segments: 16,
+    color,
+    surface: "fabric",
   });
   const digits = [
-    { digit: 1, x: wornScale(3 * lateral, finger), length: index, name: "index" },
-    { digit: 2, x: wornScale(lateral, finger), length: middle, name: "middle" },
-    { digit: 3, x: wornScale(-lateral, finger), length: ring, name: "ring" },
-    { digit: 4, x: wornScale(-3 * lateral, finger), length: little, name: "little" },
+    { digit: 2, x: scaled(3 * lateral, finger), length: difference(middle, finger) },
+    { digit: 3, x: scaled(lateral, finger), length: middle },
+    { digit: 4, x: scaled(-lateral, finger), length: difference(middle, finger) },
+    { digit: 5, x: scaled(-3 * lateral, finger), length: difference(middle, scaled(3, finger)) },
   ] as const;
-  const thumbRoot = {
-    x: wornScale(lateral, palmHalf),
-    y: wornAdd(cuffLength, wornScale(0.125, handLength)),
-  };
-  const thumbTip = {
-    x: wornScale(lateral, wornAdd(palmHalf, wornScale(2, finger))),
-    y: wornSub(palmTop, finger),
-  };
+  // A tube with a round end, whose tip is `length` from its root.
+  const stalls = [
+    { digit: 1, length: scaled(0.375, handLength) },
+    ...digits,
+  ].flatMap(({ digit, length }): Node<IAutoMovieModelElement>[] => [
+    {
+      id: `digit${digit}`,
+      shape: {
+        type: "tube",
+        segments: SIDES,
+        stations: [
+          { y: 0, outer: stall, inner: bore },
+          { y: difference(length, stall), outer: stall, inner: bore },
+        ],
+      },
+      color,
+      surface: "fabric",
+    },
+    {
+      id: `tip${digit}`,
+      shape: {
+        type: "dome",
+        radii: { x: stall, y: stall, z: stall },
+        wall: thickness,
+        latitude: { from: 0, to: 90 },
+        latitudes: 3,
+        longitudes: SIDES,
+      },
+      color,
+      surface: "fabric",
+    },
+  ]);
   const parts: Node<IAutoMovieModelElement>[] = [
+    wall("cuff", 0, cuffLength),
+    wall("palm", cuffLength, webBottom),
+    // The end of the palm between the fingers.
     {
-      id: "cuff",
+      id: "web",
       shape: {
-        type: "loft",
-        closed: true,
-        outer: [section(0), section(cuffLength)],
-        inner: [hole(0), hole(cuffLength)],
+        type: "extrusion",
+        outer: chamferedSection("xy", 0, palmHalf, finger, corner),
+        holes: digits.map(({ x }) => [
+          {
+            center: { x, y: 0 },
+            radii: { x: bore, y: bore },
+            from: 0,
+            to: 360,
+            segments: SIDES,
+          },
+        ]),
+        depth: thickness,
       },
-      color: look.color,
+      color,
       surface: "fabric",
     },
+    ...stalls,
+  ];
+  const connections: Node<IAutoMovieModelConnection>[] = [
     {
-      id: "palm",
-      shape: { type: "loft", outer: [section(cuffLength), section(palmTop)] },
-      color: look.color,
-      surface: "fabric",
+      parent: {
+        part: null,
+        offset: { y: difference(palmTop, scaled(0.5, thickness)) },
+        turn: { x: 90 },
+      },
+      child: { part: "web" },
     },
-    ...digits.map(
-      ({ digit, x, length }): Node<IAutoMovieModelElement> => ({
-        id: `digit${digit + 1}`,
-        shape: {
-          type: "strut",
-          radius: stall,
-          round: true,
-          from: { part: null, offset: { x, y: palmTop } },
-          to: { part: null, offset: { x, y: wornAdd(palmTop, length) } },
+    // The thumb's root lies in the edge of the palm.
+    {
+      parent: {
+        part: null,
+        offset: {
+          x: scaled(lateral, difference(palmHalf, stall)),
+          y: sum(cuffLength, scaled(0.125, handLength)),
         },
-        color: look.color,
-        surface: "fabric",
-      }),
-    ),
-    {
-      id: "digit1",
-      shape: {
-        type: "strut",
-        radius: stall,
-        round: true,
-        from: { part: null, offset: thumbRoot },
-        to: { part: null, offset: thumbTip },
+        turn: { z: -lateral * THUMB },
       },
-      color: look.color,
-      surface: "fabric",
+      child: { part: "digit1" },
     },
+    ...digits.map(({ digit, x }) => ({
+      parent: { part: null, offset: { x, y: palmTop } },
+      child: { part: `digit${digit}` },
+    })),
+    ...[1, 2, 3, 4, 5].map((digit) => ({
+      parent: { part: `digit${digit}`, align: { y: "max" as const } },
+      child: { part: `tip${digit}` },
+    })),
   ];
   const tipSite = (
     id: "indexTipPull" | "middleTipPull",
@@ -137,7 +184,8 @@ export function createDressGloveArchetype(
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     },
     grip: "precision",
-    aperture: wornScale(2, stall),
+    aperture: scaled(2, stall),
+    length: scaled(2, stall),
   });
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
@@ -156,7 +204,7 @@ export function createDressGloveArchetype(
         part: null,
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
-      radius: wornSub(palmDeep, thickness),
+      radius: difference(finger, thickness),
     },
     {
       id: "cuffPull",
@@ -164,14 +212,15 @@ export function createDressGloveArchetype(
       symmetry: "half",
       at: {
         part: null,
-        offset: { z: palmDeep },
+        offset: { z: finger },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
       grip: "precision",
       aperture: thickness,
+      length: palmHalf,
     },
-    tipSite("indexTipPull", "digit2"),
-    tipSite("middleTipPull", "digit3"),
+    tipSite("indexTipPull", "tip2"),
+    tipSite("middleTipPull", "tip3"),
   ];
   return {
     type: "model",
@@ -183,13 +232,13 @@ export function createDressGloveArchetype(
       units: DRESS_GLOVE_UNITS,
       seed,
       fixed,
-      limits: {
-        handLength: wornLimit("m", "A glove covers a hand's length."),
-        palmWidth: wornLimit("m", "A glove covers a palm's width."),
-        cuffLength: wornLimit("m", "A cuff has a length."),
-        thickness: wornLimit("m", "A glove wall has a thickness."),
-        mass: wornLimit("kg", "A weighed glove."),
-      },
+      limits: authoredLimits(DRESS_GLOVE_UNITS, {
+        handLength: "A glove covers a hand's length.",
+        palmWidth: "A glove covers a palm's width.",
+        cuffLength: "A cuff has a length.",
+        thickness: "A glove wall has a thickness.",
+        mass: "A weighed glove.",
+      }),
       constraints: [
         {
           terms: { palmWidth: 1, thickness: -16 },
@@ -197,15 +246,16 @@ export function createDressGloveArchetype(
           reason: "A finger stall is wider than its wall.",
         },
         {
-          terms: { handLength: 0.5, palmWidth: -0.375 },
+          terms: { handLength: 0.5, palmWidth: -0.5 },
           minimum: 0,
-          reason: "The little finger has a length.",
+          reason: "The little finger is longer than its round end.",
         },
       ],
     },
     parts,
+    connections,
     stands: true,
     sites,
-    physics: { mass: wornSize("mass"), material: "fabric", acoustic: "soft" },
+    physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }
