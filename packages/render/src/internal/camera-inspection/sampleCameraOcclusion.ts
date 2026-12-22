@@ -124,40 +124,69 @@ function intersectStockCandidate(
   const adz: number = Math.abs(dz);
 
   // Permute ray direction once per ray so kz is the maximal axis.
-  let axisMode: number;
+  let kx: number;
+  let ky: number;
+  let kz: number;
+  let okx: number;
+  let oky: number;
+  let okz: number;
   let dkx: number;
   let dky: number;
   let dkz: number;
   if (adx >= ady && adx >= adz) {
+    kz = 0;
+    okz = ox;
     dkz = dx;
     if (dx >= 0) {
-      axisMode = 0;
+      kx = 1;
+      ky = 2;
+      okx = oy;
+      oky = oz;
       dkx = dy;
       dky = dz;
     } else {
-      axisMode = 1;
+      kx = 2;
+      ky = 1;
+      okx = oz;
+      oky = oy;
       dkx = dz;
       dky = dy;
     }
   } else if (ady >= adz) {
+    kz = 1;
+    okz = oy;
     dkz = dy;
     if (dy >= 0) {
-      axisMode = 2;
+      kx = 2;
+      ky = 0;
+      okx = oz;
+      oky = ox;
       dkx = dz;
       dky = dx;
     } else {
-      axisMode = 3;
+      kx = 0;
+      ky = 2;
+      okx = ox;
+      oky = oz;
       dkx = dx;
       dky = dz;
     }
   } else {
+    kz = 2;
+    okz = oz;
     dkz = dz;
     if (dz >= 0) {
-      axisMode = 4;
+      kx = 0;
+      ky = 1;
+      okx = ox;
+      oky = oy;
       dkx = dx;
       dky = dy;
     } else {
-      axisMode = 5;
+      kx = 1;
+      ky = 0;
+      okx = oy;
+      oky = ox;
       dkx = dy;
       dky = dx;
     }
@@ -194,86 +223,15 @@ function intersectStockCandidate(
     const oB: number = i1 * 3;
     const oC: number = (isBackSide ? i0 : i2) * 3;
 
-    const aox: number = pos[oA]! - ox;
-    const aoy: number = pos[oA + 1]! - oy;
-    const aoz: number = pos[oA + 2]! - oz;
-    const box: number = pos[oB]! - ox;
-    const boy: number = pos[oB + 1]! - oy;
-    const boz: number = pos[oB + 2]! - oz;
-    const cox: number = pos[oC]! - ox;
-    const coy: number = pos[oC + 1]! - oy;
-    const coz: number = pos[oC + 2]! - oz;
-
-    let akx: number;
-    let aky: number;
-    let akz: number;
-    let bkx: number;
-    let bky: number;
-    let bkz: number;
-    let ckx: number;
-    let cky: number;
-    let ckz: number;
-    if (axisMode === 0) {
-      akz = aox;
-      bkz = box;
-      ckz = cox;
-      akx = aoy;
-      aky = aoz;
-      bkx = boy;
-      bky = boz;
-      ckx = coy;
-      cky = coz;
-    } else if (axisMode === 1) {
-      akz = aox;
-      bkz = box;
-      ckz = cox;
-      akx = aoz;
-      aky = aoy;
-      bkx = boz;
-      bky = boy;
-      ckx = coz;
-      cky = coy;
-    } else if (axisMode === 2) {
-      akz = aoy;
-      bkz = boy;
-      ckz = coy;
-      akx = aoz;
-      aky = aox;
-      bkx = boz;
-      bky = box;
-      ckx = coz;
-      cky = cox;
-    } else if (axisMode === 3) {
-      akz = aoy;
-      bkz = boy;
-      ckz = coy;
-      akx = aox;
-      aky = aoz;
-      bkx = box;
-      bky = boz;
-      ckx = cox;
-      cky = coz;
-    } else if (axisMode === 4) {
-      akz = aoz;
-      bkz = boz;
-      ckz = coz;
-      akx = aox;
-      aky = aoy;
-      bkx = box;
-      bky = boy;
-      ckx = cox;
-      cky = coy;
-    } else {
-      akz = aoz;
-      bkz = boz;
-      ckz = coz;
-      akx = aoy;
-      aky = aox;
-      bkx = boy;
-      bky = box;
-      ckx = coy;
-      cky = cox;
-    }
+    const akx: number = pos[oA + kx]! - okx;
+    const aky: number = pos[oA + ky]! - oky;
+    const akz: number = pos[oA + kz]! - okz;
+    const bkx: number = pos[oB + kx]! - okx;
+    const bky: number = pos[oB + ky]! - oky;
+    const bkz: number = pos[oB + kz]! - okz;
+    const ckx: number = pos[oC + kx]! - okx;
+    const cky: number = pos[oC + ky]! - oky;
+    const ckz: number = pos[oC + kz]! - okz;
 
     const ax: number = akx - sx * akz;
     const ay: number = aky - sy * akz;

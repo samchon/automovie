@@ -82,12 +82,61 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
   };
   const owner: Int32Array = new Int32Array(vertexCount).fill(-1);
-  targets.forEach((target: IAutoMovieMeshMorphTarget, t: number): void =>
-    forEachMoved(target, vertexCount, (v: number): void => {
-      if (owner[v] === -1) owner[v] = t;
-      else join(owner[v]!, t);
-    }),
-  );
+  for (let t: number = 0; t < targets.length; ++t) {
+    const target: IAutoMovieMeshMorphTarget = targets[t]!;
+    const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
+    const positions: ArrayLike<number> = target.positions;
+    const normals: ArrayLike<number> | null = target.normals;
+    if (vertices === null) {
+      if (normals === null) {
+        for (let k: number = 0; k < vertexCount; ++k) {
+          const o: number = 3 * k;
+          if (positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0) {
+            const existing: number = owner[k]!;
+            if (existing === -1) owner[k] = t;
+            else join(existing, t);
+          }
+        }
+      } else {
+        for (let k: number = 0; k < vertexCount; ++k) {
+          const o: number = 3 * k;
+          if (
+            positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0 ||
+            normals[o] !== 0 || normals[o + 1] !== 0 || normals[o + 2] !== 0
+          ) {
+            const existing: number = owner[k]!;
+            if (existing === -1) owner[k] = t;
+            else join(existing, t);
+          }
+        }
+      }
+    } else if (normals === null) {
+      const count: number = vertices.length;
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        if (positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0) {
+          const v: number = vertices[k]!;
+          const existing: number = owner[v]!;
+          if (existing === -1) owner[v] = t;
+          else join(existing, t);
+        }
+      }
+    } else {
+      const count: number = vertices.length;
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        if (
+          positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0 ||
+          normals[o] !== 0 || normals[o + 1] !== 0 || normals[o + 2] !== 0
+        ) {
+          const v: number = vertices[k]!;
+          const existing: number = owner[v]!;
+          if (existing === -1) owner[v] = t;
+          else join(existing, t);
+        }
+      }
+    }
+  }
   for (let f: number = 0; f < triangleCount; ++f) {
     let first: number = -1;
     for (let k: number = 0; k < 3; ++k) {
@@ -104,13 +153,16 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   // Preserve source order within each group for the render weight indices.
   // https://github.com/networkx/networkx/blob/4fa222d2fb157e1b7f8c753c9f92e5907d1ddeb4/networkx/utils/union_find.py#L66-L82
   const regions: number[][] = [];
+  const pieceOfTarget: Int32Array = new Int32Array(targets.length);
   for (let t: number = 0; t < targets.length; ++t) {
     const root: number = find(t);
     if (regionOfRoot[root] === -1) {
       regionOfRoot[root] = regions.length;
       regions.push([]);
     }
-    regions[regionOfRoot[root]!]!.push(t);
+    const regionIndex: number = regionOfRoot[root]!;
+    regions[regionIndex]!.push(t);
+    pieceOfTarget[t] = 1 + regionIndex;
   }
   // Treat contact as a second support bit. It must never connect otherwise
   // disjoint regions into a single texture covering every expression.
@@ -152,13 +204,13 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     const i2: number = indices[f3 + 2]!;
     let piece: number = 0;
     const t0: number = owner[i0]!;
-    if (t0 !== -1) piece = 1 + regionOfRoot[find(t0)]!;
+    if (t0 !== -1) piece = pieceOfTarget[t0]!;
     else {
       const t1: number = owner[i1]!;
-      if (t1 !== -1) piece = 1 + regionOfRoot[find(t1)]!;
+      if (t1 !== -1) piece = pieceOfTarget[t1]!;
       else {
         const t2: number = owner[i2]!;
-        if (t2 !== -1) piece = 1 + regionOfRoot[find(t2)]!;
+        if (t2 !== -1) piece = pieceOfTarget[t2]!;
       }
     }
     if (activeRegions !== null && vertexRegions !== undefined) {
@@ -334,42 +386,6 @@ function gatherPiece(
   const piece: IMorphRegion = draft as IMorphRegion;
   attachPreparedMeshBuffers(piece, pieceBuffers);
   return piece;
-}
-
-function forEachMoved(
-  target: IAutoMovieMeshMorphTarget,
-  vertexCount: number,
-  visit: (v: number) => void,
-): void {
-  const vertices: readonly number[] | Uint32Array | null = target.indices ??
-    null;
-  const positions: ArrayLike<number> = target.positions;
-  const normals: ArrayLike<number> | null = target.normals;
-  const count: number = vertices === null ? vertexCount : vertices.length;
-  if (normals === null) {
-    for (let k: number = 0; k < count; ++k) {
-      const o: number = 3 * k;
-      if (
-        positions[o] !== 0 ||
-        positions[o + 1] !== 0 ||
-        positions[o + 2] !== 0
-      )
-        visit(vertices === null ? k : vertices[k]!);
-    }
-    return;
-  }
-  for (let k: number = 0; k < count; ++k) {
-    const o: number = 3 * k;
-    if (
-      positions[o] !== 0 ||
-      positions[o + 1] !== 0 ||
-      positions[o + 2] !== 0 ||
-      normals[o] !== 0 ||
-      normals[o + 1] !== 0 ||
-      normals[o + 2] !== 0
-    )
-      visit(vertices === null ? k : vertices[k]!);
-  }
 }
 
 function restrictTarget(
