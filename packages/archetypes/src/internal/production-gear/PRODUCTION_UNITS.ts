@@ -10,6 +10,7 @@ export const PRODUCTION_UNITS: Readonly<
   height: "m",
   thickness: "m",
   stickHeight: "m",
+  clapTravel: "degrees",
   diameter: "m",
   outerLength: "m",
   innerDiameter: "m",
@@ -27,5 +28,9 @@ export const PRODUCTION_UNITS: Readonly<
   lensDiameter: "m",
   lensLength: "m",
   handleLength: "m",
+  panTravel: "degrees",
+  tiltDown: "degrees",
+  tiltUp: "degrees",
+  focusTravel: "degrees",
   mass: "kg",
 };

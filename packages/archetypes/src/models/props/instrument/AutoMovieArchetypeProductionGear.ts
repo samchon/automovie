@@ -50,12 +50,17 @@ export namespace AutoMovieArchetypeProductionGear {
     | "tilt"
     | "focusRing";
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, each joint's limits in degrees and the mass in kilograms.
+   * `headHeight` is where the legs meet; the camera stands two column diameters
+   * above it.
+   */
   export type Dimension =
     | "width"
     | "height"
     | "thickness"
     | "stickHeight"
+    | "clapTravel"
     | "diameter"
     | "outerLength"
     | "innerDiameter"
@@ -73,6 +78,10 @@ export namespace AutoMovieArchetypeProductionGear {
     | "lensDiameter"
     | "lensLength"
     | "handleLength"
+    | "panTravel"
+    | "tiltDown"
+    | "tiltUp"
+    | "focusTravel"
     | "mass";
 
   /** Source location, optional scene ID, the kind and its dimensions. */
@@ -91,15 +100,14 @@ export namespace AutoMovieArchetypeProductionGear {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clapperboard: {}, boomPole: {}, tripodCameraRig: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  /** One authored size of each kind; not measured. */
+  export const REFERENCE = {
     clapperboard: {
       width: 0.28,
       height: 0.22,
       thickness: 0.008,
       stickHeight: 0.035,
+      clapTravel: 60,
       mass: 0.35,
     },
     boomPole: {
@@ -123,7 +131,13 @@ export namespace AutoMovieArchetypeProductionGear {
       lensDiameter: 0.11,
       lensLength: 0.18,
       handleLength: 0.35,
+      panTravel: 180,
+      tiltDown: 45,
+      tiltUp: 60,
+      focusTravel: 135,
       mass: 7,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

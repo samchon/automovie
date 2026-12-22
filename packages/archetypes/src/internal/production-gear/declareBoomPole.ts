@@ -4,15 +4,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypeProductionGear.Dimension;
 
+/** Turns a round part's own `+Y` to the model's `+X`. */
+const LYING = { z: -90 } as const;
+
 /**
  * A boom pole lying along `+X` with two hand sleeves, its inner tube and
- * microphone drawing out toward `+X`.
+ * microphone drawing out toward `+X` through a locking collar.
  */
 export function declareBoomPole(
   params: AutoMovieArchetypeProductionGear.IParams,
@@ -21,18 +27,22 @@ export function declareBoomPole(
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
-  const diameter = { dimension: "diameter" } as const;
-  const outerLength = { dimension: "outerLength" } as const;
-  const innerDiameter = { dimension: "innerDiameter" } as const;
-  const innerLength = { dimension: "innerLength" } as const;
-  const extension = { dimension: "extension" } as const;
-  const micDiameter = { dimension: "micDiameter" } as const;
-  const micLength = { dimension: "micLength" } as const;
-  const mass = { dimension: "mass" } as const;
-  const front = mul(0.5, outerLength);
-  const innerEnd = add(front, micDiameter);
-  const sleeveLength = mul(0.15, outerLength);
-  const sleeveRadius = mul(0.7, diameter);
+  const diameter = quantity<Dimension>("diameter");
+  const outerLength = quantity<Dimension>("outerLength");
+  const innerDiameter = quantity<Dimension>("innerDiameter");
+  const innerLength = quantity<Dimension>("innerLength");
+  const micDiameter = quantity<Dimension>("micDiameter");
+  const micLength = quantity<Dimension>("micLength");
+  const front = scaled(0.5, outerLength);
+  const innerEnd = sum(front, micDiameter);
+  const bore = scaled(0.5, diameter);
+  const sleeveLength = scaled(0.15, outerLength);
+  const sleeveRadius = scaled(0.7, diameter);
+  const micRadius = scaled(0.5, micDiameter);
+  const across = {
+    out: { x: 0, y: 1, z: 0 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   return {
     type: "model",
     location: params.location,
@@ -41,62 +51,76 @@ export function declareBoomPole(
     draw,
     stands: true,
     parts: [
-      roundPart("outerTube", mul(0.5, diameter), outerLength, "#2a2c31", mul(0.5, innerDiameter)),
-      roundPart("lowerSleeve", sleeveRadius, sleeveLength, "#151517", mul(0.5, diameter)),
-      roundPart("upperSleeve", sleeveRadius, sleeveLength, "#151517", mul(0.5, diameter)),
-      roundPart("innerTube", mul(0.5, innerDiameter), innerLength, "#8a8f96"),
-      roundPart("capsule", mul(0.5, micDiameter), micLength, "#3a3d42"),
+      roundPart(
+        "outerTube",
+        bore,
+        outerLength,
+        "#2a2c31",
+        scaled(0.5, innerDiameter),
+      ),
+      roundPart("lowerSleeve", sleeveRadius, sleeveLength, "#151517", bore),
+      roundPart("upperSleeve", sleeveRadius, sleeveLength, "#151517", bore),
+      roundPart("lockCollar", scaled(0.62, diameter), diameter, "#8a8f96", bore),
+      roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, "#8a8f96"),
+      {
+        id: "capsule",
+        shape: {
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: 0, outer: scaled(0.7, micRadius) },
+            { y: scaled(0.08, micLength), outer: micRadius },
+            { y: scaled(0.88, micLength), outer: micRadius },
+            { y: scaled(0.97, micLength), outer: scaled(0.75, micRadius) },
+            { y: micLength, outer: scaled(0.4, micRadius) },
+          ],
+        },
+        color: "#3a3d42",
+      },
     ],
     connections: [
-      placeAt("outerTube", { x: sub(0, front) }, undefined, { z: -90 }),
-      placeAt("lowerSleeve", { x: sub(0, front) }, undefined, { z: -90 }),
-      placeAt("upperSleeve", { x: sub(mul(0.25, outerLength), sleeveLength) }, undefined, { z: -90 }),
-      placeAt("innerTube", { x: sub(innerEnd, innerLength) }, undefined, { z: -90 }),
-      placeAt("capsule", { x: innerEnd }, undefined, { z: -90 }),
+      placeAt("outerTube", { x: scaled(-1, front) }, undefined, LYING),
+      placeAt("lowerSleeve", { x: scaled(-1, front) }, undefined, LYING),
+      placeAt(
+        "upperSleeve",
+        { x: difference(scaled(0.25, outerLength), sleeveLength) },
+        undefined,
+        LYING,
+      ),
+      placeAt("lockCollar", { x: difference(front, diameter) }, undefined, LYING),
+      placeAt(
+        "innerTube",
+        { x: difference(innerEnd, innerLength) },
+        undefined,
+        LYING,
+      ),
+      placeAt("capsule", { x: innerEnd }, undefined, LYING),
     ],
     joints: [
       {
         id: "extension",
         kind: "slider",
-        at: {
-          part: "innerTube",
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        travel: extension,
+        at: { part: "innerTube", axes: "model", facing: across },
+        travel: quantity<Dimension>("extension"),
         carries: ["innerTube", "capsule"],
         rides: null,
       },
     ],
     sites: [
-      {
-        id: "lowerGrip",
-        kind: "handle",
-        symmetry: "round",
+      ...(["lower", "upper"] as const).map((place) => ({
+        id: `${place}Grip` as const,
+        kind: "handle" as const,
+        symmetry: "round" as const,
         at: {
-          part: "lowerSleeve",
-          axes: "model",
-          align: { y: "center" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: `${place}Sleeve`,
+          axes: "model" as const,
+          align: { y: "center" as const },
+          facing: across,
         },
-        grip: "power",
-        aperture: mul(2, sleeveRadius),
+        grip: "power" as const,
+        aperture: scaled<Dimension>(2, sleeveRadius),
         length: sleeveLength,
-      },
-      {
-        id: "upperGrip",
-        kind: "handle",
-        symmetry: "round",
-        at: {
-          part: "upperSleeve",
-          axes: "model",
-          align: { y: "center" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        grip: "power",
-        aperture: mul(2, sleeveRadius),
-        length: sleeveLength,
-      },
+      })),
       {
         id: "micCapsule",
         kind: "socket",
@@ -107,8 +131,9 @@ export function declareBoomPole(
           align: { y: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
+        rides: "extension",
       },
     ],
-    physics: { mass, material: "aluminium" },
+    physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }

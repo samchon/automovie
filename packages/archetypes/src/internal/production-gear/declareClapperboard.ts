@@ -4,16 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
-import { boxPart } from "../device-parts/boxPart";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { roundPart } from "../device-parts/roundPart";
 
 type Dimension = AutoMovieArchetypeProductionGear.Dimension;
 
-/** How far the clap stick opens, degrees; authored, not measured. */
-const CLAP_TRAVEL = 60;
+/** Middle of each slanted stripe, as a share of the stick from its middle. */
+const STRIPES = [-0.3, -0.1, 0.1, 0.3] as const;
 
-/** A slate standing on its lower edge, its clap stick hinged at the `-X` end. */
+/**
+ * A slate standing on its lower edge under two striped sticks, the upper one
+ * hinged at the `-X` end.
+ */
 export function declareClapperboard(
   params: AutoMovieArchetypeProductionGear.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
@@ -21,13 +28,29 @@ export function declareClapperboard(
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const stickHeight = { dimension: "stickHeight" } as const;
-  const mass = { dimension: "mass" } as const;
-  const lowerTop = add(height, stickHeight);
-  const left = mul(-0.5, width);
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const thickness = quantity<Dimension>("thickness");
+  const stickHeight = quantity<Dimension>("stickHeight");
+  const lowerTop = sum(height, stickHeight);
+  const bevel = scaled(0.1, thickness);
+  const stick = { x: width, y: stickHeight, z: thickness };
+  /** A stripe leaning one way on the lower stick and the other on the upper. */
+  const stripe = (id: string, lean: 1 | -1) =>
+    extrudedPart<Dimension>(
+      id,
+      [
+        { x: -0.08, y: -0.44 },
+        { x: 0.02, y: -0.44 },
+        { x: 0.08, y: 0.44 },
+        { x: -0.02, y: 0.44 },
+      ].map(({ x, y }) => ({
+        x: scaled<Dimension>(x, width),
+        y: scaled<Dimension>(lean * y, stickHeight),
+      })),
+      scaled(1.05, thickness),
+      "#e9e9ec",
+    );
   return {
     type: "model",
     location: params.location,
@@ -36,16 +59,46 @@ export function declareClapperboard(
     draw,
     stands: true,
     parts: [
-      boxPart("slate", width, height, thickness, "#17171a"),
-      boxPart("lowerStick", width, stickHeight, thickness, "#e9e9ec"),
-      boxPart("clapStick", width, stickHeight, thickness, "#17171a"),
-      boxPart("stripe", mul(0.12, width), mul(0.9, stickHeight), mul(1.2, thickness), "#e9e9ec"),
+      bevelledBlock(
+        "slate",
+        { x: width, y: height, z: thickness },
+        bevel,
+        "#17171a",
+      ),
+      bevelledBlock("lowerStick", stick, bevel, "#17171a"),
+      bevelledBlock("clapStick", stick, bevel, "#17171a"),
+      ...STRIPES.map((_, index) => stripe(`lowerStripe${index}`, 1)),
+      ...STRIPES.map((_, index) => stripe(`clapStripe${index}`, -1)),
+      roundPart(
+        "hingeBolt",
+        scaled(0.12, stickHeight),
+        scaled(1.3, thickness),
+        "#b9bcc2",
+      ),
     ],
     connections: [
       placeAt("slate", {}, { y: "min" }),
       placeAt("lowerStick", { y: height }, { y: "min" }),
       placeAt("clapStick", { y: lowerTop }, { y: "min" }),
-      placeAt("stripe", { y: add(lowerTop, mul(0.5, stickHeight)) }),
+      ...STRIPES.flatMap((share, index) => [
+        placeAt<Dimension>(`lowerStripe${index}`, {
+          x: scaled(share, width),
+          y: sum(height, scaled(0.5, stickHeight)),
+        }),
+        placeAt<Dimension>(`clapStripe${index}`, {
+          x: scaled(share, width),
+          y: sum(lowerTop, scaled(0.5, stickHeight)),
+        }),
+      ]),
+      placeAt(
+        "hingeBolt",
+        {
+          x: scaled(-0.47, width),
+          y: sum(height, scaled(0.75, stickHeight)),
+        },
+        { y: "center" },
+        { x: 90 },
+      ),
     ],
     joints: [
       {
@@ -56,8 +109,11 @@ export function declareClapperboard(
           align: { x: "min", y: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: CLAP_TRAVEL,
-        carries: ["clapStick", "stripe"],
+        travel: quantity<Dimension>("clapTravel"),
+        carries: [
+          "clapStick",
+          ...STRIPES.map((_, index) => `clapStripe${index}`),
+        ],
         rides: null,
       },
     ],
@@ -68,12 +124,12 @@ export function declareClapperboard(
         symmetry: "none",
         at: {
           part: "slate",
-          offset: { x: add(left, mul(0.5, stickHeight)), y: sub(0, mul(0.25, height)) },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+          align: { x: "min" },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
         aperture: thickness,
-        length: mul(0.4, height),
+        length: scaled(0.5, height),
       },
       {
         id: "stickGrip",
@@ -81,14 +137,16 @@ export function declareClapperboard(
         symmetry: "none",
         at: {
           part: "clapStick",
-          align: { x: "max" },
+          align: { y: "max" },
+          offset: { x: scaled(0.35, width) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
+        rides: "hinge",
         grip: "precision",
-        aperture: stickHeight,
-        length: mul(3, stickHeight),
+        aperture: thickness,
+        length: scaled(0.25, width),
       },
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
