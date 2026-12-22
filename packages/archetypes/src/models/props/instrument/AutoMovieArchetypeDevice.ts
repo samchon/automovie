@@ -65,6 +65,9 @@ export namespace AutoMovieArchetypeDevice {
    * - `lens`: the lens on a camera's front or a phone's back.
    * - `button`: a remote's front button or a camera's shutter button.
    * - `speaker`: a walkie-talkie's front speaker grille.
+   * - `earpiece`, `microphone`, `sideButton`, `topEdge`, `selfiePinch`: a
+   *   phone's receiver, bottom microphone, lateral wake button, top edge and
+   *   extended selfie grip.
    */
   export type Affordance =
     | "grip"
@@ -73,7 +76,12 @@ export namespace AutoMovieArchetypeDevice {
     | "screen"
     | "lens"
     | "button"
-    | "speaker";
+    | "speaker"
+    | "earpiece"
+    | "microphone"
+    | "sideButton"
+    | "topEdge"
+    | "selfiePinch";
 
   /**
    * Case width along X, height along Y and thickness along Z in metres, and body

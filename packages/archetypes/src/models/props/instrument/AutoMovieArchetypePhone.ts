@@ -31,8 +31,31 @@ export namespace AutoMovieArchetypePhone {
   /** Upright case height, width and thickness in metres and mass in kilograms. */
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
-  /** Rear `grip`, lower lateral `pinch`, centred front `screen` and rear `lens`. */
-  export type Affordance = "grip" | "lens" | "pinch" | "screen";
+  /**
+   * The affordance ids of the upright case:
+   *
+   * - `grip`: the power grip on the back over the lower 60 percent.
+   * - `pinch`: the lateral pinch across the case near the bottom.
+   * - `screen`: the centred front display.
+   * - `lens`: the rear lens high on the back.
+   * - `earpiece`: the front receiver at 92 percent of the height.
+   * - `microphone`: the bottom edge microphone facing down and forward.
+   * - `sideButton`: the right lateral wake button at 68 percent of the height,
+   *   flush with the case, with a travel and no part of its own, pressed
+   *   inward along `-X`.
+   * - `topEdge`: the top edge, pinched across the case thickness.
+   * - `selfiePinch`: the extended lower right-hand grip across the case.
+   */
+  export type Affordance =
+    | "earpiece"
+    | "grip"
+    | "lens"
+    | "microphone"
+    | "pinch"
+    | "screen"
+    | "selfiePinch"
+    | "sideButton"
+    | "topEdge";
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {

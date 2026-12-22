@@ -1,6 +1,7 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { AutoMovieArchetypePen } from "../../../models/props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypePhone } from "../../../models/props/instrument/AutoMovieArchetypePhone";
 import { AutoMovieArchetypeStylus } from "../../../models/props/instrument/AutoMovieArchetypeStylus";
 import { CLICK_PEN_INPUTS } from "../../cases/internal/CLICK_PEN_INPUTS";
 import type { ArchetypeCaptureSubjectFactory } from "../capture-subjects/ArchetypeCaptureSubjectFactory";
@@ -19,8 +20,18 @@ export const devicesTopicCaptures: Readonly<
         state: { clickButton: [CLICK_PEN_INPUTS.clickButton.travel] },
       },
     }),
+  phone: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+    createStillArchetypeCaptureSubject(compiler, {
+      released: AutoMovieArchetypePhone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 25, column: 17 }, model: "iphone16" }, 1),
+      pressed: {
+        declaration: AutoMovieArchetypePhone.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 27, column: 22 }, model: "iphone16" }, 1),
+        state: (affordances) => ({
+          sideButton: [affordances.find(({ id }) => id === "sideButton")!.travel!],
+        }),
+      },
+    }),
   stylus: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      stylus: AutoMovieArchetypeStylus.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 23, column: 15 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),
+      stylus: AutoMovieArchetypeStylus.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 35, column: 15 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),
     }),
 };
