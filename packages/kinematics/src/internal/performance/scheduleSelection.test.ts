@@ -18,7 +18,8 @@ import { prepareComposition } from "./prepareComposition";
 import { preparePropSites } from "./preparePropSites";
 import { prepareSubject } from "./prepareSubject";
 import { registerPhaseClock } from "./registerPhaseClock";
-import { resolveProportionalFactors } from "./resolveProportionalFactors";
+import { prepareQuantities } from "../human-selection/prepareQuantities";
+import { settleQuantities } from "../human-selection/settleQuantities";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -1333,7 +1334,9 @@ test("preparePropSites registers footrests and handholds for stationary seat pro
   assert.equal(subject.value.rig?.saddleDepths?.get("seat"), 0.45);
 });
 
-test("resolveProportionalFactors settles ranged proportional factors while leaving default factors unresolved", () => {
+test("ranged proportional factors settle at the performer's skill while default factors stay as declared", () => {
+  const { settle } = prepareQuantities({ performer: "hero", action: "act",
+    occurrence: { root: "act", path: [], iterations: [] }, performers: [{ id: "hero" }] }, { type: "level", level: "trained" });
   const varied = {
     type: "proportional" as const,
     of: { type: "site" as const, entity: "drum", site: "head" },
@@ -1351,16 +1354,16 @@ test("resolveProportionalFactors settles ranged proportional factors while leavi
       },
     },
   };
-  const settled = resolveProportionalFactors(varied, { type: "level", level: "trained" });
-  assert.equal(settled.y?.factor, undefined);
-  assert.ok(settled.y?.metres !== undefined && settled.y.metres > 0.12 && settled.y.metres < 0.2);
+  const settled: Omit<typeof varied, "y"> & { y: { metres: number; factor?: unknown } } = settleQuantities(varied, settle);
+  assert.equal(settled.y.factor, undefined);
+  assert.ok(settled.y.metres > 0.12 && settled.y.metres < 0.2);
 
   const unboundDefault = {
     type: "proportional" as const,
     of: { type: "site" as const, entity: "quiver", site: "mouth" },
     y: { metres: 1, factor: { type: "default" as const, key: "lift.height" } },
   };
-  const kept = resolveProportionalFactors(unboundDefault, { type: "level", level: "trained" });
+  const kept = settleQuantities(unboundDefault, settle);
   assert.equal(kept, unboundDefault);
   assert.deepEqual(kept.y?.factor, { type: "default", key: "lift.height" });
 });

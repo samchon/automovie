@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
@@ -53,7 +53,8 @@ import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { selectHumanBinding } from "../human-selection/selectHumanBinding";
 import { selectHumanPart } from "../human-selection/selectHumanPart";
 import { selectHumanSide } from "../human-selection/selectHumanSide";
-import { responseDelay } from "../human-selection/responseDelay";
+import { prepareQuantities } from "../human-selection/prepareQuantities";
+import { settleQuantities } from "../human-selection/settleQuantities";
 import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { bindToolAxis } from "../human-held-reach/bindToolAxis";
 import { humanParts } from "../human-action/humanParts";
@@ -64,7 +65,6 @@ import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
-import { resolveProportionalFactors } from "./resolveProportionalFactors";
 import { strokeAnchors } from "./strokeAnchors";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { measureAimedSites } from "./measureAimedSites";
@@ -183,14 +183,6 @@ export function prepareComposition(
     if (!owner) return;
     owners.set(length, owner);
     timedParts.add(owner);
-  }, latency(length) {
-    const actor = selection?.performers.find(({ id }) => id === input.performer);
-    const sense = length.sense ?? "seen";
-    if (actor?.seed === undefined || length.discipline || length.skill) return;
-    const seed = Random.deriveSeed(String(actor.seed), input.performer, selection!.action, occurrence.root,
-      ...occurrence.path, `[${occurrence.iterations.join(",")}]`, "latency", sense,
-      length.stimulus === undefined ? "null" : `s:${length.stimulus}`, String(length.repeat ?? 0));
-    choices.set(length, responseDelay("reaction", seed, actor.profile?.attributes?.morale, 0, sense));
   }, entered(length) {
     if (!selection) return undefined;
     if (predecessor === undefined) {
@@ -505,7 +497,7 @@ export function prepareComposition(
     if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
     if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
     if (length.type === "reaction") return { ...length, movement: bindLength(length.movement) };
-    if (length.type === "sided" || length.type === "oneFooted" || length.type === "latency") {
+    if (length.type === "sided" || length.type === "oneFooted") {
       const selected = choices.get(length);
       return selected === undefined ? length : bindLength(selected);
     }
@@ -535,16 +527,17 @@ export function prepareComposition(
     const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
-  const performerProficiency = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
+  const profile = selection?.performers.find(({ id }) => id === input.performer)?.profile;
   let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !swinging && !operation && !score && !water && !scoot ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
       return { ...phase, length: bindLength(phase.length) };
     }) };
-  if (performerProficiency) {
-    declared = resolveProportionalFactors(declared, performerProficiency);
-    resolved = resolveProportionalFactors(resolved, performerProficiency);
+  const quantities = selection && prepareQuantities(selection, profile?.proficiency);
+  if (quantities) {
+    declared = settleQuantities(declared, quantities.settle);
+    resolved = settleQuantities(resolved, quantities.settle);
   }
   if (shared && timing.type !== "agreed")
     declared = measureAimedSites(declared, shared.call, request.start, selection);
@@ -886,7 +879,7 @@ export function prepareComposition(
         (failure?.events !== "throughEnd" || row.filmSecond <= force!.push) &&
         (blockedTravelEnd === undefined || (row.filmSecond <= blockedTravelEnd && row.name !== "arrive")))
         .map((row) => ({ name: row.name, time: row.filmSecond })),
-    tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
+    tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: quantities ? [...quantities.uses()] : [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
   const closed = binding?.loop ? closeLoop(resolved, phases.value.instants, binding.loop) : undefined;

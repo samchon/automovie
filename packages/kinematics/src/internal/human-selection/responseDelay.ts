@@ -5,7 +5,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanResponse as Response } from "@automovie/interface";
 
-import { readHumanNormalQuantile } from "./readHumanNormalQuantile";
+import { drawWithinTwo } from "./drawWithinTwo";
 
 const REACTION_SIGMA: number = Math.sqrt(Math.log(1 + 0.207 * 0.207));
 
@@ -28,9 +28,7 @@ export function responseDelay(
   // Woods et al. 2015 tables 1-2, Shelton and Kumar 2010 section 4,
   // and Forster et al. 2002 table 1 give the sensory means in seconds.
   const mean = sense === "seen" ? 0.213 : sense === "touch" ? 0.197 : 0.183;
-  const draw: number = Random.createRandom(seed).float(0);
-  const tail: number = 0.022750131948179195;
-  const z: number = readHumanNormalQuantile(tail + draw * (1 - 2 * tail));
+  const z: number = drawWithinTwo(seed);
   const lead = 0.05 * UnitStep.smoothstep(anticipation);
   return Math.max(0.1, mean * Math.exp(REACTION_SIGMA * z - REACTION_SIGMA * REACTION_SIGMA / 2) * (1.3 + (1 - 1.3) * morale) - lead);
 }
