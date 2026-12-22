@@ -158,14 +158,17 @@ export function declareTripodCameraRig(
         alongHandle(1),
         "#8a8f96",
       ),
-      rodPart(
-        "handleSleeve",
-        scaled(0.28, column),
-        alongHandle(0.62),
-        alongHandle(1),
-        "#151517",
-        true,
-      ),
+      {
+        id: "handleSleeve",
+        shape: {
+          type: "strut",
+          radius: scaled(0.28, column),
+          from: { part: "handleRod", align: { y: { share: 0.64 } } },
+          to: { part: "handleRod", align: { y: "max" } },
+          round: true,
+        },
+        color: "#151517",
+      },
     ],
     repeats: [
       {

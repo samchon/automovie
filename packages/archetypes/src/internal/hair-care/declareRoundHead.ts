@@ -13,17 +13,19 @@ import { declareHairbrushPin } from "./declareHairbrushPin";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
-/** The rings of bristles by their share of the barrel's length. */
+/** The rings of bristles, evenly from the first share of the barrel to the last. */
 const RINGS = [
-  { id: "bristleA", share: 0.1 },
-  { id: "bristleB", share: 0.214 },
-  { id: "bristleC", share: 0.329 },
-  { id: "bristleD", share: 0.443 },
-  { id: "bristleE", share: 0.557 },
-  { id: "bristleF", share: 0.671 },
-  { id: "bristleG", share: 0.786 },
-  { id: "bristleH", share: 0.9 },
+  "bristleA",
+  "bristleB",
+  "bristleC",
+  "bristleD",
+  "bristleE",
+  "bristleF",
+  "bristleG",
+  "bristleH",
 ] as const;
+const FIRST: number = 0.1;
+const LAST: number = 0.9;
 
 /**
  * A round barrel with rings of bristles all round it. Its axis rises from the
@@ -47,7 +49,7 @@ export function declareRoundHead(): IHairbrushHead {
           part: null,
           offset: {
             y: reach,
-            z: sum(handleLength, scaled(RINGS[0].share, headLength)),
+            z: sum(handleLength, scaled(FIRST, headLength)),
           },
         },
       },
@@ -71,18 +73,22 @@ export function declareRoundHead(): IHairbrushHead {
       },
       ...RINGS.map((ring) =>
         declareHairbrushPin(
-          ring.id,
+          ring,
           { part: null, offset: { x: scaled(0.9, barrel) } },
           { part: null, offset: { x: reach } },
         ),
       ),
     ],
-    repeats: RINGS.map((ring) => ({
-      parts: [ring.id],
+    repeats: RINGS.map((ring, index) => ({
+      parts: [ring],
       at: {
         part: "barrel",
-        align: { y: "min" },
-        offset: { y: scaled(ring.share, headLength) },
+        align: { y: { share: FIRST } },
+        spread: {
+          index,
+          count: RINGS.length,
+          to: { part: "barrel", align: { y: { share: LAST } } },
+        },
       },
       course: { type: "circle" },
       count: 12,

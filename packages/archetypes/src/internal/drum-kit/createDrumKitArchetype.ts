@@ -501,7 +501,11 @@ export function createDrumKitArchetype(
         follows: {
           type: "ratio",
           id: "hiHatPedal",
-          ratio: params.hiHatGap / params.pedalTravel,
+          ratio: {
+            operator: "/",
+            left: quantity<Dimension>("hiHatGap"),
+            right: pedalTravel,
+          },
         },
         carries: ["hiHat", "hiHatBell", "hiHatNut", "hiHatRod"],
         rides: null,

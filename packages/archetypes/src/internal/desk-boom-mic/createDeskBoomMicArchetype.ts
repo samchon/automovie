@@ -13,7 +13,6 @@ import { roundPart } from "../device-parts/roundPart";
 import { BOOM_MIC_UNITS } from "./BOOM_MIC_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskBoomMic.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const STEEL = "#2b2b2e";
 
@@ -78,15 +77,31 @@ export function createDeskBoomMicArchetype(
   const micY = difference(head.y, micDiameter);
   const micBack = difference(head.z, scaled(0.5, micLength));
   const popZ = sum(sum(head.z, scaled(0.5, micLength)), popGap);
-  /** A point of the lower arm and one of the upper, by its share of the way. */
-  const lowerAt = (share: number): { y: Bind; z: Bind } => ({
-    y: sum(shoulder.y, scaled(share, lowerRise)),
-    z: sum(shoulder.z, scaled(share, lowerReach)),
-  });
-  const upperAt = (share: number): { y: Bind; z: Bind } => ({
-    y: difference(elbow.y, scaled(share, upperDrop)),
-    z: sum(elbow.z, scaled(share, upperReach)),
-  });
+  /** A spring beside an arm, between two shares of the arm's own length. */
+  const spring = (
+    id: string,
+    arm: "lowerArm" | "upperArm",
+    x: 1 | -1,
+    from: number,
+    to: number,
+  ) => {
+    const beside = (share: number) => ({
+      part: arm,
+      align: { y: { share } },
+      axes: "model" as const,
+      offset: { x: scaled(x, armRadius) },
+    });
+    return {
+      id,
+      shape: {
+        type: "strut" as const,
+        radius: springRadius,
+        from: beside(from),
+        to: beside(to),
+      },
+      color: "#b9bcc2",
+    };
+  };
   const nod = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -144,20 +159,8 @@ export function createDeskBoomMicArchetype(
       rodPart("lowerArm", armRadius, shoulder, elbow, STEEL, true),
       rodPart("upperArm", armRadius, elbow, head, STEEL, true),
       ...SIDES.flatMap(({ side, x }) => [
-        rodPart<Dimension>(
-          `lowerSpring${side}`,
-          springRadius,
-          { x: scaled(x, armRadius), ...lowerAt(0.55) },
-          { x: scaled(x, armRadius), ...lowerAt(0.9) },
-          "#b9bcc2",
-        ),
-        rodPart<Dimension>(
-          `upperSpring${side}`,
-          springRadius,
-          { x: scaled(x, armRadius), ...upperAt(0.1) },
-          { x: scaled(x, armRadius), ...upperAt(0.5) },
-          "#b9bcc2",
-        ),
+        spring(`lowerSpring${side}`, "lowerArm", x, 0.55, 0.9),
+        spring(`upperSpring${side}`, "upperArm", x, 0.1, 0.5),
       ]),
       {
         id: "shockRing",
