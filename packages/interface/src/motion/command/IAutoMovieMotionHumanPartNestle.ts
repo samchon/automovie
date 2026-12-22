@@ -1,6 +1,15 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Slide a lying body to a partner's region and follow it from contact. */
+/**
+ * Bring a region of the body to a partner's region and keep it there: spooned
+ * sleepers, the chests of a hug, the shoulders of a dap, a chest bump at the top
+ * of two leaps.
+ *
+ * The body moves as a whole in whatever posture its other parts give it, lying,
+ * standing or in flight. It closes from `start`, is there at `end` and follows
+ * the partner afterwards until the action ends or another part moves it away. Two
+ * performers who nestle to each other share the way.
+ */
 export interface IAutoMovieMotionHumanPartNestle<
   Instant extends string = string,
 > {
