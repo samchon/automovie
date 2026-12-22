@@ -17,6 +17,7 @@ import { prepareComposition } from "./prepareComposition";
 import { preparePropSites } from "./preparePropSites";
 import { prepareSubject } from "./prepareSubject";
 import { registerPhaseClock } from "./registerPhaseClock";
+import { resolveProportionalFactors } from "./resolveProportionalFactors";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
 import { stationaryTake } from "./stationaryTake";
@@ -1150,4 +1151,36 @@ test("preparePropSites registers footrests and handholds for stationary seat pro
   assert.ok(registered.has("rightStirrup"));
   assert.ok(registered.has("leftRein"));
   assert.equal(subject.value.rig?.saddleDepths?.get("seat"), 0.45);
+});
+
+test("resolveProportionalFactors settles ranged proportional factors while leaving default factors unresolved", () => {
+  const varied = {
+    type: "proportional" as const,
+    of: { type: "site" as const, entity: "drum", site: "head" },
+    y: {
+      metres: 1,
+      factor: {
+        type: "range" as const,
+        range: {
+          key: "instrument.test.height",
+          novice: 0.12,
+          elite: 0.2,
+          unit: "m" as const,
+          source: { type: "provisional" as const, missing: "test" },
+        },
+      },
+    },
+  };
+  const settled = resolveProportionalFactors(varied, { type: "level", level: "trained" });
+  assert.equal(settled.y?.factor, undefined);
+  assert.ok(settled.y?.metres !== undefined && settled.y.metres > 0.12 && settled.y.metres < 0.2);
+
+  const unboundDefault = {
+    type: "proportional" as const,
+    of: { type: "site" as const, entity: "quiver", site: "mouth" },
+    y: { metres: 1, factor: { type: "default" as const, key: "lift.height" } },
+  };
+  const kept = resolveProportionalFactors(unboundDefault, { type: "level", level: "trained" });
+  assert.equal(kept, unboundDefault);
+  assert.deepEqual(kept.y?.factor, { type: "default", key: "lift.height" });
 });

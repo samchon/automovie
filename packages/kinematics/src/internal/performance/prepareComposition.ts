@@ -60,6 +60,7 @@ import { repeatSeconds } from "../phase-clock/repeatSeconds";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
+import { resolveProportionalFactors } from "./resolveProportionalFactors";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { measureAimedSites } from "./measureAimedSites";
 import type { registerPhaseClock } from "./registerPhaseClock";
@@ -560,12 +561,17 @@ export function prepareComposition(
     const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
+  const performerProficiency = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
   let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score && !water && !scoot ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
       return { ...phase, length: bindLength(phase.length) };
     }) };
+  if (performerProficiency) {
+    declared = resolveProportionalFactors(declared, performerProficiency);
+    resolved = resolveProportionalFactors(resolved, performerProficiency);
+  }
   if (shared && timing.type !== "agreed")
     declared = measureAimedSites(declared, shared.call, request.start, selection);
   if (binding?.cycle) {
