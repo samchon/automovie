@@ -1,0 +1,184 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { sided } from "../../../internal/social-act/sided";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+import { AutoMovieMotionHumanGestureRestless as Restless } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureRestless";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import {
+  actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
+  actingPast, actingSeatedCase, actingShows,
+} from "./actingCase";
+
+/** The fingers snap and drum, the foot taps and the body stretches in the asked rhythm. */
+export function gestureRestlessFeatures(): readonly IMotionFeatureCase[] {
+  return [...snapping(), drumming(), ...tapping(), ...waiting(), ...stretching(), ...cracking()];
+}
+
+/** The middle finger is on the thumb before each snap and in the palm at it. */
+function snapping(): readonly IMotionFeatureCase[] {
+  return (["eureka", "attention", "rhythm"] as const).map((manner, i) => {
+    const side: AutoMovieHumanSide = i % 2 === 0 ? "right" : "left";
+    const { count, snap, flickDegrees } = Restless.SNAPS[manner];
+    const each: readonly string[] = Array.from({ length: count }, (_, n) => String(n + 1));
+    return actingCase(`gesture-snap-${manner}`, Restless.snapFingers({ ...Restless.SNAPS[manner], side, approach: 0.35 }), [
+      actingOrder(...each.flatMap((n) => [`press${n}`, `press${n}Leave`, `snap${n}`])),
+      ...each.flatMap((n): IMotionFeaturePromise[] => [
+        actingMeets(sided("middlePad", side), sided("thumbPad", side), actingDuring(`press${n}`, `press${n}Leave`)),
+        actingApart(sided("middleTip", side), sided("thumbTip", side), actingAt(`snap${n}`), { minimum: 0.03 }),
+        { type: "bend", bone: `${side}MiddleProximal`, axis: "flexion", during: actingAt(`snap${n}`), minimum: 70 },
+        { type: "last", from: actingEvent(`press${n}Leave`), to: actingEvent(`snap${n}`), minimum: snap - CLOCK, maximum: snap + CLOCK },
+      ]),
+      actingBends(`${side}Hand`, "flexion", "snap1", flickDegrees, "press1Leave"),
+      still(side, "press1"),
+    ]);
+  });
+}
+
+/** The fingers lift one after the other from the little one, and lie on the thigh between. */
+function drumming(): IMotionFeatureCase {
+  const { repeat, stagger, liftDegrees } = Restless.DRUM_FINGERS;
+  const lifted = (digit: "Little" | "Index", start: string, end: string): IMotionFeaturePromise => ({
+    type: "bend", bone: `right${digit}Proximal`, axis: "flexion", since: actingEvent("stroke"),
+    during: { type: "at", instants: [
+      { type: "share", from: actingEvent(start), to: actingEvent(end), share: 1 / (2 * repeat.count) },
+    ] },
+    minimum: -liftDegrees - ANGLE, maximum: -liftDegrees + ANGLE,
+  });
+  return actingSeatedCase("gesture-drum-fingers", Restless.drumFingers({
+    ...Restless.DRUM_FINGERS, side: "right", approach: 0.5, retract: 0.5,
+    // The middle of the thigh, the fingers toward the knee.
+    surface: {
+      type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
+      x: { from: { type: "site", site: "thighFrontRight" } }, y: { from: { type: "site", site: "thighFrontRight" } },
+      z: { from: { type: "site", site: "thighFrontRight" } }, facing: { y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+    },
+  }), [
+    actingOrder("stroke", "ring", "middle", "index", "littleEnd", "ringEnd", "middleEnd", "indexEnd"),
+    { type: "last", from: actingEvent("stroke"), to: actingEvent("index"), minimum: 3 * stagger - CLOCK, maximum: 3 * stagger + CLOCK },
+    lifted("Little", "stroke", "littleEnd"), lifted("Index", "index", "indexEnd"),
+    actingApart("littleTipRight", "thighFrontRight", actingAt("stroke"), { maximum: 0.08 }),
+    actingPast("indexPadRight", "left", "littlePadRight", actingAt("stroke"), 0.03),
+    { type: "end", base: "seated" },
+  ]);
+}
+
+/** The toes tap over a planted heel, or the seated heel bounces over planted toes. */
+function tapping(): readonly IMotionFeatureCase[] {
+  const { forefootTap, seatedHeelBounce } = Restless.FOOT_TAPS;
+  const taps: readonly string[] = Array.from({ length: forefootTap.repeat.count }, (_, i) => String(i + 1));
+  return [
+    actingCase("gesture-tap-foot-standing", Restless.tapFoot({ ...forefootTap, side: "right" }), [
+      actingOrder("stroke", ...taps.flatMap((n) => [`up${n}`, `tap${n}`])),
+      { type: "height", bones: ["rightToes"], during: actingAt("up1", "up6"), minimum: 0.02 },
+      { type: "height", bones: ["rightToes"], during: actingAt("tap1", "tap6"), minimum: -0.01, maximum: 0.01 },
+      // The heel stays where it stood, and the weight goes to the other foot.
+      actingMoves("heelRight", "stroke", "tap6", { maximum: 0.02 }),
+      { type: "travel", along: { x: 1, y: 0, z: 0 }, point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.02 },
+      { type: "end", base: "standing" },
+    ]),
+    actingSeatedCase("gesture-tap-foot-seated", Restless.tapFoot({ ...seatedHeelBounce, side: "left" }), [
+      actingOrder("stroke", "strokeEnd"),
+      {
+        type: "travel", measure: "height", point: { type: "region", region: "heelLeft" }, from: actingEvent("stroke"), minimum: 0.01,
+        to: { type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 1 / (2 * seatedHeelBounce.repeat.count) },
+      },
+      { type: "travel", measure: "height", point: { type: "region", region: "heelLeft" }, from: actingEvent("stroke"), to: actingEvent("strokeEnd"), minimum: -0.01, maximum: 0.01 },
+      actingMoves("heelRight", "stroke", "strokeEnd", { maximum: 0.02 }),
+      { type: "end", base: "seated" },
+    ]),
+  ];
+}
+
+function waiting(): readonly IMotionFeatureCase[] {
+  const { crossed, hips } = Restless.IMPATIENT_WAITS;
+  return [
+    actingCase("gesture-impatient-wait-crossed", Restless.impatientWait({ ...crossed, side: "right" }), [
+      actingOrder("stroke", "up1", "tap1", "up4", "tap4", "glance", "glanceLeave", "resumed", "sighed"),
+      actingMeets("palmLeft", "upperArmRight", actingAt("stroke", "resumed")),
+      actingMeets("palmRight", "upperArmLeft", actingAt("stroke", "resumed")),
+      { type: "height", bones: ["rightToes"], during: actingAt("up1"), minimum: 0.02 },
+      // The watch comes up, its back to the eyes, and the head turns to it.
+      actingPast("handBackLeft", "above", "palmLeft", actingAt("glance"), 0.005),
+      { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
+      actingShows("mouthPucker", "stroke", 0.2),
+    ]),
+    actingCase("gesture-impatient-wait-hips", Restless.impatientWait({ ...hips, side: "left" }), [
+      actingOrder("stroke", "up1", "tap1", "up6", "tap6", "sighed"),
+      actingMeets("palmLeft", "hipLeft", actingDuring("stroke", "sighed")),
+      actingMeets("palmRight", "hipRight", actingDuring("stroke", "sighed")),
+      { type: "height", bones: ["leftToes"], during: actingAt("up1"), minimum: 0.02 },
+      {
+        type: "bend", bone: "chest", axis: "flexion", since: actingEvent("tap6"), minimum: -hips.sigh.degrees - ANGLE, maximum: -hips.sigh.degrees + ANGLE,
+        during: { type: "at", instants: [{ type: "share", from: actingEvent("tap6"), to: actingEvent("sighed"), share: 0.5 }] },
+      },
+    ]),
+  ];
+}
+
+function stretching(): readonly IMotionFeatureCase[] {
+  const { overheadInterlaced, waking, backArch, shoulderRoll } = Restless.STRETCHES;
+  const STANDS: IMotionFeatureCase.Span = actingDuring("stroke", "strokeLeave");
+  const rolled = (share: number, axis: "flexion" | "abduction", degrees: number): IMotionFeaturePromise => ({
+    type: "bend", bone: "leftShoulder", axis, since: actingEvent("stroke"), minimum: degrees - ANGLE, maximum: degrees + ANGLE,
+    during: { type: "at", instants: [{ type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share }] },
+  });
+  return [
+    ...([["overheadInterlaced", overheadInterlaced], ["waking", waking]] as const).map(([name, stretch]) =>
+      actingCase(`gesture-stretch-${name}`, Restless.casualStretch(stretch), [
+        actingOrder("open", "stroke", "strokeLeave"),
+        actingApart("palmLeft", "palmRight", actingAt("open"), { maximum: 0.12 }),
+        actingPast("palmLeft", "above", "crown", STANDS, 0.15), actingPast("palmRight", "above", "crown", STANDS, 0.15),
+        actingPast("palmLeft", "above", "handBackLeft", STANDS, 0.005),
+        actingBends("chest", "flexion", "stroke", -stretch.archDegrees.chest),
+        {
+          type: "bend", bone: "spine", axis: "abduction", since: actingEvent("stroke"),
+          during: { type: "at", instants: [{ type: "share", from: actingEvent("stroke"), to: actingEvent("strokeLeave"), share: 1 / 4 }] },
+          minimum: stretch.swayDegrees - ANGLE, maximum: stretch.swayDegrees + ANGLE,
+        },
+        ...(name === "waking" ? [actingShows("jawOpen", "stroke", 0.7)] : []),
+      ])),
+    actingCase("gesture-stretch-backArch", Restless.casualStretch(backArch), [
+      actingMeets("palmLeft", "kidneyLeft", STANDS), actingMeets("palmRight", "kidneyRight", STANDS),
+      actingBends("chest", "flexion", "stroke", -backArch.archDegrees.chest),
+      actingBends("spine", "flexion", "stroke", -backArch.archDegrees.spine),actingBends("chest", "flexion", "end", 0),
+    ]),
+    actingCase("gesture-stretch-shoulderRoll", Restless.casualStretch(shoulderRoll), [
+      actingOrder("stroke", "strokeEnd"),
+      // Two loops: forward at a quarter of the first, up at the half and back at three quarters.
+      rolled(1 / 8, "flexion", shoulderRoll.rollDegrees), rolled(1 / 4, "abduction", shoulderRoll.liftDegrees),
+      rolled(3 / 8, "flexion", -shoulderRoll.rollDegrees), rolled(1 / 2, "abduction", 0),
+    ]),
+  ];
+}
+
+function cracking(): readonly IMotionFeatureCase[] {
+  const { interlacedPush, singleHandPress } = Restless.CRACKS;
+  const STANDS: IMotionFeatureCase.Span = actingDuring("stroke", "strokeLeave");
+  return [
+    actingCase("gesture-crack-knuckles-push", Restless.crackKnuckles(interlacedPush), [
+      actingOrder("open", "stroke", "strokeLeave"),
+      actingApart("palmLeft", "palmRight", STANDS, { maximum: 0.12 }),
+      actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
+      actingPast("palmLeft", "ahead", "shoulderLeft", STANDS, 0.35),
+    ]),
+    actingCase("gesture-crack-knuckles-press", Restless.crackKnuckles({ ...singleHandPress, fist: "left" }), [
+      actingOrder("stroke", "crack1", "crack2", "crack3", "strokeEnd", "strokeLeave"),
+      actingMeets("palmRight", "handBackLeft", actingDuring("stroke", "strokeEnd")),
+      { type: "bend", bone: "leftIndexIntermediate", axis: "flexion", during: actingAt("stroke"), minimum: 60 },
+      ...["crack1", "crack2", "crack3"].map((crack): IMotionFeaturePromise => ({
+        type: "travel", measure: "height", point: { type: "region", region: "handBackLeft" }, from: actingEvent("stroke"), to: actingEvent(crack),
+        minimum: -singleHandPress.pressMetres - 0.005, maximum: -singleHandPress.pressMetres + 0.005,
+      })),
+    ]),
+  ];
+}
+
+function still(side: AutoMovieHumanSide, event: string): IMotionFeaturePromise {
+  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", event, { maximum: 0.06 });
+}
+
+/** Seconds a clock reading may differ by. */
+const CLOCK: number = Math.sqrt(Number.EPSILON);
+const { FILM_REFINEMENT_ANGLE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;

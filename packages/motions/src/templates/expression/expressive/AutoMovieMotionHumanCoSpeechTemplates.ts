@@ -1,0 +1,808 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieExpressionRecipe,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanReachTiming,
+  IAutoMovieMotionHumanTrace,
+} from "@automovie/interface";
+
+import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
+import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
+import { besides } from "../../../internal/gesture/besides";
+import { digitBend } from "../../../internal/gesture/digitBend";
+import { gesturePlay } from "../../../internal/gesture/gesturePlay";
+import { handGesture } from "../../../internal/gesture/handGesture";
+import { pointedPlace } from "../../../internal/gesture/pointedPlace";
+import type { speechBeats } from "../../../internal/gesture/speechBeats";
+import { twoStepGesture } from "../../../internal/gesture/twoStepGesture";
+import type { handDigits } from "../../../internal/hand/handDigits";
+import { AutoMovieMotionHumanCoSpeech as CoSpeech } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanCoSpeech";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+
+const { other } = AutoMovieMotionHumanSide;
+
+type Hand = IHandPhrase.IHand;
+type Timing = handGesture.ITiming;
+type Gesture = handGesture.IGesture;
+
+const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/**
+ * Gestures of the hands that go with speech.
+ *
+ * Each plays over whatever stand, walk or seat the performer entered on, with
+ * free hands. The instants of a gesture carry the stresses: pin `stroke`, or a
+ * beat such as `item2`, to a syllable with `AutoMovieMotionHumanChain.sync`.
+ * Every number is a parameter, and a named style is an exported value spread
+ * into the parameters. `body` states what the head, the trunk, the face and the
+ * eyes do besides.
+ *
+ * @example
+ *   ```ts
+ *   AutoMovieMotionHumanCoSpeechTemplates.airQuotes({
+ *     ...AutoMovieMotionHumanCoSpeechTemplates.AIR_QUOTES, approach: 0.35,
+ *   });
+ *   ```
+ */
+export namespace AutoMovieMotionHumanCoSpeechTemplates {
+  /** The times of a gesture and what the rest of the body does. */
+  export type IGesture = handGesture.IGesture;
+
+  /** A palm's place, stated for the hand that acts. */
+  export type IPlace = IHandPlace;
+
+  /**
+   * Beat time to the speech with the hands. The stresses are `beat1`, `beat2` and
+   * so on, each after its lift.
+   *
+   * @param props The hands, the style, such as one of `CoSpeech.BEATS`, the
+   *   number of beats, their times and the nod at the last one.
+   * @returns The play.
+   */
+  export function beatTime(props: IBeatTime): IAutoMovieMotionHumanPlay {
+    const { sides, style, body, ...run } = props;
+    const last: string = `beat${props.count}`;
+    return gesturePlay(
+      "beatTime",
+      CoSpeech.beat({ ...run, hands: sides.map((side) => ({ side, ...style })) }),
+      "beat1",
+      besides({ ...body, reached: "beat1", leave: props.hold === undefined ? last : `${last}Leave` }),
+    );
+  }
+
+  /** The parameters of {@link beatTime}. */
+  export interface IBeatTime extends Omit<speechBeats.IProps, "hands"> {
+    /**
+     * The hands that beat, together when both do.
+     *
+     * @minItems 1
+     * @maxItems 2
+     */
+    readonly sides: readonly AutoMovieHumanSide[];
+
+    /** The two ends of a beat. */
+    readonly style: speechBeats.IStyle;
+
+    /** The rest of the body; still when absent. */
+    readonly body?: besides.IBody;
+  }
+
+  /**
+   * Point something out: a thing with the finger or the open hand, what lies
+   * behind with the thumb, or oneself.
+   *
+   * @param props What points, at what, and the times.
+   * @returns The play. The hand is on its line from `stroke` to `strokeLeave`.
+   */
+  export function deictic(props: IDeictic): IAutoMovieMotionHumanPlay {
+    return handGesture("deictic", props, [pointing(props)]);
+  }
+
+  function pointing(props: IDeictic): Hand {
+    const { side } = props;
+    switch (props.form) {
+      case "index":
+        return {
+          side, surface: "indexTip", fingers: "count1",
+          at: pointedPlace(side, props.target, props.stretch).finger,
+        };
+      case "openPalm":
+        return { side, fingers: "count5", at: pointedPlace(side, props.target, props.stretch).palm };
+      case "thumbBack":
+        return { side, fingers: "thumbUp", at: THUMB_BACK };
+      case "self":
+        return { side, fingers: "eased", touch: true, at: { type: "site", site: "sternum" } };
+    }
+  }
+
+  /** The parameters of {@link deictic}. */
+  export type IDeictic = Gesture & {
+    /** The hand. */
+    readonly side: AutoMovieHumanSide;
+  } & (
+    | {
+        /** `index` points with the finger, `openPalm` shows with the hand turned up. */
+        readonly form: "index" | "openPalm";
+
+        /** What is pointed at; a place of the air stands for someone absent. */
+        readonly target: IAutoMovieMotionFrameTarget;
+
+        /**
+         * The distance from the shoulder to the hand, a share of the arm's length.
+         *
+         * @exclusiveMinimum 0
+         * @maximum 1
+         */
+        readonly stretch: number;
+      }
+    | {
+        /** `thumbBack` points over the shoulder, `self` lays the palm on the breastbone. */
+        readonly form: "thumbBack" | "self";
+      }
+  );
+
+  /** The fist beside the shoulder with the thumb to the back. */
+  const THUMB_BACK: IHandPlace = {
+    from: { side: "shoulder" }, out: 0.35, up: 0.15, ahead: 0.35,
+    fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 },
+  };
+
+  /**
+   * Show a size, a height or a shape in the air.
+   *
+   * @param props What is shown and how large it is, and the times.
+   * @returns The play. The shape stands from `stroke` to `strokeLeave`.
+   */
+  export function iconic(props: IIconic): IAutoMovieMotionHumanPlay {
+    switch (props.shape) {
+      case "span":
+        return handGesture("iconic", props, BOTH.map((side): Hand => ({
+          side, fingers: "saluteFlat",
+          at: { ...SHOWN, outMetres: props.metres / 2, ...FACING_IN },
+        })));
+      case "sphere":
+        return handGesture("iconic", props, BOTH.map((side): Hand => ({
+          side, fingers: CUPPED,
+          at: { ...SHOWN, outMetres: props.metres / 2, ...FACING_IN },
+        })));
+      case "height":
+        return handGesture("iconic", props, [{
+          side: props.side, fingers: "saluteFlat",
+          at: {
+            type: "proportional", of: { type: "root" }, axes: "heading",
+            x: { shares: { shoulderHalfWidth: props.side === "left" ? 1.3 : -1.3 } },
+            y: { metres: props.metres },
+            z: { shares: { forearm: 1 } },
+            facing: { z: { x: 0, y: 0, z: 1 }, y: { x: 0, y: -1, z: 0 } },
+          },
+        }]);
+      case "tiny":
+        return handGesture("iconic", props, [{ side: props.side, fingers: PINCHED, at: TINY }]);
+      case "path":
+        return handGesture("iconic", props, [{
+          side: props.side, surface: "indexTip", fingers: "count1", at: props.frame,
+          trace: { path: props.path },
+        }], { count: 1, cycle: props.seconds });
+    }
+  }
+
+  /** The parameters of {@link iconic}. */
+  export type IIconic = Gesture & (
+    | {
+        /** `span` holds two flat palms apart, `sphere` two cupped hands around a ball. */
+        readonly shape: "span" | "sphere";
+
+        /**
+         * Metres between the palms.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly metres: number;
+      }
+    | {
+        /** The flat hand, palm down, at a height above the floor. */
+        readonly shape: "height";
+        readonly side: AutoMovieHumanSide;
+
+        /**
+         * Metres above the floor.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly metres: number;
+      }
+    | {
+        /** The thumb and the index almost closed: this small. */
+        readonly shape: "tiny";
+        readonly side: AutoMovieHumanSide;
+      }
+    | {
+        /** The fingertip draws a path. */
+        readonly shape: "path";
+        readonly side: AutoMovieHumanSide;
+
+        /** The frame of the path, the fingertip along its +Y. */
+        readonly frame: IAutoMovieMotionFrameTarget;
+        readonly path: IAutoMovieMotionHumanTrace.IPath;
+
+        /**
+         * Seconds the path takes.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly seconds: number;
+
+        /** A drawn path is not held. */
+        readonly hold?: never;
+      }
+  );
+
+  /** Where a size is shown, ahead of the lower chest. */
+  const SHOWN = { up: -0.2, ahead: 1.1 } as const;
+  const FACING_IN = { fingers: { x: 0, y: 0.25, z: 1 }, palm: { x: -1, y: 0, z: 0 } } as const;
+
+  const TINY: IHandPlace = {
+    out: 0.6, up: 0.35, ahead: 1.1, fingers: { x: -0.3, y: 1, z: 0.4 }, palm: { x: -1, y: 0, z: 0.4 },
+  };
+
+  /** A hand round a ball. */
+  const CUPPED: handDigits.Fingers = [
+    { type: "pose", digit: "thumb", flexion: [10, 15, 15] },
+    { type: "pose", digit: "index", flexion: [20, 30, 20], spread: 8 },
+    { type: "pose", digit: "middle", flexion: [22, 32, 20] },
+    { type: "pose", digit: "ring", flexion: [22, 32, 20], spread: -5 },
+    { type: "pose", digit: "little", flexion: [20, 30, 20], spread: -10 },
+  ];
+
+  /** The thumb and the index a finger's breadth apart. */
+  const PINCHED: handDigits.Fingers = [
+    { type: "pose", digit: "thumb", flexion: [20, 25, 25] },
+    { type: "pose", digit: "index", flexion: [40, 50, 30] },
+    { type: "pose", digit: "middle", flexion: [75, 85, 45] },
+    { type: "pose", digit: "ring", flexion: [80, 90, 50] },
+    { type: "pose", digit: "little", flexion: [80, 90, 50] },
+  ];
+
+  /**
+   * Treat a thought as a thing: offer it, weigh two, sweep one away, gather many
+   * or go through steps.
+   *
+   * @param props What is done with it and the times.
+   * @returns The play. Its instants are `stroke` for `present` and `weigh`,
+   *   `open` and `stroke` for `sweep` and `gather`, and `step1`, `step2` and so
+   *   on for `steps`.
+   */
+  export function metaphoric(props: IMetaphoric): IAutoMovieMotionHumanPlay {
+    switch (props.image) {
+      case "present":
+        return handGesture("metaphoric", props, props.sides.map((side): Hand => ({
+          side, fingers: "count5", at: OFFERED,
+        })));
+      case "weigh":
+        return handGesture("metaphoric", props, [
+          { side: "left", fingers: "count5", at: SCALE_UP, to: SCALE_DOWN },
+          { side: "right", fingers: "count5", at: SCALE_DOWN, to: SCALE_UP },
+        ], props.repeat, [AutoMovieMotionHumanPose.add<string>({
+          angles: { head: [0, props.rollDegrees, 0] },
+          start: "stroke", end: "strokeEnd",
+          repeat: { count: props.repeat.count, opposite: true },
+        })]);
+      case "sweep":
+        return twoStepGesture("metaphoric", props, [{ side: props.side, fingers: "saluteFlat", at: SWEPT_FROM }],
+          [{ side: props.side, at: SWEPT_TO }]);
+      case "gather":
+        return twoStepGesture("metaphoric", props,
+          BOTH.map((side): Hand => ({ side, fingers: "count5", at: GATHERED_FROM })),
+          BOTH.map((side): Hand => ({ side, fingers: CUPPED, at: GATHERED_TO })));
+      case "steps":
+        return stepping(props);
+    }
+  }
+
+  /** The parameters of {@link metaphoric}. */
+  export type IMetaphoric =
+    | (Gesture & {
+        /** The palm turned up offers the thought. */
+        readonly image: "present";
+
+        /**
+         * The hands that offer.
+         *
+         * @minItems 1
+         * @maxItems 2
+         */
+        readonly sides: readonly AutoMovieHumanSide[];
+      })
+    | (Gesture & {
+        /** The two palms turned up rise and sink against each other. */
+        readonly image: "weigh";
+
+        /** The number and the seconds of the weighings. */
+        readonly repeat: IHandPhrase.IRepeat;
+
+        /** Degrees the head rolls with them, to either side. */
+        readonly rollDegrees: number;
+      })
+    | (ITwoStep & {
+        /** The flat hand sweeps the thought out of the way. */
+        readonly image: "sweep";
+        readonly side: AutoMovieHumanSide;
+      })
+    | (ITwoStep & {
+        /** The hands come together around the parts. */
+        readonly image: "gather";
+      })
+    | (ISteps & {
+        /** The edge of the hand sets one step after the other, outward. */
+        readonly image: "steps";
+      });
+
+  /** The times of a gesture with a place to come from. */
+  export type ITwoStep = twoStepGesture.ITwoStep;
+
+  /** The steps of a thought. */
+  export interface ISteps extends Gesture {
+    readonly side: AutoMovieHumanSide;
+
+    /**
+     * The number of steps.
+     *
+     * @minimum 2
+     * @maximum 4
+     * @multipleOf 1
+     */
+    readonly count: number;
+
+    /** Seconds or steady pace from one step to the next. */
+    readonly move: IAutoMovieMotionHumanReachTiming;
+
+    /**
+     * Seconds the hand rests on each step.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly rest: number;
+  }
+
+  function stepping(props: ISteps): IAutoMovieMotionHumanPlay {
+    const { side, count, move, rest, body } = props;
+    return gesturePlay("metaphoric", CoSpeech.phrase({
+      beats: STEP_PLACES.slice(0, count).map((at, i): IHandPhrase.IBeat => {
+        const approach = i === 0 ? props.approach : move;
+        return {
+          name: `step${i + 1}`, hold: i + 1 === count && props.hold !== undefined ? props.hold : rest,
+          hands: [{ side, at, ...(i === 0 ? { fingers: "saluteFlat" as const } : {}) }],
+          ...(approach === undefined ? {} : { approach }),
+        };
+      }),
+      ...ending(props),
+    }), "step1", besides({ ...body, reached: "step1", leave: `step${count}Leave` }));
+  }
+
+  function ending({ retract, manner }: Timing) {
+    return {
+      ...(retract === undefined ? {} : { retract }),
+      ...(manner === undefined ? {} : { manner }),
+    };
+  }
+
+  const OFFERED: IHandPlace = {
+    out: 0.9, up: -0.35, ahead: 1.15, fingers: { x: 0.1, y: 0.1, z: 1 }, palm: { x: -0.2, y: 1, z: 0 },
+  };
+  const SCALE_UP: IHandPlace = {
+    out: 1.2, up: 0.1, ahead: 1, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: 1, z: 0 },
+  };
+  const SCALE_DOWN: IHandPlace = {
+    out: 1.2, up: -0.45, ahead: 1, fingers: { x: 0.2, y: 0.1, z: 1 }, palm: { x: 0, y: 1, z: 0 },
+  };
+  const SWEPT_FROM: IHandPlace = {
+    out: 0.1, up: -0.2, ahead: 1, fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: 1, y: 0, z: 0.4 },
+  };
+  const SWEPT_TO: IHandPlace = {
+    out: 1.7, up: -0.25, ahead: 0.9, fingers: { x: 0.6, y: 0, z: 1 }, palm: { x: 1, y: -0.3, z: 0 },
+  };
+  const GATHERED_FROM: IHandPlace = {
+    out: 1.7, up: -0.1, ahead: 0.95, fingers: { x: 0.3, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0.2 },
+  };
+  const GATHERED_TO: IHandPlace = {
+    out: 0.4, up: -0.2, ahead: 1.05, fingers: { x: 0, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0 },
+  };
+  /** The hand's edge set down from across the body outward. */
+  const STEP_PLACES: readonly IHandPlace[] = [-0.2, 0.45, 1.1, 1.75].map((out) => ({
+    out, up: -0.35, ahead: 1.05, fingers: { x: 0, y: 0.15, z: 1 }, palm: { x: -1, y: 0, z: 0 },
+  }));
+
+  /**
+   * Count points off on the fingers, one instant each: `item1`, `item2` and so on.
+   *
+   * @param props How it is counted, how far, and the times.
+   * @returns The play.
+   */
+  export function enumerate(props: IEnumerate): IAutoMovieMotionHumanPlay {
+    const { side, count, form, order, move, rest, body } = props;
+    const shown = COUNTS[order].slice(0, count);
+    const free: AutoMovieHumanSide = other(side);
+    const beats = shown.map(({ fingers, digit }, i): IHandPhrase.IBeat => {
+      const approach = i === 0 ? props.approach : move;
+      return {
+        name: `item${i + 1}`,
+        hold: i + 1 === count && props.hold !== undefined ? props.hold : rest,
+        ...(approach === undefined ? {} : { approach }),
+        hands: form === "extend"
+          ? [{ side, at: COUNTING, fingers }]
+          : [
+              ...(i === 0 ? [{ side, at: COUNTED, fingers: "count5" as const }] : []),
+              {
+                side: free, surface: "indexTip", touch: true, fingers: "count1",
+                at: { type: "site", site: side === "left" ? `${digit}TipLeft` : `${digit}TipRight` },
+              },
+            ],
+      };
+    });
+    return gesturePlay("enumerate", CoSpeech.phrase({ beats, ...ending(props) }), "item1",
+      besides({ ...body, reached: "item1", leave: `item${count}Leave` }));
+  }
+
+  /** The parameters of {@link enumerate}. */
+  export interface IEnumerate extends Gesture {
+    /** The hand whose fingers are counted. */
+    readonly side: AutoMovieHumanSide;
+
+    /** `extend` opens one more finger each, `tap` touches each with the other index. */
+    readonly form: "extend" | "tap";
+
+    /** The first finger counted. */
+    readonly order: keyof typeof COUNTS;
+
+    /**
+     * The number of points.
+     *
+     * @minimum 1
+     * @maximum 5
+     * @multipleOf 1
+     */
+    readonly count: number;
+
+    /**
+     * Seconds from one point to the next.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly move: number;
+
+    /**
+     * Seconds each point is shown.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly rest: number;
+  }
+
+  /** The hand and the finger of each point, from the first. */
+  const COUNTS = {
+    indexFirst: [
+      { fingers: "count1", digit: "index" }, { fingers: "count2", digit: "middle" },
+      { fingers: "count3", digit: "ring" }, { fingers: "count4", digit: "little" },
+      { fingers: "count5", digit: "thumb" },
+    ],
+    thumbFirst: [
+      { fingers: "thumbUp", digit: "thumb" }, { fingers: "fingerGun", digit: "index" },
+      {
+        fingers: [
+          { type: "pose", digit: "thumb", flexion: [0, 0, 0] },
+          { type: "pose", digit: "index", flexion: [0, 0, 0], spread: 6 },
+          { type: "pose", digit: "middle", flexion: [0, 0, 0], spread: -6 },
+          { type: "pose", digit: "ring", flexion: [85, 95, 90] },
+          { type: "pose", digit: "little", flexion: [85, 95, 90] },
+        ],
+        digit: "middle",
+      },
+      {
+        fingers: [
+          { type: "pose", digit: "thumb", flexion: [0, 0, 0] },
+          { type: "pose", digit: "index", flexion: [0, 0, 0], spread: 6 },
+          { type: "pose", digit: "middle", flexion: [0, 0, 0] },
+          { type: "pose", digit: "ring", flexion: [0, 0, 0], spread: -6 },
+          { type: "pose", digit: "little", flexion: [85, 95, 90] },
+        ],
+        digit: "ring",
+      },
+      { fingers: "count5", digit: "little" },
+    ],
+  } as const satisfies Record<string, readonly { fingers: handDigits.Fingers; digit: string }[]>;
+
+  const COUNTING: IHandPlace = {
+    out: 0.9, up: 0.35, ahead: 0.95, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.6, y: 0, z: -1 },
+  };
+  const COUNTED: IHandPlace = {
+    out: 0.35, up: -0.1, ahead: 1, fingers: { x: -0.8, y: 0.5, z: 0.6 }, palm: { x: -0.2, y: 0.6, z: -1 },
+  };
+
+  /**
+   * Put a word in quotation marks: two fingers of each raised hand bend together.
+   *
+   * @param props The marks, how far the fingers bend and the times.
+   * @returns The play. The fingers bend from `stroke` to `strokeEnd`.
+   */
+  export function airQuotes(props: IAirQuotes): IAutoMovieMotionHumanPlay {
+    const { repeat, bend } = props;
+    return handGesture("airQuotes", props, BOTH.map((side): Hand => ({
+      side, fingers: "count2", at: QUOTED,
+    })), repeat, [AutoMovieMotionHumanPose.add<string>({
+      angles: digitBend(BOTH, ["Index", "Middle"], bend),
+      start: "stroke", end: "strokeEnd", repeat: { count: repeat.count },
+    })]);
+  }
+
+  /** The parameters of {@link airQuotes}. */
+  export interface IAirQuotes extends Gesture {
+    /** The number and the seconds of the bends, down and up. */
+    readonly repeat: IHandPhrase.IRepeat;
+
+    /** Degrees the two fingers bend, from the knuckle to the tip. */
+    readonly bend: readonly [number, number, number];
+  }
+
+  /** Two quick bends. An authored choice. */
+  export const AIR_QUOTES = {
+    repeat: { count: 2, cycle: 0.36 }, bend: [40, 75, 40], hold: 0.15,
+  } as const satisfies IAirQuotes;
+
+  const QUOTED: IHandPlace = {
+    out: 1.1, up: 0.75, ahead: 0.7, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 },
+  };
+
+  /**
+   * Wave something off: the hand flicks down and out while the head turns away.
+   *
+   * @param props The hand, the flicks, how far the head turns and the times.
+   * @returns The play. The flicks run from `stroke` to `strokeEnd`.
+   */
+  export function dismissiveWave(props: IDismissiveWave): IAutoMovieMotionHumanPlay {
+    const { side, repeat, turnDegrees, body } = props;
+    return handGesture("dismissiveWave", {
+      ...props,
+      body: {
+        ...body,
+        // The head turns off to the side away from the hand; a positive twist is left.
+        angles: { ...body?.angles, head: [0, 0, side === "right" ? turnDegrees : -turnDegrees] },
+      },
+    }, [{ side, fingers: "eased", at: FLICK_FROM, to: FLICK_TO }], repeat);
+  }
+
+  /** The parameters of {@link dismissiveWave}. */
+  export interface IDismissiveWave extends Gesture {
+    /** The hand. */
+    readonly side: AutoMovieHumanSide;
+
+    /** The number and the seconds of the flicks. */
+    readonly repeat: IHandPhrase.IRepeat;
+
+    /** Degrees the head turns away from the hand. */
+    readonly turnDegrees: number;
+  }
+
+  /** Dismissals. The numbers are authored choices. */
+  export const DISMISSALS = {
+    /** Never mind. */
+    once: { repeat: { count: 1, cycle: 0.45 }, turnDegrees: 10 },
+
+    /** Get away with that. */
+    twice: { repeat: { count: 2, cycle: 0.35 }, turnDegrees: 15 },
+  } as const satisfies Record<string, Omit<IDismissiveWave, "side">>;
+
+  const FLICK_FROM: IHandPlace = {
+    out: 0.8, up: 0.35, ahead: 0.8, fingers: { x: -0.2, y: 0.9, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: -1 },
+  };
+  const FLICK_TO: IHandPlace = {
+    out: 1.25, up: 0, ahead: 1.15, fingers: { x: 0.3, y: -0.7, z: 1 }, palm: { x: 0, y: -1, z: -0.7 },
+  };
+
+  /**
+   * Appeal with both palms open and turned up, leaning toward the listener.
+   *
+   * @param props The lean, the face and the times.
+   * @returns The play. The appeal stands from `stroke` to `strokeLeave`.
+   */
+  export function openPalmAppeal(props: IOpenPalmAppeal): IAutoMovieMotionHumanPlay {
+    const { leanDegrees, body } = props;
+    return handGesture("openPalmAppeal", { ...props, body: { ...body, lean: leanDegrees } },
+      BOTH.map((side): Hand => ({ side, fingers: "count5", at: APPEALING })));
+  }
+
+  /** The parameters of {@link openPalmAppeal}. */
+  export interface IOpenPalmAppeal extends Gesture {
+    /**
+     * Degrees the trunk leans ahead.
+     *
+     * @minimum 0
+     */
+    readonly leanDegrees: number;
+  }
+
+  /** The inner brows raised in appeal. The weight is an authored choice. */
+  export const APPEALING_FACE = {
+    name: "appealing", bases: [], channels: { browInnerUp: 0.4 },
+  } as const satisfies IAutoMovieExpressionRecipe;
+
+  /** An earnest appeal. The numbers are authored choices. */
+  export const OPEN_PALM_APPEAL = {
+    leanDegrees: 8, hold: 0.8, body: { face: APPEALING_FACE },
+  } as const satisfies IOpenPalmAppeal;
+
+  const APPEALING: IHandPlace = {
+    out: 1.2, up: -0.35, ahead: 1.15, fingers: { x: 0.15, y: 0.1, z: 1 }, palm: { x: -0.15, y: 1, z: 0 },
+  };
+
+  /**
+   * Drive a point home: the hand chops down and stops short at one level.
+   *
+   * @param props The hand, its shape, the chops and the times.
+   * @returns The play. The chops stop at `beat1`, `beat2` and so on.
+   */
+  export function emphasizingChop(props: IEmphasizingChop): IAutoMovieMotionHumanPlay {
+    const { side, form, nodDegrees, body, ...run } = props;
+    const last: string = `beat${props.count}`;
+    const play = beatTime({
+      ...run, sides: [side], style: CHOPS[form], ...(body === undefined ? {} : { body }),
+    });
+    return {
+      ...play,
+      name: "emphasizingChop",
+      binding: {
+        ...play.binding,
+        groups: {
+          stroke: [...play.binding!.groups!.stroke!, AutoMovieMotionHumanPose.add<string>({
+            angles: { head: [nodDegrees, 0, 0] },
+            start: "raised1", end: "end",
+            rise: { start: "raised1", end: "beat1" }, fall: { start: last, end: "end" },
+          })],
+        },
+      },
+    };
+  }
+
+  /** The parameters of {@link emphasizingChop}. */
+  export interface IEmphasizingChop extends Omit<IBeatTime, "sides" | "style"> {
+    /** The hand. */
+    readonly side: AutoMovieHumanSide;
+
+    /** `knife` leads with the edge of the hand, `ring` with the thumb on the index. */
+    readonly form: keyof typeof CHOPS;
+
+    /**
+     * Degrees the head bends into the first chop and stays bent through the last.
+     *
+     * @minimum 0
+     */
+    readonly nodDegrees: number;
+  }
+
+  /** The two ends of each chop. */
+  const CHOPS = {
+    knife: {
+      raised: {
+        at: { out: 0.5, up: 0.15, ahead: 0.95, fingers: { x: 0, y: 0.7, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
+        fingers: "saluteFlat",
+      },
+      struck: {
+        at: { out: 0.5, up: -0.45, ahead: 1.1, fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
+      },
+    },
+    ring: {
+      raised: {
+        at: { out: 0.5, up: 0.25, ahead: 0.95, fingers: { x: -0.2, y: 0.8, z: 1 }, palm: { x: -0.6, y: 0, z: 1 } },
+        fingers: "ok",
+      },
+      struck: {
+        at: { out: 0.5, up: -0.25, ahead: 1.15, fingers: { x: -0.2, y: 0.2, z: 1 }, palm: { x: -0.6, y: -1, z: 0.6 } },
+      },
+    },
+  } as const satisfies Record<string, speechBeats.IStyle>;
+
+  /**
+   * Set a frame around a thought with two parallel hands.
+   *
+   * @param props The frame, its widths and the times.
+   * @returns The play. The frame stands from `stroke` to `strokeLeave`; one that
+   *   changes its width has its first width at `open`.
+   */
+  export function framing(props: IFraming): IAutoMovieMotionHumanPlay {
+    const pair = (metres: number): Hand[] => BOTH.map((side): Hand => ({
+      side, fingers: "saluteFlat", at: { ...SHOWN, outMetres: metres / 2, ...FACING_IN },
+    }));
+    switch (props.form) {
+      case "bracket":
+        return handGesture("framing", props, pair(props.metres));
+      case "resize":
+        return twoStepGesture("framing", props, pair(props.from), pair(props.to));
+      case "partition":
+        return twoStepGesture("framing", props,
+          [{ side: props.first, fingers: "saluteFlat", at: PARTED }],
+          [{ side: other(props.first), fingers: "saluteFlat", at: PARTED }]);
+    }
+  }
+
+  /** The parameters of {@link framing}. */
+  export type IFraming =
+    | (Gesture & {
+        /** Hold the two sides of the frame. */
+        readonly form: "bracket";
+
+        /**
+         * Metres between the palms.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly metres: number;
+      })
+    | (ITwoStep & {
+        /** Narrow or widen the frame. */
+        readonly form: "resize";
+
+        /**
+         * Metres between the palms at `open`.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly from: number;
+
+        /**
+         * Metres between the palms at `stroke`.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly to: number;
+      })
+    | (ITwoStep & {
+        /** Set one side apart, then the other. */
+        readonly form: "partition";
+
+        /** The hand that sets the first side. */
+        readonly first: AutoMovieHumanSide;
+      });
+
+  const PARTED: IHandPlace = {
+    out: 1.2, up: -0.35, ahead: 1.1, fingers: { x: 0, y: 0.1, z: 1 }, palm: { x: -1, y: 0, z: 0 },
+  };
+
+  /** Frames of a thought. The numbers are authored choices. */
+  export const FRAMES = {
+    bracket: { form: "bracket", metres: 0.3, hold: 0.4 },
+    narrow: { form: "resize", from: 0.45, to: 0.12, move: 0.4, hold: 0.4 },
+    expand: { form: "resize", from: 0.12, to: 0.45, move: 0.4, hold: 0.4 },
+  } as const satisfies Record<string, IFraming>;
+
+  /**
+   * Ask for a pause: a soft palm, or one finger for a moment.
+   *
+   * @param props The hand, its form and the times.
+   * @returns The play. The hand stands from `stroke` to `strokeLeave`.
+   */
+  export function pausingHand(props: IPausingHand): IAutoMovieMotionHumanPlay {
+    const { side, form } = props;
+    return handGesture("pausingHand", props, [{ side, ...PAUSES[form] }]);
+  }
+
+  /** The parameters of {@link pausingHand}. */
+  export interface IPausingHand extends Gesture {
+    /** The hand. */
+    readonly side: AutoMovieHumanSide;
+
+    /** `palm` shows the open hand, `finger` the raised index. */
+    readonly form: keyof typeof PAUSES;
+  }
+
+  const PAUSES = {
+    palm: {
+      fingers: "eased",
+      at: { out: 0.8, up: 0, ahead: 1.15, fingers: { x: -0.1, y: 1, z: 0.4 }, palm: { x: 0, y: -0.3, z: 1 } },
+    },
+    finger: {
+      fingers: "count1",
+      at: { out: 0.9, up: 0.5, ahead: 0.9, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.4, y: 0, z: 1 } },
+    },
+  } as const satisfies Record<string, Pick<Hand, "at" | "fingers">>;
+}

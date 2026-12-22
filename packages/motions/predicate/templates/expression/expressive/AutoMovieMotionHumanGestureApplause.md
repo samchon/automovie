@@ -1,0 +1,69 @@
+# src/templates/expression/expressive/AutoMovieMotionHumanGestureApplause.ts#AutoMovieMotionHumanGestureApplause.clap
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+A clap is one hand beat with a repeated stroke of both arms. The struck hand moves a little toward the middle and the striking one lands on its palm, a contact goal on that live site. Each landing is a named event. The form picks the height.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The striking goal is the other palm itself with an authored slant of the fingers, so nobody computes where the hands meet. The three places are constants in body shares, and count and cycle go to the stroke unchanged.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The three presets play as `gesture-clap-polite`, `-enthusiastic` and `-single` with either striking hand. The palms must meet at every named clap, a cycle apart, stand 8 cm or more apart at the start and the end, and stay below the shoulder in the low form. The smile and the lowered brow of their presets are read too.
+
+# src/templates/expression/expressive/AutoMovieMotionHumanGestureApplause.ts#AutoMovieMotionHumanGestureApplause.slowClap
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+The slow clap is the same struck arrangement as a clap from a wider pair of open places, with its own name for casting and its own preset of tempo and face.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Opening wide is an authored place, not a scaled version of the ordinary clap. The slower fall of the hands follows from the longer authored cycle when the compiler plans the stroke.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `gesture-clap-slow` requires the palms to meet at each of three claps 1.2 s apart and to stand at least 25 cm apart at the first and the last instant, which the ordinary clap does not reach.
+
+# src/templates/expression/expressive/AutoMovieMotionHumanGestureApplause.ts#AutoMovieMotionHumanGestureApplause.cheer
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+A hand phrase of two fists goes up, drops and pumps. Under it lies either a footwork base that sinks the hips with each drop, or a takeoff base with a flight arc and a landing when a hop is asked. The first pump and the takeoff are one instant.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The time in the air is the length of the flight operation, which the compiler derives from the authored apex under gravity. The template lists the beats by the authored count, gives each drop the authored dip and never turns a height into seconds.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `gesture-cheer-bouncing` checks both fists above the crown at each pump and 12 cm or more lower at the first drop, hips that sink by the dip, and planted feet. `gesture-cheer-hopping` checks feet off the floor halfway, a flight that lasts twice the free fall from the apex, a landing before the second pump and a standing end.
+
+# src/templates/expression/expressive/AutoMovieMotionHumanGestureApplause.ts#AutoMovieMotionHumanGestureApplause.fistPump
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One closed hand strokes from beside the head down to the ribs and up again in a hand beat whose lowest instants are named events. A lean and a grin come from the shared body part.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The two ends are constant fist places mirrored for the side. The stroke's count and cycle are the author's, and the speed of the pull is whatever the compiler needs to join them in that time.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `gesture-fist-pump` requires the right wrist to fall 12 cm or more to the named low instant and to rise as far again, with the fingers folded at both ends and the left hand still. The order of the pull and the hold is checked.
+
+# src/templates/expression/expressive/AutoMovieMotionHumanGestureApplause.ts#AutoMovieMotionHumanGestureApplause.rubHands
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Both hands stroke in one beat. The lower one slides about a place before the chest, the chin or the mouth, and the upper one slides on its palm with contact goals at both ends. The form picks the place.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The authored slide becomes offsets along the fingers, with the lower hand taking half of it the opposite way. That splits the author's own distance between two frames. The contact between the palms is kept by the compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The three `gesture-rub-hands-*` cases play each preset with alternating upper hands. The palms may never part farther than the slide, must be a slide apart at the ends, and the upper one must have moved at half a rub. The hands lie before the mouth or below the chin as the form says, and the warming breath shows.

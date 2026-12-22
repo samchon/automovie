@@ -1,0 +1,143 @@
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { sided } from "../../../internal/social-act/sided";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+import { AutoMovieMotionHumanGestureApplause as Applause } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureApplause";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import {
+  actingApart, actingAt, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast,
+  actingRises, actingShows,
+} from "./actingCase";
+
+/** The palms meet, the fists pump and the feet leave the floor as often and as high as asked. */
+export function gestureApplauseFeatures(): readonly IMotionFeatureCase[] {
+  return [...clapping(), ...cheering(), pumping(), ...rubbing()];
+}
+
+/** The palms meet once in each cycle and are apart again when it is over. */
+function clapping(): readonly IMotionFeatureCase[] {
+  const claps = (
+    name: string, count: number, cycle: number, wide: number, play: Parameters<typeof actingCase>[1],
+    more: readonly IMotionFeaturePromise[] = [],
+  ): IMotionFeatureCase => {
+    const names: readonly string[] = numbered("clap", count);
+    return actingCase(name, play, [
+      actingOrder("stroke", ...names, "strokeEnd"),
+      ...names.map((clap) => actingMeets("palmLeft", "palmRight", actingAt(clap))),
+      actingApart("palmLeft", "palmRight", actingAt("stroke", "strokeEnd"), { minimum: wide }),
+      ...names.slice(1).map((clap, i): IMotionFeaturePromise => ({
+        type: "last", from: actingEvent(names[i]!), to: actingEvent(clap), minimum: cycle - CLOCK, maximum: cycle + CLOCK,
+      })),
+      ...more,
+    ]);
+  };
+  const { polite, enthusiastic, single } = Applause.CLAPS;
+  return [
+    claps("gesture-clap-polite", polite.repeat.count, polite.repeat.cycle, 0.08, Applause.clap({
+      ...polite, striking: "right", approach: 0.4,
+    }), [actingPast("shoulderRight", "above", "palmRight", actingAt("clap1"))]),
+    claps("gesture-clap-enthusiastic", enthusiastic.repeat.count, enthusiastic.repeat.cycle, 0.08, Applause.clap({
+      ...enthusiastic, striking: "left", approach: 0.4,
+    }), [actingShows("mouthSmileLeft", "clap1", 0.6)]),
+    claps("gesture-clap-single", single.repeat.count, single.repeat.cycle, 0.08, Applause.clap({
+      ...single, striking: "right", approach: 0.4,
+    }), [actingShows("browDownLeft", "clap1", 0.4)]),
+    claps("gesture-clap-slow", Applause.SLOW_CLAP.repeat.count, Applause.SLOW_CLAP.repeat.cycle, 0.25, Applause.slowClap({
+      ...Applause.SLOW_CLAP, striking: "right", approach: 0.6,
+    })),
+  ];
+}
+
+/** Both fists are over the head at each pump and lower between, over a dip or a hop. */
+function cheering(): readonly IMotionFeatureCase[] {
+  const raised = (...events: string[]): readonly IMotionFeaturePromise[] => (["Left", "Right"] as const).map((side) =>
+    actingPast(`palm${side}`, "above", "crown", actingAt(...events)));
+  const { bouncing, hopping } = Applause.CHEERS;
+  return [
+    actingCase("gesture-cheer-bouncing", Applause.cheer({ ...bouncing, approach: 0.4 }), [
+      actingOrder("raised", "drop1", "pump1", "drop2", "pump2", "cheered"),
+      ...raised("raised", "pump1", "pump2", "cheered"),
+      actingRises("palmLeft", "raised", "drop1", { maximum: -0.12 }),
+      actingRises("palmRight", "raised", "drop1", { maximum: -0.12 }),
+      {
+        type: "travel", measure: "height", point: { type: "joint", bone: "hips" }, from: actingEvent("raised"),
+        to: actingEvent("drop1"), minimum: -bouncing.dip - SLACK, maximum: -bouncing.dip + SLACK,
+      },
+      ...(["leftFoot", "rightFoot"] as const).map((part): IMotionFeaturePromise => ({
+        type: "contact", part, kind: "plant", open: true, during: actingDuring("start", "end"),
+      })),
+      { type: "end", base: "standing" },
+    ]),
+    actingCase("gesture-cheer-hopping", Applause.cheer({ ...hopping, approach: 0.5 }), [
+      actingOrder("raised", "drop1", "pump1", "landed", "landedLeave", "drop2", "pump2", "cheered"),
+      ...raised("raised", "pump1", "pump2", "cheered"),
+      {
+        type: "height", bones: ["leftFoot", "rightFoot", "leftToes", "rightToes"], minimum: 0,
+        during: { type: "at", instants: [{ type: "share", from: actingEvent("pump1"), to: actingEvent("landed"), share: 0.5 }] },
+      },
+      {
+        // The body falls freely from its peak, so it is up for twice the fall from the apex: 2 sqrt(2 h / g).
+        type: "last", from: actingEvent("pump1"), to: actingEvent("landed"),
+        minimum: 2 * Math.sqrt((2 * hopping.hop.apex) / 9.80665) - 0.05,
+        maximum: 2 * Math.sqrt((2 * hopping.hop.apex) / 9.80665) + 0.05,
+      },
+      { type: "end", base: "standing" },
+    ]),
+  ];
+}
+
+function pumping(): IMotionFeatureCase {
+  return actingCase("gesture-fist-pump", Applause.fistPump({ ...Applause.FIST_PUMP, side: "right", approach: 0.4 }), [
+    actingOrder("stroke", "pulled1", "strokeEnd", "strokeLeave"),
+    actingRises("wristRight", "stroke", "pulled1", { maximum: -0.12 }),
+    actingRises("wristRight", "pulled1", "strokeEnd", { minimum: 0.12 }),
+    { type: "bend", bone: "rightIndexIntermediate", axis: "flexion", during: actingAt("stroke", "pulled1"), minimum: 60 },
+    still("right"),
+  ]);
+}
+
+/** The palms stay on each other while each slides along the other. */
+function rubbing(): readonly IMotionFeatureCase[] {
+  return (["warmth", "anticipation", "scheming"] as const).map((manner, i) => {
+    const over: AutoMovieHumanSide = i % 2 === 0 ? "right" : "left";
+    const { form, slide, repeat } = Applause.RUBS[manner];
+    const upper = sided("palm", over);
+    const lower = sided("palm", AutoMovieMotionHumanSide.other(over));
+    return actingCase(`gesture-rub-hands-${manner}`, Applause.rubHands({
+      ...Applause.RUBS[manner], over, approach: 0.4,
+    }), [
+      actingOrder("stroke", "strokeEnd"),
+      // The palms are pressed together, never farther apart than the slide.
+      {
+        type: "apart", a: { type: "region", region: upper }, b: { type: "region", region: lower },
+        during: actingDuring("stroke", "strokeEnd"), maximum: slide + SLACK,
+      },
+      {
+        type: "apart", a: { type: "region", region: upper }, b: { type: "region", region: lower },
+        during: actingAt("stroke"), minimum: slide - SLACK,
+      },
+      {
+        // At the far end of the first rub the upper hand has gone over to the fingers of the other.
+        type: "travel", point: { type: "region", region: upper }, from: actingEvent("stroke"), minimum: slide / 2,
+        to: { type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 1 / (2 * repeat.count) },
+      },
+      form === "mouth" ? actingApart("mouth", upper, actingAt("stroke"), { maximum: 0.2 })
+        : actingPast("chin", "above", upper, actingAt("stroke")),
+      ...(manner === "warmth" ? [actingShows("mouthFunnel", "stroke", 0.4)] : []),
+    ]);
+  });
+}
+
+function numbered(name: string, count: number): readonly string[] {
+  return Array.from({ length: count }, (_, i) => `${name}${i + 1}`);
+}
+
+function still(side: AutoMovieHumanSide): IMotionFeaturePromise {
+  return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", "stroke", { maximum: 0.06 });
+}
+
+const SLACK = 0.02;
+
+/** Seconds a clock reading may differ by. */
+const CLOCK: number = Math.sqrt(Number.EPSILON);
