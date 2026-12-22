@@ -18,19 +18,28 @@ export function mountSwing(from: Frame, landed: Frame, root: Frame, leave: numbe
   const swing = supportSwing(from, landed, leave, land, lift, undefined, undefined, true);
   if (!swing || !(from.position.y + lift >= landed.position.y)) return undefined;
   const local: Frame = Rigid.prepareRelative(root)(landed);
-  return function read(time: number, rider: Frame) {
-    if (time <= leave) return { frame: from, phase: 0 };
-    const live: Frame = Rigid.prepareCompose(rider)(local);
-    if (time >= land) return { frame: live, phase: 1 };
-    const u: number = (time - leave) / (land - leave);
-    const sample = swing(time);
-    const phase: number = sample.phase;
-    const fixed: Frame = sample.frame;
-    const delta: Vector = V.subtract(live.position, landed.position);
-    const position: Vector = V.addScaled(fixed.position, delta, phase);
-    position.y = fixed.position.y + (u <= 0.5 ? 0 : Unit.smoothstep(2 * u - 1) * delta.y);
-    const rotation = sameAttitude(live.rotation, landed.rotation) ? fixed.rotation :
-      Q.prepareSlerp(from.rotation, live.rotation)(phase);
-    return { frame: { position, rotation }, phase };
+  return {
+    /** How far the foot is on its way, from 0 on the ground to 1 on the rest. */
+    phase: (time: number): number => time <= leave ? 0 : time >= land ? 1 : swing(time).phase,
+    /**
+     * The sole at an instant. `rest` is where the rest is once the foot stands on
+     * it, which a stirrup or a rocking peg no longer keeps relative to the rider.
+     */
+    at(time: number, rider: Frame, rest?: Frame): { readonly frame: Frame; readonly phase: number } {
+      if (time <= leave) return { frame: from, phase: 0 };
+      if (rest) return { frame: rest, phase: 1 };
+      const live: Frame = Rigid.prepareCompose(rider)(local);
+      if (time >= land) return { frame: live, phase: 1 };
+      const u: number = (time - leave) / (land - leave);
+      const sample = swing(time);
+      const phase: number = sample.phase;
+      const fixed: Frame = sample.frame;
+      const delta: Vector = V.subtract(live.position, landed.position);
+      const position: Vector = V.addScaled(fixed.position, delta, phase);
+      position.y = fixed.position.y + (u <= 0.5 ? 0 : Unit.smoothstep(2 * u - 1) * delta.y);
+      const rotation = sameAttitude(live.rotation, landed.rotation) ? fixed.rotation :
+        Q.prepareSlerp(from.rotation, live.rotation)(phase);
+      return { frame: { position, rotation }, phase };
+    },
   };
 }
