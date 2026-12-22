@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitted, origin, profileEntityLocation } from "../profile-entities/plan";
+import { PROFILE_SPECIMENS } from "../profileSpecimens";
 import {
   held,
   inHand,
@@ -177,7 +178,7 @@ export function wardrobe(cases: HumanCases): void {
     align: 0.4,
     stroke: 0.4,
     withdraw: 0.3,
-  }), () => [inHand("ring", "createFingerRing", "hold")], [],
+  }), () => [inHand("ring", "createFingerRing", "hold", "right", PROFILE_SPECIMENS.fingerRing)], [],
     [person("b", "f1", 0, 0.76, 180, [act("presentHand", {
       side: "left",
       hold: 4,

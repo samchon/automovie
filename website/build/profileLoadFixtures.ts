@@ -1,6 +1,8 @@
 import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
+import { PROFILE_SPECIMENS } from "./profileSpecimens";
+
 const { act, person, object, to } = SceneBuild;
 
 /** The load, hand entry and destination used by the carrying and household studies. */
@@ -73,20 +75,13 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
 
   fixtures.set("holdHandles", {
     version: 3, seed: "holdHandles",
-    performers: [person("a", "m1", 0, -0.91, 0, [
-      act("approachCart", {
-        cart: "cart",
-        station: { type: "world", transform: pose(0, 0, -0.55) },
-        steps: { lead: "left", length: 0.65, period: 0.55, swing: 0.4, lift: 0.08 },
-        reach: 0.45,
-      }),
-      act("stand", { hold: 3 }, {
-        over: [act("holdHandles", {
-          on: "cart", left: "leftHandle", right: "rightHandle", transition: 0.75, duration: 3,
-        })],
+    // The study starts at the cart: `holdHandles` closes and opens its own grips.
+    performers: [person("a", "m1", 0, -0.55, 0, [
+      act("holdHandles", {
+        on: "cart", left: "leftHandle", right: "rightHandle", transition: 0.75, duration: 3,
       }),
     ])],
-    objects: [object("cart", "createCart", "trolley", 0, 0)], mutuals: [],
+    objects: [object("cart", "createCart", "trolley", 0, 0, 0, 0, PROFILE_SPECIMENS.trolley)], mutuals: [],
   });
 
   return fixtures;

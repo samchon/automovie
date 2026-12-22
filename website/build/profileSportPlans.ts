@@ -35,6 +35,7 @@ import {
   stage,
   stock,
 } from "./profile-human/stage";
+import { PROFILE_SPECIMENS } from "./profileSpecimens";
 import { profileVehiclePlans } from "./profileVehiclePlans";
 
 const { act, person } = SceneBuild;
@@ -259,7 +260,7 @@ function footwork(cases: HumanCases): void {
     actionCount: 1,
     prepare: () => {
       const table: IAutoMovieMotionPerformance.IProp = {
-        ...stock("table", "createTable", pose(0, 0, -0.4), { kind: "coffee" }),
+        ...stock("table", "createTable", pose(0, 0, -0.4), PROFILE_SPECIMENS.coffeeTable),
         fixed: true,
       };
       const on = { kind: "prop" as const, subject: "table", point: "top" };

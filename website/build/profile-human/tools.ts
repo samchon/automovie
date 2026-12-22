@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
 import { origin, profileEntityLocation } from "../profile-entities/plan";
+import { PROFILE_SPECIMENS } from "../profileSpecimens";
 import { held, humanPlan, type IProfileHumanPlan, inHand, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
 
 /** A hand tool placed at working height so pickUp enters with a working wrist. */
@@ -80,7 +81,7 @@ export function tools(cases: HumanCases): void {
     cup: "cup", side: "right", mouth, atLips: pose(0, -0.06, 0.04),
     tipped: { position: { x: 0, y: -0.045, z: 0.065 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20) },
     lowered: pose(-0.15, -0.35, 0.2), raiseSeconds: 1, tipSeconds: 0.45, dwellSeconds: 0.4, lowerSeconds: 1,
-  }), () => [inHand("cup", "createDrinkware", "body", "right", { kind: "cup" })]);
+  }), () => [inHand("cup", "createDrinkware", "body", "right", PROFILE_SPECIMENS.cup)]);
   stage(cases, act("useInhaler", {
     inhaler: "inhaler", side: "right", mouth, sealed: pose(0, -0.03, 0.04),
     lowered: pose(-0.15, -0.35, 0.2), press: { type: "pose", digit: "index", flexion: [8, 4, 2] },
@@ -91,13 +92,13 @@ export function tools(cases: HumanCases): void {
     turnSeconds: 0.65, liftSeconds: 0.5,
   } as const;
   stage(cases, act("openJar", { jar: "jar", lid: "lid", ...closure }),
-    () => [held("lid", "right"), inHand("jar", "createDrinkware", "body", "left", { kind: "glass" })]);
+    () => [held("lid", "right"), inHand("jar", "createDrinkware", "body", "left", PROFILE_SPECIMENS.glass)]);
   stage(cases, act("openBottle", { bottle: "bottle", cap: "cap", ...closure }),
-    () => [held("cap", "right"), inHand("bottle", "createDrinkware", "body", "left", { kind: "waterBottle" })]);
+    () => [held("cap", "right"), inHand("bottle", "createDrinkware", "body", "left", PROFILE_SPECIMENS.waterBottle)]);
   stage(cases, act("wrenchTurn", {
     wrench: "wrench", side: "right", frame, via: turn(10), turned: turn(20),
     firstSeconds: 0.4, finishSeconds: 0.4,
-  }), () => [inHand("wrench", "createLugWrench", "grip")]);
+  }), () => [inHand("wrench", "createLugWrench", "grip", "right", PROFILE_SPECIMENS.lugWrench)]);
   const floor = {
     frame: { type: "world", transform: pose(-0.12, 1.02, 0.36) }, ready: origin,
     far: pose(0, 0, 0.05), recovered: origin, strokeSeconds: 0.65, recoverSeconds: 0.65,

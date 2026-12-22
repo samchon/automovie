@@ -13,6 +13,7 @@ import {
 } from "@automovie/motions";
 
 import { admitted, origin, profileEntityLocation } from "../profile-entities/plan";
+import { PROFILE_SPECIMENS } from "../profileSpecimens";
 import { held, humanPlan, inHand, pose, rigProp, site, stage, stock, type HumanCases } from "./stage";
 
 /** A knife with grip, bladeHandle and point affordances for hostage pairs. */
@@ -204,18 +205,19 @@ export function combat(cases: HumanCases): void {
     action: SceneBuild.Action,
     propName: string,
     producer: "createSword" | "createClub",
-    kind: string,
+    specimen: Record<string, unknown>,
     siteId: string = "grip",
   ): void {
     stage(cases, action, () => [
-      inHand(propName, producer, siteId, "right", { kind }),
+      inHand(propName, producer, siteId, "right", specimen),
     ]);
   }
-  melee(act("knifeSlash", { blade: "knife", ...meleeSwing }), "knife", "createSword", "knife");
-  melee(act("knifeBackslash", { blade: "knife", ...meleeSwing }), "knife", "createSword", "knife");
-  melee(act("knifeStab", { blade: "knife", ...meleeAttack }), "knife", "createSword", "knife");
-  melee(act("stabOverhand", { blade: "knife", ...meleeSwing }), "knife", "createSword", "knife", "reverseGrip");
-  melee(act("clubStrike", { blade: "bat", ...meleeSwing }), "bat", "createClub", "bat");
+  const { knife, bat } = PROFILE_SPECIMENS;
+  melee(act("knifeSlash", { blade: "knife", ...meleeSwing }), "knife", "createSword", knife);
+  melee(act("knifeBackslash", { blade: "knife", ...meleeSwing }), "knife", "createSword", knife);
+  melee(act("knifeStab", { blade: "knife", ...meleeAttack }), "knife", "createSword", knife);
+  melee(act("stabOverhand", { blade: "knife", ...meleeSwing }), "knife", "createSword", knife, "reverseGrip");
+  melee(act("clubStrike", { blade: "bat", ...meleeSwing }), "bat", "createClub", bat);
 
   // Taken blade kept on the defending parry that stopped the lunge (matching longsword-bout).
   const hipSheath = (subject: string, wearer: string, kind: string): IAutoMovieMotionPerformance.IProp => ({
@@ -276,7 +278,7 @@ export function combat(cases: HumanCases): void {
     motions: ["stand", "pickUp", "handOver", "receive"],
     actionCount: 5,
     prepare: () => {
-      const bottle = stock("bottle", "createDrinkware", pose(-0.22, 0.9, 0.3), { kind: "waterBottle" });
+      const bottle = stock("bottle", "createDrinkware", pose(-0.22, 0.9, 0.3), PROFILE_SPECIMENS.waterBottle);
       const meeting = AutoMovieMotionHumanMeeting.share({
         kind: "handover",
         prop: "bottle",
@@ -298,6 +300,8 @@ export function combat(cases: HumanCases): void {
         handle: "body",
         outcome: "transfer",
         meeting,
+        approach: 0.45,
+        release: 0.45,
       };
       const [receiveChain, handOverChain] = AutoMovieMotionHumanChain.together([
         {
