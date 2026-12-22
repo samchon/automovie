@@ -1,37 +1,107 @@
 import { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { partReaches } from "./internal/partReaches";
+import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
-import { travelPromise } from "./internal/travelPromise";
 
-const create = AutoMovieArchetypeComputerMouse.create;
-const mouse = AutoMovieArchetypeComputerMouse.REFERENCE.mouse;
-const pad = AutoMovieArchetypeComputerMouse.REFERENCE.mousepad;
-const file = "src/executable/cases/computerMouseCases.ts";
+const { mouse: M, mousepad: P } = AutoMovieArchetypeComputerMouse.REFERENCE;
+
+type Changes = Partial<
+  Record<AutoMovieArchetypeComputerMouse.Dimension, number>
+>;
+
+const device = (
+  kind: AutoMovieArchetypeComputerMouse.Kind,
+  changes: Changes = {},
+) =>
+  AutoMovieArchetypeComputerMouse.create({
+    location: { file: "src/executable/cases/computerMouseCases.ts", line: 20, column: 3 },
+    kind,
+    ...AutoMovieArchetypeComputerMouse.REFERENCE[kind],
+    ...changes,
+  });
+
+const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
+  create: () => device("mouse", changes),
+  refused: reason,
+});
+
+/** Top of a button plate at rest. */
+const PLATE_TOP = 0.87 * M.height + M.clickTravel;
+
+const pressed = (side: "left" | "right"): IArchetypeCase => ({
+  create: () => device("mouse"),
+  state: travelEndState(`${side}Button`),
+  promises: [
+    partReaches(`${side}ButtonPlate`, "y", "max", PLATE_TOP - M.clickTravel),
+    partReaches(
+      `${side === "left" ? "right" : "left"}ButtonPlate`,
+      "y",
+      "max",
+      PLATE_TOP,
+    ),
+  ],
+});
 
 /** What a hand and a desk need of the mouse and its pad. */
 export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
   "computerMouse-mouse": {
-    create: () => create({ location: { file, line: 16, column: 19 }, kind: "mouse", ...mouse }, 1),
-    promises: [RESTING_PROMISE, facingPromise("baseSlide", "y", 180), facingPromise("leftButton", "y", 0), facingPromise("scrollWheel", "x", 0)],
+    create: () => device("mouse"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("baseSlide", "y", 180),
+      facingPromise("palmRest", "y", 0),
+      facingPromise("leftButton", "y", 0),
+      facingPromise("scrollWheel", "x", 0),
+      spanPromise("x", "width"),
+      spanPromise("z", "length"),
+      partReaches("body", "y", "max", M.height),
+      partReaches("leftButtonPlate", "y", "max", PLATE_TOP),
+      partReaches(
+        "wheelRim",
+        "y",
+        "max",
+        0.73 * M.height + M.clickTravel + M.wheelRadius / 4,
+        1e-4,
+      ),
+      {
+        name: "the wheel turns clear of both buttons",
+        read: {
+          type: "gap",
+          from: ["wheelRim"],
+          to: ["leftButtonPlate", "rightButtonPlate"],
+        },
+        least: 0.001,
+      },
+    ],
   },
   "computerMouse-mousepad": {
-    create: () => create({ location: { file, line: 20, column: 19 }, kind: "mousepad", ...pad }, 1),
-    promises: [RESTING_PROMISE, facingPromise("padSurface", "y", 0)],
+    create: () => device("mousepad"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("padSurface", "y", 0),
+      partReaches("pad", "y", "max", P.padThickness),
+    ],
   },
-  "computerMouse-left-pressed": {
-    create: () => create({ location: { file, line: 24, column: 19 }, kind: "mouse", ...mouse }, 1),
-    state: travelEndState("leftButton"),
-    promises: [travelPromise("leftButton")],
-  },
-  "computerMouse-right-pressed": {
-    create: () => create({ location: { file, line: 29, column: 19 }, kind: "mouse", ...mouse }, 1),
-    state: travelEndState("rightButton"),
-    promises: [travelPromise("rightButton")],
-  },
-  "computerMouse-pad-dimension-on-mouse": {
-    create: () => create({ location: { file, line: 34, column: 19 }, kind: "mouse", ...mouse, padWidth: 0.2 }, 1),
-    refused: true,
-  },
+  "computerMouse-left-pressed": pressed("left"),
+  "computerMouse-right-pressed": pressed("right"),
+  "computerMouse-pad-dimension-on-mouse": refusal(
+    { padWidth: 0.2 },
+    OTHER_KIND_REASON,
+  ),
+  "computerMouse-click-through-plate": refusal(
+    { clickTravel: 0.006 },
+    "A click is shorter than the button plate is thick.",
+  ),
+  "computerMouse-wheel-over-buttons": refusal(
+    { wheelWidth: 0.025 },
+    "The wheel leaves a button on each side of it.",
+  ),
+  "computerMouse-wheel-on-desk": refusal(
+    { wheelRadius: 0.018 },
+    "The wheel turns above the desk.",
+  ),
 };

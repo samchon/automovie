@@ -1,17 +1,42 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { authoredDraw } from "../device-parts/authoredDraw";
-import { boxPart } from "../device-parts/boxPart";
+import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { add, chamferedXZ, mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { GAMEPAD_UNITS } from "./GAMEPAD_UNITS";
 
 type Dimension = AutoMovieArchetypeGamepad.Dimension;
 
-/** Tilt of each analog stick either way, degrees; authored, not measured. */
-const TILT = 20;
+const SIDES = [
+  { side: "left", sign: 1 },
+  { side: "right", sign: -1 },
+] as const;
+
+/** The cross's four arms, by the way each points. */
+const ARMS = [
+  { id: "dPadUp", x: 0, z: 1 },
+  { id: "dPadDown", x: 0, z: -1 },
+  { id: "dPadLeft", x: 1, z: 0 },
+  { id: "dPadRight", x: -1, z: 0 },
+] as const;
+
+/** The four face buttons, by the way each lies from their middle. */
+const BUTTONS = [
+  { id: "buttonNorth", x: 0, z: 1 },
+  { id: "buttonSouth", x: 0, z: -1 },
+  { id: "buttonWest", x: 1, z: 0 },
+  { id: "buttonEast", x: -1, z: 0 },
+] as const;
+
+const UP = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } as const;
 
 /**
  * A dual-handle controller lying flat, its triggers toward `+Z` and its
@@ -21,42 +46,39 @@ export function createGamepadArchetype(
   params: AutoMovieArchetypeGamepad.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGamepad.Affordance, Dimension> {
-  const width = { dimension: "width" } as const;
-  const bodyDepth = { dimension: "bodyDepth" } as const;
-  const bodyHeight = { dimension: "bodyHeight" } as const;
-  const gripDiameter = { dimension: "gripDiameter" } as const;
-  const gripLength = { dimension: "gripLength" } as const;
-  const stickDiameter = { dimension: "stickDiameter" } as const;
-  const stickHeight = { dimension: "stickHeight" } as const;
-  const stickSpread = { dimension: "stickSpread" } as const;
-  const dPadSize = { dimension: "dPadSize" } as const;
-  const buttonDiameter = { dimension: "buttonDiameter" } as const;
-  const controlSpread = { dimension: "controlSpread" } as const;
-  const triggerWidth = { dimension: "triggerWidth" } as const;
-  const triggerTravel = { dimension: "triggerTravel" } as const;
-  const mass = { dimension: "mass" } as const;
-  const halfDepth = mul(0.5, bodyDepth);
-  const gripX = mul(0.5, sub(width, gripDiameter));
-  const gripStartZ = sub(mul(0.5, gripDiameter), halfDepth);
-  const gripEndZ = sub(sub(0, halfDepth), gripLength);
-  const stickZ = mul(-0.2, bodyDepth);
-  const padZ = mul(0.15, bodyDepth);
-  const shaftRadius = mul(0.25, stickDiameter);
-  const capBottom = add(bodyHeight, stickHeight);
-  const buttonOffsets = [
-    { id: "buttonNorth", x: 0, z: 1.1 },
-    { id: "buttonSouth", x: 0, z: -1.1 },
-    { id: "buttonEast", x: -1.1, z: 0 },
-    { id: "buttonWest", x: 1.1, z: 0 },
-  ] as const;
-  const sticks = [
-    { side: "left", x: mul(0.5, stickSpread) },
-    { side: "right", x: mul(-0.5, stickSpread) },
-  ] as const;
-  const triggers = [
-    { side: "left", x: sub(mul(0.5, width), triggerWidth) },
-    { side: "right", x: sub(triggerWidth, mul(0.5, width)) },
-  ] as const;
+  const width = quantity<Dimension>("width");
+  const bodyDepth = quantity<Dimension>("bodyDepth");
+  const bodyHeight = quantity<Dimension>("bodyHeight");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
+  const gripLength = quantity<Dimension>("gripLength");
+  const stickDiameter = quantity<Dimension>("stickDiameter");
+  const stickHeight = quantity<Dimension>("stickHeight");
+  const stickSpread = quantity<Dimension>("stickSpread");
+  const stickTilt = quantity<Dimension>("stickTilt");
+  const dPadSize = quantity<Dimension>("dPadSize");
+  const buttonDiameter = quantity<Dimension>("buttonDiameter");
+  const buttonTravel = quantity<Dimension>("buttonTravel");
+  const controlSpread = quantity<Dimension>("controlSpread");
+  const triggerWidth = quantity<Dimension>("triggerWidth");
+  const triggerLength = quantity<Dimension>("triggerLength");
+
+  const gripRadius = scaled(0.5, gripDiameter);
+  const gripX = scaled(0.5, difference(width, gripDiameter));
+  const stickZ = scaled(-0.2, bodyDepth);
+  const padZ = scaled(0.15, bodyDepth);
+  const shaftRadius = scaled(0.25, stickDiameter);
+  const keyHeight = scaled(0.12, bodyHeight);
+  const triggerRoot = scaled(0.44, bodyDepth);
+  const triggerX = (sign: 1 | -1) =>
+    scaled(sign, difference(scaled(0.5, width), triggerWidth));
+  const shell = (y: 0 | 0.25 | 0.8 | 1, share: number) =>
+    chamferedSection<Dimension>(
+      "xz",
+      scaled(y, bodyHeight),
+      scaled(0.5 * share, width),
+      scaled(0.5 * share, bodyDepth),
+      scaled(0.25 * share, bodyDepth),
+    );
   return {
     type: "model",
     location: params.location,
@@ -64,14 +86,49 @@ export function createGamepadArchetype(
     name: "game controller",
     draw: authoredDraw<Dimension>("gamepad", GAMEPAD_UNITS, params, seed, [
       {
-        terms: { width: 1, stickSpread: -1, stickDiameter: -1 },
+        terms: { width: 0.9, stickSpread: -1, stickDiameter: -1 },
         minimum: 0,
         reason: "The sticks stand on the body.",
       },
       {
-        terms: { controlSpread: 2, dPadSize: -1, buttonDiameter: -4 },
+        terms: { width: 0.45, controlSpread: -1, dPadSize: -0.5 },
+        minimum: 0,
+        reason: "The d-pad lies on the body.",
+      },
+      {
+        terms: { width: 0.45, controlSpread: -1, buttonDiameter: -1.6 },
+        minimum: 0,
+        reason: "The face buttons lie on the body.",
+      },
+      {
+        terms: { controlSpread: 2, dPadSize: -0.5, buttonDiameter: -1.6 },
         minimum: 0,
         reason: "The d-pad and the buttons stand apart.",
+      },
+      {
+        terms: { bodyDepth: 0.35, dPadSize: -0.5, stickDiameter: -0.5 },
+        minimum: 0,
+        reason: "The left stick stands clear of the d-pad.",
+      },
+      {
+        terms: { bodyDepth: 0.35, buttonDiameter: -1.6, stickDiameter: -0.5 },
+        minimum: 0,
+        reason: "The right stick stands clear of the buttons.",
+      },
+      {
+        terms: { bodyHeight: 0.12, buttonTravel: -1 },
+        minimum: 0,
+        reason: "A pressed button stays proud of the body.",
+      },
+      {
+        terms: { stickHeight: 1, stickDiameter: -0.5 },
+        minimum: 0,
+        reason: "A tilted stick's cap stays above the body.",
+      },
+      {
+        terms: { width: 0.5, triggerWidth: -1.5 },
+        minimum: 0,
+        reason: "The two triggers stand side by side.",
       },
     ]),
     stands: true,
@@ -80,67 +137,142 @@ export function createGamepadArchetype(
         id: "body",
         shape: {
           type: "loft",
-          outer: [
-            chamferedXZ<Dimension>(width, bodyDepth, 0),
-            chamferedXZ<Dimension>(mul(0.9, width), mul(0.9, bodyDepth), bodyHeight),
-          ],
+          outer: [shell(0, 0.9), shell(0.25, 1), shell(0.8, 1), shell(1, 0.9)],
         },
         color: "#2b2d31",
       },
-      ...sticks.map(({ side, x }) => ({
-        id: `${side}Handle`,
-        shape: {
-          type: "strut" as const,
-          radius: mul<Dimension>(0.5, gripDiameter),
-          from: { part: null, offset: { x: side === "left" ? gripX : sub(0, gripX), y: mul(0.5, bodyHeight), z: gripStartZ } },
-          to: { part: null, offset: { x, y: 0, z: gripEndZ } },
-          round: true,
-        },
-        color: "#25272b",
-      })),
-      ...sticks.flatMap(({ side }) => [
+      ...SIDES.map(({ side, sign }) =>
+        rodPart<Dimension>(
+          `${side}Handle`,
+          gripRadius,
+          {
+            x: scaled(0.9 * sign, gripX),
+            y: gripRadius,
+            z: difference(gripRadius, scaled(0.5, bodyDepth)),
+          },
+          {
+            x: scaled(sign, gripX),
+            y: gripRadius,
+            z: scaled(-1, sum(scaled(0.5, bodyDepth), gripLength)),
+          },
+          "#25272b",
+          true,
+        ),
+      ),
+      ...SIDES.flatMap(({ side }) => [
         {
           id: `${side}Gimbal`,
           shape: { type: "sphere" as const, radius: shaftRadius },
           color: "#15161a",
         },
-        roundPart<Dimension>(`${side}Shaft`, shaftRadius, stickHeight, "#15161a"),
-        roundPart<Dimension>(`${side}Cap`, mul(0.5, stickDiameter), mul(0.25, stickHeight), "#44474e"),
+        roundPart<Dimension>(
+          `${side}Shaft`,
+          scaled(0.8, shaftRadius),
+          stickHeight,
+          "#15161a",
+        ),
+        roundPart<Dimension>(
+          `${side}Cap`,
+          scaled(0.5, stickDiameter),
+          scaled(0.25, stickHeight),
+          "#44474e",
+        ),
       ]),
-      boxPart<Dimension>("dPadAcross", dPadSize, mul(0.1, bodyHeight), mul(0.3, dPadSize), "#111216"),
-      boxPart<Dimension>("dPadAlong", mul(0.3, dPadSize), mul(0.12, bodyHeight), dPadSize, "#111216"),
-      ...buttonOffsets.map(({ id }) =>
-        roundPart<Dimension>(id, mul(0.5, buttonDiameter), mul(0.12, bodyHeight), "#b8433d"),
+      bevelledBlock<Dimension>(
+        "dPadHub",
+        {
+          x: scaled(0.3, dPadSize),
+          y: scaled(0.08, bodyHeight),
+          z: scaled(0.3, dPadSize),
+        },
+        scaled(0.01, bodyHeight),
+        "#111216",
       ),
-      ...triggers.map(({ side }) =>
-        boxPart<Dimension>(`${side}TriggerBar`, triggerWidth, mul(0.5, bodyHeight), mul(0.4, triggerWidth), "#55595f"),
+      ...ARMS.map(({ id, x }) =>
+        bevelledBlock<Dimension>(
+          `${id}Key`,
+          {
+            x: scaled(x === 0 ? 0.3 : 0.34, dPadSize),
+            y: keyHeight,
+            z: scaled(x === 0 ? 0.34 : 0.3, dPadSize),
+          },
+          scaled(0.02, bodyHeight),
+          "#1b1c21",
+        ),
       ),
+      ...BUTTONS.map(({ id }) =>
+        roundPart<Dimension>(
+          `${id}Cap`,
+          scaled(0.5, buttonDiameter),
+          keyHeight,
+          "#b8433d",
+        ),
+      ),
+      ...SIDES.map(({ side, sign }) => ({
+        id: `${side}TriggerLever`,
+        shape: {
+          type: "loft" as const,
+          outer: [
+            { z: triggerRoot, half: 0.12, middle: 0.6 },
+            {
+              z: sum(triggerRoot, scaled(0.6, triggerLength)),
+              half: 0.18,
+              middle: 0.56,
+            },
+            { z: sum(triggerRoot, triggerLength), half: 0.12, middle: 0.46 },
+          ].map(({ z, half, middle }) =>
+            chamferedSection<Dimension>(
+              "xy",
+              z,
+              scaled(0.5, triggerWidth),
+              scaled(half, bodyHeight),
+              scaled(0.05, bodyHeight),
+              { x: triggerX(sign), other: scaled(middle, bodyHeight) },
+            ),
+          ),
+        },
+        color: "#55595f",
+      })),
     ],
     connections: [
-      ...sticks.flatMap(({ side, x }) => [
-        placeAt<Dimension>(`${side}Gimbal`, { x, y: bodyHeight, z: stickZ }),
-        placeAt<Dimension>(`${side}Shaft`, { x, y: bodyHeight, z: stickZ }, { y: "min" }),
-        placeAt<Dimension>(`${side}Cap`, { x, y: capBottom, z: stickZ }, { y: "min" }),
-      ]),
-      placeAt<Dimension>("dPadAcross", { x: controlSpread, y: bodyHeight, z: padZ }, { y: "min" }),
-      placeAt<Dimension>("dPadAlong", { x: controlSpread, y: bodyHeight, z: padZ }, { y: "min" }),
-      ...buttonOffsets.map(({ id, x, z }) =>
+      ...SIDES.flatMap(({ side, sign }) => {
+        const x = scaled(0.5 * sign, stickSpread);
+        return [
+          placeAt<Dimension>(`${side}Gimbal`, { x, y: bodyHeight, z: stickZ }),
+          placeAt<Dimension>(`${side}Shaft`, { x, y: bodyHeight, z: stickZ }),
+          placeAt<Dimension>(`${side}Cap`, {
+            x,
+            y: sum(bodyHeight, stickHeight),
+            z: stickZ,
+          }),
+        ];
+      }),
+      placeAt<Dimension>(
+        "dPadHub",
+        { x: controlSpread, y: bodyHeight, z: padZ },
+        { y: "min" },
+      ),
+      ...ARMS.map(({ id, x, z }) =>
         placeAt<Dimension>(
-          id,
+          `${id}Key`,
           {
-            x: add(sub(0, controlSpread), mul(x, buttonDiameter)),
+            x: sum(controlSpread, scaled(0.33 * x, dPadSize)),
             y: bodyHeight,
-            z: add(padZ, mul(z, buttonDiameter)),
+            z: sum(padZ, scaled(0.33 * z, dPadSize)),
           },
           { y: "min" },
         ),
       ),
-      ...triggers.map(({ side, x }) =>
-        placeAt<Dimension>(`${side}TriggerBar`, { x, y: mul(0.5, bodyHeight), z: halfDepth }, { z: "min" }),
+      ...BUTTONS.map(({ id, x, z }) =>
+        placeAt<Dimension>(`${id}Cap`, {
+          x: difference(scaled(1.1 * x, buttonDiameter), controlSpread),
+          y: bodyHeight,
+          z: sum(padZ, scaled(1.1 * z, buttonDiameter)),
+        }),
       ),
     ],
     joints: [
-      ...sticks.flatMap(({ side }) => [
+      ...SIDES.flatMap(({ side }) => [
         {
           id: `${side}StickPitch` as const,
           kind: "hinge" as const,
@@ -149,8 +281,8 @@ export function createGamepadArchetype(
             axes: "model" as const,
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          travel: TILT,
-          reverse: TILT,
+          travel: stickTilt,
+          reverse: stickTilt,
           carries: [`${side}Gimbal`],
           rides: null,
         },
@@ -162,39 +294,55 @@ export function createGamepadArchetype(
             axes: "model" as const,
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
           },
-          travel: TILT,
-          reverse: TILT,
+          travel: stickTilt,
+          reverse: stickTilt,
           carries: [`${side}Shaft`, `${side}Cap`],
           rides: `${side}StickPitch` as const,
         },
       ]),
-      ...triggers.map(({ side }) => ({
+      ...[
+        ...ARMS.map(({ id }) => ({ id, part: `${id}Key` })),
+        ...BUTTONS.map(({ id }) => ({ id, part: `${id}Cap` })),
+      ].map(({ id, part }) => ({
+        id,
+        kind: "button" as const,
+        at: { part, align: { y: "max" as const }, facing: UP },
+        travel: buttonTravel,
+        carries: [part],
+        rides: null,
+      })),
+      ...SIDES.map(({ side, sign }) => ({
         id: `${side}Trigger` as const,
-        kind: "trigger" as const,
+        kind: "hinge" as const,
         at: {
-          part: `${side}TriggerBar`,
-          align: { z: "max" as const },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          part: `${side}TriggerLever`,
+          offset: {
+            x: triggerX(sign),
+            y: scaled<Dimension>(0.6, bodyHeight),
+            z: triggerRoot,
+          },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: triggerTravel,
-        carries: [`${side}TriggerBar`],
+        travel: quantity<Dimension>("triggerTravel"),
+        carries: [`${side}TriggerLever`],
         rides: null,
       })),
     ],
     sites: [
-      ...sticks.flatMap(({ side }) => [
+      ...SIDES.flatMap(({ side, sign }) => [
         {
           id: `${side}Grip` as const,
           kind: "handle" as const,
           symmetry: "round" as const,
           at: {
             part: `${side}Handle`,
+            align: { y: "center" as const },
             facing: { out: { x: 0, y: 1, z: 0 }, along: "y" as const },
             axes: "model" as const,
           },
           grip: "power" as const,
           aperture: gripDiameter,
-          length: mul<Dimension>(0.8, gripLength),
+          length: sum(gripLength, gripRadius),
         },
         {
           id: `${side}Stick` as const,
@@ -203,10 +351,28 @@ export function createGamepadArchetype(
           at: {
             part: `${side}Cap`,
             align: { y: "max" as const },
-            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+            facing: UP,
           },
+          rides: `${side}StickRoll` as const,
           width: stickDiameter,
           depth: stickDiameter,
+        },
+        {
+          id: `${side}TriggerFace` as const,
+          kind: "surface" as const,
+          direction: "normal" as const,
+          at: {
+            part: `${side}TriggerLever`,
+            offset: {
+              x: triggerX(sign),
+              y: scaled<Dimension>(0.74, bodyHeight),
+              z: sum(triggerRoot, scaled(0.6, triggerLength)),
+            },
+            facing: UP,
+          },
+          rides: `${side}Trigger` as const,
+          width: scaled<Dimension>(0.9, triggerWidth),
+          depth: scaled<Dimension>(0.5, triggerLength),
         },
       ]),
       {
@@ -214,9 +380,9 @@ export function createGamepadArchetype(
         kind: "surface",
         direction: "normal",
         at: {
-          part: "dPadAlong",
-          align: { y: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          part: "body",
+          offset: { x: controlSpread, y: sum(bodyHeight, keyHeight), z: padZ },
+          facing: UP,
         },
         width: dPadSize,
         depth: dPadSize,
@@ -227,14 +393,21 @@ export function createGamepadArchetype(
         direction: "normal",
         at: {
           part: "body",
-          align: { y: "max" },
-          offset: { x: sub(0, controlSpread), z: padZ },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: {
+            x: scaled(-1, controlSpread),
+            y: sum(bodyHeight, keyHeight),
+            z: padZ,
+          },
+          facing: UP,
         },
-        width: mul(3.2, buttonDiameter),
-        depth: mul(3.2, buttonDiameter),
+        width: scaled(3.2, buttonDiameter),
+        depth: scaled(3.2, buttonDiameter),
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

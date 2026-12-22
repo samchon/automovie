@@ -30,7 +30,10 @@ export namespace AutoMovieArchetypeGamepad {
    * - `leftStick`, `rightStick`: thumb pads on the stick caps, tilted by the
    *   `…StickPitch` and `…StickRoll` hinges.
    * - `dPad`, `faceButtons`: thumb areas on the left and right.
-   * - `leftTrigger`, `rightTrigger`: the finger triggers on the front edge.
+   * - `dPadUp` to `dPadRight`, `buttonNorth` to `buttonEast`: the cross's arms
+   *   and the face buttons, each pressed alone.
+   * - `leftTrigger`, `rightTrigger`: the trigger hinges on the front edge, and
+   *   `…TriggerFace` where a finger pulls each down.
    */
   export type Affordance =
     | "leftGrip"
@@ -43,10 +46,23 @@ export namespace AutoMovieArchetypeGamepad {
     | "rightStickRoll"
     | "dPad"
     | "faceButtons"
+    | "dPadUp"
+    | "dPadDown"
+    | "dPadLeft"
+    | "dPadRight"
+    | "buttonNorth"
+    | "buttonSouth"
+    | "buttonWest"
+    | "buttonEast"
     | "leftTrigger"
-    | "rightTrigger";
+    | "rightTrigger"
+    | "leftTriggerFace"
+    | "rightTriggerFace";
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres, the stick's tilt either way and the trigger's pull in
+   * degrees, and the mass in kilograms.
+   */
   export type Dimension =
     | "width"
     | "bodyDepth"
@@ -56,10 +72,13 @@ export namespace AutoMovieArchetypeGamepad {
     | "stickDiameter"
     | "stickHeight"
     | "stickSpread"
+    | "stickTilt"
     | "dPadSize"
     | "buttonDiameter"
+    | "buttonTravel"
     | "controlSpread"
     | "triggerWidth"
+    | "triggerLength"
     | "triggerTravel"
     | "mass";
 
@@ -78,21 +97,24 @@ export namespace AutoMovieArchetypeGamepad {
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = {};
 
-  /** One authored controller in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+  /** One authored controller; not measured. */
+  export const REFERENCE = {
     width: 0.15,
     bodyDepth: 0.065,
     bodyHeight: 0.035,
     gripDiameter: 0.038,
-    gripLength: 0.05,
+    gripLength: 0.065,
     stickDiameter: 0.018,
     stickHeight: 0.012,
     stickSpread: 0.06,
+    stickTilt: 20,
     dPadSize: 0.022,
     buttonDiameter: 0.008,
+    buttonTravel: 0.002,
     controlSpread: 0.045,
     triggerWidth: 0.025,
-    triggerTravel: 0.004,
+    triggerLength: 0.018,
+    triggerTravel: 20,
     mass: 0.25,
-  };
+  } as const satisfies Readonly<Record<Dimension, number>>;
 }

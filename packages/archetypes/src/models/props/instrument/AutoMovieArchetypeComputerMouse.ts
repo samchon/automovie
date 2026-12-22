@@ -76,9 +76,7 @@ export namespace AutoMovieArchetypeComputerMouse {
   > = { mouse: {}, mousepad: {} };
 
   /** One authored layout of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     mouse: {
       width: 0.064,
       length: 0.11,
@@ -94,5 +92,7 @@ export namespace AutoMovieArchetypeComputerMouse {
       padThickness: 0.004,
       mass: 0.12,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

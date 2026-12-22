@@ -1,13 +1,43 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
-import { boxPart } from "../device-parts/boxPart";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
-import { chamferedXZ, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { roundPart } from "../device-parts/roundPart";
+import { roundedOutline } from "../device-parts/roundedOutline";
 import { MOUSE_UNITS } from "./MOUSE_UNITS";
 
 type Dimension = AutoMovieArchetypeComputerMouse.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+
+/**
+ * Cross sections of the shell from the heel to the nose, as shares of the
+ * length, half width and height. The top rises to the palm, steps down where
+ * the buttons begin and falls evenly under them.
+ */
+const SHELL = [
+  { z: -0.5, side: 0.3, top: 0.14, height: 0.4 },
+  { z: -0.4, side: 0.43, top: 0.2, height: 0.8 },
+  { z: -0.15, side: 0.5, top: 0.22, height: 1 },
+  { z: 0.08, side: 0.48, top: 0.22, height: 0.92 },
+  { z: 0.1, side: 0.47, top: 0.43, height: 0.76 },
+  { z: 0.5, side: 0.47, top: 0.43, height: 0.36 },
+] as const;
+
+/** The button plates' two ends, and the shell's height below each. */
+const PLATE = [
+  { z: 0.11, height: 0.75 },
+  { z: 0.49, height: 0.37 },
+] as const;
 
 /** A mouse whose buttons and wheel point `+Z`, or the flat pad it slides on. */
 export function createMouseArchetype(
@@ -17,16 +47,16 @@ export function createMouseArchetype(
   AutoMovieArchetypeComputerMouse.Affordance,
   Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const length = { dimension: "length" } as const;
-  const height = { dimension: "height" } as const;
-  const wheelRadius = { dimension: "wheelRadius" } as const;
-  const wheelWidth = { dimension: "wheelWidth" } as const;
-  const clickTravel = { dimension: "clickTravel" } as const;
-  const padWidth = { dimension: "padWidth" } as const;
-  const padDepth = { dimension: "padDepth" } as const;
-  const padThickness = { dimension: "padThickness" } as const;
-  const mass = { dimension: "mass" } as const;
+  const width = quantity<Dimension>("width");
+  const length = quantity<Dimension>("length");
+  const height = quantity<Dimension>("height");
+  const wheelRadius = quantity<Dimension>("wheelRadius");
+  const wheelWidth = quantity<Dimension>("wheelWidth");
+  const clickTravel = quantity<Dimension>("clickTravel");
+  const padWidth = quantity<Dimension>("padWidth");
+  const padDepth = quantity<Dimension>("padDepth");
+  const padThickness = quantity<Dimension>("padThickness");
+  const mass = quantity<Dimension>("mass");
   const draw = authoredKindDraw<Dimension, AutoMovieArchetypeComputerMouse.Kind>(
     "computerMouse",
     MOUSE_UNITS,
@@ -45,16 +75,28 @@ export function createMouseArchetype(
     params.kind,
     params,
     seed,
-    params.kind === "mouse"
-      ? [
-          {
-            terms: { height: 0.15, clickTravel: -1 },
-            minimum: 0,
-            reason: "A pressed button stays above the body it sits on.",
-          },
-        ]
-      : [],
+    [
+      {
+        terms: { height: 0.12, clickTravel: -1 },
+        minimum: 0,
+        reason: "A click is shorter than the button plate is thick.",
+      },
+      {
+        terms: { width: 0.3, wheelWidth: -1 },
+        minimum: 0,
+        reason: "The wheel leaves a button on each side of it.",
+      },
+      {
+        terms: { height: 0.73, clickTravel: 1, wheelRadius: -1.75 },
+        minimum: 0,
+        reason: "The wheel turns above the desk.",
+      },
+    ],
   );
+  const up = {
+    out: { x: 0, y: 1, z: 0 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   if (params.kind === "mousepad")
     return {
       type: "model",
@@ -63,7 +105,17 @@ export function createMouseArchetype(
       name: "mousepad",
       draw,
       stands: true,
-      parts: [boxPart("pad", padWidth, padThickness, padDepth, "#25282d")],
+      parts: [
+        extrudedPart(
+          "pad",
+          roundedOutline(padWidth, padDepth, scaled(0.06, padDepth)),
+          padThickness,
+          "#25282d",
+        ),
+      ],
+      connections: [
+        placeAt("pad", { y: scaled(0.5, padThickness) }, undefined, { x: 90 }),
+      ],
       sites: [
         {
           id: "padSurface",
@@ -71,8 +123,9 @@ export function createMouseArchetype(
           direction: "normal",
           at: {
             part: "pad",
-            align: { y: "max" },
-            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+            align: { z: "min" },
+            axes: "model",
+            facing: up,
           },
           width: padWidth,
           depth: padDepth,
@@ -80,11 +133,34 @@ export function createMouseArchetype(
       ],
       physics: { mass, material: "composite", acoustic: "plastic" },
     };
-  const half = mul(0.5, height);
-  const buttonWidth = mul(0.36, width);
-  const buttonDepth = mul(0.4, length);
-  const buttonZ = mul(0.22, length);
-  const buttonSide = mul(0.2, width);
+
+  const across = (share: number): Bind => scaled(share, width);
+  const plateInner = scaled(0.7, wheelWidth);
+  /** Half round of the plate from its wheel side to its outer side. */
+  const plateSection = (
+    side: 1 | -1,
+    { z, height: share }: (typeof PLATE)[number],
+  ): readonly Point[] => {
+    const low = sum(scaled(share, height), clickTravel);
+    const middle = sum(scaled(share + 0.06, height), clickTravel);
+    const high = sum(scaled(share + 0.12, height), clickTravel);
+    const point = (x: Bind, y: Bind): Point => ({
+      x: scaled(side, x),
+      y,
+      z: scaled(z, length),
+    });
+    return [
+      point(plateInner, low),
+      point(across(0.43), low),
+      point(across(0.43), middle),
+      point(across(0.37), high),
+      point(plateInner, high),
+    ];
+  };
+  const wheelHeight = difference(
+    sum(scaled(0.73, height), clickTravel),
+    scaled(0.75, wheelRadius),
+  );
   return {
     type: "model",
     location: params.location,
@@ -97,37 +173,45 @@ export function createMouseArchetype(
         id: "body",
         shape: {
           type: "loft",
-          outer: [
-            chamferedXZ<Dimension>(width, length, 0),
-            chamferedXZ<Dimension>(width, length, half),
-            chamferedXZ<Dimension>(mul(0.8, width), mul(0.7, length), height),
-          ],
+          outer: SHELL.map(({ z, side, top, height: share }) => {
+            const flank = [
+              { x: 0.88 * side, y: 0 },
+              { x: side, y: 0.3 },
+              { x: 0.97 * side, y: 0.65 },
+              { x: 0.3 * side + 0.7 * top, y: 0.9 },
+              { x: top, y: 1 },
+            ];
+            return [
+              ...flank,
+              ...flank.map(({ x, y }) => ({ x: -x, y })).reverse(),
+            ].map(
+              ({ x, y }): Point => ({
+                x: across(x),
+                y: scaled(y * share, height),
+                z: scaled(z, length),
+              }),
+            );
+          }),
         },
         color: "#2c2f33",
       },
-      boxPart("leftButtonPlate", buttonWidth, mul(0.15, height), buttonDepth, "#44484f"),
-      boxPart("rightButtonPlate", buttonWidth, mul(0.15, height), buttonDepth, "#44484f"),
-      {
-        id: "wheelRim",
+      ...(["left", "right"] as const).map((side) => ({
+        id: `${side}ButtonPlate`,
         shape: {
-          type: "tube",
-          segments: 16,
-          stations: [
-            { y: mul(-0.5, wheelWidth), outer: wheelRadius },
-            { y: mul(0.5, wheelWidth), outer: wheelRadius },
-          ],
+          type: "loft" as const,
+          outer: PLATE.map((end) => plateSection(side === "left" ? 1 : -1, end)),
         },
-        color: "#8a8f96",
-      },
+        color: "#44484f",
+      })),
+      roundPart("wheelRim", wheelRadius, wheelWidth, "#8a8f96"),
     ],
     connections: [
-      placeAt("leftButtonPlate", { x: buttonSide, y: height, z: buttonZ }, { y: "min" }),
       placeAt(
-        "rightButtonPlate",
-        { x: sub(0, buttonSide), y: height, z: buttonZ },
-        { y: "min" },
+        "wheelRim",
+        { y: wheelHeight, z: scaled(0.25, length) },
+        { y: "center" },
+        { z: 90 },
       ),
-      placeAt("wheelRim", { y: height, z: buttonZ }, undefined, { z: 90 }),
     ],
     joints: [
       ...(["left", "right"] as const).map((side) => ({
@@ -135,8 +219,12 @@ export function createMouseArchetype(
         kind: "button" as const,
         at: {
           part: `${side}ButtonPlate`,
-          align: { y: "max" as const },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: {
+            x: across(side === "left" ? 0.24 : -0.24),
+            y: sum(scaled(0.62, height), clickTravel),
+            z: scaled(0.36, length),
+          },
+          facing: up,
         },
         travel: clickTravel,
         carries: [`${side}ButtonPlate`],
@@ -147,6 +235,7 @@ export function createMouseArchetype(
         kind: "crank",
         at: {
           part: "wheelRim",
+          align: { y: "center" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           axes: "model",
         },
@@ -162,13 +251,12 @@ export function createMouseArchetype(
         symmetry: "none",
         at: {
           part: "body",
-          align: { y: "max" },
-          offset: { z: mul(-0.1, length) },
+          offset: { y: height, z: scaled(-0.1, length) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
         aperture: width,
-        length: mul(0.5, length),
+        length: scaled(0.5, length),
       },
       {
         id: "palmRest",
@@ -176,12 +264,11 @@ export function createMouseArchetype(
         direction: "normal",
         at: {
           part: "body",
-          align: { y: "max" },
-          offset: { z: mul(-0.2, length) },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          offset: { y: height, z: scaled(-0.15, length) },
+          facing: up,
         },
-        width: mul(0.6, width),
-        depth: mul(0.3, length),
+        width: across(0.44),
+        depth: scaled(0.3, length),
       },
       {
         id: "baseSlide",
@@ -189,11 +276,10 @@ export function createMouseArchetype(
         direction: "normal",
         at: {
           part: "body",
-          align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width,
-        depth: length,
+        width: across(0.7),
+        depth: scaled(0.8, length),
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
