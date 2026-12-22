@@ -113,6 +113,10 @@ export function preparePaths(
         return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
           "More than one receiver claims this flight.");
       const { clock } = intercept;
+      // A numeric delay fixes the time of the meeting, whatever the launch. Its place
+      // is not compared with the placed one: `prepareIntercept` reads this very flight
+      // at that time and leads the hands there, and refuses a flight that has ended or
+      // passed them. A place out of reach is a hold that the body solve refuses.
       const meeting: number | null = intercept.release ? playedMeeting(intercept.release, event, launch.value, intercept) : clock.caught;
       if (meeting === null)
         return motionFailure("motion.intercept", "timing", prop, "a release that still leads to a meeting within the catch",
