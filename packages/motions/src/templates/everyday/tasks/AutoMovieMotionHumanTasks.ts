@@ -47,7 +47,9 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Bring the held infant to the elbow crook and keep the carrying grip. */
-  export function holdInfant({ prop, hand, sway, approachSeconds, holdSeconds }: IHoldInfant): IPlay {
+  export function holdInfant(
+    { prop, hand, sway, approachSeconds, holdSeconds, support }: IHoldInfant,
+  ): IPlay {
     function cradle(crook: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       return AutoMovieMotionHumanCustody.cradle({
         prop, crook, time: "held", ...(sway === undefined ? {} : { sway }),
@@ -63,10 +65,116 @@ export namespace AutoMovieMotionHumanTasks {
       hand === undefined
         ? { type: "sided", by: { type: "holder", prop }, left: cradle("left"), right: cradle("right") }
         : cradle(hand),
+      ...(support === undefined ? [] : [AutoMovieMotionHumanReach.arm({
+        side: support.side, back: "end",
+        stages: [{
+          type: "goal", start: "held", end: "relax", touch: true,
+          goal: {
+            effector: { type: "hand", side: support.side, surface: "palm" },
+            target: { type: "site", entity: prop, site: support.site }, align: "contact",
+          },
+        }],
+      })]),
     ], {
       family: "holdInfant", decisive: "held",
       interrupts: { any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }] },
     });
+  }
+
+  /** Authored compression choice: 30 compressions of 5.5 cm at 110 a minute. */
+  export const CPR = { count: 30, secondsPerCompression: 0.545, depthMetres: 0.055 } as const;
+
+  /** Stacked compressions on the sternum, with the check before and airway after. */
+  export function cprCompressionsAndRescue(p: ICprCompressions): IPlay {
+    const sternum: IAutoMovieMotionFrameTarget = {
+      type: "site", entity: p.casualty, site: "sternum",
+    };
+    const down: IAutoMovieRigidTransform = {
+      position: { x: 0, y: -p.depthMetres, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const palm = (side: AutoMovieHumanSide, start: string, end: string, site: string) =>
+      AutoMovieMotionHumanReach.arm({
+        side, back: "end",
+        stages: [{
+          type: "goal", start, end, touch: true,
+          goal: {
+            effector: { type: "hand", side, surface: "palm" },
+            target: { type: "site", entity: p.casualty, site }, align: "contact",
+          },
+        }],
+      });
+    const parts: IAutoMovieMotionHumanOperand[] = [];
+    if (p.checkResponsiveness !== undefined)
+      parts.push(
+        palm("left", "tap", "tapped", "shoulderLeft"),
+        { type: "lookAt", props: {
+          target: { type: "site", entity: p.casualty, site: "face" },
+          recruit: "head", start: "tap", end: "tapped",
+        } },
+      );
+    for (const side of ["left", "right"] as const) {
+      const effector = { type: "hand" as const, side, surface: "palm" as const };
+      parts.push(
+        palm(side, "pressing", "pressed", "sternum"),
+        { type: "of", props: {
+          stroke: {
+            type: "between", from: { effector, target: sternum },
+            to: { effector, target: sternum, offset: down },
+          },
+          effector, count: p.count, cycleSeconds: p.secondsPerCompression,
+          start: "pressing", end: "pressed",
+        } },
+      );
+    }
+    if (p.airwayTiltAfter !== undefined)
+      parts.push(
+        palm("left", "tilt", "tilted", "forehead"),
+        palm("right", "tilt", "tilted", "chin"),
+      );
+    return action("cprCompressionsAndRescue", {
+      phases: [
+        ...(p.checkResponsiveness === undefined ? [] : [
+          { name: "tap", length: p.checkResponsiveness.seconds, fixed: true },
+          { name: "tapped", length: p.approachSeconds, fixed: true },
+        ]),
+        { name: "reach", length: p.approachSeconds, fixed: true, event: false },
+        { name: "pressing", length: p.count * p.secondsPerCompression, fixed: true },
+        { name: "pressed", length: p.approachSeconds, fixed: true },
+        ...(p.airwayTiltAfter === undefined ? [] : [
+          { name: "tilt", length: p.airwayTiltAfter.seconds, fixed: true },
+          { name: "tilted", length: p.approachSeconds, fixed: true },
+        ]),
+      ],
+    }, parts, { decisive: "pressing" },
+    { type: "entered", props: { require: { base: "kneeling" } } });
+  }
+
+  /** Lift a shared piece, carry it over the floor, pivot and set it down. */
+  export function twoPersonFurnitureMove(p: IFurnitureMove): IPlay {
+    const support = AutoMovieMotionHumanBase.travel({
+      ...p.route, armSwing: 0, start: "carried", end: "arrived",
+    });
+    return action("twoPersonFurnitureMove", {
+      phases: [
+        { name: "grip", length: p.liftSeconds, fixed: true, event: false },
+        { name: "carried", length: {
+          type: "operation", operation: { type: "input", name: "support" },
+        }, fixed: true },
+        { name: "arrived", length: p.setDownSeconds, fixed: true },
+      ],
+      names: { end: "set" },
+    }, [
+      AutoMovieMotionHumanCustody.share<FurnitureInstant>({
+        prop: p.prop, holders: p.holders, frame: p.frame,
+        path: [
+          { time: "start", pose: p.rest },
+          { time: "carried", pose: p.lifted },
+          { time: "arrived", pose: p.doorway ?? p.arrived },
+          { time: "set", pose: p.destination },
+        ],
+      }),
+    ], { decisive: "set" }, support);
   }
 
   /** Trace a held brush on the surface and keep the grip for another stroke. */
@@ -297,7 +405,46 @@ export namespace AutoMovieMotionHumanTasks {
     holdSeconds: number;
     /** Rocking during the hold, absent for a still hold. */
     sway?: IAutoMovieMotionHumanCustody.ISway;
+    /** The other hand under the infant, on that site; one arm when absent. */
+    support?: { side: AutoMovieHumanSide; site: string };
   }
+
+  /** Compressions on a lying casualty from a kneel. */
+  export interface ICprCompressions {
+    casualty: string;
+    count: number;
+    /** Seconds of one compression, 60 over the rate a minute. */
+    secondsPerCompression: number;
+    depthMetres: number;
+    approachSeconds: number;
+    /** Tap the shoulder and look at the face first; none when absent. */
+    checkResponsiveness?: { seconds: number };
+    /** Hand on the forehead and chin after the compressions; none when absent. */
+    airwayTiltAfter?: { seconds: number };
+  }
+
+  /** One performer's part of a two-person furniture move. */
+  export interface IFurnitureMove {
+    /** The free rigid prop with a named site for each of the four grips. */
+    prop: string;
+    frame: IAutoMovieMotionFrameTarget;
+    /** Ordered grips of all carriers, with their subjects. */
+    holders: readonly IAutoMovieMotionHumanCustody.IHolder<FurnitureInstant>[];
+    /** The prop's poses in `frame`: at rest, lifted, over the new spot and set. */
+    rest: IAutoMovieRigidTransform;
+    lifted: IAutoMovieRigidTransform;
+    arrived: IAutoMovieRigidTransform;
+    destination: IAutoMovieRigidTransform;
+    /** The pose turned to pass a doorway, instead of `arrived`; none when absent. */
+    doorway?: IAutoMovieRigidTransform;
+    /** This performer's route; its steps set the carry. */
+    route: Omit<IAutoMovieMotionHumanBase.IRoute, "armSwing">;
+    liftSeconds: number;
+    setDownSeconds: number;
+  }
+
+  /** Instants of the shared furniture clock. */
+  export type FurnitureInstant = "start" | "grip" | "carried" | "arrived" | "set" | "end";
 
   /** A brush and its paced, surface-relative stroke. */
   export interface IPaintStroke {
