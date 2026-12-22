@@ -21,7 +21,8 @@ import { separated } from "./separated";
 
 /**
  * Bind each supported patch once. Measure extension, separation and coverage
- * after rounding to the requested draw buffers, including for a translation.
+ * after rounding to the requested draw buffers, including for a translation. A
+ * solver also measures how each garment lies on the skin and on those beneath it.
  */
 export function bindDressingFit(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -215,8 +216,30 @@ export function bindDressingFit(
       }
       boxes.push(box);
     }
-    const report = requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected, findings.length ? undefined : covered)
+    const contacts: IAutoMovieGarmentStretchFit.IContact[] = [];
+    if (solver) {
+      const beneath: {
+        inner: string | null; thickness: number; measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]>;
+      }[] = [{
+        inner: null, thickness: 0,
+        measure: solver.prepareGap({ inner: { positions: skin, indices: neutral.indices }, solid: true }),
+      }];
+      for (const [i, { thickness }] of limits.entries()) {
+        const positions = welded(i);
+        if (!positions) return failure;
+        const surface: IAutoMovieGarmentSolver.ISurface = { positions, indices: indices[i]! };
+        const outer: string = topology[i]!.name;
+        for (const { inner, thickness: under, measure } of beneath) {
+          const { distance, at } = measure(surface);
+          contacts.push({ inner, outer, gap: distance - (thickness + under) / 2, at });
+        }
+        if (i + 1 < limits.length)
+          beneath.push({ inner: outer, thickness, measure: solver.prepareGap({ inner: surface, solid: false }) });
+      }
+    }
+    const covering = requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected, findings.length ? undefined : covered)
       : { success: true, regions: [] };
+    const report: IAutoMovieGarmentStretchFit.IReport = solver ? { ...covering, contacts } : covering;
     if (findings.length) return { ...report, success: false, findings };
     if (unchanged) neutralReport = structuredClone(report);
     else if (!covered) {

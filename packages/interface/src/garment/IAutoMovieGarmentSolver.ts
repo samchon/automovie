@@ -22,13 +22,30 @@ export interface IAutoMovieGarmentSolver {
     indices: readonly number[];
     count: number;
   }): IAutoMovieResult<(pose: Float64Array) => readonly IAutoMovieGeometryError[] | null, IAutoMovieGeometryError, null>;
+
+  /**
+   * Prepare a surface in one pose for the measurement of how cloths lie on it.
+   * Thickness is not taken off.
+   *
+   * @returns Of a cloth, the least distance in metres, negative as deep as the two cross or
+   *   as the cloth lies inside a solid, and where on the cloth that is.
+   */
+  prepareGap(props: {
+    inner: IAutoMovieGarmentSolver.ISurface;
+    /** The surface beneath encloses a body, as a skin does. */
+    solid: boolean;
+  }): (cloth: IAutoMovieGarmentSolver.ISurface) => { distance: number; at: IAutoMovieVector3 };
 }
 
 export namespace IAutoMovieGarmentSolver {
-  /** A frozen layer below the proposed one, with mid-surface clearance in metres. */
-  export interface IObstacle {
+  /** Outward triangles over XYZ metres. */
+  export interface ISurface {
     readonly positions: ArrayLike<number>;
     readonly indices: ArrayLike<number>;
+  }
+
+  /** A frozen layer below the proposed one, with mid-surface clearance in metres. */
+  export interface IObstacle extends ISurface {
     readonly clearance: number;
   }
 }
