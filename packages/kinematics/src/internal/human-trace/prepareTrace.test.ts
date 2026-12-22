@@ -22,13 +22,11 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareGoalFits } from "../human-action/prepareGoalFits";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
-import { motionFailure } from "../motion/motionFailure";
 import { initialCustody } from "../performance/initialCustody";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareTrace } from "./prepareTrace";
-import { prepareTraceRun } from "./prepareTraceRun";
 
 type Stroke = Extract<IHumanAction.Part, { type: "traceAlong" }>["props"];
 
@@ -273,7 +271,7 @@ test("the placed path refuses collapsed, missing and competing vertex clocks", (
 });
 
 function strokeRun(count: number) {
-  const { actor, context, hold, entries } = fixture();
+  const { context, hold, read } = fixture();
   const terminal = 2 + count * 4;
   const source: IGoalContext = {
     ...context, terminal, custody: [{ ...hold, interval: { start: 0, end: terminal } }],
@@ -291,63 +289,37 @@ function strokeRun(count: number) {
       } }],
     };
   });
-  const spans: IGoalTrack[] = [];
-  const seams: Reader.IInstant[] = [];
-  function bind(span: IGoalTrack): IGoalContext["base"] {
-    spans.push(span);
-    const fit = prepareGoalFits([span], source.rigs, terminal);
-    assert.ok(fit.success);
-    return (id, instant) => {
-      seams.push(instant);
-      const result = fit.value.get(id)!(instant, actor);
-      if (!result.success) assert.fail(JSON.stringify(result.errors));
-      return result.value;
-    };
+  function prepare(humans: readonly IHumanAction[] = actions) {
+    return prepareTrace({
+      selection: { target: "performance", id: "work" }, environment: undefined, props: source.props.declarations,
+      performers: [], groupContacts: [], forces: [], simulations: [],
+      timing: { interval: { start: 0, end: terminal }, performers: ["a"], actions: humans.map(({ row }) => row), humans: [...humans],
+        calls: [], tracks: [], events: [], cues: [], interactions: [] },
+    }, source);
   }
-  return { actions, source, bind, entries, spans, seams, actor };
+  return { actions, prepare, read };
 }
 
-test("a refused wrist fit keeps the original joint finding without a second pose read", () => {
-  const { actions, source, entries, bind } = strokeRun(2);
-  const failure = motionFailure("motion.fit", "range", 12, "an admitted angle",
-    "The fitted joint exceeds its range.", ["rightArm", "rightHand", "abduction"]);
-  let reads = 0;
-  const result = prepareTraceRun(actions, source, bind, () => { ++reads; return failure; });
-  assert.equal(result, failure);
-  assert.equal(reads, 1);
-  assert.equal(entries.length, 0);
-});
-
-test("consecutive strokes bind one incoming wrist and publish independent seekable tracks", () => {
-  const { actions, source, bind, entries, spans, seams, actor } = strokeRun(32);
-  const result = prepareTraceRun(actions, source, bind);
-  assert.ok(result?.success);
-  assert.equal(spans.length, 1);
-  assert.deepEqual(entries, [{ filmSecond: 2, side: "left" }]);
-  assert.deepEqual(seams, actions.slice(1).map(({ row }) => ({ filmSecond: row.entry, side: "left" })));
-  assert.equal(result.value.arms.length, 32);
-  const playback = prepareGoalFits(result.value.arms, source.rigs, source.terminal);
-  assert.ok(playback.success);
-  for (const index of [31, 0, 17, 1, 0]) {
-    const placed = playback.value.get("a")!({ filmSecond: actions[index]!.row.entry, side: "right" }, actor);
-    assert.ok(placed.success);
-    const tip = Rigid.prepareLocalPoint(sheet)(placed.value.limbs[0]!.contacts[0]!.actual);
-    assert.ok(vclose(tip, index % 2 ? lifted : ready, 1 / 1024));
+test("a stroke begins with the tool where the one before leaves it, in whatever order the strokes are declared", () => {
+  const { actions, prepare, read } = strokeRun(32);
+  for (const humans of [actions, [...actions].reverse()]) {
+    const result = prepare(humans);
+    assert.ok(result.success);
+    assert.equal(result.value.arms.length, 32);
+    for (const index of [31, 0, 17, 1, 0]) {
+      const { entry } = actions[index]!.row;
+      for (const [second, vertex] of [[entry, index % 2 ? lifted : ready], [entry + 4, index % 2 ? ready : lifted]] as const) {
+        const goal = read(result.value.arms[index]!, second);
+        const tip = Rigid.preparePoint({ position: goal.point, rotation: goal.rotation! })(goal.contact!);
+        assert.ok(vclose(Rigid.prepareLocalPoint(sheet)(tip), vertex, precision));
+      }
+    }
   }
-  assert.equal(seams.length, 31);
 });
 
-test("a discontinuous tool refuses at the offending stroke and an interrupted grip needs full binding", () => {
-  const { actions, source, bind } = strokeRun(2);
-  const second = actions[1]!;
-  const repeated = { ...second, parts: actions[0]!.parts };
-  const miss = prepareTraceRun([actions[0]!, repeated], source, bind);
-  assert.ok(miss && !miss.success);
+test("a stroke that begins away from where the one before leaves the tool refuses", () => {
+  const { actions, prepare } = strokeRun(2);
+  const miss = prepare([actions[0]!, { ...actions[1]!, parts: actions[0]!.parts }]);
+  assert.ok(!miss.success);
   assert.equal(miss.errors[0]!.kind, "contact");
-  const hold = source.custody![0]!;
-  assert.equal(prepareTraceRun(actions, { ...source, custody: [
-    { ...hold, interval: { start: 0, end: 6 } }, { ...hold, interval: { start: 6, end: 10 } },
-  ] }, () => assert.fail()), undefined);
-  assert.equal(prepareTraceRun([actions[0]!, { ...second, parts: [{ type: "traceAlong", props: write }] }],
-    source, () => assert.fail()), undefined);
 });
