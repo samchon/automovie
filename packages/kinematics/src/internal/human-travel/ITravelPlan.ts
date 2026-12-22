@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
+import type { IGaitRoot } from "../human-gait/IGaitRoot";
 import type { ITravelCarriage } from "./ITravelCarriage";
 import type { IBlockedRoute } from "./IBlockedRoute";
 
@@ -35,6 +36,9 @@ export interface ITravelPlan {
   }[];
 
   readonly carriage: ITravelCarriage;
+
+  /** How far a root with a heading keeps the arms still at its sides, from 0 to 1. They swing when absent. */
+  readonly stills?: (root: Pick<IGaitRoot, "position" | "heading">) => number;
 
   /** The prop walked on. Every place is a world place as the prop stood at the route's start. */
   readonly on?: string;

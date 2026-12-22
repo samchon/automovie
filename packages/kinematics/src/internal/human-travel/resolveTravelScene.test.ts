@@ -96,6 +96,19 @@ test("the beats of the named track are read from the opening on, in order", () =
   assert.deepEqual(scene({ cadence: { cue: "drum" } as Props["cadence"] }, { cues }).beats, [1, 2]);
 });
 
+test("the surfaces of a gap are read from their sites, and one without a place is named", () => {
+  const near = frame(-0.3, 1, 90), far = frame(0.3, 1, -90);
+  const call = stage({ stations: [{ id: "wall", site: "near", frame: near }, { id: "wall", site: "far", frame: far }] });
+  function side(site: string): { type: "site"; entity: string; site: string } {
+    return { type: "site", entity: "wall", site };
+  }
+  const { between } = scene({ between: { first: side("near"), second: side("far") } } as Partial<Props>, { call });
+  assert.ok(vclose(between!.first.position, near.position, 1e-12) && vclose(between!.second.position, far.position, 1e-12));
+  const refused = resolve({ between: { first: side("near"), second: side("none") } } as Partial<Props>, { call });
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors[0]!.segments, ["props", "between", "second"]);
+});
+
 test("a frame on the way without a place is named by its index", () => {
   const refused = resolve({ via: [{ type: "world", transform: frame(0, 1) }, { type: "root", entity: "nobody" }] });
   assert.ok(!refused.success);

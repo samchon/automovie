@@ -170,7 +170,8 @@ export function trackTravel(
     const part: number = share(second);
     if (part === 0) return pose;
     const { shoulder, flexion, abduction, elbow, bend, lean, rise, bob, list, stiff } = carriage;
-    const { heading } = reference.root(second, left ? "left" : "right");
+    const { position: over, heading } = reference.root(second, left ? "left" : "right");
+    const swung: number = part * (1 - (plan.stills?.({ position: over, heading }) ?? 0));
     const forward: IAutoMovieVector3 = V.fromHeading(heading);
     const ahead: number = Math3.clamp(
       V.dot(V.subtract(pose.limbs.rightLeg!.point, pose.limbs.leftLeg!.point), forward) / stride, -1, 1);
@@ -180,9 +181,9 @@ export function trackTravel(
       const upper: IAutoMovieJointPose = entered(`${side}UpperArm`), lower: IAutoMovieJointPose = entered(`${side}LowerArm`);
       const bent: number = lower.flexion ?? 0;
       return [
-        { ...upper, flexion: (upper.flexion ?? 0) + part * (flexion + shoulder * swing), abduction: (upper.abduction ?? 0) + part * abduction },
+        { ...upper, flexion: (upper.flexion ?? 0) + swung * (flexion + shoulder * swing), abduction: (upper.abduction ?? 0) + swung * abduction },
         // An elbow bends no farther back than straight.
-        { ...lower, flexion: Math.max(0, bent + part * (Math.max(elbow, bent) - bent + bend * swing)) },
+        { ...lower, flexion: Math.max(0, bent + swung * (Math.max(elbow, bent) - bent + bend * swing)) },
       ];
     });
     // A positive abduction of the back leans it to the right.

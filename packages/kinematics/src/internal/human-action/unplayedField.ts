@@ -11,6 +11,5 @@ export function unplayedField(part: IHumanAction.Part): readonly (string | numbe
       if (contact.travel) return ["contacts", index, "travel"];
     return undefined;
   }
-  if (part.type === "strike") return part.props.support ? ["support"] : undefined;
-  return part.type === "travel" && part.props.between ? ["between"] : undefined;
+  return part.type === "strike" && part.props.support ? ["support"] : undefined;
 }

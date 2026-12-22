@@ -45,7 +45,7 @@ export function resolveTravelScene(props: {
   selection?: IHumanSelection;
 }): IAutoMovieResult<Scene, Registry.IRelative<string>, null> {
   const { part: { props: route }, performer, entry, opens, cues, call, selection } = props;
-  const { target, via, pass, facing, avoid, cadence } = route;
+  const { target, via, pass, between, facing, avoid, cadence } = route;
   const facts: IPerformanceCall["facts"] = call?.facts;
   function placeOf(id: string): IAutoMovieRigidTransform | undefined {
     return id === performer ? entry : selection?.entry ? selection.entry(id) : call?.performerEntry?.(id);
@@ -137,8 +137,15 @@ export function resolveTravelScene(props: {
   for (const [k, frame] of passed.entries())
     if (!frame) return motionFailure("motion.travel", "reference", k, "a placed frame",
       "A frame on the way has no place when the route opens.", ["props", "via", k]);
+  let gap: Scene["between"];
+  if (between) {
+    const first: IAutoMovieRigidTransform | undefined = frameOf(between.first), second: IAutoMovieRigidTransform | undefined = frameOf(between.second);
+    if (!first || !second) return motionFailure("motion.travel", "reference", first ? "second" : "first", "a placed frame",
+      "A side of the gap has no place when the route opens.", ["props", "between", first ? "second" : "first"]);
+    gap = { first, second };
+  }
   return { success: true, value: {
-    target: place, pass: pass && frameOf(pass.target), via: passed.map((frame): IAutoMovieVector3 => frame!.position),
+    target: place, between: gap, pass: pass && frameOf(pass.target), via: passed.map((frame): IAutoMovieVector3 => frame!.position),
     path, facing: faced, avoid: circles,
     beats: cadence && cues.filter(({ track, event }: Reader.ICue): boolean => track === cadence.cue && event === "beat")
       .map(({ filmSecond }: Reader.ICue): number => filmSecond - opens).sort((a: number, b: number): number => a - b),

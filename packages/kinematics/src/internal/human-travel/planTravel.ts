@@ -1,5 +1,7 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -14,7 +16,9 @@ import type { IGaitContact } from "../human-gait/IGaitContact";
 import type { IGaitKnot } from "../human-gait/IGaitKnot";
 import type { IGaitLeg } from "../human-gait/IGaitLeg";
 import type { IGaitPlan } from "../human-gait/IGaitPlan";
+import type { IGaitRoot } from "../human-gait/IGaitRoot";
 import type { IGaitStance } from "../human-gait/IGaitStance";
+import { LONGEST_STEP } from "../human-gait/LONGEST_STEP";
 import { offsetPath } from "../human-gait/offsetPath";
 import { placeLevel } from "../human-gait/placeLevel";
 import { planPursuit } from "../human-gait/planPursuit";
@@ -22,10 +26,14 @@ import { planWalk } from "../human-gait/planWalk";
 import { readKnot } from "../human-gait/readKnot";
 import { motionFailure } from "../motion/motionFailure";
 import type { IBlockedRoute } from "./IBlockedRoute";
+import type { ITravelGap } from "./ITravelGap";
 import type { ITravelPlan } from "./ITravelPlan";
 import type { ITravelRequest } from "./ITravelRequest";
 import { findClearWay } from "./findClearWay";
+import { findGapCrossing } from "./findGapCrossing";
+import { leadThroughGap } from "./leadThroughGap";
 import { listFootfalls } from "./listFootfalls";
+import { measureTravelGap } from "./measureTravelGap";
 import { readTravelFacing } from "./readTravelFacing";
 import { resolveTravelGait } from "./resolveTravelGait";
 import { resolveTravelGoal } from "./resolveTravelGoal";
@@ -50,6 +58,9 @@ interface IStage {
   /** Seconds from the route's start, and those that the stage may take. */
   opens: number;
   allotted?: number;
+
+  /** Which of the places, counted from 1, is the first behind the gap of the route. No gap when absent. */
+  through?: number;
 }
 
 /**
@@ -92,7 +103,7 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
   if (!goal.success) return goal;
 
   if (station || (route.track === "pace" && path && path.length > 1)) {
-    for (const field of ["steps", "cadence", "via", "pass", "avoid", "within"] as const)
+    for (const field of ["steps", "cadence", "via", "pass", "between", "avoid", "within"] as const)
       if (route[field] !== undefined)
         return refuse(field, "service", "a free way to the moving place", "The steps already follow the place that moves.");
     const { delay = 0 } = route;
@@ -118,8 +129,17 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     beat = { foot, second: beats[index], period: (beats.at(-1)! - beats[0]!) / (beats.length - 1) };
   }
 
+  const measured: ReturnType<typeof measureTravelGap> = measureTravelGap(request);
+  if (!measured.success) return measured;
+  const gap: ITravelGap | null = measured.value;
+  if (gap && gap.turn > 0 && runs)
+    return refuse("between", "parameter", "a gap that a body facing its way fits, or a walk", "A run faces along its path.");
+  // One long step takes the trunk into its turn beside a gap, and one out of it.
+  const turning: number = LONGEST_STEP * body.hipHeight;
+  let stills: ITravelPlan["stills"];
+
   /** Walk through places from rest to rest. */
-  function walk({ from, places, arrival, opens, allotted }: IStage): IAutoMovieResult<
+  function walk({ from, places, arrival, opens, allotted, through }: IStage): IAutoMovieResult<
     { plan: IGaitPlan; refusal?: IBlockedRoute }, Registry.IRelative<string>, null
   > {
     const start: IAutoMovieVector3 = V.mean([from.feet.left.position, from.feet.right.position]);
@@ -129,13 +149,20 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
       V.horizontalDistance(place, from.root.position) <= Film.FILM_REFINEMENT);
     const rests: number = arrival ?? (look && look !== "path" ? look.at(final, opens)
       : V.heading(V.subtract(final, places.at(-2) ?? from.root.position)));
-    const way: ReturnType<typeof findClearWay> = turns ? { places: [] } : findClearWay(start, [
+    const soles: IAutoMovieVector3[] = [
       ...places.slice(0, -1).map((place: IAutoMovieVector3): IAutoMovieVector3 => ({ ...place, y: place.y - body.root.y })),
       underRoot(final, rests),
-    ], request);
-    if (!way) return refuse(route.within ? "within" : "avoid", "reference", "a clearance or a measured breadth",
+    ];
+    const roots: readonly IAutoMovieVector3[] = [from.root.position, ...places];
+    const passage: ReturnType<typeof leadThroughGap> | null = !gap || through === undefined ? null
+      : leadThroughGap({ gap: levelGap(gap, roots[through - 1]!, roots[through]!), roots, soles: [start, ...soles], to: through,
+        facing: look && look !== "path" ? look.at(gap.middle, opens) : undefined, turning, underRoot, request });
+    if (passage && gap!.turn > 0) stills = ({ position, heading }: IGaitRoot): number => Ease.smootherstep(passage.weigh(underRoot(position, heading)));
+    const open: ReturnType<typeof findClearWay> = passage === null ? turns ? { places: [] } : findClearWay(start, soles, request)
+      : passage && { ...passage, places: passage.legs.map((leg): IAutoMovieVector3 => leg.to) };
+    if (!open) return refuse(route.within ? "within" : "avoid", "reference", "a clearance or a measured breadth",
       "The breadth of the body is unknown.");
-    const { places: clear, refusal, room } = way;
+    const { places: clear, refusal, room } = open;
     if (refusal && !clear.length) return refuse(route.within ? "within" : "avoid", "reach", "a way that is clear", refusal.reason);
 
     const starts: IAutoMovieVector3[] = [start, ...clear.slice(0, -1)];
@@ -149,11 +176,19 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
     function lay(clock: (distance: number) => number, fill?: number): Planned {
       const legs: IGaitLeg[] = clear.map((to: IAutoMovieVector3, k: number): IGaitLeg => {
         const at: IAutoMovieVector3 = starts[k]!;
-        return { to, room, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
-          ...(look && look !== "path" && { facing: (spot: IAutoMovieVector3): number =>
-            look.at(spot, clock(marks[k]! + V.horizontalDistance(at, spot))) }) };
+        const own: IGaitLeg["facing"] = look && look !== "path"
+          ? (spot: IAutoMovieVector3): number => look.at(spot, clock(marks[k]! + V.horizontalDistance(at, spot))) : undefined;
+        const turned: boolean = !!passage && gap!.turn > 0 && Math.max(passage.weigh(at), passage.weigh(to)) > 0;
+        const along: number = V.heading(V.subtract(to, at));
+        return { to, room: passage?.legs[k]!.room ?? room, slope: Math.abs(to.y - at.y) > RAMP * V.horizontalDistance(at, to),
+          facing: !turned ? own : (spot: IAutoMovieVector3): number => {
+            const usual: number = own?.(spot) ?? along;
+            return usual + passage!.weigh(spot) * Math3.shortestDegrees(passage!.heading - usual);
+          } };
       });
-      const facing: number | undefined = refusal ? undefined : arrival;
+      // A body that comes to rest beside the gap takes the rest of its turn off there.
+      const beside: boolean = !!passage && gap!.turn > 0 && passage.weigh(clear.at(-1)!) > 0;
+      const facing: number | undefined = refusal ? undefined : arrival ?? (beside ? rests : undefined);
       return planWalk({ entry: from, body, legs, gait, ...(route.steps && { steps: route.steps }),
         ...(facing !== undefined && { arrival: facing }), ...(fill !== undefined && { seconds: fill }),
         ...(beat && { beat: { ...beat, second: beat.second - opens } }), draw, wander,...(on !== undefined && { on }) });
@@ -187,28 +222,38 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
   for (const [k, frame] of (route.via ?? []).entries()) {
     const place: IAutoMovieVector3 | undefined = placeOf(frame, resolved?.via?.[k]);
     if (!place) return refuse("via", "reference", "a placed frame", "A frame on the way has no place when the route opens.");
-    via.push(place);
+    // A place in the gap is one that the passage goes through anyway.
+    if (!gap || !fillsGap(gap, place)) via.push(place);
   }
   const stages: { start: number; plan: IGaitPlan }[] = [];
   let from: IGaitStance = entry;
   let opens: number = 0;
+  let stop: ReturnType<typeof resolveTravelGoal> | undefined;
   if (route.pass) {
     if (seconds === undefined || passes === undefined || passes <= 0 || passes >= seconds)
       return refuse("pass", "timing", "an instant between the route's two", "The stop on the way has no second of its own.");
-    const stop: ReturnType<typeof resolveTravelGoal> = resolveTravelGoal({ ...request,
+    stop = resolveTravelGoal({ ...request,
       part: { ...part, props: { ...route, target: route.pass.target, gap: undefined, arrivalFacing: undefined } },
       resolved: { ...resolved, target: resolved?.pass } });
     if (!stop.success) return stop;
-    const planned: ReturnType<typeof walk> = walk({ from, places: [stop.value.position], opens, allotted: passes,
+  }
+  const before: IAutoMovieVector3[] = stop?.success ? [stop.value.position] : [];
+  const crossing: ReturnType<typeof findGapCrossing> = gap ? findGapCrossing([entry.root.position, ...before, ...via, goal.value.position], gap) : undefined;
+  if (gap && !crossing) return refuse("between", "parameter", "a route from one side of the gap to the other",
+    "The route does not pass between both surfaces.");
+  if (stop?.success) {
+    const planned: ReturnType<typeof walk> = walk({ from, places: before, opens, allotted: passes,
+      ...(crossing?.to === 1 && { through: 1 }),
       ...(stop.value.heading !== undefined && { arrival: stop.value.heading }) });
     if (!planned.success) return planned;
     const { plan, refusal } = planned.value;
     stages.push({ start: 0, plan });
     if (refusal) return { success: true, value: finish(stages, refusal) };
     from = leaveStance(plan, entry);
-    opens = passes;
+    opens = passes!;
   }
   const planned: ReturnType<typeof walk> = walk({ from, places: [...via, goal.value.position], opens,
+    ...(crossing && crossing.to > before.length && { through: crossing.to - before.length }),
     ...(seconds !== undefined && { allotted: seconds - opens }),
     ...(goal.value.heading !== undefined && { arrival: goal.value.heading }) });
   if (!planned.success) return planned;
@@ -226,9 +271,25 @@ export function planTravel(request: ITravelRequest): IAutoMovieResult<ITravelPla
         plan: !straight && landing === undefined ? plan : { ...plan, contacts: plan.contacts.map((contact: IGaitContact): IGaitContact => ({
           ...contact, ...(contact.effector === `${straight}Foot` && { lift: stiff }),
           ...(landing !== undefined && contact.start > 0 && { pitch: landing }) })) } })),
-      ...(on !== undefined && { on }), ...(refusal && { refusal }),
+      ...(on !== undefined && { on }), ...(stills && { stills }), ...(refusal && { refusal }),
     };
   }
+}
+
+/** Whether a place on the way lies between the surfaces of a gap. */
+function fillsGap({ middle, axis, along, half }: ITravelGap, place: IAutoMovieVector3): boolean {
+  const off: IAutoMovieVector3 = V.horizontal(V.subtract(place, middle));
+  const on: number = V.dot(off, axis);
+  return Math.abs(on) <= along && V.length(V.addScaled(off, axis, -on)) <= half;
+}
+
+/** Put the middle of a gap at the height of a root that goes from one place to another. */
+function levelGap(gap: ITravelGap, from: IAutoMovieVector3, to: IAutoMovieVector3): ITravelGap {
+  const before: number = V.horizontalDistance(from, gap.middle), after: number = V.horizontalDistance(gap.middle, to);
+  const rise: number = to.y - from.y;
+  // A step stands at the start of the way, so only a ramp is halfway up at the gap.
+  const share: number = Math.abs(rise) > RAMP * (before + after) ? before / (before + after) : 0;
+  return { ...gap, middle: { ...gap.middle, y: from.y + share * rise } };
 }
 
 function placeOf(frame: IAutoMovieMotionFrameTarget, resolved: IAutoMovieVector3 | undefined): IAutoMovieVector3 | undefined {

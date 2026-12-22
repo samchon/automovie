@@ -163,6 +163,84 @@ test("a stiff leg alone swings low, and every sole lands at the stated pitch", (
   }
 });
 
+// Two walls beside x = 0, four metres ahead, and a body half a metre wide over its arms.
+const LENGTHS: ITravelRequest["lengths"] = { shoulderHalfWidth: 0.2, upperArmRadius: 0.05, chestBreadth: 0.3, chestDepth: 0.2 };
+function walls(width: number, z: number = 4): NonNullable<Route["between"]> {
+  function wall(sign: number): Extract<Route["target"], { type: "world" }> {
+    return { type: "world", transform: { position: { x: sign * width / 2, y: 1, z },
+      // Its +Y points at x = 0.
+      rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90 * sign) } };
+  }
+  return { first: wall(-1), second: wall(1) };
+}
+/** The heading of a plan's root where it passes a depth. */
+function headingAt({ plans }: ITravelPlan, z: number): number {
+  for (const { plan: { guide, seconds } } of plans) for (let second: number = 0; second <= seconds; second += 0.01) {
+    const { position, heading } = guide(second);
+    if (position.z >= z) return heading;
+  }
+  return NaN;
+}
+
+test("a gap that the body fills to three quarters is walked through as if it were open", () => {
+  // Half a metre in 0.66 m is less than 1 / 1.3.
+  const through = plan({ target: world(0, 8), between: walls(0.66) }, { lengths: LENGTHS });
+  assert.equal(through.stills, undefined);
+  assert.ok(Math.abs(headingAt(through, 4)) < 1e-6);
+  assert.ok(vclose(through.exit.position, point(0, 8), 1e-9));
+});
+
+test("a narrow gap turns the trunk by the least angle in it, with the arms still, and frees both behind it", () => {
+  const between = walls(0.5);
+  const through = plan({ target: world(0, 8), between }, { lengths: LENGTHS });
+  // An arm's outer side then lies 0.25 / 1.3 m from the middle: 0.2 cos(turn) + 0.05.
+  const turn: number = Math.acos((0.25 / 1.3 - 0.05) / 0.2) / Q.DEG2RAD;
+  // The whole body is between the walls within 0.2 m of their middle, and turned all that while.
+  for (const z of [3.8, 4, 4.2]) assert.ok(nclose(Math.abs(headingAt(through, z)), turn, 1e-6), `${headingAt(through, z)} at ${z}`);
+  assert.equal(through.stills!({ position: point(0, 4), heading: turn }), 1);
+  assert.equal(through.stills!({ position: point(0, 2), heading: 0 }), 0);
+  assert.ok(Math.abs(headingAt(through, 7.9)) < 1e-6);
+  assert.ok(vclose(Q.rotateVector(through.exit.rotation, { x: 0, y: 0, z: 1 }), point(0, 1), 1e-9));
+
+  // The named shoulder goes first: a turn to the right leads with the left one.
+  assert.ok(headingAt(plan({ target: world(0, 8), between: { ...between, lead: "left" } }, { lengths: LENGTHS }), 4) < 0);
+  assert.ok(headingAt(plan({ target: world(0, 8), between: { ...between, lead: "right" } }, { lengths: LENGTHS }), 4) > 0);
+});
+
+test("a way beside a gap bends through its middle, and a place in it is no further stop", () => {
+  for (const via of [undefined, [world(0.1, 4)]]) {
+    const { footfalls } = plan({ target: world(1, 8), between: walls(0.5), via }, { lengths: LENGTHS });
+    // The nearest soles stand beside the middle line by half a turned stance at most.
+    const near = footfalls.filter(({ point: at }) => Math.abs(at.z - 4) < 0.15);
+    assert.ok(near.length && near.every(({ point: at }) => Math.abs(at.x) < 0.12));
+  }
+});
+
+test("a gap is crossed inside its walls, each at the clearance of the floor", () => {
+  const footprint = (sign: number) => ({ footprint: [point(sign * 0.25, 3.9), point(sign * 3, 3.9), point(sign * 3, 4.1), point(sign * 0.25, 4.1)] });
+  const within: Route["within"] = { clearance: 0.3, obstacles: [footprint(-1), footprint(1)],
+    area: { outer: Space.footprintRing([point(-3, -2), point(3, -2), point(3, 10), point(-3, 10)]), holes: [] } };
+  assert.ok(plan({ target: world(0, 8), within }, { lengths: LENGTHS }).refusal);
+  const through = plan({ target: world(0, 8), within, between: walls(0.5) }, { lengths: LENGTHS });
+  assert.equal(through.refusal, undefined);
+  assert.ok(vclose(through.exit.position, point(0, 8), 1e-9));
+});
+
+test("a gap too narrow, unmet, unmeasured or run through sideways is refused at its field", () => {
+  function refusal(route: Partial<Route>, rest: Partial<ITravelRequest> = { lengths: LENGTHS }): { kind: string; segments: readonly (string | number)[]; expected: string } {
+    return refused({ target: world(0, 8), ...route }, rest);
+  }
+  const narrow = refusal({ between: walls(0.19) });
+  // Side on the body is as wide as its chest is deep.
+  assert.deepEqual(narrow.segments, ["props", "between"]);
+  assert.ok(nclose(Number(/at least ([\d.]+) m/.exec(narrow.expected)![1]), 0.2, 1e-9));
+  for (const [route, rest] of [
+    [{ between: walls(0.5, 9) }], [{ between: walls(0.5) }, {}],
+    [{ between: walls(0.5), pace: { froude: 1.3, duty: 0.35 } }],
+    [{ between: { first: walls(0.5).second, second: walls(0.5).second } }],
+  ] as const) assert.deepEqual(refusal(route, rest).segments, ["props", "between"]);
+});
+
 test("a body that wanders keeps the clearance of its way", () => {
   const within: Route["within"] = { clearance: 0.4, area: { holes: [],
     outer: Space.footprintRing([point(-0.45, -2), point(2, -2), point(2, 8), point(-0.45, 8)]) } };

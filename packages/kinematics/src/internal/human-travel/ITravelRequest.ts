@@ -23,6 +23,8 @@ export interface ITravelRequest {
     readonly forearm?: number;
     readonly shoulderHalfWidth?: number;
     readonly upperArmRadius?: number;
+    readonly chestBreadth?: number;
+    readonly chestDepth?: number;
 
     /** The sternum ahead of the root. */
     readonly sternum?: number;
@@ -55,6 +57,9 @@ export interface ITravelRequest {
 
     /** One place for each `via`. */
     readonly via?: readonly IAutoMovieVector3[];
+
+    /** The two surfaces of a gap on the way, each with its +Y toward the other. */
+    readonly between?: { readonly first: IAutoMovieRigidTransform; readonly second: IAutoMovieRigidTransform };
 
     /** The target's own path in seconds from the route's start, where it moves. */
     readonly path?: readonly IGaitKnot[];

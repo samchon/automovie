@@ -260,7 +260,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     if (part.type === "travel") {
-      const { avoid, within, via, pass, facing } = part.props;
+      const { avoid, within, via, pass, between, facing } = part.props;
       travelers.add(actor);
       needStance(actor);
       if (avoid || within) {
@@ -269,7 +269,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
           dimensionsOf(who)(name);
         need("stature");
       }
-      for (const frame of [...via ?? [], pass?.target, typeof facing === "object" && facing.type !== "yaw" && facing.type !== "toward"
+      if (between) for (const name of ["shoulderHalfWidth", "upperArmRadius", "chestBreadth", "chestDepth"] as const) need(name);
+      for (const frame of [...via ?? [], pass?.target, between?.first, between?.second, typeof facing === "object" && facing.type !== "yaw" && facing.type !== "toward"
         ? facing : undefined]) station(frame, actor, true);
       if (part.props.gap !== undefined) {
         needSocket(actor, "sternum");

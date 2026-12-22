@@ -84,6 +84,7 @@ export function prepareTravel(props: {
     lengths: {
       stature: measure("stature"), upperArm: measure("upperArm"), forearm: measure("forearm"),
       shoulderHalfWidth: measure("shoulderHalfWidth"), upperArmRadius: measure("upperArmRadius"),
+      chestBreadth: measure("chestBreadth"), chestDepth: measure("chestDepth"),
       sternum: route.props.gap && sternum(),
     },
     draw: seed === undefined ? undefined : (step, part): number =>
