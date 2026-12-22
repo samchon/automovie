@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget as Target,
   IAutoMovieMotionHumanBase as Base,
@@ -59,11 +60,19 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (!contact) continue;
         if (role === "borne") {
           if (contact.rests) names.add(contact.rests);
-          for (const hold of contact.holds) if (hold?.grips.type === "borne") names.add(hold.grips.region);
+          for (const hold of contact.holds) {
+            // A hand locked on a bearer closes under the region that `at` names.
+            const region: AutoMovieHumanoidRegion | undefined = hold?.grips.type === "borne" ? hold.grips.region : hold?.grips.at;
+            if (region) names.add(region);
+          }
           for (const near of contact.nearer ?? []) for (const region of near) if (region) names.add(region);
         } else {
           if (contact.on) names.add(contact.on);
           for (const region of contact.clings) if (region) names.add(region);
+          for (const hold of contact.holds) {
+            if (hold && hold.grips.type !== "borne") names.add(hold.grips.region);
+            if (hold?.place) names.add(hold.place.region);
+          }
         }
         const hands = role === "borne" ? contact.clings : contact.holds;
         if (hands[0]) names.add("palmLeft");
