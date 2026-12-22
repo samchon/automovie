@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
-import { authoredLimits } from "../household-geometry/authoredLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { CURTAIN_PLEATS } from "./CURTAIN_PLEATS";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
 

@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { difference as sub } from "../authored-measures/difference";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { BEAN_BAG_TOP } from "./BEAN_BAG_TOP";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";

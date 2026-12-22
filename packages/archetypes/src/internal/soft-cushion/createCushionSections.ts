@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import { add, mul } from "../hobby-geometry/hobbyGeometry";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 
 type Quantity<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
   number,

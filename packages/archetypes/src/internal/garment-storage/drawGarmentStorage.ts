@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
-import { authoredLimits } from "../household-geometry/authoredLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { GARMENT_STORAGE_UNITS } from "./GARMENT_STORAGE_UNITS";
 
 type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;

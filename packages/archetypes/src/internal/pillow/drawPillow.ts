@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
-import { authoredLimits } from "../household-geometry/authoredLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { PILLOW_UNITS } from "./PILLOW_UNITS";
 
 type Dimension = AutoMovieArchetypePillow.Dimension;

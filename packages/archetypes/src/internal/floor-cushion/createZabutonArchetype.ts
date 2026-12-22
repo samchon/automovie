@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { mul } from "../hobby-geometry/hobbyGeometry";
+import { scaled as mul } from "../authored-measures/scaled";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { drawFloorCushion } from "./drawFloorCushion";

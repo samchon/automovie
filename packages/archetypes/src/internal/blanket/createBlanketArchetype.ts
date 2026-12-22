@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
-import { mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { difference as sub } from "../authored-measures/difference";
+import { scaled as mul } from "../authored-measures/scaled";
 import { drawBlanket } from "./drawBlanket";
 
 type Affordance = AutoMovieArchetypeBlanket.Affordance;

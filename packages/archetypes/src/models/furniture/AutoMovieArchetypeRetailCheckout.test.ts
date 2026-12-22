@@ -55,5 +55,11 @@ describe("AutoMovieArchetypeRetailCheckout", (): void => {
       }),
     );
     assert.ok(!built.success);
+    assert.ok(
+      built.errors.some(({ reason }) =>
+        /packing area fit along the counter/.test(reason),
+      ),
+      JSON.stringify(built),
+    );
   });
 });

@@ -110,6 +110,12 @@ export const furnishingTopicCaptures: Readonly<
         declaration: blinds(),
         state: { cordPull: [0.5] },
       },
+      blindsRaised: {
+        declaration: blinds(),
+        state: (contacts) => ({
+          lift: [contacts.find(({ id }) => id === "lift")!.travel!],
+        }),
+      },
     }),
   pillow: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
@@ -121,17 +127,17 @@ export const furnishingTopicCaptures: Readonly<
   ): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       zabuton: AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 123, column: 16 },
+        location: { file: FILE, line: 129, column: 16 },
         kind: "zabuton",
         ...AutoMovieArchetypeFloorCushion.REFERENCE.zabuton,
       }),
       pouf: AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 128, column: 13 },
+        location: { file: FILE, line: 134, column: 13 },
         kind: "pouf",
         ...AutoMovieArchetypeFloorCushion.REFERENCE.pouf,
       }),
       beanBag: AutoMovieArchetypeFloorCushion.create({
-        location: { file: FILE, line: 133, column: 16 },
+        location: { file: FILE, line: 139, column: 16 },
         kind: "beanBag",
         ...AutoMovieArchetypeFloorCushion.REFERENCE.beanBag,
       }),

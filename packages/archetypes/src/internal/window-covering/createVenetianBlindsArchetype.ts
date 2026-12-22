@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { difference as sub } from "../authored-measures/difference";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { drawWindowCovering } from "./drawWindowCovering";
 
 type Affordance = AutoMovieArchetypeWindowCovering.Affordance;

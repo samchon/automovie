@@ -30,5 +30,9 @@ describe("AutoMovieArchetypePillow", (): void => {
       }),
     );
     assert.ok(!built.success);
+    assert.ok(
+      built.errors.some(({ reason }) => /swell out from the seam/.test(reason)),
+      JSON.stringify(built),
+    );
   });
 });

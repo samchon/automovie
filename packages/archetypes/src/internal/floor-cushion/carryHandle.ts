@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { difference as sub } from "../authored-measures/difference";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

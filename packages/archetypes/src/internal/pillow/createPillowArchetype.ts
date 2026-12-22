@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
-import { add, mul } from "../hobby-geometry/hobbyGeometry";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { drawPillow } from "./drawPillow";

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { authoredLimits } from "../household-geometry/authoredLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BEAN_BAG_TOP } from "./BEAN_BAG_TOP";
 import { FLOOR_CUSHION_UNITS } from "./FLOOR_CUSHION_UNITS";
 

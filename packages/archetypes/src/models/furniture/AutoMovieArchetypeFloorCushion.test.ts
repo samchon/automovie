@@ -34,5 +34,9 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
       }),
     );
     assert.ok(!built.success);
+    assert.ok(
+      built.errors.some(({ reason }) => /rims fit in the height/.test(reason)),
+      JSON.stringify(built),
+    );
   });
 });

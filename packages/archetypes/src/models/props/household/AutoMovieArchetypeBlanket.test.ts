@@ -34,5 +34,9 @@ describe("AutoMovieArchetypeBlanket", (): void => {
       }),
     );
     assert.ok(!built.success);
+    assert.ok(
+      built.errors.some(({ reason }) => /half width lies on the flat/.test(reason)),
+      JSON.stringify(built),
+    );
   });
 });

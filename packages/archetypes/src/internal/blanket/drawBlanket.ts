@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
-import { authoredLimits } from "../household-geometry/authoredLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BLANKET_UNITS } from "./BLANKET_UNITS";
 
 type Dimension = AutoMovieArchetypeBlanket.Dimension;

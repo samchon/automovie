@@ -7,8 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { difference as sub } from "../authored-measures/difference";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
 import { CURTAIN_PLEATS } from "./CURTAIN_PLEATS";
 import { drawWindowCovering } from "./drawWindowCovering";
 

@@ -45,8 +45,8 @@ export namespace AutoMovieArchetypeRetailCheckout {
    * - `dock`: the scanner's bottom face where it rests in a dock, facing `-Y`.
    * - `belt`: the counter's conveyor belt top, facing `+Y`.
    * - `scannerBed`: the counter's scanner glass top, facing `+Y`.
-   * - `baggingHook`: the inside top of the bagging wire hook beyond the `+X`
-   *   end, where a carrier bag's handles hang, facing `+Y`.
+   * - `baggingHook`: the top of the bagging hook's straight wire beyond the `+X`
+   *   end, where a carrier bag's handles hang before its curl, facing `+Y`.
    * - `customerLedge`: the narrow customer shelf along the `+Z` side, facing
    *   `+Y`.
    */

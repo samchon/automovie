@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
-import { authoredLimits } from "../household-geometry/authoredLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RETAIL_CHECKOUT_UNITS } from "./RETAIL_CHECKOUT_UNITS";
 
 type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;

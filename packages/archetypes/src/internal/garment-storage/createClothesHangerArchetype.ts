@@ -6,7 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
+import { difference as sub } from "../authored-measures/difference";
+import { scaled as mul } from "../authored-measures/scaled";
+import { sum as add } from "../authored-measures/sum";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
 type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
