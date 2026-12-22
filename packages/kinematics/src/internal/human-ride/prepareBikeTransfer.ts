@@ -19,6 +19,8 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { goalFrame } from "../human-goals/goalFrame";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { footBend } from "../human-support/footBend";
+import { pitchFoot } from "../human-support/pitchFoot";
 import { supportSocket } from "../human-support/supportSocket";
 import { supportSwing } from "../human-support/supportSwing";
 import { motionFailure } from "../motion/motionFailure";
@@ -174,8 +176,13 @@ export function prepareBikeTransfer(
           const rotation = Q.multiply(goal.rotation, Q.multiply(roll(bank), pitch(rise)));
           goal = { rotation, position: V.subtract(placement.position, Q.rotateVector(rotation, socket.position)) };
         }
+        const joint = Rigid.preparePoint(rider.root)(hip.worldPosition);
+        // The mounted foot pitches under the same limit, so a transfer that
+        // ends on the pedal meets the riding attitude.
+        if (rig.human) goal = pitchFoot(joint, goal, thigh, shin, socket.position, Rom.ANKLE_DORSIFLEXION.unloaded);
+        const pole = V.add(goal.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 }));
         return { success: true, value: { point: goal.position, rotation: goal.rotation,
-          bend: V.add(goal.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 })),
+          bend: rig.human ? footBend(joint, goal, thigh, shin, pole) : pole,
           reach: "exact", contact: socket.position, planted } };
       },
     });

@@ -27,6 +27,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { ISupportInput } from "./ISupportInput";
 import type { IBearingCourse } from "./IBearingCourse";
 import type { ISupportTrack } from "./ISupportTrack";
+import { pitchFoot } from "./pitchFoot";
 import { sameAttitude } from "./sameAttitude";
 import { supportLength } from "./supportLength";
 import { supportSocket } from "./supportSocket";
@@ -37,6 +38,7 @@ interface IStep {
   end: number;
   swing: NonNullable<ReturnType<typeof supportSwing>>;
   socket: Vector;
+  slide: boolean;
 }
 
 export function prepareFootwork(
@@ -94,7 +96,7 @@ export function prepareFootwork(
           start: plant, end: until, support, socket: socket ? { type: "point", point: socket } : previous?.socket });
     }
     function at(second: number, left: boolean) {
-      if (contact && single?.props.side === side) return contact.at(second, left);
+      if (contact && single?.props.side === side) return { ...contact.at(second, left), free: false };
       let lo = 0, hi = steps.length;
       while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
@@ -104,9 +106,10 @@ export function prepareFootwork(
       const step = steps[lo - 1];
       const moving = step && (second < step.end || (left && second === step.end));
       const sample = step ? step.swing(second) : { frame: initial, velocity: zero };
-      return { ...sample, planted: !moving, contact: moving ? undefined : step?.socket };
+      return { ...sample, planted: !moving, free: !!moving && !step.slide, contact: moving ? undefined : step?.socket };
     }
-    return { initial, hip, pole, knee, thigh, shin, reach: thigh + shin, inner: Math.abs(thigh - shin), at, hold,
+    const tip = supportSocket(rig, bones, `${side}Foot`, side === "left" ? "toeLeft" : "toeRight")?.position;
+    return { initial, hip, pole, knee, thigh, shin, tip, reach: thigh + shin, inner: Math.abs(thigh - shin), at, hold,
       get frame() { return current; },
       get highest() { return single?.props.side === side && contact ? contact.highest : highest; },
       get lowest() { return single?.props.side === side && contact ? contact.lowest : lowest; },
@@ -234,11 +237,11 @@ export function prepareFootwork(
         return fail("steps", "A heel rise requires a measured trailing toe, stance and settling time.", "parameter", index);
       pivots.push({ side, start: loaded, end: settle, apply: pivot });
     }
-    foot.move({ start: leave, end: touch, swing, socket: socket.position }, next,
+    foot.move({ start: leave, end: touch, swing, socket: socket.position, slide: !!slide }, next,
       platform?.support ?? (sameFloor ? { kind: "ground", frame } : target.support), lift, toe);
-    if (shuffle && slide) contacts.push({ performer, action, part: `${side}Foot`, start: leave,
+    if (slide) contacts.push({ performer, action, part: `${side}Foot`, start: leave,
       end: touch, kind: "bear", counterpart: null, socket: { type: "point", point: socket.position },
-      support: { kind: "ground", height: root.position.y } });
+      support: platform?.support ?? (sameFloor ? { kind: "ground", height: frame.position.y } : target.support) });
     knots.add(leave).add(leave + (touch - leave) / 2).add(touch);
     if (!slide) footfalls.push({
       id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "footwork", index]),
@@ -425,24 +428,14 @@ export function prepareFootwork(
       const pole = V.add(position, turn ? Q.rotateVector(turn, legs[side].pole) : legs[side].pole);
       const { thigh, shin } = legs[side];
       const hip = V.add(position, side === "left" ? leftHip : rightHip);
-      const bend = rig.human ? footBend(hip, foot.frame, thigh, shin, pole) : pole;
-      let rotation = foot.frame.rotation;
-      if (rig.human && !operation && !platform && !course && !foot.planted) {
-        // Same ankle cosine law as prepareTravelLeg, projected into
-        // the actual knee plane. Pitch about the lateral axis leaves
-        // footBend's zero-twist constraint unchanged.
-        const d = V.subtract(hip, foot.frame.position);
-        const length = V.length(d);
-        const cosine = Math.min(1, Math.max(-1, (length * length + (shin - thigh) * (shin + thigh)) /
-          (2 * length * shin)));
-        const shank = V.addScaled(V.scale(d, cosine / length), V.normalize(V.subtract(bend, hip)),
-          Math.sqrt((1 - cosine) * (1 + cosine)));
-        const local = Q.rotateVector(Q.inverse(rotation), shank);
-        const pitch = Math.atan2(local.z, local.y) / Q.DEG2RAD - Rom.ANKLE_DORSIFLEXION.unloaded;
-        if (pitch > 0) rotation = Q.multiply(rotation, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitch));
-      }
-      return { point: foot.frame.position, rotation, reach: "exact",
-        planted: foot.planted, contact: foot.contact, bend };
+      // A pitch about the ankle would drop the forefoot into the floor the
+      // swing has just cleared, so the heel rises about the toe.
+      const tip = legs[side].tip;
+      const frame = rig.human && !operation && !platform && !course && foot.free && tip
+        ? pitchFoot(hip, foot.frame, thigh, shin, tip, Rom.ANKLE_DORSIFLEXION.unloaded) : foot.frame;
+      return { point: frame.position, rotation: frame.rotation, reach: "exact",
+        planted: foot.planted, contact: foot.contact,
+        bend: rig.human ? footBend(hip, frame, thigh, shin, pole) : pole };
     }
     return { root: multi && second <= opening ? root :
       { position, rotation: turn ? Q.multiply(turn, root.rotation) : root.rotation }, velocity: kink ? null : velocity,

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -18,6 +19,8 @@ import type {
 import { goalFrame } from "../human-goals/goalFrame";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { footBend } from "../human-support/footBend";
+import { pitchFoot } from "../human-support/pitchFoot";
 import { supportSocket } from "../human-support/supportSocket";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
@@ -72,6 +75,10 @@ export function rideFoot(
     const parent = Rigid.prepareParent(socket);
     const knee = Index[side === "left" ? "leftLowerLeg" : "rightLowerLeg"];
     const hip = Index[side === "left" ? "leftUpperLeg" : "rightUpperLeg"];
+    const top = owner.bones?.[hip], fold = owner.bones?.[knee];
+    const pedal = rig.human && top && fold && (name === "ballLeft" || name === "ballRight") ? {
+      thigh: V.distance(top.worldPosition, fold.worldPosition),
+      shin: V.distance(fold.worldPosition, ankle.worldPosition) } : undefined;
     // Use the sagittal normal of the hip-to-ankle chord. It points
     // forward at the bottom of a pedal stroke and up at full extension.
     const up = { x: 0, y: 1, z: 0 };
@@ -90,14 +97,19 @@ export function rideFoot(
           if (!live.success) return live;
           contact = { position: live.value.position, rotation: Q.multiply(live.value.rotation, orientation) };
         }
-        const goal: Frame = parent(contact);
-        const thigh = rider.bones?.[hip];
+        let goal: Frame = parent(contact);
+        const upper = rider.bones?.[hip];
         let bend = Rigid.preparePoint(rider.root)(middle.worldPosition);
-        if (mode === "seated" && thigh) {
+        if (mode === "seated" && upper) {
+          const joint = Rigid.preparePoint(rider.root)(upper.worldPosition);
+          // The ball bears on the pedal. The heel rises as the knee folds
+          // over the top of the stroke instead of closing the ankle.
+          if (pedal) goal = pitchFoot(joint, goal, pedal.thigh, pedal.shin, socket.position, Rom.ANKLE_DORSIFLEXION.unloaded);
           const axis = Q.rotateVector(rider.root.rotation, { x: 1, y: 0, z: 0 });
-          const chord = V.subtract(goal.position, Rigid.preparePoint(rider.root)(thigh.worldPosition));
+          const chord = V.subtract(goal.position, joint);
           const normal = V.cross(chord, axis);
           if (V.length(normal) > 0) bend = V.add(goal.position, normal);
+          if (pedal) bend = footBend(joint, goal, pedal.thigh, pedal.shin, bend);
         }
         return { success: true, value: {
           point: goal.position, rotation: goal.rotation,
