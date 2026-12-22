@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanInput,
   IAutoMoviePerformanceReader,
   IAutoMovieProductionReader,
+  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import type { IHumanFilmDeclaration } from "./IHumanFilmDeclaration";
@@ -20,6 +21,9 @@ export interface IHumanFilmPreparation {
 
   /** The person's clothes, from the full cloth to the coarsest certified one. */
   readonly levels: readonly IAutoMovieGarmentLevel[];
+
+  /** The skeleton that the performance turns. */
+  readonly humanoid: IAutoMovieSkeleton;
 
   /** Rest bones of the polygon man. */
   readonly bones: readonly IAutoMovieHumanBindBone[];

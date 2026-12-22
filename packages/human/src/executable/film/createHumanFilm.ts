@@ -44,7 +44,7 @@ export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFil
         phase("figure");
         const drawn: IHumanFilmFigure = figure === "polygon"
           ? drawHumanFilmPolygon(compiler, film.bones, film.contacts)
-          : await drawHumanFilmSkin("f-average", F_AVERAGE_PARAMETERS, film.performance);
+          : await drawHumanFilmSkin("f-average", F_AVERAGE_PARAMETERS, film.humanoid, film.performance);
         phase("mounted");
         return mount(compiler, film, drawn);
       } catch (error) {

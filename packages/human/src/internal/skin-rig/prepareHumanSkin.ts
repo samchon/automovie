@@ -63,6 +63,7 @@ import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContac
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
 import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
@@ -195,9 +196,11 @@ export function prepareHumanSkin(
       ],
     };
   }
-  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+  const native: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
     frames, jaw, skeletonId, options.leftFrames, registered,
   );
+  const rig: IHumanDerivedSkinRig = registered === undefined
+    ? native : alignHumanSkinJoints(native, registered);
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,

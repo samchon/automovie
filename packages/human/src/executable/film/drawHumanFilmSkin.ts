@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMotionSample,
   IAutoMoviePerformanceReader,
+  IAutoMovieSkeleton,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -12,6 +13,7 @@ import {
 import * as THREE from "three";
 
 import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
+import { prepareHumanSkinPose } from "../../internal/skin-rig/prepareHumanSkinPose";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import type { IHumanAppearanceChoice } from "../capture/hair/IHumanAppearanceChoice";
@@ -25,11 +27,13 @@ import type { IHumanFilmFigure } from "./IHumanFilmFigure";
  *
  * @param revision The shape's name in the archive cache of the capture subjects.
  * @param parameters The person's measurements.
+ * @param humanoid The skeleton that the performance turns.
  * @param played The performance, whose skin is solved before it plays.
  */
 export async function drawHumanFilmSkin(
   revision: string,
   parameters: IAutoMovieHumanParameters,
+  humanoid: IAutoMovieSkeleton,
   played: IAutoMoviePerformanceReader,
 ): Promise<IHumanFilmFigure> {
   const prepared: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
@@ -41,10 +45,12 @@ export async function drawHumanFilmSkin(
   const hair: IHumanAppearanceMount = prepareHumanAppearanceMount(prepared, instance);
   hair.apply(HAIR);
 
+  const carry: ReturnType<typeof prepareHumanSkinPose> = prepareHumanSkinPose(humanoid, prepared);
+
   /** The skin poses its joints in its own frame, where the figure's group moves it. */
   function sampleOf({ id, motion }: IAutoMoviePerformanceReader.ISubject): IAutoMovieMotionSample {
     if (motion === null) throw new Error(`Performer "${id}" has no pose.`);
-    return { ...motion, pose: { skeleton: prepared.skeleton.id, root: null, joints: motion.pose.joints } };
+    return { ...motion, pose: { skeleton: prepared.skeleton.id, root: null, joints: carry(motion.pose.joints) } };
   }
   const play: ReturnType<typeof instance.prepareMotion> = instance.prepareMotion({
     interval: played.interval,
@@ -58,6 +64,8 @@ export async function drawHumanFilmSkin(
   // The performance's body faces +Z and the skin's own frame faces +X.
   const facing: THREE.Group = new THREE.Group();
   facing.rotation.y = -Math.PI / 2;
+  // Each was put on the floor in its own posture, and the skin's legs stand apart.
+  facing.position.y = hipsOf(humanoid) - hipsOf(prepared.skeleton);
   facing.add(instance.model.object);
   const body: THREE.Group = new THREE.Group();
   body.add(facing);
@@ -80,6 +88,11 @@ export async function drawHumanFilmSkin(
       template.dispose();
     },
   };
+}
+
+/** Rest height of the hips, metres. */
+function hipsOf(skeleton: IAutoMovieSkeleton): number {
+  return skeleton.bones.find(({ parent }): boolean => parent === null)!.rest.translation.y;
 }
 
 /** A cut to the jaw, so that playback carries what long hair costs. */

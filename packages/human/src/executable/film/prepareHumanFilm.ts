@@ -9,6 +9,7 @@ import type {
   IAutoMoviePerformanceReader,
   IAutoMovieProductionReader,
   IAutoMovieResult,
+  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import { F_AVERAGE_PARAMETERS } from "../F_AVERAGE_PARAMETERS";
@@ -61,10 +62,11 @@ export function prepareHumanFilm(
     performance: source, wearer: HUMAN_FILM_WEARER, spacings: SPACINGS,
   }));
   phase("bind");
+  const humanoid: IAutoMovieSkeleton = admitted(compiler.model.product(human, { type: "humanoid" })).skeleton;
   const bones: readonly IAutoMovieHumanBindBone[] = admitted(compiler.model.product(human, { type: "polygonBind" }));
   const contacts: IAutoMovieCompilerModel.IPolygonContactProfile =
     admitted(compiler.model.product(human, { type: "humanSegments" }));
-  return { human, declaration, performance, production, levels, bones, contacts };
+  return { human, declaration, performance, production, levels, humanoid, bones, contacts };
 }
 
 function admitted<T, E extends IAutoMovieError>(result: IAutoMovieResult<T, E, T | null>): T {
