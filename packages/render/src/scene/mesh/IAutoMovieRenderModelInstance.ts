@@ -83,12 +83,13 @@ export interface IAutoMovieRenderModelInstance {
    *
    * The returned player applies one sample as `applySample` does, but takes the
    * skin's displacement from the prepared keys. Only that displacement is
-   * interpolated, within 5 mm of the solved one at the poses the preparation
-   * checks. The bones and the face are the sample's own.
+   * interpolated. The preparation places the keys so that it stays within 5 mm
+   * of the solved one, also where a contact closes or opens. The bones and the
+   * face are the sample's own.
    *
    * The preparation leaves the instance in one of the motion's poses. A second
-   * outside the interval, a strained skin and an instance whose shape has
-   * changed since are solved as `applySample` solves them.
+   * outside the interval and an instance whose shape has changed since are
+   * solved as `applySample` solves them.
    *
    * @returns The player of a sample and the second of the motion it was read at.
    */

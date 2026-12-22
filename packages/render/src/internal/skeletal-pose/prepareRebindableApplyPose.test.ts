@@ -102,6 +102,11 @@ function apart(a: Float32Array[][], b: Float32Array[][]): number {
   return most;
 }
 
+/** Instants out of order, on the keys' poses and between them. */
+const SECONDS: readonly number[] = [
+  1, 0, 2, ...Array.from({ length: 16 }, (_: unknown, i: number): number => ((i * 7) % 16) / 8 + 0.013),
+];
+
 describe("a motion prepared before it plays", (): void => {
   test.each([false, true])(
     "draws the contact of a skin near its solved surface, strained: %s",
@@ -117,14 +122,13 @@ describe("a motion prepared before it plays", (): void => {
         const play: ReturnType<typeof instance.prepareMotion> =
           instance.prepareMotion(motion);
         let reach: number = 0;
-        for (const second of [1, 0.31, 0.97, 1.4, 0, 2]) {
+        for (const second of SECONDS) {
           const sample: IAutoMovieMotionSample = motion.read(second);
           play(sample, second);
           solved.applySample(sample);
           const expected: Float32Array[][] = drawn(solved);
           reach = Math.max(reach, apart(expected, rest));
-          // The check poses hold 5 mm. The poses between them come near it.
-          assert.ok(apart(drawn(instance), expected) < 0.0075, `${second} s`);
+          assert.ok(apart(drawn(instance), expected) <= 0.005, `${second} s`);
           assert.deepEqual(
             Array.from(instance.model.bones.values(), (bone): number[] => bone.quaternion.toArray()),
             Array.from(solved.model.bones.values(), (bone): number[] => bone.quaternion.toArray()),

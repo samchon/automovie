@@ -14,13 +14,38 @@ function select(
     poses.map((one: number): Float64Array => Float64Array.of(one)),
     (pose: number): number => {
       solved.push(pose);
-      return valueOf(poses[pose]!);
+      return valueOf(between(poses, pose));
     },
     (from, to, share, value): number =>
       Math.abs(value - from - share * (to - from)),
     tolerance,
   );
   return { keys, solved };
+}
+
+/** The pose number at a whole pose or at a fraction of the way to the next. */
+function between(poses: readonly number[], at: number): number {
+  const from: number = Math.floor(at);
+  return poses[from]! + (at - from) * (poses[Math.ceil(at)]! - poses[from]!);
+}
+
+/** The largest miss of the lines between keys, at sixteen instants a pose. */
+function stray(
+  poses: readonly number[],
+  valueOf: (pose: number) => number,
+  keys: readonly { pose: number; value: number }[],
+): number {
+  let most: number = 0;
+  for (let i: number = 0; i <= 16 * (poses.length - 1); ++i) {
+    const at: number = i / 16;
+    const next: number = Math.max(1, keys.findIndex(({ pose }): boolean => pose >= at));
+    const from = keys[next - 1]!;
+    const to = keys[next]!;
+    const line: number =
+      from.value + ((at - from.pose) / (to.pose - from.pose)) * (to.value - from.value);
+    most = Math.max(most, Math.abs(line - valueOf(between(poses, at))));
+  }
+  return most;
 }
 
 function range(count: number, of: (i: number) => number): number[] {
@@ -57,5 +82,28 @@ describe("selectMotionKeys", (): void => {
       const line: number = from.value + share * (to.value - from.value);
       assert.ok(Math.abs(line - valueOf(poses[i]!)) < 0.025, `pose ${i}`);
     }
+  });
+
+  test("follows a contact that closes and opens beside a quarter", (): void => {
+    const poses: number[] = range(41, (i: number): number => i);
+    const pressed = (x: number): number => Math.max(0, 6 - Math.abs(x - 14));
+    const { keys } = select(poses, pressed, 1);
+    assert.ok(stray(poses, pressed, keys) <= 1);
+  });
+
+  test("solves between two poses where the value bends there", (): void => {
+    const poses: number[] = range(9, (i: number): number => i);
+    const bent = (x: number): number => Math.max(0, 10 * (x - 4.4));
+    const { keys, solved } = select(poses, bent, 1);
+    assert.ok(solved.some((pose: number): boolean => !Number.isInteger(pose)));
+    assert.ok(stray(poses, bent, keys) <= 1);
+  });
+
+  test("leaves a jump between two keys a sixteenth of a pose apart", (): void => {
+    const poses: number[] = range(9, (i: number): number => i);
+    const { keys } = select(poses, (x: number): number => (x < 4.4 ? 0 : 3), 1);
+    const open: number = keys.findIndex(({ value }): boolean => value === 3);
+    assert.equal(keys[open - 1]!.value, 0);
+    assert.equal(keys[open]!.pose - keys[open - 1]!.pose, 1 / 16);
   });
 });

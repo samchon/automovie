@@ -190,10 +190,11 @@ export function prepareRebindableApplyPose(
     const steps: number = Math.max(1, Math.ceil((end - start) / POSE_STEP));
     const secondOf = (pose: number): number =>
       pose === steps ? end : start + (pose * (end - start)) / steps;
+    const sampleOf = (pose: number): IAutoMovieCompilerMotion.IRigSample =>
+      readRenderRig(reader, read(secondOf(pose)));
     const samples: IAutoMovieCompilerMotion.IRigSample[] = Array.from(
       { length: steps + 1 },
-      (_: unknown, pose: number): IAutoMovieCompilerMotion.IRigSample =>
-        readRenderRig(reader, read(secondOf(pose))),
+      (_: unknown, pose: number): IAutoMovieCompilerMotion.IRigSample => sampleOf(pose),
     );
     const poses: readonly Float64Array[] = listMotionPoses(samples);
     // A mouth needs keys at every syllable that the body around it does not.
@@ -204,7 +205,7 @@ export function prepareRebindableApplyPose(
       selectMotionKeys(
         poses,
         (pose: number): ISkinSurface => {
-          const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose]!;
+          const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose] ?? sampleOf(pose);
           writeExpressionWeights(target, expressionMeshes, sample.weights);
           contact(sample.pose, sample.bones);
           return contact.surface();
