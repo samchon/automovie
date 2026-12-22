@@ -17,8 +17,16 @@ const SHOE: number = 0.012;
 /** Clear way between the resting shoe and the tyre, metres. */
 const THROW: number = 0.03;
 
-/** Height of the lever's pivot above the wheel's axle, metres. */
-const HEEL: number = 0.07;
+/**
+ * Height of the lever's pivot above the wheel's axle, metres.
+ *
+ * With `THROW` and `REACH` it makes a right triangle, 72, 30 and 78 mm, so the
+ * locked shoe stands at the axle's height, where the tyre reaches farthest.
+ */
+const HEEL: number = 0.072;
+
+/** From the lever's pivot down to its shoe, metres. */
+const REACH: number = 0.078;
 
 /** Length of the sleeve a hand closes on at the lever's top, metres. */
 const SLEEVE: number = 0.1;
@@ -76,7 +84,7 @@ export function declareWheelLocks(): IWheelchairFittings {
           id: `lock-lever-${side}`,
           color: "#c9ced3",
           radius: 0.007,
-          from: at(sign, wheel),
+          from: at(sign, difference(pivotHeight, REACH)),
           to: at(sign, top),
         },
         {
