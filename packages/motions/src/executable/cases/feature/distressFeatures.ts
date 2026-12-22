@@ -1,5 +1,5 @@
 import { AutoMovieMotionHumanExpression as Expression } from "../../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
-import { ACTING_LINE, actingCase, actingEvent, actingRests, actingShows } from "./actingCase";
+import { ACTING_LINE, actingCase, actingEvent, actingRests, actingShows, actingSpares } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -56,7 +56,7 @@ export function distressFeatures(): readonly IMotionFeatureCase[] {
     ]),
     ...(["relieved", "exasperated", "weary", "wistful"] as const).map((mood) =>
       actingCase(`distress-sigh-${mood}`, Expression.sigh(SIGHS[mood]), [
-        actingRests("jawOpen", "inhale"),
+        actingSpares("jawOpen", "inhale"),
         actingShows(
           mood === "relieved" ? "mouthFunnel" : mood === "exasperated" ? "eyeLookUpLeft" : mood === "weary" ? "eyeBlinkLeft" : "eyeLookDownLeft",
           "exhale", 0.1,

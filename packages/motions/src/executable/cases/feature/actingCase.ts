@@ -63,7 +63,21 @@ export function actingShows(
   };
 }
 
-/** A facial channel is at rest at an instant. */
+/** The play leaves a facial channel alone at an instant. */
+export function actingSpares(
+  channel: AutoMovieFacialControlChannel,
+  event: string,
+): IMotionFeaturePromise {
+  return {
+    type: "show",
+    channel,
+    maximum: 0,
+    untouched: true,
+    during: { type: "at", instants: [actingEvent(event)] },
+  };
+}
+
+/** A facial channel the play moves is at rest at an instant. */
 export function actingRests(
   channel: AutoMovieFacialControlChannel,
   event: string,

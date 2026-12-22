@@ -191,8 +191,9 @@ export namespace IMotionFeaturePromise {
   }
 
   /**
-   * A channel of the face has a weight within a range. A channel that nothing
-   * shows rests at 0.
+   * A channel of the face has a weight within a range. The film lists every
+   * channel an action names at every second, so a channel it does not list was
+   * never moved and fails the promise.
    */
   export interface IShow extends IRange {
     /** A facial channel. */
@@ -203,6 +204,12 @@ export namespace IMotionFeaturePromise {
 
     /** The channel, whose weight lies in `[0, 1]`. */
     channel: AutoMovieFacialControlChannel;
+
+    /**
+     * Whether the action promises to leave the channel alone, as a wink does the
+     * other cheek. A channel the film does not list then rests at 0.
+     */
+    untouched?: true;
 
     /** When it is judged. */
     during: IMotionFeatureCase.Span;

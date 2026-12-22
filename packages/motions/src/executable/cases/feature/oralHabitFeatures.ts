@@ -171,15 +171,15 @@ function gulpCase(): IMotionFeatureCase {
     kind: "gulp", times, intensity: 1,
   });
   const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
-  const dip = AutoMovieMotionHumanFaceAct.ORAL_HABIT_GULP_HEAD_DIP;
   return habitCase("oral-habit-gulp", times, parts, [
     show("neckTensionLeft", share(2 / 5), { minimum: 0.4 }),
+    // A gulp dips the chin two to four degrees.
     {
       type: "bend", bone: "head", axis: "flexion",
       since: { type: "film", bound: "start" },
       during: { type: "at", instants: [share(2 / 5)] },
-      minimum: dip - tolerance,
-      maximum: dip + tolerance,
+      minimum: 2,
+      maximum: 4,
     },
     {
       type: "bend", bone: "head", axis: "flexion",

@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSecondary } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanSecondary";
 import { AutoMovieMotionHumanFacial as Facial } from "../../../templates/expression/expressive/AutoMovieMotionHumanFacial";
-import { actingCase, actingEvent, actingRests, actingShows } from "./actingCase";
+import { actingCase, actingEvent, actingRests, actingShows, actingSpares } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -18,7 +18,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-joy-polite", Facial.joy(Facial.JOY.polite), [
       actingShows("mouthSmileLeft", "peak", 0.4),
-      actingRests("eyeSquintLeft", "peak"),
+      actingSpares("eyeSquintLeft", "peak"),
     ]),
     actingCase("facial-joy-grin", Facial.joy(Facial.JOY.grin), [
       actingShows("jawOpen", "peak", 0.2),
@@ -26,20 +26,20 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-joy-warm", Facial.joy(Facial.JOY.warmSubtle), [
       actingShows("cheekSquintLeft", "peak", 0.2),
-      actingRests("jawOpen", "peak"),
+      actingSpares("jawOpen", "peak"),
     ]),
     actingCase("facial-smirk-playful", Facial.smirk({ ...Facial.SMIRK.playful, side: "left" }), [
       actingShows("mouthSmileLeft", "peak", 0.4),
-      actingRests("mouthSmileRight", "peak"),
-      actingRests("jawOpen", "peak"),
+      actingSpares("mouthSmileRight", "peak"),
+      actingSpares("jawOpen", "peak"),
     ]),
     actingCase("facial-smirk-smug", Facial.smirk({ ...Facial.SMIRK.smug, side: "right" }), [
       actingShows("mouthSmileRight", "peak", 0.4),
-      actingRests("mouthSmileLeft", "peak"),
+      actingSpares("mouthSmileLeft", "peak"),
     ]),
     actingCase("facial-smirk-wry", Facial.smirk({ ...Facial.SMIRK.wry, side: "left" }), [
       actingShows("mouthDimpleLeft", "peak", 0.3),
-      actingRests("mouthDimpleRight", "peak"),
+      actingSpares("mouthDimpleRight", "peak"),
     ]),
     actingCase("facial-sadness-melancholy", Facial.sadness(Facial.SADNESS.melancholy), [
       actingShows("browInnerUpLeft", "peak", 0.5),
@@ -56,7 +56,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-anger-simmering", Facial.anger(Facial.ANGER.simmering), [
       actingShows("mouthPressLeft", "peak", 0.5),
-      actingRests("jawOpen", "peak"),
+      actingSpares("jawOpen", "peak"),
     ]),
     actingCase("facial-anger-fierce", Facial.anger(Facial.ANGER.fierce), [
       actingShows("browDownLeft", "peak", 0.6),
@@ -69,7 +69,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-glare", Facial.glare({ ...Facial.GLARE, gaze: TARGET }), [
       actingShows("browDownLeft", "peak", 0.45),
       { type: "aim", bone: "leftEye", at: { type: "world", point: PLACE }, during: { type: "at", instants: [actingEvent("peak"), actingEvent("leave")] }, maximum: 2 },
-      actingRests("eyeBlinkLeft", "leave"),
+      actingSpares("eyeBlinkLeft", "leave"),
     ]),
     actingCase("facial-fear-uneasy", Facial.fear(Facial.FEAR.uneasy), [
       actingShows("eyeWideLeft", "peak", 0.3),
@@ -87,7 +87,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-surprise-startled", Facial.surprise(Facial.SURPRISE.startled), [
       actingShows("jawOpen", "peak", 0.35),
-      actingRests("mouthStretchLeft", "peak"),
+      actingSpares("mouthStretchLeft", "peak"),
       { type: "last", from: actingEvent("start"), to: actingEvent("peak"), maximum: 0.15 },
     ]),
     actingCase("facial-surprise-stunned", Facial.surprise(Facial.SURPRISE.stunned), [
@@ -107,7 +107,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-contempt", Facial.contempt({ ...Facial.CONTEMPT, side: "left" }), [
       actingShows("mouthDimpleLeft", "peak", 0.45),
-      actingRests("mouthDimpleRight", "peak"),
+      actingSpares("mouthDimpleRight", "peak"),
     ]),
     actingCase("facial-confusion", Facial.confusion({
       ...Facial.CONFUSION, side: "left",
@@ -129,7 +129,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-skepticism", Facial.skepticism({ ...Facial.SKEPTICISM, side: "left" }), [
       actingShows("browOuterUpLeft", "peak", 0.55),
       actingShows("browDownRight", "peak", 0.3),
-      actingRests("browOuterUpRight", "peak"),
+      actingSpares("browOuterUpRight", "peak"),
     ]),
     actingCase("facial-awe", Facial.awe({ ...Facial.AWE, gaze: TARGET }), [
       actingShows("eyeWideLeft", "peak", 0.3),
@@ -144,7 +144,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-pain-wince-grit", Facial.painWince(Facial.PAIN_WINCE.gritTeeth), [
       actingShows("mouthPressLeft", "peak", 0.5),
-      actingRests("jawOpen", "peak"),
+      actingSpares("jawOpen", "peak"),
     ]),
     actingCase("facial-exhaustion", Facial.exhaustion({ ...Facial.EXHAUSTION, nod: Facial.MICRO_NOD }), [
       actingShows("eyeDroopLeft", "peak", 0.4),

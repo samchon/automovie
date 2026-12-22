@@ -133,8 +133,11 @@ export function judgeMotionFeaturePromise(
         const result = film.read({ filmSecond });
         if (!result.success) return JSON.stringify(result.errors);
         const actor = result.value.performers.find((row) => row.id === subject);
-        const shown = actor?.motion?.expression?.blendshapes?.find((row) => row.channel === promise.channel);
-        return shown?.weight ?? 0;
+        const face = actor?.motion?.expression?.blendshapes;
+        const shown = face?.find((row) => row.channel === promise.channel);
+        if (shown) return shown.weight;
+        return promise.untouched ? 0
+          : `no action of ${subject} names ${promise.channel} at ${filmSecond.toFixed(3)} s`;
       });
     case "custody": {
       for (const time of times) {
