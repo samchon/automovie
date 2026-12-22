@@ -133,10 +133,14 @@ describe("prepareGarmentMotion", () => {
       assert.ok(motion.advance({ pins: [] }).done);
       const now: number[] = heights(motion);
       const next: number[] = now.map((y, i) => (y - before[i]!) / INTERVAL);
-      // A contact that held the sheet back would take a part of its weight away. The solver may leave a contact open
-      // by a thousandth of the way and of the activation, here 6e-6 m or 6e-4 m/s, a third of the two percent.
-      for (const [i, speed] of next.entries())
-        assert.ok(nclose(speed - speeds[i]!, -GRAVITY * INTERVAL, 0.02 * GRAVITY * INTERVAL), `${step}: ${speed - speeds[i]!}`);
+      // A contact that held the sheet back would take a part of its weight away. The solver ends with the distance of
+      // an open pair known to a thousandth of its way and of the activation. All open pairs of a particle weigh no
+      // more than it does, so they misplace it by no more than that. A pair of edges, which shares its push as u and
+      // 1 - u, multiplies it by u / (u^2 + (1 - u)^2), at most (1 + sqrt(2)) / 2.
+      for (const [i, speed] of next.entries()) {
+        const open: number = 1e-3 * (GARMENT_ACTIVATION + Math.abs(now[i]! - before[i]!)) * (1 + Math.SQRT2) / 2;
+        assert.ok(nclose(speed - speeds[i]!, -GRAVITY * INTERVAL, open / INTERVAL), `${step}: ${speed - speeds[i]!}`);
+      }
       [before, speeds] = [now, next];
     }
   });

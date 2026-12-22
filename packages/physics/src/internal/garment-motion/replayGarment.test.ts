@@ -477,8 +477,10 @@ describe("replayGarment around two legs", () => {
         assert.equal(Math.round(turn / (2 * Math.PI)), -1, `${step}: ${x} ${z}`);
       }
       // None of it is drawn into the space between them. A loop pulled taut about both shoes lies on their convex
-      // hull, and a contact only pushes outward, so a point of the hem inside the hull was drawn in. The hull is
-      // every ball of the shoes' radius about the lines from one shoe's axis to the other's at one height.
+      // hull, and a contact only pushes outward, so neither takes a point of the hem inside the hull. The check
+      // covers the balls of the shoes' radius about the lines from one shoe's axis to the other's at one share of
+      // their lengths. They fill the hull while the axes are parallel. Shoes that lean apart by the widest stride
+      // leave up to 6 mm of it unchecked halfway between them, the half length times the sine of the angle.
       const axes = [1, 2].map((leg) => {
         const { shapes: [, shoe] } = worn.solids[leg]!;
         assert.ok(shoe?.kind === "capsule");
