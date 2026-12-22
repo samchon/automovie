@@ -8,6 +8,7 @@ import { contourLoftComposition } from "../../internal/loft-solid/contourLoftCom
 import { prepareLoftSolid } from "../../internal/loft-solid/prepareLoftSolid";
 import { readLoftSolid } from "../../internal/loft-solid/readLoftSolid";
 import { reduceLoftSketch } from "../../internal/loft-solid/reduceLoftSketch";
+import { shareLoftSkin } from "../../internal/loft-solid/shareLoftSkin";
 
 /**
  * Closed bodies assembled from separately lofted parts.
@@ -57,13 +58,13 @@ export namespace AutoMovieGeometryLoftAssembly {
       if (!solid) solids.set(sketch, (solid = prepareLoftSolid(sketch)));
       return { type: "part", name, solid, mirrored, root: 0 };
     };
-    return contourLoftComposition(compose(tree), symmetric);
+    return contourLoftComposition(shareLoftSkin(compose(tree)), symmetric);
   }
 
   /** Prepare the signed distance of points to one part, negative inside. */
   export function prepareDistance(sketch: ISketch): (point: AutoMovieVector3Tuple) => number {
     const solid: ILoftSolid = prepareLoftSolid(sketch);
-    return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z).distance;
+    return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z)!.distance;
   }
 
   /**

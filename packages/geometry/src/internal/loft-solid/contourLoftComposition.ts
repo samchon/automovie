@@ -369,7 +369,7 @@ export function contourLoftComposition(tree: ILoftComposition, symmetric: boolea
     if (twin >= 0) own(twin, reading);
     else {
       const owner: number = names.indexOf(part.name);
-      own(owner, readLoftSolid(placed[owner]!, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!));
+      own(owner, readLoftSolid(placed[owner]!, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!)!);
     }
   }
 

@@ -15,5 +15,5 @@ export function windLoftSolid(
   // Every passage through the surface changes the number by one.
   return middle
     ? middle.turns - crossLoftSolid(solid, root, middle.x, middle.y, middle.z, x, y, z)
-    : Math.round(sumLoftSolidAngles(solid, x, y, z) / (4 * Math.PI));
+    : 0 + Math.round(sumLoftSolidAngles(solid, x, y, z) / (4 * Math.PI));
 }

@@ -1,8 +1,13 @@
 import type { IHumanLoftPart } from "../IHumanLoftPart";
 
 /**
- * Hollow for the eyeball and its tear film. It follows the ball up, down and
- * forward and reaches further to the two corners of the lids.
+ * Hollow for the eyeball and its tear film.
+ *
+ * Up, down and forward it is the eyeball's radius of `humanEyeGlobeDimensions`,
+ * 12.0, and 0.2 for the film. To the sides it keeps the 15.2 of the recovered
+ * hollow and so reaches both corners of the lids. The front keeps its recovered
+ * place, 15.2 before a middle at z = 90.76, which puts the middle of the eye at
+ * 90.76 + 15.2 - 12.2 = 93.76.
  */
 export const HUMAN_LOFT_GLOBE: IHumanLoftPart = {
   path: [

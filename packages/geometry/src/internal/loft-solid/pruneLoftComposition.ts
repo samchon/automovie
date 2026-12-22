@@ -23,16 +23,18 @@ export function pruneLoftComposition(
     const { solid } = tree;
     const px: number = tree.mirrored ? -x : x;
     const reach: number = spread + limit + solid.rise;
-    const touches = (node: number): boolean => boundLoftSolid(solid, node, px, y, z) < reach * reach;
+    /** Whether triangles under a node may lie in reach. */
+    const touches = (node: number): boolean => {
+      if (boundLoftSolid(solid, node, px, y, z) >= reach * reach) return false;
+      const second: number = solid.nodes[2 * node + 1]!;
+      return second < 0 || touches(solid.nodes[2 * node]!) || touches(second);
+    };
     let root: number | null = touches(tree.root) ? tree.root : null;
-    while (root !== null) {
-      const first: number = solid.nodes[2 * root]!;
-      const second: number = solid.nodes[2 * root + 1]!;
-      if (second < 0) break;
+    while (root !== null && solid.nodes[2 * root + 1]! > 0) {
+      const [first, second]: [number, number] = [solid.nodes[2 * root]!, solid.nodes[2 * root + 1]!];
       const one: boolean = touches(first);
-      const two: boolean = touches(second);
-      if (one && two) break;
-      root = one ? first : two ? second : null;
+      if (one && touches(second)) break;
+      root = one ? first : second;
     }
     const turns: number = windLoftSolid(tree, px, y, z);
     return root !== null || turns > 0 ? { ...tree, root, middle: { x: px, y, z, turns } } : null;

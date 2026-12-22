@@ -21,10 +21,10 @@ function describe({ profiles }: IHumanLoftPart): string {
   return `${profiles.length} sketches of ${profiles[0]!.points.length} points`;
 }
 
-function write({ corners, detail, profiles }: IHumanLoftPart): string {
-  // A tenth of a millimetre is far below the cells of a coarse part.
-  const scale: number = detail > 2 ? 10 : 100;
-  const round = (value: number): number => Math.round(value * scale) / scale + 0;
+function write({ corners, profiles }: IHumanLoftPart): string {
+  // Points of one sketch may stand a tenth of a millimetre apart. Rounding turns
+  // the curve between them, so it has to stay far below that way in every part.
+  const round = (value: number): number => Math.round(value * 100) / 100 + 0;
   return [
     ...(corners ? [`  corners: ${JSON.stringify(corners)},`] : []),
     "  profiles: [",

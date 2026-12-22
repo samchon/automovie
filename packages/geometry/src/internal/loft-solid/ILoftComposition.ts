@@ -7,6 +7,8 @@ export type ILoftComposition = ILoftComposition.IPart | ILoftComposition.IBlend;
 export namespace ILoftComposition {
   export interface IPart {
     readonly type: "part";
+    /** Share that the part keeps in a join, per vertex of the solid. Without it the share is whole. */
+    readonly holds?: Float64Array;
     readonly name: string;
     readonly solid: ILoftSolid;
     /** Reflect the part across the plane x = 0. */
@@ -32,6 +34,8 @@ export namespace ILoftComposition {
   /** Distance to the whole tree and the parts that shape it there. */
   export interface IReading {
     distance: number;
+    /** Share that the closest skin keeps in a join. */
+    hold: number;
     /** Weights sum to one. A part that is taken away weighs negative. */
     parts: { part: IPart; weight: number; reading: ILoftSolidReading }[];
   }

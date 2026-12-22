@@ -13,15 +13,21 @@ const shared: Float64Array = new Float64Array(3);
 /**
  * Signed distance to a part's own solid, before its reflection. The vertex
  * normals of the closest triangle lift it to the curved loft.
+ *
+ * Null means that the point is outside by at least the limit. Without a limit
+ * every point has a reading.
  */
 export function readLoftSolid(
   part: Pick<ILoftComposition.IPart, "solid" | "root" | "middle">, x: number, y: number, z: number,
-): ILoftSolidReading {
-  const { solid, root } = part;
+  limit: number = Infinity,
+): ILoftSolidReading | null {
+  const { solid, root, middle } = part;
   if (root === null) return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
   const { positions, normals, triangles, nodes } = solid;
-  let nearest: number = 0;
-  let best: number = Infinity;
+  // The curved surface stands off its triangles by the rise at most.
+  const reach: number = Math.max(0, limit) + solid.rise;
+  let nearest: number = -1;
+  let best: number = reach * reach;
   let s1: number = 0;
   let s2: number = 0;
   let top: number = 1;
@@ -52,6 +58,10 @@ export function readLoftSolid(
       s2 = shared[2]!;
     }
   }
+  // No passage lies between the point and a middle closer than every triangle.
+  const turns: number = middle && (middle.x - x) ** 2 + (middle.y - y) ** 2 + (middle.z - z) ** 2 < best * (1 - 1e-12)
+    ? middle.turns : windLoftSolid(part, x, y, z);
+  if (nearest < 0) return turns > 0 ? readLoftSolid(part, x, y, z) : null;
   const vertices: [number, number, number] =
     [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!];
   const shares: [number, number, number] = [1 - s1 - s2, s1, s2];
@@ -71,7 +81,7 @@ export function readLoftSolid(
   // surface rises over the flat triangle.
   const rise: number = (heights - normal[0] * foot[0] - normal[1] * foot[1] - normal[2] * foot[2]) / 2;
   const away: number = Math.sqrt(best);
-  return { distance: (windLoftSolid(part, x, y, z) > 0 ? -away : away) - rise, normal, vertices, shares };
+  return { distance: (turns > 0 ? -away : away) - rise, normal, vertices, shares };
 }
 
 function measure(

@@ -9,13 +9,17 @@ import { placeHumanLoftPart } from "./placeHumanLoftPart";
 
 /**
  * Deviation of a reduced sketch in cells of its part. A chord across a cell
- * leaves an arc with a radius of two cells by a sixteenth of a cell, so the
- * removed points stay within what the mesh shows of its tightest curves.
+ * leaves an arc with a radius of one cell by an eighth of a cell, so the removed
+ * points stay within what the mesh shows of its tightest curves. A quarter leaves
+ * spikes at the chin and folds at the crotch.
  */
-const DEVIATION: number = 1 / 16;
+const DEVIATION: number = 1 / 8;
 
 /** Surfaces closer than half a cell of the finer one are one skin to the mesh that is cut from them. */
 const SAME_SKIN: number = 1 / 2;
+
+/** Cells of the coarsest part over which two parts take turns on one skin. A round of a join spans half of them. */
+const TURN: number = 4;
 
 /**
  * Redraw a preset with the fewest sketches and points that hold its curves.
@@ -42,9 +46,16 @@ export function simplifyHumanLoftPreset(
     const { rows } = placeHumanLoftPart(part, joints);
     const covered: boolean[] = rows.map((row) => row.every((point) => added.some((other) =>
       other !== name && reads.get(other)!(point) < SAME_SKIN * Math.min(part.detail, parts[other]!.detail))));
-    // The last covered sketch at an end stays and carries the part into its neighbour.
-    const first: number = Math.max(0, covered.indexOf(false) - 1);
-    const last: number = Math.min(rows.length, covered.lastIndexOf(false) + 2);
+    // Covered sketches stay at an end as far as the part and its neighbour take turns.
+    const width: number = TURN * Math.max(...added.map((other) => parts[other]!.detail));
+    const reach = (from: number, step: 1 | -1): number => {
+      let r: number = from;
+      for (let way = 0; way < width && rows[r + step]; r += step)
+        way += rows[r]!.reduce((sum, point, j) => sum + V.norm(V.sub(rows[r + step]![j]!, point)), 0) / rows[r]!.length;
+      return r;
+    };
+    const first: number = reach(covered.indexOf(false), -1);
+    const last: number = reach(covered.lastIndexOf(false), 1) + 1;
     if (covered.every(Boolean) || last - first === rows.length) continue;
     own[name] = { ...part, profiles: part.profiles.slice(first, last) };
     reads.set(name, read(name));
