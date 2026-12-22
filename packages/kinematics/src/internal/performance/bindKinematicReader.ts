@@ -2,12 +2,14 @@ import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
+  IAutoMovieExpression,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareFace } from "../human-face/prepareFace";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
@@ -78,6 +80,13 @@ export function bindKinematicReader(
   const order = domains ? undefined : demand.performers?.map((id) => byId.get(id)!);
   const custody = initialCustody(props, rigs, timing.interval);
   if (!custody.success) return custody;
+  // The face moves no bone. It joins the published sample alone.
+  const faces = new Map<string, (second: number) => IAutoMovieExpression>();
+  for (const source of snapshot.faces ?? []) {
+    const face = prepareFace(source, timing.interval);
+    if (!face.success) return face;
+    faces.set(source.performer, face.value);
+  }
   const offsets = groups?.offsets;
   type Fits = ReadonlyMap<string, ApplyGoals>;
   const subjectAt = (id: string, instant: Reader.IInstant, fits?: Fits) => {
@@ -185,6 +194,7 @@ export function bindKinematicReader(
           polygon,
           frames,
           bones: keepBones ? bones : null,
+          expression: faces.get(id)?.(filmSecond),
         });
       }
       // The rigid custody law binds a constant prop-to-grip frame. Only

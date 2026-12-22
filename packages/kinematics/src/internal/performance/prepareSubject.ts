@@ -129,7 +129,7 @@ export function prepareSubject(
   const physical = snapshot.simulations.some((window) => window.kind !== "kinematic" &&
     Object.hasOwn(window.subjects, id));
   const shaped = demand.shapes?.includes(id) || groups.length > 0;
-  const animated = snapshot.gazes?.some((gaze) => gaze.subject === id) ||
+  const animated = row.shown || snapshot.gazes?.some((gaze) => gaze.subject === id) ||
     snapshot.timing.humans?.some((part) => part.row.performer === id &&
     (!!part.travel || !!part.step || !!part.climb || !!part.ladder || !!part.aerial || !!part.intercept || !!part.score ||
     part.parts.some((p) => p.type !== "cue" && p.type !== "entered" && p.type !== "claim" && p.type !== "contact")));

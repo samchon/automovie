@@ -871,7 +871,7 @@ export function prepareComposition(
     return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
       "The decisive instant is missing.");
   if (!placed && (base.type !== "entered" || base.props.require || base.props.releaseArm ||
-      resolved.slice(1).some((part) => part.type !== "cue") || command.law.stages?.length || command.law.each || command.law.tail?.length))
+      resolved.slice(1).some((part) => part.type !== "cue" && part.type !== "expression") || command.law.stages?.length || command.law.each || command.law.tail?.length))
     return motionFailure("motion.action", "service", base.type, "a resolved pose and part law",
       "The composition requires a pose or contact solution unavailable in the entered state.");
   const cues: IAutoMovieMotionHumanPrepared["cues"][number][] = [];

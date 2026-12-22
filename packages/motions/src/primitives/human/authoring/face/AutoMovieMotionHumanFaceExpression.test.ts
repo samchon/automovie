@@ -1,0 +1,115 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieExpressionRecipe,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartExpression,
+  IAutoMovieMotionPerformance,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
+import type { IHumanPlay } from "../../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanFaceExpression } from "./AutoMovieMotionHumanFaceExpression";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression.test.ts",
+  line: 18,
+  column: 3,
+};
+
+const smile: IAutoMovieExpressionRecipe = {
+  name: "smile",
+  bases: [{ type: "preset", preset: "happy", weight: 0.8 }],
+  channels: {},
+};
+
+/** Four phases of one second: at ease, rising, shown and leaving. */
+function visit(operations: readonly IAutoMovieMotionHumanOperand[]): IHumanPlay {
+  return {
+    name: "visit",
+    law: {
+      type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+      parts: [{ type: "inputs", name: "operations", over: ["base"] }], policy: {},
+    },
+    binding: {
+      timing: { phases: ["ease", "rise", "show", "leave"].map((name) => ({ name, length: 1, fixed: true })) },
+      groups: { operations },
+    },
+  };
+}
+
+const shown: IAutoMovieMotionHumanPartExpression<string> = AutoMovieMotionHumanFaceExpression.expression({
+  face: { type: "envelope", target: smile, onset: "rise", hold: "show", offset: "leave", end: "end" },
+});
+
+function performance(performer: IAutoMovieMotionPerformance.IPerformer): IAutoMovieMotionPerformance {
+  return { type: "performance", id: "face", location, performers: [performer] };
+}
+
+function prepare(performer: IAutoMovieMotionPerformance.IPerformer): (second: number) => IAutoMovieMotionSample {
+  const prepared = motionSession().motion.prepare(performance(performer));
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  return (second) => readPerformance(prepared.value, second).performers[0]!.motion!;
+}
+
+function weight(sample: IAutoMovieMotionSample, channel: string): number | undefined {
+  return sample.expression?.blendshapes?.find((item) => item.channel === channel)?.weight;
+}
+
+describe("AutoMovieMotionHumanFaceExpression", () => {
+  test("a face without a movement of the body shows its expression on the action's instants", () => {
+    const read = prepare(humanPerformer(location, "a", [visit([shown])]));
+    assert.equal(weight(read(0.5), "mouthSmileLeft"), 0);
+    assert.ok(Math.abs(weight(read(1.5), "mouthSmileLeft")! - 0.4) < 1e-9);
+    assert.equal(weight(read(2.5), "mouthSmileLeft"), 0.8);
+    assert.ok(Math.abs(weight(read(3.5), "mouthSmileLeft")! - 0.4) < 1e-9);
+    assert.equal(weight(read(4), "mouthSmileLeft"), 0);
+  });
+
+  test("the body moves alike with and without the face", () => {
+    const nod = AutoMovieMotionHumanPose.add<string>({
+      angles: { head: [12, 0, 0] }, start: "rise", end: "end",
+      rise: { start: "rise", end: "show" }, fall: { start: "leave", end: "end" },
+    });
+    const both = prepare(humanPerformer(location, "a", [visit([shown, nod])]));
+    const body = prepare(humanPerformer(location, "a", [visit([nod])]));
+    for (const second of [0, 1.25, 2, 3.4]) {
+      assert.deepEqual(both(second).pose, body(second).pose);
+      assert.equal(body(second).expression, null);
+    }
+    assert.equal(weight(both(2), "mouthSmileRight"), 0.8);
+  });
+
+  test("a performer whose actions show nothing carries no expression", () => {
+    const prepared = motionSession().motion.prepare(performance(humanPerformer(location, "a", [heldPose("hold", 1)])));
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    assert.equal(readPerformance(prepared.value, 0.5).performers[0]!.motion?.expression ?? null, null);
+  });
+
+  test("two expressions that claim one channel at once are named in the finding", () => {
+    const prepared = motionSession().motion.prepare(performance(humanPerformer(location, "a", [visit([
+      shown,
+      AutoMovieMotionHumanFaceExpression.expression({ face: { type: "envelope",
+        target: { name: "smirk", bases: [], channels: { mouthSmileLeft: 0.3 } },
+        onset: "rise", hold: "show", offset: "leave", end: "end" } }),
+    ])])));
+    if (prepared.success) assert.fail("Both expressions were admitted.");
+    const finding = prepared.errors.find((error) => error.domain === "compiler" && error.producer === "motion.face");
+    assert.ok(finding, JSON.stringify(prepared.errors));
+    assert.match(finding.reason, /mouthSmileLeft/);
+  });
+
+  test("composeFace nests the recipes and leaves the sum to the compiler", () => {
+    const wink: IAutoMovieExpressionRecipe = { name: "wink", bases: [], channels: { eyeBlinkLeft: 1 } };
+    assert.deepEqual(AutoMovieMotionHumanFaceExpression.composeFace({
+      name: "tease", recipes: [{ recipe: smile, weight: 0.5 }, { recipe: wink, weight: 1 }],
+    }), {
+      name: "tease",
+      bases: [{ type: "recipe", recipe: smile, weight: 0.5 }, { type: "recipe", recipe: wink, weight: 1 }],
+      channels: {},
+    });
+  });
+});

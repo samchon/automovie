@@ -10,6 +10,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
+import { separateFaces } from "../human-face/separateFaces";
 import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
@@ -171,7 +172,10 @@ export function prepareSnapshot(
       names.add("stature");
       measures.set(subject, names);
     }
-  const humans = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
+  const acting = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
+  const separated = acting && separateFaces(acting, (id) => rows.named(id)?.child("face")?.value);
+  const humans = separated?.bodies;
+  const faces = releaseOnly ? [] : separated?.faces ?? [];
   for (const action of humans ?? []) for (const part of action.parts) {
     if (part.type === "flight" && part.props.lift) {
       const id = action.row.performer;
@@ -198,11 +202,13 @@ export function prepareSnapshot(
       profile: measures.get(id)?.has("shoulderHalfWidth") ? row.child("profile")?.value : undefined,
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: undefined,
+      ...(faces.some((face) => face.performer === id) && { shown: true as const }),
     });
   }
   return { success: true, value: {
     selection, releaseOnly, timing: { ...timing.value, humans }, performers,
     ...(gazes.value.length && { gazes: gazes.value }),
+    ...(faces.length && { faces }),
     environment: (!releaseOnly && launches) || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts, round: [...round],

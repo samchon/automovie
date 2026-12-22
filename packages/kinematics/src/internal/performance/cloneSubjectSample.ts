@@ -190,6 +190,8 @@ export function cloneSubjectSample(
     readonly frames?: readonly Reader.IFrame[];
     readonly bones?: Reader.ISubject["bones"];
     readonly polygon?: Reader.ISubject["polygon"];
+    /** What the face shows, already owned by this sample. */
+    readonly expression?: IAutoMovieExpression;
   },
 ): Reader.ISubject {
   const frames = overrides?.frames ?? subject.frames;
@@ -199,7 +201,9 @@ export function cloneSubjectSample(
     ...subject,
     root: cloneRigid(subject.root),
     frames: frames.length ? cloneFrames(frames) : [],
-    motion: subject.motion ? cloneMotion(subject.motion) : null,
+    motion: !subject.motion ? null : overrides?.expression
+      ? { pose: clonePose(subject.motion.pose), expression: overrides.expression }
+      : cloneMotion(subject.motion),
     bones: bones ? cloneBones(bones) : null,
     polygon: polygon ? clonePolygon(polygon) : null,
     velocity: subject.velocity ? cloneVector(subject.velocity) : null,
