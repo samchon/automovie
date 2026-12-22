@@ -76,6 +76,10 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
 
   const divided: Map<number, Set<number>> = new Map();
   const leaves: Map<number, Map<number, [number, number, number]>> = new Map();
+  for (let size = span; size >= 1; size /= 2) {
+    divided.set(size, new Set());
+    leaves.set(size, new Map());
+  }
   (function divide(x: number, y: number, z: number, size: number): void {
     // Half the diagonal and a little for the rise of curved triangles.
     const reach: number = size * unit;
@@ -95,20 +99,22 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
           from[(axis + 2) % 3]! += k & 2 ? size : 0;
           const mark: number[] | null = crossing(from[0]!, from[1]!, from[2]!, axis, size);
           if (!mark) continue;
-          split = facing[0]! * mark[3]! + facing[1]! * mark[4]! + facing[2]! * mark[5]! < 0.985
-            && size * unit > 1.01 * Math.min(finest, mark[6]!);
+          const turn: number = facing[0]! * mark[3]! + facing[1]! * mark[4]! + facing[2]! * mark[5]!;
+          // Where two sheets meet, cells shrink two octaves further to keep
+          // them apart.
+          split = turn < 0.985 && size * unit > (turn < 0.5 ? 0.26 : 1.01) * Math.min(finest, mark[6]!);
         }
     }
     if (split) {
       const half: number = size / 2;
-      (divided.get(size) ?? divided.set(size, new Set()).get(size)!).add(code(x, y, z));
+      divided.get(size)!.add(code(x, y, z));
       for (let k = 0; k < 8; ++k)
         divide(x + (k & 1 ? half : 0), y + (k & 2 ? half : 0), z + (k & 4 ? half : 0), half);
       return;
     }
-    (leaves.get(size) ?? leaves.set(size, new Map()).get(size)!).set(code(x, y, z), [x, y, z]);
+    leaves.get(size)!.set(code(x, y, z), [x, y, z]);
   })(0, 0, 0, span);
-  const sizes: number[] = [...leaves.keys()].sort((a, b) => a - b);
+  const sizes: number[] = [...leaves.keys()].filter((size) => leaves.get(size)!.size).sort((a, b) => a - b);
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -178,7 +184,7 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
               const cell: number[] = probe.map((v) => twice(v, other));
               const place: number = code(cell[0]!, cell[1]!, cell[2]!);
               // Smaller cells beside it carry this edge in halves.
-              if (other === size && divided.get(size)?.has(place)) whole = false;
+              if (other === size && divided.get(size)!.has(place)) whole = false;
               if (!leaves.get(other)!.has(place)) continue;
               around.push([cell[0]!, cell[1]!, cell[2]!, other]);
               break;
@@ -235,11 +241,14 @@ export function contourLoftComposition(tree: ILoftComposition): ILoftMesh {
     const main = parts.reduce((a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a));
     const chart: number[] = [0, 0];
     const { vertices, shares } = main.reading;
+    const { charts: places, period } = main.part.solid;
     for (let i = 0; i < 3; ++i) {
-      chart[0]! += shares[i]! * main.part.solid.charts[2 * vertices[i]!]!;
-      // Shares around the part count from the triangle's largest corner.
-      const base: number = main.part.solid.charts[2 * vertices[0]! + 1]!;
-      const turn: number = main.part.solid.charts[2 * vertices[i]! + 1]! - base;
+      // Places count from the triangle's first corner, across the closing
+      // sketch of a ring as well.
+      const [from, base] = [places[2 * vertices[0]!]!, places[2 * vertices[0]! + 1]!];
+      const step: number = places[2 * vertices[i]!]! - from;
+      const turn: number = places[2 * vertices[i]! + 1]! - base;
+      chart[0]! += shares[i]! * (from + step - (period ? period * Math.round(step / period) : 0));
       chart[1]! += shares[i]! * (base + turn - Math.round(turn));
     }
     owners.push(names.indexOf(main.part.name));

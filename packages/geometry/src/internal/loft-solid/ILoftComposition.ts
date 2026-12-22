@@ -1,10 +1,11 @@
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 
-/** Tree of lofted parts joined by unions and differences. */
+/** Tree of lofted parts joined by unions, differences and inlays. */
 export type ILoftComposition =
   | ILoftComposition.IPart
-  | ILoftComposition.IBlend;
+  | ILoftComposition.IBlend
+  | ILoftComposition.IInlay;
 
 export namespace ILoftComposition {
   export interface IPart {
@@ -20,6 +21,13 @@ export namespace ILoftComposition {
     /** Width of the transition between children. Zero leaves an edge. */
     readonly radius: number;
     readonly children: readonly ILoftComposition[];
+  }
+  export interface IInlay {
+    readonly type: "inlay";
+    /** Width of the passage on either side of the region's border. */
+    readonly radius: number;
+    /** The body, the region it gives up and what stands there instead. */
+    readonly children: readonly [body: ILoftComposition, region: ILoftComposition, inlay: ILoftComposition];
   }
   /** Distance to the whole tree and the parts that shape it there. */
   export interface IReading {

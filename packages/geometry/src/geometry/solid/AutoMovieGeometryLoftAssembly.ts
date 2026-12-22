@@ -18,8 +18,8 @@ export namespace AutoMovieGeometryLoftAssembly {
   /** Closed triangle mesh with the part and the place on it of every vertex. */
   export type IMesh = ILoftMesh;
 
-  /** Tree of parts, unions and differences. */
-  export type INode = IPart | IBlend;
+  /** Tree of parts, unions, differences and inlays. */
+  export type INode = IPart | IBlend | IInlay;
 
   export interface IPart {
     readonly type: "part";
@@ -37,11 +37,24 @@ export namespace AutoMovieGeometryLoftAssembly {
     readonly children: readonly INode[];
   }
 
+  /** A node that stands for another one inside a region. */
+  export interface IInlay {
+    readonly type: "inlay";
+    /** Width of the passage on either side of the region's border. */
+    readonly radius: number;
+    /** The body, the region it gives up and what stands there instead. */
+    readonly children: readonly [body: INode, region: INode, inlay: INode];
+  }
+
   /** Loft every part, combine them and mesh the result once. */
   export function mesh(tree: INode): IMesh {
     // A part and its reflection share one loft.
     const solids: Map<ISketch, ILoftSolid> = new Map();
     const compose = (node: INode): ILoftComposition => {
+      if (node.type === "inlay") {
+        const [body, region, inlay] = node.children;
+        return { ...node, children: [compose(body), compose(region), compose(inlay)] };
+      }
       if (node.type !== "part") return { ...node, children: node.children.map(compose) };
       const { name, sketch, mirrored } = node;
       let solid: ILoftSolid | undefined = solids.get(sketch);

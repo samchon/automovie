@@ -12,29 +12,32 @@ import { weighCubicKnots } from "./weighCubicKnots";
  *
  * A periodic cubic closes every sketch and a cubic runs through the sketches.
  * At an end the curve of one side runs over the tip point into the curve of the
- * opposite side, so the end is round.
+ * opposite side, so the end is round. Without ends the sketches close into a
+ * ring.
  */
 export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
-  const { rows, corners = [] } = sketch;
+  const { rows, corners = [], start, end } = sketch;
   const n: number = rows.length;
   const m: number = rows[0]!.length;
-  const spill: number = Math.min(3, n);
+  const tips: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | null = start && end ? [start, end] : null;
+  const spill: number = tips ? Math.min(3, n) : 0;
   const sequence: { row: number; turned: boolean }[] = [
     ...Array.from({ length: spill }, (_, i) => ({ row: spill - 1 - i, turned: true })),
-    ...Array.from({ length: n + 2 }, (_, i) => ({ row: i - 1, turned: false })),
+    ...Array.from({ length: tips ? n + 2 : n }, (_, i) => ({ row: tips ? i - 1 : i, turned: false })),
     ...Array.from({ length: spill }, (_, i) => ({ row: n - 1 - i, turned: true })),
   ];
   const point = (e: number, j: number): AutoMovieVector3Tuple => {
-    const { row, turned } = sequence[e]!;
-    if (row < 0) return sketch.start;
-    return row < n ? rows[row]![(j + (turned ? m / 2 : 0)) % m]! : sketch.end;
+    const { row, turned } = sequence[e % sequence.length]!;
+    if (tips && row < 0) return tips[0];
+    if (tips && row >= n) return tips[1];
+    return rows[row]![(j + (turned ? m / 2 : 0)) % m]!;
   };
   const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
     Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
   // Knots follow the mean chords, the same for all curves of one direction.
   const stations: number[] = [0];
-  for (let e = 1; e < sequence.length; ++e) {
+  for (let e = 1; e < sequence.length + (tips ? 0 : 1); ++e) {
     let mean: number = 0;
     for (let j = 0; j < m; ++j) mean += gap(point(e - 1, j), point(e, j)) / m;
     stations.push(stations[e - 1]! + mean);
@@ -67,22 +70,26 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     for (let j = 0; j < m; ++j) far = Math.max(far, gap(point(e, j), point(e + 1, j)));
     return far;
   };
-  const us: [number, number][] = spread(spill, spill + n + 1, reach).slice(1);
+  const us: [number, number][] = tips ? spread(spill, spill + n + 1, reach).slice(1) : spread(0, n, reach);
   const vs: [number, number][] = spread(
     0, m, (j) => Math.max(...rows.map((row) => gap(row[j]!, row[(j + 1) % m]!))), corners,
   );
-  const along: ICubicKnotWeights = weighCubicKnots(stations, us);
+  const along: ICubicKnotWeights = tips
+    ? weighCubicKnots(stations, us) : weighCubicKnots(stations.slice(0, n), us, stations[n]!);
   const around: ICubicKnotWeights = weighCubicKnots(phases.slice(0, m), vs, phases[m]!, corners);
 
   const wide: number = vs.length;
-  const count: number = us.length * wide + 2;
+  const first: number = tips ? 1 : 0;
+  const count: number = us.length * wide + 2 * first;
   const positions: Float64Array = new Float64Array(3 * count);
   const normals: Float64Array = new Float64Array(3 * count);
   const charts: Float64Array = new Float64Array(2 * count);
-  positions.set(sketch.start, 0);
-  positions.set(sketch.end, 3 * (count - 1));
-  charts.set([-1, 0], 0);
-  charts.set([n, 0], 2 * (count - 1));
+  if (tips) {
+    positions.set(tips[0], 0);
+    positions.set(tips[1], 3 * (count - 1));
+    charts.set([-1, 0], 0);
+    charts.set([n, 0], 2 * (count - 1));
+  }
   const spine: Float64Array = new Float64Array(3 * m);
   const speed: Float64Array = new Float64Array(3 * m);
   for (let r = 0; r < us.length; ++r) {
@@ -101,7 +108,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       }
     }
     for (let c = 0; c < wide; ++c) {
-      const id: number = 1 + r * wide + c;
+      const id: number = first + r * wide + c;
       const [p, pu, pv] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
       for (let j = 0; j < m; ++j)
         for (let a = 0; a < 3; ++a) {
@@ -119,21 +126,23 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       normals.set(normal.map((x) => x / size), 3 * id);
     }
   }
-  for (const [tip, ring] of [[0, 0], [count - 1, us.length - 1]] as const) {
+
+  const triangles: number[] = [];
+  const at = (r: number, c: number): number => first + (r % us.length) * wide + c % wide;
+  if (tips) for (const [tip, ring] of [[0, 0], [count - 1, us.length - 1]] as const) {
     const sum: number[] = [0, 0, 0];
-    for (let c = 0; c < wide; ++c) for (let a = 0; a < 3; ++a) sum[a]! += normals[3 * (1 + ring * wide + c) + a]!;
+    for (let c = 0; c < wide; ++c) for (let a = 0; a < 3; ++a) sum[a]! += normals[3 * at(ring, c) + a]!;
     const size: number = Math.hypot(...sum) || 1;
     normals.set(sum.map((x) => x / size), 3 * tip);
   }
-
-  const triangles: number[] = [];
-  const at = (r: number, c: number): number => 1 + r * wide + c % wide;
   for (let c = 0; c < wide; ++c) {
     // Nothing lies between the two sides of a corner.
     if (vs[c]![1] === 1) continue;
-    triangles.push(0, at(0, c + 1), at(0, c));
-    triangles.push(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
-    for (let r = 1; r < us.length; ++r) {
+    if (tips) {
+      triangles.push(0, at(0, c + 1), at(0, c));
+      triangles.push(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
+    }
+    for (let r = 1; r < us.length + (tips ? 0 : 1); ++r) {
       triangles.push(at(r - 1, c), at(r - 1, c + 1), at(r, c + 1));
       triangles.push(at(r - 1, c), at(r, c + 1), at(r, c));
     }
@@ -153,7 +162,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, triangles);
   return {
-    detail: sketch.detail, positions, normals, charts, ...hierarchy,
+    detail: sketch.detail, positions, normals, charts, period: tips ? 0 : n, ...hierarchy,
     dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
     recent: new Int32Array(1),
     rings: { sequence, along, around },

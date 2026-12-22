@@ -19,6 +19,7 @@ export function readLoftComposition(
     if (tree.mirrored) reading.normal[0] *= -1;
     return { distance: reading.distance, parts: [{ part: tree, weight: 1, reading }] };
   }
+  if (tree.type === "inlay") return readInlay(tree, x, y, z, limit);
   const { radius, children } = tree;
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
@@ -39,6 +40,40 @@ export function readLoftComposition(
     if (cut) result = negate(blendLoftReadings(negate(result), cut, radius));
   }
   return result;
+}
+
+/**
+ * The inlay stands for the body inside the region. Both pass over into each
+ * other across the border by their weighted mean, so the seam cannot swell.
+ *
+ * Where the two differ, the mean is steeper than a distance. The result is held
+ * below the way to the closest surface, so no cell that a surface crosses is
+ * skipped.
+ */
+function readInlay(
+  { radius, children: [body, region, inlay] }: ILoftComposition.IInlay, x: number, y: number, z: number, limit: number,
+): ILoftComposition.IReading | null {
+  const border: number | undefined = readLoftComposition(region, x, y, z, radius + Math.max(limit, 0))?.distance;
+  if (border === undefined) return readLoftComposition(body, x, y, z, limit);
+  const away: number = Math.abs(border) - radius;
+  if (away >= 0) {
+    const reading: ILoftComposition.IReading = readLoftComposition(border > 0 ? body : inlay, x, y, z)!;
+    const size: number = Math.abs(reading.distance);
+    reading.distance = Math.sign(reading.distance) * Math.min(size, away + Math.min(size, radius / 2));
+    return reading;
+  }
+  const a: ILoftComposition.IReading = readLoftComposition(body, x, y, z)!;
+  const b: ILoftComposition.IReading = readLoftComposition(inlay, x, y, z)!;
+  const t: number = (1 - border / radius) / 2;
+  const share: number = t * t * (3 - 2 * t);
+  const steep: number = 1 + 0.75 * Math.abs(a.distance - b.distance) / radius;
+  return {
+    distance: ((1 - share) * a.distance + share * b.distance) / steep,
+    parts: [
+      ...a.parts.map((entry) => ({ ...entry, weight: entry.weight * (1 - share) })),
+      ...b.parts.map((entry) => ({ ...entry, weight: entry.weight * share })),
+    ],
+  };
 }
 
 function negate(reading: ILoftComposition.IReading): ILoftComposition.IReading {

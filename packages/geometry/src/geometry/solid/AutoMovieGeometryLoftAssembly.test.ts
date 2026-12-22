@@ -46,7 +46,7 @@ function volume({ positions: p, indices }: Assembly.IMesh): number {
   return sum / 6;
 }
 
-const sphere = (r: number): number => 4 / 3 * Math.PI * r ** 3;
+const sphere = (r: number): number => 4 / 3 * Math.PI * r * r * r;
 /** Lens shared by two equal spheres. */
 const lens = (r: number, apart: number): number => Math.PI * (4 * r + apart) * (2 * r - apart) ** 2 / 12;
 
@@ -127,6 +127,36 @@ describe("AutoMovieGeometryLoftAssembly", () => {
       far = Math.max(far, Math.hypot(x, z));
     }
     expect(far).toBeGreaterThan(6.8);
+  });
+
+  it("closes sketches without ends into a ring", () => {
+    const mesh: Assembly.IMesh = Assembly.mesh(part("ring", {
+      detail: 1, rows: Array.from({ length: 16 }, (_, i) => Array.from({ length: 12 }, (__, j): AutoMovieVector3Tuple => {
+        const [turn, side] = [Math.PI * i / 8, Math.PI * j / 6];
+        const wide: number = 10 + 3 * Math.cos(side);
+        return [wide * Math.cos(turn), 3 * Math.sin(side), wide * Math.sin(turn)];
+      })),
+    }));
+    expect(open(mesh)).toBe(0);
+    expect(volume(mesh) / (2 * Math.PI ** 2 * 10 * 9)).toBeCloseTo(1, 1);
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      const [x, y, z] = [mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!];
+      expect(Math.abs(Math.hypot(Math.hypot(x, z) - 10, y) - 3)).toBeLessThan(0.1);
+    }
+  });
+
+  it("sets an inlay into a region of the body without a swelling", () => {
+    const children = [
+      part("body", ball([0, 0, 0], 10, 1.5)), part("region", ball([10, 0, 0], 5, 1.5)), part("inlay", ball([0, 0, 0], 10, 1.5)),
+    ] as const;
+    const mesh: Assembly.IMesh = Assembly.mesh({ type: "inlay", radius: 1, children });
+    expect(open(mesh)).toBe(0);
+    mesh.owners.forEach((owner, v) => {
+      const [x, y, z] = [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
+      expect(Math.abs(Math.hypot(x, y, z) - 10)).toBeLessThan(0.1);
+      const inside: number = 5 - Math.hypot(x - 10, y, z);
+      if (Math.abs(inside) > 0.2) expect(mesh.parts[owner]).toBe(inside > 0 ? "inlay" : "body");
+    });
   });
 
   it("closes the seam between coarse and fine parts", () => {

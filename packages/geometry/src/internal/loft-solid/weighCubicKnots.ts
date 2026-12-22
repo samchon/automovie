@@ -59,7 +59,7 @@ export function weighCubicKnots(
     for (let c = 0; c < n; ++c) {
       const left: number = system[i]![n + c]!;
       const right: number = system[j]![n + c]!;
-      v[c]! += ((a ** 3 - a) * left + (b ** 3 - b) * right) * h * h / 6;
+      v[c]! -= a * b * ((1 + a) * left + (1 + b) * right) * h * h / 6;
       d[c]! += ((3 * b * b - 1) * right - (3 * a * a - 1) * left) * h / 6;
     }
     value.push(v);

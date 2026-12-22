@@ -3,11 +3,13 @@ import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 /** One lofted part, sampled for distance queries. */
 export interface ILoftSolid {
   readonly detail: number;
-  /** Start point, then rings of equal size, then the end point. */
+  /** Rings of equal size, between the start and the end point if it has them. */
   readonly positions: Float64Array;
   readonly normals: Float64Array;
   /** Sketch number along the part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /** Sketches after which a ring comes back to the first. Zero for open lofts. */
+  readonly period: number;
   readonly triangles: Int32Array;
   /** Bounds of the hierarchy's nodes, six numbers each, the root first. */
   readonly bounds: Float64Array;
