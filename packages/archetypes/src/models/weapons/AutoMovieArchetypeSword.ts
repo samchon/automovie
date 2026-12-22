@@ -71,40 +71,22 @@ export namespace AutoMovieArchetypeSword {
    * curve, guard, pommel and hilt mass split.
    */
   export type IShape = ICreateSwordShapesShape;
-  /**
-   * Each kind's shape. The hands and edges define the kinds; every other number
-   * is an estimate that no source gives, except that a katana's curve stands
-   * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
-   * curve.
-   */
+  /** Authored shape of each kind; the hands and edges define the kinds. */
   export const SHAPES: Readonly<Record<Kind, IShape>> = CREATE_SWORD_SHAPES_SHAPES;
 
   /** How many boxes a blade is laid as. */
   export const SEGMENTS: number = SWORD_SEGMENTS;
 
-  /**
-   * A blade's thickness at the guard, metres: an estimate, not read at a
-   * source.
-   */
+  /** Authored thickness of a blade at the guard, metres. */
   export const THICKNESS: number = SWORD_THICKNESS;
 
-  /**
-   * A blade's width and thickness at the point as a fraction of those at the
-   * guard: an estimate that stands for profile and distal taper, not read at a
-   * source.
-   */
+  /** Authored share of a blade's width and thickness left at the point. */
   export const TAPER: number = SWORD_TAPER;
 
-  /**
-   * A guard's thickness along the blade, metres: an estimate, not read at a
-   * source.
-   */
+  /** Authored thickness of a guard along the blade, metres. */
   export const GUARD: number = SWORD_GUARD;
 
-  /**
-   * A grip's diameter, metres, which is its `aperture`: an estimate, not read
-   * at a source.
-   */
+  /** Authored diameter of a grip, which is its `aperture`, metres. */
   export const GRIP: number = SWORD_GRIP;
 
   /**

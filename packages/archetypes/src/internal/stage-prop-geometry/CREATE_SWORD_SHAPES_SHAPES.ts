@@ -2,11 +2,10 @@ import type { CreateSwordShapesKind } from "./CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "./ICreateSwordShapesShape";
 
 /**
- * Each kind's shape. Every number here is an estimate not read at a source,
- * except the hands and edges, which define the kinds: guard spans and pommel
- * sizes are picture and guard collider, the hilt's mass split only moves the
- * inertia (the balance is cited), a katana's curve stands for a sori of about
- * 18 mm and a sabre's for the "pronounced curve" of the 1796 pattern.
+ * Authored shape of each kind of sword.
+ *
+ * The hands and edges define the kinds. The hilt's shares split its mass, which
+ * moves the inertia but not the balance.
  */
 export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, ICreateSwordShapesShape>> = {
   longsword: {

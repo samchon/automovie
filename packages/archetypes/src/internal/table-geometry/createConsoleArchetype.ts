@@ -21,7 +21,7 @@ const DEPTH: number = 34.625 * AutoMovieArchetypeUnits.INCH;
 const SURFACE: number = 20 * AutoMovieArchetypeUnits.INCH;
 const THICKNESS: number = 1.125 * AutoMovieArchetypeUnits.INCH;
 
-/** An end panel's thickness under the work surface: an estimate, metres. */
+/** Authored thickness of an end panel under the work surface, metres. */
 const PANEL: number = 0.03;
 const GREY: string = "#5a5f66";
 const PANELS = [

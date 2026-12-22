@@ -48,8 +48,8 @@ function onFace(
   };
 }
 
-/** What follows `;` in a name whose bound stands in for a construction estimate. */
-const ESTIMATE: string = "is a construction estimate no source states";
+/** What follows `;` in a name whose bound stands in for an authored size. */
+const ESTIMATE: string = "is authored";
 
 /** The facts that make each piece of diving and riding gear right. */
 export const divingCases: Readonly<Record<string, IArchetypeCase>> = {

@@ -9,8 +9,8 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
  * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
  * The 0.85 m plate height is a scenic setting within Yamaha's CS650A range
  * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
- * The plate thickness, bell and stand proportions and assembly mass are scenic
- * estimates for the rigid prop.
+ * The plate thickness, bell and stand proportions and assembly mass are
+ * authored.
  */
 export function createCymbal(
   params: AutoMovieArchetypeInstrument.ICreateCymbalParams,

@@ -1,6 +1,6 @@
 /**
- * The 6-pdr field gun's construction estimates, read by no act, each sizing a
- * part the manual gives no figure for:
+ * Authored shares for the parts of the 6-pdr field gun without a published
+ * figure.
  *
  * - `cascabel`: the cascabel's knob radius as a share of the base-ring's.
  * - `stockDepth`: the stock's depth as a share of its width, the

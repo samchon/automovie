@@ -1,2 +1,2 @@
-/** The plates the circle is drawn with: a construction detail no act reads. */
+/** Authored count of plates that make the circle. */
 export const FIRE_RING_SEGMENTS: number = 16;

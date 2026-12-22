@@ -10,7 +10,7 @@ const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
  * The bus's measures, metres. The envelope, floor, headroom and wheelbase are
  * the New Flyer 40-foot Xcelsior's
  * (https://www.newflyer.com/site-content/uploads/2020/01/NF_Xcelsior_2020-web.pdf);
- * the rest are scenic estimates unless stated:
+ * the rest are authored unless stated:
  *
  * - `half`, `end`: half the 102 in body width and half the 40 ft 2 in body.
  * - `bumper`: what each bumper adds toward the 41 ft envelope.

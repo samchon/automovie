@@ -1,4 +1,4 @@
-/** The bin construction sizes no source read gives, metres. */
+/** Authored construction sizes of a bin, metres. */
 export interface IBinEstimates {
   /** A dumpster lid's thickness. */
   lid: number;

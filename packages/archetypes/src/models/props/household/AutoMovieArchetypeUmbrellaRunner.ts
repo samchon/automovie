@@ -18,22 +18,19 @@ import { UMBRELLA_RUNNER_STRETCHER_AT } from "../../../internal/handheld-accesso
  * the rib's length times `sin(phi)`.
  */
 export namespace AutoMovieArchetypeUmbrellaRunner {
-  /** The ribs, as stick umbrellas commonly have eight: a construction estimate. */
+  /** Authored count of ribs. */
   export const RIBS: number = UMBRELLA_RUNNER_RIBS;
 
-  /**
-   * The open ribs' angle from hanging, degrees: a construction estimate for a
-   * canopy whose ribs droop a little below level.
-   */
+  /** Authored angle of the open ribs from hanging, degrees. */
   export const OPEN: number = UMBRELLA_RUNNER_OPEN;
 
   /**
-   * Where the stretcher joins the rib, as a share of its length down from the
-   * notch: a construction estimate.
+   * Authored place where the stretcher joins the rib, as a share of the rib's
+   * length down from the notch.
    */
   export const STRETCHER_AT: number = UMBRELLA_RUNNER_STRETCHER_AT;
 
-  /** The stretcher's length, as a share of the rib's: a construction estimate. */
+  /** Authored length of the stretcher as a share of the rib's. */
   export const STRETCHER: number = UMBRELLA_RUNNER_STRETCHER;
 
   /** The opening table's step, degrees. */

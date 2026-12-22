@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 
 /**
- * A potter's wheel with a centred clay form. No source is read: the head's
- * height and diameter, the clay's size, how far its wall rises and the mass are
- * provisional construction estimates of a seated studio wheel.
+ * Authored size of a seated studio wheel with a centred clay form, metres and
+ * kilograms.
  */
 export const POTTERY_WHEEL_SIZE: Readonly<AutoMovieArchetypePotteryWheel.ISize> = {
   height: 0.45,

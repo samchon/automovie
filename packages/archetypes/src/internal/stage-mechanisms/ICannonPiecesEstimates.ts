@@ -1,7 +1,7 @@
 import type { ICannonPiecesEstimatesCarriage } from "./ICannonPiecesEstimatesCarriage";
 import type { ICannonPiecesEstimatesSwivel } from "./ICannonPiecesEstimatesSwivel";
 
-/** The `ESTIMATES`. */
+/** Authored sizes of the naval gun, the mortar and the swivel gun. */
 export interface ICannonPiecesEstimates {
   tube: number;
   trunnion: number;

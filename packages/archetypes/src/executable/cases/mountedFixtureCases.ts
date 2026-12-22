@@ -127,8 +127,8 @@ function meets(from: string, to: string): IArchetypePromise[] {
   ];
 }
 
-/** What follows `;` in a name whose bound stands in for a construction estimate. */
-const ESTIMATE: string = "is a provisional construction estimate no source states";
+/** What follows `;` in a name whose bound stands in for an authored size. */
+const ESTIMATE: string = "is authored";
 
 /** One site's place along an axis, read from another site or the origin. */
 function relative(

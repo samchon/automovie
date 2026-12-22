@@ -53,22 +53,13 @@ export namespace AutoMovieArchetypeShield {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["buckler", "round", "strapped"];
 
-  /**
-   * The board's thickness, metres, by kind: a steel plate and a plank board.
-   * Estimates, not read at a source.
-   */
+  /** Authored thickness of the board by kind, metres. */
   export const BOARD: Readonly<Record<Kind, number>> = SHIELD_BOARD;
 
-  /**
-   * The boss's radius, metres, which is also half the grip bar's length behind
-   * it. An estimate, not read at a source.
-   */
+  /** Authored radius of the boss, also half the grip bar's length, metres. */
   export const BOSS: number = SHIELD_BOSS;
 
-  /**
-   * The grip bar's diameter, metres, which is the grip's `aperture`. An
-   * estimate, not read at a source.
-   */
+  /** Authored diameter of the grip bar, which is the grip's `aperture`, metres. */
   export const GRIP: number = SHIELD_GRIP;
 
   /**

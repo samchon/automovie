@@ -24,27 +24,27 @@ export interface IStagePeriodGunConstructionProfile {
   barrel: number;
 
   /**
-   * The stock's greatest depth, read or estimated as `record` states.
+   * The stock's greatest depth, read or authored as `record` states.
    */
   depth: number;
 
   /**
-   * The stock's width, read or estimated as `record` states.
+   * The stock's width, read or authored as `record` states.
    */
   width: number;
 
   /**
-   * The barrel's outer radius, estimated.
+   * The barrel's outer radius, authored.
    */
   radius: number;
 
   /**
-   * The butt plate to the trigger's face, estimated.
+   * The butt plate to the trigger's face, authored.
    */
   pull: number;
 
   /**
-   * The whole gun's mass, read or estimated as `record` states.
+   * The whole gun's mass, read or authored as `record` states.
    */
   mass: number;
 }

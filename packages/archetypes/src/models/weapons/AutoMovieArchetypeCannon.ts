@@ -25,13 +25,13 @@ export namespace AutoMovieArchetypeCannon {
    *
    * The elevating `screw` is the driver. Turning its handle sinks its head by
    * the pitch times its turns; `screwRise` translates it in its brass box, and
-   * `elevation` keeps the base ring level with the head. The pitch is borrowed
-   * from the mountain howitzer's screw, provisional (`FIELD_GUN_SCREW`). An
+   * `elevation` keeps the base ring level with the head. The pitch is
+   * the mountain howitzer's screw's. An
    * author may name either the screw or the desired elevation in a state, but
    * never both. The handle rides the translated head.
    *
    * `trail` is the top of the trail's end, where the trail handspike bears to
-   * traverse the piece; where the pointing rings sit on it is unread. The
+   * traverse the piece. The
    * friction `primer` stands in the vent and the `lanyard`'s toggle 12 ft
    * behind it fires it when drawn by the wire's length; the `handspike`, the
    * `limber`'s pintle seat, the `axle` and each wheel's top (`leftWheel`,
@@ -225,10 +225,7 @@ export namespace AutoMovieArchetypeCannon {
     id?: string;
   }
 
-  /**
-   * The band of each dimension a model leaves, by kind: each a read figure, the
-   * provisional ones marked with their reason.
-   */
+  /** The range of each dimension a model leaves open, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CANNON_BANDS;

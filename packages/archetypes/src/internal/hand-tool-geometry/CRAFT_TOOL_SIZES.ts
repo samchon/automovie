@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /**
- * Each kind's size, metres and kilograms. No source is read: every figure is a
- * provisional construction estimate of the common article (an artist's
- * long-handled brush, a conductor's baton, a hand-sewing needle, a straight
- * knitting needle).
+ * Authored size of each kind, metres and kilograms.
+ *
+ * The brush is an artist's long-handled one, the baton a conductor's, the
+ * needle a hand-sewing one and the knitting needle a straight one.
  */
 export const CRAFT_TOOL_SIZES: Readonly<
   Record<AutoMovieArchetypeCraftTool.Kind, AutoMovieArchetypeCraftTool.ISize>

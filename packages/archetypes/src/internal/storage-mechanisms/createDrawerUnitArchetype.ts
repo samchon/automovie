@@ -10,7 +10,7 @@ import { drawStorage } from "./drawStorage";
 
 /**
  * A front's thickness, how far a pull stands off it and how thick its bar is,
- * and a pull's length: estimates, metres.
+ * and a pull's length, authored, metres.
  */
 const PANEL: number = 0.02;
 const PULL: number = 0.012;

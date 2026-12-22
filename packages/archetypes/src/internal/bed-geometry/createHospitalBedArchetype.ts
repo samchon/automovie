@@ -15,9 +15,8 @@ import { drawBed } from "./drawBed";
 const CASTER: number = 0.152 / 2;
 
 /**
- * Where the casters stand across the bed from the centre, as a share of the
- * patient surface's width: an estimate. The GoBed II sheet gives its overall
- * width only with the siderails up, which is not the base's.
+ * Authored share of the patient surface's width between the bed's middle and
+ * its casters.
  */
 const SPREAD: number = 1 / 3;
 

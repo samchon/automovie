@@ -28,10 +28,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
     return createMoldedCrateArchetype(params, seed);
   }
 
-  /**
-   * Outer width, depth and height in metres, and estimated crate mass in
-   * kilograms.
-   */
+  /** Outer width, depth and height, metres, and the crate's mass, kilograms. */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
   /**

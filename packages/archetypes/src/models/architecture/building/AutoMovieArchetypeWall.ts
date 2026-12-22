@@ -84,8 +84,7 @@ export namespace AutoMovieArchetypeWall {
     id?: string;
 
     /**
-     * Where a hit breaks the wall; no source fixes it, so a breaking wall
-     * names it. Requires `fractureEnergy`.
+     * Where a hit breaks the wall. Requires `fractureEnergy`.
      */
     breach?: IBreach;
 

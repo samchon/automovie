@@ -6,8 +6,8 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 
 const IN: number = 0.0254;
 
-/** What follows `;` in a name whose bound stands in for a construction estimate. */
-const ESTIMATE: string = "is a construction estimate no source states";
+/** What follows `;` in a name whose bound stands in for an authored size. */
+const ESTIMATE: string = "is authored";
 
 /** A site stands this far from the model's origin along `x` or `z`. */
 function stands(

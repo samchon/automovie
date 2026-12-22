@@ -17,14 +17,14 @@ export interface ICartLimber {
   chest: Readonly<ICartLimberChest>;
 
   /**
-   * The chest's boards' thickness, metres, a construction estimate, which
-   * sets the chest's outside and so its lid's height, the gunners' seat.
+   * The chest's boards' authored thickness, metres, which sets the chest's
+   * outside and so its lid's height, the gunners' seat.
    */
   board: number;
 
   /**
-   * The pintle hook's height above the ground, metres, an estimate taken at
-   * the axle's height.
+   * The pintle hook's authored height above the ground, metres, that of the
+   * axle.
    */
   pintle: number;
 }

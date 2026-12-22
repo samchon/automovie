@@ -12,7 +12,7 @@ import { declareStorageFaces } from "./declareStorageFaces";
 
 const STEEL: string = "#8f979e";
 
-/** Panel and leg thickness, estimates, metres. */
+/** Authored thickness of a panel and a leg, metres. */
 const PANEL: number = 0.02;
 const LEG: number = 0.03;
 
@@ -33,8 +33,7 @@ const LEGS = [
 
 /**
  * A hollow body on four legs with a hat shelf, closed by a door hung on its
- * `-X` edge. No source read gives a locker door's opening or places its
- * recessed handle, so the hinge states no travel and no handle is declared.
+ * `-X` edge. The hinge states no travel, and no handle is declared.
  */
 export function declareLocker(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStorage.Dimension>,

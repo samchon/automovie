@@ -1,2 +1,2 @@
-/** The boss's radius, metres, also half the grip bar's length behind it; an estimate. */
+/** Authored radius of the boss, also half the grip bar's length behind it, metres. */
 export const SHIELD_BOSS: number = 0.07;

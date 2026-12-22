@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeStandingLamp } from "../../models/props/househol
 
 /**
  * Sourced shade mass in kilograms for the RINGSTA floor form (IKEA 704.053.61,
- * 0.49 kg net). The table shade's net mass is not read at a primary source.
+ * 0.49 kg net).
  */
 export const LIGHT_SHADE_MASS: Readonly<
   Partial<Record<AutoMovieArchetypeStandingLamp.Kind, number>>

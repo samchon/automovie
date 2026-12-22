@@ -124,7 +124,7 @@ export const SEAT_BANDS: Readonly<
         12 * AutoMovieArchetypeUnits.INCH,
       TABLE_BANDS.bar.height!.maximum -
         10 * AutoMovieArchetypeUnits.INCH,
-      "a seat 10 to 12 in below the 42 in (1067 mm) bar counter of NKBA Kitchen Planning Guideline 9 (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf); the gap is trade convention, not read at a source",
+      "a seat 10 to 12 in below the 42 in (1067 mm) bar counter of NKBA Kitchen Planning Guideline 9 (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf); the gap is authored",
       true,
     ),
     seatWidth: AutoMovieArchetypeBand.metres(0.3, 0.35, SEAT_BANDS_DATA_STOOL, true),

@@ -1,5 +1,2 @@
-/**
- * A grip's diameter, metres, which is its `aperture`: an estimate, not read
- * at a source.
- */
+/** Authored diameter of a sword's grip, which is its `aperture`, metres. */
 export const SWORD_GRIP: number = 0.03;

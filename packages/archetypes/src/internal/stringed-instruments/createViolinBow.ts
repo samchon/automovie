@@ -8,8 +8,8 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
  * height (23 mm) follow Birmingham City University's James Tubbs bow catalogue
  * 10.31
  * (https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31).
- * Stick diameter, frog width, grip placement and ribbon section are coarse
- * estimates. The stick is rigid. The hair contacts mark the underside of the
+ * Stick diameter, frog width, grip placement and ribbon section are authored.
+ * The stick is rigid. The hair contacts mark the underside of the
  * ribbon at the frog and tip, with outward normals facing the string.
  */
 export function createViolinBow(

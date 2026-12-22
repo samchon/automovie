@@ -57,7 +57,7 @@ function reaches(
  */
 function tabAt(side: -1 | 1): IArchetypePromise {
   return {
-    name: `the zipper's tab is half its travel ${side < 0 ? "behind" : "ahead of"} the pouch's middle; the travel is a construction estimate no source states`,
+    name: `the zipper's tab is half its travel ${side < 0 ? "behind" : "ahead of"} the pouch's middle; the travel is authored`,
     read: {
       type: "distance",
       from: { at: {} },

@@ -1,6 +1,6 @@
 import type { IGrassProportions } from "./IGrassProportions";
 
-/** The clump's parts that no drawn dimension states; every value is provisional. */
+/** Authored proportions of the clump's parts that no drawn dimension states. */
 export const GRASS_PROPORTIONS: Readonly<IGrassProportions> = {
   blades: 14,
   bladeLean: 180 / 7,

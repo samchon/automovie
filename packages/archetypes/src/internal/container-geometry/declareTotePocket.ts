@@ -10,7 +10,7 @@ import type { IBagFittings } from "./IBagFittings";
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Radius of the zip's track and of its pull, metres (provisional). */
+/** Authored radius of the zip's track and of its pull, metres. */
 const RADIUS: number = 0.003;
 
 /**

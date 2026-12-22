@@ -15,8 +15,8 @@ import { drawBed } from "./drawBed";
 const PINE: string = "#c8a77a";
 
 /**
- * A corner post's side, a guardrail's diameter and the depth of the frame under
- * a mattress, estimates, metres.
+ * Authored side of a corner post, diameter of a guardrail and depth of the
+ * frame under a mattress, metres.
  */
 const POST: number = 0.05;
 const BAR: number = 0.03;

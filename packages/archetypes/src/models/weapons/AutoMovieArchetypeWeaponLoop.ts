@@ -144,7 +144,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     id?: string;
   }
 
-  /** Cited non-provisional bands by kind. */
+  /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WEAPON_LOOP_BANDS;

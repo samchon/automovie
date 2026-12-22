@@ -1,4 +1,4 @@
-/** The `swivel` of `ESTIMATES`. */
+/** Authored sizes of a swivel gun's yoke and tiller. */
 export interface ICannonPiecesEstimatesSwivel {
   pin: number;
   arm: number;

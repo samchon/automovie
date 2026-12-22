@@ -1,5 +1,2 @@
-/**
- * Where the stretcher joins the rib, as a share of its length down from the
- * notch: a construction estimate.
- */
+/** Authored share of the rib's length from the notch to the stretcher's joint. */
 export const UMBRELLA_RUNNER_STRETCHER_AT: number = 0.3;

@@ -20,8 +20,7 @@ export namespace AutoMovieArchetypeBeerTap {
    * `leftSpout` and `rightSpout` are the spouts' tips, sockets facing down,
    * under which a glass is held; `leftTap` and `rightTap` are the lever studs'
    * tops, where a tap handle screws on and a hand pulls it. The tap handle
-   * itself is not built, and the levers state no travel: no source read gives a
-   * handle's length or throw.
+   * itself is not built, and the levers state no travel.
    *
    * @param params Any dimension the author fixes.
    * @param seed Draws within each free dimension's band.

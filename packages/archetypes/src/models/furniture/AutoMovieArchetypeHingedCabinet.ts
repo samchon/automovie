@@ -66,8 +66,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
    *   turn only.
    * - `door`: a locker's door hinge on the front's `-X` edge, halfway up the
    *   body, its `+Y` the vertical axis and its `+X` along the door toward `+X`.
-   *   It states no travel, since no source gives a locker door's opening, so
-   *   the door stays shut.
+   *   It states no travel, so the door stays shut.
    * - `shelf1`: a locker's hat shelf, 48 in above the locker's bottom, an
    *   unrotated stack-top with `+Y` up whose footprint is the inside width by
    *   the inside depth, where things are set.

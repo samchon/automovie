@@ -1,4 +1,4 @@
-/** The `lever` of `ESTIMATES`. */
+/** Authored sizes of a lever action. */
 export interface ILongGunLockEstimatesLever {
   swing: number;
   hammer: number;

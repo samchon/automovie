@@ -20,11 +20,11 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * n = 60, limbs n = 7):
  * http://www.chiba-muse.or.jp/NATURAL/cms/wp-content/uploads/2024/01/journal_04-2_12ochiai.pdf
  * . These share a species and geographic population, not paired individuals,
- * age cutoffs or sample dates. Ratios of the two studies' means define a
- * provisional control prototype, not measured individual allometry.
+ * age cutoffs or sample dates. Ratios of the two studies' means define the
+ * body, not measured individual allometry.
  *
  * The fourth limb bars, neck, short tail, skin radii and absolute standing
- * directions remain explicitly authored estimates. Head dimensions describe the
+ * directions are authored. Head dimensions describe the
  * cleaned skull; using them for a coarse capsule does not recover soft tissue.
  * @param cohort Whole adult sex and age reference; none is a juvenile's.
  */

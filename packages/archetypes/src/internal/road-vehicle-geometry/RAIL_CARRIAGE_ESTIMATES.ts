@@ -1,8 +1,6 @@
 import type { IRailCarriageEstimates } from "./IRailCarriageEstimates";
 
-/**
- * Provisional thicknesses and interior staging dimensions in metres.
- */
+/** Authored thicknesses and interior sizes of the rail carriage. */
 export const RAIL_CARRIAGE_ESTIMATES: Readonly<IRailCarriageEstimates> = {
   coupler: 0.35,
   doorHeight: 2.03,

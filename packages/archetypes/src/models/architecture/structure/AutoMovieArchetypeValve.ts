@@ -18,8 +18,7 @@ export namespace AutoMovieArchetypeValve {
    * handwheel, which lies level at the valve's height open above the pipe's
    * axis. It is one of the maker's two valves read, whole: the model given, or
    * one drawn from the seed. `wheel` is the handwheel, a wheel turned about
-   * `+Y`; it states no travel, since no source read gives its turns from open
-   * to closed.
+   * `+Y`; it states no travel.
    *
    * It rests on its iron pipe: steel on concrete
    * (`AutoMovieArchetypeFriction`).

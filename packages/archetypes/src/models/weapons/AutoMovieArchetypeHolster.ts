@@ -43,8 +43,7 @@ export namespace AutoMovieArchetypeHolster {
    *   toward `X`. `mouth` is the opening, facing up: a sheathed blade stands
    *   point down in it with its shoulder (`AutoMovieArchetypeSword`'s origin)
    *   on the mouth. `belt` is the hanger on the metal throat below the mouth.
-   *   Its hanging angle is not modelled: it hangs straight, since no source
-   *   read gives the angle a hanger sets.
+   *   It hangs straight.
    * - A quiver stands on its bottom at the origin, a tube open upward. `socket`
    *   is the mouth, facing up, and `slot1` to `slot<slots>` the places the
    *   arrows stand in it, each facing up on the mouth's plane; `belt` hangs it
@@ -387,7 +386,7 @@ export namespace AutoMovieArchetypeHolster {
     blade?: never;
   }
 
-  /** Cited non-provisional bands by kind. */
+  /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HOLSTER_BANDS;

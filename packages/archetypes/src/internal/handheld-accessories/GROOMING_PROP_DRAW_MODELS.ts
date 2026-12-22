@@ -4,8 +4,7 @@ import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
 
 /**
- * Recorded Alltub widths and paired razor lengths and masses. Each kind uses
- * its first row when model and seed are omitted.
+ * Recorded Alltub widths and paired razor lengths and masses.
  *
  * @see https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf
  * @see https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html

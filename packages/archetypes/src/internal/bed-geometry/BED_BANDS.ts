@@ -169,7 +169,7 @@ export const BED_BANDS: Readonly<
     thickness: AutoMovieArchetypeBand.metres(
       0.1,
       0.19,
-      `${BED_MYDAL}: the mattress at most 19 cm; the least is a thin mattress's, not read at a source`,
+      `${BED_MYDAL}: the mattress at most 19 cm; the least is authored`,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

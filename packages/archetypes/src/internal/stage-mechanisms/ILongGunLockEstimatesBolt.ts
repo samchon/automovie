@@ -1,4 +1,4 @@
-/** The `bolt` of `ESTIMATES`. */
+/** Authored sizes of a bolt action. */
 export interface ILongGunLockEstimatesBolt {
   reach: number;
   stroke: number;

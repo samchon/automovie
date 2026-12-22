@@ -55,9 +55,9 @@ export namespace AutoMovieArchetypePolearm {
   export const KINDS: readonly Kind[] = ["staff", "spear", "lance"];
 
   /**
-   * A head's thickness as a share of its read width: a construction proportion
-   * that no act reads, since the head's read mass, not its volume, places the
-   * balance.
+   * Authored thickness of a head as a share of its width.
+   *
+   * The head's stated mass, not its volume, places the balance.
    */
   export const HEAD_THICKNESS: number = POLEARM_HEAD_THICKNESS;
 

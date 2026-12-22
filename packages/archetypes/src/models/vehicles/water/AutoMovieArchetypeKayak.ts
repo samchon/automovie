@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeKayak {
    * The bow points along local `+Z` and the reference waterline is `Y = 0`. The
    * `seat` faces the bow. `leftFoot` is on `+X` and `rightFoot` on `-X`, both
    * tilted inside the cockpit. The dimensions follow the Pungo 120. Wall
-   * thickness, seat installation, and brace geometry are staging estimates.
+   * thickness, seat installation and brace geometry are authored.
    *
    * @param params Optional scene ID and explicit reference figures, in metres
    *   or kilograms as listed in {@link UNITS}.

@@ -11,7 +11,7 @@ const ADM: string =
 const BILLY: string =
   "IKEA BILLY bookcase, 80 x 28 x 202 cm, one fixed and four adjustable shelves, 30 kg a shelf (https://www.ikea.com/de/en/p/billy-bookcase-white-00263850)";
 const HON: string =
-  "HON 510 Series four-drawer letter file, 52 x 15 x 25 in, full-suspension drawers of 23 1/2 filing inches, as search results give HON's and retailers' listings; not read";
+  "Authored size of a four-drawer letter file, 52 x 15 x 25 in with 23 1/2 in drawers";
 const LYON: string =
   "Lyon standard steel lockers, single tier 12 to 18 in wide, 12 to 21 in deep and 60 or 72 in high, legs adding 6 in, a recessed handle and one shelf (https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf)";
 
@@ -38,7 +38,7 @@ export const STORAGE_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       1.8,
       2.1,
-      "wardrobe height, not read at a source",
+      "Authored design range of a wardrobe's height",
       true,
     ),
     pullHeight: AutoMovieArchetypeBand.metres(
@@ -68,7 +68,7 @@ export const STORAGE_BANDS: Readonly<
     height: AutoMovieArchetypeBand.metres(
       0.75,
       1.1,
-      "chest of drawers height, not read at a source",
+      "Authored design range of a chest of drawers' height",
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

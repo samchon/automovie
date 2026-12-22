@@ -1,5 +1,2 @@
-/**
- * The open ribs' angle from hanging, degrees: a construction estimate for a
- * canopy whose ribs droop a little below level.
- */
+/** Authored angle of the open ribs from hanging, degrees. */
 export const UMBRELLA_RUNNER_OPEN: number = 75;

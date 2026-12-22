@@ -42,7 +42,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the forearm rests on top of the arm bar; the bar's thickness is a construction estimate no source states",
+        name: "the forearm rests on top of the arm bar; the bar's thickness is authored",
         read: {
           type: "distance",
           from: { parts: ["arm-left"], align: { y: "max" } },
@@ -64,7 +64,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "each rear wheel spins about its own middle; the wheel's thickness is a construction estimate no source states",
+        name: "each rear wheel spins about its own middle; the wheel's thickness is authored",
         read: {
           type: "distance",
           from: { parts: ["wheel-left"], align: { x: "center" } },

@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeTray {
     [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
   }> = TRAY_MODELS;
 
-  /** Cited non-provisional bands by kind. */
+  /** Published ranges by kind, of which there are none. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = TRAY_BANDS;

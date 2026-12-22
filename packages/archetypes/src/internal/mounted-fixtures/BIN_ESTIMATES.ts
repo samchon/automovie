@@ -1,9 +1,8 @@
 import type { IBinEstimates } from "./IBinEstimates";
 
 /**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `lid`, a dumpster lid's thickness; `bar`, a
- * handle's and a wheel's width.
+ * Authored thickness of a dumpster's lid and width of a handle and a wheel,
+ * metres.
  */
 export const BIN_ESTIMATES: Readonly<IBinEstimates> = {
   lid: 0.03,

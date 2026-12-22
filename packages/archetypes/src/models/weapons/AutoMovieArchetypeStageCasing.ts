@@ -65,10 +65,10 @@ export namespace AutoMovieArchetypeStageCasing {
     /** The neck's outer diameter, read. */
     neck: number;
 
-    /** The neck's length, estimated. */
+    /** The neck's length, authored. */
     neckLength: number;
 
-    /** The empty case's mass, estimated. */
+    /** The empty case's mass, authored. */
     mass: number;
   }
 }

@@ -312,7 +312,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the headboard rises at least to the mattress's top; how far above it is a construction estimate no source states",
+        name: "the headboard rises at least to the mattress's top; how far above it is authored",
         read: {
           type: "distance",
           from: { parts: ["mattress"], align: { y: "max" } },

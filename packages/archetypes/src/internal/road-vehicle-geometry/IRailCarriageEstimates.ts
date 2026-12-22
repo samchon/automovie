@@ -1,7 +1,4 @@
-/**
- * Provisional thicknesses and interior staging dimensions of the rail
- * carriage, metres.
- */
+/** Authored thicknesses and interior sizes of the rail carriage, metres. */
 export interface IRailCarriageEstimates {
   /** The coupler's reach beyond each end. */
   coupler: number;

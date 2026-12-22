@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeHandgun {
   export const AMMUNITION: Readonly<Record<Frame, number>> =
     HANDGUN_AMMUNITION;
 
-  /** How far the slide is drawn back, metres: an estimate, not published. */
+  /** Authored distance the slide is drawn back, metres. */
   export const RACK: number = HANDGUN_RACK;
 
   /**

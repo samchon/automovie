@@ -1,9 +1,9 @@
 import type { ICellFrontEstimates } from "./ICellFrontEstimates";
 
 /**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `flat`, a horizontal flat bar's width across the
- * grille; the grip contacts are the round bars only.
+ * Authored width of a horizontal flat bar across the grille, metres.
+ *
+ * Only the round bars carry grips.
  */
 export const CELL_FRONT_ESTIMATES: Readonly<ICellFrontEstimates> = {
   flat: 0.05,

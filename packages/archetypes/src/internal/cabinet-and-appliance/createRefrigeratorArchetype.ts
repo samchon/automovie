@@ -28,8 +28,8 @@ const SWING: number = 90;
 const SHELVES: number = 4;
 
 /**
- * The wall, a glass shelf's thickness and how far a handle bar stands out from
- * its door, estimates, metres.
+ * Authored thickness of the wall and of a glass shelf, and how far a handle bar
+ * stands out from its door, metres.
  */
 const WALL: number = 0.04;
 const GLASS: number = 0.006;

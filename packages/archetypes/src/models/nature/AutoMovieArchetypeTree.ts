@@ -15,9 +15,8 @@ export namespace AutoMovieArchetypeTree {
    *
    * It stands on the ground at the origin, `+Y` up: a trunk of the drawn
    * diameter at breast height from the ground to its crown base, and above it
-   * the crown, drawn as a ball as deep as the crown is tall, a construction
-   * detail no act reads. `trunk` is the bole's `+Z` face at breast height,
-   * facing out, where a person leans on it or hides behind it.
+   * the crown, drawn as a ball as deep as the crown is tall. `trunk` is the
+   * bole's `+Z` face at breast height, facing out, where a person leans on it or hides behind it.
    *
    * Its mass is green aboveground biomass: Jenkins et al. 2003's dry biomass
    * for the kind's species group (hard maple/oak/hickory/beech, Douglas-fir)

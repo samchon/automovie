@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeFireRing {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["campground"];
 
-  /** The plates the circle is drawn with: a construction detail no act reads. */
+  /** Authored count of plates that make the circle. */
   export const SEGMENTS: number = FIRE_RING_SEGMENTS;
 
   /**

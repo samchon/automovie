@@ -11,7 +11,7 @@ import type { AutoMovieArchetypeRange } from "../../models/architecture/interior
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
-/** The drawn plinth and control fascia, estimates, metres. */
+/** Authored heights of the plinth and the control fascia, metres. */
 const PLINTH: number = 0.1;
 const FASCIA: number = 0.1;
 
@@ -21,9 +21,8 @@ const FASCIA: number = 0.1;
  * under the flat ceramic top, so they are pan sites at the hob's height, each
  * marked by a printed ring lying flush on the top. Diameters in metres, as the
  * Bosch PKF675FP2E hob gives them
- * (https://bosch-home.com/za/en/mkt-product/PKF675FP2E). That page gives no
- * ring width, so `RING` is not read, and it does not say which zone is the
- * two-ring one, so every mark is a single ring.
+ * (https://bosch-home.com/za/en/mkt-product/PKF675FP2E). Every
+ * mark is a single ring.
  */
 const ZONES = [
   { k: 1, diameter: 0.145, x: -1 / 4, z: 1 / 4, knob: -0.3 },
@@ -32,7 +31,7 @@ const ZONES = [
   { k: 4, diameter: 0.21, x: 1 / 4, z: -1 / 4, knob: 0.3 },
 ] as const;
 
-/** Width of a zone's printed ring, metres. Not read from any source. */
+/** Authored width of a zone's printed ring, metres. */
 const RING: number = 0.003;
 
 /** A freestanding range with a cooktop and four pan landing surfaces. */

@@ -27,7 +27,7 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
       ({ id }) => id === "zipper",
     );
     assert.ok(zipper !== undefined);
-    // The travel is a construction estimate no source states; the stops bound it.
+    // The travel is authored; the stops bound it.
     const travel: number = zipper.travel ?? 0;
     assert.ok(travel > 0);
     const stem = archetypeExtent(reader, "x", ["slider-stem"]);

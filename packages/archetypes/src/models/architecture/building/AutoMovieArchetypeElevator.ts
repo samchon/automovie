@@ -26,9 +26,7 @@ export namespace AutoMovieArchetypeElevator {
    *
    * A landing call station, KONE's faceplate, stands on the `+X` front return's
    * landing face at the drawn call height; `call` is its button. Its place
-   * across the return is a construction estimate, since no source read places
-   * it. The car's own buttons are not declared, since no source read places
-   * them.
+   * across the return is authored. The car's own buttons are not declared.
    *
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.

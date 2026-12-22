@@ -59,14 +59,10 @@ export namespace AutoMovieArchetypeLongGun {
   /** Each kind's model name. */
   export const NAMES: Readonly<Record<Kind, string>> = LONG_GUN_NAMES;
 
-  /**
-   * The fore-end's diameter where the hand holds it, metres: an estimate inside
-   * the 30 to 50 mm power grip range of CCOHS
-   * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
-   */
+  /** Authored diameter of the fore-end where the hand holds it, metres. */
   export const FORE_END: number = LONG_GUN_FORE_END;
 
-  /** The trigger's pull, metres: an estimate, not published for either gun. */
+  /** Authored pull of the trigger, metres. */
   export const TRIGGER: number = LONG_GUN_TRIGGER;
 
   /**

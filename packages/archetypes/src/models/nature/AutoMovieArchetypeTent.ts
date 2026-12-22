@@ -36,10 +36,7 @@ export namespace AutoMovieArchetypeTent {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["reliefFamily"];
 
-  /**
-   * A roof slab's thickness as a share of the frame's width: a construction
-   * detail no act reads.
-   */
+  /** Authored thickness of a roof slab as a share of the frame's width. */
   export const SLAB: number = TENT_SLAB;
 
   /**

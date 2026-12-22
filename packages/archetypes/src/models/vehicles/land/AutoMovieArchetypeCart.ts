@@ -223,11 +223,7 @@ export namespace AutoMovieArchetypeCart {
   /**
    * What each kind's tyres are made of and on what ground they rest: a
    * wheelbarrow's pneumatic tyre on concrete, a wagon's iron tyres on stone.
-   * No source read names the other kinds' tyres, so they state none and their
-   * friction is unknown: the trolley's castor
-   * treads, the cart's and the carriage's tyres (rubber or iron), the
-   * rickshaw's (the Hong Kong rules of 1882 give its tyre's width only), the
-   * chariot's (rawhide or wood) and the limber's.
+   * The other kinds state no material, so their friction is unknown.
    */
   export const RESTS: Readonly<Record<Kind, IRestsEntry>> = {
     trolley: {},
@@ -418,9 +414,9 @@ export namespace AutoMovieArchetypeCart {
    * seat to the footboard's front, from the same rules.
    */
   export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
-  /** A shaft's radius, metres: a construction estimate. */
+  /** Authored radius of a shaft, metres. */
   export const SHAFT_RADIUS: number = 0.025;
-  /** A wagon body's boards' thickness, metres: a construction estimate. */
+  /** Authored thickness of a wagon body's boards, metres. */
   export const BOARD: number = 0.025;
 
   /**
@@ -460,7 +456,7 @@ export namespace AutoMovieArchetypeCart {
     bed: 0.15,
     lock: 35,
   };
-  /** A carriage's places that no museum record gives, each an estimate. */
+  /** Authored places of a carriage beyond its museum record. */
   export const CARRIAGE: Readonly<ICartCarriage> = {
     hubs: 0.25,
     swing: 90,
@@ -921,7 +917,7 @@ export namespace AutoMovieArchetypeCart {
 
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */
   export interface IRestsEntry {
-    /** The tyre material the kind rests on; absent when no source names it. */
+    /** The tyre material the kind rests on; its friction is unknown when absent. */
     rests?: AutoMovieModelMaterial;
 
     /** The ground it rests on; concrete when absent. */

@@ -36,9 +36,9 @@ export namespace AutoMovieArchetypeLighter {
    *   sits at the body's centre with `+X` up and `+Y` toward `-Z`; the grasp
    *   exists at one turn only.
    * - `wheel`: the spark wheel across the top, a knob the thumb rolls a quarter
-   *   turn (90 degrees, an estimate) about its `+Y` axis along `X`.
+   *   turn about its `+Y` axis along `X`.
    * - `valve`: the gas lever on top of the body toward `-Z`, behind the wheel, an
-   *   unrotated button the thumb presses 3 mm (an estimate).
+   *   unrotated button the thumb presses 3 mm.
    * - `flame`: the point 15 mm above the top, toward `+Z`, where the flame
    *   stands, an unrotated socket whose `+Y` runs up out of the lighter.
    */

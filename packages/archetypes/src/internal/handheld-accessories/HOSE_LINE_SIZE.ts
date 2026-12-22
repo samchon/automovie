@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 
 /**
- * A charged 1 3/4 in (44 mm) attack line with a fog nozzle, the hand line a
- * two-member team advances. The hose's bore is its trade size; its outer
- * diameter, the nozzle's proportions, the members' spacing, the bail's swing
- * and the charged segment's mass are provisional estimates.
+ * Authored size of a charged 1 3/4 in attack line with a fog nozzle, the hand
+ * line a two-member team advances.
+ *
+ * The bore is the line's trade size.
  */
 export const HOSE_LINE_SIZE: Readonly<AutoMovieArchetypeHoseLine.ISize> = {
   bore: 0.0445,

@@ -1,5 +1,2 @@
-/**
- * The tiller extension's length from its joint to its tip, metres: a staged
- * estimate.
- */
+/** Authored length of the tiller extension from its joint to its tip, metres. */
 export const DINGHY_EXTENSION: number = 0.75;

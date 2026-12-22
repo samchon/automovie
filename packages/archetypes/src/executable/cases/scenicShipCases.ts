@@ -42,7 +42,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       stands("the walkway stands at the freeboard", "deck", "y", 0.65),
       {
-        name: "the walkway is as wide as the boarding gap is deep; its width is a construction estimate no source states",
+        name: "the walkway is as wide as the boarding gap is deep; its width is authored",
         read: { type: "size", site: "deck", of: "width" },
         equals: { read: { type: "size", site: "boarding", of: "depth" } },
         within: 1e-9,
@@ -54,7 +54,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the helm stands aft of amidships and on the ship; how far aft is a construction estimate no source states",
+        name: "the helm stands aft of amidships and on the ship; how far aft is authored",
         read: { type: "distance", from: { at: {} }, to: { site: "helm" }, along: "z" },
         least: -10,
         most: 0,
@@ -130,7 +130,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the helm stands forward of amidships and on the ship; how far forward is a construction estimate no source states",
+        name: "the helm stands forward of amidships and on the ship; how far forward is authored",
         read: { type: "distance", from: { at: {} }, to: { site: "helm" }, along: "z" },
         least: 0,
         most: 19 / 2,

@@ -1,9 +1,4 @@
-/**
- * The bayonet's unread proportions, metres: provisional estimates for a Land
- * Pattern socket bayonet until a measured record is read, such as the
- * Smithsonian's socket-bayonet scabbard (NMAH 1050670), whose page refused
- * automated reading on 2026-11-21, or a Royal Armouries socket bayonet.
- */
+/** Authored sizes of a Land Pattern socket bayonet, metres. */
 export const STAGE_BAYONET_ESTIMATES = {
   /** From the shoulder to the tip. */
   blade: 0.43,

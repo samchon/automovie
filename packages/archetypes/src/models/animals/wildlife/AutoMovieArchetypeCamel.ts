@@ -50,13 +50,10 @@ export namespace AutoMovieArchetypeCamel {
     equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;
   }
 
-  /**
-   * Named normalized hump estimates: radius/withers and distance behind trunk
-   * midpoint/trunk length.
-   */
+  /** Authored humps of a camel, as shares of its height and trunk. */
   export const CONSTRUCTION: Readonly<IConstruction> = CAMEL_CONSTRUCTION;
 
-  /** The hump's estimated size and place, the shape of `CONSTRUCTION`. */
+  /** The hump's size and place, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
     /** The hump's radius over the height at the withers, a ratio. */
     humpRadius: number;

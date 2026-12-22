@@ -1,6 +1,6 @@
 import type { IShrubProportions } from "./IShrubProportions";
 
-/** Shares read off a boxwood's dense, rounded outline; every value is provisional. */
+/** Authored proportions of a boxwood's dense, rounded outline. */
 export const SHRUB_PROPORTIONS: Readonly<IShrubProportions> = {
   crownBase: 0.08,
   stemFoot: 0.06,

@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeBoard {
    * seed. It hangs in the `XY` plane with the wall at `z = 0` behind it and its
    * face toward `+Z`, its bottom edge at the drawn mounting height: a
    * whiteboard at the classroom standard's, the others on the floor's line for
-   * a production to raise, since no source read mounts them. `face` is the
+   * a production to raise. `face` is the
    * writing or pinning face, its `+Y` out of the board; a whiteboard's or
    * blackboard's `tray` is its tray's front edge along its foot, a ledge a
    * marker or chalk rests on.

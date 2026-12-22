@@ -65,16 +65,13 @@ export namespace AutoMovieArchetypeClub {
    */
   export const KNOB: number = CLUB_BUILD_KNOB;
 
-  /**
-   * A bat's knob length along the bat, metres. An estimate, not read at a
-   * source.
-   */
+  /** Authored length of a bat's knob along the bat, metres. */
   export const KNOB_LENGTH: number = CLUB_BUILD_KNOB_LENGTH;
 
   /**
-   * The run of a bat's handle two hands take, one above the other, metres. An
-   * estimate, not read at a source; a handle shorter than this above the knob
-   * is held over all of it.
+   * Authored run of a bat's handle two hands take, one above the other, metres.
+   *
+   * A handle shorter than this above the knob is held over all of it.
    */
   export const HANDS: number = CLUB_BUILD_HANDS;
 

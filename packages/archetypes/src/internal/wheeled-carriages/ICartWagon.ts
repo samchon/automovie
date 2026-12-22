@@ -7,16 +7,13 @@ export interface ICartWagon {
   drop: number;
 
   /**
-   * The body's floor above the hind axle, metres, an estimate: it rests on
-   * the hind bolster, 3.5 in deep (p. 2), over the axle-tree, whose depth the
-   * specification does not give here.
+   * The body's floor's authored height above the hind axle, metres: it rests on
+   * the hind bolster, 3.5 in deep (p. 2), over the axle-tree.
    */
   bed: number;
 
   /**
-   * The front axle's lock to either side, degrees, an estimate: the
-   * specification gives iron plates for the front wheels to strike in turning
-   * (pp. 9-16) but no angle.
+   * The front axle's authored lock to either side, degrees.
    */
   lock: number;
 }

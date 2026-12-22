@@ -11,7 +11,7 @@ import { drawStorage } from "./drawStorage";
 /** The BILLY's one fixed and four adjustable shelves, at even steps. */
 const SHELVES: number = 5;
 
-/** Panel thickness and the base board under the lowest shelf, estimates, metres. */
+/** Authored thickness of a panel and height of the base board under the lowest shelf, metres. */
 const PANEL: number = 0.02;
 const PLINTH: number = 0.12;
 

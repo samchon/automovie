@@ -14,7 +14,7 @@ export function createElevatorArchetype(
   const draw = drawElevator(params, seed);
   const cab = declareElevatorCab(params.wall);
   const leaves = declareElevatorLeaves(params.leaf, { side: "min", z: 0 });
-  // Midway across the +X return: no source places it.
+  // Midway across the +X return.
   const call = declareElevatorCall({
     part: "return-left",
     align: { y: "min", z: "max" },

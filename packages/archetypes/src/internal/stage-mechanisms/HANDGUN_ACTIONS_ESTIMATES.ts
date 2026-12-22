@@ -1,5 +1,5 @@
 /**
- * The places no source read gives, each an estimate:
+ * Authored places and sizes of a handgun's action.
  *
  * - `bore`: the barrel's line below the handgun's top, metres.
  * - `spur`: the hammer spur's distance from its pivot, metres, which turns
@@ -23,11 +23,6 @@
  *   backstrap, and where the hand pinches it and the rear sight stands, ahead
  *   of its rear end, metres.
  * - `sight`: the sights above the barrel's line, metres.
- *
- * Searched: Colt's and Ruger's manuals and spec sheets, Gun Tests, Smith &
- * Wesson's pages, Museums Victoria and Royal Museums Greenwich
- * (records-firearms-revolver.md, records-firearms-flintlock.md); none gives
- * these.
  */
 export const HANDGUN_ACTIONS_ESTIMATES = {
   bore: 0.015,

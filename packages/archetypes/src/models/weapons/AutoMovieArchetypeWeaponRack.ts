@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     id?: string;
   }
 
-  /** Cited non-provisional bands for weapon racks. */
+  /** Published ranges; the author states a dimension without one. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = WEAPON_RACK_BANDS;

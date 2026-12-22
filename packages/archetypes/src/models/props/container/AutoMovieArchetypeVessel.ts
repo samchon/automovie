@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeVessel {
     "vase",
   ];
 
-  /** Estimated wall and floor thickness, 0.005 metres. */
+  /** Authored thickness of the wall and floor, metres. */
   export const WALL: number = VESSEL_WALL;
 
   /** Authored diameter of the cooking-pot handle rods, 0.025 metres. */
@@ -205,8 +205,10 @@ export namespace AutoMovieArchetypeVessel {
   export type Model = IKindModels[Kind];
 
   /**
-   * Complete bowl and ashtray sizes and masses by model, first row used without
-   * a seed. The IKEA 365+ mass is a provisional packed weight.
+   * Complete bowl and ashtray sizes and masses by model.
+   *
+   * The IKEA 365+ mass is its packed weight. Without a seed the model is
+   * required.
    *
    * @see https://www.ikea.com/gb/en/p/ikea-365-bowl-rounded-sides-white-20278351/
    * @see https://www.thomas-porzellan.de/en-de/bowl-18-cm/10850-408547-13388.html

@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeRacket {
   /** The readable name of each kind. */
   export const NAMES: Readonly<Record<Kind, string>> = RACKET_NAMES;
 
-  /** Facets around the provisional padel head outline. */
+  /** Facets around a padel racket's head outline. */
   export const PADEL_RIM_SEGMENTS: number = RACKET_PADEL_RIM_SEGMENTS;
 
   /** Flat head colour by kind in sRGB. */

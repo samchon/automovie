@@ -1,6 +1,3 @@
-/**
- * The loop's inner breadth: wider than a head, so the rigid loop passes over
- * it.
- */
+/** Origin of the loop's inner breadth. */
 export const NECKLACE_BREADTH_SOURCE: string =
-  "an inner breadth of 0.2 to 0.22 m, more than an adult head's breadth so the rigid loop passes over it, provisional";
+  "Authored design range of the inner breadth, 0.2 to 0.22 m, wide enough for the rigid loop to pass over an adult's head";

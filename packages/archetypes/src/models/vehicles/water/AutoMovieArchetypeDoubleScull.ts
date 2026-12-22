@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeDoubleScull {
    * right.
    *
    * Hull and oar dimensions use catalogue figures. The cockpit, rail, blade
-   * thickness and intervening hull sections are staging estimates.
+   * thickness and intervening hull sections are authored.
    *
    * @param params Optional scene ID and fixed values in metres or kilograms.
    * @param seed Optional seed for the factory. The dimension bands are fixed.

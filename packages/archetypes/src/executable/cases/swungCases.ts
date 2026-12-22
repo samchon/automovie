@@ -47,7 +47,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...upright("length"),
       {
-        name: "the head is the broom's widest part; its width is a construction estimate no source states",
+        name: "the head is the broom's widest part; its width is authored",
         read: { type: "extent", along: "x" },
         equals: { read: { type: "extent", along: "x", parts: ["head"] } },
         within: 1e-9,

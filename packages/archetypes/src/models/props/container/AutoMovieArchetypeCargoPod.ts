@@ -28,10 +28,7 @@ export namespace AutoMovieArchetypeCargoPod {
     return createCargoPodArchetype(params, seed);
   }
 
-  /**
-   * Outer width, depth and height in metres, and estimated whole pod mass in
-   * kilograms.
-   */
+  /** Outer width, depth and height, metres, and the whole pod's mass, kilograms. */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
   /** Supported upper `top` footprint and bottom-centre `mount` socket. */

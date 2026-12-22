@@ -16,8 +16,8 @@ type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dime
 const FRAME: string = "#c9cdd2";
 
 /**
- * A slat's diameter, a rail's diameter, a corner post's side and the support
- * panel's thickness, estimates, metres.
+ * Authored diameters of a slat and a rail, side of a corner post and thickness
+ * of the support panel, metres.
  */
 const SLAT: number = 0.02;
 const BAR: number = 0.03;

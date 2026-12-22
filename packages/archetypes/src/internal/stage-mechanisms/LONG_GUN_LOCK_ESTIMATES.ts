@@ -1,28 +1,18 @@
 import type { ILongGunLockEstimates } from "./ILongGunLockEstimates";
 
 /**
- * The places and angles no source read gives, each an estimate the mechanisms
- * are drawn by:
+ * Authored places, sizes and angles of the long guns' mechanisms.
  *
  * - `rod`: the ramrod's radius, its line below the barrel's, the front pipe's
- *   middle behind the muzzle, a pipe's half length and its radius, metres;
- *   the Short Land's four pipes are read (Museums Victoria ST 21813), their
- *   places and sizes are not (searched: Museums Victoria, the London Museum,
- *   Colonial Williamsburg, the 1764 Manual Exercise).
+ *   middle behind the muzzle, a pipe's half length and its radius, metres.
  * - `bolt`: the handle's reach, the stroke back, the bolt's radius and the
  *   handle's, the bolt's body behind its stroke, the handle's place ahead of
  *   the bolt's tail and the magazine's opening above the barrel's line,
- *   metres; the lift, degrees, borrowed from Ruger's American Gen II spec
- *   sheet's "70 degree throw" (and Tikka's T3x page's 70 degree opening)
- *   because neither service rifle's manual (TM 9-1270, FM 23-10, German
- *   Infantry Weapons 1943) states its lift; searched in
- *   records-firearms-rifles.md.
+ *   metres, and the lift, degrees.
  * - `lever`: the lever's swing and the hammer's fall, degrees; the loop's
  *   length, its pivot below the barrel's line and ahead of the trigger, its
  *   end's drop, the lever's and the hammer's radius, the hammer's pivot above
- *   the line and behind the breech, and its spur's rise and lean, metres;
- *   Marlin's page states a half-cock hammer but no angle or size (searched in
- *   records-firearms-rifles.md).
+ *   the line and behind the breech, and its spur's rise and lean, metres.
  */
 export const LONG_GUN_LOCK_ESTIMATES: Readonly<ILongGunLockEstimates> = {
   rod: { radius: 0.0055, below: 0.022, pipe: 0.1, ring: 0.01, band: 0.008 },

@@ -12,6 +12,9 @@ const DEPTH: number = 0.1;
 const HEIGHT: number = 0.12;
 const SKIN: number = 0.002;
 
+/** Authored mass of the empty pouch, kilograms. */
+const MASS: number = 0.06;
+
 /** The tab's size along the zipper and its height above the pouch, metres. */
 const TAB: number = 0.008;
 const TAB_RISE: number = 0.009;
@@ -240,7 +243,6 @@ export function createZipperPouchArchetype(
         },
       },
     ],
-    // The source gives dimensions, so the empty mass is a staging estimate.
-    physics: { mass: 0.06, material: "fabric" },
+    physics: { mass: MASS, material: "fabric" },
   };
 }

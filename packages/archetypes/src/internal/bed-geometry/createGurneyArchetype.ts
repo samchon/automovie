@@ -18,8 +18,7 @@ import { drawBed } from "./drawBed";
 const CASTER: number = 0.2 / 2;
 
 /**
- * A stretcher with four casters, a litter and a mattress. No source read gives
- * its siderails' height, so they are absent.
+ * A stretcher with four casters, a litter and a mattress, without siderails.
  */
 export function createGurneyArchetype(
   params: AutoMovieArchetypeGurney.IParams,

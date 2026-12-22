@@ -4,6 +4,6 @@ export const APPLIANCE_LOOK = {
   dark: "#3a3d42",
   metal: "#b9bcc0",
 
-  /** A door's thickness, an estimate, metres. */
+  /** Authored thickness of a door, metres. */
   door: 0.05,
 } as const;

@@ -27,8 +27,7 @@ export namespace AutoMovieArchetypeControl {
    *   rising off the panel at the drawing's 20 degrees to its ball knob. It is
    *   one of the maker's five levers read, whole: the lever given, or one drawn
    *   from the seed. `knob` is the ball, a handle riding `shaft`, the shaft's
-   *   turn about `+Z`; the shaft states no travel, since no source read gives a
-   *   lever's throw.
+   *   turn about `+Z`; the shaft states no travel.
    * - A dial is a selector head, its handle standing proud of the panel; `dial`
    *   turns it about `+Z` by the maker's 45 degrees, and as far the other way
    *   as its `reverse`.

@@ -1,5 +1,2 @@
-/**
- * The handle's held run, metres: a construction estimate, one hand's breadth
- * and a little.
- */
+/** Authored length of the oar handle's held run, metres. */
 export const BOAT_OARS_GRIP: number = 0.12;

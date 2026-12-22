@@ -1,4 +1,4 @@
-/** The `carriage` of `ESTIMATES`. */
+/** Authored sizes of a naval gun's carriage. */
 export interface ICannonPiecesEstimatesCarriage {
   length: number;
   width: number;

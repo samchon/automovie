@@ -145,18 +145,15 @@ export namespace AutoMovieArchetypeTable {
     >;
   }> = TABLE_SIZES;
 
-  /**
-   * How far in from the top's edges the legs' centres stand, metres: a
-   * construction estimate no act reads.
-   */
+  /** Authored distance of the legs' centres in from the top's edges, metres. */
   export const LEG_INSET: number = TABLE_LEG_INSET;
 
-  /** A leg's radius, metres: a construction estimate no act reads. */
+  /** Authored radius of a leg, metres. */
   export const LEG_RADIUS: number = TABLE_LEG_RADIUS;
 
   /**
-   * How far a counter's and a service counter's top reaches past its base at
-   * the front, metres: a construction estimate no act reads.
+   * Authored reach of a counter's and a service counter's top past its base at
+   * the front, metres.
    */
   export const COUNTER_OVERHANG: number = TABLE_COUNTER_OVERHANG;
 
@@ -164,9 +161,8 @@ export namespace AutoMovieArchetypeTable {
   export const PUPIL_TOP: number = TABLE_PUPIL_TOP;
 
   /**
-   * An altar's two pedestals as shares of its top's length and depth:
-   * construction estimates no act reads, since the catalog draws but does not
-   * size them.
+   * Authored size of an altar's two pedestals as shares of its top's length and
+   * depth.
    */
   export const ALTAR_PEDESTAL: Readonly<IAltarPedestal> =
     TABLE_ALTAR_PEDESTAL;

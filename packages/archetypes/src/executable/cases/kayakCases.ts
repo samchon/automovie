@@ -30,7 +30,7 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the seat pan sits aft of amidships; how far is a construction estimate no source states",
+        name: "the seat pan sits aft of amidships; how far is authored",
         read: {
           type: "distance",
           from: { at: {} },

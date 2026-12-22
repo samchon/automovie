@@ -142,7 +142,7 @@ export namespace AutoMovieArchetypeScenicContainer {
 
   /**
    * Exterior width along X, depth along Z and height along Y in metres, and
-   * estimated mass in kilograms.
+   * mass in kilograms.
    */
   export type Dimension = "width" | "depth" | "height" | "mass";
 

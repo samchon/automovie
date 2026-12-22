@@ -1,4 +1,4 @@
-/** The `rod` of `ESTIMATES`. */
+/** Authored sizes of a ramrod and its pipes. */
 export interface ILongGunLockEstimatesRod {
   radius: number;
   below: number;

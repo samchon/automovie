@@ -12,7 +12,6 @@ export function declareRoundaboutDisc(
   AutoMovieArchetypeRoundabout.DiscAffordance,
   AutoMovieArchetypeRoundabout.DiscDimension
 > {
-  // 60 kg a square metre of steel deck: a provisional construction estimate.
   const { radius, height, discMass: mass, deck, inboard, barDiameter, gripLength, barHeight } = params;
   const reach = radius - inboard;
   const across = 2 * radius;

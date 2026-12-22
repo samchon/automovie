@@ -1,2 +1,2 @@
-/** Facets around the provisional padel racket head outline. */
+/** Facets around a padel racket's head outline. */
 export const RACKET_PADEL_RIM_SEGMENTS: number = 20;

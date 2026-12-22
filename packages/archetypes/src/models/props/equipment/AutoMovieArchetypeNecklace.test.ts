@@ -132,7 +132,7 @@ describe("AutoMovieArchetypeNecklace", (): void => {
     assert.ok((opening.width ?? 0) > (opening.height ?? 0), "wider than deep");
   });
 
-  test("facets the loop into straight pieces that shorten its perimeter by under 0.4 percent, a fineness no source states", (): void => {
+  test("facets the loop into straight pieces that shorten its perimeter by under 0.4 percent", (): void => {
     const necklaces: IAutoMovieModelPublication[] = [
       compileNecklace({}, 1),
       compileNecklace({}, 31),

@@ -12,7 +12,7 @@ import { declareStrings } from "./declareStrings";
 /**
  * A violin lying on its back: the lower bout, waist and upper bout from the
  * tail at `-X` to the neck's root at the origin, the neck to the nut, and the
- * pegbox and scroll beyond. No source read places a chinrest.
+ * pegbox and scroll beyond. It has no chinrest.
  *
  * The strings run their 327 mm from the nut and the neck 138 mm off the body,
  * so the bridge falls 5 mm short of the 194 mm body stop the sheet also gives:

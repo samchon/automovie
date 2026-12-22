@@ -10,7 +10,7 @@ import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
 
 type Dimension = AutoMovieArchetypeHighChair.Dimension;
 
-/** A leg's diameter and the seat shell's thickness, estimates, metres. */
+/** Authored diameter of a leg and thickness of the seat shell, metres. */
 const LEG: number = 0.025;
 const SHELL: number = 0.02;
 

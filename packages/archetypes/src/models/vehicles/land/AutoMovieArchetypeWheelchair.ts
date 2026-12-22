@@ -62,10 +62,7 @@ export namespace AutoMovieArchetypeWheelchair {
   /** Every kind. */
   export const KINDS: readonly Kind[] = WHEELCHAIR_RECIPE_KINDS;
 
-  /**
-   * A footplate's fore-and-aft depth as drawn, metres: a construction estimate
-   * no act reads, the plate's `pedal` affordance stating no depth.
-   */
+  /** Authored depth of a footplate fore and aft, metres. */
   export const PLATE: number = WHEELCHAIR_RECIPE_PLATE;
 
   /**

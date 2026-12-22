@@ -1,4 +1,2 @@
-/**
- * Mattress thickness, for which no source was found.
- */
-export const BED_MATTRESS: string = "mattress thickness, not read at a source";
+/** Origin of a mattress's thickness. */
+export const BED_MATTRESS: string = "Authored design range of a mattress's thickness";

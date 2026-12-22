@@ -1,2 +1,2 @@
-/** How far the slide is drawn back, metres: an estimate, not published. */
+/** Authored distance the slide is drawn back, metres. */
 export const HANDGUN_RACK: number = 0.04;

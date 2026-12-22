@@ -71,7 +71,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the bell rises from the raised centre of the plate; its rise is a scenic estimate no source states",
+        name: "the bell rises from the raised centre of the plate; its rise is authored",
         read: {
           type: "distance",
           from: { parts: ["plate"], align: { y: "max" } },

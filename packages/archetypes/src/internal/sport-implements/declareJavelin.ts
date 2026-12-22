@@ -9,7 +9,7 @@ import { JAVELIN_CORD_WIDTH } from "./JAVELIN_CORD_WIDTH";
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
  * The shaft lies in two lengths that meet there, so the whole balances where
- * the rule places it. The cord weighs nothing, its mass unread.
+ * the rule places it. The cord weighs nothing.
  */
 export function declareJavelin(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeJavelin.Dimension>,

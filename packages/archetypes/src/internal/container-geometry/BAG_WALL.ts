@@ -1,5 +1,2 @@
-/**
- * An open tote's wall and bottom thickness, metres (provisional: a stiff
- * canvas or leather panel).
- */
+/** Authored thickness of an open tote's walls and bottom, metres. */
 export const BAG_WALL: number = 0.006;

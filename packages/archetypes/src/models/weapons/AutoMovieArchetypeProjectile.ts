@@ -158,7 +158,7 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export const STEEL_OVER_ASH: number = PROJECTILE_STEEL_OVER_ASH;
 
-  /** Cited non-provisional flight coefficients (`sphere` and `ground`). */
+  /** Measured flight coefficients. */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
 
   /**
@@ -287,7 +287,7 @@ export namespace AutoMovieArchetypeProjectile {
     ground?: AutoMovieModelMaterial;
   }
 
-  /** Cited non-provisional bands by kind. */
+  /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PROJECTILE_BANDS;

@@ -94,89 +94,28 @@ export namespace AutoMovieArchetypeBoat {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["rowboat", "canoe", "launch"];
 
-  /**
-   * The gunwale's rail where a boarding hand takes it, metres across: a
-   * construction estimate, read by the grasp as the bar's width. Searched for
-   * #3497 without a read figure, with the thwart's width below.
-   */
+  /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
   export const RAIL: number = BOAT_RECIPE_RAIL;
 
-  /**
-   * A thwart's depth fore and aft, metres: a construction estimate. Searched
-   * for #3497 without a read figure: traditional skiff and Whitehall thwart
-   * widths; the one plan found (a sea skiff's on Scribd) is garbled past
-   * confirming, and forum posts are no measurement.
-   */
+  /** Authored depth of a thwart fore and aft, metres. */
   export const THWART: number = BOAT_RECIPE_THWART;
 
-  /**
-   * A transom's width as a share of the beam: a construction estimate no act
-   * reads beyond the stern seat's width.
-   */
+  /** Authored width of a transom as a share of the beam. */
   export const TRANSOM: number = BOAT_RECIPE_TRANSOM;
 
-  /**
-   * The hull's other construction estimates, which no plan read gives (searched
-   * for #3497 with `THWART` and `RAIL`) and which the picture shows; `floor`
-   * and `seats` also size the surface people stand on and the seats they sit
-   * on, so those are provisional:
-   *
-   * - `bottom`: the bottom board's share of the beam and of the length, and its
-   *   thickness in metres.
-   * - `floor`: the floorboards' share of the beam and of the length, and their
-   *   thickness in metres, laid on the bottom board.
-   * - `post`: the stem's and a canoe's sternpost's square section, metres.
-   * - `plank`, `transom`: the side panels' and the transom's thickness, metres.
-   * - `seat`: a thwart board's thickness, metres.
-   * - `ledge`: the bow's and the stern's step along the boat, metres, centred
-   *   half of it inside the end.
-   * - `seats`: each seat's width as a share of the beam where it stands: a
-   *   rowboat's rowing and forward thwarts, a canoe's bow and stern seats, and
-   *   a launch's thwarts.
-   */
+  /** Authored construction sizes of the hulls. */
   export const ESTIMATES: Readonly<IEstimates> = BOAT_RECIPE_ESTIMATES;
 
-  /**
-   * The oar's pivot above the gunwale, metres, a provisional value: the
-   * oarlock's own height, not read; WoodenBoat's oar geometry table measures
-   * the freeboard to the lock's bottom only. Searched for #3497 without a
-   * figure: Angus's fixed-seat rowing geometry (Small Craft Advisor, 6 February
-   * 2023) says only that mounting blocks can raise the oarlocks "a couple of
-   * inches" above the gunwales; oarlock makers' listings (Sawyer, NRS, Sea-Dog,
-   * Perko) give the shank's length, the horns' opening and the socket's size,
-   * not the throat's height above the socket.
-   */
+  /** Authored height of the oar's pivot above the gunwale, metres. */
   export const LOCK: number = BOAT_RECIPE_LOCK;
 
-  /**
-   * A rowboat's places no source read gives, each provisional: the forward
-   * thwart's distance ahead of the rowing thwart, taken as the 32 in a
-   * single-banked Navy boat's thwarts stand apart (USNI Proceedings, June
-   * 1890), and the stern seat's front edge ahead of the transom. The oarlocks
-   * stand amidships. The source to read is a rowboat's plan sheet. Searched for
-   * #3497 without a figure: Whitehall plans' stern sheets and thwarts; the plan
-   * sellers' pages (Glen-L, Bear Mountain's Ontario Whitehall, Mystic Seaport's
-   * Llynholm and livery Whitehalls, Selway-Fisher) list the sheets and the
-   * hull's dimensions only.
-   */
+  /** Authored places of a rowboat's seats; its oarlocks stand amidships. */
   export const ROWBOAT: Readonly<IRowboat> = BOAT_RECIPE_ROWBOAT;
 
-  /**
-   * A canoe's seats' front edges from its middle, metres, each provisional: the
-   * bow seat's 40 in ahead and the stern seat's 50 in astern, the middle of 48
-   * to 52 in, as a builder quotes a 16 ft Chestnut Prospector's plans
-   * (https://forums.wcha.org/threads/chestnut-prospector-stripper-seats.2027);
-   * the source to read is the plans. Searched for #3497 without a maker's
-   * figure: the Nova Craft Prospector 16's seat stations; owners' forums give
-   * solo seats only, and the tandem rule they quote (the stern seat's front
-   * edge as far aft as the bow seat's is forward) is no measurement.
-   */
+  /** Places of a canoe's seats. */
   export const CANOE: Readonly<ICanoe> = BOAT_RECIPE_CANOE;
 
-  /**
-   * The launch's thwarts: five, 28 in apart and 7 in below the gunwale, the
-   * Peake boat's (USNI Proceedings, June 1890).
-   */
+  /** Count and places of a launch's thwarts. */
   export const LAUNCH: Readonly<ILaunch> = BOAT_RECIPE_LAUNCH;
 
   /**
@@ -333,7 +272,7 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOAT_BANDS;
 
-  /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */
+  /** The bottom board's size, `bottom` of `ESTIMATES`. */
   export interface IEstimatesBottom {
     /** The bottom board's width as a share of the beam. */
     beam: number;
@@ -345,7 +284,7 @@ export namespace AutoMovieArchetypeBoat {
     thickness: number;
   }
 
-  /** The floorboards' estimated size, `floor` of `ESTIMATES`. */
+  /** The floorboards' size, `floor` of `ESTIMATES`. */
   export interface IEstimatesFloor {
     /** The floorboards' width as a share of the beam. */
     beam: number;
@@ -357,7 +296,7 @@ export namespace AutoMovieArchetypeBoat {
     thickness: number;
   }
 
-  /** Each seat's estimated width, `seats` of `ESTIMATES`. */
+  /** Each seat's width, `seats` of `ESTIMATES`. */
   export interface IEstimatesSeats {
     /** A rowboat's rowing thwart's width as a share of the beam there. */
     rowing: number;
@@ -375,7 +314,7 @@ export namespace AutoMovieArchetypeBoat {
     launch: number;
   }
 
-  /** A rowboat's estimated seat places, the shape of `ROWBOAT`. */
+  /** A rowboat's seat places, the shape of `ROWBOAT`. */
   export interface IRowboat {
     /** The forward thwart's distance ahead of the rowing thwart, metres. */
     forward: number;
@@ -405,7 +344,7 @@ export namespace AutoMovieArchetypeBoat {
     below: number;
   }
 
-  /** The hull's estimated construction sizes, the shape of `ESTIMATES`. */
+  /** The hull's construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** The bottom board's shares of the beam and length and its thickness. */
     bottom: Readonly<IEstimatesBottom>;

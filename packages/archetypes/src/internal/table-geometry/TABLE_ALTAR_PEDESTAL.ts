@@ -1,9 +1,8 @@
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 
 /**
- * An altar's two pedestals as shares of its top's length and depth:
- * construction estimates no act reads, since the catalog draws but does not
- * size them.
+ * Authored size of an altar's two pedestals as shares of its top's length and
+ * depth.
  */
 export const TABLE_ALTAR_PEDESTAL: Readonly<AutoMovieArchetypeTable.IAltarPedestal> =
   {

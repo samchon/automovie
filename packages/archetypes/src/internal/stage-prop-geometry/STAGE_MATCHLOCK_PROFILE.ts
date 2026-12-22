@@ -7,13 +7,12 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
  * photographed in seven gallery views, reproduction credited to the Gift of the
  * William Randolph Hearst Foundation
  * (https://dia.org/collection/matchlock-gun/31695, read 2026-11-21). The record
- * gives no mass, barrel radius or length of pull, so those are provisional
- * estimates.
+ * gives no mass, barrel radius or length of pull, so those are authored.
  */
 export const STAGE_MATCHLOCK_PROFILE: Readonly<IStagePeriodGunConstructionProfile> = {
   name: "stage matchlock",
   record:
-    "DIA 53.220: overall 114 cm, barrel 81.1 cm, depth 14.2 cm and width 7.1 cm read; mass, barrel radius and pull estimated",
+    "DIA 53.220: overall 114 cm, barrel 81.1 cm, depth 14.2 cm and width 7.1 cm read; mass, barrel radius and pull authored",
   overall: 1.14,
   barrel: 0.811,
   depth: 0.142,

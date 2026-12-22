@@ -157,10 +157,7 @@ export namespace AutoMovieArchetypeLight {
   /** Standing lamp stem radius as 0.04 times the base diameter. */
   export const STEM: number = LIGHT_STEM;
 
-  /**
-   * Sourced shade mass in kilograms for the RINGSTA floor form (0.49 kg net).
-   * The table shade's net mass is not read at a primary source.
-   */
+  /** Shade's published mass by lamp form, kilograms. */
   export const SHADE_MASS: Readonly<
     Partial<Record<AutoMovieArchetypeStandingLamp.Kind, number>>
   > = LIGHT_SHADE_MASS;

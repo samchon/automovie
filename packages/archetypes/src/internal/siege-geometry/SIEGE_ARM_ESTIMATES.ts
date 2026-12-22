@@ -1,5 +1,5 @@
 /**
- * Unsourced authored sizes, metres: the sections of the posts and the base
+ * Authored sizes, metres: the sections of the posts and the base
  * beam, the counterweight's box, the release control and the windlass's height.
  *
  * `arm` is each kind's arm radius, from its short end to the axle (`butt`) and

@@ -1,10 +1,7 @@
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 
 /**
- * The hull's other construction estimates, which no plan read gives (searched
- * for #3497 with `THWART` and `RAIL`) and which the picture shows; `floor`
- * and `seats` also size the surface people stand on and the seats they sit
- * on, so those are provisional:
+ * Authored construction sizes of the hulls.
  *
  * - `bottom`: the bottom board's share of the beam and of the length, and its
  *   thickness in metres.

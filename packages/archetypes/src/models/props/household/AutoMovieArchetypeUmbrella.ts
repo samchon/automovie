@@ -38,10 +38,7 @@ export namespace AutoMovieArchetypeUmbrella {
     return createUmbrellaArchetype(params, seed);
   }
 
-  /**
-   * The shaft's radius, metres: a construction estimate that no act reads and
-   * no band declares.
-   */
+  /** Authored radius of the shaft, metres. */
   export const SHAFT: number = UMBRELLA_SHAFT;
 
   /**
@@ -50,10 +47,7 @@ export namespace AutoMovieArchetypeUmbrella {
    */
   export const HANDLE: number = UMBRELLA_HANDLE;
 
-  /**
-   * The canopy's thickness as drawn, metres: a construction estimate that no
-   * act reads and no band declares.
-   */
+  /** Authored thickness of the canopy, metres. */
   export const CANOPY: number = UMBRELLA_CANOPY;
 
   /**

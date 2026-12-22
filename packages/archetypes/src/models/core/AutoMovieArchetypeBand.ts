@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeBand {
    * mass from its author and never draws it.
    */
   export const TYPICAL_MASS: string =
-    "typical product mass, not read at a source";
+    "Authored typical product mass";
 
   /**
    * State an inclusive band of finite measurements.
