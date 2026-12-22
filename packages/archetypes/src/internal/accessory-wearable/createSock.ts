@@ -1,23 +1,63 @@
 import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import type { WornAmount } from "../worn-shared/WornAmount";
 import { wornAdd } from "../worn-shared/wornAdd";
 import { wornScale } from "../worn-shared/wornScale";
 import { wornSize } from "../worn-shared/wornSize";
 import { wornSub } from "../worn-shared/wornSub";
-import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
-import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 
-type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
-type Affordance = AutoMovieArchetypeAccessoryWearable.Affordance;
+/** Metres, except `mass` in kilograms. */
+type Dimension =
+  | "footLength"
+  | "legLength"
+  | "ankleDiameter"
+  | "thickness"
+  | "mass";
+
+/** The sock's mouth, its two pinched edges, its heel and its toe. */
+type Affordance = "cuffLeft" | "cuffRight" | "opening" | "heel" | "toe";
+
+interface ISockParams extends Record<Dimension, number> {
+  /** Selects the sock. */
+  kind: "sock";
+
+  /** Source position of the authored model declaration. */
+  location: IAutoMovieCompilerLocation;
+
+  /** Scene object ID, defaulting to `sock`. */
+  id?: string;
+}
+
+const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
+  footLength: "m",
+  legLength: "m",
+  ankleDiameter: "m",
+  thickness: "m",
+  mass: "kg",
+};
+
+const LIMITS: IAutoMovieModelChoice<Dimension, "sock">["options"] = {
+  sock: {
+    limits: authoredLimits(UNITS, {
+      footLength: "A sock covers a foot's length.",
+      legLength: "A sock rises a length above the ankle.",
+      ankleDiameter: "A sock goes round an ankle.",
+      thickness: "The knit has a thickness.",
+      mass: "A sock has a weight.",
+    }),
+  },
+};
 
 /** A sock standing on its sole, toe toward `+Z`, its mouth at the top. */
 export function createSock(
-  params: AutoMovieArchetypeAccessoryWearable.ISockParams,
+  params: ISockParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, ...fixed } = params;
@@ -65,10 +105,10 @@ export function createSock(
     name: "sock",
     draw: {
       family: "accessoryWearable",
-      units: ACCESSORY_UNITS,
+      units: UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "sock", options: ACCESSORY_LIMITS } },
+      choices: { kind: { value: "sock", options: LIMITS } },
       constraints: [
         {
           terms: { ankleDiameter: 1, thickness: -4 },

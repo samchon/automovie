@@ -12,9 +12,8 @@ import { createFastenedBelt } from "../../../internal/accessory-wearable/createF
 /**
  * Declares a belt with a buckle, laid open or fastened round a waist.
  *
- * The other everyday accessories are cloth and are cut as garments:
- * `AutoMovieArchetypeSock`, `AutoMovieArchetypeDressGlove` and
- * `AutoMovieArchetypeNecktie`. `AutoMovieArchetypeScarf` is one draped sheet.
+ * Accessories of cloth are declared apart: `AutoMovieArchetypeDressGlove`,
+ * `AutoMovieArchetypeNecktie` and `AutoMovieArchetypeScarf`.
  */
 export namespace AutoMovieArchetypeAccessoryWearable {
   /**
