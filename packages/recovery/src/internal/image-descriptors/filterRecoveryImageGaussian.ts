@@ -32,13 +32,13 @@ export function filterRecoveryImageGaussian(
     total += value;
   }
   for (let at: number = 0; at < kernelSize; at++) gaussian[at] = gaussian[at]! / total;
-  const differentiated: Float64Array =
-    derivative === "none"
-      ? gaussian
-      : gaussian.map(
-          (weight: number, at: number): number =>
-            weight * ((at - radius) / (sigma * sigma)),
-        );
+  let differentiated: Float64Array = gaussian;
+  if (derivative !== "none") {
+    differentiated = new Float64Array(kernelSize);
+    const invSigma2: number = 1 / (sigma * sigma);
+    for (let at: number = 0; at < kernelSize; at++)
+      differentiated[at] = gaussian[at]! * ((at - radius) * invSigma2);
+  }
   const verticalWeights: Float64Array =
     derivative === "y" ? differentiated : gaussian;
   const horizontalWeights: Float64Array =
@@ -52,15 +52,28 @@ export function filterRecoveryImageGaussian(
   const intermediate: Float64Array = new Float64Array(source.length);
   const result: Float64Array = new Float64Array(source.length);
   const rowBases: Int32Array = new Int32Array(kernelSize);
+  const topEnd: number = radius < height ? radius : height;
+  const botStart: number = height - radius > topEnd ? height - radius : topEnd;
   for (let y: number = 0; y < height; y++) {
-    for (let k: number = 0; k < kernelSize; k++)
-      rowBases[k] = reflected(y + k - radius, height) * width;
-    const outRow: number = y * width;
-    for (let x: number = 0; x < width; x++) {
-      let value: number = 0;
+    if (y >= topEnd && y < botStart) {
+      let baseRow: number = (y - radius) * width;
+      for (let k: number = 0; k < kernelSize; k++, baseRow += width)
+        rowBases[k] = baseRow;
+    } else {
       for (let k: number = 0; k < kernelSize; k++)
-        value += source[rowBases[k]! + x]! * verticalWeights[k]!;
-      intermediate[outRow + x] = value;
+        rowBases[k] = reflected(y + k - radius, height) * width;
+    }
+    const outRow: number = y * width;
+    const w0: number = verticalWeights[0]!;
+    const r0: number = rowBases[0]!;
+    for (let x: number = 0; x < width; x++)
+      intermediate[outRow + x] = source[r0 + x]! * w0;
+    for (let k: number = 1; k < kernelSize; k++) {
+      const wk: number = verticalWeights[k]!;
+      const rk: number = rowBases[k]!;
+      for (let x: number = 0; x < width; x++)
+        intermediate[outRow + x] =
+          intermediate[outRow + x]! + source[rk + x]! * wk;
     }
   }
   const leftEnd: number = radius < width ? radius : width;

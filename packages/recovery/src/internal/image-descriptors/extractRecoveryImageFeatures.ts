@@ -35,17 +35,17 @@ export function extractRecoveryImageFeatures(
   budgetPath: string = "$input.budget",
 ): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesExtraction.IResult, IAutoMovieRecoveryError.ICameraBudget, null> {
   const pyramid: IExtractRecoveryImageFeaturesPyramidItem[] = [];
+  const rgb8 = view.rgb8;
   let gray: Float64Array = new Float64Array(view.width * view.height);
-  for (let pixel: number = 0; pixel < gray.length; pixel++)
+  for (let pixel: number = 0, rgbAt: number = 0; pixel < gray.length; pixel++, rgbAt += 3)
     // Integer BT.601 grayscale, including Pillow's L24 rounding convention:
     // https://github.com/python-pillow/Pillow/blob/main/src/libImaging/Convert.c
-    gray[pixel] = Math.floor(
-      (19595 * view.rgb8[3 * pixel]! +
-        38470 * view.rgb8[3 * pixel + 1]! +
-        7471 * view.rgb8[3 * pixel + 2]! +
-        32768) /
-        65536,
-    );
+    gray[pixel] =
+      (19595 * rgb8[rgbAt]! +
+        38470 * rgb8[rgbAt + 1]! +
+        7471 * rgb8[rgbAt + 2]! +
+        32768) >>>
+      16;
   let width: number = view.width,
     height: number = view.height;
   const candidates: IExtractRecoveryImageFeaturesCandidate[] = [];
@@ -119,14 +119,17 @@ export function extractRecoveryImageFeatures(
         const at: number = y * width + x;
         const value: number = response[at]!;
         if (value <= policy.minimumCornerResponse) continue;
-        let maximum: boolean = true;
-        nms: for (let oyAt: number = -1; oyAt <= 1; oyAt++)
-          for (let oxAt: number = -1; oxAt <= 1; oxAt++)
-            if (response[at + oyAt * width + oxAt]! > value) {
-              maximum = false;
-              break nms;
-            }
-        if (!maximum) continue;
+        if (
+          response[at - width - 1]! > value ||
+          response[at - width]! > value ||
+          response[at - width + 1]! > value ||
+          response[at - 1]! > value ||
+          response[at + 1]! > value ||
+          response[at + width - 1]! > value ||
+          response[at + width]! > value ||
+          response[at + width + 1]! > value
+        )
+          continue;
         rawCorners++;
         const gx: number = (response[at + 1]! - response[at - 1]!) / 2;
         const gy: number = (response[at + width]! - response[at - width]!) / 2;
