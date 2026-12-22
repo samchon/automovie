@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
@@ -175,6 +176,11 @@ export function prepareGripDrive(
   })();
   const riding = affordance?.rides === target.site || alreadyMoves;
   let wrap: Frame | undefined;
+  let wrapSlide: {
+    readonly from: number;
+    readonly to: number;
+    readonly slerp: (u: number) => Frame["rotation"];
+  } | undefined;
   if ((mechanism.type === "swing" && !pressing && affordance?.kind === "handle") ||
       (mechanism.type === "slide" && !pressing && (affordance?.kind === "handle" || affordance?.kind === "slider"))) {
     const rig = context.rigs.get(performer);
@@ -213,14 +219,42 @@ export function prepareGripDrive(
         return motionFailure("motion.grip", "reference", selected.target, "complete articulated bones for handle swing",
           selected.reason, ["target"]);
       if (selected.status === "admitted") wrap = selected.handle;
+      else if (!isHandle && keys.length >= 2) {
+        // A 1D slider/string (e.g. a bowstring drawn from brace height to
+        // cheek anchor) has no rigid 3D handle locking wrist roll across the
+        // full excursion. Solve endpoint wrist wraps and SLERP smoothly on
+        // the stroke while keeping zero position offset on the slider site.
+        const endKey = keys[keys.length - 1]!;
+        const endOwner = context.base(performer, { filmSecond: endKey.time, side: endKey.time === open ? "left" : "right" }) ?? owner;
+        const startSel = selectLiftGrip({ row, base: context.base }, rig, side, owner, grip.frame, identity, [keys[0]!], true);
+        const endSel = selectLiftGrip({ row, base: context.base }, rig, side, endOwner, grip.frame, identity, [endKey], true);
+        if (startSel.status === "admitted" && endSel.status === "admitted") {
+          wrapSlide = {
+            from,
+            to,
+            slerp: Q.prepareSlerp(startSel.handle.rotation, endSel.handle.rotation),
+          };
+        }
+      }
     }
   }
-  const moving: IGoalContext = !wrap && (mechanism.type === "swing" || riding) ? context : {
+  const { share: slideShare } = Sampling.prepareMinimumJerk();
+  const applyWrap = (frame: Frame, instant: Reader.IInstant): Frame => {
+    if (wrap) return Rigid.prepareCompose(frame)(wrap);
+    if (!wrapSlide) return frame;
+    const span = wrapSlide.to - wrapSlide.from;
+    const raw = span > 0 ? Math.max(0, Math.min(1, (instant.filmSecond - wrapSlide.from) / span)) : 1;
+    return Rigid.prepareCompose(frame)({
+      position: { x: 0, y: 0, z: 0 },
+      rotation: wrapSlide.slerp(slideShare(raw)),
+    });
+  };
+  const moving: IGoalContext = !wrap && !wrapSlide && (mechanism.type === "swing" || riding) ? context : {
     ...context, props: { ...context.props, carrier(id, site, instant, selected) {
       const pivot = carrier?.(id, site, instant, selected);
       if (!pivot || id !== prop || site !== target.site) return pivot;
       if (mechanism.type === "swing" || riding)
-        return wrap ? Rigid.prepareCompose(pivot)(wrap) : pivot;
+        return applyWrap(pivot, instant);
       const root = carrier?.(id, undefined, instant, selected);
       const travel = root && drives.pose(id, instant, root)?.travels[target.site];
       if (travel === undefined) return undefined;
@@ -232,7 +266,7 @@ export function prepareGripDrive(
         return { position: Rigid.preparePoint(pivot)({ x: 0, y: -travel, z: 0 }), rotation: pivot.rotation };
       const driven = turn ? { position: pivot.position, rotation: Q.multiply(pivot.rotation, turn(travel)) }
         : { position: Rigid.preparePoint(pivot)({ x: travel, y: 0, z: 0 }), rotation: pivot.rotation };
-      return wrap ? Rigid.prepareCompose(driven)(wrap) : driven;
+      return applyWrap(driven, instant);
     } },
   };
   const arm = prepareReach(moving, meetings, row, {

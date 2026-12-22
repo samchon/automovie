@@ -234,6 +234,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
     swivelDeg: number,
     carrySwivelDeg: number,
     presSwivelDeg: number,
+    extraSwivelDeg: number,
   ): ICheckSummary {
     const poses: IAutoMoviePose[] = [];
     const primary: number[] = [];
@@ -346,7 +347,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         const angle = spinAngles[spinCursor++] ?? key.spin.bias;
         for (const frame of key.spin.poses(angle)) {
           const wrist = parent(Rigid.prepareCompose(frame)(attachment));
-          evalOne(key.actor, wrist, grip.position, swivelDeg, k, key.time, false);
+          evalOne(key.actor, wrist, grip.position, isLift ? swivelDeg : extraSwivelDeg, k, key.time, false);
         }
         continue;
       }
@@ -354,7 +355,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         const deg = openingAngles[openCursor++] ?? ((key.opening.minDeg + key.opening.maxDeg) / 2);
         for (const frame of key.opening.posesAt(deg)) {
           const wrist = parent(Rigid.prepareCompose(frame)(attachment));
-          evalOne(key.actor, wrist, grip.position, swivelDeg, k, key.time, false);
+          evalOne(key.actor, wrist, grip.position, isLift ? swivelDeg : extraSwivelDeg, k, key.time, false);
         }
         continue;
       }
@@ -362,7 +363,8 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const isCarryKey = key.carrySocket !== undefined ||
         (liftKeyCount >= 3 && k === liftKeyCount - 1) ||
         (liftKeyCount === 2 && manifold.kind === "precisionRound" && k === 1);
-      evalOne(key.actor, wrist, grip.position, isCarryKey ? carrySwivelDeg : swivelDeg, k, key.time, isLift);
+      const keySwivel = !isLift ? extraSwivelDeg : isCarryKey ? carrySwivelDeg : swivelDeg;
+      evalOne(key.actor, wrist, grip.position, keySwivel, k, key.time, isLift);
     }
 
     const carryInteriorClear = (poseA: IAutoMoviePose, poseB: IAutoMoviePose): number => {
@@ -474,7 +476,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
   if (props.stage0Seeds && props.stage0Seeds.length > 0 && spinIndices.length === 0 && !presentation) {
     for (const seed of props.stage0Seeds) {
       ++tried;
-      const summary = evaluateAttachment(seed, 0, defaultSpins, defaultOpenings, 0, 0, 0);
+      const summary = evaluateAttachment(seed, 0, defaultSpins, defaultOpenings, 0, 0, 0, 0);
       if (!bestMiss || summary.score < bestMiss.score) bestMiss = summary;
       if (summary.admitted) {
         return { status: "admitted", handle: seed, poses: summary.poses, lmIterations: 0 };
@@ -484,14 +486,16 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
 
   // Stage 1: Coupled G1 projected LM per discrete topological branch over
   // attachment manifold (using Ceres SO(3) unit-quaternion manifold on ball
-  // grips), presentation roll, bounded spins/openings, lift swivel, and an
-  // independent carry swivel for joint-space carrySocket endpoints.
+  // grips), presentation roll, bounded spins/openings, lift swivel, an
+  // independent carry swivel for joint-space carrySocket endpoints, and an
+  // independent swivel for downstream subsequent-action keys.
   const isBall = manifold.kind === "ball";
   const hasAlong = manifoldHasAlong(manifold);
   const maxAlongCm = hasAlong && manifold.kind === "round" ? manifold.maxAlong! * 100 : 0;
   const hasCarry = liftKeyCount >= 3 ||
     (liftKeyCount === 2 && manifold.kind === "precisionRound") ||
     keys.some((k) => k.carrySocket !== undefined);
+  const hasExtra = keys.length > liftKeyCount;
   const xiTangentDim = manifoldDim(manifold);
   const xiAmbientDim = isBall ? 4 : xiTangentDim;
   const hasPres = presentation !== undefined;
@@ -501,7 +505,9 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
   const swivelIdx = openOffset + openingIndices.length;
   const carrySwivelIdx = swivelIdx + 1;
   const presSwivelIdx = carrySwivelIdx + (hasCarry ? 1 : 0);
-  const tailDim = (hasPres ? 1 : 0) + spinIndices.length + openingIndices.length + 1 + (hasCarry ? 1 : 0) + (hasPres ? 1 : 0);
+  const extraSwivelIdx = presSwivelIdx + (hasPres ? 1 : 0);
+  const tailDim = (hasPres ? 1 : 0) + spinIndices.length + openingIndices.length + 1 +
+    (hasCarry ? 1 : 0) + (hasPres ? 1 : 0) + (hasExtra ? 1 : 0);
   const n = xiTangentDim + tailDim;
   const manifolds: readonly K.IManifoldBlock[] | undefined = isBall
     ? [
@@ -510,6 +516,8 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       ]
     : undefined;
 
+  const swScale = isBall ? Q.DEG2RAD : 1;
+  const swBound = isBall ? Math.PI : 180;
   const project = (values: readonly number[]): number[] => {
     const out = [...values];
     if (isBall) {
@@ -535,9 +543,10 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const op = keys[openingIndices[i]!]!.opening!;
       out[openOffset + i] = Math.max(op.minDeg, Math.min(op.maxDeg, out[openOffset + i]!));
     }
-    out[swivelIdx] = Math.max(-180, Math.min(180, out[swivelIdx]!));
-    if (hasCarry) out[carrySwivelIdx] = Math.max(-180, Math.min(180, out[carrySwivelIdx]!));
-    if (hasPres) out[presSwivelIdx] = Math.max(-180, Math.min(180, out[presSwivelIdx]!));
+    out[swivelIdx] = Math.max(-swBound, Math.min(swBound, out[swivelIdx]!));
+    if (hasCarry) out[carrySwivelIdx] = Math.max(-swBound, Math.min(swBound, out[carrySwivelIdx]!));
+    if (hasPres) out[presSwivelIdx] = Math.max(-swBound, Math.min(swBound, out[presSwivelIdx]!));
+    if (hasExtra) out[extraSwivelIdx] = Math.max(-swBound, Math.min(swBound, out[extraSwivelIdx]!));
     return out;
   };
 
@@ -580,8 +589,12 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
     })()
     : undefined;
   const swivelPairs: readonly (readonly [number, number])[] = hasCarry
-    ? [[0, 0], [0, 45], [0, -45], [0, 90], [0, -90], [45, 45], [-45, -45], [90, 90], [-90, -90]]
-    : [[0, 0], [45, 45], [-45, -45], [90, 90], [-90, -90]];
+    ? isBall
+      ? [[0, 0], [0, 45], [0, -45], [0, 90], [0, -90], [45, 45], [-45, -45], [90, 90], [-90, -90], [-120, -120], [120, 120]]
+      : [[0, 0], [0, 45], [0, -45], [0, 90], [0, -90], [45, 45], [-45, -45], [90, 90], [-90, -90]]
+    : isBall
+      ? [[0, 0], [45, 45], [-45, -45], [90, 90], [-90, -90], [-120, -120], [120, 120]]
+      : [[0, 0], [45, 45], [-45, -45], [90, 90], [-90, -90]];
 
   for (let b = 0; b < branchCount; ++b) {
     const branchCandidates: {
@@ -609,12 +622,13 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
               ...(hasPres ? [gamma] : []),
               ...spins,
               ...defaultOpenings,
-              sw,
-              ...(hasCarry ? [csw] : []),
+              sw * swScale,
+              ...(hasCarry ? [csw * swScale] : []),
               ...(hasPres ? [0] : []),
+              ...(hasExtra ? [0] : []),
             ];
             ++tried;
-            const summary = evaluateAttachment(att, gamma, spins, defaultOpenings, sw, csw, 0);
+            const summary = evaluateAttachment(att, gamma, spins, defaultOpenings, sw, csw, 0, 0);
             if (!bestMiss || summary.score < bestMiss.score) bestMiss = summary;
             if (summary.score < localBestScore) {
               localBestScore = summary.score;
@@ -699,22 +713,23 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const gamma = hasPres ? at[gammaIdx]! : 0;
       const spins = at.slice(spinOffset, openOffset);
       const openings = at.slice(openOffset, swivelIdx);
-      const swivel = at[swivelIdx]!;
-      const carrySwivel = hasCarry ? at[carrySwivelIdx]! : swivel;
-      const presSwivel = hasPres ? at[presSwivelIdx]! : 0;
+      const swivel = at[swivelIdx]! / swScale;
+      const carrySwivel = hasCarry ? at[carrySwivelIdx]! / swScale : swivel;
+      const presSwivel = hasPres ? at[presSwivelIdx]! / swScale : 0;
+      const extraSwivel = hasExtra ? at[extraSwivelIdx]! / swScale : swivel;
       const att = buildAttachment(handle, manifold, branch, xi);
-      preparedEv = evaluateAttachment(att, gamma, spins, openings, swivel, carrySwivel, presSwivel);
+      preparedEv = evaluateAttachment(att, gamma, spins, openings, swivel, carrySwivel, presSwivel, extraSwivel);
       preparedAt = at.slice();
       return preparedEv;
     };
     const lm = descend({
       start: candidate.x0,
       ...(manifolds ? { manifolds } : {}),
-      maxIterations: 32,
+      maxIterations: isBall ? 48 : 32,
       secondaryAfterPrimary: true,
       stopAtTolerance: true,
       skipFinalJacobian: true,
-      relativeStepSize: 1e-5,
+      relativeStepSize: isBall ? 1e-4 : 1e-5,
       tolerance: () => 0,
       admitted(_at, reading) {
         if (reading.primary.some((v) => v > 0)) return false;
@@ -727,10 +742,11 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       },
       read(at) {
         const ev = evalVector(at);
-        const sw = at[swivelIdx]!;
+        const sw = at[swivelIdx]! / swScale;
         const secondary: number[] = [sw * Q.DEG2RAD * lever];
-        if (hasCarry) secondary.push(at[carrySwivelIdx]! * Q.DEG2RAD * lever);
-        if (hasPres) secondary.push(at[presSwivelIdx]! * Q.DEG2RAD * lever);
+        if (hasCarry) secondary.push((at[carrySwivelIdx]! / swScale) * Q.DEG2RAD * lever);
+        if (hasPres) secondary.push((at[presSwivelIdx]! / swScale) * Q.DEG2RAD * lever);
+        if (hasExtra) secondary.push((at[extraSwivelIdx]! / swScale) * Q.DEG2RAD * lever);
         return { primary: ev.primary, secondary, inequalities: ev.inequalities };
       },
     });
@@ -743,11 +759,12 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
     const gamma = hasPres ? lm.values[gammaIdx]! : 0;
     const spins = lm.values.slice(spinOffset, openOffset);
     const openings = lm.values.slice(openOffset, swivelIdx);
-    const swivel = lm.values[swivelIdx]!;
-    const carrySwivel = hasCarry ? lm.values[carrySwivelIdx]! : swivel;
-    const presSwivel = hasPres ? lm.values[presSwivelIdx]! : 0;
+    const swivel = lm.values[swivelIdx]! / swScale;
+    const carrySwivel = hasCarry ? lm.values[carrySwivelIdx]! / swScale : swivel;
+    const presSwivel = hasPres ? lm.values[presSwivelIdx]! / swScale : 0;
+    const extraSwivel = hasExtra ? lm.values[extraSwivelIdx]! / swScale : swivel;
     const att = buildAttachment(handle, manifold, branch, xi);
-    const verified = evaluateAttachment(att, gamma, spins, openings, swivel, carrySwivel, presSwivel);
+    const verified = evaluateAttachment(att, gamma, spins, openings, swivel, carrySwivel, presSwivel, extraSwivel);
     if (!bestMiss || verified.score < bestMiss.score) bestMiss = verified;
     if (verified.admitted) {
       const solvedSpins = (spinIndices.length > 0 || openingIndices.length > 0) ? new Map<object, number>() : undefined;

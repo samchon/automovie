@@ -35,6 +35,7 @@ export function publishHold(
       if (cursor < end) contacts.push(cursor === start ? contact : { ...contact, start: cursor });
     }
     for (const [i, path] of paths.entries()) {
+      if (grip.supporting && path.start <= grip.start) continue;
       const start: number = Math.max(grip.start, path.start);
       const end: number = Math.min(grip.end, paths[i + 1]?.start ?? grip.end);
       if (start < end) arms.push({

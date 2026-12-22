@@ -381,7 +381,7 @@ export function prepareGrasp(
   }
   // A supporting grip follows the hand already moving the prop. A new
   // transport path here would replace the lead wrist's own reach.
-  if (held && !held.paths.length && request.take === false && !stages?.length && release === undefined) {
+  if (held && held.paths.every((p) => p.stop <= start) && request.take === false && !stages?.length && release === undefined) {
     const opening = base(performer, { filmSecond: start });
     const from = opening && gripFrame(rigs, opening, side);
     if (!from) return motionFailure("motion.custody", "reference", side,
@@ -393,7 +393,8 @@ export function prepareGrasp(
         ? [handle, { position: handle.position, rotation: Q.multiply(handle.rotation, { x: 1, y: 0, z: 0, w: 0 }) }]
         : [handle];
     let offset = Rigid.prepareRelative(lead.local)(candidates[0]!);
-    const support = { side, site: target.site, local: candidates[0]!, start: time, end };
+    const support = { side, site: target.site, local: candidates[0]!, start: time, end, supporting: true as const };
+    const nextPathStart = (): number => held.paths.find((p) => p.start > start)?.start ?? Infinity;
     const resolveFollow = (candidates.length > 1 || (site?.kind === "handle" && site.symmetry === "round")) &&
       rig.skeleton && rig.human ? (
       leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined,
@@ -403,7 +404,7 @@ export function prepareGrasp(
       const parent = Rigid.prepareParent(grip.frame);
       const elbow = Index[`${side}LowerArm`];
       const shoulderIndex = Index[`${side}UpperArm`];
-      const checkEnd = Math.min(row.interval.end, support.end, held.paths[0]?.start ?? row.interval.end);
+      const checkEnd = Math.min(row.interval.end, support.end, nextPathStart());
       const checkTimes: Reader.IInstant[] = [{ filmSecond: time }];
       if (checkEnd > time) {
         checkTimes.push({ filmSecond: (time + checkEnd) / 2 });
@@ -485,13 +486,13 @@ export function prepareGrasp(
     held.grips.push(support);
     const { share } = Sampling.prepareMinimumJerk();
     arms.push({
-      performer, action, side, start, get end() { return Math.min(support.end, held.paths[0]?.start ?? Infinity); },
+      performer, action, side, start, get end() { return Math.min(support.end, nextPathStart()); },
       station: target.site, follows: lead.side,
       base: (instant) => base(performer, instant),
       ...(start < time ? {
         freeArm: {
           arrival: time,
-          get release() { return Math.min(support.end, held.paths[0]?.start ?? Infinity); },
+          get release() { return Math.min(support.end, nextPathStart()); },
           base: (instant) => base(performer, instant),
         },
       } : {}),

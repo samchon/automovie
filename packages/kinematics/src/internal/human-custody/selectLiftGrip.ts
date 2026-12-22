@@ -44,6 +44,7 @@ export function selectLiftGrip(
   const fit = prepareLimbFit(rig, `${side}Arm`);
   if (!fit)
     return { status: "missingEvidence", target: `${side}Arm`, reason: "The reaching arm lacks a complete joint chain." };
+  const skeletonId = rig.skeleton.id;
   const parent = Rigid.prepareParent(grip);
   const elbow = Index[`${side}LowerArm`];
   const frames = keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose, carrySocket }, index) => ({
@@ -298,7 +299,7 @@ export function selectLiftGrip(
         const middle = actor?.bones?.[elbow];
         if (!actor?.bones || !middle) return;
         const wrist = parent(Rigid.prepareCompose(pose)(local));
-        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] },
+        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] },
           actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
             bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, context.row.action);
         const joint = result.success && result.value.bones[elbow];
@@ -431,7 +432,7 @@ export function selectLiftGrip(
   } else if (ball) {
     manifold = { kind: "ball", seedRotation: options[1]?.rotation ?? handle.rotation };
   } else if (diameter !== undefined) {
-    manifold = { kind: "round", diameter, includeAxial: false, ...(maxAlong && maxAlong > 0 ? { maxAlong } : {}) };
+    manifold = { kind: "round", diameter, includeAxial: true, ...(maxAlong && maxAlong > 0 ? { maxAlong } : {}) };
   } else if (precisionRound) {
     manifold = { kind: "precisionRound" };
   } else {

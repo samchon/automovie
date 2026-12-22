@@ -94,12 +94,17 @@ function selectPinchOffset(
   const localRay = Q.rotateVector(Q.inverse(pull0.rotation), rayWorld);
   const planarRay = { x: localRay.x, y: 0, z: localRay.z };
   const approachDir = V.length(planarRay) > 1e-6 ? V.normalize(planarRay) : { x: 0, y: 0, z: 1 };
-  const candidateRots = [
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, approachDir, 0),
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, approachDir, 0),
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, approachDir, 0),
-    Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }, approachDir, 0),
-  ];
+  const spinPullY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const candidateRots: Frame["rotation"][] = [];
+  for (const deg of [0, -45, 45, -90, 90]) {
+    const dir = deg === 0 ? approachDir : Q.rotateVector(spinPullY(deg), approachDir);
+    candidateRots.push(
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, dir, 0),
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, dir, 0),
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }, dir, 0),
+      Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }, dir, 0),
+    );
+  }
   const opposed0 = opposed(pull0);
   const opposed1 = opposed(pull1);
   const bodyGeo = rig.geometry ?? rig.segments ?? rig.profile;
@@ -118,7 +123,7 @@ function selectPinchOffset(
       const b = bones[index];
       if (b) map.set(bone, Rigid.bone(b));
     }
-    return (selfPairs(map, map)?.depth ?? 0) <= Film.FILM_SELF;
+    return (selfPairs(map, map)?.depth ?? 0) <= Film.FILM_SELF - Film.FILM_REFINEMENT;
   };
   let armOnly: Frame | undefined;
   let digitUnclear: Frame | undefined;
