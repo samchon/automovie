@@ -35,7 +35,15 @@ export function combHumanHair(
   const { position, normal, length, mean, steps }: IHumanHairComb = comb;
   const { centre, breadth, depth, height }: IHumanHairCranium = cranium;
   const step: number = length / steps;
-  const side: number = -(position[2] - centre[2]) - (flow.part ?? 0) * breadth >= 0
+  const partJitter: number = flow.part === null
+    ? 0
+    : 0.18 * (2 * cellHash(
+        Math.round(position[0] * 10000),
+        Math.round(position[1] * 10000),
+        Math.round(position[2] * 10000),
+        53,
+      ) - 1);
+  const side: number = -(position[2] - centre[2]) - ((flow.part ?? 0) + partJitter) * breadth >= 0
     ? -1
     : 1;
   const points: number[] = [...position];
@@ -70,6 +78,28 @@ export function combHumanHair(
       [Math.cos(yaw), tangent],
       [Math.sin(yaw), Vector.cross(normal, tangent)],
     ]);
+  } else if (mean < 0.035) {
+    // Stagger short swept guides slightly about the scalp normal so adjacent
+    // cards interlock instead of opening parallel lanes from oblique angles.
+    const outDot: number =
+      heading[0] * normal[0] + heading[1] * normal[1] + heading[2] * normal[2];
+    const tx: number = heading[0] - outDot * normal[0];
+    const ty: number = heading[1] - outDot * normal[1];
+    const tz: number = heading[2] - outDot * normal[2];
+    const tLen: number = Math.hypot(tx, ty, tz);
+    if (tLen > 0) {
+      const yaw: number = 0.22 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
+      const cy: number = Math.cos(yaw);
+      const sy: number = Math.sin(yaw);
+      const cx: number = normal[1] * tz - normal[2] * ty;
+      const cz: number = normal[0] * ty - normal[1] * tx;
+      const cny: number = normal[2] * tx - normal[0] * tz;
+      const hx: number = outDot * normal[0] + cy * tx + sy * cx;
+      const hy: number = outDot * normal[1] + cy * ty + sy * cny;
+      const hz: number = outDot * normal[2] + cy * tz + sy * cz;
+      const hLen: number = Math.hypot(hx, hy, hz);
+      if (hLen > 0) heading = [hx / hLen, hy / hLen, hz / hLen];
+    }
   }
   // Tangent-projected spatial-hash lock clumping
   // (SamG-Coder/HumanGenProc@63a1591eea, crates/body-render/src/pages/head_hair.rs:253-267, 421, MIT):
@@ -81,7 +111,9 @@ export function combHumanHair(
     flow.spike > 0 ? 0.16 : 0.34,
   );
   const spikeFactor: number = flow.spike / Math.hypot(1, flow.spike);
-  const loftScale: number = flow.loft / Math.max(0.04, mean);
+  const loftScale: number = flow.spike > 0
+    ? flow.loft / Math.max(0.04, mean)
+    : (flow.loft * Math.min(1, mean / 0.045)) / Math.max(0.04, mean);
   const faceX: number = centre[0] + 0.55 * depth;
   const faceY: number = centre[1] + 0.4 * height;
   for (let k: number = 1; k <= comb.extent; ++k) {
