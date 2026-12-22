@@ -38,6 +38,11 @@ export function selectLiftGrip(
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
   ball: boolean, diameter?: number, opposed = false,
   precisionRound = false, extraFrames?: readonly IFrameKey[], maxAlong?: number,
+  transitionChecks?: readonly {
+    readonly basePose: IAutoMoviePose;
+    readonly restPose: IAutoMoviePose;
+    readonly u: number;
+  }[],
 ): SelectLiftGripResult {
   if (!rig.skeleton || !rig.human)
     return { status: "missingEvidence", target: side, reason: "The performer has no human articulated rig." };
@@ -291,6 +296,29 @@ export function selectLiftGrip(
     if (!poses.length || poses.length !== frames.length) continue;
     if (poses.length >= 3) {
       maxSelfDepth = Math.max(maxSelfDepth, carryInteriorDepth(poses[poses.length - 2]!, poses[poses.length - 1]!));
+      if (maxSelfDepth > Film.FILM_SELF) continue;
+    }
+    if (transitionChecks?.length && selfPairs && rig.resolve) {
+      const armSet = new Set<Bone>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+      const solvedMap = new Map(poses[0]!.joints.map((j) => [j.bone, j]));
+      for (const { basePose, restPose, u } of transitionChecks) {
+        const restMap = new Map(restPose.joints.map((j) => [j.bone, j]));
+        const joints = basePose.joints.filter((j) => !armSet.has(j.bone));
+        for (const bone of armSet) {
+          const ja = solvedMap.get(bone);
+          const jb = restMap.get(bone);
+          const af = ja?.flexion ?? 0, aa = ja?.abduction ?? 0, at = ja?.twist ?? 0;
+          const bf = jb?.flexion ?? 0, ba = jb?.abduction ?? 0, bt = jb?.twist ?? 0;
+          joints.push({
+            bone,
+            flexion: af + (bf - af) * u,
+            abduction: aa + (ba - aa) * u,
+            twist: at + (bt - at) * u,
+          });
+        }
+        maxSelfDepth = Math.max(maxSelfDepth, selfDepthOf(rig.resolve({ ...basePose, joints })));
+        if (maxSelfDepth > Film.FILM_SELF) break;
+      }
       if (maxSelfDepth > Film.FILM_SELF) continue;
     }
     if (lift && first && next && elbows.length >= 2) {

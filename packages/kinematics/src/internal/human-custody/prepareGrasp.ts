@@ -180,8 +180,33 @@ export function prepareGrasp(
       site?.length !== undefined && handBreadth !== undefined && handBreadth > 0 && site.length > handBreadth
       ? (site.length - handBreadth) / 2
       : undefined;
+    const transitionChecks: { readonly basePose: IAutoMoviePose; readonly restPose: IAutoMoviePose; readonly u: number }[] = [];
+    if (stationary && rig.skeleton) {
+      const skeletonId = rig.skeleton.id;
+      const poseOf = (actor: Reader.ISubject | undefined): IAutoMoviePose | undefined =>
+        actor ? (actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] }) : undefined;
+      if (start < time) {
+        const restPose = poseOf(base(performer, { filmSecond: start }));
+        if (restPose) {
+          for (const u of [0.25, 0.4, 0.5, 0.6, 0.75]) {
+            const basePose = poseOf(base(performer, { filmSecond: start + (time - start) * (1 - u) }));
+            if (basePose) transitionChecks.push({ basePose, restPose, u });
+          }
+        }
+      }
+      if (back !== undefined && returned > end) {
+        const restPose = poseOf(base(performer, { filmSecond: returned, side: "left" }));
+        if (restPose) {
+          for (const u of [0.25, 0.4, 0.5, 0.6, 0.75]) {
+            const basePose = poseOf(base(performer, { filmSecond: end + (returned - end) * u }));
+            if (basePose) transitionChecks.push({ basePose, restPose, u });
+          }
+        }
+      }
+    }
     const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter, !!opposed,
-      precision && site?.symmetry === "round", extraFrames, maxAlong);
+      precision && site?.symmetry === "round", extraFrames, maxAlong,
+      transitionChecks.length ? transitionChecks : undefined);
     if (choice.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve) {
       return motionFailure("motion.custody", "reference", choice.target,
         "complete articulated bones for grip selection", choice.reason, ["target", "site"],
