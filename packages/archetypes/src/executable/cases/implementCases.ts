@@ -117,7 +117,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         headMass: 4.5,
         mass: 4.5,
       }),
-    refused: "the whole weighs at least its head and its hickory handle",
+    refused: "handle weighs 0 kg, less than 800 kg/m3",
   },
   "implement-fishing-rod": {
     create: () => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, 1),

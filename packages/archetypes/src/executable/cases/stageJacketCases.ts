@@ -88,7 +88,7 @@ export const stageJacketCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: "Coordinate outside travel on zip",
   },
   ...refusalCases(jacket, {
-    "stageJacket-zipper-into-collar": [{ zipTravel: 0.4 }, "Leave 36 mm for the collar and 10 mm beyond each zipper stop."],
+    "stageJacket-zipper-into-collar": [{ zipTravel: 0.4 }, "Leave the collar and the track beyond each zipper stop."],
     "stageJacket-sleeve-past-side": [{ sleeveWidth: 0.35 }, "The sleeve walls sit on the side seam."],
   }),
 };

@@ -172,6 +172,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         least: 0,
+        within: 1e-9,
       },
     ],
   },

@@ -65,7 +65,16 @@ describe("a boat's catalogue hulls", (): void => {
   ] as const)
     test(`stands a ${kind} at its cited draft and refuses another`, (): void => {
       // A canoe's seat height is drawn; any value of its band leaves the draft alone.
-      const params = { location, kind, ...(kind === "canoe" && { seatHeight: 8 * 0.0254 }) };
+      const params = {
+        location,
+        kind,
+        ...(kind === "rowboat" && { model: "thamesSkiff" as const }),
+        ...(kind === "canoe" && {
+          model: "prospector16" as const,
+          layup: "fiberglass" as const,
+          seatHeight: 8 * 0.0254,
+        }),
+      };
       const { affordances, dimensions } = requireArchetypeFixture(
         compiler.model.compile(AutoMovieArchetypeBoat.create(params)),
       ).model;

@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeBowl {
     AutoMovieArchetypeVessel.IParams,
     "location" | "id"
   > {
-    /** Selects one IKEA or Thomas bowl. Omit the model and seed for `ikea365`. */
+    /** Selects one IKEA or Thomas bowl. Required without a seed. */
     model?: Model;
   }
 }

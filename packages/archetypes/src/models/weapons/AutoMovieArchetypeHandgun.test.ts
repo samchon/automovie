@@ -21,6 +21,7 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
       AutoMovieArchetypeHandgun.create({
         location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
+        sights: "polymer",
       }),
     ),
   );
@@ -29,6 +30,7 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
       AutoMovieArchetypeHandgun.create({
         location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
+        sights: "polymer",
         loaded: true,
       }),
     ),

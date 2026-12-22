@@ -56,6 +56,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
+        pull: "pull100",
       }),
     promises: [
       ON_FLOOR,
@@ -134,6 +135,8 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
         ...CONTAINER_INPUTS.bag.suitcase,
+        model: "lufthansa",
+        pull: "pull100",
         load: 27.8,
       }),
     refused: "Value outside IATA's 32 kg piece limit",

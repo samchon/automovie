@@ -247,10 +247,15 @@ const VARIANTS: Readonly<
     fixed: BUILDING_INPUTS.fixedLadder,
     leaning: BUILDING_INPUTS.ladder,
   },
+  // A low sill and the sash above it span the handle's whole reach range.
   AutoMovieArchetypeWindow: {
-    casement: BUILDING_INPUTS.casement,
+    casement: { ...BUILDING_INPUTS.casement, sillHeight: 0.3 },
     hung: BUILDING_INPUTS.hung,
-    sliding: BUILDING_INPUTS.sliding,
+    sliding: { ...BUILDING_INPUTS.sliding, sillHeight: 0.3 },
+  },
+  AutoMovieArchetypePoolEdge: {
+    deckEdge: { kind: "deckEdge" },
+    startingPlatform: { kind: "startingPlatform", gripHeight: 0.35 },
   },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
@@ -335,6 +340,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
   AutoMovieArchetypeArrow: PROJECTILE_INPUTS.arrow,
   AutoMovieArchetypeAxillaryCrutch: MOBILITY_INPUTS.AxillaryCrutch,
+  AutoMovieArchetypeCanoePaddle: { gripSetback: 0.24 },
   AutoMovieArchetypeCrutch: MOBILITY_INPUTS.Crutch,
   AutoMovieArchetypeCueTable: SPORT_INPUTS.cueTable,
   AutoMovieArchetypeFingerRing: { wire: 0.002, mass: 0.005 },
@@ -345,6 +351,8 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeHurdle: SPORT_INPUTS.hurdle,
   AutoMovieArchetypeJavelin: SPORT_INPUTS.javelin,
   AutoMovieArchetypeJumpPit: SPORT_INPUTS.jumpPit,
+  AutoMovieArchetypeKayakPaddle: { gripSpacing: 0.54 },
+  AutoMovieArchetypeKeyRing: { keyCount: 3 },
   AutoMovieArchetypeLandingMat: SPORT_INPUTS.landingMat,
   AutoMovieArchetypeLiddedCase: {
     model: "specimen",
@@ -405,7 +413,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   })(),
   AutoMovieArchetypeElevator: { wall: 0.05, leaf: 0.03, mass: 750 },
   AutoMovieArchetypeEscalator: {
-    rise: 4, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+    rise: 4, incline: 30, speed: 0.5, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
   },
   AutoMovieArchetypeMovingWalkway: {
     mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,

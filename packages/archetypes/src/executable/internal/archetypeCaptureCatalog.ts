@@ -190,6 +190,7 @@ export function archetypeCaptureCatalog(): Readonly<
                     column: 15,
                   },
                   kind,
+                  model: "J26",
                 }),
         ),
         ...archetypeCaptureKinds(
@@ -217,7 +218,7 @@ export function archetypeCaptureCatalog(): Readonly<
                 line: 169,
                 column: 13,
               },
-              ...CONTAINER_INPUTS.bag[kind],
+              ...BAGS[kind],
             }),
         ),
         box: AutoMovieArchetypeBox.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 157, column: 14 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.65 }),
@@ -302,6 +303,7 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 256,
             column: 19,
           },
+          model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
         }),
         "umbrella-open": AutoMovieArchetypeUmbrella.create({
@@ -311,6 +313,7 @@ export function archetypeCaptureCatalog(): Readonly<
             column: 26,
           },
           open: true,
+          model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
         }),
         ...archetypeCaptureKinds(
@@ -329,7 +332,7 @@ export function archetypeCaptureCatalog(): Readonly<
                 line: 237,
                 column: 13,
               },
-              ...CONTAINER_INPUTS.vessel[kind],
+              ...VESSELS[kind],
             }),
         ),
       }, {
@@ -421,6 +424,7 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 327,
             column: 19,
           },
+          model: "PW/SC482",
         }),
       }),
     ...archetypeCaptureFixtures(),
@@ -785,7 +789,7 @@ export function archetypeCaptureCatalog(): Readonly<
           line: 678,
           column: 9,
         },
-        ...CONTAINER_INPUTS.bag.suitcase,
+        ...BAGS.suitcase,
       });
       const carbine = AutoMovieArchetypeLongGun.create(
         {
@@ -899,6 +903,17 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
   };
 }
+
+const BAGS = {
+  ...CONTAINER_INPUTS.bag,
+  suitcase: { ...CONTAINER_INPUTS.bag.suitcase, model: "lufthansa", pull: "pull100" },
+} as const;
+
+const VESSELS = {
+  ...CONTAINER_INPUTS.vessel,
+  bowl: { ...CONTAINER_INPUTS.vessel.bowl, model: "ikea365" },
+  ashtray: { ...CONTAINER_INPUTS.vessel.ashtray, model: "nachtmann" },
+} as const;
 
 const DRINKS = {
   mug: MUG_INPUTS,

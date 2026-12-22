@@ -34,7 +34,7 @@ const WHEEL_FACTS: readonly IArchetypePromise[] = ["wheel-left", "wheel-right"].
 /** What a traveller needs of a fitted suitcase, a worn backpack and a zipped tote. */
 export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   "bag-luggage-suitcase-fitted": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 35, column: 19 }, ...BAG.suitcase, model: "lufthansa", hoist: true, wheels: WHEELS, zip: ZIP }),
+    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 35, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
     promises: [
       RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("topHandle", "y", 0), facingPromise("sideHandle", "x", 0), facingPromise("zipPull", "y", 0),
       { name: "fingers pass behind the side handle", read: { type: "gap", from: ["side-handle"], to: ["body"] }, least: 0.049 },
@@ -42,7 +42,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bag-luggage-suitcase-in-use": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 43, column: 19 }, ...BAG.suitcase, model: "lufthansa", hoist: true, wheels: WHEELS, zip: ZIP }),
+    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 43, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
     state: travelEndState({ wheelSpinLeft: "travel", wheelSpinRight: "travel", zipSlide: "travel", telescope: "travel" }),
     promises: [
       RESTING_PROMISE, ...WHEEL_FACTS, pullAt(0.4),
@@ -68,11 +68,11 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [pullAt(0.35)],
   },
   "bag-luggage-wheels-wider-than-case": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 69, column: 19 }, ...BAG.suitcase, model: "lufthansa", wheels: { diameter: 0.06, width: 0.2 } }),
+    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 69, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", wheels: { diameter: 0.06, width: 0.2 } }),
     refused: "The two wheels stand apart under the case's back.",
   },
   "bag-luggage-pull-tab-past-the-top": {
-    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 73, column: 19 }, ...BAG.suitcase, model: "lufthansa", zip: { pullLength: 0.05 } }),
+    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 73, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", zip: { pullLength: 0.05 } }),
     refused: "The pull tab lies on the bag's top.",
   },
   "bag-luggage-pull-tab-below-the-pocket": {

@@ -91,6 +91,7 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
             location: { file: FILE, line: 89, column: 9 },
             kind: "double",
             ...bed.double,
+            height: 0.5,
             ...feet,
           },
           1,
@@ -109,7 +110,8 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
     "rearLeftLift",
     "rearRightLift",
   ]);
-  assert.equal(raised.dimensions.height, flat.dimensions.height);
+  assert.equal(raised.dimensions.height, 0.5);
+  assert.equal(flat.dimensions.height, 0.5);
 });
 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {

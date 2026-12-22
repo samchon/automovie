@@ -122,6 +122,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
           line: 115,
           column: 7,
         },
+        model: "J26",
       }),
     promises: [
       RESTING,

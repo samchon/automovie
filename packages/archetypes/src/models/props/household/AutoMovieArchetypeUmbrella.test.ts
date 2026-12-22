@@ -45,6 +45,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
       compiler.model.compile(
         AutoMovieArchetypeUmbrella.create({
           location: LOCATION,
+          model: "classic",
           gripDiameter: 0.035,
         }),
       ),
@@ -63,6 +64,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
     const refused = compiler.model.compile(
       AutoMovieArchetypeUmbrella.create({
         location: LOCATION,
+        model: "classic",
         gripDiameter: 0,
       }),
     );

@@ -22,6 +22,7 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
       AutoMovieArchetypeLongGun.create({
         location: LOCATION,
         ...FIREARM_SIEGE_INPUTS.longGun.musket,
+        model: "shortLand",
       }),
     ),
   );

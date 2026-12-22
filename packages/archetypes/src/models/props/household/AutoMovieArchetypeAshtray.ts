@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeAshtray {
     AutoMovieArchetypeVessel.IParams,
     "location" | "id"
   > {
-    /** Selects `nachtmann` or `harris`. Omit the model and seed for `nachtmann`. */
+    /** Selects `nachtmann` or `harris`. Required without a seed. */
     model?: Model;
   }
 }

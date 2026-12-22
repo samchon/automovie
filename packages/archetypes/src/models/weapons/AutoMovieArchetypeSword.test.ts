@@ -36,6 +36,14 @@ const KINDS: readonly AutoMovieArchetypeSword.Kind[] = [
   "knife",
 ];
 
+/** Each kind with the read model a declaration without a seed must name. */
+const NAMED = {
+  ...BLADE_PROP_INPUTS.sword,
+  longsword: { ...BLADE_PROP_INPUTS.sword.longsword, model: "crecy" },
+  armingSword: { ...BLADE_PROP_INPUTS.sword.armingSword, model: "knight" },
+  sabre: { ...BLADE_PROP_INPUTS.sword.sabre, model: "officer" },
+} as const;
+
 test("ends the point a blade length from the guard, curved or straight", (): void => {
   for (const kind of KINDS) {
     const publication = requireArchetypeFixture(
@@ -156,7 +164,10 @@ test("balances every sword at its cited point above the guard", (): void => {
       const publication = requireArchetypeFixture(
         compiler.model.compile(
           AutoMovieArchetypeSword.create(
-            { location: LOCATION, ...BLADE_PROP_INPUTS.sword[kind] },
+            {
+              location: LOCATION,
+              ...(seed === undefined ? NAMED : BLADE_PROP_INPUTS.sword)[kind],
+            },
             seed,
           ),
         ),
@@ -176,7 +187,7 @@ test("edges a curved blade on the outside of its curve", (): void => {
       compiler.model.compile(
         AutoMovieArchetypeSword.create({
           location: LOCATION,
-          ...BLADE_PROP_INPUTS.sword[kind],
+          ...NAMED[kind],
         }),
       ),
     );

@@ -40,7 +40,17 @@ describe("a plant drawn within its species' bands", (): void => {
           leaf: 0.1143,
           mass: 0.00213,
         }),
-        { height: 0.6096, bloom: 0.0381, leaf: 0.1143, mass: 0.00213 },
+        // The compiler also publishes what it reads from the bloom and its tilt.
+        {
+          height: 0.6096,
+          bloom: 0.0381,
+          leaf: 0.1143,
+          mass: 0.00213,
+          tilt: 45,
+          radius: 0.01905,
+          incline: 45,
+          rise: 0.01347,
+        },
         ["stem"],
       ],
       [
