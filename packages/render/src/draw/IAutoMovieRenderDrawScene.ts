@@ -132,7 +132,8 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * Bind the mark reader to requested kinds.
    *
    * Declared kinds may be skipped when unselected. Keep undeclared kinds for
-   * colour admission. Use `marks` for full subject discovery.
+   * colour admission. A subject's description is read before anything is placed,
+   * so it asks for the undeclared kinds only.
    */
   prepareMarks?: (
     asks: (kind: string) => boolean,

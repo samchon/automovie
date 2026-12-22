@@ -24,6 +24,8 @@ import { InspectionScene } from "../test/render/InspectionScene";
 import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
+import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { prepareSliceMarks } from "../production-admission/prepareSliceMarks";
 import { describeDrawScene } from "./describeDrawScene";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { captureRefusalReason } from "../test/captureRefusalReason";
@@ -317,6 +319,35 @@ describe("stable identities", (): void => {
         request: InspectionScene.ask({ hide: ["shed/door"] }),
       });
     });
+  });
+
+  /**
+   * A cut names a garment that only a placement adds to the scene, so the
+   * description takes the declared cut kinds without cutting anything, and still
+   * finds a kind that nobody declared.
+   */
+  test("describes cuts of a garment before the garment is placed", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const prepareMarks: NonNullable<IAutoMovieRenderDrawScene["prepareMarks"]> = prepareSliceMarks(
+      { scene, slices: [{ path: "", height: 1, layers: [{ layer: "coat", pattern: "soft:coat" }] }] },
+      prepareMarkFilmProduction({
+        marks: () => [{
+          path: "curve", kind: "curve", label: "curve", color: 0x00ff00,
+          shape: { type: "points", points: [0, 0, 0] }, flagged: false, anchor: null,
+        }],
+      }),
+    );
+    const subject: IAutoMovieRenderDrawScene = {
+      scene, camera: new THREE.PerspectiveCamera(),
+      durationSeconds: 1, fps: 24, width: 16, height: 9,
+      markKinds: ["slice/coat", "slice-crossing"],
+      marks: prepareMarks((): boolean => true),
+      prepareMarks,
+      seek: async () => assert.fail("A description seeks no second"),
+      dispose: () => {},
+    };
+    assert.deepEqual(describeDrawScene("film", subject).marks.slice(0, 3), ["slice/coat", "slice-crossing", "curve"]);
+    assert.throws(() => subject.marks!(0), /slice layer "coat" selects no drawn mesh/u);
   });
 
   test("describes the sound events its subject lowers, lowering them once", (): void => {
