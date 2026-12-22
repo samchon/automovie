@@ -8,7 +8,7 @@ export const HUMAN_LOFT_ARM: IHumanLoftPart = {
     { joint: "leftMiddleProximal" },
   ],
   front: [0, 0, 1],
-  detail: 2.8,
+  detail: 5.6,
   profiles: [
     {
       plane: { type: "across", segment: 0, fraction: -0.64372, lean: [72.654, 0.461] },

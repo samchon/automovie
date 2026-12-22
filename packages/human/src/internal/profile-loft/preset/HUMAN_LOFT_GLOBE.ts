@@ -5,7 +5,7 @@ export const HUMAN_LOFT_GLOBE: IHumanLoftPart = {
     { joint: "leftEye" },
   ],
   front: [0, 0, 1],
-  detail: 1.4,
+  detail: 2.8,
   profiles: [
     {
       plane: {

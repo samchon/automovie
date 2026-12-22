@@ -5,7 +5,7 @@ export const HUMAN_LOFT_NOSTRIL: IHumanLoftPart = {
     { joint: "head" },
   ],
   front: [0, 0.33441, 0.942428],
-  detail: 0.7,
+  detail: 1.4,
   profiles: [
     {
       plane: {

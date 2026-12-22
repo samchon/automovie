@@ -32,7 +32,12 @@ import { HUMAN_LOFT_THUMB } from "./preset/HUMAN_LOFT_THUMB";
 import { HUMAN_LOFT_THUMB_NAIL } from "./preset/HUMAN_LOFT_THUMB_NAIL";
 import { HUMAN_LOFT_TRUNK } from "./preset/HUMAN_LOFT_TRUNK";
 
-/** Sketches of one adult woman in her rest posture. They stand on rig points, so another skeleton carries them along. */
+/**
+ * Sketches of one adult body in its rest posture: plane sections of one
+ * reference mesh, faired to a few points each. They describe that single body
+ * and no population. They stand on rig points, so another skeleton carries them
+ * along. Parts with a reflection hold the left side only.
+ */
 export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
   joints: {
     hips: [0, 917.75, 25.5],

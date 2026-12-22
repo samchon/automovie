@@ -77,7 +77,20 @@ test("the package's own preset closes one skin of a bounded size on another pers
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { mesh: { positions, indices, coordinates, owners }, options } = result.value;
   assertClosed(indices);
-  assert.ok(positions.every(Number.isFinite));
+
+  // The skin holds every joint of the bind and spreads no further than twice their height.
+  const joints: AutoMovieVector3Tuple[] = input.bind!.flatMap(({ stations }) => stations)
+    .map(({ position: { x, y, z } }) => [z, y, x]);
+  const heights: number[] = joints.map((joint) => joint[1]);
+  const tall: number = Math.max(...heights) - Math.min(...heights);
+  for (const axis of [0, 1, 2] as const) {
+    let [low, high] = [Infinity, -Infinity];
+    for (let i = axis; i < positions.length; i += 3)
+      [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
+    assert.ok(high - low < 2 * tall, `axis ${axis} spans ${high - low}`);
+    for (const joint of joints)
+      assert.ok(low < joint[axis] && joint[axis] < high, `${joint} lies outside ${low} to ${high} on axis ${axis}`);
+  }
   assert.ok(positions.length / 3 >= 40_000 && positions.length / 3 <= 80_000, `${positions.length / 3} vertices`);
 
   // One sheet: every vertex is reached from the first one.
