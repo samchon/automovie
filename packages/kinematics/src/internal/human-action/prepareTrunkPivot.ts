@@ -55,6 +55,7 @@ export function prepareTrunkPivot(
     const legs: {
       side: "left" | "right";
       hip: Vector;
+      knee: Vector;
       foot: Vector;
       thigh: number;
       calf: number;
@@ -70,7 +71,7 @@ export function prepareTrunkPivot(
       if (!(thigh > 0 && calf > 0 && Number.isFinite(length))) return stance();
       const ankleWorld = world(Rigid.bone(f));
       const bend = Rigid.preparePoint(root)({ ...s.worldPosition, z: s.worldPosition.z + length });
-      legs.push({ side, hip: h.worldPosition, foot: f.worldPosition, thigh, calf, length,
+      legs.push({ side, hip: h.worldPosition, knee: s.worldPosition, foot: f.worldPosition, thigh, calf, length,
         goal: { point: ankleWorld.position, rotation: ankleWorld.rotation, bend, planted: true, reach: "exact" } });
     }
     const pivot = V.scale(V.add(legs[0]!.hip, legs[1]!.hip), 0.5);
@@ -178,7 +179,13 @@ export function prepareTrunkPivot(
       };
       let resolved = resolve!(pose);
       for (let i = 0; i < 2; ++i) {
-        const fitted = fits[i]!(k.frame, pose, resolved, legs[i]!.goal, "trunk");
+        const leg = legs[i]!;
+        const goal = yaw === 0 ? leg.goal : {
+          ...leg.goal,
+          bend: Rigid.preparePoint(root)(V.add(leg.knee,
+            Q.rotateVector(turnY(yaw * u * 0.5), { x: 0, y: 0, z: leg.length }))),
+        };
+        const fitted = fits[i]!(k.frame, pose, resolved, goal, "trunk");
         if (!fitted.success) return undefined;
         pose = fitted.value.pose;
         resolved = fitted.value.bones;

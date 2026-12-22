@@ -184,27 +184,56 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       let accepted = false;
       // An oblique hinge at extension can put the knee beside the ideal
       // bend plane. Swivel about the achieved ray to keep the foot's lateral
-      // axis perpendicular to the shin's forward axis (zero ankle twist).
+      // axis perpendicular to the shin's forward axis (zero ankle twist),
+      // then search bounded knee-pole swivel angles if ROM limits remain active.
       // IK-Geo a3a1675e1f01, matlab/+subproblem/sp_4.m and its setup test.
-      if (!arm && rig.human && hinge && target && c.constraint?.twist === null &&
+      if (!arm && rig.human && hinge && target &&
           limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
         const ray = V.normalize(solution.end);
-        const lateral = Q.rotateVector(target, { x: 1, y: 0, z: 0 });
-        const forward = Q.rotateVector(Q.multiply(distal, tip.rest.rotation), { x: 0, y: 0, z: 1 });
-        const choices = RotationOps.solveCirclePlane(lateral, forward, ray, 0)
-          .sort((x, y) => Math.abs(x) - Math.abs(y));
-        for (const radians of choices) {
-          const turn = Q.prepareAxisAngle(ray)(radians * RotationOps.RAD2DEG);
+        const trySwivel = (degrees: number): boolean => {
+          const turn = Q.prepareAxisAngle(ray)(degrees);
           const scan: Reader.ILimit[] = [];
           const thigh = Q.multiply(turn, proximal), shin = Q.multiply(turn, distal);
           const hip = a.decode(parent, thigh, scan);
           const knee = b.decode(thigh, shin, scan);
           const ankle = c.decode(shin, target, scan);
-          if (scan.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) continue;
+          if (scan.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) return false;
           joints.set(upper, hip).set(lower, knee).set(end, ankle);
           limits = scan;
-          swivel = radians * RotationOps.RAD2DEG;
-          break;
+          swivel = degrees;
+          return true;
+        };
+        let cleared: boolean = false;
+        if (c.constraint?.twist === null) {
+          const lateral = Q.rotateVector(target, { x: 1, y: 0, z: 0 });
+          const forward = Q.rotateVector(Q.multiply(distal, tip.rest.rotation), { x: 0, y: 0, z: 1 });
+          const choices = RotationOps.solveCirclePlane(lateral, forward, ray, 0)
+            .sort((x, y) => Math.abs(x) - Math.abs(y));
+          for (const radians of choices) {
+            if (trySwivel(radians * RotationOps.RAD2DEG)) {
+              cleared = true;
+              break;
+            }
+          }
+        }
+        if (!cleared) {
+          const stepDeg: number = 3;
+          for (let mag: number = stepDeg; mag <= 45 && !cleared; mag += stepDeg) {
+            for (const deg of [mag, -mag]) {
+              if (!trySwivel(deg)) continue;
+              // Bisect toward zero swivel so the chosen knee plane stays as
+              // close as possible to the requested bend pole within ROM.
+              let lo: number = 0;
+              let hi: number = deg;
+              for (let iter: number = 0; iter < 8; ++iter) {
+                const mid: number = 0.5 * (lo + hi);
+                if (trySwivel(mid)) hi = mid;
+                else lo = mid;
+              }
+              cleared = true;
+              break;
+            }
+          }
         }
       }
       // The pole chooses one point on the elbow circle. If it violates ROM,

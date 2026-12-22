@@ -429,7 +429,7 @@ export function prepareStanceTrack(
         });
         continue;
       }
-      const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
+      const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest, undefined, to.part.endsWith("Foot"));
       if (!swing) return fail("range", to.site, "The step cannot clear its endpoints.", second);
       const mid = from.end + (to.start - from.end) / 2;
       tasks.push({ bearing: to, target: swing(mid).frame, moving: true });
