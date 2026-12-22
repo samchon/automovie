@@ -214,8 +214,8 @@ export namespace AutoMovieMotionHumanRitual {
     /** The leg that bends. */
     readonly side: AutoMovieHumanSide;
 
-    /** Where the sole lies on the standing leg: how far along the thigh or the shank, a share from 0 to 1. */
-    readonly brace: { readonly on: "thigh" | "shank"; readonly along: number };
+    /** Where the sole lies on the standing leg: hand lengths above the knee on the thigh, or above the ankle on the shank. */
+    readonly brace: { readonly on: "thigh" | "shank"; readonly handsUp: number };
 
     /** Degrees the hip of the raised leg bends, opens and turns out and its knee bends. */
     readonly bent: { readonly hip: readonly [flexion: number, abduction: number, twist: number]; readonly knee: number };
@@ -410,7 +410,7 @@ export namespace AutoMovieMotionHumanRitual {
   export const POSES = {
     warriorOne: { kind: "warriorOne", strideThighs: 2, liftMetres: 0.05, kneeDegrees: 85, turnOutDegrees: 45 },
     warriorTwo: { kind: "warriorTwo", strideThighs: 2.2, liftMetres: 0.05, kneeDegrees: 85, turnOutDegrees: 80 },
-    tree: { kind: "treePose", brace: { on: "thigh", along: 0.55 }, bent: { hip: [50, 45, 40], knee: 125 } },
+    tree: { kind: "treePose", brace: { on: "thigh", handsUp: 1.1 }, bent: { hip: [50, 45, 40], knee: 125 } },
     twist: { kind: "seatedTwist", turnDegrees: 40, behind: { out: 0.6, back: 0.9 } },
   } as const;
 
@@ -583,7 +583,7 @@ export namespace AutoMovieMotionHumanRitual {
         selfContacts: [{
           effector: { type: "foot", side, point: "sole" }, start: "posed", end: "posedLeave",
           on: {
-            type: "place", name: "segmentSkin", bone: `${stands}${bone}`, child: `${stands}${child}`, inset: brace.along,
+            type: "place", name: "segmentSkin", bone: `${stands}${bone}`, child: `${stands}${child}`, inset: brace.handsUp,
             // The inside of the standing leg.
             outward: { x: stands === "left" ? -1 : 1, y: 0, z: 0 },
           },

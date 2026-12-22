@@ -864,6 +864,9 @@ export namespace MotionInventory {
       dressPartner: "dressPartner",
       coatPartner: "coatPartner",
       bindPartner: "bindPartner",
+      drapeCoatPartner: "drapeCoatPartner",
+      donSocksGlovesBelt: "donSocksGlovesBelt",
+      donBackpackOrBag: "donBackpackOrBag",
     },
     AutoMovieMotionHumanWorkout: {
       dance: "dance",

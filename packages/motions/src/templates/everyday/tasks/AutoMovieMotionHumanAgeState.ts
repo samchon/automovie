@@ -94,10 +94,9 @@ export namespace AutoMovieMotionHumanAgeState {
   /** Both palms on the performer's own thighs. */
   export interface IThighs {
     /**
-     * How far from the hip to the knee each palm rests.
+     * Hand lengths above the knee where each palm rests.
      *
      * @minimum 0
-     * @maximum 1
      */
     readonly thighs: number;
   }

@@ -364,7 +364,7 @@ export namespace AutoMovieMotionHumanBase {
   export type IKneelDownProps<Instant extends string> =
     Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases" | "hands" | "knees" | "times"> &
     {
-      /** Rest the hands on the kneeling thighs, a share of the way from hip to knee; free when absent. */
+      /** Rest the hands on the kneeling thighs, `share` hand lengths above the knee; free when absent. */
       hands?: { share: number; until: Instant };
       posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
     } &
@@ -452,7 +452,7 @@ export namespace AutoMovieMotionHumanBase {
         lower: number;
         settle: number;
         posture: IAutoMovieMotionHumanBase.ISupportKey["posture"];
-        /** How far from hip to knee the hands rest on the thighs, or `"free"`; halfway when absent. */
+        /** Hand lengths above the knee where the hands rest on the thighs, or `"free"`; half a hand when absent. */
         hands?: number | "free";
       },
   ): IAutoMovieMotionHumanTimedOperation<
