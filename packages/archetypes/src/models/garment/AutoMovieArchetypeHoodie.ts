@@ -1,0 +1,90 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import { hoodieStyle } from "../../internal/garment-hoodie/hoodieStyle";
+import { declareShirt } from "../../internal/garment-shirt/declareShirt";
+import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
+
+/**
+ * Hoodie with long set-in sleeves and a kangaroo pocket. Its torso and sleeves
+ * are the cut of {@link AutoMovieArchetypeShirt}, and its hood is that of
+ * FreeSewing's `designs/huey` (MIT),
+ * https://github.com/freesewing/freesewing. All lengths are in metres.
+ */
+export namespace AutoMovieArchetypeHoodie {
+  /** Closed in front, or opened by a zipper. */
+  export type Kind = "pullover" | "zipUp";
+
+  /** A pocket across the front that both hands enter from the sides. */
+  export interface IPocket {
+    /** Height of its bottom above the hem. */
+    readonly level: number;
+    /** Bottom to top. */
+    readonly height: number;
+    /** Distance between both mouths at the bottom. */
+    readonly width: number;
+    /** Distance between both mouths at the top. */
+    readonly top: number;
+  }
+
+  /** Dimensions both kinds have. */
+  export interface IBase
+    extends Omit<
+      AutoMovieArchetypeShirt.IParams,
+      "collar" | "breastPocket" | "stations"
+    > {
+    /** Girth of the wearer's head above the ears, from which the hood is cut. */
+    readonly head: number;
+    readonly pocket: IPocket;
+    /**
+     * Put the hoodie on with the hood around the head. The cut is the same.
+     * Otherwise the hood starts behind the back and hangs from the neck.
+     *
+     * @default false
+     */
+    readonly hoodUp?: boolean;
+  }
+
+  /** A hoodie whose front is sewn together. */
+  export interface IPullover extends IBase {
+    readonly kind: "pullover";
+  }
+
+  /** A hoodie that opens in front. */
+  export interface IZipUp extends IBase {
+    readonly kind: "zipUp";
+    /** Heights of the zipper's teeth above the hem, increasing. */
+    readonly stations: readonly number[];
+  }
+
+  /** Positive cut dimensions. The right side defaults to a mirror of the left. */
+  export type IParams = IPullover | IZipUp;
+
+  /**
+   * Declare a hoodie with its zipper, if it has one, open.
+   *
+   * Hands find these sites:
+   *
+   * - `wear`, the hoodie from below;
+   * - `hoodCrown` and `hoodRimFront`, and `drawstringLeft` and
+   *   `drawstringRight` where the strings leave the rim;
+   * - `kangarooPocketLeft`, `kangarooPocketRight`, `leftCuffEdge` and
+   *   `rightCuffEdge`;
+   * - on a `zipUp` `zip`.
+   *
+   * A support places the hoodie by the point midway between its shoulder tips.
+   *
+   * @param params The measures of the dressed wearer with the hoodie's ease.
+   * @returns The hoodie's pieces, seams, closures and sites for the cut.
+   */
+  export function draft(
+    location: IAutoMovieCompilerLocation,
+    params: IParams,
+  ): IAutoMovieGarmentDeclaration {
+    const { kind: _kind, head: _head, pocket: _pocket, hoodUp: _up, ...shirt } = params;
+    return declareShirt(
+      location,
+      { stations: [], ...shirt },
+      hoodieStyle(params),
+    );
+  }
+}

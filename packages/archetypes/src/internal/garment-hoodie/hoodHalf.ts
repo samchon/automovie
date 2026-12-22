@@ -1,0 +1,141 @@
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { HUEY_HOOD } from "./HUEY_HOOD";
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+
+/** A share of the figure `head`, the girth of the wearer's head. */
+function head(share: number): Coordinate {
+  return { at: 0, plus: { head: share } };
+}
+
+/**
+ * One half of a hood, with the bottom of its front edge at the chart's origin:
+ * runs `bottom` along the neck, `back`, `crown`, the free rim `face` and the
+ * `closure` below it, by `designs/huey/src/hood.mjs` of freesewing/freesewing
+ * `8a8de5a271` (MIT, Joost De Cock).
+ *
+ * It reads the figure `head` and the unknown `<side>.hoodBase`, the length of
+ * the neck it is sewn to.
+ */
+export function hoodHalf(props: {
+  side: "left" | "right";
+  /** Around the head, or behind the back to hang from the neck. */
+  up: boolean;
+  /** Both closures are sewn together. */
+  closed: boolean;
+  allowance: number;
+  segments: number;
+}): IAutoMovieGarmentDeclaration.IPiece {
+  const { side, up, closed, allowance, segments } = props;
+  const out: number = side === "left" ? 1 : -1;
+  const base: string = `${side}.hoodBase`;
+  const origin: IAutoMovieGarmentDeclaration.Point = { x: 0, y: 0 };
+  return {
+    id: `${side}.hood`,
+    grain: { x: 0, y: 1 },
+    mirror: side === "right",
+    // A quarter of its girth is more than half the width of any head.
+    placement: {
+      translation: {
+        x: head(out / 4),
+        y: GARMENT_STAND.hood,
+        z: up ? { at: 0, plus: { [base]: 1 / 2 } } : GARMENT_STAND.bodice.back,
+      },
+      turn: { y: out * 90 },
+    },
+    points: [
+      {
+        type: "shift",
+        id: "nape",
+        from: origin,
+        degrees: HUEY_HOOD.angle,
+        length: { at: 0, plus: { [base]: 1 } },
+      },
+      {
+        type: "point",
+        id: "corner",
+        x: { at: 0, plus: { [base]: 1 } },
+        y: head(HUEY_HOOD.height),
+      },
+      {
+        type: "shift",
+        id: "chin",
+        from: origin,
+        degrees: 90 + HUEY_HOOD.angle,
+        length: head(HUEY_HOOD.closure),
+      },
+      {
+        type: "point",
+        id: "brow",
+        x: head(HUEY_HOOD.cutback),
+        y: head(HUEY_HOOD.height),
+      },
+      {
+        type: "point",
+        id: "browHandle",
+        x: head(HUEY_HOOD.cutback),
+        y: {
+          at: 0,
+          of: [{ measure: "y", from: origin, to: "chin", times: 1 }],
+        },
+      },
+      {
+        type: "point",
+        id: "pitch",
+        x: {
+          at: 0,
+          plus: { head: HUEY_HOOD.depth },
+          of: [{ measure: "x", from: origin, to: "nape", times: 1 }],
+        },
+        y: head(HUEY_HOOD.pitch * HUEY_HOOD.height),
+      },
+      {
+        type: "shift",
+        id: "pitchBefore",
+        from: "pitch",
+        degrees: -90,
+        length: head(HUEY_HOOD.handle),
+      },
+      {
+        type: "shift",
+        id: "pitchAfter",
+        from: "pitch",
+        degrees: 90,
+        length: head(HUEY_HOOD.handle),
+      },
+    ],
+    runs: [
+      { id: "bottom", from: origin, allowance },
+      {
+        id: "back",
+        from: "nape",
+        bend: ["nape", "pitchBefore"],
+        segments,
+        allowance,
+      },
+      {
+        id: "crown",
+        from: "pitch",
+        bend: ["pitchAfter", "corner"],
+        segments,
+        allowance,
+      },
+      {
+        id: "face",
+        from: "brow",
+        bend: ["browHandle", "chin"],
+        segments,
+        allowance,
+        opening: "hood",
+      },
+      {
+        id: "closure",
+        from: "chin",
+        allowance,
+        ...(closed ? {} : { opening: `${side}.placket` }),
+      },
+    ],
+  };
+}

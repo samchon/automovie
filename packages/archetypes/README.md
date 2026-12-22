@@ -23,7 +23,7 @@ The seed draws the dimensions the parameters leave free, so the same parameters 
 
 ## Garments
 
-Garments are drafted from a wearer's measured arcs. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. `AutoMovieArchetypePattern.draft` drafts an individual block. `AutoMovieArchetypeUnderwear.draft` declares a sports set from the wearer's measures and knitted cloth, a bra and boxer briefs by default.
+Garments are drafted from a wearer's measured arcs. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. `AutoMovieArchetypeCoat.draft` and `AutoMovieArchetypeHoodie.draft` take those of a shirt, and `AutoMovieArchetypeSock.draft` takes the finished girths of a sock. `AutoMovieArchetypePattern.draft` drafts an individual block. `AutoMovieArchetypeUnderwear.draft` declares a sports set from the wearer's measures and knitted cloth, a bra and boxer briefs by default.
 
 These functions return garment declarations. The compiler cuts, places and fits them on the wearer and checks coverage. A skirt and trousers hang from the waist centre. A shirt hangs from the midpoint between the shoulder tips.
 
