@@ -19,7 +19,8 @@ const FACES = ["front", "back"] as const;
  *   `<side>.waist.out`: the narrowest level between the chest and the hem, its
  *   height and how far it runs out from the chest, refusing conflicting heights on a tie.
  * - `<side>.level<i>.height`, `.apart` and `.width`: each level's height, how
- *   far that is from the narrowest one's, and its two eased arcs together.
+ *   far that is from the narrowest one's, and its two eased arcs together with
+ *   what the front laps past its centre.
  *
  * The hem is never narrower than the waist, as `designs/simon/src/front.mjs`
  * 64-69 of freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock) keeps it.
@@ -28,6 +29,7 @@ const FACES = ["front", "back"] as const;
 export function shirtWidths(
   params: Shirt.IParams,
   side: "left" | "right",
+  lap: number = 0,
 ): readonly Figure[] {
   const quarter = {
     front: side === "left" ? "frontLeft" : "frontRight",
@@ -76,7 +78,7 @@ export function shirtWidths(
       { id: `${id}.out`, value: run(arcs, ease) },
       {
         id: `${id}.width`,
-        value: { type: "sum", values: FACES.map((face) => eased(arcs, ease, face)) },
+        value: { type: "sum", values: [lap, ...FACES.map((face) => eased(arcs, ease, face))] },
       },
     ]),
     ...(levels.length

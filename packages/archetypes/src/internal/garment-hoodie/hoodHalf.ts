@@ -46,9 +46,10 @@ export function hoodHalf(props: {
       translation: {
         x: head(out / 4),
         y: GARMENT_STAND.hood,
-        z: up ? { at: 0, plus: { [base]: 1 / 2 } } : GARMENT_STAND.bodice.back,
+        z: { at: 0, plus: { [base]: 1 / 2 } },
       },
       turn: { y: out * 90 },
+      around: up ? "head" : "nape",
     },
     points: [
       {

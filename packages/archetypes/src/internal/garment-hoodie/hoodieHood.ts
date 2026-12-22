@@ -14,7 +14,8 @@ const SIDES = ["left", "right"] as const;
 export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
   const closed: boolean = params.kind === "pullover";
   const neck: readonly string[] = ["placket", "front", "back"];
-  const strings = params.strings && hoodString(params.strings);
+  const up: boolean = params.hoodUp ?? false;
+  const strings = params.strings && hoodString(params.strings, up);
   return {
     figures: [
       { id: "head", value: params.head },
@@ -54,7 +55,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
       ...SIDES.map((side) =>
         hoodHalf({
           side,
-          up: params.hoodUp ?? false,
+          up,
           closed,
           string: params.strings?.width,
           allowance: params.allowance.neck,

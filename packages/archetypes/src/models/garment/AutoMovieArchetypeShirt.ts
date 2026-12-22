@@ -62,6 +62,18 @@ export namespace AutoMovieArchetypeShirt {
      */
     readonly lowered?: number;
     /**
+     * Degrees the arm reaches before the body in that pose. The sleeve starts flat
+     * before and behind that line, so a bent arm is met best by the line to the
+     * middle of its forearm. Zero, the default, is an arm out to the side.
+     */
+    readonly forward?: number;
+    /**
+     * Straight distance from the shoulder's tip to where the cuff ends in that pose,
+     * shorter than `length` on a bent arm. The sleeve starts drawn up by the rest.
+     * Absent: `length`.
+     */
+    readonly reach?: number;
+    /**
      * Length of the sleeve's end that is turned up over it, from the cuff's rim
      * to the fold. Absent: the sleeve hangs at its full length.
      */
@@ -119,9 +131,9 @@ export namespace AutoMovieArchetypeShirt {
     /** Measured degrees the shoulder falls from the neck to its tip, below 90. */
     readonly slope: number;
     readonly halfNeck: number;
-    /** Neck depth at centre front, below the shoulder's tip. */
+    /** Neck depth at centre front, below the sides of the neck. */
     readonly frontDrop: number;
-    /** Neck depth at centre back, below the shoulder's tip. */
+    /** Neck depth at centre back, below the sides of the neck. */
     readonly backDrop: number;
     /** Width of each facing from centre to the front panel. */
     readonly placket: number;

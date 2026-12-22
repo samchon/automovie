@@ -23,8 +23,8 @@ const TORSO: AutoMovieArchetypeHoodie.IBase = {
   depth: 0.22,
   slope: 13,
   halfNeck: 0.1,
-  frontDrop: 0.13,
-  backDrop: 0.02,
+  frontDrop: 0.155,
+  backDrop: 0.045,
   placket: 0.02,
   band: 0.05,
   segments: 8,
@@ -119,7 +119,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
   });
 
   it("refuses a neck the head cannot pass, but not on a zip-up", (): void => {
-    const narrow = { halfNeck: 0.08, frontDrop: 0.06 };
+    const narrow = { halfNeck: 0.08, frontDrop: 0.09 };
     assert.ok(!cut({ ...PULLOVER, ...narrow }).success);
     assert.ok(cut({ ...ZIP_UP, ...narrow }).success);
   });

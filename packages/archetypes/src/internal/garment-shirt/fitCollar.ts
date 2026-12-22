@@ -10,11 +10,13 @@ const SIDES = ["left", "right"] as const;
  *
  * @param front The second word of the front pieces' names.
  * @param back The back piece.
+ * @param lapped The band runs on over the lap of the fronts by its run `lap`.
  */
 export function fitCollar(
   params: Pick<Shirt.IParams, "left" | "right" | "torso" | "halfNeck">,
   front: string,
   back: string,
+  lapped: boolean = false,
 ): Required<Pick<IGarmentPart, "figures" | "unknowns" | "solve" | "seams">> {
   return {
     // No neckline is longer than the way down the torso and out to the shoulder.
@@ -62,9 +64,11 @@ export function fitCollar(
     seams: SIDES.flatMap((side) => [
       {
         id: `${side}.neckFront`,
-        a: [{ panel: `${side}.${front}`, edge: "bottom", from: 0, to: 1 }],
-        b: (side === "left" ? ["placket", "front"] : ["front", "placket"]).map(
-          (name) => ({ panel: `${side}.${name}`, edge: "neck", from: 1, to: 0 }),
+        a: walk(side, [...(lapped ? ["lap"] : []), "bottom"]).map(
+          (edge) => ({ panel: `${side}.${front}`, edge, from: 0, to: 1 }),
+        ),
+        b: walk(side, [...(lapped ? [["placket", "lap"]] : []), ["placket", "neck"], ["front", "neck"]]).map(
+          ([name, edge]) => ({ panel: `${side}.${name}`, edge: edge!, from: 1, to: 0 }),
         ),
       },
       {
@@ -74,4 +78,9 @@ export function fitCollar(
       },
     ]),
   };
+}
+
+/** What a side meets from its centre front out to the shoulder, in the order in which it walks. */
+function walk<Item>(side: "left" | "right", items: readonly Item[]): readonly Item[] {
+  return side === "left" ? items : [...items].reverse();
 }

@@ -15,11 +15,15 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  *
  * The points read the figures `slopeTurn`, the direction of the shoulder line,
  * and `<face>.neck`, the neckline's height, which `declareShirt` states.
+ *
+ * @param lap How far past the centre the neckline ends, at the front's edge, as
+ *   `designs/jaeger/src/front.mjs` 114 of the same repository sets its lapel's break.
  */
 export function shirtNeck(
   params: Shirt.IParams,
   shoulder: number,
   face: "front" | "back",
+  lap: number = 0,
 ): {
   points: readonly IAutoMovieGarmentDeclaration.Construction[];
   curve: IAutoMovieGarmentDeclaration.ICurve;
@@ -60,7 +64,7 @@ export function shirtNeck(
         ],
       },
       // 186-187 and 197-202: square to the shoulder, down to the neck's depth.
-      { type: "point", id: "neckline", x: 0, y: level },
+      { type: "point", id: "neckline", x: -lap, y: level },
       {
         type: "rotate",
         id: "neckDown",

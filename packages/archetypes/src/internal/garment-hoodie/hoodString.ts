@@ -16,6 +16,8 @@ const SIDES = [
  */
 export function hoodString(
   strings: Hoodie.IStrings,
+  /** The hood is around the head. */
+  up: boolean,
 ): Required<Pick<IGarmentPart, "pieces" | "seams" | "folds" | "sites" | "limits">> {
   const { length, width } = strings;
   return {
@@ -33,6 +35,8 @@ export function hoodString(
             z: GARMENT_STAND.lapel,
           },
           turn: { y: 180 },
+          around: up ? "head" : "nape",
+          layer: 1,
         },
         runs: [
           { id: "end", from: { x: 0, y: -length }, ...open },

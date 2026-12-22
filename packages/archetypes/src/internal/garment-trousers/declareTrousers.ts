@@ -254,6 +254,7 @@ function piece(
         z: GARMENT_STAND.bottoms[face],
       },
       turn: { y: face === "front" ? 0 : 180 },
+      around: `${side}Leg`,
     },
     points: [
       ...trouserPoints(params, side, face),

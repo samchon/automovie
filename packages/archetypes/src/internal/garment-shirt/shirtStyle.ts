@@ -12,7 +12,8 @@ export function shirtStyle(params: Shirt.IParams): IShirtStyle {
   const { collar, breastPocket } = params;
   return {
     name: "shirt",
-    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar) }),
+    lapped: "stand",
+    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, params.placket) }),
     ...(breastPocket ? { parts: [shirtPatch(params)] } : {}),
     sites: cuffSites(params, true),
   };

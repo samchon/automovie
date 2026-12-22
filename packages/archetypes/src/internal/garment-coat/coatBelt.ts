@@ -48,6 +48,8 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
         placement: {
           translation: { x: 0, ...height(GARMENT_STAND.bodice.back - GARMENT_STAND.hood) },
           turn: { y: 180 },
+          around: "trunk",
+          layer: 1,
         },
         runs: [
           { id: "bottom.left", from: { x: back("left", -1), y: 0 }, ...open },
@@ -71,6 +73,8 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
               x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
               ...height(GARMENT_STAND.lapel),
             },
+            around: "trunk",
+            layer: 1,
           },
           runs: [
             { id: "bottom", from: { x: 0, y: 0 }, ...open },

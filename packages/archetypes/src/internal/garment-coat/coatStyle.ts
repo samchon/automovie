@@ -23,6 +23,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   return {
     name: "coat",
     neck: coatCollar(params),
+    ...(zip ? {} : { lapped: params.kind === "casualJacket" ? "stand" : "lapel" } as const),
     ...(params.belt ? { parts: [coatBelt(params.belt, params.allowance.seam)] } : {}),
     sites: [
       wearSite(params.torso),

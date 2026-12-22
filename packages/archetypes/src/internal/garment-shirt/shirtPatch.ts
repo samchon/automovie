@@ -19,10 +19,12 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
         grain: { x: 0, y: 1 },
         placement: {
           translation: {
-            x: 2 * GARMENT_STAND.middle,
+            x: GARMENT_STAND.middle,
             y: { at: 0, plus: { hemLevel: 1 } },
             z: GARMENT_STAND.lapel,
           },
+          around: "trunk",
+          layer: 1,
         },
         points: [
           ...shirtNeck(params, left.shoulder, "front").points,

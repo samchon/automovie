@@ -26,6 +26,8 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
       y: { at: 0, plus: { hemLevel: 1 } },
       z: GARMENT_STAND.lapel,
     },
+    around: "trunk",
+    layer: 1,
   });
   const run = (id: string, x: number, y: number): Run => ({ id, from: { x, y }, allowance: seam });
   const mouth = (side: string, x: number, y: number): Run => ({
@@ -40,7 +42,7 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
         id: `${side}.pocket`,
         grain: { x: 0, y: 1 },
         mirror: side === "right",
-        placement: placement((side === "left" ? 2 : -2) * GARMENT_STAND.middle),
+        placement: placement((side === "left" ? 1 : -1) * GARMENT_STAND.middle),
         runs: [
           run("bottom", placket, level),
           mouth(side, wide, level),

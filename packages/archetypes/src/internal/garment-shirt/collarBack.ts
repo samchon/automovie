@@ -18,7 +18,9 @@ export function collarBack(props: {
   id: string;
   height: number;
   /** Height of the bottom over the shoulder's tip before sewing. */
-  level: number;
+  level: Coordinate;
+  /** It starts turned down over the band round the neck. Absent: it is that band. */
+  turned?: true;
   allowance: number;
   /** Another band is sewn to the top. */
   sewn?: true;
@@ -34,7 +36,9 @@ export function collarBack(props: {
     grain: { x: 0, y: 1 },
     placement: {
       translation: { x: 0, y: level, z: GARMENT_STAND.collar.back },
-      turn: { y: 180 },
+      turn: { ...(props.turned ? { x: 180 } : {}), y: 180 },
+      around: "neck",
+      ...(props.turned ? { layer: 1 } : {}),
     },
     runs: [
       { id: "bottom.left", from: { x: left, y: 0 }, allowance },

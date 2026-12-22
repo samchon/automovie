@@ -16,6 +16,14 @@ export interface IShirtStyle {
   /** Both facings are sewn together, so that the front does not open. */
   readonly closed?: true;
 
+  /**
+   * The button stands lap, each past the centre front by the width of its facing.
+   * Under a `stand` the neckline runs on level over the lap. Under a `lapel` it comes
+   * down to the front's edge, where the lapel breaks. Absent: both fronts end at the
+   * centre front, as those of a zipper do.
+   */
+  readonly lapped?: "stand" | "lapel";
+
   /** Places that hands touch besides those of `neck` and `parts`. */
   readonly sites: readonly IAutoMovieGarmentSite[];
 

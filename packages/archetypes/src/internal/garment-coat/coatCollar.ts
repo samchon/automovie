@@ -19,11 +19,12 @@ const SIDES = ["left", "right"] as const;
  * `d449629979` (MIT, Maria Korosteleva) joins them.
  *
  * All of it starts standing above the neck and folds along one roll line, from the
- * centre front up to the stand's height at the shoulder and round behind the neck.
+ * edge of the front up to the stand's height at the shoulder and round behind the neck.
  * It then shows its inner side, so the sites are stated there.
  */
 export function coatCollar(params: Coat.IParams): IGarmentPart {
-  if (params.kind === "casualJacket") return shirtCollar(params, params.collar);
+  const lap: number = params.zip ? 0 : params.placket;
+  if (params.kind === "casualJacket") return shirtCollar(params, params.collar, lap);
   const { width, standHeight } = params.collar;
   const notched = params.kind === "cardigan" ? undefined : params.collar;
   const gorge: number = width - (notched?.notch ?? 0);
@@ -40,6 +41,7 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
           width,
           gorge,
           tip: notched?.lapel,
+          lap,
           allowance,
           segments: params.segments,
         }),

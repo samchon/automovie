@@ -50,7 +50,7 @@ export function declareShirt(
   params: Shirt.IParams,
   style: IShirtStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {
-  const { name, neck, closed } = style;
+  const { name, neck, closed, lapped } = style;
   const parts: readonly IGarmentPart[] = [...(neck ? [neck] : []), ...(style.parts ?? [])];
   return {
     type: "garment",
@@ -59,7 +59,7 @@ export function declareShirt(
     name,
     density: params.density,
     spacing: params.spacing,
-    figures: [...figures(params), ...parts.flatMap((part) => part.figures ?? [])],
+    figures: [...figures(params, lapped), ...parts.flatMap((part) => part.figures ?? [])],
     pieces: [
       ...SIDES.flatMap((side) => pieces(params, side, style)),
       ...parts.flatMap((part) => part.pieces),
@@ -181,6 +181,7 @@ function figure(name: string): IAutoMovieGarmentDeclaration.Coordinate {
  */
 function figures(
   params: Shirt.IParams,
+  lapped: IShirtStyle["lapped"],
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop, band } = params;
   const below = (length: number, share: number, part: number): IAutoMovieGarmentDeclaration.Formula => ({
@@ -193,8 +194,16 @@ function figures(
     { id: "upperLevel", value: below(torso, 1 / 4, depth) },
     // `base.mjs` 181-183, a fifth of half the armhole's depth.
     { id: "tipLength", value: { type: "product", values: [depth, 1 / 2 / 5] } },
-    { id: "front.neck", value: below(torso, 1, frontDrop) },
-    { id: "back.neck", value: below(torso, 1, backDrop) },
+    // How far the neck lies above the shoulders' tips. The two sides meet at the lower one.
+    { id: "shoulderRise", value: {
+      type: "product", values: [
+        { type: "tan", degrees: params.slope },
+        { type: "least", values: SIDES.map((side) => below((params[side] ?? params.left).shoulder, 1, params.halfNeck)) },
+      ],
+    } },
+    // `base.mjs` 76 and 190, both down from the height of the neck's sides.
+    { id: "front.neck", value: { type: "sum", values: [torso, "shoulderRise", { type: "product", values: [-1, frontDrop] }] } },
+    { id: "back.neck", value: { type: "sum", values: [torso, "shoulderRise", { type: "product", values: [-1, backDrop] }] } },
     {
       id: "slopeTurn",
       value: below(180, 1, params.slope),
@@ -211,7 +220,7 @@ function figures(
     ...SIDES.flatMap((side): IAutoMovieGarmentDeclaration.IFigure[] => {
       const s: Shirt.ISide = params[side] ?? params.left;
       return [
-        ...shirtWidths(params, side),
+        ...shirtWidths(params, side, lapped ? params.placket : 0),
         {
           id: `${side}.sleeveX`,
           value: { type: "product", values: [side === "left" ? 1 : -1, s.shoulder] },
@@ -235,10 +244,6 @@ function figures(
         // The cuff takes the rest of the sleeve's length.
         { id: `${side}.sleeveLength`, value: below(s.length, 1, band) },
         { id: `${side}.cuffHalf`, value: { type: "product", values: [s.cuff, 1 / 2] } },
-        {
-          id: `${side}.cuffTop`,
-          value: { type: "sum", values: [s.length, GARMENT_STAND.cuff] },
-        },
       ];
     }),
   ];
@@ -313,6 +318,7 @@ function pieces(
   // The neck and the front edges are open unless something is sewn to them.
   const neckline = style.neck === undefined ? { opening: "neck" } : {};
   const edge = style.closed ? {} : { opening: `${side}.placket` };
+  const lap: number = style.lapped ? placket : 0;
   const { seam, neck, hem, cuff: rim } = params.allowance;
   const s: Shirt.ISide = params[side] ?? params.left;
   const out: number = side === "left" ? 1 : -1;
@@ -323,6 +329,7 @@ function pieces(
       z: GARMENT_STAND.bodice[face],
     },
     turn: { y: face === "front" ? 0 : 180 },
+    around: "trunk" as const,
   });
   const arm = (face: Face, pivot: IAutoMovieGarmentDeclaration.Point) => ({
     pivot,
@@ -331,10 +338,13 @@ function pieces(
       y: 0,
       z: GARMENT_STAND.sleeve[face],
     },
-    turn: { y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
+    turn: { x: -(s.forward ?? 0), y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
+    around: `${side}Arm` as const,
   });
+  // What a bent arm does not take of the sleeve's length starts above the shoulder.
+  const slack: number = s.length - (s.reach ?? s.length);
   const curve = { segments, allowance: seam };
-  const front = shirtNeck(params, s.shoulder, "front");
+  const front = shirtNeck(params, s.shoulder, "front", style.lapped === "lapel" ? lap : 0);
   const half: IAutoMovieGarmentDeclaration.Coordinate = figure(
     `${side}.cuffHalf`,
   );
@@ -363,9 +373,10 @@ function pieces(
       mirror: side === "right",
       placement: trunk("front", GARMENT_STAND.middle),
       points: front.points,
-      // `simon/src/buttonplacket.mjs` 50-55.
+      // `simon/src/buttonplacket.mjs` 36-55. Both buttons and holes lie on the centre
+      // front, half the width of the stand from its edge.
       runs: [
-        { id: "hem", from: { x: 0, y: 0 }, allowance: hem, opening: "hem" },
+        { id: "hem", from: { x: -lap, y: 0 }, allowance: hem, opening: "hem" },
         { id: "join", from: { x: placket, y: 0 }, allowance: seam },
         {
           id: "neck",
@@ -375,10 +386,12 @@ function pieces(
           allowance: neck,
           ...neckline,
         },
+        ...(style.lapped === "stand" ? [{ id: "lap", from: "neckline", allowance: neck, ...neckline }] : []),
         {
           id: "front",
-          from: "neckline",
-          through: [...params.stations].reverse().map((y) => ({ x: 0, y })),
+          ...(lap
+            ? { from: style.lapped === "stand" ? { x: -lap, y: figure("front.neck") } : "neckline" }
+            : { from: "neckline", through: [...params.stations].reverse().map((y) => ({ x: 0, y })) }),
           allowance: seam,
           ...edge,
         },
@@ -398,11 +411,8 @@ function pieces(
           id,
           grain: UP,
           mirror,
-          // The facing stands between the front and the middle.
-          placement: trunk(
-            face,
-            (isFront ? 2 : 1) * GARMENT_STAND.middle,
-          ),
+          // The two sides of the front stay apart until they are closed.
+          placement: trunk(face, isFront ? GARMENT_STAND.middle : 0),
           points: [
             ...collar.points,
             ...shirtArmhole({ side, face, depth }),
@@ -487,7 +497,9 @@ function pieces(
           id: `${id}.sleeve`,
           grain: UP,
           mirror: !mirror,
-          placement: arm(face, "crown"),
+          placement: arm(face, { x: 0, y: {
+            at: -slack, of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
+          } }),
           points: [
             ...cap.points,
             // `brian/src/sleeve.mjs` 33-49. The cuff takes the rest of the length.
@@ -517,7 +529,7 @@ function pieces(
           id: `${id}.cuff`,
           grain: UP,
           mirror: !mirror,
-          placement: arm(face, { x: 0, y: figure(`${side}.cuffTop`) }),
+          placement: arm(face, { x: 0, y: s.length - slack }),
           runs: [
             {
               id: "rim",
@@ -583,9 +595,14 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
     },
     ...garmentLimits("", params, ["frontDrop", "backDrop"], {
       above: 0,
+      reason: "a neckline lies below the sides of the neck",
+    }),
+    ...(["front", "back"] as const).map((face) => ({
+      path: `${face}Drop`,
+      value: { at: params[`${face}Drop`], plus: { shoulderRise: -1 } },
       below: depth,
       reason: "the neck ends above the armhole",
-    }),
+    })),
     {
       path: "placket",
       value: placket,
@@ -647,6 +664,15 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
           above: params.band,
           reason: "the sleeve is longer than its cuff",
         },
+        ...(s.reach === undefined
+          ? []
+          : [{
+              path: `${side}.reach`,
+              value: s.reach,
+              above: params.band,
+              maximum: s.length,
+              reason: "an arm takes no more of a sleeve than its length",
+            }]),
         ...(s.rolled === undefined
           ? []
           : [

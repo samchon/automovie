@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentSite } from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentSite } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
@@ -20,22 +20,34 @@ const SIDES = ["left", "right"] as const;
  * `collar.mjs` 34-43. They are cut straight, as GarmentCode's band is, and not
  * curved as `simon` cuts its own.
  *
- * The leaf starts standing above the band and folds down over it. It then shows
- * its inner side, so its sites are stated there.
+ * The leaf starts turned down over the band. It shows its inner side, so its
+ * sites are stated there.
  */
 export function shirtCollar(
   params: Pick<
     Shirt.IParams,
-    "left" | "right" | "torso" | "halfNeck" | "allowance"
+    "left" | "right" | "torso" | "halfNeck" | "allowance" | "slope" | "segments"
   >,
   collar: Shirt.ICollar,
+  /** How far both ends of the band lap past the centre front. */
+  lap: number = 0,
 ): IGarmentPart {
   const { standHeight, leafWidth } = collar;
   const allowance: number = params.allowance.neck;
   const button: number = standHeight / 2;
-  const { figures, unknowns, solve, seams } = fitCollar(params, "stand", "stand");
+  const { figures, unknowns, solve, seams } = fitCollar(params, "stand", "stand", lap > 0);
+  // The turned leaf's edge starts as high above the neck's side points as the band
+  // is wide, clear of the shoulders.
+  const level = (above: number): IAutoMovieGarmentDeclaration.Coordinate =>
+    ({ at: leafWidth + above, plus: { neckRise: 1 } });
   return {
-    figures,
+    figures: [...figures, {
+      id: "neckRise",
+      value: {
+        type: "product",
+        values: [params.left.shoulder - params.halfNeck, { type: "tan", degrees: params.slope }],
+      },
+    }],
     unknowns,
     solve,
     pieces: [
@@ -44,27 +56,28 @@ export function shirtCollar(
           side,
           band: "stand",
           height: standHeight,
-          level: standHeight,
+          level: level(0),
           allowance,
           opening: `${side}.placket`,
           sewn: true,
-          button,
+          lap,
+          segments: params.segments,
         }),
       ),
       collarBack({
         id: "stand",
         height: standHeight,
-        level: standHeight,
+        level: level(0),
         allowance,
         sewn: true,
       }),
-      // As far above the band as the band is above the shoulders.
       ...SIDES.map((side) =>
         collarFront({
           side,
           band: "leaf",
           height: leafWidth,
-          level: 3 * standHeight,
+          level: level(standHeight),
+          turned: true,
           allowance,
           angle: SIMON_COLLAR.angle,
           opening: "neck",
@@ -73,7 +86,8 @@ export function shirtCollar(
       collarBack({
         id: "leaf",
         height: leafWidth,
-        level: 3 * standHeight,
+        level: level(standHeight),
+        turned: true,
         allowance,
       }),
     ],
