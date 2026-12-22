@@ -4,16 +4,35 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { add, mul, sub } from "../hobby-geometry/hobbyGeometry";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
+const BRASS = "#c8a24a";
+const PEARL = "#e8e9ec";
+
+/** Lays a bent tube in the upright plane: its `+X` up, its `+Z` forward. */
+const UPRIGHT = { z: 90 } as const;
+
+/** Each key's middle, by its share of the body's length from below. */
+const KEYS = [
+  { id: "leftKey1", share: 0.91 },
+  { id: "leftKey2", share: 0.84 },
+  { id: "leftKey3", share: 0.77 },
+  { id: "rightKey1", share: 0.66 },
+  { id: "rightKey2", share: 0.59 },
+  { id: "rightKey3", share: 0.52 },
+] as const;
+
 /**
- * A saxophone held upright facing `+Z`: the body widens downward, the bow turns
- * it back up into the bell at `+Z`, and the neck reaches back to the player at
- * `-Z`.
+ * A saxophone standing upright facing `+Z`: the body widens downward, the bow
+ * turns it back up into the bell at `+Z`, and the neck bends back to the player
+ * at `-Z`. The keys lie on the body's front above the bell.
  */
 export function declareSaxophone(
   params: AutoMovieArchetypeWindInstrument.IParams,
@@ -22,18 +41,41 @@ export function declareSaxophone(
   AutoMovieArchetypeWindInstrument.Affordance,
   Dimension
 > {
-  const bodyLength = { dimension: "bodyLength" } as const;
-  const bodyDiameter = { dimension: "bodyDiameter" } as const;
-  const neckDiameter = { dimension: "neckDiameter" } as const;
-  const neckLength = { dimension: "neckLength" } as const;
-  const bellDiameter = { dimension: "bellDiameter" } as const;
-  const bellLength = { dimension: "bellLength" } as const;
-  const keyDiameter = { dimension: "keyDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const bellZ = add(mul(0.5, bodyDiameter), mul(0.5, bellDiameter));
-  const neckEnd = sub(0, neckLength);
-  const neckTop = add(bodyLength, mul(0.3, neckLength));
-  const keyZ = mul(0.5, bodyDiameter);
+  const bodyLength = quantity<Dimension>("bodyLength");
+  const bodyDiameter = quantity<Dimension>("bodyDiameter");
+  const neckDiameter = quantity<Dimension>("neckDiameter");
+  const neckLength = quantity<Dimension>("neckLength");
+  const bellDiameter = quantity<Dimension>("bellDiameter");
+  const bellLength = quantity<Dimension>("bellLength");
+  const keyDiameter = quantity<Dimension>("keyDiameter");
+
+  const bowRadius = scaled(0.25, sum(bodyDiameter, bellDiameter));
+  const bellZ = scaled(2, bowRadius);
+  const bodyY = sum(bowRadius, scaled(0.5, bodyDiameter));
+  const up = (share: number) => sum(bodyY, scaled(share, bodyLength));
+  /** Radius of the tapered body at a share of its length. */
+  const radiusAt = (share: number) =>
+    sum(
+      scaled(0.5 * (1 - share), bodyDiameter),
+      scaled(0.5 * share, neckDiameter),
+    );
+  const bend = scaled(0.3, neckLength);
+  const neckTop = sum(up(1), bend);
+  const strapRadius = scaled(0.4, neckDiameter);
+  const keyThickness = scaled(0.4, keyDiameter);
+  const rodAt = (share: number) => ({
+    x: scaled(0.6, keyDiameter),
+    y: up(share),
+    z: sum(radiusAt(share), scaled(0.2, keyDiameter)),
+  });
+  const front = {
+    out: { x: 0, y: 0, z: 1 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
+  const back = {
+    out: { x: 0, y: 0, z: -1 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   return {
     type: "model",
     location: params.location,
@@ -48,22 +90,23 @@ export function declareSaxophone(
           type: "tube",
           segments: 24,
           stations: [
-            { y: 0, outer: mul(0.5, bodyDiameter) },
-            { y: bodyLength, outer: mul(0.5, neckDiameter) },
+            { y: 0, outer: radiusAt(0) },
+            { y: bodyLength, outer: radiusAt(1) },
           ],
         },
-        color: "#c8a24a",
+        color: BRASS,
       },
       {
         id: "bow",
         shape: {
-          type: "strut",
-          radius: mul(0.5, bodyDiameter),
-          from: { part: null, offset: { y: 0 } },
-          to: { part: null, offset: { y: 0, z: bellZ } },
+          type: "torus",
+          radius: bowRadius,
+          tube: scaled(0.5, bodyDiameter),
+          segments: 12,
+          arc: { from: 90, to: 270 },
           round: true,
         },
-        color: "#c8a24a",
+        color: BRASS,
       },
       {
         id: "bell",
@@ -71,33 +114,148 @@ export function declareSaxophone(
           type: "tube",
           segments: 32,
           stations: [
-            { y: 0, outer: mul(0.5, bodyDiameter), inner: mul(0.45, bodyDiameter) },
-            { y: bellLength, outer: mul(0.5, bellDiameter), inner: mul(0.47, bellDiameter) },
+            {
+              y: 0,
+              outer: scaled(0.5, bodyDiameter),
+              inner: scaled(0.46, bodyDiameter),
+            },
+            {
+              y: scaled(0.6, bellLength),
+              outer: scaled(0.5, bodyDiameter),
+              inner: scaled(0.46, bodyDiameter),
+            },
+            {
+              y: scaled(0.85, bellLength),
+              outer: scaled(0.25, sum(bodyDiameter, bellDiameter)),
+              inner: scaled(0.235, sum(bodyDiameter, bellDiameter)),
+            },
+            {
+              y: bellLength,
+              outer: scaled(0.5, bellDiameter),
+              inner: scaled(0.48, bellDiameter),
+            },
           ],
         },
         color: "#d7b566",
       },
+      rodPart(
+        "bellBrace",
+        scaled(0.12, neckDiameter),
+        {
+          y: sum(bodyY, scaled(0.5, bellLength)),
+          z: scaled(0.3, bodyDiameter),
+        },
+        {
+          y: sum(bodyY, scaled(0.5, bellLength)),
+          z: sum(bellZ, scaled(-0.48, bodyDiameter)),
+        },
+        BRASS,
+      ),
+      roundPart(
+        "neckCollar",
+        scaled(0.62, neckDiameter),
+        scaled(0.4, neckDiameter),
+        BRASS,
+        scaled(0.5, neckDiameter),
+      ),
       {
-        id: "neck",
+        id: "neckBend",
         shape: {
-          type: "strut",
-          radius: mul(0.5, neckDiameter),
-          from: { part: null, offset: { y: bodyLength } },
-          to: { part: null, offset: { y: neckTop, z: neckEnd } },
+          type: "torus",
+          radius: bend,
+          tube: scaled(0.5, neckDiameter),
+          segments: 8,
+          arc: { from: 0, to: 90 },
           round: true,
         },
-        color: "#c8a24a",
+        color: BRASS,
       },
-      roundPart("mouthpiece", mul(0.6, neckDiameter), mul(0.25, neckLength), "#17171a"),
-      roundPart("leftKeys", mul(0.5, keyDiameter), mul(0.4, keyDiameter), "#e8e9ec"),
-      roundPart("rightKeys", mul(0.5, keyDiameter), mul(0.4, keyDiameter), "#e8e9ec"),
+      rodPart(
+        "neck",
+        scaled(0.5, neckDiameter),
+        { y: neckTop, z: scaled(-1, bend) },
+        { y: neckTop, z: scaled(-1, neckLength) },
+        BRASS,
+      ),
+      {
+        id: "mouthpiece",
+        shape: {
+          type: "tube",
+          segments: 24,
+          stations: [
+            { y: 0, outer: scaled(0.6, neckDiameter) },
+            { y: scaled(0.2, neckLength), outer: scaled(0.6, neckDiameter) },
+            { y: scaled(0.5, neckLength), outer: scaled(0.25, neckDiameter) },
+          ],
+        },
+        color: "#17171a",
+      },
+      {
+        id: "strapRing",
+        shape: {
+          type: "torus",
+          radius: strapRadius,
+          tube: scaled(0.08, neckDiameter),
+          segments: 16,
+        },
+        color: BRASS,
+      },
+      ...KEYS.map(({ id }) =>
+        roundPart<Dimension>(id, scaled(0.5, keyDiameter), keyThickness, PEARL),
+      ),
+      rodPart(
+        "keyRod",
+        scaled(0.1, keyDiameter),
+        rodAt(0.5),
+        rodAt(0.95),
+        BRASS,
+        true,
+      ),
+      ...[0.5, 0.715, 0.95].map((share, index) => ({
+        id: `keyPost${index}`,
+        shape: {
+          type: "strut" as const,
+          radius: scaled(0.08, keyDiameter),
+          from: {
+            part: null,
+            offset: { y: up(share), z: scaled(0.6, radiusAt(share)) },
+          },
+          to: { part: null, offset: rodAt(share) },
+        },
+        color: BRASS,
+      })),
     ],
     connections: [
-      placeAt("body", {}, { y: "min" }),
-      placeAt("bell", { z: bellZ }, { y: "min" }),
-      placeAt("mouthpiece", { y: neckTop, z: neckEnd }, undefined, { x: -90 }),
-      placeAt("leftKeys", { y: mul(0.68, bodyLength), z: keyZ }, undefined, { x: 90 }),
-      placeAt("rightKeys", { y: mul(0.35, bodyLength), z: keyZ }, undefined, { x: 90 }),
+      placeAt("body", { y: bodyY }),
+      placeAt("bow", { y: bodyY, z: bowRadius }, undefined, UPRIGHT),
+      placeAt("bell", { y: bodyY, z: bellZ }),
+      placeAt("neckCollar", { y: sum(up(1), scaled(-0.2, neckDiameter)) }),
+      placeAt(
+        "neckBend",
+        { y: up(1), z: scaled(-1, bend) },
+        undefined,
+        UPRIGHT,
+      ),
+      placeAt(
+        "mouthpiece",
+        { y: neckTop, z: scaled(-1, neckLength) },
+        undefined,
+        { x: -90 },
+      ),
+      placeAt(
+        "strapRing",
+        { y: up(0.6), z: scaled(-1, sum(radiusAt(0.6), strapRadius)) },
+        undefined,
+        UPRIGHT,
+      ),
+      ...KEYS.map(({ id, share }) =>
+        placeAt<Dimension>(
+          id,
+          { y: up(share), z: radiusAt(share) },
+          undefined,
+          { x: 90 },
+        ),
+      ),
     ],
     sites: [
       {
@@ -108,30 +266,31 @@ export function declareSaxophone(
           part: "mouthpiece",
           axes: "model",
           align: { y: "max" },
-          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+          facing: back,
         },
       },
       {
         id: "neckStrapRing",
         kind: "hook",
-        at: {
-          part: "body",
-          offset: { z: mul(-0.35, bodyDiameter), y: mul(0.2, bodyLength) },
-          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
-        },
+        at: { part: "strapRing", axes: "model", facing: back },
       },
-      ...(["leftKeys", "rightKeys"] as const).map((id) => ({
+      ...(
+        [
+          { id: "leftKeys", key: "leftKey2" },
+          { id: "rightKeys", key: "rightKey2" },
+        ] as const
+      ).map(({ id, key }) => ({
         id,
         kind: "surface" as const,
         direction: "normal" as const,
         at: {
-          part: id,
+          part: key,
           axes: "model" as const,
           align: { y: "max" as const },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+          facing: front,
         },
         width: keyDiameter,
-        depth: keyDiameter,
+        depth: sum<Dimension>(scaled(0.14, bodyLength), keyDiameter),
       })),
       {
         id: "bell",
@@ -144,6 +303,6 @@ export function declareSaxophone(
         },
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

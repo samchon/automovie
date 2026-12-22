@@ -29,11 +29,12 @@ export namespace AutoMovieArchetypeWindInstrument {
   export type Kind = "flute" | "saxophone" | "trumpet";
 
   /**
-   * - Flute: `embouchure`, `leftKeyRow`, `rightKeyRow`.
-   * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys`, `rightKeys`,
-   *   `bell`.
-   * - Trumpet: `mouthpiece`, `leftGrip`, `rightGrip`, and the `valve1` to
-   *   `valve3` sliders.
+   * - Flute: `embouchure`, and `leftKeyRow` and `rightKeyRow` over the three
+   *   keys of each hand.
+   * - Saxophone: `mouthpiece`, `neckStrapRing`, `leftKeys` and `rightKeys` over
+   *   the three keys of each hand, `bell`.
+   * - Trumpet: `mouthpiece`, `leftGrip` round the valves, `rightGrip` over their
+   *   buttons, and the `valve1` to `valve3` sliders.
    */
   export type Affordance =
     | "embouchure"
@@ -85,9 +86,7 @@ export namespace AutoMovieArchetypeWindInstrument {
   > = { flute: {}, saxophone: {}, trumpet: {} };
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
+  export const REFERENCE = {
     flute: { length: 0.66, diameter: 0.019, keyDiameter: 0.017, mass: 0.4 },
     saxophone: {
       bodyLength: 0.55,
@@ -110,5 +109,7 @@ export namespace AutoMovieArchetypeWindInstrument {
       valveTravel: 0.017,
       mass: 1.1,
     },
-  };
+  } as const satisfies Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  >;
 }

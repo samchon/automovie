@@ -1,35 +1,207 @@
 import { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { liesOn } from "./internal/liesOn";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { siteOnTop } from "./internal/siteOnTop";
 import { travelEndState } from "./internal/travelEndState";
-import { travelPromise } from "./internal/travelPromise";
 
-const create = AutoMovieArchetypeWindInstrument.create;
-const layout = AutoMovieArchetypeWindInstrument.REFERENCE;
-const file = "src/executable/cases/windInstrumentCases.ts";
+const {
+  flute: F,
+  saxophone: S,
+  trumpet: T,
+} = AutoMovieArchetypeWindInstrument.REFERENCE;
+
+type Kind = AutoMovieArchetypeWindInstrument.Kind;
+type Changes = Partial<
+  Record<AutoMovieArchetypeWindInstrument.Dimension, number>
+>;
+
+const instrument = (kind: Kind, changes: Changes = {}) =>
+  AutoMovieArchetypeWindInstrument.create({
+    location: { file: "src/executable/cases/windInstrumentCases.ts", line: 25, column: 3 },
+    kind,
+    ...AutoMovieArchetypeWindInstrument.REFERENCE[kind],
+    ...changes,
+  });
+
+const refusal = (
+  kind: Kind,
+  changes: Changes,
+  reason: string,
+): IArchetypeCase => ({
+  create: () => instrument(kind, changes),
+  refused: reason,
+});
+
+/** Neighbouring keys keep clear of each other. */
+const keysApart = (left: string, right: string): IArchetypePromise => ({
+  name: `${left} and ${right} are pressed one by one`,
+  read: { type: "gap", from: [left], to: [right] },
+  least: 0.005,
+});
+
+const BOW = (S.bodyDiameter + S.bellDiameter) / 4;
+const BODY_FOOT = BOW + S.bodyDiameter / 2;
+
+const CAP = 0.1 * T.valveDiameter;
+const VALVE_TOP = 2 * CAP + T.valveHeight + 0.2 * T.valveDiameter;
+
+/** One piston goes down while its neighbour stays up. */
+const pressed = (
+  valve: "valve1" | "valve2" | "valve3",
+  still: "valve1" | "valve2" | "valve3",
+): IArchetypeCase => ({
+  create: () => instrument("trumpet"),
+  state: travelEndState(valve),
+  promises: [
+    partReaches(`${valve}Button`, "y", "max", VALVE_TOP),
+    liesOn(`${valve}Button`, `${valve}TopCap`),
+    liesOn(`${valve}Piston`, `${valve}BottomCap`),
+    partReaches(`${still}Button`, "y", "max", VALVE_TOP + T.valveTravel),
+  ],
+});
 
 /** What a player needs of the wind instruments. */
 export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-flute": {
-    create: () => create({ location: { file, line: 15, column: 19 }, kind: "flute", ...layout.flute }, 1),
-    promises: [RESTING_PROMISE, facingPromise("embouchure", "y", 0)],
+    create: () => instrument("flute"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("embouchure", "y", 0),
+      facingPromise("leftKeyRow", "y", 0),
+      facingPromise("rightKeyRow", "y", 0),
+      siteOnTop("embouchure", "lipPlate"),
+      partReaches("tube", "x", "min", -F.length / 2),
+      partReaches("tube", "x", "max", F.length / 2),
+      keysApart("leftKey1", "leftKey2"),
+      keysApart("rightKey2", "rightKey3"),
+    ],
   },
   "windInstrument-saxophone": {
-    create: () => create({ location: { file, line: 19, column: 19 }, kind: "saxophone", ...layout.saxophone }, 1),
-    promises: [RESTING_PROMISE, facingPromise("mouthpiece", "z", 180), facingPromise("bell", "y", 0)],
+    create: () => instrument("saxophone"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("mouthpiece", "z", 180),
+      facingPromise("neckStrapRing", "z", 180),
+      facingPromise("leftKeys", "z", 0),
+      facingPromise("rightKeys", "z", 0),
+      facingPromise("bell", "y", 0),
+      ...placedAt("bell", { x: 0, y: BODY_FOOT + S.bellLength, z: 2 * BOW }),
+      ...placedAt("mouthpiece", {
+        x: 0,
+        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
+        z: -1.5 * S.neckLength,
+      }),
+      keysApart("leftKey1", "leftKey2"),
+      keysApart("rightKey2", "rightKey3"),
+      {
+        name: "the lowest key lies above the bell's rim",
+        read: {
+          type: "distance",
+          from: { parts: ["bell"], align: { y: "max" } },
+          to: { parts: ["rightKey3"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.01,
+      },
+    ],
   },
   "windInstrument-trumpet": {
-    create: () => create({ location: { file, line: 23, column: 19 }, kind: "trumpet", ...layout.trumpet }, 1),
-    promises: [RESTING_PROMISE, facingPromise("mouthpiece", "z", 180)],
+    create: () => instrument("trumpet"),
+    promises: [
+      RESTING_PROMISE,
+      facingPromise("mouthpiece", "z", 180),
+      facingPromise("leftGrip", "x", 0),
+      facingPromise("rightGrip", "y", 0),
+      ...placedAt("mouthpiece", {
+        x: -(T.valveDiameter + T.tubeDiameter) / 2,
+        z: -T.length / 2,
+      }),
+      partReaches("bell", "z", "max", T.length / 2),
+      partReaches("valve2Button", "y", "max", VALVE_TOP + T.valveTravel),
+      {
+        name: "the tuning slide runs clear of the bell",
+        read: { type: "gap", from: ["tuningSlide"], to: ["bell"] },
+        least: 0.003,
+      },
+    ],
   },
-  "windInstrument-trumpet-valve": {
-    create: () => create({ location: { file, line: 27, column: 19 }, kind: "trumpet", ...layout.trumpet }, 1),
-    state: travelEndState("valve2"),
-    promises: [travelPromise("valve2")],
-  },
-  "windInstrument-valves-overlap": {
-    create: () => create({ location: { file, line: 32, column: 19 }, kind: "trumpet", ...layout.trumpet, valveSpacing: 0.01 }, 1),
-    refused: true,
-  },
+  "windInstrument-trumpet-first-valve": pressed("valve1", "valve2"),
+  "windInstrument-trumpet-valve": pressed("valve2", "valve3"),
+  "windInstrument-trumpet-third-valve": pressed("valve3", "valve1"),
+  "windInstrument-flute-wide-keys": refusal(
+    "flute",
+    { keyDiameter: 0.02 },
+    "Each key is no wider than the tube it covers.",
+  ),
+  "windInstrument-flute-keys-overlap": refusal(
+    "flute",
+    { length: 0.24 },
+    "Neighbouring keys of the flute do not overlap.",
+  ),
+  "windInstrument-saxophone-wide-neck": refusal(
+    "saxophone",
+    { neckDiameter: 0.1 },
+    "The body widens from the neck.",
+  ),
+  "windInstrument-saxophone-narrow-bell": refusal(
+    "saxophone",
+    { bellDiameter: 0.08 },
+    "The bell is wider than the body.",
+  ),
+  "windInstrument-saxophone-tall-bell": refusal(
+    "saxophone",
+    { bellLength: 0.35 },
+    "The keys lie above the bell.",
+  ),
+  "windInstrument-saxophone-keys-overlap": refusal(
+    "saxophone",
+    { keyDiameter: 0.04 },
+    "Neighbouring keys of the saxophone do not overlap.",
+  ),
+  "windInstrument-saxophone-tight-neck": refusal(
+    "saxophone",
+    { neckLength: 0.03 },
+    "The neck bends wider than its own radius.",
+  ),
+  "windInstrument-valves-overlap": refusal(
+    "trumpet",
+    { valveSpacing: 0.01 },
+    "Neighbouring valves do not overlap.",
+  ),
+  "windInstrument-trumpet-long-bell": refusal(
+    "trumpet",
+    { bellLength: 0.23 },
+    "The valves fit behind the bell.",
+  ),
+  "windInstrument-trumpet-deep-press": refusal(
+    "trumpet",
+    { valveTravel: 0.05 },
+    "A pressed piston stays guided in its casing.",
+  ),
+  "windInstrument-trumpet-short-valves": refusal(
+    "trumpet",
+    { valveHeight: 0.05 },
+    "The tubes meet the valves between their caps.",
+  ),
+  "windInstrument-trumpet-thick-tube": refusal(
+    "trumpet",
+    { tubeDiameter: 0.02 },
+    "The bell's rear bend stays ahead of the mouthpiece.",
+  ),
+  "windInstrument-trumpet-wide-bell": refusal(
+    "trumpet",
+    { bellDiameter: 0.25 },
+    "The tuning slide runs clear of the bell.",
+  ),
+  "windInstrument-keys-on-trumpet": refusal(
+    "trumpet",
+    { keyDiameter: 0.017 },
+    OTHER_KIND_REASON,
+  ),
 };
