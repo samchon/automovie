@@ -7,11 +7,11 @@ import { tabletopSocialPropsCases } from "../tabletopSocialPropsCases";
 import { woodworkingToolCases } from "../woodworkingToolCases";
 
 /** Craft, garden and leisure goods. */
-export const hobbyTopicCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...packingToolsCases,
-  ...woodworkingToolCases,
-  ...gardenToolCases,
-  ...clayWorkpieceCases,
-  ...ritualPropsCases,
-  ...tabletopSocialPropsCases,
-};
+export const hobbyTopicCases: readonly Readonly<Record<string, IArchetypeCase>>[] = [
+  packingToolsCases,
+  woodworkingToolCases,
+  gardenToolCases,
+  clayWorkpieceCases,
+  ritualPropsCases,
+  tabletopSocialPropsCases,
+];

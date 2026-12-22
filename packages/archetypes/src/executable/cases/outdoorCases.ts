@@ -35,7 +35,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "tent-relief-family": {
+  "tent-relief-family-doors": {
     create: () =>
       AutoMovieArchetypeTent.create(
         {

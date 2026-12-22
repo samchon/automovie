@@ -7,11 +7,11 @@ import { retailCheckoutCases } from "../retailCheckoutCases";
 import { windowCoveringCases } from "../windowCoveringCases";
 
 /** Furniture, bedding and room comfort. */
-export const furnishingTopicCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...blanketCases,
-  ...floorCushionCases,
-  ...garmentStorageCases,
-  ...pillowCases,
-  ...retailCheckoutCases,
-  ...windowCoveringCases,
-};
+export const furnishingTopicCases: readonly Readonly<Record<string, IArchetypeCase>>[] = [
+  blanketCases,
+  floorCushionCases,
+  garmentStorageCases,
+  pillowCases,
+  retailCheckoutCases,
+  windowCoveringCases,
+];

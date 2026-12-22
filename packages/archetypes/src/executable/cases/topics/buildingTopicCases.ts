@@ -10,14 +10,14 @@ import { turnstileCases } from "../turnstileCases";
 import { wheelchairTransferCases } from "../wheelchairTransferCases";
 
 /** Fixtures of a building and its street. */
-export const buildingTopicCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...carCockpitCases,
-  ...doorHardwareCases,
-  ...floorHazardPatchCases,
-  ...furnitureLiftCases,
-  ...overheadBinCases,
-  ...seatArticulationCases,
-  ...transitFittingsCases,
-  ...turnstileCases,
-  ...wheelchairTransferCases,
-};
+export const buildingTopicCases: readonly Readonly<Record<string, IArchetypeCase>>[] = [
+  carCockpitCases,
+  doorHardwareCases,
+  floorHazardPatchCases,
+  furnitureLiftCases,
+  overheadBinCases,
+  seatArticulationCases,
+  transitFittingsCases,
+  turnstileCases,
+  wheelchairTransferCases,
+];
