@@ -330,7 +330,9 @@ export function installHumanModel(
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
               prepared = prepareHumanSurface(context, human, {
-                ...HUMAN_REFERENCE_SAMPLING, detail: "coordinates", construction: "conic",
+                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
+                detail: "coordinates",
+                construction: "cage",
               }, calibration, skeleton);
             } else if (type === "skin") {
               const owners = readHumanScope(local, scope, (path) =>
