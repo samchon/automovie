@@ -11,7 +11,9 @@ import type { IAimedPoint } from "./IAimedPoint";
 import type { IClockAttachment } from "./IClockAttachment";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceCall } from "./IPerformanceCall";
+import { aimedPoint } from "./aimedPoint";
 import { bodyAtEntry } from "./bodyAtEntry";
+import { composedAtEntry } from "./composedAtEntry";
 import { gripAtEntry } from "./gripAtEntry";
 import { movesProp } from "./movesProp";
 
@@ -70,7 +72,7 @@ export function propAtEntry(
     return held && world && { ...wanted, frame: Rigid.prepareCompose(Rigid.prepareParent(held.frame)(world))(wanted!.frame) };
   }
   function gripped(holder: string, side: AutoMovieHumanSide): Frame | undefined {
-    return bodyAtEntry(holder, call, selection)?.(side === "left" ? "gripLeft" : "gripRight");
+    return bodyAtEntry(holder, call, selection)?.site(side === "left" ? "gripLeft" : "gripRight");
   }
 
   const hold: IClockAttachment["hold"] | undefined = attachment?.hold;
@@ -81,7 +83,7 @@ export function propAtEntry(
       const hand: Frame | undefined = gripped(hold.subject, hold.side);
       return hand && { ...wanted, frame: Rigid.prepareCompose(Rigid.prepareParent(hold.frame)(hand))(wanted.frame) };
     }
-    const seat: Frame | undefined = hold.type === "worn" ? bodyAtEntry(hold.subject, call, selection)?.(hold.bone)
+    const seat: Frame | undefined = hold.type === "worn" ? bodyAtEntry(hold.subject, call, selection)?.site(hold.bone)
       : propAtEntry({ entity: hold.prop, site: hold.site }, call, selection, [...chain, entity])?.frame;
     return seat && put(undefined, Rigid.prepareCompose(seat)(hold.frame));
   }
@@ -98,11 +100,13 @@ export function propAtEntry(
   for (const part of last.parts) if (part.type === "custodyPlace" && part.props.prop === entity) {
     const { target, time, holdEnd, via } = part.props;
     if (target.type !== "rest" || !happened(last, holdEnd ?? time, true)) return undefined;
-    const { on } = target;
-    if (on.type === "world") return put(via, on.transform);
-    if ((on.type !== "site" && on.type !== "root") || on.entity === undefined || (on.type === "site" && on.along)) return undefined;
-    return put(via, propAtEntry({ entity: on.entity, site: on.type === "site" ? on.site : undefined },
-      call, selection, [...chain, entity])?.frame);
+    const on: IAimedPoint | undefined = aimedPoint(target.on);
+    const carrier = (other: string, name?: string): Frame | undefined =>
+      propAtEntry({ entity: other, site: name }, call, selection, [...chain, entity])?.frame;
+    if (on?.type === "world") return put(via, on.frame);
+    if (on?.type === "prop") return put(via, carrier(on.entity, on.site));
+    // What rests on a body went on with it, and nobody can say where to.
+    return on?.type === "composed" ? put(via, composedAtEntry(on, last.row.performer, call, carrier, () => undefined)) : undefined;
   }
   return undefined;
 }

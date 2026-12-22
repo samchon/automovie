@@ -25,6 +25,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
+import { aimedPoint } from "./aimedPoint";
 import { humanSite } from "./humanSite";
 import { preparePerformanceClock } from "./preparePerformanceClock";
 
@@ -61,6 +62,14 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   function needPoint(point: IAimedPoint, performer: string): void {
     if (point.type === "prop") project({ entity: point.entity, site: point.site });
     else if (point.type === "own") needSocket(performer, point.site);
+    else if (point.type === "composed") {
+      for (const own of point.from) needPoint(own, performer);
+      if (point.bodied) needPose(performer);
+      for (const { person, name } of point.measures) {
+        needPose(person ?? performer);
+        dimensionsOf(person ?? performer)(name);
+      }
+    }
   }
   /** Read the two ends of a phase that takes its time from a measured reach. */
   function visitReach(length: Context.IData<IAutoMovieMotionHumanPhases.Length> | undefined, performer: string): void {
@@ -205,11 +214,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       holds(part.props.prop, subject ?? actor, side, site);
     if (part.type === "custodyPlace") {
       const { prop, via, target } = part.props;
-      const { on } = target.type === "rest" ? target : { on: undefined };
+      const on: IAimedPoint | undefined = target.type === "rest" ? aimedPoint(target.on) : undefined;
       moves(prop, () => {
         project({ entity: prop, site: via });
-        if (on && (on.type === "site" || on.type === "root") && on.entity !== undefined)
-          project({ entity: on.entity, site: on.type === "site" ? on.site : undefined });
+        // A place on a body goes on with it and is not read.
+        if (on?.type === "prop" || (on?.type === "composed" && !on.bodied)) needPoint(on, actor);
       });
     }
     const need = dimensionsOf(actor);

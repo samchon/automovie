@@ -435,6 +435,34 @@ test("a reach to the performer's own body is measured only from the entered pose
   assert.deepEqual(measure(1), [null, null, null]);
 });
 
+test("a reach to a place stated from known points is measured where playback puts it, and only a body needs an entry", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (x: number, y = 0) => ({ ...frame, position: { x, y, z: 0 } });
+  const rig = { ...prepareBarRig({ actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() },
+      { bone: "chest", parent: "hips", constraint: null, rest: { ...Transform.identity(), translation: { x: 0, y: 1, z: 0 } } }] },
+    sites: [] }), measures: new Map([["forearm", 0.25]] as const) };
+  const mug = { type: "site", entity: "mug", site: "base" } as const;
+  /** A quarter turn on the table, which leaves the point where the world puts it. */
+  const table: IAutoMovieMotionFrameTarget = { type: "proportional", of: { type: "world", transform: at(3) }, axes: "world", yaw: 90,
+    y: { metres: 4 } };
+  const beside: IAutoMovieMotionFrameTarget = { type: "proportional", of: mug, x: { shares: { forearm: 2 } } };
+  const chest: IAutoMovieMotionFrameTarget = { type: "offset", of: { type: "link", link: "chest" }, transform: at(0, 2) };
+  function reach(ordinal: number, to: IAutoMovieMotionFrameTarget) {
+    const phase = { name: "go", length: { type: "aimed", target: 0, reach: { type: "frames", from: mug, to } } } as const;
+    const { length } = measureAimedSites({ phases: [phase] }, { ...call("a", {}, 4), ordinal, entry: () => at(0),
+      bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [],
+        targets: [{ id: "mug", site: "base", fixed: true, frame: at(0) }] } }, 4).phases[0]!;
+    return typeof length === "object" && length.type === "aimed" && typeof length.reach === "number" ? length.reach : null;
+  }
+  assert.equal(reach(1, table), 5);
+  assert.equal(reach(1, beside), 0.5);
+  assert.equal(reach(0, chest), 3);
+  assert.equal(reach(1, chest), null);
+  // The stance is not known before the feet are placed.
+  assert.equal(reach(0, { type: "proportional", of: mug, axes: "stance" }), null);
+});
+
 test("a worn prop and the prop mounted in it are reached where the wearer's bone carries them", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });

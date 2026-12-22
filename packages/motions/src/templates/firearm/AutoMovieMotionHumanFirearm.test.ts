@@ -214,31 +214,35 @@ describe("AutoMovieMotionHumanFirearm", () => {
     assert.ok(reader.custody.some((entry) => entry.prop === "gun" && entry.bone === "hips"));
   });
 
-  test("draw and holster refuse through IAutoMovieResult when their travel has no timing evidence", () => {
-    for (const [id, play, props] of [
-      ["firearm-draw-no-timing", Firearm.draw({ prop: "gun", hand: "right", lift: 0.15 }), [pistolProp(false)]],
-      ["firearm-holster-no-timing", Firearm.holster({
+  test("draw refuses through IAutoMovieResult when its travel has no timing evidence", () => {
+    const result = motionSession().motion.author.prepare({
+      type: "performance",
+      id: "firearm-draw-no-timing",
+      location,
+      props: [pistolProp(false)],
+      performers: [humanPerformer(location, "a", [Firearm.draw({ prop: "gun", hand: "right", lift: 0.15 })])],
+    });
+    assert.equal(result.success, false);
+    assert.ok(
+      result.errors.some((finding) => "producer" in finding && finding.producer === "motion.phase"),
+      JSON.stringify(result.errors),
+    );
+  });
+
+  test("holster takes its carry from the measured way to the hip when it states none", () => {
+    const reader = prepare(
+      "firearm-holster-measured",
+      [Firearm.holster({
         prop: "gun",
         hand: "right",
         releaseSeconds: 0.16,
         setback: 0.05,
         retreat: 0.05,
         on: { bone: "hips", offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } },
-      }), [pistolProp(true)]],
-    ] as const) {
-      const result = motionSession().motion.author.prepare({
-        type: "performance",
-        id,
-        location,
-        props,
-        performers: [humanPerformer(location, "a", [play])],
-      });
-      assert.equal(result.success, false, id);
-      assert.ok(
-        result.errors.some((finding) => "producer" in finding && finding.producer === "motion.phase"),
-        JSON.stringify(result.errors),
-      );
-    }
+      })],
+      [pistolProp(true)],
+    );
+    assert.ok(reader.custody.some((entry) => entry.prop === "gun" && entry.bone === "hips"));
   });
 
   test("present holds the front sight on authored aim and ready frames", () => {

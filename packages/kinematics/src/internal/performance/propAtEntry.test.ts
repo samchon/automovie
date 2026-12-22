@@ -1,4 +1,6 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -68,13 +70,18 @@ test("a prop in a hand is at that hand by the site it was taken on", () => {
 });
 
 test("a prop set down rests where its target puts it once the hand has let go", () => {
-  const place = (time: string): IHumanAction.Part => ({ type: "custodyPlace", props: {
-    prop: "cup", side: "left", via: "base", setback: 0, start: "start", time, end: "end",
-    target: { type: "rest", on: { type: "site", entity: "table", site: "top" } },
+  const top = { type: "site", entity: "table", site: "top" } as const;
+  const place = (time: string, on: IAutoMovieMotionFrameTarget = top): IHumanAction.Part => ({ type: "custodyPlace", props: {
+    prop: "cup", side: "left", via: "base", setback: 0, start: "start", time, end: "end", target: { type: "rest", on },
   } });
   // The handle lies 0.375 beyond the base, which stands on the table top.
   assert.equal(find([played("a", 0, [take]), played("a", 2, [place("rest")])]), 4.375);
   assert.equal(find([played("a", 0, [take]), played("a", 4, [place("late")])]), undefined);
+  // Half a turn on the top brings the handle to the other side of the base.
+  const turned = find([played("a", 0, [take]), played("a", 2, [place("rest", { type: "proportional", of: top, axes: "world", yaw: 180 })])]);
+  assert.ok(turned !== undefined && nclose(turned, 3.625, 1e-14), `${turned}`);
+  // A place on a body goes on with the body.
+  assert.equal(find([played("a", 0, [take]), played("a", 2, [place("rest", { type: "link", link: "hips" })])]), undefined);
 });
 
 test("an operation that names a prop and is not known to leave it alone moves it", () => {

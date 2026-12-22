@@ -13,7 +13,7 @@ import type { IPerformanceCall } from "./IPerformanceCall";
 import { rigSite } from "./retainedRigs";
 
 /**
- * The sites of a performer in the world as an action opens.
+ * The body of a performer in the world as an action opens.
  *
  * The clock runs before any limb is solved. It therefore reads the reference
  * pose at the place where the performer stands, with the poses that earlier
@@ -23,7 +23,7 @@ export function bodyAtEntry(
   subject: string,
   call: IPerformanceCall,
   selection?: IHumanSelection,
-): ((site: string) => Frame | undefined) | undefined {
+): bodyAtEntry.IBody | undefined {
   const own: boolean = subject === call.performer;
   const root: Frame | undefined = selection?.entry?.(subject) ?? (own ? call.entry?.() : call.performerEntry?.(subject));
   const body: ReturnType<NonNullable<IPerformanceCall["bar"]>> = root && (own ? call.bar?.() : call.performerBar?.(subject));
@@ -46,8 +46,19 @@ export function bodyAtEntry(
   const bones: IAutoMovieResolvedBones = !added && body.bones ||
     rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [...joints.values()] });
   const place: (local: Frame) => Frame = Rigid.prepareCompose(root);
-  return (site) => {
-    const local: Frame | undefined = rigSite(rig, bones, site);
+  return { root, bones, site(name) {
+    const local: Frame | undefined = rigSite(rig, bones, name);
     return local && place(local);
-  };
+  } };
+}
+
+/** Companion types of {@link bodyAtEntry}. */
+export namespace bodyAtEntry {
+  export interface IBody {
+    readonly root: Frame;
+    /** The bones in the frame of the root. */
+    readonly bones: IAutoMovieResolvedBones;
+    /** A site or a bone in the world. */
+    site(name: string): Frame | undefined;
+  }
 }

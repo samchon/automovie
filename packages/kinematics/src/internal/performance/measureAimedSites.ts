@@ -8,6 +8,7 @@ import type { IPhaseRequest } from "./IPhaseRequest";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
 import { bodyAtEntry } from "./bodyAtEntry";
+import { composedAtEntry } from "./composedAtEntry";
 import { paceTransport } from "./paceTransport";
 import { propAtEntry } from "./propAtEntry";
 
@@ -36,14 +37,23 @@ export function measureAimedSites(
   function own(site: string): Vector | undefined {
     if (!entered) return undefined;
     if (stations.has(site)) return stations.get(site);
-    if (body === null) body = bodyAtEntry(call.performer, call, selection);
-    const point = body?.(site)?.position;
+    const point = entry()?.site(site)?.position;
     stations.set(site, point);
     return point;
   }
+  function entry(): ReturnType<typeof bodyAtEntry> {
+    if (!entered) return undefined;
+    if (body === null) body = bodyAtEntry(call.performer, call, selection);
+    return body;
+  }
   function position(point: IAimedPoint): Vector | undefined {
-    if (point.type === "world") return point.frame.position;
-    return point.type === "prop" ? find(point)?.frame.position : own(point.site);
+    switch (point.type) {
+      case "world": return point.frame.position;
+      case "prop": return find(point)?.frame.position;
+      case "own": return own(point.site);
+      case "composed": return composedAtEntry(point, call.performer, call,
+        (entity, site) => find({ type: "prop", entity, site })?.frame, entry)?.position;
+    }
   }
   /** Two sites of one rigid link keep their distance wherever the prop is. */
   function rigid(from: IAimedPoint, to: IAimedPoint): number | undefined {
@@ -62,7 +72,8 @@ export function measureAimedSites(
   function same(a: IAimedPoint, b: IAimedPoint): boolean {
     if (a.type === "world") return b.type === "world" && a.frame === b.frame;
     if (a.type === "prop") return b.type === "prop" && a.entity === b.entity && a.site === b.site;
-    return b.type === "own" && a.site === b.site;
+    if (a.type === "own") return b.type === "own" && a.site === b.site;
+    return b.type === "composed" && a.target === b.target;
   }
   // An operation often returns along the same reach after its stroke.
   let previous: { point: IAimedPoint; socket: string; aperture?: number; reach: number } | undefined;
