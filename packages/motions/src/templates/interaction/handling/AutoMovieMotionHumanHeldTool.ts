@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanWrite,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,14 +15,11 @@ import type {
 import { AutoMovieMotionHumanTrace as Trace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Writing and operating a tool already held by the performing hand. */
 export namespace AutoMovieMotionHumanHeldTool {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Take the tip through a single timed path in the paper's frame, including approach and lift. */
-  export function write(p: IWrite): Play {
+  export function write(p: IWrite): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "approach", length: p.approach, fixed: true, event: false },
     ];
@@ -57,7 +55,7 @@ export namespace AutoMovieMotionHumanHeldTool {
   }
 
   /** Position the tool when requested and follow the moving joint through its full return. */
-  export function workHeld(p: IWorkHeld): Play {
+  export function workHeld(p: IWorkHeld): IAutoMovieMotionHumanPlay {
     const { tool, side, position, by } = p;
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];

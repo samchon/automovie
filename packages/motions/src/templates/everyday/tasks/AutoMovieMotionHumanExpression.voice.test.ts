@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -38,7 +39,7 @@ const VOCAL_ROWS = [
   },
 ] as const;
 
-function prepare(play: Expression.IPlay) {
+function prepare(play: IAutoMovieMotionHumanPlay) {
   return motionSession().motion.author.prepare({
     type: "performance", location, id: "voice",
     performers: [humanPerformer(location, "a", [play])],

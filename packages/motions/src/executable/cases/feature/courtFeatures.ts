@@ -1,10 +1,10 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionHumanPlay,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
@@ -307,7 +307,7 @@ function shot<T extends Shot>(
   name: string,
   action: string,
   input: T | undefined,
-  template: (params: T & AutoMovieMotionHumanCourt.IJumpShot) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  template: (params: T & AutoMovieMotionHumanCourt.IJumpShot) => IAutoMovieMotionHumanPlay,
 ): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",

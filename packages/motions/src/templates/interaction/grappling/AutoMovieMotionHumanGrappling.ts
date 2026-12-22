@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
@@ -10,7 +11,6 @@ import { contactPlay } from "../../../internal/play/contactPlay";
 
 type Cast = contactPlay.Cast;
 type Operand = contactPlay.Operand;
-type Play = contactPlay.Play;
 type Timing = contactPlay.Timing;
 const { sequence: contactSequence } = contactPlay;
 
@@ -27,7 +27,7 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /** Both performers keep their own footing even when the attempted beat is denied. */
-  export function grapple(props: ICue): Play {
+  export function grapple(props: ICue): IAutoMovieMotionHumanPlay {
     const { blocking, contact, approach: rise, withdraw: fall } = props;
     const parts: Operand[] = [];
     if (blocking.type === "turn")
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /** Both contacts follow the partner throughout the same hold. */
-  export function clinch(props: IClinch): Play {
+  export function clinch(props: IClinch): IAutoMovieMotionHumanPlay {
     const parts: Operand[] = [];
     if (props.under)
       parts.push({ type: "trunkCrouch", props: {
@@ -83,7 +83,7 @@ export namespace AutoMovieMotionHumanGrappling {
   /** The forearm and opposite palm bear on separate authored sites. */
   export function headlock(props: Timing & {
     partner: string; side: AutoMovieHumanSide; neck: string; backOfHead: string;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { partner: entity, side } = props;
     return { ...clinch({ ...props, holds: [
       { kind: "bear", effector: { type: "forearm", side }, on: { type: "site", entity, site: props.neck } },
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /** Sustain the chosen pair of holds for the authored duration. */
-  export function restrain(props: IClinch): Play {
+  export function restrain(props: IClinch): IAutoMovieMotionHumanPlay {
     return { ...clinch(props), name: "restrain" };
   }
 
@@ -105,14 +105,14 @@ export namespace AutoMovieMotionHumanGrappling {
   }
 
   /** Close on a body or garment site, release it and withdraw. */
-  export function grab(props: IGrab): Play {
+  export function grab(props: IGrab): IAutoMovieMotionHumanPlay {
     return grip("grab", props, []);
   }
 
   /** Follow the staged pull after closing on the chosen hair site. */
   export function hairPull(props: IGrab & {
     pull: IAutoMovieMotionHumanReach.IStage<string>;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactSequence("hairPull", {
       phases: [
         { name: "approach", length: props.approach, fixed: true, event: false },
@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanGrappling {
     }], "ready");
   }
 
-  function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): Play {
+  function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): IAutoMovieMotionHumanPlay {
     return contactSequence(name, {
       phases: [
         { name: "approach", length: props.approach, fixed: true, event: false },

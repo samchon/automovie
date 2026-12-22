@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieResult,
 } from "@automovie/interface";
 import * as Motions from "@automovie/motions";
@@ -56,7 +57,7 @@ export function bindMotionTemplate<P extends object>(
       public: expression.split(".")[0]! in Motions,
       ...(fixed === undefined ? {} : { fixed }),
     },
-    bind(params: object): IAutoMovieResult<MotionInventory.Play, IAutoMovieError, null> {
+    bind(params: object): IAutoMovieResult<IAutoMovieMotionHumanPlay, IAutoMovieError, null> {
       const input: Record<string, unknown> = (
         fixed === undefined ? params : { ...params, ...fixed }
       ) as Record<string, unknown>;

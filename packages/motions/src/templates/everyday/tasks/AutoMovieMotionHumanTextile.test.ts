@@ -2,6 +2,7 @@ import { AutoMovieArchetypeCloth, AutoMovieArchetypeCord } from "@automovie/arch
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -64,7 +65,7 @@ function course(prop: Prop): Textile.ICourse {
   };
 }
 
-function prepare(play: Textile.IPlay, props: Prop[]) {
+function prepare(play: IAutoMovieMotionHumanPlay, props: Prop[]) {
   return motionSession().motion.author.prepare({
     type: "performance", id: play.name + "-case", location, props,
     performers: [humanPerformer(location, "a", [play])],
@@ -75,7 +76,7 @@ function prepare(play: Textile.IPlay, props: Prop[]) {
   });
 }
 
-function performance(play: Textile.IPlay, props: Prop[]): IAutoMoviePerformanceReader {
+function performance(play: IAutoMovieMotionHumanPlay, props: Prop[]): IAutoMoviePerformanceReader {
   const result = prepare(play, props);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;

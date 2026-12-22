@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetAimed,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
@@ -19,7 +20,6 @@ import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   heldPose,
   humanPerformer,
-  type IHumanPlay,
   motionSession,
   readPerformance,
 } from "../../internal/test/motions/humanPerformance";
@@ -195,7 +195,7 @@ function arrowProp(held: boolean): Prop {
 
 function prepare(
   id: string,
-  plays: readonly IHumanPlay[],
+  plays: readonly IAutoMovieMotionHumanPlay[],
   props: readonly Prop[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
 ): IAutoMoviePerformanceReader {

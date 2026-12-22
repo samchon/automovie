@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { handGoal } from "../../../internal/social-act/handGoal";
@@ -11,10 +12,9 @@ import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/lo
 import { AutoMovieMotionHumanExchange as Exchange } from "../handling/AutoMovieMotionHumanExchange";
 
 type Operand = contactPlay.Operand;
-type Play = contactPlay.Play;
 type Timing = contactPlay.Timing;
 type Actor = Omit<contactPlay.Role, "role">;
-type Pair = readonly [Play, Play];
+type Pair = readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay];
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -78,7 +78,7 @@ export namespace AutoMovieMotionHumanCollaboration {
   export function bucketBrigadePass(props: IBucketBrigade): readonly {
     performer: string;
     action: string;
-    play: Exchange.IPlay;
+    play: IAutoMovieMotionHumanPlay;
   }[] {
     return props.items.flatMap(({ prop, handle }) => props.links.flatMap((link, i) => {
       const giver = props.line[i]!;
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanCollaboration {
     /** The pull, newtons, and the share of it this body bears, 0 to 1. */
     newtons: number;
     share: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const pull = PULLS[props.mode];
     const parts: Operand[] = SIDES.map((side) => handGoal({
       side, surface: "grip", align: "frame", touch: true, target: props.grips[side],

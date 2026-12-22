@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesEffectorTravel,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRitual,
 } from "@automovie/interface";
@@ -11,11 +12,9 @@ import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Devotional actions with named body contacts. */
 export namespace AutoMovieMotionHumanRitual {
-  type Play = AutoMovieMotionHumanEveryday.IPlay;
   type Region = IAutoMovieMotionHumanRitual.ICrossRegion;
 
   /** Touch the forehead and sternum, then both shoulders in the rite's order. */
@@ -28,7 +27,7 @@ export namespace AutoMovieMotionHumanRitual {
       /** Seconds or steady pace to return the hand after the final touch. Omit for the performer's `style.transport`. */
       recover?: IAutoMovieMotionHumanReachTiming;
     },
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const regions: readonly Region[] = rite === "latin"
       ? ["forehead", "sternum", "shoulderLeft", "shoulderRight"]
       : ["forehead", "sternum", "shoulderRight", "shoulderLeft"];
@@ -85,7 +84,7 @@ export namespace AutoMovieMotionHumanRitual {
   /** Touch the right knee to the floor and rise without dwelling. */
   export function genuflect(
     p: Omit<Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0], "kind" | "knee" | "hold" | "rise">,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition({
       ...p, kind: "one", knee: "right", hold: 0, rise: true,
     });

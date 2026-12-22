@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -18,19 +19,16 @@ import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Work, craft and care tasks on the performer's action clock. */
 export namespace AutoMovieMotionHumanTasks {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   function action(
     name: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     parts: readonly IAutoMovieMotionHumanOperand[],
-    policy: IPlay["law"]["policy"],
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
     base: IAutoMovieMotionHumanPartEntered | IAutoMovieMotionHumanOperand = { type: "entered", props: {} },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -49,7 +47,7 @@ export namespace AutoMovieMotionHumanTasks {
   /** Bring the held infant to the elbow crook and keep the carrying grip. */
   export function holdInfant(
     { prop, hand, sway, approachSeconds, holdSeconds, support }: IHoldInfant,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     function cradle(crook: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       return AutoMovieMotionHumanCustody.cradle({
         prop, crook, time: "held", ...(sway === undefined ? {} : { sway }),
@@ -85,7 +83,7 @@ export namespace AutoMovieMotionHumanTasks {
   export const CPR = { count: 30, secondsPerCompression: 0.545, depthMetres: 0.055 } as const;
 
   /** Stacked compressions on the sternum, with the check before and airway after. */
-  export function cprCompressionsAndRescue(p: ICprCompressions): IPlay {
+  export function cprCompressionsAndRescue(p: ICprCompressions): IAutoMovieMotionHumanPlay {
     const sternum: IAutoMovieMotionFrameTarget = {
       type: "site", entity: p.casualty, site: "sternum",
     };
@@ -151,7 +149,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Lift a shared piece, carry it over the floor, pivot and set it down. */
-  export function twoPersonFurnitureMove(p: IFurnitureMove): IPlay {
+  export function twoPersonFurnitureMove(p: IFurnitureMove): IAutoMovieMotionHumanPlay {
     const support = AutoMovieMotionHumanBase.travel({
       ...p.route, armSwing: 0, start: "carried", end: "arrived",
     });
@@ -178,7 +176,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Trace a held brush on the surface and keep the grip for another stroke. */
-  export function paintStroke(p: IPaintStroke): IPlay {
+  export function paintStroke(p: IPaintStroke): IAutoMovieMotionHumanPlay {
     return action("paintStroke", {
       phases: [{ name: "stroke", length: p.seconds, fixed: true }],
     }, [
@@ -193,7 +191,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Lower the blade to the soil, draw it through the bed and lift it clear. */
-  export function hoeBed(p: IHoeBed): IPlay {
+  export function hoeBed(p: IHoeBed): IAutoMovieMotionHumanPlay {
     return action("hoeBed", {
       phases: [
         { name: "lower", length: p.lowerSeconds, fixed: true, event: false },
@@ -211,7 +209,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Align the bedding site with the course and hold it square through the dwell. */
-  export function setBrick(p: ISetBrick): IPlay {
+  export function setBrick(p: ISetBrick): IAutoMovieMotionHumanPlay {
     return action("setBrick", {
       phases: [
         { name: "approach", length: p.approachSeconds, fixed: true, event: false },
@@ -229,7 +227,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Give all holders one load path and each performer a separate route. */
-  export function carryWorkLoad(p: ICarryWorkLoad): IPlay {
+  export function carryWorkLoad(p: ICarryWorkLoad): IAutoMovieMotionHumanPlay {
     const support = p.route === undefined
       ? AutoMovieMotionHumanBase.stand()
       : AutoMovieMotionHumanBase.travel({ ...p.route, armSwing: 0, start: "carry", end: "carried" });
@@ -257,7 +255,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Reach the inspection point and withdraw without leaving the lying support. */
-  export function workUnderCar(p: IWorkUnderCar): IPlay {
+  export function workUnderCar(p: IWorkUnderCar): IAutoMovieMotionHumanPlay {
     return action("workUnderCar", {
       phases: [
         { name: "approach", length: p.approachSeconds, fixed: true, event: false },
@@ -280,7 +278,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Move the roll's material point around the receiving limb. */
-  export function wrapBandage(p: IWrapBandage): IPlay {
+  export function wrapBandage(p: IWrapBandage): IAutoMovieMotionHumanPlay {
     return action("wrapBandage", {
       phases: [{ name: "wrap", length: p.seconds, fixed: true }],
       names: { end: "wrapped" },
@@ -315,7 +313,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Pass a needle below the fabric and draw it back out through the second hole. */
-  export function sewStitch(p: ISewStitch): IPlay {
+  export function sewStitch(p: ISewStitch): IAutoMovieMotionHumanPlay {
     return action("sewStitch", {
       phases: [
         { name: "insert", length: p.insertSeconds, fixed: true, event: false },
@@ -331,7 +329,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Guide a stitch in the frame of the other hand's resting needle. */
-  export function knitStitch(p: IKnitStitch): IPlay {
+  export function knitStitch(p: IKnitStitch): IAutoMovieMotionHumanPlay {
     return action("knitStitch", {
       phases: [
         { name: "insert", length: p.insertSeconds, fixed: true, event: false },
@@ -353,7 +351,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Place both palms together from a kneel and keep them there. */
-  export function cprReach(p: ICprReach): IPlay {
+  export function cprReach(p: ICprReach): IAutoMovieMotionHumanPlay {
     function palm(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget) {
       return AutoMovieMotionHumanReach.arm({
         side, recourse: ["lean"],
@@ -374,7 +372,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Let the sternum yield to the partner's live press on the entered lying support. */
-  export function cprChestResponse(p: ICprChestResponse): IPlay {
+  export function cprChestResponse(p: ICprChestResponse): IAutoMovieMotionHumanPlay {
     return action("cprChestResponse", {
       phases: [{ name: "compressionWindow", length: p.seconds, fixed: true }],
     }, [{

@@ -8,13 +8,13 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartOf,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
 } from "@automovie/interface";
 
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Action templates for props handed over and hands offered between partners. */
 export namespace AutoMovieMotionHumanExchange {
@@ -23,8 +23,6 @@ export namespace AutoMovieMotionHumanExchange {
     IAutoMovieMotionHumanHandover.Outcome,
     "transfer"
   >;
-
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
 
   /**
    * Both calls take one description of the transfer and the same meeting frames.
@@ -48,16 +46,16 @@ export namespace AutoMovieMotionHumanExchange {
   }
 
   /** Offer the held object. A withdrawal or decline retains its grip. */
-  export function handOver(props: IHandover): IPlay {
+  export function handOver(props: IHandover): IAutoMovieMotionHumanPlay {
     return handover(props, "giver");
   }
 
   /** Grasp the named free handle, stop short of it or decline the offer. */
-  export function receive(props: IHandover): IPlay {
+  export function receive(props: IHandover): IAutoMovieMotionHumanPlay {
     return handover(props, "receiver");
   }
 
-  function handover(props: IHandover, role: "giver" | "receiver"): IPlay {
+  function handover(props: IHandover, role: "giver" | "receiver"): IAutoMovieMotionHumanPlay {
     const { prop, handle, outcome, meeting, giverHand, receiverHand } = props;
     const gives = role === "giver";
     const name = gives ? "handOver" : "receive";
@@ -169,7 +167,7 @@ export namespace AutoMovieMotionHumanExchange {
   /** Both roles agree on the clock. A refusal keeps the entered posture. */
   export function handshake(
     props: IHandshakeParams,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role"> {
+  ): IAutoMovieMotionHumanPlay {
     const { partner, subject, hand } = props;
     const role = props.outcome === "shake" ? props.role
       : props.outcome === "offer" ? "initiator" : "responder";

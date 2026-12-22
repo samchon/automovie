@@ -3,12 +3,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -267,7 +267,7 @@ function act(
     recruit: IAutoMovieMotionHumanGaze.Recruit;
     hanging?: readonly AutoMovieHumanSide[];
   },
-): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+): IAutoMovieMotionHumanPlay {
   return {
     name: "aimedLook",
     law: {

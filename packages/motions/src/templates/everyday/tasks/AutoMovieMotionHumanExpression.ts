@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanExpressionKey,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanSelfAction,
   IAutoMovieMotionSpeechLine,
@@ -16,11 +17,9 @@ import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Self-directed gestures and vocal expressions over the entered support. */
 export namespace AutoMovieMotionHumanExpression {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
   type Angles = IAutoMovieMotionHumanPose.Angles;
   type Operation = IAutoMovieMotionHumanOperand;
   type Timing = IAutoMovieMotionHumanPhases.ISequence<string, string>;
@@ -29,7 +28,7 @@ export namespace AutoMovieMotionHumanExpression {
   function play(
     name: string, timing: Timing, decisive: string, cut: string,
     work: readonly Operation[], free: readonly AutoMovieHumanSide[],
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -123,7 +122,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** Pulse the jaw, shoulders and chest on each voiced note. */
-  export function laugh(p: ILaugh): IPlay {
+  export function laugh(p: ILaugh): IAutoMovieMotionHumanPlay {
     const { phases, work } = pulses(p, "voice", "note", "recover");
     return play("laugh", { phases }, "voice", "recover", [
       ...work,
@@ -147,7 +146,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** Cover the cheek throughout the authored sequence of sobs. */
-  export function cry(p: ICry): IPlay {
+  export function cry(p: ICry): IAutoMovieMotionHumanPlay {
     const { phases, work } = pulses(p, "cover", "sob", "release");
     const hands: AutoMovieHumanSide[] = p.handAction === "coverFace"
       ? ["left", "right"]
@@ -188,7 +187,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** Reach the voiced posture at the sound cue and release it at recovery. */
-  export function vocalize(p: IVocalize): IPlay {
+  export function vocalize(p: IVocalize): IAutoMovieMotionHumanPlay {
     const hands: AutoMovieHumanSide[] = p.cupped === undefined
       ? []
       : p.cupped === "both" ? ["left", "right"] : [p.cupped];
@@ -212,7 +211,7 @@ export namespace AutoMovieMotionHumanExpression {
   } & ({ site: "back"; turn: number } | { site: Exclude<PainSite, "back"> });
 
   /** Hold the sore region with the palm, or the hand's back at the lumbar site. */
-  export function painClutch(p: IPainClutch): IPlay {
+  export function painClutch(p: IPainClutch): IAutoMovieMotionHumanPlay {
     const side = p.hand;
     const left = side === "left";
     const contact = p.site === "back"
@@ -252,7 +251,7 @@ export namespace AutoMovieMotionHumanExpression {
     | (Phrase & { kind: "stretch" | "victory"; hold: number; angles: Angles });
 
   /** Keep each orbit or pump on the authored clock, then recover to entry. */
-  export function selfAction(p: ISelfAction): IPlay {
+  export function selfAction(p: ISelfAction): IAutoMovieMotionHumanPlay {
     if ("orbits" in p) {
       const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
         { name: "approach", length: p.approach, event: false },
@@ -345,7 +344,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** A deliberate sigh: a deep breath in, a pause and a long slumping breath out. */
-  export function sigh(p: ISigh): IPlay {
+  export function sigh(p: ISigh): IAutoMovieMotionHumanPlay {
     return play("sigh", { phases: [
       { name: "inhale", length: p.inhale },
       { name: "apex", length: p.pause },
@@ -389,7 +388,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** A sharp shocked breath in, held and let go. */
-  export function gasp(p: IGasp): IPlay {
+  export function gasp(p: IGasp): IAutoMovieMotionHumanPlay {
     return play("gasp", { phases: [
       { name: "rush", length: p.rush },
       { name: "frozen", length: p.hold, still: true },
@@ -429,7 +428,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** A slow yawn with its deep breath and the head tipping back. */
-  export function yawn(p: IYawn): IPlay {
+  export function yawn(p: IYawn): IAutoMovieMotionHumanPlay {
     return play("yawn", { phases: [
       { name: "build", length: p.build },
       { name: "wide", length: p.hold },
@@ -460,7 +459,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** Both arms up, the trunk drawn back and the yawn peaking with them. */
-  export function morningStretchAndYawn(p: IMorningStretch): IPlay {
+  export function morningStretchAndYawn(p: IMorningStretch): IAutoMovieMotionHumanPlay {
     const hands: AutoMovieHumanSide[] = ["left", "right"];
     return play("morningStretchAndYawn", { phases: [
       { name: "rise", length: p.rise },
@@ -499,7 +498,7 @@ export namespace AutoMovieMotionHumanExpression {
     cover?: AutoMovieHumanSide;
   }
 
-  function jolts(name: string, p: ICough): IPlay {
+  function jolts(name: string, p: ICough): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [{ name: "inhale", length: p.inhale }];
     const work: Operation[] = [];
     for (let index = 1; index <= p.count; ++index) {
@@ -522,12 +521,12 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** A breath, then one or more jolting coughs behind a hand. */
-  export function cough(p: ICough): IPlay {
+  export function cough(p: ICough): IAutoMovieMotionHumanPlay {
     return jolts("cough", p);
   }
 
   /** A restrained pair of small pulses with the chin tucked. */
-  export function clearThroat(p: ICough): IPlay {
+  export function clearThroat(p: ICough): IAutoMovieMotionHumanPlay {
     return jolts("clearThroat", p);
   }
 
@@ -562,7 +561,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** A slow build back, a sharp forward whip with the eyes shut and a settle. */
-  export function sneeze(p: ISneeze): IPlay {
+  export function sneeze(p: ISneeze): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     const work: Operation[] = [];
     const keys: IAutoMovieMotionHumanExpressionKey<string>[] = [];
@@ -622,7 +621,7 @@ export namespace AutoMovieMotionHumanExpression {
   }
 
   /** A sharp upward jolt of the chest and shoulders with a startled blink. */
-  export function hiccup(p: IHiccup): IPlay {
+  export function hiccup(p: IHiccup): IAutoMovieMotionHumanPlay {
     return play("hiccup", { phases: [
       { name: "jolt", length: p.jolt },
       { name: "snap", length: p.snap },
@@ -664,7 +663,7 @@ export namespace AutoMovieMotionHumanExpression {
    * coughing fit raises a hand before the mouth and jolts the trunk on every
    * bout, and so does retching.
    */
-  export function painAndDistressStates(p: IDistress): IPlay {
+  export function painAndDistressStates(p: IDistress): IAutoMovieMotionHumanPlay {
     const both: AutoMovieHumanSide[] = ["left", "right"];
     const places: readonly IHandAt[] = p.state === "stomachClutch"
       ? both.map((side) => ({ side, region: "abdomen" }))

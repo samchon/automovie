@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -13,7 +14,6 @@ import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
-type Play = contactPlay.Play;
 type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
 
 /** Examinations, care and collapse, each showing only what is stated. */
@@ -45,7 +45,7 @@ export namespace AutoMovieMotionHumanMedical {
     checkWatch: boolean;
     /** The thermometer and its sensing site, for `thermometer`. */
     thermometer?: { prop: string; site: string };
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { mode, patient, hand, thermometer } = props;
     const site = VITAL_SITES[mode];
     const target: IAutoMovieMotionFrameTarget = {
@@ -103,7 +103,7 @@ export namespace AutoMovieMotionHumanMedical {
     dwellPerSiteSeconds: number;
     /** Lift the earpieces to the ears before and lower them after. */
     donAndDoff?: { left: string; right: string; seconds: number };
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { stethoscope, patient, hand, sites, donAndDoff } = props;
     const effector = { type: "held" as const, prop: stethoscope, site: props.chestPiece };
     const phases: Phase[] = [
@@ -167,7 +167,7 @@ export namespace AutoMovieMotionHumanMedical {
     injectSeconds: number;
     /** Wipe the site with the other hand first; no swab when absent. */
     swab?: { seconds: number; strokes: number; strokeMetres: number };
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { syringe, patient, hand, swab } = props;
     const target: IAutoMovieMotionFrameTarget = {
       type: "site", entity: patient, site: INJECTION_REGIONS[props.region],
@@ -228,7 +228,7 @@ export namespace AutoMovieMotionHumanMedical {
     holdSeconds: number;
     /** The surface the body comes to rest on; the floor when absent. */
     supportSurface?: IAutoMovieMotionFrameTarget;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const wall = props.kind === "wallSlump";
     const fall = AutoMovieMotionHumanBase.lieDown<string>({
       start: "drop",
@@ -263,7 +263,7 @@ export namespace AutoMovieMotionHumanMedical {
     /** Degrees the trunk and head fall forward. */
     slumpDegrees: number;
     headDegrees: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactPlay.sequence("chairSlump", { phases: [
       { name: "sway", length: props.preSwaySeconds, fixed: true },
       { name: "slump", length: props.slumpSeconds, fixed: true },
@@ -289,7 +289,7 @@ export namespace AutoMovieMotionHumanMedical {
     riseSeconds: number;
     lead: AutoMovieHumanSide;
     route: Parameters<typeof AutoMovieMotionHumanBase.getUp<string>>[0]["route"];
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return supported("regainConsciousness",
       AutoMovieMotionHumanBase.getUp<string>({
         start: "rise", lead: props.lead, route: props.route,
@@ -309,7 +309,7 @@ export namespace AutoMovieMotionHumanMedical {
     phases: Phase[],
     parts: Operand[],
     decisive: string,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {

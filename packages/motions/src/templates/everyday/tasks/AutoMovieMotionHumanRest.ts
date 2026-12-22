@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
@@ -13,7 +14,6 @@ import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Rest one or both hands without replacing the entered support. */
 export namespace AutoMovieMotionHumanRest {
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanRest {
        */
       approach?: IAutoMovieMotionHumanReachTiming;
     } & IClosing,
-  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  ): IAutoMovieMotionHumanPlay {
     const work: IAutoMovieMotionHumanOperand[] = [];
     const approach: IAutoMovieMotionHumanPhases.Length[] = [];
     const lower: IAutoMovieMotionHumanPhases.Length[] = [];

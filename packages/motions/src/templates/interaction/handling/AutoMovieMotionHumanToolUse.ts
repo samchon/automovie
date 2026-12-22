@@ -1,13 +1,12 @@
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanTool } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanTool";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-
-type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Repeated work from the entered support with the working hand already occupied. */
 export namespace AutoMovieMotionHumanToolUse {
   /** Keep the tool gripped from approach through recovery, including every contact. */
-  export function useTool(props: AutoMovieMotionHumanTool.ICycles): Play {
+  export function useTool(props: AutoMovieMotionHumanTool.ICycles): IAutoMovieMotionHumanPlay {
     const { side, prop } = props;
     const { clock, operation } = AutoMovieMotionHumanTool.cycles(props);
     return {
@@ -32,7 +31,7 @@ export namespace AutoMovieMotionHumanToolUse {
   }
 
   /** Place the same tool declaration on a performer's chain. */
-  export function useToolPlaying(props: AutoMovieMotionHumanTool.ICycles): Play {
+  export function useToolPlaying(props: AutoMovieMotionHumanTool.ICycles): IAutoMovieMotionHumanPlay {
     return useTool(props);
   }
 }

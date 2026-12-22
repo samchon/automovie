@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -11,7 +12,6 @@ import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring
 import { contactPlay } from "../../../internal/play/contactPlay";
 
 type Operand = contactPlay.Operand;
-type Play = contactPlay.Play;
 type Role = contactPlay.Role;
 type Timing = contactPlay.Timing;
 
@@ -36,7 +36,7 @@ export namespace AutoMovieMotionHumanTouch {
   }
 
   /** Reach the live sites, perform any strokes, then return both arms. */
-  export function touch(props: ITouch): Play {
+  export function touch(props: ITouch): IAutoMovieMotionHumanPlay {
     const parts: Operand[] = [];
     for (const hand of props.hands) {
       const { side, surface, target, miss, delay, shape, repeat } = hand;
@@ -85,7 +85,7 @@ export namespace AutoMovieMotionHumanTouch {
   }
 
   /** Bring the mouth to a moving face or offered hand. */
-  export function kiss(props: IKiss): Play {
+  export function kiss(props: IKiss): IAutoMovieMotionHumanPlay {
     return contactPlay("kiss", props, [{
       type: "trunkHead",
       props: {
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionHumanTouch {
   };
 
   /** Bind the hand or glass rim to this role's frame in the shared meeting. */
-  export function highFive(props: IFive): Play {
+  export function highFive(props: IFive): IAutoMovieMotionHumanPlay {
     const { participants, role, kind, width, hold, at } = props;
     const actor = participants[role === "initiator" ? 0 : 1];
     const { side, glass } = actor;
@@ -161,14 +161,14 @@ export namespace AutoMovieMotionHumanTouch {
   }
 
   /** Lay the open right palm against the left chest. */
-  export function handOnHeart(timing: Timing): Play {
+  export function handOnHeart(timing: Timing): IAutoMovieMotionHumanPlay {
     return { ...touch({ ...timing, hands: [{
       side: "right", surface: "palm", shape: "flat", target: { type: "site", site: "chestLeft" },
     }] }), name: "handOnHeart" };
   }
 
   /** Touch the lips and leave the hand there for the send. */
-  export function blownKiss(timing: Pick<Timing, "approach" | "hold">): Play {
+  export function blownKiss(timing: Pick<Timing, "approach" | "hold">): IAutoMovieMotionHumanPlay {
     return contactPlay("blownKiss", { ...timing, withdraw: 0 }, [{
       type: "reachArm", props: {
         side: "right", stages: [{
@@ -183,7 +183,7 @@ export namespace AutoMovieMotionHumanTouch {
   }
 
   /** Open the hand toward an authored frame, then relax. */
-  export function blownKissSend(props: Timing & { to: IAutoMovieMotionFrameTarget }): Play {
+  export function blownKissSend(props: Timing & { to: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
     return contactPlay("blownKissSend", props, [
       { type: "handShape", props: { side: "right", shape: "flat", start: "start", end: "relax" } },
       { type: "reachArm", props: {

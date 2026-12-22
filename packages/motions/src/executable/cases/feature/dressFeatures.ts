@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieBody,
   IAutoMovieMotionHumanDress,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -39,7 +40,7 @@ interface IDressCaseSpec {
   readonly round: boolean;
   readonly steady: IMotionFeaturePoint;
   readonly steadied: AutoMovieHumanoidRegion;
-  readonly play: (row: AutoMovieMotionHumanWardrobe.IDressRow) => AutoMovieMotionHumanWardrobe.IPlay;
+  readonly play: (row: AutoMovieMotionHumanWardrobe.IDressRow) => IAutoMovieMotionHumanPlay;
 }
 
 const HAT_CASE: IDressCaseSpec = {

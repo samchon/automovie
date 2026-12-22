@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 function occurrence(
   subject: string,
-  play: AutoMovieMotionHumanExchange.IPlay,
+  play: IAutoMovieMotionHumanPlay,
 ): IAutoMovieMotionPerformance.IAction {
   const [action] = AutoMovieMotionHumanChain.subject(subject).play({
     id: play.name, ...play,

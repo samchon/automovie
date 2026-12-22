@@ -3,6 +3,7 @@ import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -12,7 +13,7 @@ import { test } from "vitest";
 
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
-import { humanPerformer, type IHumanPlay, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
+import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
@@ -166,7 +167,7 @@ test("two carriers keep their individual grips on a single shared load", () => {
   assert.ok(collapsed.errors.some((error) => error.kind === "parameter" && error.path.includes("path[1].time")));
 });
 
-function reach(plays: IHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] = []) {
+function reach(plays: IAutoMovieMotionHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] = []) {
   return motionSession().motion.author.prepare({
     type: "performance", location, id: "reach", props, performers: [humanPerformer(location, "a", plays)],
   }, { frames: ["leftUpperArm", "rightUpperArm", "leftHand", "rightHand"].map((bone) => ({
@@ -174,7 +175,7 @@ function reach(plays: IHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] =
   })) });
 }
 
-function entered(play: IHumanPlay) {
+function entered(play: IAutoMovieMotionHumanPlay) {
   const result = reach([play]);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return readPerformance(result.value, result.value.interval.end).performers[0]!.frames;

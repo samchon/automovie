@@ -1,11 +1,11 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -135,7 +135,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
 /** One face habit from quiet standing, its arm coming back to where it was. */
 function habit(
   name: string,
-  play: () => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: () => IAutoMovieMotionHumanPlay,
   arrival: string | undefined,
   promises: IMotionFeaturePromise[],
 ): IMotionFeatureCase {

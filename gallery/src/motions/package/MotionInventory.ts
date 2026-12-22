@@ -5,12 +5,12 @@ import type {
   IAutoMovieResult,
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanFootStrike,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanSocial,
   IAutoMovieMotionHumanStageProp,
 } from "@automovie/interface";
 import * as Motions from "@automovie/motions";
 import {
-  type AutoMovieMotionHumanChainCore,
   AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanAquatic,
   AutoMovieMotionHumanGroup,
@@ -35,10 +35,10 @@ import { wornTopicInventory } from "./topics/wornTopicInventory";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
-  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
-
   /** A public template, or a wrapper that states one of its parameters apart. */
-  export type Builder<P> = (params: P) => Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+  export type Builder<P> = (
+    params: P,
+  ) => IAutoMovieMotionHumanPlay | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 
   export interface ISource {
     expression: string;
@@ -57,7 +57,7 @@ export namespace MotionInventory {
     name: N;
     family: string;
     source: ISource;
-    bind(params: V): IAutoMovieResult<Play, IAutoMovieError, null>;
+    bind(params: V): IAutoMovieResult<IAutoMovieMotionHumanPlay, IAutoMovieError, null>;
   }
 
   /** An input a serialized caller must have written, and when it is owed. */
@@ -872,8 +872,8 @@ export namespace MotionInventory {
   /** The inputs a template takes, preserving both playable and refusal overloads. */
   type TemplateParams<T> =
     T extends {
-      (params: infer P1): Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
-      (params: infer P2): Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+      (params: infer P1): IAutoMovieMotionHumanPlay | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+      (params: infer P2): IAutoMovieMotionHumanPlay | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
     }
       ? P1 | P2
       : T extends Builder<infer P>
@@ -970,7 +970,7 @@ export namespace MotionInventory {
     bindMotionTemplate(
       "group",
       "bearing",
-      (p: AutoMovieMotionHumanGroup.ICarry & { role?: "bearer" | "second" }): Play =>
+      (p: AutoMovieMotionHumanGroup.ICarry & { role?: "bearer" | "second" }): IAutoMovieMotionHumanPlay =>
         AutoMovieMotionHumanGroup.bearing(p, p.role ?? "bearer"),
       "AutoMovieMotionHumanGroup.bearing",
     ),
@@ -982,7 +982,7 @@ export namespace MotionInventory {
           role: "helper" | "helped";
           partner: string;
         },
-      ): Play => AutoMovieMotionHumanGroup.assistedTransferBody(p, p.role, p.partner),
+      ): IAutoMovieMotionHumanPlay => AutoMovieMotionHumanGroup.assistedTransferBody(p, p.role, p.partner),
       "AutoMovieMotionHumanGroup.assistedTransferBody",
       undefined,
       [
@@ -996,14 +996,14 @@ export namespace MotionInventory {
     bindMotionTemplate(
       "social",
       "armWrestleRole",
-      (p: AutoMovieMotionHumanSocial.IBout & { role: "first" | "second" }): Play =>
+      (p: AutoMovieMotionHumanSocial.IBout & { role: "first" | "second" }): IAutoMovieMotionHumanPlay =>
         AutoMovieMotionHumanSocial.armWrestleRole(p, p.role),
       "AutoMovieMotionHumanSocial.armWrestleRole",
     ),
     bindMotionTemplate(
       "social",
       "supportingWalk",
-      (p: AutoMovieMotionHumanSocial.IWalk & { role: "helper" | "second" }): Play =>
+      (p: AutoMovieMotionHumanSocial.IWalk & { role: "helper" | "second" }): IAutoMovieMotionHumanPlay =>
         AutoMovieMotionHumanSocial.supportingWalk(p, p.role),
       "AutoMovieMotionHumanSocial.supportingWalk",
     ),
@@ -1076,7 +1076,7 @@ export namespace MotionInventory {
   export interface IMutualRolePlay {
     readonly role: string;
     readonly subject: string;
-    readonly play: Play;
+    readonly play: IAutoMovieMotionHumanPlay;
   }
 
   export interface IMutualBinding<
@@ -1126,7 +1126,7 @@ export namespace MotionInventory {
       params: Params,
       cast: Readonly<Record<Role, string>>,
       actionIds: Readonly<Record<Role, string>>,
-    ) => readonly [Play, Play],
+    ) => readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay],
   ): IMutualBinding<Role, Params> {
     return {
       roles,

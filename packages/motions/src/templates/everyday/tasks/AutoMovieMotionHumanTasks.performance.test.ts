@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -77,7 +77,7 @@ describe("tasks hold infant plan", () => {
     line: 74, column: 3,
   };
 
-  function cradle(play: AutoMovieMotionHumanTasks.IPlay, held: boolean) {
+  function cradle(play: IAutoMovieMotionHumanPlay, held: boolean) {
     const infant = AutoMovieMotionHumanObject.prop({
       location, id: "infant",
       frame: { position: { x: 0, y: 1, z: 0 }, rotation: movementRig.ORIGIN.rotation },

@@ -2,6 +2,7 @@ import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieResult,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain, type AutoMovieMotionHumanChainCore } from "@automovie/motions";
@@ -138,7 +139,7 @@ export namespace PlaygroundChain {
     role: string;
     subject: string;
     id: string;
-    play: MotionInventory.Play;
+    play: IAutoMovieMotionHumanPlay;
     act: { readonly name: string };
   }
 

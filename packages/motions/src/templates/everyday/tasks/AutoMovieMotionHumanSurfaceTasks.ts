@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPhasesDefault,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTraceCircle,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
@@ -10,7 +11,6 @@ import type {
 import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Hand work on a level surface with both feet planted. */
 export namespace AutoMovieMotionHumanSurfaceTasks {
@@ -30,7 +30,7 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
   }
 
   /** Approach the near edge, wipe in contact and return the arm to rest. */
-  export function wipe(p: IWipe): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+  export function wipe(p: IWipe): IAutoMovieMotionHumanPlay {
     const trace = AutoMovieMotionHumanTrace.along({
       effector: { type: "hand", side: p.hand, surface: "palm" },
       frame: p.on,

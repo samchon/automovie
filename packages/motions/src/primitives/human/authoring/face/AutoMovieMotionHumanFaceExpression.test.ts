@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFacialMixPolicy,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartExpression,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionSample,
   IAutoMovieMotionSpeechLine,
@@ -12,7 +13,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
-import type { IHumanPlay } from "../../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanFaceExpression } from "./AutoMovieMotionHumanFaceExpression";
 
@@ -29,7 +29,7 @@ const smile: IAutoMovieExpressionRecipe = {
 };
 
 /** Four phases of one second: at ease, rising, shown and leaving. */
-function visit(operations: readonly IAutoMovieMotionHumanOperand[]): IHumanPlay {
+function visit(operations: readonly IAutoMovieMotionHumanOperand[]): IAutoMovieMotionHumanPlay {
   return {
     name: "visit",
     law: {

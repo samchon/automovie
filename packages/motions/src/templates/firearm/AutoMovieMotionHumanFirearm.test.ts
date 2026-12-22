@@ -6,6 +6,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
@@ -16,7 +17,6 @@ import { describe, test } from "vitest";
 import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   humanPerformer,
-  type IHumanPlay,
   motionSession,
 } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
@@ -131,7 +131,7 @@ function sightTarget(y: number, pitchDegrees = 0): IAutoMovieMotionFrameTarget {
   };
 }
 
-function prepare(id: string, plays: readonly IHumanPlay[], props: readonly Prop[] = []): IAutoMoviePerformanceReader {
+function prepare(id: string, plays: readonly IAutoMovieMotionHumanPlay[], props: readonly Prop[] = []): IAutoMoviePerformanceReader {
   const result = motionSession().motion.author.prepare({
     type: "performance",
     id,

@@ -7,20 +7,18 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Fine work on small surfaces and held objects. */
 export namespace AutoMovieMotionHumanFingerActs {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /** Enter the taps in playback order. A held screen carries the free wrist. */
-  export function text({ taps, settle, held, blend }: IText): Play {
+  export function text({ taps, settle, held, blend }: IText): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     const keys: Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.ISequenceKey<string>[]> = {
@@ -73,7 +71,7 @@ export namespace AutoMovieMotionHumanFingerActs {
   }
 
   /** Pinch the edge and drive its native page hinge by the signed angle in degrees. */
-  export function turnPage(p: ITurnPage): Play {
+  export function turnPage(p: ITurnPage): IAutoMovieMotionHumanPlay {
     return play("turnPage", "pageTurned", {
       phases: [
         { name: "approach", length: p.approach, event: false, fixed: true },
@@ -92,16 +90,16 @@ export namespace AutoMovieMotionHumanFingerActs {
   }
 
   /** Land an already pinched card on its mark, release it and return empty. */
-  export function dealCard(p: IPiecePlacement): Play {
+  export function dealCard(p: IPiecePlacement): IAutoMovieMotionHumanPlay {
     return place(p, "dealCard", "cardLanded", "cardDealt");
   }
 
   /** Count one separately held note or coin at release. */
-  export function countMoney(p: IPiecePlacement): Play {
+  export function countMoney(p: IPiecePlacement): IAutoMovieMotionHumanPlay {
     return place(p, "countMoney", "pieceLanded", "pieceCounted");
   }
 
-  function place(p: IPiecePlacement, name: string, landed: string, released: string): Play {
+  function place(p: IPiecePlacement, name: string, landed: string, released: string): IAutoMovieMotionHumanPlay {
     return play(name, released, {
       phases: [
         { name: "approach", length: p.approach, event: false, fixed: true },
@@ -117,7 +115,7 @@ export namespace AutoMovieMotionHumanFingerActs {
   }
 
   /** Complete the in-hand move without an intervening placement or free flight. */
-  export function regrasp({ prop, side, move, duration, blend }: IRegrasp): Play {
+  export function regrasp({ prop, side, move, duration, blend }: IRegrasp): IAutoMovieMotionHumanPlay {
     return play("regrasp", "regrasped", {
       phases: [{ name: "move", length: duration, event: false, fixed: true }],
       names: { end: "regrasped" },
@@ -131,7 +129,7 @@ export namespace AutoMovieMotionHumanFingerActs {
     parts: readonly IAutoMovieMotionHumanOperand<string>[],
     cut?: string,
     blend?: number,
-  ): Play {
+  ): IAutoMovieMotionHumanPlay {
     const transition = cut === undefined || blend === undefined ? undefined
       : { window: { start: cut, end: 1 }, kind: "inertialize", entry: 0, blend } as const;
     return {

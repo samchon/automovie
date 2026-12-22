@@ -4,6 +4,7 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -13,7 +14,7 @@ import { onTestFinished, test } from "vitest";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import {
-  heldPose, humanPerformer, type IHumanPlay, motionSession, readPerformance,
+  heldPose, humanPerformer, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
@@ -77,7 +78,7 @@ function cue(action: IAutoMoviePerformanceReader.IAction, name: string) {
   return event.filmSecond - action.entry;
 }
 
-function continuation(p: ReturnType<typeof fixture>, play: IHumanPlay) {
+function continuation(p: ReturnType<typeof fixture>, play: IAutoMovieMotionHumanPlay) {
   const reader = success(perform(p, humanPerformer(location, "a", [p.sit, play])));
   const [sit, action] = reader.actions;
   assert.ok(sit && action);
@@ -173,7 +174,7 @@ test("seated continuations admit the next act at the named support change", () =
   const stand = AutoMovieMotionHumanEveryday.stand({ hold: 1 });
   const raised = Seated.rise(rise);
   const crossed = Seated.crossAnkleOverKnee(cross);
-  const rows: readonly [IHumanPlay, string, IHumanPlay][] = [
+  const rows: readonly [IAutoMovieMotionHumanPlay, string, IAutoMovieMotionHumanPlay][] = [
     [p.sit, "seated", crossed],
     [crossed, "footDown", raised],
     [Seated.seatedHeelBounce(heel), "heelDown", raised],

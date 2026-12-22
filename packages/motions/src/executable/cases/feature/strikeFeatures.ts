@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -491,7 +492,7 @@ function row(props: {
   name: string;
   opening: Guard | undefined;
   lead?: "left" | "right";
-  play: (aim: { target: IAutoMovieMotionFrameTargetSite; lead: "left" | "right"; outcome: { type: "land" } }) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  play: (aim: { target: IAutoMovieMotionFrameTargetSite; lead: "left" | "right"; outcome: { type: "land" } }) => IAutoMovieMotionHumanPlay;
   region: AutoMovieHumanoidRegion;
   distance: number;
   surface?: IMotionFeaturePoint;

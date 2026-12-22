@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPushPull,
   IAutoMovieMotionHumanRelease,
   IAutoMovieMotionHumanWalkParams,
@@ -9,12 +10,9 @@ import type {
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Open a hand, move a load or press it in place. */
 export namespace AutoMovieMotionHumanPropActs {
-  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   export interface IRelease extends IAutoMovieMotionHumanRelease.IParams {
     hand: AutoMovieHumanSide;
     /** Seconds before the grip opens. */
@@ -24,7 +22,7 @@ export namespace AutoMovieMotionHumanPropActs {
   }
 
   /** A held object inherits hand velocity. A launcher adds speed along the projectile's own line. */
-  export function release({ hand, prop, launch, before, after }: IRelease): Play {
+  export function release({ hand, prop, launch, before, after }: IRelease): IAutoMovieMotionHumanPlay {
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     if (prop !== undefined || launch === undefined)
       parts.push(Custody.prepareLaunch({
@@ -69,7 +67,7 @@ export namespace AutoMovieMotionHumanPropActs {
   }));
 
   /** Declare the handle load independently of the performer's authored steps. */
-  export function pushPull(p: IPushPull): Play {
+  export function pushPull(p: IPushPull): IAutoMovieMotionHumanPlay {
     const start = p.moves === false ? "press" : "roll";
     const route = p.moves === false ? undefined : Base.travel({
       target: { type: "world", transform: { position: p.to, rotation: { x: 0, y: 0, z: 0, w: 1 } } },

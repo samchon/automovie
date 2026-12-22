@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,7 +24,7 @@ function world(
   return { type: "world", transform: { position, rotation } };
 }
 
-function admit(play: Everyday.IPlay): void {
+function admit(play: IAutoMovieMotionHumanPlay): void {
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
   const result = motionSession().motion.author.program(action.program);

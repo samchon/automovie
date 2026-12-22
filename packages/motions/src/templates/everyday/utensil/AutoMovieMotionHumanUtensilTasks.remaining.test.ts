@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -30,7 +30,7 @@ const crank: Tasks.IJackCrank = {
   handle: { type: "site", entity: "jack", site: "handle" },
 };
 
-function refuseUnstaged(play: Tasks.IPlay, missing: readonly string[]): void {
+function refuseUnstaged(play: IAutoMovieMotionHumanPlay, missing: readonly string[]): void {
   const result = motionSession().motion.author.prepare({
     type: "performance", id: "workshop", location,
     performers: [humanPerformer(location, "a", [play])],

@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,7 +14,6 @@ import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanGrooming as Grooming } from "../../../primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming";
 
 type Operand = contactPlay.Operand;
-type Play = contactPlay.Play;
 type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     quadrantSeconds: number;
     /** Lean over the basin's `bowl` site and spit; no rinse when absent. */
     rinseAndSpit?: { washbasin: string; seconds: number; aboveMetres: number };
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { toothbrush, tip, hand, quadrants, rinseAndSpit } = props;
     const effector = { type: "held" as const, prop: toothbrush, site: tip };
     const mouth: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     operateTap: boolean;
     /** Metres of each lathering stroke. */
     strokeMetres: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { mode, cycles, cycleSeconds, operateTap } = props;
     const spout: IAutoMovieMotionFrameTarget = {
       type: "site", entity: props.tap, site: props.spout,
@@ -196,7 +196,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     cycles: number;
     cycleSeconds: number;
     strokeMetres: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { mode, towel, cycles, cycleSeconds } = props;
     const region: IAutoMovieMotionFrameTarget = { type: "site", site: TOWEL_REGIONS[mode] };
     const effector = { type: "held" as const, prop: towel, site: props.sites.right };
@@ -245,7 +245,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     steadyWithOtherHand: boolean;
     /** The mirror's glass frame watched; none when absent. */
     mirror?: IAutoMovieMotionFrameTarget;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { prop, hand, path, strokes, strokeSeconds } = props;
     const effector = { type: "held" as const, prop, site: props.site };
     const points = COMB_PATHS[path];
@@ -306,7 +306,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     /** Metres each stroke draws down. */
     strokeMetres: number;
     rinseSeconds: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { razor, hand, zones, strokes, strokeSeconds } = props;
     const effector = { type: "held" as const, prop: razor, site: props.blade };
     const bowl: IAutoMovieMotionFrameTarget = {
@@ -364,7 +364,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     strokes: number;
     strokeSeconds: number;
     strokeMetres: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { applicator, hand, compact, strokes, strokeSeconds } = props;
     const effector = { type: "held" as const, prop: applicator, site: props.tip };
     const region: AutoMovieHumanoidRegion = props.kind === "mascara"
@@ -402,7 +402,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     hand: AutoMovieHumanSide;
     view: IAutoMovieMotionFrameTarget;
     holdSeconds: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     return contactPlay.sequence("checkCompactMirror", { phases: [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "applying", length: props.holdSeconds, fixed: true },
@@ -423,7 +423,7 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     sponge?: { prop: string; site: string };
     duration: number;
     cycles: number;
-  }): Play {
+  }): IAutoMovieMotionHumanPlay {
     const { stage, duration, cycles, sponge } = props;
     const parts: Operand[] = [];
     if (stage === "operateControl")

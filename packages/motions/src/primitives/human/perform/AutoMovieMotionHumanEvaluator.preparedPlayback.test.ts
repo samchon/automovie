@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -7,7 +8,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  type IHumanPlay,
   humanPerformer,
   motionSession,
   readPerformance,
@@ -78,7 +78,7 @@ test("a prepared brace reads the same posture in any order without consulting th
 });
 
 /** Both rebuilding and serializing the action must trip the same witness. */
-function verifyPlayback(play: IHumanPlay, decisive: string): void {
+function verifyPlayback(play: IAutoMovieMotionHumanPlay, decisive: string): void {
   const compiler = motionSession();
   const actor = humanPerformer(location, "a", [play]);
   const occurrence = actor.actions[0]!;

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
@@ -11,12 +12,9 @@ import type {
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Action templates for dressing. */
 export namespace AutoMovieMotionHumanDressing {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   /**
    * Pinch the button or zip pull, drive its slider, then release and return.
    * The named hand or the performer's dominant hand leads both the measured
@@ -32,7 +30,7 @@ export namespace AutoMovieMotionHumanDressing {
       /** Seconds or steady pace to withdraw the hand after fastening. Omit for the performer's `style.transport`. */
       recover?: IAutoMovieMotionHumanReachTiming;
     },
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const { hand, duration, approach, recover, ...fixture } = p;
     const by: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
     const target = p.fastener.type === "button" ? p.fastener.button : p.fastener.pull[0];
@@ -115,7 +113,7 @@ export namespace AutoMovieMotionHumanDressing {
    *
    * @mechanics delegated
    */
-  export function separatingZip(p: ISeparatingZip): IPlay {
+  export function separatingZip(p: ISeparatingZip): IAutoMovieMotionHumanPlay {
     const { approach, firstStroke, secondStroke, settle, ...fixture } = p;
     const closing = p.direction === "close";
     const first = closing ? "pinHeld" : "pullHeld";

@@ -1,12 +1,10 @@
-import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import type { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanSocial } from "./AutoMovieMotionHumanSocial";
-
-type Play = contactPlay.Play;
 
 /** Getting a casualty out of danger. */
 export namespace AutoMovieMotionHumanEmergency {
@@ -33,7 +31,7 @@ export namespace AutoMovieMotionHumanEmergency {
    * Carry or drag a casualty. The carried styles take the shared carry's bearers
    * and its lift, hold and set-down seconds.
    */
-  export function rescueCarry(props: ICarriedRescue | IDraggedRescue): readonly Play[] {
+  export function rescueCarry(props: ICarriedRescue | IDraggedRescue): readonly IAutoMovieMotionHumanPlay[] {
     if (props.style !== "underarmDrag")
       return AutoMovieMotionHumanSocial.carry(props.carry);
     const { rescuer, casualty, sites } = props;

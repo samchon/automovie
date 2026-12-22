@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { faceShown } from "../../../internal/social-act/faceShown";
@@ -10,8 +11,6 @@ import { handGoal } from "../../../internal/social-act/handGoal";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanSeatedTransitions } from "./AutoMovieMotionHumanSeatedTransitions";
-
-type Play = contactPlay.Play;
 
 /** Getting out of bed. */
 export namespace AutoMovieMotionHumanBed {
@@ -49,7 +48,9 @@ export namespace AutoMovieMotionHumanBed {
    * Come up onto the bed's edge, sweep the blanket, pause and stand: three plays
    * for one performer's chain, in order. The exit side is the edge sat on.
    */
-  export function wakeAndRise(props: IWake): readonly [Play, Play, Play] {
+  export function wakeAndRise(
+    props: IWake,
+  ): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
     const { manner, blanket } = props;
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];

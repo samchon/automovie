@@ -3,6 +3,7 @@ import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -10,7 +11,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  humanPerformer, type IHumanPlay, motionSession, readPerformance,
+  humanPerformer, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGait } from "../../locomotion/walking/AutoMovieMotionHumanGait";
@@ -28,7 +29,11 @@ function second(action: IAutoMoviePerformanceReader.IAction, name: string): numb
   return event.filmSecond;
 }
 
-function actor(play: IHumanPlay, next?: IHumanPlay, cut?: IAutoMovieMotionPerformance.IAction["until"]) {
+function actor(
+  play: IAutoMovieMotionHumanPlay,
+  next?: IAutoMovieMotionHumanPlay,
+  cut?: IAutoMovieMotionPerformance.IAction["until"],
+) {
   const performer = humanPerformer(location, "a", next ? [play, next] : [play]);
   if (!next || !cut) return performer;
   const [first, second] = performer.actions;

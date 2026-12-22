@@ -3,12 +3,11 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { contactPlay } from "../../../internal/play/contactPlay";
-
-type Play = contactPlay.Play;
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -35,7 +34,7 @@ export namespace AutoMovieMotionHumanClothInteraction {
   }
 
   /** Take the blanket's edge in both hands and draw it over. */
-  export function pullBlanketOver(props: IPullBlanket): Play {
+  export function pullBlanketOver(props: IPullBlanket): IAutoMovieMotionHumanPlay {
     const { blanket, edges, to, tuckCorners, partner } = props;
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
       { name: "approach", length: props.approach, fixed: true, event: false },

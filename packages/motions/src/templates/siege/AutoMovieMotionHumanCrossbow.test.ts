@@ -7,6 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
@@ -19,7 +20,6 @@ import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   heldPose,
   humanPerformer,
-  type IHumanPlay,
   motionSession,
 } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
@@ -219,7 +219,7 @@ function aimGoal(pitchDegrees: number): IAutoMovieMotionFrameTarget {
   };
 }
 
-function prepare(id: string, plays: readonly IHumanPlay[], props: readonly Prop[]): IAutoMoviePerformanceReader {
+function prepare(id: string, plays: readonly IAutoMovieMotionHumanPlay[], props: readonly Prop[]): IAutoMoviePerformanceReader {
   const result = motionSession().motion.author.prepare({
     type: "performance",
     id,

@@ -7,6 +7,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
@@ -19,7 +20,6 @@ import { movementModel } from "../../../internal/test/motions/entity/playMovemen
 import {
   heldPose,
   humanPerformer,
-  type IHumanPlay,
   motionSession,
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
@@ -144,7 +144,7 @@ const MISFIRE_GOAL: IAutoMovieMotionFrameTarget = buttGoal(1.38, 4);
 
 function prepareSolo(
   id: string,
-  plays: readonly IHumanPlay[],
+  plays: readonly IAutoMovieMotionHumanPlay[],
   props: readonly Prop[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
 ): IAutoMoviePerformanceReader {

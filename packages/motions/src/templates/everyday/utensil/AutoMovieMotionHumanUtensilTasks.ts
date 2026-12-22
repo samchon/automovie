@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPutDownWorld,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanWalkParams,
@@ -25,15 +26,13 @@ import { AutoMovieMotionHumanEveryday } from "../tasks/AutoMovieMotionHumanEvery
 
 /** Work performed with held utensils or at a fixture. */
 export namespace AutoMovieMotionHumanUtensilTasks {
-  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
-
   function action(
     name: string,
     decisive: string,
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
     work: readonly IAutoMovieMotionHumanOperand[],
-    interrupts?: NonNullable<IPlay["law"]["policy"]>["interrupts"],
-  ): IPlay {
+    interrupts?: NonNullable<IAutoMovieMotionHumanPlay["law"]["policy"]>["interrupts"],
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
@@ -58,7 +57,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Mate the wrench to the fastener, drive its joint and withdraw. */
-  export function turnFastener(p: IFastenerTurn): IPlay {
+  export function turnFastener(p: IFastenerTurn): IAutoMovieMotionHumanPlay {
     return action("turnFastener", "turned", stroke(p), [
       AutoMovieMotionHumanGrip.driveTool({
         target: p.fastener, tool: { prop: p.wrench.entity, site: p.wrench.site },
@@ -69,7 +68,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Drive the jack handle around its own hinge before letting go. */
-  export function crankJack(p: IJackCrank): IPlay {
+  export function crankJack(p: IJackCrank): IAutoMovieMotionHumanPlay {
     return action("crankJack", "turned", stroke(p), [
       AutoMovieMotionHumanGrip.drive({
         target: p.handle, effector: { type: "hand", side: p.side, surface: "grip" },
@@ -80,7 +79,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Withdraw along the hub's outward axis and return both grips to the mount. */
-  export function reseatWheel(p: IWheelReseat): IPlay {
+  export function reseatWheel(p: IWheelReseat): IAutoMovieMotionHumanPlay {
     const away: IAutoMovieMotionFrameTarget = {
       type: "proportional", of: p.hub, axes: "of", y: { metres: p.clearance },
     };
@@ -122,13 +121,15 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     p: IWheelService,
   ): AutoMovieMotionHumanChainCore {
     const { wrench, hand, wheel, stations } = p;
-    const take: IPlay = AutoMovieMotionHumanHandling.pickUp({
+    const take: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.pickUp({
       prop: wrench.site.entity, handle: wrench.grip, hand, lift: wrench.lift, gripClosed: wrench.gripClosed,
     });
-    const rest: IPlay = AutoMovieMotionHumanHandling.putDown({
+    const rest: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.putDown({
       ...wrench.rest, type: "world", prop: wrench.site.entity, hand,
     });
-    function append(track: AutoMovieMotionHumanChainCore, id: string, play: IPlay): AutoMovieMotionHumanChainCore {
+    function append(
+      track: AutoMovieMotionHumanChainCore, id: string, play: IAutoMovieMotionHumanPlay,
+    ): AutoMovieMotionHumanChainCore {
       return track.play({ ...play, id: p.id + "." + id, location: p.location });
     }
     function visit(track: AutoMovieMotionHumanChainCore, id: string, station: IStation, kneel: Kneel): AutoMovieMotionHumanChainCore {
@@ -277,7 +278,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Open the scissors by the thumb ring, dwell and close the blades. */
-  export function snip(p: ISnip): IPlay {
+  export function snip(p: ISnip): IAutoMovieMotionHumanPlay {
     return action("snip", "snipped", {
       phases: [
         { name: "opening", length: p.openSeconds, fixed: true, event: false },
@@ -295,7 +296,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Close the upper stick with the index pad and return to the entered opening. */
-  export function pinchChopsticks(p: IPinchChopsticks): IPlay {
+  export function pinchChopsticks(p: IPinchChopsticks): IAutoMovieMotionHumanPlay {
     return action("pinchChopsticks", "pinched", {
       phases: [
         { name: "pinch", length: p.pinchSeconds, fixed: true, event: false },
@@ -312,7 +313,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Trace the blade through the food while the other hand steadies the fork. */
-  export function cutWithKnifeAndFork(p: ICutWithKnifeAndFork): IPlay {
+  export function cutWithKnifeAndFork(p: ICutWithKnifeAndFork): IAutoMovieMotionHumanPlay {
     return action("cutWithKnifeAndFork", "cutEnd", {
       phases: [{ name: "cutStart", length: p.seconds, fixed: true }],
       names: { end: "cutEnd" },
@@ -327,7 +328,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Mount a staged portion at the loaded pose before lifting the spoon. */
-  export function scoop(p: IScoop): IPlay {
+  export function scoop(p: IScoop): IAutoMovieMotionHumanPlay {
     const work: IAutoMovieMotionHumanOperand[] = [
       AutoMovieMotionHumanCustody.move({
         prop: p.spoon, lead: p.side, frame: p.frame,
@@ -396,7 +397,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     name: string,
     turn: string,
     p: IMop | IVacuum,
-  ): IPlay {
+  ): IAutoMovieMotionHumanPlay {
     const approach = "approachSeconds" in p ? p.approachSeconds : undefined;
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     if (approach !== undefined)
@@ -426,21 +427,21 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Sweep to the far pose and recover with both shaft grips maintained. */
-  export function sweep(p: ITwoHandFloorStroke): IPlay {
+  export function sweep(p: ITwoHandFloorStroke): IAutoMovieMotionHumanPlay {
     return floorStroke("sweep", "swept", p);
   }
 
   /** Take both grips at the start of the push when a reach is supplied. */
-  export function mop(p: IMop): IPlay {
+  export function mop(p: IMop): IAutoMovieMotionHumanPlay {
     return floorStroke("mop", "pushed", p);
   }
 
   /** Push and return a vacuum by its entered handle grip. */
-  export function vacuum(p: IVacuum): IPlay {
+  export function vacuum(p: IVacuum): IAutoMovieMotionHumanPlay {
     return floorStroke("vacuum", "forward", p);
   }
 
-  function open(name: string, container: string, closure: string, p: IClosureCourse): IPlay {
+  function open(name: string, container: string, closure: string, p: IClosureCourse): IAutoMovieMotionHumanPlay {
     return action(name, "opened", {
       phases: [
         { name: "turn", length: p.turnSeconds, fixed: true, event: false },
@@ -460,17 +461,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Keep the jar steady while turning and lifting its lid. */
-  export function openJar(p: IOpenJar): IPlay {
+  export function openJar(p: IOpenJar): IAutoMovieMotionHumanPlay {
     return open("openJar", p.jar, p.lid, p);
   }
 
   /** Keep the bottle steady while turning and lifting its cap. */
-  export function openBottle(p: IOpenBottle): IPlay {
+  export function openBottle(p: IOpenBottle): IAutoMovieMotionHumanPlay {
     return open("openBottle", p.bottle, p.cap, p);
   }
 
   /** Follow a wrench throw without driving a separate fastener. */
-  export function wrenchTurn(p: IWrenchTurn): IPlay {
+  export function wrenchTurn(p: IWrenchTurn): IAutoMovieMotionHumanPlay {
     return action("wrenchTurn", "turned", {
       phases: [
         { name: "turn", length: p.firstSeconds, fixed: true, event: false },
@@ -486,7 +487,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Hold the trigger down while the bit feeds to depth and withdraws. */
-  export function drill(p: IDrill): IPlay {
+  export function drill(p: IDrill): IAutoMovieMotionHumanPlay {
     return action("drill", "fed", {
       phases: [
         { name: "squeeze", length: p.squeezeSeconds, fixed: true, event: false },

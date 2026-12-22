@@ -3,6 +3,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -269,7 +270,7 @@ type Row = (
 
 /** One template with its parameters, each checked against the other. */
 function row(
-  template: () => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  template: () => IAutoMovieMotionHumanPlay,
 ): Row {
   return (subject, name) =>
     AutoMovieMotionHumanChain.subject(subject).play({
