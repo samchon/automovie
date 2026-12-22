@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryFilmToleranceOperations as FilmTolerance,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
@@ -221,7 +222,10 @@ test("a closing hand measures a rigid target once and replays the aperture, hold
   }
   assert.equal(angle(3), 0);
   assert.equal(angle(0.65), 10);
-  assert.ok(nclose(angle(1), 60, 0.01));
+  // The closing digit stops clear of the surface with less than film shows between them.
+  // At an angle the core passes the centre at 0.06 cos(angle), and the radii sum up to 0.03 m.
+  const between = 0.06 * Math.cos(angle(1) * Q.DEG2RAD) - 0.03;
+  assert.ok(between >= 0 && between < FilmTolerance.FILM_REFINEMENT, `${between}`);
   assert.equal(angle(0), 0);
   const held = angle(1);
   for (let i = 96; i >= 0; --i) assert.equal(angle(1 + i / 96), held);
