@@ -2,8 +2,8 @@
  * The seven measurements that seat one eye globe's meridian profile.
  *
  * `globeDiameterMm` and `limbalWidthMm` scale the biometric shell
- * (`humanEyeGlobeDerive`). The recessions and the visible cap's advance are
- * single-specimen seating estimates.
+ * (`humanEyeGlobeDerive`). No survey gives the recessions or the visible cap's
+ * advance, so the caller states them.
  */
 export interface IHumanEyeGlobeParams {
   /**

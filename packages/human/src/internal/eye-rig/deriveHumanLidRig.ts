@@ -363,8 +363,9 @@ const LID_AXES: IAutoMovieJointAxes = {
 };
 
 /**
- * Own: the lids' reach from the globe centre, in globe radii; the lid band and
- * its lining lie within 1.5 radii on the specimen.
+ * Own: the lids' reach from the globe centre, in globe radii. The lid band and
+ * its lining lie within half a radius of the globe they cover, and the reach
+ * keeps a margin over it.
  */
 const REACH: number = 1.75;
 

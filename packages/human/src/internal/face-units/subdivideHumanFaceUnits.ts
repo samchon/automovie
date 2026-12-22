@@ -21,11 +21,10 @@ const staticSubdivisionCache: WeakMap<
  *
  * MakeHuman shows HM08 and its targets through a subdivided proxy, and on
  * HM08's own coarse polygons a shift read bilinearly turns at every edge. A
- * skin many times denser shades each such turn as a crease: beside F1's mouth,
- * 56 % of a smile's sharpest bends lay within half a millimetre of a warped
- * HM08 edge, against 6 % of the skin there. Catmull-Clark's limit surface is
- * smooth except at extraordinary vertices, and each level halves the edges
- * along which the remaining turns lie.
+ * skin many times denser shades each such turn as a crease along the warped
+ * HM08 edge. Catmull-Clark's limit surface is smooth except at extraordinary
+ * vertices, and each level halves the edges along which the remaining turns
+ * lie.
  *
  * The region is every polygon with a vertex outside HM08's oral cavity. An
  * edge with one polygon in it, the region's outer border, the eyes' openings

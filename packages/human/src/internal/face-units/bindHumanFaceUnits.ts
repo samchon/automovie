@@ -52,7 +52,7 @@ import { eigenSymmetric3x3 } from "./eigenSymmetric3x3";
  * 6 mm off HM08's after the landmarks: the closest polygon then switches
  * between surfaces that face each other, such as the walls of HM08's lid
  * crease, and its choice of corners switches inside a quad, and the carried
- * shifts tore F1's dense skin by up to 5 mm across a half-millimetre edge.
+ * shifts would tear a dense skin by millimetres across a half-millimetre edge.
  *
  * A vertex whose samples no target moves stays unbound: every target would
  * leave it still. One hierarchy serves all vertex classes. A 4.5 mm cell

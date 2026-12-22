@@ -196,10 +196,10 @@ export function prepareHumanLidSurface(
         const point = points.get(v)!;
         // The separate pocket lies between the stationary globe and
         // moving strip. Equal weighting minimizes the sum of squared
-        // angular deviations from those two supports. In the registered
-        // F1 full blink, weights 1, 3/4 and 1/2 gave 47, 4 and 0 crossing
-        // pairs respectively. This fit excludes the continuous chart
-        // and the prescribed margin itself. See nativeCapture.test.ts.
+        // angular deviations from those two supports, and a larger weight
+        // drives the pocket through the strip in a full blink. This fit
+        // excludes the continuous chart and the prescribed margin itself.
+        // See nativeCapture.test.ts.
         point[key] = values[i]! * (scaled ? Math.cos(point.latitude) : separate ? 0.5 : 1);
       }
     }

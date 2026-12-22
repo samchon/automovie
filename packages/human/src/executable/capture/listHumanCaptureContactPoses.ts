@@ -12,7 +12,7 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 
 /**
- * List the poses of `f1@contact-matrix` (#5093): neutral, the arms adducted,
+ * List the poses of the contact matrix (#5093): neutral, the arms adducted,
  * the elbow and the knee in deep flexion, a deep squat, seated with the
  * thighs together, the legs crossed, the arm across the chest, the hand on
  * the cheek, the chin to the chest, the jaw closed and open, a full blink and

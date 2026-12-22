@@ -25,7 +25,7 @@ import type { IHumanFaceUnitsFollowers } from "./IHumanFaceUnitsFollowers";
  * HM08's inner mouth is not bound instead: a person's lining differs from it
  * in shape, so the closest of its walls switches between the palate, the
  * cheeks and the inner lips along the lining, and their shifts differ there by
- * up to 14 mm across a 0.25 mm edge on F1.
+ * millimetres across a quarter-millimetre edge.
  *
  * @param input The skin's positions in metres, its triangles and each
  *   vertex's first coincident copy; its lining vertices; the rim vertices, the

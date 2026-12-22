@@ -3,8 +3,7 @@ import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 /**
  * Skin and iris pigment of the dressed inspection alone. These are inspection
  * choices inside the admitted contract, not measurements of the subject. They
- * are neither F1's pigmentation nor a default for any subject: generation
- * never reads them.
+ * are not a default for any subject: generation never reads them.
  *
  * - Melanin: Own, inside the 0.013 to 0.063 fraction Jacques (1998) measured
  *   in lightly pigmented adults.

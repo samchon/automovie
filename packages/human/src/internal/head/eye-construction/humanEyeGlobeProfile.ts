@@ -33,9 +33,9 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  *
  * Provisional limitations: the three-scalar axial recession warp and the
  * anterior visible-cap advance (`apexRecessionMm`, `equatorRecessionMm`,
- * `posteriorRecessionMm`, `visibleCapAdvanceMm`, `capBlendMm`) are immature
- * single-specimen empirical seating adjustments (`Own` / `ESTIMATE`) rather
- * than a full anatomical exophthalmometry and orbital-soft-tissue seating law.
+ * `posteriorRecessionMm`, `visibleCapAdvanceMm`, `capBlendMm`) are seating
+ * adjustments that the caller states, rather than a full anatomical
+ * exophthalmometry and orbital-soft-tissue seating law.
  */
 export function humanEyeGlobeProfile(
   params: IHumanEyeGlobeParams,

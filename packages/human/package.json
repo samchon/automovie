@@ -32,8 +32,6 @@
     "!src/executable",
     "!src/internal/test",
     "!lib/internal/test",
-    "!src/**/*[fF]1*",
-    "!lib/**/*[fF]1*",
     "package.json",
     "LICENSE",
     "NOTICE"
