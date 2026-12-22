@@ -282,6 +282,24 @@ describe("garmentNewton", () => {
     }
   });
 
+  it("names the one-cell strips that would bend across their width under their own weight", () => {
+    const strip = (width: number): number => {
+      const flat: IAutoMovieVector2[] = Array.from({ length: 10 }, (_, i) => ({ x: 0.05 * Math.floor(i / 2), y: width * (i % 2) }));
+      const indices: number[] = Array.from({ length: 4 }, (_, i) => [2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3]).flat();
+      const prepared = prepareGarmentFabric({ flat, indices, masses: flat.map(() => 1), panels: flat.map(() => "sheet"),
+        particles: flat.map((_, i) => i), seams: [], rims: [] }, { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] }, fabric);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      // Every face along the strip still bears its bending on its hinges.
+      const bent: Float64Array = Float64Array.from(flat.flatMap(({ x, y }) => [x, y, x * x]));
+      const energy = prepared.value.potential().energy(bent);
+      assert.ok(energy.success && energy.value.bending > 0);
+      return prepared.value.unresolvedFaces.length;
+    };
+    const length: number = Math.cbrt(fabric.bending / (fabric.density * GRAVITY));
+    assert.equal(strip(0.9 * length), 0);
+    assert.equal(strip(1.1 * length), 8);
+  });
+
   it("holds an overstretched sheet harder until it slackens again", () => {
     const { topology } = sheet();
     const pattern = { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] };

@@ -114,7 +114,16 @@ export function wearGarment(
     .map((one) => ({ ...one, clearance: one.clearance + margin }));
   // Contact keeps each particle on its side of the skin, so it starts outside.
   if (wearerContainsAnyPoint(wearer, placed)) {
-    reject("at", at, "a piece starts inside the body");
+    for (const { id } of pattern.panels) {
+      const inside: string[] = topology.flat.flatMap(({ x, y }, i) => {
+        const [px, py, pz] = placed.subarray(3 * i, 3 * i + 3);
+        return topology.panels[i] === id && wearerContainsAnyPoint(wearer, [px!, py!, pz!])
+          ? [`(${x.toFixed(3)}, ${y.toFixed(3)}) at (${px!.toFixed(3)}, ${py!.toFixed(3)}, ${pz!.toFixed(3)})`] : [];
+      });
+      if (inside.length)
+        reject(`pieces[${id}].placement`, cut.placements[id],
+          `the piece starts inside the body with ${inside.length} of its vertices, the first being ${inside[0]}`);
+    }
     return { success: false, value: null, errors };
   }
   /** How long the last rest took, as a refusal names it. */

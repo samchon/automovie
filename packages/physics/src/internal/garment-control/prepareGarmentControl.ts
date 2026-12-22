@@ -16,8 +16,10 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * garment.
  *
  * A coarse particle is held where every particle of the garment around its place is, by
- * the same bone and at the mean of their holds. A hold on a single particle between the
- * coarse ones therefore has nothing to hold it, and `lost` names it.
+ * the same bone and at the mean of their holds. A hold is the held particles that one
+ * owner has side by side, and its border falls between the coarse particles as every
+ * border does. A hold that lies between them as a whole, such as one on a single
+ * particle, has nothing to hold it, and `lost` names its particles.
  */
 export function prepareGarmentControl(
   domain: IAutoMovieMotionIndexedCloth,
@@ -26,7 +28,7 @@ export function prepareGarmentControl(
 ): {
   domain: IAutoMovieMotionIndexedCloth;
   boundaries: IAutoMovieSoftBodyBoundarySample[];
-  /** Held particles of the garment that no held particle of the coarser mesh carries. */
+  /** Particles of the garment's holds that no held particle of the coarser mesh carries. */
   lost: number[];
 } {
   const { topology, taken, shown } = control;
@@ -47,8 +49,31 @@ export function prepareGarmentControl(
     });
   }
   const pinned: ReadonlySet<number> = new Set(anchors.map(({ particle }) => particle));
+  const carried = (particle: number): boolean => shown[particle]!.particles.some((one) => pinned.has(one));
+  const beside: Map<number, Set<number>> = new Map();
+  for (const [i, a] of domain.indices.entries()) {
+    const b: number = domain.indices[i % 3 === 2 ? i - 2 : i + 1]!;
+    const [from, to] = [held.get(a), held.get(b)];
+    if (!from || !to || owner(from) !== owner(to)) continue;
+    beside.set(a, (beside.get(a) ?? new Set()).add(b));
+    beside.set(b, (beside.get(b) ?? new Set()).add(a));
+  }
+  const lost: number[] = [];
+  const seen: Set<number> = new Set();
+  for (const particle of held.keys()) {
+    if (seen.has(particle)) continue;
+    const hold: number[] = [particle];
+    seen.add(particle);
+    for (const one of hold)
+      for (const next of beside.get(one) ?? [])
+        if (!seen.has(next)) {
+          seen.add(next);
+          hold.push(next);
+        }
+    if (!hold.some(carried)) lost.push(...hold);
+  }
   return {
-    lost: [...held.keys()].filter((particle) => !shown[particle]!.particles.some((one) => pinned.has(one))),
+    lost,
     domain: {
       type: domain.type, version: domain.version, id: domain.id, units: domain.units,
       rest: Array.from(blendGarmentPlaces(taken, domain.rest)), mass: [...topology.masses],

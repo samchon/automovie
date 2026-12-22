@@ -63,8 +63,8 @@ export namespace IAutoMovieGarmentCut {
     /** The pivot's place relative to the centre of the held opening. */
     readonly translation: IAutoMovieVector3;
 
-    /** Degrees about the garment's `Y` axis, then about its `Z` axis. */
-    readonly turn: { readonly y: number; readonly z: number };
+    /** Degrees about the garment's `Y` axis, then about its `X` axis (absent: none), then about its `Z` axis. */
+    readonly turn: { readonly x?: number; readonly y: number; readonly z: number };
   }
 
   /** Runs sewn onto the face of another panel. */

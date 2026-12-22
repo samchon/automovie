@@ -130,6 +130,21 @@ describe("a garment shown by a coarser mesh", () => {
     assert.deepEqual(result.errors.map(({ path }) => path), ["worn.control.spacing"]);
   });
 
+  it("carries a hold whose border falls between its particles", () => {
+    // The hold reaches in from the edge to a particle between two free coarse ones.
+    const band: readonly number[] = [...EDGE, FINE + 2, 2 * (FINE + 1) + 1];
+    const { domain, boundaries, worn } = hang(band);
+    const result = Motion.replay(domain, boundaries, { ...worn, control });
+    assert.ok(result.success, JSON.stringify(result));
+    const last = result.value.frames.at(-1)!;
+    for (const particle of band) assert.deepEqual([...last.slice(3 * particle, 3 * particle + 3)], domain.rest.slice(3 * particle, 3 * particle + 3));
+    // A hold that does not touch the edge's stays one of its own.
+    const apart = hang([...EDGE, 3 * (FINE + 1) + 1]);
+    const refused = Motion.replay(apart.domain, apart.boundaries, { ...apart.worn, control });
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, /the hold of 1 particles, the first being 16/u);
+  });
+
   it("solves a cut garment in full", () => {
     const { domain, boundaries, worn } = hang(EDGE);
     const cuts: Motion.ICut[] = [{ type: "line", id: "slit", panel: "sheet", start: DT, end: 3 * DT,

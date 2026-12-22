@@ -185,6 +185,10 @@ export function prepareGarmentFabric(
     if (boundary[face]) continue;
     inside.get(indices[i]!)?.add(face);
   }
+  // Peirce, "The 'Handle' of Cloth as a Measurable Quantity" (1930): the bending
+  // length, over which a cloth's own weight begins to bend it. A narrower strip
+  // stays straight across its width, so its hinges bear all of its bending.
+  const stiff: number = Math.cbrt(fabric.bending / (fabric.density * 9.80665));
   for (const [i, stencil] of stencils.entries()) {
     if (!boundary[i]) continue;
     const neighbors: Set<number> = new Set();
@@ -192,7 +196,7 @@ export function prepareGarmentFabric(
       for (const face of inside.get(indices[3 * i + j]!) ??
         [])
         neighbors.add(face);
-    if (!neighbors.size) unresolvedFaces.push(i);
+    if (!neighbors.size && stencil.every(({ neighbor, height }) => neighbor || height > stiff)) unresolvedFaces.push(i);
     curvature[i] = prepareFabricCurvature(stencil, i, averagedFaces,
       Array.from(neighbors, (face) => curvature[face]!));
   }

@@ -118,7 +118,9 @@ export namespace AutoMoviePhysicsGarmentFabric {
     /**
      * Free edges lacking an interior stencil in their chart, by incident face.
      * The observable hinge loads still apply. A one-cell strip cannot resolve
-     * curvature across its width. Subdivide before solving for a drape.
+     * curvature across its width. Subdivide before solving for a drape. A
+     * strip narrower than the cloth's bending length has no such curvature
+     * and is not listed.
      */
     readonly unresolvedFaces: readonly number[];
     /** Represented surface mass in kg, excluding separately lumped trim. */

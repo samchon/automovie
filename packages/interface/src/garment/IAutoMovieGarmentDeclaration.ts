@@ -451,10 +451,11 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /**
      * Turn about the pivot in degrees, by `y` about the garment's `Y` axis
-     * first and then by `z` about its `Z` axis. Without a turn the outer side
-     * faces `+Z`.
+     * first, then by `x` about its `X` axis and then by `z` about its `Z` axis.
+     * A negative `x` brings what hangs below the pivot forward. Without a turn
+     * the outer side faces `+Z`.
      */
-    readonly turn?: { readonly y?: Coordinate; readonly z?: Coordinate };
+    readonly turn?: { readonly x?: Coordinate; readonly y?: Coordinate; readonly z?: Coordinate };
   }
 
   export interface IRunName {
