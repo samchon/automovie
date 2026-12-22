@@ -21,11 +21,11 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 
 ## Parameterization and formulas
 
-Inject measurements through parameter structures. Restrict F1 and other specimen values to pure numeric presets and provenance comments. Keep specimen names and assumptions out of general builders, branches, fallback values and public helpers.
+Inject measurements through parameter structures. Resolve every body dimension, defaults included, from the body parameters, the package's own measurements or the survey priors.
 
 Ground each equation and coefficient in the relation it models. Record its basis and derivation under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 
-A first trial on one specimen establishes only that case. Generalize by replacing presets or refining the relation.
+A trial on one body establishes only that case. Generalize by refining the relation.
 
 ## Anatomical inputs
 

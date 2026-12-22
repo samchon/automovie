@@ -11,11 +11,11 @@ When supervising or auditing `packages/human`, use these checks with the duties 
 
 Check each `packages/human` change on its actual diff, tests and captures:
 
-- Parameterization and specimen isolation
-  - Generation logic holds no single-specimen constant under [parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas).
-  - Committed tests keep F1 out under [automated tests](../verification/SKILL.md#automated-tests).
+- Parameterization
+  - Generation logic resolves every body dimension under [parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas).
+  - Tests use synthetic or analytic bodies under [automated tests](../verification/SKILL.md#automated-tests).
 - Formula soundness
-  - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than specimen offsets.
+  - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than offsets fitted to one body.
   - Each coefficient has its basis recorded under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 - Geometry ownership and structure
   - Every joint and frame used in fitting, motion and skin binding traces to the shared skeleton. Joins, seams and folds were corrected at their owner under [connections](../construction/connections.md).
@@ -25,6 +25,6 @@ Check each `packages/human` change on its actual diff, tests and captures:
   - Topology diagnostics, clearances and whole-figure consistency show no unintended side effects.
 - Cost and packaging
   - Compiler preparation lifetimes and [work per sample](../../../../../.agents/skills/optimization/work.md#stage) hold. A generation or capture stage whose measured runtime exceeds its previous measurement at fixed detail and accuracy returns to its owner to [profile](../verification/SKILL.md#profile-skin-preparation).
-  - The change keeps the package's exports, published files and local assets as its code rules require.
+  - The change keeps the package's exports and published files as its code rules require.
 - Delivery
   - A pushed revision is accepted only when its affected unit suites, every [CI workflow](../../../../../.agents/skills/development/testing/running.md#ci) the change affects and matched captures of both changed regions and their neighbours pass on that exact revision.

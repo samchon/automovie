@@ -9,7 +9,7 @@ This skill adds anatomical test and skin inspection rules for `packages/human` t
 
 ## Automated tests
 
-Use synthetic or analytic inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md). Keep F1 and all specimen-specific fixtures, helpers and references out of committed test assertions, E2E assertions included. Capture inspection and the CI preparation probe, which binds F1 through [verifyHumanPreparation.ts](../../../verifyHumanPreparation.ts), may use F1.
+Use synthetic or analytic bodies and inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md) and E2E tests.
 
 Check continuity, monotonicity, clearance, frame maps, inverse round trips and refusals. Require bilateral symmetry only under symmetric inputs.
 
@@ -23,7 +23,7 @@ Measure the same anatomical sections on the sketch profiles, lofted parts, combi
 
 ## Verify independence
 
-Generate and edit an independent person with the reference presets unavailable. Inspect both the public import graph and the packed source, declarations and compiled files. Check the provenance of measurements in generically named tables and comments. As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
+Generate and edit a person from body parameters alone. Inspect both the public import graph and the packed source, declarations and compiled files. Check that every table of measurements records its [basis](../research/SKILL.md#principled-formulas-and-provenance). As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
 
 ## Visual debugging and capture
 
@@ -55,6 +55,6 @@ Measure construction, realization, binding, posing, archive size and cold-versus
 
 ## Choose a replacement
 
-Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and joins. Treat exemplar differences as diagnostic evidence.
+Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and joins. Treat differences from a public reference as diagnostic evidence.
 
 Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.

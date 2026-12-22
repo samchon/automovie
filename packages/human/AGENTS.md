@@ -22,8 +22,7 @@ Check the intent of each model and movement that reads Human data. Verify the la
 
 ## Code
 
-- Keep specimen data in [presets](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance) before generalizing it.
-- Keep restricted exemplar data, reference assets, F1 case sources, receipts and capture outputs local, out of commits and out of package publication.
+- Resolve every body dimension from the [body parameters, the package's own measurements or the survey priors](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance).
 - Define anatomical nodes, frames and surface rules here. Give shared geometric operators independent unit tests in the package that owns them.
 - Limit `src/index.ts` to topic barrels of public queries and their contracts. Keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
 - Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.
