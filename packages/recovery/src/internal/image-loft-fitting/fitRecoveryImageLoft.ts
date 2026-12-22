@@ -88,134 +88,113 @@ export function fitRecoveryImageLoft(
       supports,
     }: IAutoMovieRecoveryImageSupportsPreparation.IResult =
       prepared.value;
+    const dirCount: number = directions.length;
     const unique: number[] = [];
-    for (const direction of directions) {
-      const squared: number = direction.c * direction.c;
-      if (
-        !unique.some(
-          (value: number): boolean =>
-            Math.abs(value - squared) <= policy.minimumDirectionRatio,
-        )
-      )
-        unique.push(squared);
+    for (let d: number = 0; d < dirCount; ++d) {
+      const c: number = directions[d]!.c;
+      const squared: number = c * c;
+      let duplicate: boolean = false;
+      for (let u: number = 0; u < unique.length; ++u) {
+        if (Math.abs(unique[u]! - squared) <= policy.minimumDirectionRatio) {
+          duplicate = true;
+          break;
+        }
+      }
+      if (!duplicate) unique.push(squared);
     }
     if (unique.length < 3)
       throw new Error(
         "insufficient-directions: three separated squared-support directions are needed to test the family",
       );
+    const squaredDirs: [number, number][] = new Array<[number, number]>(dirCount);
+    const linearDirs: [number, number][] = new Array<[number, number]>(dirCount);
+    for (let d: number = 0; d < dirCount; ++d) {
+      const dir = directions[d]!;
+      squaredDirs[d] = [dir.c * dir.c, dir.s * dir.s];
+      linearDirs[d] = [dir.c, dir.s];
+    }
     const radiiSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
-      createRecoveryImageDirectionSolver(
-        directions.map(
-          (direction: (typeof directions)[number]): [number, number] => [
-            direction.c ** 2,
-            direction.s ** 2,
-          ],
-        ),
-        policy.minimumDirectionRatio,
-      );
+      createRecoveryImageDirectionSolver(squaredDirs, policy.minimumDirectionRatio);
     const centreSolver: IAutoMovieRecoveryImageDirectionSolverCreation.IResult =
-      createRecoveryImageDirectionSolver(
-        directions.map(
-          (direction: (typeof directions)[number]): [number, number] => [
-            direction.c,
-            direction.s,
-          ],
-        ),
-        policy.minimumDirectionRatio,
-      );
+      createRecoveryImageDirectionSolver(linearDirs, policy.minimumDirectionRatio);
     let familyResidual: number = 0;
+    const squaredWidths: number[] = new Array<number>(dirCount);
+    const midpoints: number[] = new Array<number>(dirCount);
+    const stationCount: number = stations.length;
     const samples: IAutoMovieRecoveryImageProfileSample<
       [number, number, number, number]
-    >[] = stations.map(
-      (
-        yMm: number,
-        row: number,
-      ): IAutoMovieRecoveryImageProfileSample<
-        [number, number, number, number]
-      > => {
-        const squaredWidths: number[] = [],
-          midpoints: number[] = [];
-        for (let view: number = 0; view < directions.length; view++) {
-          const measured: (typeof supports)[number][number] =
-            supports[view][row];
-          const half: number = (measured.upperMm - measured.lowerMm) / 2;
-          const midpoint: number = measured.lowerMm / 2 + measured.upperMm / 2;
-          squaredWidths.push(half ** 2);
-          midpoints.push(midpoint);
-        }
-        const [rx2, rz2]: [number, number] = radiiSolver.solve(squaredWidths);
-        const [centreX, centreZ]: [number, number] =
-          centreSolver.solve(midpoints);
-        if (rx2 <= 0 || rz2 <= 0)
-          throw new Error(
-            "inconsistent-support: section equations do not admit positive ellipse axes",
-          );
-        const values: [number, number, number, number] = [
-          Math.sqrt(rx2),
-          Math.sqrt(rz2),
-          centreX,
-          centreZ,
-        ];
-        for (let view: number = 0; view < directions.length; view++) {
-          const direction: (typeof directions)[number] = directions[view];
-          const half: number = Math.hypot(
-            direction.c * values[0],
-            direction.s * values[1],
-          );
-          const midpoint: number =
-            direction.c * centreX + direction.s * centreZ;
-          familyResidual = Math.max(
-            familyResidual,
-            Math.abs(midpoint - half - supports[view][row].lowerMm) /
-              observation.views[view].camera.pixelPitchMm,
-            Math.abs(midpoint + half - supports[view][row].upperMm) /
-              observation.views[view].camera.pixelPitchMm,
-          );
-        }
-        if (familyResidual > policy.maximumResidualPx)
-          throw new Error(
-            `unsupported-family: section support residual at least ${familyResidual} px exceeds ${policy.maximumResidualPx} px`,
-          );
-        return { yMm, values };
-      },
-    );
-    function evaluate(
-      loft: IAutoMovieEllipticLoft,
-      yMm: number,
-    ): [number, number, number, number] {
+    >[] = new Array<
+      IAutoMovieRecoveryImageProfileSample<[number, number, number, number]>
+    >(stationCount);
+    for (let row: number = 0; row < stationCount; ++row) {
+      const yMm: number = stations[row]!;
+      for (let view: number = 0; view < dirCount; view++) {
+        const measured: (typeof supports)[number][number] = supports[view]![row]!;
+        const half: number = (measured.upperMm - measured.lowerMm) / 2;
+        const midpoint: number = measured.lowerMm / 2 + measured.upperMm / 2;
+        squaredWidths[view] = half * half;
+        midpoints[view] = midpoint;
+      }
+      const [rx2, rz2]: [number, number] = radiiSolver.solve(squaredWidths);
+      const [centreX, centreZ]: [number, number] =
+        centreSolver.solve(midpoints);
+      if (rx2 <= 0 || rz2 <= 0)
+        throw new Error(
+          "inconsistent-support: section equations do not admit positive ellipse axes",
+        );
+      const rx: number = Math.sqrt(rx2);
+      const rz: number = Math.sqrt(rz2);
+      const values: [number, number, number, number] = [rx, rz, centreX, centreZ];
+      for (let view: number = 0; view < dirCount; view++) {
+        const direction: (typeof directions)[number] = directions[view]!;
+        const half: number = Math.hypot(direction.c * rx, direction.s * rz);
+        const midpoint: number = direction.c * centreX + direction.s * centreZ;
+        const measured = supports[view]![row]!;
+        const pitch: number = observation.views[view]!.camera.pixelPitchMm;
+        const rLo: number = Math.abs(midpoint - half - measured.lowerMm) / pitch;
+        const rHi: number = Math.abs(midpoint + half - measured.upperMm) / pitch;
+        if (rLo > familyResidual) familyResidual = rLo;
+        if (rHi > familyResidual) familyResidual = rHi;
+      }
+      if (familyResidual > policy.maximumResidualPx)
+        throw new Error(
+          `unsupported-family: section support residual at least ${familyResidual} px exceeds ${policy.maximumResidualPx} px`,
+        );
+      samples[row] = { yMm, values };
+    }
+    const fittedOut: [number, number, number, number] = [0, 0, 0, 0];
+    function evaluateInto(loft: IAutoMovieEllipticLoft, yMm: number): void {
       const y: number = yMm * 0.001;
-      const span: IAutoMovieEllipticLoft["spans"][number] =
-        loft.spans.find(
-          (candidate: IAutoMovieEllipticLoft["spans"][number]): boolean =>
-            y <= candidate.interval.upperY,
-        ) ?? loft.spans[loft.spans.length - 1];
+      const loftSpans = loft.spans;
+      let span: IAutoMovieEllipticLoft["spans"][number] =
+        loftSpans[loftSpans.length - 1]!;
+      for (let i: number = 0; i < loftSpans.length; ++i) {
+        const cand = loftSpans[i]!;
+        if (y <= cand.interval.upperY) {
+          span = cand;
+          break;
+        }
+      }
       const t: number =
         (y - span.interval.lowerY) /
         (span.interval.upperY - span.interval.lowerY);
-      const weights: number[] = [
-        (1 - t) ** 3,
-        3 * t * (1 - t) ** 2,
-        3 * t * t * (1 - t),
-        t ** 3,
-      ];
-      function evaluate(
-        field: "radiusX" | "radiusZ" | "centreX" | "centreZ",
-      ): number {
-        return (
-          1000 *
-          span[field].reduce(
-            (sum: number, control: number, index: number): number =>
-              sum + weights[index] * control,
-            0,
-          )
-        );
-      }
-      return [
-        evaluate("radiusX"),
-        evaluate("radiusZ"),
-        evaluate("centreX"),
-        evaluate("centreZ"),
-      ];
+      const u: number = 1 - t;
+      const w0: number = u * u * u;
+      const w1: number = 3 * t * u * u;
+      const w2: number = 3 * t * t * u;
+      const w3: number = t * t * t;
+      const rx = span.radiusX;
+      const rz = span.radiusZ;
+      const cx = span.centreX;
+      const cz = span.centreZ;
+      fittedOut[0] =
+        1000 * (w0 * rx[0] + w1 * rx[1] + w2 * rx[2] + w3 * rx[3]);
+      fittedOut[1] =
+        1000 * (w0 * rz[0] + w1 * rz[1] + w2 * rz[2] + w3 * rz[3]);
+      fittedOut[2] =
+        1000 * (w0 * cx[0] + w1 * cx[1] + w2 * cx[2] + w3 * cx[3]);
+      fittedOut[3] =
+        1000 * (w0 * cz[0] + w1 * cz[1] + w2 * cz[2] + w3 * cz[3]);
     }
     let last: string = "maximum span count exhausted";
     for (
@@ -246,26 +225,24 @@ export function fitRecoveryImageLoft(
         continue;
       }
       let residual: number = 0;
-      for (let row: number = 0; row < stations.length; row++) {
-        const fitted: [number, number, number, number] = evaluate(
-          candidate.loft,
-          stations[row],
-        );
-        for (let view: number = 0; view < directions.length; view++) {
-          const direction: (typeof directions)[number] = directions[view];
-          const half: number = Math.hypot(
-            direction.c * fitted[0],
-            direction.s * fitted[1],
-          );
-          const midpoint: number =
-            direction.c * fitted[2] + direction.s * fitted[3];
-          residual = Math.max(
-            residual,
-            Math.abs(midpoint - half - supports[view][row].lowerMm) /
-              observation.views[view].camera.pixelPitchMm,
-            Math.abs(midpoint + half - supports[view][row].upperMm) /
-              observation.views[view].camera.pixelPitchMm,
-          );
+      for (let row: number = 0; row < stationCount; row++) {
+        evaluateInto(candidate.loft, stations[row]!);
+        const f0: number = fittedOut[0];
+        const f1: number = fittedOut[1];
+        const f2: number = fittedOut[2];
+        const f3: number = fittedOut[3];
+        for (let view: number = 0; view < dirCount; view++) {
+          const direction: (typeof directions)[number] = directions[view]!;
+          const half: number = Math.hypot(direction.c * f0, direction.s * f1);
+          const midpoint: number = direction.c * f2 + direction.s * f3;
+          const measured = supports[view]![row]!;
+          const pitch: number = observation.views[view]!.camera.pixelPitchMm;
+          const rLo: number =
+            Math.abs(midpoint - half - measured.lowerMm) / pitch;
+          const rHi: number =
+            Math.abs(midpoint + half - measured.upperMm) / pitch;
+          if (rLo > residual) residual = rLo;
+          if (rHi > residual) residual = rHi;
         }
       }
       callback = true;
