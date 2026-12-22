@@ -325,9 +325,10 @@ function handBlow(options: {
   feint?: number;
   miss?: true;
   leadTelegraph?: true;
+  /** The leading side; an orthodox left when absent. */
   lead?: AutoMovieHumanSide;
 }): SceneBuildTypes.ActionParams<"jab"> {
-  const { entity, region, kind, style, feint, miss, leadTelegraph, lead } = options;
+  const { entity, region, kind, style, feint, miss, leadTelegraph, lead = "left" } = options;
   const bend: IAutoMovieMotionHumanReach.IElbow =
     kind === "leadHook" || kind === "rearHook"
       ? { type: "forearmLevel" }
@@ -364,7 +365,7 @@ function handBlow(options: {
     body: { type: "entered", props: {} },
     tracking: "corrected",
     ...(feint === undefined && !miss ? { recourse: ["step"] } : {}),
-    ...(lead === undefined ? {} : { lead }),
+    lead,
     telegraph: leadTelegraph ? 0.4 : 0.6,
   };
 }
@@ -410,6 +411,8 @@ function kickBlow(options: {
         end: "end",
       }),
     ],
+    // Both kickboxers stand orthodox, also where a step has left them level.
+    lead: "left",
     telegraph: round ? 1 : 0.8,
   };
 }

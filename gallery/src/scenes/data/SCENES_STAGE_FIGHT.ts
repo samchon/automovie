@@ -238,6 +238,8 @@ function missedRearHook(
     follow: 0.04,
     recovery: 0.35,
     body: { type: "entered", props: {} },
+    // The actors square up level, so the stance itself names no lead.
+    lead: "left",
     telegraph: 0.6,
   };
 }
