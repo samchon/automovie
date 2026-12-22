@@ -237,6 +237,15 @@ test("a seeded thrower misses inside the target by the same way every time", () 
 });
 
 test("two timed returns meet the socket on the left and restore custody on the right", () => {
+  // The hand may take the ball where it left it, or walk on beside it. The
+  // surface is the ground of the feet, or a level frame that the push names.
+  for (const { step, surface } of [{ step: 0 }, { step: 0.25 }, { step: 0, surface: 0.25 }, { step: 0.25, surface: 0.25 }])
+    returns(step, surface);
+});
+
+function returns(step: number, surface: number | undefined): void {
+  const named = surface === undefined ? {} : { surface: { type: "world" as const, transform: { ...frame,
+    position: { x: 0, y: surface, z: 0 } } } };
   const action: Reader.IAction = { ...row, instants: ["send", "take", "again", "held"].map((name, index) =>
     ({ name, filmSecond: 2.25 + index / 2 })) };
   const snapshot: IPerformanceSnapshot = {
@@ -245,14 +254,18 @@ test("two timed returns meet the socket on the left and restore custody on the r
       interval: { start: 0, end: 6 }, actions: [action], performers: ["server"],
       calls: [{ index: 0, ordinal: 2, action: "serve" }], events: [], cues: [], interactions: [], tracks: [],
       humans: [{ row: action, parts: [
-        { type: "custodyLaunch", props: { ...direct, time: "send", aim: { type: "rebound", time: "take" } } },
-        { type: "custodyLaunch", props: { ...direct, time: "again", start: "take", aim: { type: "rebound", time: "held" } } },
+        { type: "custodyLaunch", props: { ...direct, time: "send", aim: { type: "rebound", time: "take", ...named } } },
+        { type: "custodyLaunch", props: { ...direct, time: "again", start: "take", aim: { type: "rebound", time: "held", ...named } } },
       ] }],
     },
     performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
     props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
   };
-  const position = { x: 1, y: 1.25, z: 2 };
+  // The hand moves on by one step during each flight and rests while it holds.
+  const hand = (filmSecond: number): Frame["position"] => {
+    const flown = Math.max(0, Math.min(1, 2 * (filmSecond - 2.25))) + Math.max(0, Math.min(1, 2 * (filmSecond - 3.25)));
+    return { x: 1 + step * flown, y: 1.25, z: 2 };
+  };
   const reader = preparePerformanceReader({
     actions: [action], events: [], cues: [], interactions: [], simulations: [],
     custody: [{ start: 0, end: 2.25 }, { start: 2.75, end: 3.25 }, { start: 3.75, end: 6 }]
@@ -268,8 +281,9 @@ test("two timed returns meet the socket on the left and restore custody on the r
   } }), undefined, {
     declarations: snapshot.props, sites: new Map([["ball", new Map([["handle", frame]])]]),
     bodies: new Map([["ball", { body: { mass: 1, centerOfMass: frame.position, restitution: 1 },
-      sphere: { centre: frame.position, radius: 0.125 } }]]),
-    carrier: () => ({ position, rotation: frame.rotation }),
+      sphere: { centre: frame.position, radius: 0.125, tangentialFriction: 0.5 },
+      inertia: () => ({ success: true, value: 2 / 5 }) }]]),
+    carrier: (_id, _site, { filmSecond }) => ({ position: hand(filmSecond), rotation: frame.rotation }),
   });
   const result = prepareFlights(snapshot, reader);
   assert.ok(result.success);
@@ -278,9 +292,10 @@ test("two timed returns meet the socket on the left and restore custody on the r
     assert.equal(result.value.read({ filmSecond, side: "right" }).length, 0);
     const arrival = result.value.read({ filmSecond, side: "left" });
     assert.equal(arrival.length, 1);
-    assert.ok(vclose(arrival[0]!.state.position, position, 32 * Number.EPSILON));
+    // A sideways return also divides by the share of speed that rubbing leaves.
+    assert.ok(vclose(arrival[0]!.state.position, hand(filmSecond), step ? 1e-12 : 64 * Number.EPSILON));
     assert.ok(arrival[0]!.state.velocity.y > 0);
     const impact = result.value.read({ filmSecond: filmSecond - 0.25 });
     assert.ok(nclose(impact[0]!.state.position.y, 0.375, 32 * Number.EPSILON));
   }
-});
+}

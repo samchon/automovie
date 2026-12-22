@@ -139,7 +139,7 @@ export function releaseSwing(
       "A hand that starts at the release frame has no velocity of its own there.", ["swing", "point"]);
     velocity = V.scale(way, passingSpeed(reach, duration, after, distance) / reach);
   } else if (aim.type === "rebound") {
-    const rebound = prepareRebound({ row, props, prop: thrown, time, frame }, prior, body);
+    const rebound = prepareRebound({ row, props, prop: thrown, time, frame }, prior, releases, body);
     if (!rebound.success) return rebound;
     velocity = rebound.value.velocity;
   } else {

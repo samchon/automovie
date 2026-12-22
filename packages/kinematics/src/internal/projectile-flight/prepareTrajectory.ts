@@ -67,8 +67,10 @@ export function prepareTrajectory(
 
   // A model's prebound pair can refer to another support. Resolve the actual
   // contacted finish once, and only when there is tangential motion.
-  function friction(shape: Shape): Ratio {
+  function friction(shape: Shape | undefined): Ratio {
     if (sphere?.tangentialFriction !== undefined) return { success: true, value: sphere.tangentialFriction };
+    if (!shape) return motionFailure("motion.flight", "reference", prop, "a registered material pair",
+      "Tangential motion needs a measured ground finish.");
     const known: Ratio = frictions.get(shape.id) ?? body.friction?.(shape) ?? motionFailure("motion.flight",
       "reference", shape.id, "kinetic friction for this material pair", "The incident sphere has a tangential rate.");
     frictions.set(shape.id, known);
@@ -127,9 +129,13 @@ export function prepareTrajectory(
     // A grounded performer may supply a measured support plane even in a
     // performance without an environment. Never bypass placed geometry.
     const plane = !floor && launch.rebound;
+    // As on a placed patch, a departing sphere starts on the plane, and the
+    // rounding of its own height must not turn the departure into an overlap.
+    const measured: number = plane ? origin.y - (plane.floor + sphere.radius) : 0;
+    const rounding: number = plane ? 8 * Number.EPSILON * (Math.abs(origin.y) + Math.abs(plane.floor) + sphere.radius) : 0;
     const impact = plane ? Air.resolvePlaneImpact({ ...path, radius: sphere.radius }, arc, {
       id: "ground", point: { ...zero, y: plane.floor }, normal: { ...zero, y: 1 }, velocity: zero,
-    }, origin.y - (plane.floor + sphere.radius)) : result?.value?.impact;
+    }, Math.abs(measured) <= rounding ? 0 : measured) : result?.value?.impact;
     if (typeof impact === "string") return motionFailure("motion.flight", "range", prop,
       "an isolated ground contact", impact);
     if (!impact) break;
@@ -139,7 +145,9 @@ export function prepareTrajectory(
     if (approach > 0 || (approach === 0 && (time !== start || V.dot(velocity, normal) !== 0)))
       return motionFailure("motion.flight", "range", prop, "a descending arrival",
         "The film clock cannot separate approach from departure.");
-    origin = before.position;
+    // The time of the contact is rounded, and the height read there with it. The
+    // sphere leaves from where it touches the plane.
+    origin = plane ? { ...before.position, y: plane.floor + sphere.radius } : before.position;
     start = time;
     const contact: NonNullable<IFlightBody["body"]>["contact"] = body.body?.contact;
     let outcome: "stick" | "bounce" | "roll" = "roll";
@@ -158,12 +166,10 @@ export function prepareTrajectory(
       if (!moves(along(incoming, normal)) && !moves(along(angular, normal)))
         velocity = V.scale(normal, -restitution * approach);
       else {
-        if (!shape) return motionFailure("motion.flight", "reference", prop, "a registered material pair",
-          "Tangential motion needs a measured ground finish.");
-        const inertia: Ratio = gyration();
-        if (!inertia.success) return inertia;
         const pair: Ratio = friction(shape);
         if (!pair.success) return pair;
+        const inertia: Ratio = gyration();
+        if (!inertia.success) return inertia;
         const response: ReturnType<typeof Air.resolveSphereImpactResponse> = Air.resolveSphereImpactResponse(impact, zero,
           sphere.radius, { restitution, friction: pair.value, gyration: inertia.value }, angular);
         if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",

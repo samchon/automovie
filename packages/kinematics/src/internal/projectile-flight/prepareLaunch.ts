@@ -8,7 +8,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
-  IAutoMovieMotionFrameTarget as Target,
   IAutoMovieMotionPropLaunch as Launch,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
@@ -17,11 +16,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
-import { resolveFrame } from "../human-action/resolveFrame";
 import { motionFailure } from "../motion/motionFailure";
-import { retainedPropsOf } from "../performance/retainedProps";
-import { rigsOf } from "../performance/retainedRigs";
-import { sampleProp } from "../performance/sampleProp";
 import type { IFlightBody } from "./IFlightBody";
 import type { IRelease } from "./IRelease";
 import type { IThrower } from "./IThrower";
@@ -29,6 +24,7 @@ import { armTurns } from "./armTurns";
 import { drawMiss } from "./drawMiss";
 import { missDeviation } from "./missDeviation";
 import { scatterArrival } from "./scatterArrival";
+import { targetFrame } from "./targetFrame";
 
 export function prepareLaunch(
   release: Omit<IRelease, "props"> &
@@ -43,34 +39,6 @@ export function prepareLaunch(
   const { aim, attitude } = props;
   const { position, rotation } = frame;
   const path: string[] = [...row.occurrence.path, "aim"];
-  function targetFrame(target: Target, filmSecond: number): FrameResult {
-    if (target.type === "world") return { success: true, value: structuredClone(target.transform) };
-    const instant: Reader.IInstant = filmSecond === time ? { filmSecond, side: "left" } : { filmSecond };
-    const sample: ReturnType<Reader["read"]> = reader.read(instant);
-    if (!sample.success) return sample;
-    const pose: Reader.ISample = sample.value;
-    const actors: readonly Reader.ISubject[] = pose.performers;
-    const actor: Reader.ISubject | undefined = actors.find((item) => item.id === row.performer);
-    if (!actor) return motionFailure("motion.flight", "reference", row.performer,
-      "the acting performer at the target instant", "No actor owns the requested frame.", path);
-    function locate(id: string, name?: string): FrameResult {
-      const other = releases.get(id);
-      if (other && (other.time < filmSecond || (other.time === filmSecond && instant.side !== "left")))
-        return motionFailure("motion.flight", "conflict", id, "an independent target",
-          "The target frame depends on an unresolved flight.", path);
-      const owner: Reader.ISubject | undefined = actors.find((item) => item.id === id);
-      if (!owner) {
-        const result: ReturnType<typeof sampleProp> = sampleProp(reader, pose, instant, id, name);
-        if (result && "rotation" in result) return { success: true, value: result };
-      } else {
-        const value: Frame | undefined = name === undefined ? owner.root : retainedPropsOf(reader)?.carrier?.(id, name, instant, owner);
-        if (value) return { success: true, value };
-      }
-      return motionFailure("motion.flight", "reference", name ?? id, "an oriented target frame",
-        "The target has no retained world frame at the required instant.", path);
-    }
-    return resolveFrame(actor, target, locate, rigsOf(reader), retainedPropsOf(reader));
-  }
 
   if (sphere && attitude && attitude.kind !== "fixed")
     return motionFailure("motion.flight", "service", prop, "a flight orientation that the shape can show",
@@ -92,7 +60,7 @@ export function prepareLaunch(
   let velocity: Vector;
   if (aim.type === "velocity") {
     if (aim.frame) {
-      const axes: FrameResult = targetFrame(aim.frame, time);
+      const axes: FrameResult = targetFrame(release, reader, releases, aim.frame, time, path);
       if (!axes.success) return axes;
       velocity = Q.rotateVector(axes.value.rotation, aim.velocity);
     } else velocity = { ...aim.velocity };
@@ -128,7 +96,7 @@ export function prepareLaunch(
       if (aim.type === "target" && (arrival <= time || Math3.overflowsBinary64(arrival)))
         return motionFailure("motion.flight", "range", prop, "a later arrival on the film clock",
           "The requested arrival is indistinguishable from release or outside the clock.", path);
-      const target: FrameResult = targetFrame(aim.target, arrival);
+      const target: FrameResult = targetFrame(release, reader, releases, aim.target, arrival, path);
       if (!target.success) return target;
       const point: Vector = target.value.position;
       if (aim.type === "target") planned = { point, duration: aim.duration };

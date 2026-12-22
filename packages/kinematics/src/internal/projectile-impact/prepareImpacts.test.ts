@@ -14,6 +14,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import type { IRig } from "../performance/retainedRigs";
 import { preparePaths } from "../projectile-flight/preparePaths";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import { prepareImpacts } from "./prepareImpacts";
@@ -46,11 +47,19 @@ interface ICase {
   readonly second?: boolean;
   readonly taken?: true;
   readonly incoming?: boolean;
+  /** The speed of the performer along +Z, metres per second. */
+  readonly drift?: number;
+  /** A second blow on the same ball. */
+  readonly again?: Strike;
+  /** Leave out the reader that shows the first flight. */
+  readonly alone?: true;
+  readonly landed?: false;
 }
 
 function prepare({
   strikes = [kick], point = foot, contact = 3, cut = 4, rootZ = 0.5, fixed, measured = true, defaults = [],
   struck = { type: "centre", entity: "ball" }, duplicate, second, taken, incoming,
+  drift = 0, again, alone, landed,
 }: ICase = {}): { result: ReturnType<typeof prepareImpacts>; reads: () => number } {
   const row: Reader.IAction = {
     performer: "player", action: "hit", program: "hit", occurrence: { root: "hit", path: [], iterations: [] },
@@ -61,14 +70,14 @@ function prepare({
   const hits: IHumanAction[] = [{
     row, parts: strikes.map((props): IHumanAction.Part => ({ type: "custodyStrike", props })),
   }];
-  const locators: IStrikeLocator[] = [{ row, contact, struck, point, taken }];
+  const locators: IStrikeLocator[] = landed === false ? [] : [{ row, contact, struck, point, taken }];
   if (duplicate) locators.push({ row, contact, struck, point });
-  if (second) {
+  if (second || again) {
     const repeat: Reader.IAction = {
       ...row, occurrence: { ...row.occurrence, iterations: [1] }, entry: 4, interval: { start: 4, end: 5 },
       decisive: 4.5, instants: [{ name: "stroke", filmSecond: 4.5 }],
     };
-    hits.push({ row: repeat, parts: [{ type: "custodyStrike", props: {
+    hits.push({ row: repeat, parts: [{ type: "custodyStrike", props: again ?? {
       ...kick, prop: "second", aim: { type: "velocity", velocity: { x: 0, y: 2, z: -6 } },
     } }] });
     locators.push({ row: repeat, contact: 4.5, struck, point });
@@ -93,6 +102,13 @@ function prepare({
     placement: null, frames: [], motion: null, clinical: null, polygon: null, velocity: null, angularVelocity: null,
     limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
   };
+  const rigs: ReadonlyMap<string, IRig> = new Map([["player", {
+    parents: new Map(), sites: new Map([["sternum", { bone: "chest", frame: offset }]]),
+    geometry: { joints: [], segments: [{ bone: "chest", shapes: [{
+      id: "chest", kind: "sphere", radius: 0.5, material: "skin",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: offset.rotation },
+    }] }] },
+  }]]);
   let reads: number = 0;
   function bind(paths?: IPreparedFlights): Reader {
     return preparePerformanceReader({
@@ -104,14 +120,15 @@ function prepare({
     }, snapshot.timing.interval, ({ filmSecond, side }) => {
       reads++;
       return { success: true, value: {
-        filmSecond, performers: [actor], shapes: [], flights: paths?.read({ filmSecond, side }) ?? [], inHand: [], effects: [], groupContacts: [],
+        filmSecond, performers: [{ ...actor, root: { ...actor.root,
+          position: { ...actor.root.position, z: rootZ + drift * (filmSecond - 3) } } }], shapes: [], flights: paths?.read({ filmSecond, side }) ?? [], inHand: [], effects: [], groupContacts: [],
       } };
     }, undefined, {
       releases: paths?.releases,
       declarations: snapshot.props, sites: new Map(snapshot.props.map(({ id }) => [id, new Map([["face", offset]])])),
       spheres: measured ? new Map(snapshot.props.map(({ id }) => [id, sphere])) : undefined,
       bodies: measured ? new Map(snapshot.props.map(({ id }) => [id, { body: null, sphere }])) : undefined,
-    });
+    }, undefined, rigs);
   }
   let reader = bind();
   if (incoming) {
@@ -125,7 +142,7 @@ function prepare({
     assert.equal(pitch.value.read({ filmSecond: 3, side: "left" })[0]!.state.position.z, 2);
     reader = bind(pitch.value);
   }
-  const result: ReturnType<typeof prepareImpacts> = prepareImpacts(snapshot, reader, undefined, locators);
+  const result: ReturnType<typeof prepareImpacts> = prepareImpacts(snapshot, reader, undefined, locators, alone ? undefined : bind);
   return { result, reads: () => reads };
 }
 
@@ -181,11 +198,13 @@ test("the fitted point must meet both radial bounds under the sourced touch dist
     const rootZ: number = 0.5 + sign / 64;
     assert.ok(prepare({ defaults: [limit], rootZ }).result.success);
     assert.ok(prepare({ rootZ: 0.5 + sign * Number.EPSILON }).result.success);
+    // Without a sourced distance the surface meets the ball as any contact site
+    // meets its place, within the five millimetres of the film.
+    assert.ok(prepare({ rootZ: 0.5 + sign * 0.0049 }).result.success);
     for (const { result } of [
       prepare({ defaults: [limit], rootZ: rootZ + sign * Number.EPSILON }),
       prepare({ defaults: [zeroLimit], rootZ: 0.5 + sign * Number.EPSILON }),
-      prepare({ rootZ: 0.5 + sign * 64 * Number.EPSILON }),
-      prepare({ rootZ: 0.5 + sign * 256 * Number.EPSILON }),
+      prepare({ rootZ: 0.5 + sign * 0.0051 }),
     ]) {
       assert.ok(!result.success);
       assert.equal(result.errors[0]!.kind, "reach");
@@ -206,13 +225,64 @@ test("a held strike binds the same hand and working site", () => {
   ] as const) assert.ok(!prepare({ point, strikes: [other] }).result.success);
 });
 
-test("unresolved contact and deflection refuse before a path is sampled", () => {
+test("a trapped ball takes the surface's normal velocity and keeps its speed along it", () => {
+  // The ball comes in at 2 m/s along -Z and falls. The foot stands in its way.
+  const fall: number = -Gravity.STANDARD / 2;
+  for (const { restitution, drift, leaves } of [
+    { restitution: 0, drift: 0, leaves: 0 },
+    { restitution: 0.5, drift: 0, leaves: 1 },
+    { restitution: 0, drift: -1, leaves: -1 },
+    { restitution: 1, drift: 1, leaves: 4 },
+    // A foot that draws back faster than the ball comes gives it nothing.
+    { restitution: 1, drift: -3, leaves: -2 },
+  ]) {
+    const { result } = prepare({ incoming: true, rootZ: 1, drift, strikes: [{ ...kick, aim: { type: "deflect", restitution } }] });
+    assert.ok(result.success);
+    const { state } = result.value.read({ filmSecond: 3 })[0]!;
+    assert.ok(vclose(state.velocity, { x: 0, y: fall, z: leaves }, 1e-9));
+    assert.ok(vclose(state.position, { x: 4, y: 1, z: 2 }, 1e-12));
+  }
+  // Neither the action nor the ball states a restitution.
+  assert.ok(!prepare({ incoming: true, rootZ: 1, strikes: [{ ...kick, aim: { type: "deflect" } }] }).result.success);
+  assert.ok(!prepare({ incoming: true, rootZ: 1, strikes: [{ ...kick, aim: { type: "deflect", restitution: 1.5 } }] }).result.success);
+});
+
+test("a ball comes off the measured chest where it arrives, without a landing on the chest", () => {
+  // The chest is a sphere of 0.5 m. The ball meets it 0.75 m from its centre.
+  const trap: Strike = { ...kick, effector: { type: "chest" }, aim: { type: "deflect", restitution: 0 } };
+  const point: Point = { ...foot, bone: "chest", effector: { type: "chest" } };
+  const { result } = prepare({ incoming: true, rootZ: 0.75, landed: false, strikes: [trap], point });
+  assert.ok(result.success);
+  assert.equal(result.value.contacts[0]!.part, "chest");
+  assert.ok(vclose(result.value.read({ filmSecond: 3 })[0]!.state.velocity, { x: 0, y: -Gravity.STANDARD / 2, z: 0 }, 1e-9));
+  assert.ok(!prepare({ incoming: true, rootZ: 0.7, landed: false, strikes: [trap], point }).result.success);
+  // An aimed blow still needs its landing.
+  assert.ok(!prepare({ landed: false }).result.success);
+});
+
+test("a second blow starts from where the first has sent the ball", () => {
+  // Thrown up at 0.75 g, the ball is back at its height after 1.5 s.
+  const toss: Strike = { ...kick, aim: { type: "velocity", velocity: { x: 0, y: 0.75 * Gravity.STANDARD, z: 0 } } };
+  const { result } = prepare({ strikes: [toss], again: kick });
+  assert.ok(result.success);
+  const { contacts, launches, read } = result.value;
+  assert.deepEqual(contacts.map(({ start }) => start), [3, 4.5]);
+  assert.equal(launches.length, 2);
+  const [before] = read({ filmSecond: 4.5, side: "left" });
+  const after: readonly Reader.IFlight[] = read({ filmSecond: 4.5 });
+  assert.equal(after.length, 1);
+  assert.ok(vclose(after[0]!.state.position, before!.state.position, 0));
+  assert.ok(vclose(after[0]!.state.position, ball.position, 1e-12));
+  assert.ok(nclose(after[0]!.state.velocity.z, -6, 0));
+  assert.ok(!prepare({ strikes: [toss], again: kick, alone: true }).result.success);
+});
+
+test("an unresolved contact refuses before a path is sampled", () => {
   const { result, reads } = prepare({ strikes: [
-    { ...kick, prop: "absent" }, { ...kick, aim: { type: "deflect", restitution: 0 } },
-    { ...kick, effector: { type: "foot", side: "right", point: "heel" } },
+    { ...kick, prop: "absent" }, { ...kick, effector: { type: "foot", side: "right", point: "heel" } },
   ] });
   assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((error) => error.segments.at(-1)), ["prop", "aim", "effector"]);
+  assert.deepEqual(result.errors.map((error) => error.segments.at(-1)), ["prop", "effector"]);
   assert.equal(reads(), 0);
   for (const invalid of [{ fixed: true }, { measured: false }, { contact: 2 }, { strikes: [kick, kick] }])
     assert.ok(!prepare(invalid).result.success);

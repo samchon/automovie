@@ -65,7 +65,7 @@ export function preparePaths(
       errors.push(...body.errors);
       continue;
     }
-    const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, body.value) : undefined;
+    const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, releases, body.value, floor) : undefined;
     if (returned && !returned.success) return returned;
     const landing = returned?.value;
     const held = release.props.aim.type === "inherit" ? carriedMotion(release, reader, body.value) : undefined;
@@ -125,15 +125,18 @@ export function preparePaths(
     }
     // Stop at an authored strike as well. The incoming left limit
     // supplies the measured ball frame for the next launch.
+    // Of several strikes the first ends this flight, and the next one starts from there.
+    let struck: number | undefined;
     for (const action of timing.humans ?? []) for (const part of action.parts) {
-      if (part.type !== "custodyStrike" || part.props.prop !== prop || action.row === row) continue;
+      if (part.type !== "custodyStrike" || part.props.prop !== prop) continue;
       const hit = action.row.instants.find((mark) => mark.name === part.props.time)?.filmSecond;
       if (hit === undefined || hit <= time || hit > action.row.interval.end || hit >= timing.interval.end) continue;
-      if (caught !== undefined)
-        return motionFailure("motion.flight", "conflict", prop, "one terminal contact per flight",
-          "A strike competes with another claim on the incoming ball.");
-      caught = hit;
+      struck = Math.min(struck ?? hit, hit);
     }
+    if (struck !== undefined && caught !== undefined && struck <= caught)
+      return motionFailure("motion.flight", "conflict", prop, "one terminal contact per flight",
+        "A strike competes with another claim on the incoming ball.");
+    caught ??= struck;
     // The left limit at catch is the last incoming sample. Searching the
     // uncut leg could invent a later landing on an already captured ball.
     const end = caught ?? timing.interval.end;

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -67,11 +68,10 @@ export function pairedReleases(
         const palm = side === "left" ? left : right;
         const fromPalm = Rigid.preparePoint(palm)({ x: 0, y: sphere.radius, z: 0 });
         const prior = marks[0]?.[side];
-        const tangent = { x: 0, y: 0, z: 1 };
-        // Nanometre-scale roundoff in the fitted frames is admissible.
-        // A real gap or a change of grip requires a new registration.
-        if (V.distance(centre, fromPalm) > 1e-8 || (prior &&
-          V.distance(Q.rotateVector(prior.rotation, tangent), Q.rotateVector(palm.rotation, tangent)) > 1e-8))
+        // The body holds a palm to the ball within the film's tolerance of a
+        // contact site. A wider gap or another grip needs a new registration.
+        if (V.distance(centre, fromPalm) > Film.FILM_SITE || (prior &&
+          Q.angle(prior.rotation, palm.rotation) > Film.FILM_SITE_ATTITUDE * Q.DEG2RAD))
           return motionFailure("motion.intercept", "reach", prop, "opposed palms tangent to the ball",
             "The two fitted palms do not register the same sphere.");
       }
