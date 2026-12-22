@@ -82,6 +82,10 @@ export function smoothHumanBodyWeights(
   }
   const width: number = input.palette.length;
   const words: number = (width + 31) >>> 5;
+  // The skin stores weights in steps of 1 / 65535. Entries up to this bound add
+  // up to at most half a step in a whole row, so they cannot reach the skin,
+  // yet each would travel ten rings outward and widen every row there.
+  const negligible: number = 1 / (2 * 65535 * width);
   // Pre-pack compact neighbour CSR over row indices so the 10 Gauss-Seidel
   // passes never touch full-mesh `members`/`starts`/`neighbours`/`rowOf`.
   const nbrStarts: Int32Array = new Int32Array(moving + 1);
@@ -111,7 +115,7 @@ export function smoothHumanBodyWeights(
     if (from >= 0) {
       const end: number = from + rows.counts[v]!;
       for (let k: number = from; k < end; ++k) {
-        if (rows.weights[k] === 0) continue;
+        if (rows.weights[k]! <= negligible) continue;
         const slot: number = rows.slots[k]!;
         rowMask[mBase + (slot >>> 5)] =
           (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
@@ -192,7 +196,7 @@ export function smoothHumanBodyWeights(
       const end: number = from + rows.counts[v]!;
       for (let k: number = from; k < end; ++k) {
         const w: number = rows.weights[k]!;
-        if (w === 0) continue;
+        if (w <= negligible) continue;
         vals[slotPos[rows.slots[k]!]!] = w;
       }
     } else {

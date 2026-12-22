@@ -126,6 +126,25 @@ test("an anchored row feeds its neighbours and keeps its value", (): void => {
     assert.ok(Math.abs(actual[v]! - expected[v]!) < 100 * Number.EPSILON, `Vertex ${v}`);
 });
 
+test("a share below the stored resolution does not spread, and leaving it out stays below that resolution", (): void => {
+  const trace: number = 1e-7;
+  const input: IHumanBodyWeightBinding = strip([0, 0, 0, trace, 0, 0, 0, 0]);
+  smoothHumanBodyWeights(input, [4], 100);
+  assert.deepEqual(read(input), new Array<number>(8).fill(0));
+
+  const kept: IHumanBodyWeightBinding = strip([0, 0, 0, 1e-3, 0, 0, 0, 0]);
+  smoothHumanBodyWeights(kept, [4], 100);
+  assert.ok(read(kept).every((share: number): boolean => share > 0));
+
+  const mixed: IHumanBodyWeightBinding = strip([0.5, 0.5, 1 - trace, 0.5, 0.5, 0.5, 0.5, 0.5]);
+  smoothHumanBodyWeights(mixed, [4], 100);
+  const expected: number[] = reference(
+    [0.5, 0.5, 1 - trace, 0.5, 0.5, 0.5, 0.5, 0.5], new Array<boolean>(8).fill(true),
+  );
+  for (const [v, share] of read(mixed).entries())
+    assert.ok(Math.abs(share - expected[v]!) < 0.5 / 65535, `Vertex ${v}`);
+});
+
 test("seam copies act as one vertex", (): void => {
   const input: IHumanBodyWeightBinding = strip(STEP);
   const whole: IHumanBodyWeightBinding = strip(STEP);
