@@ -14,7 +14,7 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  * Lay one flat card along each guide, facing out of the skin at its root.
  *
  * Ported from any-hair's native/src/card_geometry.cpp at 9279ff132f
- * (Apache-2.0, Copyright 2026 DSH Studio) for a body card of two columns.
+ * (Apache-2.0, Copyright 2026 baitouwuya) for a body card of two columns.
  * `build_strip` opens the card from 0.80 of its width over the first 0.23 of its
  * length and closes it to 0.34 from 0.54 on, `finish_strip` places the part of
  * the tile it shows, and `make_sections` takes the root's surface normal across

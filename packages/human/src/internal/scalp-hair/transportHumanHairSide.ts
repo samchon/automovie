@@ -5,7 +5,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  *
  * Ported from `transport_section` in any-hair's
  * native/src/geodesic_and_clumps.cpp at 9279ff132f (Apache-2.0, Copyright 2026
- * DSH Studio).
+ * baitouwuya).
  *
  * @param side Unit side normal to `from`.
  * @param from Unit direction the side was read at.

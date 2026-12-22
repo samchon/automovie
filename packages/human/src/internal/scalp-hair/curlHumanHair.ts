@@ -21,8 +21,8 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  * at that switch and where the hair lands on the head, which folded 1,016 times
  * over the 1,601 wavy guides of a 100 mm crop. Here the plane follows the mean
  * of the two directions at each point, as `make_sections` in any-hair's
- * native/src/card_geometry.cpp at 9279ff132f (Apache-2.0, Copyright 2026 DSH
- * Studio) does, and the smallest turn carries the first axis along the hair.
+ * native/src/card_geometry.cpp at 9279ff132f (Apache-2.0, Copyright 2026
+ * baitouwuya) does, and the smallest turn carries the first axis along the hair.
  *
  * @param cranium Head the guide stays outside.
  * @param points Combed axis, three numbers per point, metres.

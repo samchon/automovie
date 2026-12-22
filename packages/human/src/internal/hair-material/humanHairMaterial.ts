@@ -12,7 +12,7 @@ import { humanHairTint } from "./humanHairTint";
  * Surface of one hair colour, a cutout card or an opaque shaft.
  *
  * Source: the card material of any-hair's addon/any_hair/core/card_setup.py at
- * 9279ff132f (Apache-2.0, Copyright 2026 DSH Studio), which clips the card at
+ * 9279ff132f (Apache-2.0, Copyright 2026 baitouwuya), which clips the card at
  * alpha 0.42, lights it at roughness 0.38 and applies its normal image at 0.65.
  * Its coat has a roughness of its own, which this material cannot state, so the
  * coat is left out. pbrt 4e, Scattering from Hair, gives the fibre's typical
