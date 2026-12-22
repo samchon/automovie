@@ -35,7 +35,7 @@ export function aerialFeet(
   const support = push?.support ?? land?.on ?? { kind: "ground" as const, height: root.position.y };
   const placed = support.kind === "prop" ? station?.(support.subject, support.point) : support.frame;
   if (support.kind === "prop" && !placed) return fail("on", "The surface under the feet has no frame.");
-  const plane: Frame = placed ?? { position: { x: 0, z: 0,
+  const plane: Frame = placed ?? (land && clock.land) ?? { position: { x: 0, z: 0,
     y: support.kind === "ground" ? support.height ?? 0 : root.position.y }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const travel = push ? V.subtract(clock.origin, root.position) : { x: 0, y: 0, z: 0 };
   const feet = [];

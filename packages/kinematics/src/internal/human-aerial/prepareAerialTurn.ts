@@ -17,6 +17,7 @@ import { readAerialTurn } from "./readAerialTurn";
  * @param entry The world attitude at release.
  * @param boundaries The release, the touchdown and the posture keys between them.
  * @param shift Metres from the course's end to the root as the body touches down.
+ * @returns Null when no angular momentum was found that gives the turn.
  */
 export function prepareAerialTurn(
   history: NonNullable<ReturnType<typeof aerialMassHistory>>,
@@ -24,11 +25,10 @@ export function prepareAerialTurn(
   entry: Rotation,
   boundaries: readonly number[],
   shift?: Vector,
-): ReturnType<typeof readAerialTurn> {
-  if ("arrival" in turns)
-    return readAerialTurn(Momentum.prepareFreeFlightTurn({ knots: boundaries, shape: history,
-      turn: { type: "attitude", rotation: Q.multiply(Q.inverse(entry), turns.arrival) } }), entry, shift);
-  const { somersaults, twists = 0, axis = "transverse" } = turns;
-  return readAerialTurn(Momentum.prepareFreeFlightTurn({ knots: boundaries, shape: history,
-    turn: { type: "count", axis, somersaults, twists } }), entry, shift);
+): ReturnType<typeof readAerialTurn> | null {
+  const turn: Momentum.IFreeFlightTurnProps["turn"] = "arrival" in turns
+    ? { type: "attitude", rotation: Q.multiply(Q.inverse(entry), turns.arrival) }
+    : { type: "count", axis: turns.axis ?? "transverse", somersaults: turns.somersaults, twists: turns.twists ?? 0 };
+  const records = Momentum.prepareFreeFlightTurn({ knots: boundaries, shape: history, turn });
+  return records && readAerialTurn(records, entry, shift);
 }

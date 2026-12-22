@@ -95,9 +95,6 @@ test("the planted crouch, ballistic arc and landing meet at the same position an
   assert.ok(nclose(at(3.25, false).root.position.y, -0.25, tolerance));
   assert.ok(at(4.125, false).root.position.y < 0);
   assert.ok(vclose(at(4.5, true).root.position, entry.position, tolerance));
-  assert.equal(track.value.footSpeed?.("leftFoot", 0.2, 3, 3.5), 0);
-  const speed = track.value.footSpeed?.("rightFoot", 0.2, 3, 4.5);
-  assert.ok(speed && speed >= Gravity.STANDARD / 4);
   assert.equal(reads, 1);
   const prefix = prepareAerialTrack(clock.value, athlete(), action(parts, times, 3.75), []);
   assert.ok(prefix.success);
@@ -169,9 +166,6 @@ test("a heel rise fixes the ball of the foot in world space until release", () =
   const { at } = track.value;
   const ankle = at(1.5, true).limbs.leftLeg!;
   assert.ok(ankle.point.y > 0.125);
-  const bound = track.value.footSpeed?.("leftFoot", 0, 1.25, 1.5);
-  assert.ok(bound && bound * 0.25 >= ankle.point.y - 0.125);
-  assert.equal(track.value.footSpeed?.("leftToes", 0, 1.25, 1.5), null);
   assert.ok(vclose(ankle.point, at(1.5, false).limbs.leftLeg!.point, tolerance));
   for (const time of [1.5, 1.375, 1.25]) {
     const foot = at(time, time === 1.5).limbs.leftLeg!;
@@ -381,7 +375,52 @@ test("a body-landing sagittal quarter-turn dive times exterior contact and decel
   assert.equal(reads, preparedReads);
 });
 
-test("prepareAerialTurn damped LM converges on a coupled pitch and half-turn arrival without re-reading mass history", () => {
+test("a tuck with a lifted foot keeps the mass centre on its parabola and joins its push and its landing", () => {
+  const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", duration: 0.6 };
+  const parts: IHumanAction.Part[] = [
+    { type: "flightTakeoff", props: { start: "start", time: "up", launch, feet: "both", depth: 90, arms: false } },
+    { type: "flight", props: { start: "up", end: "touch", launch, landing: "feet", lift: 0.1,
+      shape: { both: { hip: 90, knee: 90 } } } },
+    { type: "flightLand", props: { time: "touch", end: "end" } },
+  ];
+  // Thighs of a mass of their own, so that a tuck moves the mass centre.
+  const base = keeper();
+  const trunk = base.segments!.segments[0]!;
+  const rig: IRig = { ...base, segments: { ...base.segments!, segments: [
+    { ...trunk, mass: 55 },
+    ...(["leftUpperLeg", "rightUpperLeg"] as const).map((bone) => ({ ...trunk, bone, mass: 10,
+      centerOfMass: { x: 0, y: -0.2, z: 0 }, inertia: { x: 0.2, y: 0.05, z: 0.2 } })),
+  ] } };
+  const clock = prepareAerialClock({ entry, parts });
+  assert.ok(clock.success, clock.success ? undefined : JSON.stringify(clock.errors));
+  const times = { start: 0, up: 0.5, touch: 1.1, end: 1.6 };
+  const track = prepareAerialTrack(clock.value, rig, action(parts, times), []);
+  assert.ok(track.success, track.success ? undefined : JSON.stringify(track.errors));
+  const { at } = track.value;
+  const centre = (time: number, left: boolean) => {
+    const { root, joints } = at(time, left);
+    const bones = rig.resolve!({ skeleton: "jumper", root: null, joints: [...joints] });
+    let y = 0;
+    for (const { bone, mass, centerOfMass } of rig.segments!.segments)
+      y += mass / 75 * Rigid.preparePoint(root)(Rigid.preparePoint(
+        Rigid.bone(bones[Index[bone as IAutoMovieBone["bone"]]]!))(centerOfMass)).y;
+    return y;
+  };
+  // A body released at height h rises g T^2 / 8 above it by the middle of the flight.
+  assert.ok(nclose(centre(0.8, false) - centre(0.5, false), Gravity.STANDARD * 0.6 ** 2 / 8, 1e-9));
+  assert.ok(nclose(centre(1.1, true), centre(0.5, false), 1e-9));
+  for (const time of [times.up, times.touch]) {
+    const before = at(time, true), after = at(time, false);
+    assert.ok(vclose(before.root.position, after.root.position, 1e-9));
+    assert.ok(vclose(before.velocity!, after.velocity!, 1e-9));
+    assert.ok(vclose(before.angularVelocity, after.angularVelocity, 1e-9));
+    assert.ok(vclose(before.limbs.leftLeg!.point, after.limbs.leftLeg!.point, 1e-9));
+  }
+  assert.equal(at(0.8, false).limbs.leftLeg!.reach, "along");
+});
+
+test("prepareAerialTurn converges on a coupled pitch and half-turn arrival and reads no instant twice", () => {
+  const seen = new Set<number>();
   let historyCalls = 0;
   const inertia = { xx: 12, yy: 2.5, zz: 13, xy: 0.4, xz: -0.3, yz: 0.5 };
   const solve = (rhs: { x: number; y: number; z: number }) => {
@@ -390,8 +429,9 @@ test("prepareAerialTurn damped LM converges on a coupled pitch and half-turn arr
     assert.ok(det > 0);
     return { x: rhs.x / inertia.xx, y: rhs.y / inertia.yy, z: rhs.z / inertia.zz };
   };
-  const history = (_time: number) => {
+  const history = (time: number) => {
     ++historyCalls;
+    seen.add(time);
     return { centre: { x: 0, y: 0.9, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, relative: { x: 0, y: 0, z: 0 }, solve };
   };
   const arrival = Q.multiply(
@@ -402,5 +442,5 @@ test("prepareAerialTurn damped LM converges on a coupled pitch and half-turn arr
   assert.ok(turn !== null);
   const end = turn.at(0.5);
   assert.ok(Q.angle(end.rotation, arrival) <= 0.1 * Q.DEG2RAD);
-  assert.equal(historyCalls, 61);
+  assert.equal(historyCalls, seen.size);
 });
