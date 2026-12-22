@@ -130,7 +130,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           AutoMovieMotionHumanObject.prop({
             id: "ladder",
             location,
-            subject: AutoMovieArchetypeLadder.create({ ...rest, id: "ladder", kind: "fixed", location }, seed),
+            subject: AutoMovieArchetypeLadder.create({ ...rest, id: "ladder", kind: "fixed", rungs: 10, location }, seed),
             frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
             fixed: true,
           }),
